@@ -37,6 +37,8 @@ export class AgentSession implements AgentHost {
   crons: Cron[] = [];
   id = randomUUID();
   title = '';
+  // The first session the chat had; it stays while /clear and build tasks move the chat to new sessions.
+  firstSession: string | null = null;
   // Events before this index are a side fork's copied history, so the first prompt after it names the chat.
   titleFrom = 0;
   onIdle: (() => void) | null = null;

@@ -70,6 +70,7 @@ export function summary(chat: AgentSession, { stalled, run, refresh }: SummaryIn
   return {
     id: chat.id,
     sessionId: s.session.sessionId,
+    ...(chat.firstSession && chat.firstSession !== s.session.sessionId && { firstSession: chat.firstSession }),
     cwd: chat.cwd,
     title: chat.title || (firstPrompt ? chatTitle(firstPrompt.text) : 'New chat'),
     running: s.session.running,

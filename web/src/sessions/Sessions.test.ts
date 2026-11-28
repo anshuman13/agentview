@@ -223,6 +223,14 @@ describe('builds', () => {
     expect(both[0].open.map((c) => c.sessionId)).toEqual(['p']);
     expect(both[0].running).toBe(1);
   });
+  it('keeps a build chat folded between tasks, before its new session is saved', () => {
+    for (const sessionId of [null, 'b2']) {
+      const g = groupByRepo([live('b2', { sessionId, firstSession: 'b', running: true })], saved, f);
+      expect(g[0].open).toEqual([]);
+      expect(g[0].running).toBe(1);
+    }
+    expect(buildsState([live('b2', { sessionId: null, firstSession: 'b', running: true })], saved[0].buildMembers)).toBe('running');
+  });
   it('lifts the parent row into Needs you or Running and reads unread from the builds too', () => {
     expect(buildsState([live('b1', { pending: 1 })], saved[0].buildMembers)).toBe('needs');
     expect(buildsState([live('b', { running: true })], saved[0].buildMembers)).toBe('running');

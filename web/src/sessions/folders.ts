@@ -28,7 +28,7 @@ export type BuildsState = 'needs' | 'running' | null;
 // Needs you or Running when an open build chat of the row is.
 export function buildsState(live: LiveChat[], ids: string[] | undefined): BuildsState {
   if (!ids?.length) return null;
-  const mine = live.filter((c) => c.sessionId && ids.includes(c.sessionId));
+  const mine = live.filter((c) => [c.sessionId, c.firstSession].some((x) => x && ids.includes(x)));
   return mine.some((c) => c.pending) ? 'needs' : mine.some((c) => c.running && !c.stalled) ? 'running' : null;
 }
 
@@ -350,13 +350,16 @@ export function groupByRepo(live: LiveChat[], chats: ChatSession[], folders: Fol
     g.last = Math.max(g.last, last);
     return g;
   };
-  const root = rootLookup(chats);
+  const lookup = rootLookup(chats);
+  // A chat between sessions (build task, /clear) has no saved current session yet: its first session places it.
+  const root = <T extends string | null | undefined>(id: T, first?: string): T => { const r = lookup(id); return (r && r !== id) || !first ? r : (lookup(first) as T); };
   const builds = buildRows(chats);
-  const folded = live.filter((c) => c.sessionId && builds.has(c.sessionId));
+  const buildOf = (c: LiveChat) => builds.get(c.sessionId ?? '') ?? builds.get(c.firstSession ?? '');
+  const folded = live.filter((c) => buildOf(c));
   const shown = new Set<string>();
   for (const c of [...live].sort(byUrgency)) {
     if (folded.includes(c)) continue;
-    const id = root(c.sessionId);
+    const id = root(c.sessionId, c.firstSession);
     if (id && (pinned.has(id) || shown.has(id))) continue;
     if (id) shown.add(id);
     const g = add(c.cwd, c.title, id, c.lastActive);
@@ -365,10 +368,10 @@ export function groupByRepo(live: LiveChat[], chats: ChatSession[], folders: Fol
     if (c.running) g.running++;
     if (c.pending) g.waiting++;
   }
-  const ids = new Set(live.filter((c) => !folded.includes(c)).map((c) => root(c.sessionId)));
+  const ids = new Set(live.filter((c) => !folded.includes(c)).map((c) => root(c.sessionId, c.firstSession)));
   for (const s of chats) if (!ids.has(s.sessionId) && !pinned.has(s.sessionId)) add(s.cwd, s.title, s.sessionId, s.lastModified)?.recent.push(s);
   for (const c of folded) {
-    const id = builds.get(c.sessionId!)!;
+    const id = buildOf(c)!;
     const g = [...m.values()].find((x) => x.recent.some((s) => s.sessionId === id) || x.open.some((o) => root(o.sessionId) === id));
     if (g && c.running) g.running++;
     if (g && c.pending) g.waiting++;

@@ -234,6 +234,20 @@ class FoldersTest {
     }
 
     @Test
+    fun keepsABuildChatFoldedBetweenTasks() {
+        val rows = groupChats(listOf(
+            saved("p", "/w/shop", at = 10),
+            saved("b", "/w/shop", at = 20).copy(spawnedBy = "p", startedAt = 15),
+        ))
+        val ws = Workspace(repos, trees, rows)
+        for (sid in listOf(null, "b2")) {
+            val c = live("b2", "/w/shop", running = true).copy(sessionId = sid, firstSession = "b")
+            assertEquals(emptyList<String>(), groupByRepo(listOf(c), ws).first { it.name == "shop" }.open.map { it.id })
+            assertEquals(ChatState.Running, buildsState(listOf(c), rows[0].buildMembers))
+        }
+    }
+
+    @Test
     fun shownChoicesFoldsAfterFiveAndKeepsThePicked() {
         val twelve = (1..12).map { RepoChoice("k$it", "r$it") }
         assertEquals(twelve.take(3), shownChoices(twelve.take(3), null, false))

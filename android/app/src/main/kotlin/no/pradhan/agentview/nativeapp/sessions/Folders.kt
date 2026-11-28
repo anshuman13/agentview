@@ -37,10 +37,13 @@ fun groupChats(saved: List<SavedSession>) = groupSessions(saved).map { r -> if (
 // The row id of each listed build session, so an open build chat folds into the row of the chat that started it.
 fun buildRows(saved: List<SavedSession>): Map<String, String> = saved.flatMap { s -> s.buildMembers.orEmpty().map { it to s.sessionId } }.toMap()
 
+// A chat between sessions (build task, /clear) has no saved current session yet: its first session places it.
+fun Map<String, String>.buildOf(c: LiveChat) = c.sessionId?.let { this[it] } ?: c.firstSession?.let { this[it] }
+
 // Needs you or Running when an open build chat of the row is.
 fun buildsState(live: List<LiveChat>, ids: List<String>?): ChatState? {
     if (ids.isNullOrEmpty()) return null
-    val mine = live.filter { it.sessionId in ids }
+    val mine = live.filter { it.sessionId in ids || it.firstSession in ids }
     return if (mine.any { it.pending > 0 }) ChatState.Needs else if (mine.any { it.running && !it.stalled }) ChatState.Running else null
 }
 
@@ -49,6 +52,7 @@ fun rowsById(saved: List<SavedSession>): Map<String, SavedSession> = saved.flatM
 
 // The row id (root session) of any member id; other ids stay as they are.
 fun Map<String, SavedSession>.rowId(id: String?) = id?.let { this[it]?.sessionId ?: it }
+fun Map<String, SavedSession>.rowId(c: LiveChat) = c.sessionId?.let { this[it]?.sessionId } ?: c.firstSession?.let { this[it]?.sessionId } ?: c.sessionId
 
 data class StartedFrom(val text: String, val sessionId: String)
 
@@ -259,19 +263,19 @@ fun groupByRepo(live: List<LiveChat>, ws: Workspace, filter: String = "", held: 
         return g
     }
     val builds = buildRows(ws.saved)
-    val (folded, open) = live.partition { it.sessionId in builds }
+    val (folded, open) = live.partition { builds.buildOf(it) != null }
     val shown = mutableSetOf<String>()
     for (c in open.sortedWith(byUrgency)) {
-        val id = saved.rowId(c.sessionId)
+        val id = saved.rowId(c)
         if (id != null && !shown.add(id)) continue
         val g = add(c.cwd, c.title, c.sessionId, c.lastActive) ?: continue
         g.open += c
         if (c.pending > 0) g.waiting++
     }
-    val ids = open.mapNotNull { saved.rowId(it.sessionId) }.toSet() + nestedRows(ws.saved).values.flatten().map { it.sessionId }
+    val ids = open.mapNotNull { saved.rowId(it) }.toSet() + nestedRows(ws.saved).values.flatten().map { it.sessionId }
     for (s in ws.saved) if (s.sessionId !in ids) add(s.cwd, s.title, s.sessionId, s.lastModified)?.recent?.add(s)
     for (c in folded) {
-        val id = builds.getValue(c.sessionId!!)
+        val id = builds.buildOf(c)!!
         val g = m.values.firstOrNull { g -> g.recent.any { it.sessionId == id } || g.open.any { saved.rowId(it.sessionId) == id } }
         if (g != null && c.pending > 0) g.waiting++
     }

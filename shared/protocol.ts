@@ -295,6 +295,8 @@ export type LiveNow = { text: string; at: number; done?: string; next?: string[]
 export type LiveChat = {
   id: string;
   sessionId: string | null;
+  // The chat's first session when it has moved on (/clear, build tasks), so lists can place it before the new one is saved.
+  firstSession?: string;
   cwd: string;
   title: string;
   running: boolean;

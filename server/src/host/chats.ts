@@ -35,6 +35,7 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
     provider(chat.driver.provider).rememberAccount?.(chat.state.session.sessionId, chat.state.session.account);
     rememberProvider(chat.state.session.sessionId, chat.driver.provider);
     linkPendingSpawn(chat.id, chat.state.session.sessionId);
+    chat.firstSession ??= chat.state.session.sessionId;
   }
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);
