@@ -4,6 +4,7 @@ import { chatFileRoutes, chatMcpRoutes, chatPrefixes, chatSessionRoutes, streamR
 import { openPrefixes, sessionRoutes, systemRoutes, workspaceRoutes } from './openRoutes.js';
 import { runRoutes } from './runRoutes.js';
 import { travelRoutes } from './travelRoutes.js';
+import { financeRoutes } from './financeRoutes.js';
 import { currentChat, type Ctx, type Entry, type Prefix, type Reply, type RouteDeps } from './routeTypes.js';
 
 export type { RouteDeps };
@@ -25,7 +26,7 @@ function find<C>(table: Record<string, Entry<C>>, prefixes: Prefix<C>[], method:
 }
 
 export function createRoutes(d: RouteDeps) {
-  const open = { ...sessionRoutes(d), ...workspaceRoutes(d), ...runRoutes(d), ...travelRoutes(), ...systemRoutes(d), ...streamRoutes(d) };
+  const open = { ...sessionRoutes(d), ...workspaceRoutes(d), ...runRoutes(d), ...travelRoutes(), ...financeRoutes(), ...systemRoutes(d), ...streamRoutes(d) };
   const chatRoutes = { ...chatSessionRoutes(d), ...chatFileRoutes(), ...chatMcpRoutes(d) };
 
   async function dispatch(req: Request, url: URL, ip: string): Promise<Response> {
