@@ -199,8 +199,6 @@
   --link: var(--accent-text);
   --prompt: var(--accent-text);
   --agent: var(--hue-teal);
-  --c-meeting: var(--fg-muted);
-  --c-knowledge: var(--fg-muted);
   --claude: var(--fg-muted);
   --ok: #3fb950;
   --warn: #e49c06;
@@ -270,8 +268,6 @@
   --link: var(--accent-text);
   --prompt: var(--accent-text);
   --agent: var(--hue-teal);
-  --c-meeting: var(--fg-muted);
-  --c-knowledge: var(--fg-muted);
   --claude: var(--fg-muted);
   --ok: #0a7218;
   --warn: #855703;
@@ -308,8 +304,18 @@
   --personal: var(--hue-magenta);
   --tint: 14%;
   --warn-soft: color-mix(in srgb, var(--warn) var(--tint), transparent);
+  --c-task: var(--hue-blue);
+  --c-meeting: var(--hue-violet);
+  --c-knowledge: var(--hue-brown);
+  --c-job: var(--agent);
+  --c-travel: var(--hue-sky);
+  --c-finance: var(--hue-green);
+  --c-task-soft: color-mix(in srgb, var(--c-task) var(--tint), transparent);
   --c-meeting-soft: color-mix(in srgb, var(--c-meeting) var(--tint), transparent);
   --c-knowledge-soft: color-mix(in srgb, var(--c-knowledge) var(--tint), transparent);
+  --c-job-soft: color-mix(in srgb, var(--c-job) var(--tint), transparent);
+  --c-travel-soft: color-mix(in srgb, var(--c-travel) var(--tint), transparent);
+  --c-finance-soft: color-mix(in srgb, var(--c-finance) var(--tint), transparent);
 }
 
 /* Roles (docs/design-system.md): what components read; aliases of the scales above. */
