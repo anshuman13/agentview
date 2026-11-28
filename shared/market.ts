@@ -1,4 +1,4 @@
-import { holdingRows, ibToolLists, type FinanceData, type HoldingRow, type SeriesPoint, type SeriesRange, type Snapshot, type Txn } from './finance';
+import { holdingRows, ibToolLists, summary, type FinanceData, type HoldingRow, type Share, type SeriesPoint, type SeriesRange, type Snapshot, type Txn } from './finance';
 
 // The IB connector tools the market queries may call; every other tool of the server is disallowed.
 export const MARKET_TOOLS = [
@@ -26,7 +26,11 @@ export type MarketData = {
   watchlist: WatchEntry[]; quotes: Record<string, Quote>; gauges: Record<string, Gauge>;
   earnings: Record<string, Earnings>; options: Record<string, OptionSnap>; sync: MarketSync;
   indexConids?: Record<string, number>;
+  sectors?: Sectors;
 };
+// IB's portfolio-level sector split (get_pa_allocation SECTOR long positions); weight is a fraction of the long NAV.
+export type SectorRow = { name: string; weight: number };
+export type Sectors = { items: SectorRow[]; at: number };
 
 export const emptyMarket = (): MarketData => ({ watchlist: [], quotes: {}, gauges: {}, earnings: {}, options: {}, sync: { lastRun: 0 } });
 
@@ -69,7 +73,7 @@ export function mergeBars(old: Bar[], fresh: Bar[]): Bar[] {
 export type ToolCall = { name: string; input: unknown; result: string; error?: boolean };
 export type ParsedCalls = {
   quotes: Record<string, Quote>; gauges: Record<string, Gauge>; bars: Record<string, Bar[]>;
-  earnings: Record<string, Earnings>; options: Record<string, OptionSnap>;
+  earnings: Record<string, Earnings>; options: Record<string, OptionSnap>; sectors?: Sectors;
 };
 export type Expiration = { id: string; date: string; trading_class?: string; regular: boolean };
 export type ChainRow = { strike: string; call_contract_id?: number; put_contract_id?: number };
@@ -167,6 +171,7 @@ export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>
   const searched = new Set<string>();
   const rows: Record<string, Obj[]> = {};
   const insights: Record<string, Obj> = {};
+  let sectors: Sectors | undefined;
   for (const c of calls) {
     const res = c.error ? null : json(c.result);
     const input = (c.input ?? {}) as Obj;
@@ -205,6 +210,12 @@ export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>
     } else if (tool === 'get_earnings_insight') {
       const symbol = conids[Number(res.contract_id)];
       if (symbol && (!insights[symbol] || insightRank(res) > insightRank(insights[symbol]))) insights[symbol] = res;
+    } else if (tool === 'get_pa_allocation') {
+      const items = res.allocations?.SECTOR?.long_positions?.items;
+      if (!Array.isArray(items)) continue;
+      const rows = items.map((i: Obj) => ({ name: typeof i?.name === 'string' ? i.name : '', weight: num(i?.weight) }))
+        .filter((r): r is SectorRow => !!r.name && r.weight != null && r.weight > 0);
+      sectors = { items: rows, at: now };
     }
   }
   const today = new Date(now).toISOString().slice(0, 10);
@@ -235,7 +246,7 @@ export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>
     gauges[symbol] = { symbol, last: q.last, dayAbs: q.dayAbs, at: q.at };
     delete quotes[symbol];
   }
-  return { quotes, gauges, bars, earnings, options };
+  return { quotes, gauges, bars, earnings, options, ...(sectors ? { sectors } : {}) };
 }
 
 const HISTORY_PERIODS: [number, string][] = [[7, 'ONE_WEEK'], [14, 'TWO_WEEKS'], [30, 'ONE_MONTH'], [91, 'THREE_MONTHS'], [182, 'SIX_MONTHS'], [365, 'ONE_YEAR']];
@@ -497,4 +508,63 @@ export function gainBars(data: FinanceData): GainBar[] {
     bars.set(r.symbol, { symbol: r.symbol, name: b?.name || r.name, gainNok: (b?.gainNok ?? 0) + r.gainNok });
   }
   return [...bars.values()].map((b) => ({ ...b, gainNok: round2(b.gainNok) })).sort((a, b) => b.gainNok - a.gainNok || a.symbol.localeCompare(b.symbol));
+}
+
+// Current holdings' NOK value split by IB's sector weights (Cash included), largest first; one "Unknown" share without them.
+export function sectorShares(data: FinanceData, market: Pick<MarketData, 'sectors'>): Share[] {
+  const { totalNok } = summary(data);
+  const items = market.sectors?.items ?? [];
+  const sum = items.reduce((s, i) => s + i.weight, 0);
+  if (!totalNok) return [];
+  if (!sum) return [{ key: 'Unknown', label: 'Unknown', valueNok: round2(totalNok), share: 1 }];
+  return items
+    .map((i) => ({ key: i.name, label: i.name, valueNok: round2((totalNok * i.weight) / sum), share: Math.round((i.weight / sum) * 10000) / 10000 }))
+    .sort((a, b) => b.valueNok - a.valueNok || a.key.localeCompare(b.key));
+}
+
+export type RealisedRow = { symbol: string; name: string; gainNok: number };
+export type Realised = { totalNok: number; rows: RealisedRow[]; skipped: number };
+
+// Gain on sells against the running average NOK cost per account and symbol (fees count as cost), oldest trade first.
+// Sells without a NOK amount or without earlier buys are skipped and counted; rows are per symbol, highest gain first.
+export function realisedGain(txns: Txn[]): Realised {
+  const pos = new Map<string, { qty: number; cost: number }>();
+  const gains = new Map<string, RealisedRow>();
+  let skipped = 0;
+  const trades = txns.filter((t) => t.type === 'buy' || t.type === 'sell').sort((a, b) => a.date.localeCompare(b.date) || (a.type === 'buy' ? -1 : 1));
+  for (const t of trades) {
+    const key = `${t.accountId}\u0000${t.symbol}`;
+    const p = pos.get(key) ?? { qty: 0, cost: 0 };
+    const qty = Math.abs(t.quantity);
+    const rate = t.amountNok !== null && t.amount ? t.amountNok / t.amount : null;
+    const feeNok = rate === null ? 0 : t.fee * Math.abs(rate);
+    if (t.type === 'buy') {
+      if (t.amountNok === null) { pos.delete(key); continue; }
+      pos.set(key, { qty: p.qty + qty, cost: p.cost + Math.abs(t.amountNok) + feeNok });
+      continue;
+    }
+    if (t.amountNok === null || p.qty <= 0 || qty > p.qty + 1e-9) {
+      skipped++;
+      pos.set(key, { qty: Math.max(0, p.qty - qty), cost: p.qty > qty ? p.cost * (1 - qty / p.qty) : 0 });
+      continue;
+    }
+    const costOut = (p.cost / p.qty) * qty;
+    pos.set(key, { qty: p.qty - qty, cost: p.cost - costOut });
+    const g = gains.get(t.symbol);
+    gains.set(t.symbol, { symbol: t.symbol, name: g?.name || t.name, gainNok: (g?.gainNok ?? 0) + Math.abs(t.amountNok) - feeNok - costOut });
+  }
+  const rows = [...gains.values()].map((r) => ({ ...r, gainNok: round2(r.gainNok) })).sort((a, b) => b.gainNok - a.gainNok || a.symbol.localeCompare(b.symbol));
+  return { totalNok: round2(rows.reduce((s, r) => s + r.gainNok, 0)), rows, skipped };
+}
+
+export const TAX_NOTE = 'Estimate: 22% × 1.72 on unrealised gain, ignoring ASK and shielding deduction';
+export type TaxEstimate = { gainsNok: number; lossesNok: number; netNok: number; taxNok: number; note: string };
+
+// Tax on the net unrealised gain of the holding rows (gains minus losses, at least 0) at TAX_RATE; rows without a gain are ignored.
+export function taxEstimate(rows: Pick<HoldingRow, 'gainNok'>[]): TaxEstimate {
+  const known = rows.map((r) => r.gainNok).filter((g): g is number => g !== null);
+  const gainsNok = round2(known.filter((g) => g > 0).reduce((s, g) => s + g, 0));
+  const lossesNok = round2(known.filter((g) => g < 0).reduce((s, g) => s + g, 0));
+  const netNok = Math.max(0, round2(gainsNok + lossesNok));
+  return { gainsNok, lossesNok, netNok, taxNok: round2(netNok * TAX_RATE), note: TAX_NOTE };
 }

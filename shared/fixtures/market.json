@@ -772,6 +772,44 @@
      }
     }
    }
+  },
+  {
+   "name": "sector allocation gives IB's sector weights, empty and zero rows dropped",
+   "now": 1795900000000,
+   "conids": {},
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_pa_allocation",
+     "input": {
+      "type": "SECTOR"
+     },
+     "result": "{\"allocations\": {\"SECTOR\": {\"long_positions\": {\"items\": [{\"id\": \"57\", \"name\": \"Technology\", \"nav\": 4060.2, \"weight\": 0.33834}, {\"id\": \"58\", \"name\": \"Telecomm\", \"nav\": 7900.3, \"weight\": 0.65833}, {\"id\": \"CA\", \"name\": \"Cash\", \"nav\": 40.0, \"weight\": 0.00333}, {\"name\": \"\", \"weight\": 0.1}, {\"name\": \"Energy\", \"weight\": 0}]}}}}"
+    }
+   ],
+   "expected": {
+    "quotes": {},
+    "gauges": {},
+    "bars": {},
+    "earnings": {},
+    "options": {},
+    "sectors": {
+     "items": [
+      {
+       "name": "Technology",
+       "weight": 0.33834
+      },
+      {
+       "name": "Telecomm",
+       "weight": 0.65833
+      },
+      {
+       "name": "Cash",
+       "weight": 0.00333
+      }
+     ],
+     "at": 1795900000000
+    }
+   }
   }
  ],
  "pickExpiry": [
@@ -3158,6 +3196,514 @@
     "holdings": []
    },
    "expected": []
+  }
+ ],
+ "sectorShares": [
+  {
+   "name": "IB weights split the NOK total, rescaled to their sum, largest first",
+   "data": {
+    "accounts": [],
+    "txns": [],
+    "snapshots": [],
+    "holdings": [
+     {
+      "accountId": "A",
+      "symbol": "NVDA",
+      "name": "NVDA Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 50,
+      "valueLocal": 100,
+      "valueNok": 600,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "B",
+      "symbol": "ECO",
+      "name": "ECO Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 10,
+      "valueLocal": 10,
+      "valueNok": 300,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "A",
+      "symbol": "MU",
+      "name": "MU Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 5,
+      "valueLocal": 10,
+      "valueNok": null,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "A",
+      "symbol": "OLD",
+      "name": "OLD Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 1,
+      "valueLocal": 10,
+      "valueNok": 5000,
+      "day": "2026-11-01"
+     }
+    ]
+   },
+   "market": {
+    "sectors": {
+     "at": 0,
+     "items": [
+      {
+       "name": "Technology",
+       "weight": 0.5
+      },
+      {
+       "name": "Telecomm",
+       "weight": 0.25
+      },
+      {
+       "name": "Cash",
+       "weight": 0.25
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "key": "Technology",
+     "label": "Technology",
+     "valueNok": 450,
+     "share": 0.5
+    },
+    {
+     "key": "Cash",
+     "label": "Cash",
+     "valueNok": 225,
+     "share": 0.25
+    },
+    {
+     "key": "Telecomm",
+     "label": "Telecomm",
+     "valueNok": 225,
+     "share": 0.25
+    }
+   ]
+  },
+  {
+   "name": "without IB sectors everything is Unknown",
+   "data": {
+    "accounts": [],
+    "txns": [],
+    "snapshots": [],
+    "holdings": [
+     {
+      "accountId": "A",
+      "symbol": "NVDA",
+      "name": "NVDA Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 50,
+      "valueLocal": 100,
+      "valueNok": 600,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "B",
+      "symbol": "ECO",
+      "name": "ECO Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 10,
+      "valueLocal": 10,
+      "valueNok": 300,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "A",
+      "symbol": "MU",
+      "name": "MU Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 5,
+      "valueLocal": 10,
+      "valueNok": null,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "A",
+      "symbol": "OLD",
+      "name": "OLD Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 1,
+      "valueLocal": 10,
+      "valueNok": 5000,
+      "day": "2026-11-01"
+     }
+    ]
+   },
+   "market": {},
+   "expected": [
+    {
+     "key": "Unknown",
+     "label": "Unknown",
+     "valueNok": 900,
+     "share": 1
+    }
+   ]
+  },
+  {
+   "name": "no holdings gives no shares",
+   "data": {
+    "accounts": [],
+    "txns": [],
+    "snapshots": [],
+    "holdings": []
+   },
+   "market": {
+    "sectors": {
+     "at": 0,
+     "items": [
+      {
+       "name": "Technology",
+       "weight": 1
+      }
+     ]
+    }
+   },
+   "expected": []
+  }
+ ],
+ "realisedGain": [
+  {
+   "name": "sells against the running average cost with fees, per account, summed per symbol",
+   "txns": [
+    {
+     "key": "A-NVDA-2026-01-10-buy",
+     "accountId": "A",
+     "date": "2026-01-10",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "NVDA Inc",
+     "quantity": 10,
+     "price": 100.0,
+     "amount": -1000,
+     "fee": 1,
+     "currency": "USD",
+     "amountNok": -10000,
+     "source": "ib"
+    },
+    {
+     "key": "A-NVDA-2026-02-10-buy",
+     "accountId": "A",
+     "date": "2026-02-10",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "NVDA Inc",
+     "quantity": 10,
+     "price": 200.0,
+     "amount": -2000,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": -20000,
+     "source": "ib"
+    },
+    {
+     "key": "A-NVDA-2026-03-10-sell",
+     "accountId": "A",
+     "date": "2026-03-10",
+     "type": "sell",
+     "symbol": "NVDA",
+     "name": "NVDA Inc",
+     "quantity": -5,
+     "price": 300.0,
+     "amount": 1500,
+     "fee": 1,
+     "currency": "USD",
+     "amountNok": 15000,
+     "source": "ib"
+    },
+    {
+     "key": "B-NVDA-2026-03-01-buy",
+     "accountId": "B",
+     "date": "2026-03-01",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "NVDA Inc",
+     "quantity": 2,
+     "price": 50.0,
+     "amount": -100,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": -1000,
+     "source": "ib"
+    },
+    {
+     "key": "B-NVDA-2026-04-01-sell",
+     "accountId": "B",
+     "date": "2026-04-01",
+     "type": "sell",
+     "symbol": "NVDA",
+     "name": "NVDA Inc",
+     "quantity": 2,
+     "price": 150.0,
+     "amount": 300,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": 3000,
+     "source": "ib"
+    },
+    {
+     "key": "A-NVDA-2026-04-01-dividend",
+     "accountId": "A",
+     "date": "2026-04-01",
+     "type": "dividend",
+     "symbol": "NVDA",
+     "name": "NVDA Inc",
+     "quantity": 0,
+     "price": 0,
+     "amount": 50,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": 500,
+     "source": "ib"
+    }
+   ],
+   "expected": {
+    "totalNok": 9487.5,
+    "rows": [
+     {
+      "symbol": "NVDA",
+      "name": "NVDA Inc",
+      "gainNok": 9487.5
+     }
+    ],
+    "skipped": 0
+   }
+  },
+  {
+   "name": "a same-day buy comes before the sell; a loss sorts last",
+   "txns": [
+    {
+     "key": "A-ECO-2026-05-02-sell",
+     "accountId": "A",
+     "date": "2026-05-02",
+     "type": "sell",
+     "symbol": "ECO",
+     "name": "ECO Inc",
+     "quantity": 4,
+     "price": 50.0,
+     "amount": 200,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": 2000,
+     "source": "ib"
+    },
+    {
+     "key": "A-ECO-2026-05-02-buy",
+     "accountId": "A",
+     "date": "2026-05-02",
+     "type": "buy",
+     "symbol": "ECO",
+     "name": "ECO Inc",
+     "quantity": 4,
+     "price": 100.0,
+     "amount": -400,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": -4000,
+     "source": "ib"
+    },
+    {
+     "key": "A-MU-2026-05-01-buy",
+     "accountId": "A",
+     "date": "2026-05-01",
+     "type": "buy",
+     "symbol": "MU",
+     "name": "MU Inc",
+     "quantity": 1,
+     "price": 10.0,
+     "amount": -10,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": -100,
+     "source": "ib"
+    },
+    {
+     "key": "A-MU-2026-05-03-sell",
+     "accountId": "A",
+     "date": "2026-05-03",
+     "type": "sell",
+     "symbol": "MU",
+     "name": "MU Inc",
+     "quantity": 1,
+     "price": 20.0,
+     "amount": 20,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": 200,
+     "source": "ib"
+    }
+   ],
+   "expected": {
+    "totalNok": -1900,
+    "rows": [
+     {
+      "symbol": "MU",
+      "name": "MU Inc",
+      "gainNok": 100
+     },
+     {
+      "symbol": "ECO",
+      "name": "ECO Inc",
+      "gainNok": -2000
+     }
+    ],
+    "skipped": 0
+   }
+  },
+  {
+   "name": "sells without earlier buys or without a NOK amount are skipped and counted",
+   "txns": [
+    {
+     "key": "A-ADBE-2026-01-01-sell",
+     "accountId": "A",
+     "date": "2026-01-01",
+     "type": "sell",
+     "symbol": "ADBE",
+     "name": "ADBE Inc",
+     "quantity": 1,
+     "price": 100.0,
+     "amount": 100,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": 1000,
+     "source": "ib"
+    },
+    {
+     "key": "A-GOOGL-2026-01-02-buy",
+     "accountId": "A",
+     "date": "2026-01-02",
+     "type": "buy",
+     "symbol": "GOOGL",
+     "name": "GOOGL Inc",
+     "quantity": 2,
+     "price": 50.0,
+     "amount": -100,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": -1000,
+     "source": "ib"
+    },
+    {
+     "key": "A-GOOGL-2026-01-03-sell",
+     "accountId": "A",
+     "date": "2026-01-03",
+     "type": "sell",
+     "symbol": "GOOGL",
+     "name": "GOOGL Inc",
+     "quantity": 1,
+     "price": 80.0,
+     "amount": 80,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "ib"
+    },
+    {
+     "key": "A-GOOGL-2026-01-04-sell",
+     "accountId": "A",
+     "date": "2026-01-04",
+     "type": "sell",
+     "symbol": "GOOGL",
+     "name": "GOOGL Inc",
+     "quantity": 1,
+     "price": 60.0,
+     "amount": 60,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": 600,
+     "source": "ib"
+    }
+   ],
+   "expected": {
+    "totalNok": 100,
+    "rows": [
+     {
+      "symbol": "GOOGL",
+      "name": "GOOGL Inc",
+      "gainNok": 100
+     }
+    ],
+    "skipped": 2
+   }
+  },
+  {
+   "name": "no trades gives zero",
+   "txns": [],
+   "expected": {
+    "totalNok": 0,
+    "rows": [],
+    "skipped": 0
+   }
+  }
+ ],
+ "taxEstimate": [
+  {
+   "name": "net gain after losses taxed at 22% × 1.72, unknown gains ignored",
+   "rows": [
+    {
+     "gainNok": 1000
+    },
+    {
+     "gainNok": -200
+    },
+    {
+     "gainNok": null
+    },
+    {
+     "gainNok": 200
+    }
+   ],
+   "expected": {
+    "gainsNok": 1200,
+    "lossesNok": -200,
+    "netNok": 1000,
+    "taxNok": 378.4,
+    "note": "Estimate: 22% × 1.72 on unrealised gain, ignoring ASK and shielding deduction"
+   }
+  },
+  {
+   "name": "a net loss gives no tax",
+   "rows": [
+    {
+     "gainNok": 100
+    },
+    {
+     "gainNok": -300
+    }
+   ],
+   "expected": {
+    "gainsNok": 100,
+    "lossesNok": -300,
+    "netNok": 0,
+    "taxNok": 0,
+    "note": "Estimate: 22% × 1.72 on unrealised gain, ignoring ASK and shielding deduction"
+   }
+  },
+  {
+   "name": "no rows gives zero",
+   "rows": [],
+   "expected": {
+    "gainsNok": 0,
+    "lossesNok": 0,
+    "netNok": 0,
+    "taxNok": 0,
+    "note": "Estimate: 22% × 1.72 on unrealised gain, ignoring ASK and shielding deduction"
+   }
   }
  ]
 }
