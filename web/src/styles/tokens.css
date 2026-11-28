@@ -22,7 +22,9 @@
        behind white text, so both reach 4.5:1.
      - Identity: --agent (subagents), --work and --personal; things you tell
        apart at a glance.
-     - Kind: --c-meeting and --c-knowledge are neutral; a kind is told by its icon.
+     - Area: --c-task blue, --c-meeting violet, --c-knowledge brown, --c-job
+       (--agent), --c-travel sky, --c-finance green, each with a -soft wash at
+       --tint. Only on Codex area tiles and marks, never bare text.
      - Content: diffs, syntax and the terminal's ANSI colours read the hues.
      Add a colour only by giving it one of these roles.
   Components use only these names; one-off geometry (tree indents, fixed

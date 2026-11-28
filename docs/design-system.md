@@ -159,7 +159,7 @@ As of 26 Nov 2026 both themes use Claude desktop's neutral greys, sampled from C
 | `--ok` / `--warn` / `--err` | #3FB950 / #FBB315 / #F87F7F | #0B7D1A / #895A03 / #A42629 | status |
 | `--focus` | #257DE0 | #257DE0 | focus ring |
 
-Blue stays the single accent (23 Nov 2026): `--link` and `--accent-text` #7AA7F0 / #2B59A8, `--accent-fill` #2F6BD8. Claude's green #10A122 fails 4.5:1, so `--ok` is darker in light and lighter in dark. No colour role is violet (only the syntax keyword hue is).
+Blue stays the single accent (23 Nov 2026): `--link` and `--accent-text` #7AA7F0 / #2B59A8, `--accent-fill` #2F6BD8. Claude's green #10A122 fails 4.5:1, so `--ok` is darker in light and lighter in dark. Violet is the meeting area hue (`--c-meeting`) and the syntax keyword hue; no state or interaction role is violet.
 
 Chrome behind content is `--surface` (a step from `--bg`). Soft tints are the role
 colour at 14% (`--warn-soft`). Selected is neutral `--selected`, not blue `--accent-soft` (26 Nov 2026).
@@ -492,7 +492,7 @@ The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, tit
 Done: Summary uses Panel (filter card), every empty list or report uses EmptyState (the old
 `.as-empty` and `.empty-state` styles are gone), and the menus use Menu. Chips are done: as-chip, cp-chip, mcp-chip and ag-chip use Chip, which takes `tone` (`work`, `personal`, `accent`) and `quiet` (dashed, faint). `mt-add` stays a form, since it is an input row, and uses Chip tokens (height, radius, accent-soft on focus).
 
-As of 23 Nov 2026 the light and dark themes use the Claude mobile app look: warm greys (#1C1B19 or #FAF9F5 page, #262522 or #F3F1EB for cards and chrome), blue as the single accent (#7AA7F0 or #2B59A8 for text, #2F6BD8 fills), teal agents, and Space Grotesk with JetBrains Mono elsewhere. Work and info stay blue beside the blue accent; this clash is accepted, since Work is a dot next to a "Work" label in Codex lists and never in the chat. Meeting and knowledge icons are neutral.
+As of 23 Nov 2026 the light and dark themes use the Claude mobile app look: warm greys (#1C1B19 or #FAF9F5 page, #262522 or #F3F1EB for cards and chrome), blue as the single accent (#7AA7F0 or #2B59A8 for text, #2F6BD8 fills), teal agents, and Space Grotesk with JetBrains Mono elsewhere. Work and info stay blue beside the blue accent; this clash is accepted, since Work is a dot next to a "Work" label in Codex lists and never in the chat. Codex areas have a hue (28 Nov 2026): tasks blue `--c-task`, meetings violet `--c-meeting`, wiki brown `--c-knowledge`, jobs teal `--c-job` (`--agent`), travel sky `--c-travel`, finance green `--c-finance`, each with a `-soft` wash at `--tint` (14%); they mark area tiles and icons only, never text.
 
 As of 26 Nov 2026 the greys follow the Claude desktop app instead (see Colour roles): neutral #191919 or #FFFFFF page, #232424 or #FCFCFC sidebar, neutral `--selected` for selected rows instead of blue `--accent-soft`, a 1px #257DE0 focus ring, instant hover, `--radius-sm` 6px, 14px row titles and 12px sentence-case section labels. Android `NATIVE_COLORS` uses the same neutrals. Blue accent, teal agents, the serif and fonts are unchanged. Measurements and open items are in `.claude/specs/claude-look-ref/colors.md` and `compare.md`.
 
