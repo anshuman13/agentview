@@ -4,12 +4,13 @@ import { codexResume } from '../resume.js';
 import { codexConnectors } from './connectors.js';
 import { codexDriver } from './driver.js';
 import { codexInstructionFiles } from './instructions.js';
+import { codexRules, codexSandbox } from './unattended.js';
 import { codexMcpCall, codexMcpConfig, codexMcpDef, codexMcpProbe, readCodexServers } from './mcp.js';
 import { codexTranscript } from './threads.js';
 import { codexFirstCommit, codexList, codexRead, searchRollouts } from './transcripts.js';
 
 export const codexStrategy: ProviderStrategy = {
-  driver: (_cwd, resume, fork) => codexDriver(resume, fork),
+  driver: (_cwd, resume, fork, unattended) => codexDriver(resume, fork, unattended),
   verifyLimits: () => Promise.resolve(),
   transcripts: {
     path: codexTranscript,
@@ -32,6 +33,5 @@ export const codexStrategy: ProviderStrategy = {
     call: codexMcpCall,
   },
   modelSet: 'codex',
-  // The driver does not limit unattended chats yet.
-  unattended: { limits: () => ({}) },
+  unattended: { limits: (worktree, settings) => codexSandbox(codexRules(worktree, settings)) },
 };

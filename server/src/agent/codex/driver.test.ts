@@ -180,6 +180,29 @@ describe('clear', () => {
   });
 });
 
+describe('unattended', () => {
+  it('starts the thread with the job profile and keeps it on every turn', async () => {
+    const { d, calls } = setup(false, () => Promise.resolve());
+    d.unattended = true;
+    d.start = () => undefined;
+    d.rpc.request = async (method: string, params: any) => {
+      calls.push({ method, params });
+      return method === 'turn/start' ? { turn: { id: 'turn2' } } : { thread: { id: 't2' }, model: 'gpt-5' };
+    };
+    d.host.setSession = () => undefined;
+    d.clear();
+    await d.queue;
+    await d.deliver('hi', false);
+    const [start, turn] = calls;
+    expect(start.params).toMatchObject({ approvalPolicy: 'never', config: { default_permissions: 'avjob', 'mcp_servers.agentview': { default_tools_approval_mode: 'approve' } } });
+    expect(start.params.config['permissions.avjob'].filesystem).toMatchObject({ ':root': 'read', ':workspace_roots': 'write', ':tmpdir': 'write' });
+    expect(start.params.sandbox).toBeUndefined();
+    expect(turn.method).toBe('turn/start');
+    expect(turn.params.approvalPolicy).toBe('never');
+    expect(turn.params.sandboxPolicy).toBeUndefined();
+  });
+});
+
 describe('forkAt', () => {
   it('forks through the turn holding the reply, or the whole thread, in a process it closes', async () => {
     const calls: Array<{ method: string; params: any }> = [];

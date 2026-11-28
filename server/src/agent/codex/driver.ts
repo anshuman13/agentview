@@ -11,6 +11,8 @@ import { codexInstructionFiles } from './instructions.js';
 import { addCodexServer, loginCodexServer, toggleCodexServer } from './mcp.js';
 import type { McpServerDef } from '../../integrations/mcpClient.js';
 import { threadParams } from './options.js';
+import { codexRules, codexSandbox } from './unattended.js';
+import { loadSettings, unattendedLimits } from '../../settings.js';
 import type { ApprovalMethod, CodexModel, ElicitationParams, McpServerStatus, PermissionProfile, RateLimits, Thread, UserInput, UserInputQuestion } from './protocol.js';
 import { CodexRpc, type RpcHandlers } from './rpc.js';
 import { CodexStream } from './stream.js';
@@ -33,7 +35,7 @@ const SPARE_MS = 5_000;
 export const CODEX_COMMANDS = [{ name: 'clear', description: 'Start a new conversation; the old one becomes a sub-chat' }];
 const MCP_STATUS: Record<string, string> = { connected: 'connected', authenticationRequired: 'needs-auth', failed: 'failed', disabled: 'disabled' };
 
-export const codexDriver = (resume?: string, fork = false): DriverFactory => (host) => new CodexDriver(host, resume, fork);
+export const codexDriver = (resume?: string, fork = false, unattended = false): DriverFactory => (host) => new CodexDriver(host, resume, fork, unattended);
 
 // Runs a chat on `codex app-server`: one process per chat, one thread in it, resumed by thread id when the process ends.
 export class CodexDriver implements AgentDriver {
@@ -63,7 +65,7 @@ export class CodexDriver implements AgentDriver {
   private asks = new Set<AbortController>();
   private usageTimer: ReturnType<typeof setInterval> | undefined;
 
-  constructor(private host: AgentHost, resume?: string, private fork = false) {
+  constructor(private host: AgentHost, resume?: string, private fork = false, private unattended = false) {
     this.threadId = resume;
     this.dirs = addedDirs(resume);
     this.instructionFiles = codexInstructionFiles(host.cwd);
@@ -125,9 +127,24 @@ export class CodexDriver implements AgentDriver {
     this.usageTimer.unref?.();
   }
 
+  // An unattended chat gets its permission profile once, at thread start, and keeps it whatever the mode.
+  private sandbox() {
+    return this.unattended ? codexSandbox(codexRules(this.host.cwd, unattendedLimits(loadSettings().unattended))) : null;
+  }
+
   private threadStart() {
+    const params = threadParams(this.host.state.session.id, this.host.cwd);
+    const job = this.sandbox();
+    if (job) return { cwd: this.host.cwd, ...params, approvalPolicy: job.approvalPolicy, config: { ...params.config, ...job.config } };
     const { approvalPolicy, sandbox } = policyFor(this.mode);
-    return { cwd: this.host.cwd, approvalPolicy, sandbox, ...threadParams(this.host.state.session.id, this.host.cwd) };
+    return { cwd: this.host.cwd, approvalPolicy, sandbox, ...params };
+  }
+
+  // A sandbox policy on a turn replaces the thread's permission profile, so an unattended turn sends only its approval policy.
+  private turnPolicy() {
+    if (this.unattended) return { approvalPolicy: 'never' as const };
+    const { approvalPolicy, sandboxPolicy } = policyFor(this.mode, [...this.gitDirs(), ...this.dirs]);
+    return { approvalPolicy, sandboxPolicy };
   }
 
   // The repo's git folder and, in a worktree, the shared one; none outside a repo.
@@ -279,8 +296,7 @@ export class CodexDriver implements AgentDriver {
         return void (id && this.host.taken(id));
       }
       if (id) this.checkpoints.begin(id);
-      const { approvalPolicy, sandboxPolicy } = policyFor(this.mode, [...this.gitDirs(), ...this.dirs]);
-      const { turn } = await rpc.request<{ turn: { id: string } }>('turn/start', { threadId: this.threadId, input, approvalPolicy, sandboxPolicy, ...this.modelParams() });
+      const { turn } = await rpc.request<{ turn: { id: string } }>('turn/start', { threadId: this.threadId, input, ...this.turnPolicy(), ...this.modelParams() });
       this.turnId = turn.id;
       // Stop came while the turn was starting.
       if (stops !== this.stops) return void (await rpc.request('turn/interrupt', { threadId: this.threadId, turnId: turn.id }));
