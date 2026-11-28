@@ -188,11 +188,11 @@ private fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
     val command = use.input.s("command")
     Column(Modifier.fillMaxWidth().padding(start = Tokens.leadWidth, top = Tokens.sp1, bottom = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
         if (command.isNotEmpty()) Pre(shellText(remember(command) { shellTokens(command) }), wrap = false)
-        else Pre(androidx.compose.ui.text.AnnotatedString(pretty.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), use.input)), wrap = false)
+        else Pre(codeColors(remember(use.input) { pretty.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), use.input) }, "json"), wrap = false)
         if (result != null) {
             val error = result.isError && !isDenied(result)
             val text = result.text.ifEmpty { "(no output)" }
-            val body = if (use.name == "Read" && !result.isError) readText(text, use.input.s("file_path")) else androidx.compose.ui.text.AnnotatedString(text)
+            val body = if (use.name == "Read" && !result.isError) readText(text, use.input.s("file_path")) else if (result.text.isEmpty() || error) androidx.compose.ui.text.AnnotatedString(text) else outputColors(text)
             Pre(body, error = error, copy = result.text.isNotEmpty())
         }
     }

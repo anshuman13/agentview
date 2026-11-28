@@ -180,7 +180,7 @@ private fun PermissionBody(p: Pending.Permission) {
         "Bash" -> {
             val d = input.s("description")
             if (d.isNotEmpty() && d != p.title) Desc(d)
-            CodeBlock(input.s("command"), modifier = Modifier.heightIn(max = Tokens.scrollMid))
+            CodeBlock(input.s("command"), "bash", Modifier.heightIn(max = Tokens.scrollMid), runnable = false)
         }
         "Edit", "Write", "MultiEdit" -> {
             val edits = editPairs(p.toolName, input).orEmpty()

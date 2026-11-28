@@ -75,6 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
+import no.pradhan.agentview.nativeapp.chat.codeColors
 import no.pradhan.agentview.nativeapp.chat.VoiceHost
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 
@@ -103,6 +104,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.LocalNotice
+import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -351,7 +353,7 @@ fun App(hub: Hub) {
                 if (rail) SideRail(dests)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     if (banner == OfflineState.Shown) OfflineBanner(onRetry = hub::retry)
-                    CompositionLocalProvider(LocalNotice provides notify) { AppNavHost(hub, nav, isExpanded(width), Modifier.weight(1f)) }
+                    CompositionLocalProvider(LocalNotice provides notify, LocalCodeColors provides { t, l -> codeColors(t, l) }) { AppNavHost(hub, nav, isExpanded(width), Modifier.weight(1f)) }
                 }
             }
         }

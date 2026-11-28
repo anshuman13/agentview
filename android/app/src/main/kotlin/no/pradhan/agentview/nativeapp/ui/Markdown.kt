@@ -61,6 +61,9 @@ val LocalOpenFile = staticCompositionLocalOf<((String, Int?) -> Unit)?> { null }
 // Types a shell command into the chat's terminal; set by a chat outside read-only mode, so code blocks elsewhere offer only Copy.
 val LocalRunShell = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
+// Colours a code block's text by its language; the app shell provides it so ui needs no feature code.
+val LocalCodeColors = staticCompositionLocalOf<(@Composable (text: String, lang: String) -> AnnotatedString)?> { null }
+
 // Shows a snack naming what was done, such as "Code copied"; set once by the app shell.
 val LocalNotice = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
@@ -154,10 +157,11 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
 }
 
 @Composable
-fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier) {
+fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, runnable: Boolean = true) {
     val clip = LocalClipboardManager.current
     val notice = LocalNotice.current
-    val run = LocalRunShell.current?.takeIf { runsInTerminal(lang) }
+    val run = LocalRunShell.current?.takeIf { runnable && runsInTerminal(lang) }
+    val colors = LocalCodeColors.current
     val shape = RoundedCornerShape(Tokens.radiusLg)
     val scroll = rememberScrollState()
     Column(modifier.fillMaxWidth().clip(shape).border(BorderStroke(Tokens.hairline, av.border), shape)) {
@@ -167,7 +171,7 @@ fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier) {
             IconBtn("copy", "Copy code", { clip.setText(AnnotatedString(text)); notice?.invoke("Code copied") })
         }
         Text(
-            text,
+            colors?.invoke(text, lang) ?: AnnotatedString(text),
             style = Mono,
             color = av.fg,
             softWrap = false,
