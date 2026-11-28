@@ -51,7 +51,7 @@ data class Txn(
 )
 
 @Serializable
-data class Snapshot(val accountId: String, val day: String, val valueNok: Double)
+data class Snapshot(val accountId: String, val day: String, val valueNok: Double, val twr: Double? = null)
 
 // GET /api/finance: the data plus whether a sync runs.
 @Serializable
@@ -72,6 +72,7 @@ private fun currentHoldings(data: FinanceData): List<Holding> {
     return data.holdings.filter { last[it.accountId] == it.day }
 }
 
+@Serializable
 data class Share(val key: String, val label: String, val valueNok: Double, val share: Double)
 data class Summary(val totalNok: Double, val byAccount: List<Share>, val byCurrency: List<Share>, val missingNok: Int, val note: String)
 
