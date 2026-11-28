@@ -16,8 +16,10 @@ import { madeAt, type ItemRow } from '../data/sync';
 import { Group } from '../meetings/PersonParts';
 import { openTask } from '../view';
 import { UNTITLED } from '../../../../shared/util';
-import { pickedAccount } from '../../../../shared/jobRuns';
-import { ACCOUNT_LABEL, type Account } from '../../../../shared/protocol';
+import { jobProvider, pickedAccount } from '../../../../shared/jobRuns';
+import { ACCOUNT_LABEL, type Account, type Provider } from '../../../../shared/protocol';
+import { providerLabel } from '../../../../shared/providers';
+import { appSettings } from '../../app/appSettings';
 
 export function JobActions({ j, prompt, nameInput, back }: { j: Job; prompt: string; nameInput: RefObject<HTMLInputElement | null>; back: () => void }) {
   const store = useAssistantStore();
@@ -156,6 +158,31 @@ export function JobAccount({ j }: { j: Job }) {
           {(Object.keys(ACCOUNT_LABEL) as Account[]).map((a) => <MenuItem key={a} icon={a === current ? 'check' : undefined} onClick={() => set(a)}>{ACCOUNT_LABEL[a]}</MenuItem>)}
         </Menu>
       )}
+    </section>
+  );
+}
+
+// A coding job's chat runs on Claude or another enabled provider; the hub's own jobs stay on Claude.
+export function JobProvider({ j }: { j: Job }) {
+  const store = useAssistantStore();
+  const providers = appSettings.use((s) => s.providers);
+  const [picking, setPicking] = useState(false);
+  const pick = useRef<HTMLButtonElement>(null);
+  const current = jobProvider(j);
+  const set = (provider: Provider) => {
+    setPicking(false);
+    void store.editRow('jobs', j, { provider: provider === 'claude' ? null : provider });
+  };
+  return (
+    <section className="mt-sec">
+      <h2>Provider</h2>
+      <Button ref={pick} size="sm" aria-haspopup="menu" aria-expanded={picking} onClick={() => setPicking(!picking)}>{providerLabel(current)}</Button>
+      {picking && (
+        <Menu trigger={pick} onClose={() => setPicking(false)}>
+          {providers.filter((p) => p.enabled || p.id === current).map((p) => <MenuItem key={p.id} icon={p.id === current ? 'check' : undefined} onClick={() => set(p.id)}>{p.label}</MenuItem>)}
+        </Menu>
+      )}
+      {current === 'codex' && <div className="muted small">Codex can write only in the worktree and reach only the allowed domains, but it can read every folder, including the secret ones Claude blocks.</div>}
     </section>
   );
 }

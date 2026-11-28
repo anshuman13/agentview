@@ -58,6 +58,14 @@ describe('jobChat', () => {
     await waitFor(() => expect(chat.state.events.find((e) => e.kind === 'user')).toMatchObject({ text: `Fix it\n\n${UNATTENDED_INSTRUCTION}` }));
   });
 
+  it('opens the chat and run on the job\'s provider', async () => {
+    const id = await jobChat({ op: 'job', cwd: '/tmp', title: 'Fix', prompt: 'Fix it', jobId: 'j4', branch: 'jobs/fix-4', repo: '/r', paseo: false, provider: 'codex', account: 'alt' });
+    const chat = live.get(id)!.chat;
+    expect(chat.driver.provider).toBe('codex');
+    expect(unattended(chat)).toBe(true);
+    expect(mocks.runs.list().find((r) => r.chatId === id)).toMatchObject({ provider: 'codex', jobId: 'j4' });
+  });
+
   it('starts the CLI on the job\'s account and stays on it at the usage limit', async () => {
     const started: string[] = [];
     vi.spyOn(ClaudeDriver.prototype, 'start').mockImplementation(function (this: InstanceType<typeof ClaudeDriver>) { started.push(this.account); });

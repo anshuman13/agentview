@@ -160,6 +160,8 @@ fun jobEdits(j: Row, name: String, prompt: String): Map<String, Any?> = buildMap
 fun profileAccount(profile: String) = if (profile == "work") "alt" else "main"
 fun pickedAccount(j: Row) = j.str("account")?.takeIf { it in ACCOUNT_LABEL }
 fun jobAccount(j: Row) = pickedAccount(j) ?: profileAccount(j.profile)
+// jobProvider of shared/jobRuns.ts: the provider a coding job's chat runs on, Claude unless another is picked.
+fun jobProvider(j: Row) = j.str("provider")?.takeIf { it in listOf("claude", "openrouter", "codex") } ?: "claude"
 fun jobScan(j: Row) = pickedAccount(j)?.let { "jobs:${j.profile}:$it" } ?: "jobs:${j.profile}"
 
 // Until when the hub holds the job's runs for its account's usage limit (the `jobScan` pause), or null.

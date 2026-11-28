@@ -1,5 +1,5 @@
 import { money } from './cost.js';
-import { ACCOUNT_LABEL, PROFILE_ACCOUNT, type Account } from './protocol.js';
+import { ACCOUNT_LABEL, PROFILE_ACCOUNT, type Account, type Provider } from './protocol.js';
 
 export const FAILED_JOB_MS = 24 * 3600_000;
 
@@ -25,6 +25,10 @@ export const pickedAccount = (j: JobAccount) => (j.account && Object.hasOwn(ACCO
 
 // The account a job runs on: the picked one, else its profile's.
 export const jobAccount = (j: JobAccount): Account => pickedAccount(j) ?? PROFILE_ACCOUNT[j.profile as keyof typeof PROFILE_ACCOUNT];
+
+// The provider a coding job's chat runs on: the picked one, else Claude.
+const PROVIDERS: Provider[] = ['claude', 'openrouter', 'codex'];
+export const jobProvider = (j: { provider?: string | null }): Provider => (PROVIDERS.includes(j.provider as Provider) ? (j.provider as Provider) : 'claude');
 
 // The pause a job waits under while its account is at its usage limit: `jobs:<profile>`, or `jobs:<profile>:<account>` with a picked account.
 export const jobScan = (j: JobAccount) => {

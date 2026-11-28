@@ -53,6 +53,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.agoText
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.Queued
+import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.app.mcpProbe
 import no.pradhan.agentview.nativeapp.app.askCodex
 import no.pradhan.agentview.nativeapp.app.refreshWorkspace
@@ -203,6 +204,19 @@ private fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     }
 }
 
+// JobProvider of web/src/codex/jobs/JobParts.tsx: the enabled providers (and the current one); a tap sets the job's provider, Claude saved as null.
+@Composable
+private fun JobProviderSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
+    val current = jobProvider(j)
+    val providers by hub.providers.collectAsState()
+    val set = { p: String -> hub.codex.update(j, mapOf("provider" to p.takeIf { it != "claude" })); onDismiss() }
+    Sheet(onDismiss, "Provider") {
+        Group {
+            providers.filter { it.enabled || it.id == current }.forEachIndexed { i, p -> if (i > 0) Hairline(); ChoiceRow(p.label, checked = p.id == current, onClick = { set(p.id) }) }
+        }
+    }
+}
+
 @Composable
 private fun Footnote(text: String) = Text(text, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), style = Type.footnote, color = av.fgMuted)
 
@@ -274,6 +288,9 @@ fun JobPageView(hub: Hub, st: CodexState, job: Row, now: Long, actions: TaskActi
     var pickingTools by remember(job.key) { mutableStateOf(false) }
     var pickingRepo by remember(job.key) { mutableStateOf(false) }
     var pickingAccount by remember(job.key) { mutableStateOf(false) }
+    var pickingProvider by remember(job.key) { mutableStateOf(false) }
+    val coding = job.str("repo") != null
+    val onClaude = jobProvider(job) == "claude"
     val tools = job.str("tools")?.takeIf { it.isNotBlank() }
     var probe by remember(job.key) { mutableStateOf<List<McpServer>?>(null) }
     var probeFailed by remember(job.key) { mutableStateOf(false) }
@@ -293,7 +310,9 @@ fun JobPageView(hub: Hub, st: CodexState, job: Row, now: Long, actions: TaskActi
             Group(Modifier.padding(top = Tokens.sp4)) {
                 ListRow("When", jobMeta(job, runs, st.paused, now), onClick = if (hub.readOnly) null else ({ scheduling = true }), trailing = if (hub.readOnly) null else ({ Chevron() })); Hairline()
                 ListRow("Repo", repoLabel(job.str("repo")) ?: "None", onClick = if (hub.readOnly) null else ({ pickingRepo = true }), trailing = if (hub.readOnly) null else ({ Chevron() })); Hairline()
-                ListRow("Account", pickedAccount(job)?.let { ACCOUNT_LABEL[it] } ?: if (job.str("repo") != null) "Auto" else "Auto, ${ACCOUNT_LABEL[jobAccount(job)]}", onClick = if (hub.readOnly) null else ({ pickingAccount = true }), trailing = if (hub.readOnly) null else ({ Chevron() })); Hairline()
+                if (coding) { ListRow("Provider", providerLabel(jobProvider(job)), onClick = if (hub.readOnly) null else ({ pickingProvider = true }), trailing = if (hub.readOnly) null else ({ Chevron() })); Hairline() }
+                if (!coding || onClaude) ListRow("Account", pickedAccount(job)?.let { ACCOUNT_LABEL[it] } ?: if (job.str("repo") != null) "Auto" else "Auto, ${ACCOUNT_LABEL[jobAccount(job)]}", onClick = if (hub.readOnly) null else ({ pickingAccount = true }), trailing = if (hub.readOnly) null else ({ Chevron() }))
+                if (!coding || onClaude) Hairline()
                 if (job.str("repo") == null) { ListRow("Only push when it found something", "A reply starting with NOTHING NEW is kept in the runs but not pushed", toggle = Toggle(job.long("quiet") == 1L) { hub.codex.update(job, mapOf("quiet" to if (it) 1 else 0)) }); Hairline() }
                 if (job.str("repo") == null) {
                     ListRow("Allowed tools", tools?.let { toolLabels(it, probe.orEmpty().map { s -> s.name }).joinToString(", ") } ?: "None", onClick = if (hub.readOnly) null else ({ pickingTools = true }), trailing = if (hub.readOnly) null else ({ Chevron() }))
@@ -303,7 +322,8 @@ fun JobPageView(hub: Hub, st: CodexState, job: Row, now: Long, actions: TaskActi
                 if (latest == null) ListRow("Runs", "Not run yet")
                 else ListRow("Runs", runTime(latest, now), onClick = { runsOpen = true }, trailing = { RunStatus(latest.str("status") ?: ""); Chevron() })
             }
-            repoLabel(job.str("repo"))?.let { Footnote("Runs in a new worktree of $it on the hub's Mac. Nothing is pushed until you approve it.") }
+            repoLabel(job.str("repo"))?.let { Footnote("Runs in a new worktree of $it on the hub's Mac${if (onClaude) "" else " on ${providerLabel(jobProvider(job))}"}. Nothing is pushed until you approve it.") }
+            if (coding && jobProvider(job) == "codex") Footnote("Codex can write only in the worktree and reach only the allowed domains, but it can read every folder, including the secret ones Claude blocks.")
         }
         if (tasks.isNotEmpty()) {
             item { SectionHeader("Tasks it added", tasks.size.toString()) }
@@ -324,6 +344,7 @@ fun JobPageView(hub: Hub, st: CodexState, job: Row, now: Long, actions: TaskActi
     if (pickingTools) JobToolsSheet(hub, job, probe, probeFailed) { pickingTools = false }
     if (pickingRepo) JobRepoSheet(hub, job) { pickingRepo = false }
     if (pickingAccount) JobAccountSheet(hub, job) { pickingAccount = false }
+    if (pickingProvider) JobProviderSheet(hub, job) { pickingProvider = false }
     val ask: ((Row, String) -> Unit)? = if (hub.readOnly) null else ({ r, output ->
         runsOpen = false
         hub.askCodex(runAsk(job.str("name")?.ifEmpty { null } ?: "Untitled job", r.long("started_at") ?: 0L, output), job.profile)
