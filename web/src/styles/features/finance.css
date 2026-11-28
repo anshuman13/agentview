@@ -8,6 +8,9 @@
 .fn-note { color: var(--fg-muted); font-size: var(--type-footnote-size); }
 .fn-split { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-4); max-width: 420px; }
 .fn-share { display: flex; align-items: baseline; gap: var(--sp-4); }
+.fn-bar { display: flex; gap: 2px; height: 8px; border-radius: var(--shape-full); overflow: hidden; }
+.fn-bar > span { flex-basis: 0; min-width: 2px; }
+.fn-swatch { flex: none; width: 8px; height: 8px; border-radius: 2px; align-self: center; }
 .fn-share-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fn-pct { width: 3.5em; text-align: right; color: var(--fg-muted); }
 .fn-stale { color: var(--warn); }
@@ -20,7 +23,7 @@
 .fn-plot { display: flex; gap: var(--sp-3); }
 .fn-line { flex: 1; min-width: 0; height: 140px; }
 .fn-line .grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.fn-line path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.fn-line path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .fn-axis { display: flex; flex-direction: column; justify-content: space-between; color: var(--fg-muted); font-size: var(--type-footnote-size); }
 .fn-empty { padding: var(--sp-4) 0; }
 .fn-table-wrap { overflow-x: auto; }

@@ -10,7 +10,7 @@ import { Row } from '../ui/Row';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
-import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
+import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, lineTone, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
 import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
@@ -19,14 +19,19 @@ import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
+const chart = (i: number) => `var(--chart-${(i % 6) + 1})`;
 
 function Shares({ label, rows }: { label: string; rows: Share[] }) {
   if (rows.length < 2) return null;
   return (
     <div className="fn-split">
       <span className="fn-split-label">{label}</span>
-      {rows.map((r) => (
+      <span className="fn-bar" aria-hidden="true">
+        {rows.map((r, i) => <span key={r.key} style={{ flexGrow: r.share, background: chart(i) }} />)}
+      </span>
+      {rows.map((r, i) => (
         <span key={r.key} className="fn-share">
+          <span className="fn-swatch" style={{ background: chart(i) }} />
           <span className="fn-share-name">{r.label}</span>
           <span className="fn-num">{nok(r.valueNok)}</span>
           <span className="fn-num fn-pct">{pct(r.share)}</span>
@@ -112,7 +117,7 @@ function ValueChart({ data, now }: { data: FinanceData; now: number }) {
             <span className="fn-note">{shortDay(pts[0].day)} - {shortDay(pts[pts.length - 1].day)}</span>
           </figcaption>
           <div className="fn-plot">
-            <svg className="fn-line" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Total value in NOK, ${range}`}>
+            <svg className="fn-line" style={{ color: `var(--${lineTone(change)})` }} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Total value in NOK, ${range}`}>
               {[5, 50, 95].map((y) => <line key={y} className="grid" x1="0" x2="100" y1={y} y2={y} />)}
               <path d={pts.length > 1 ? d : `${d}l0.01,0`} />
             </svg>

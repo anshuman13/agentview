@@ -43,6 +43,16 @@ for (const scheme of ['light', 'dark'] as const) {
     const more = await box(page.locator('.fn-head-top').getByRole('button', { name: 'More' }));
     expect(more.y + more.height).toBeLessThanOrEqual(top.y + top.height + 1);
     expect(Math.abs(more.x + more.width - (top.x + top.width))).toBeLessThanOrEqual(2);
+    // Each share list has an allocation bar with one segment and one swatch per row, in the chart colors.
+    for (const split of await page.locator('.fn-split').all()) {
+      await inPage(split.locator('.fn-bar'));
+      const rows = await split.locator('.fn-share').count();
+      await expect(split.locator('.fn-bar > span')).toHaveCount(rows);
+      await expect(split.locator('.fn-swatch')).toHaveCount(rows);
+      const seg = await split.locator('.fn-bar > span').first().evaluate((n) => getComputedStyle(n).backgroundColor);
+      expect(seg).not.toBe('rgba(0, 0, 0, 0)');
+      await expect(split.locator('.fn-swatch').first()).toHaveCSS('background-color', seg);
+    }
     // The chart axis labels stay beside the plot.
     const plot = await box(page.locator('.fn-plot'));
     expect(plot.x + plot.width).toBeLessThanOrEqual(p.x + p.width + 1);
