@@ -55,13 +55,16 @@ Each role names an Apple text style. Desktop keeps dense sizes; coarse pointers 
 | caption | Caption 2 | 11px | 12px | 400 |
 | label | Footnote, 500 | 12px | 12px | 500 |
 | reading | Reply and message text, app font | 15/21px | 16/24px | 400 |
+| display | Title 1 | 28px | 28px | 700 |
+| section | Section labels | 12px | 12px | 400 |
+| input | Fields | 16px | 16px | 400 |
 
-List row titles are `--row-title` 14px on desktop (16px on the phone). Section labels (sidebar title, sessions group header, More "Tools", git section heads) are `--type-section-size` 12px, `--type-section-weight` 400 (500 for panel heads), sentence case without uppercase or tracking (26 Nov 2026).
+List row titles are `--row-title` 14px on desktop (15px on the phone). Section labels (sidebar title, sessions group header, More "Tools", git section heads) are `--type-section-size` 12px, `--type-section-weight` 400 (500 for panel heads), sentence case without uppercase or tracking (26 Nov 2026).
 
 Tokens: `--type-{role}-size`, `--type-{role}-weight`, `--type-{role}-line`; `--type-meta-*` is the
 subheadline. The Apple scale is `--fs-large-title` 34, `--fs-title1` 28, `--fs-title2` 22,
 `--fs-title3` 20, `--fs-headline` and `--fs-body` 17, `--fs-callout` 16, `--fs-subheadline` 15,
-`--fs-footnote` 13, `--fs-caption` 12, `--fs-caption2` 11; the older `--fs-*` steps alias it.
+`--fs-footnote` 13, `--fs-caption` 12, `--fs-caption2` 11. The step ladder `--fs-2xs` to `--fs-2xl` is 10, 11, 12, 13, 14, 15, 16 on desktop and 11, 12, 12, 14, 15, 16, 16 on touch, then `--fs-3xl` 18, `--fs-4xl` 22, `--fs-5xl` 26, `--fs-6xl` 28; it never shrinks going up (`styles/typeLadder.test.ts`). Feature CSS has no literal font sizes.
 `reading` sets the Markdown of an assistant reply and a user message in the app font, like Claude Code (27 Nov 2026; the serif `--font-serif` is left for wiki and meeting titles). Code stays mono.
 Touch runs the text roles one step below Apple's sizes. Inputs stay at 16px so iOS does not zoom.
 
@@ -99,6 +102,8 @@ subheadline size, 15px desktop and 14 phone, beside the serif prose), and scroll
 
 Level 1 is a hairline drawn with box-shadow, so it never shifts layout. Only 2 and 3 cast shadows.
 
+Stacking reads `--z-base` 1 (local lifts), `--z-raised` 2, `--z-float` 5, `--z-overlay` 10, `--z-popover` 20 and `--z-sheet` 50; feature CSS has no numeric z-index.
+
 ### State layers (Material 3)
 
 Interactive controls lay a tint of their own content colour (`currentColor`) over their fill:
@@ -135,7 +140,7 @@ The ring shows on `:focus-visible` only, never on mouse focus. No primitive hard
 | surface-raised | `--raised` | menus, sheets, dialogs |
 | on-surface | `--fg` | primary text and icons |
 | muted | `--fg-muted` | secondary text, idle icons |
-| faint | `--fg-faint` | placeholders, empty icons |
+| faint | `--fg-faint` | alias of `--fg-muted` |
 | accent | `--accent`, `--accent-text`, `--accent-fill`, `--accent-soft` | interaction only |
 | danger | `--err` | failed, late, destructive |
 | ok | `--ok` | done |
@@ -151,14 +156,18 @@ As of 26 Nov 2026 both themes use Claude desktop's neutral greys, sampled from C
 | `--group-card` | #202020 | #F7F7F7 | group and Codex cards |
 | `--raised` | #303030 | #FFFFFF | menus, sheets, dialogs |
 | `--sunken` | #151515 | #F3F3F3 | code, inputs |
-| `--border`, `--border-card` | #393A3A | #E2E2E3 | hairlines |
+| `--border` | #393A3A | #E2E2E3 | hairlines |
+| `--border-card` | #2B2B2B | #EBEBEB | card outlines |
 | `--border-strong` | #4A4A4A | #CFCFCF | field outlines |
 | `--fg` / `--fg-strong` | #EFEFEF / #F7F7F7 | #191919 / #0F0F0F | text |
-| `--fg-muted` / `--fg-faint` | #A0A0A0 / #9A9A9A | #656565 / #6B6B6B | secondary text, placeholders |
+| `--fg-muted` (= `--fg-faint`) | #9C9C9C | #666666 | secondary text, placeholders |
+| `--field` | #2A2A2A | #F3F3F3 | field fill |
+| `--scrim` | rgba(0,0,0,.6) | rgba(0,0,0,.5) | behind sheets and dialogs |
 | `--hover` | rgba(255,255,255,.07) | rgba(0,0,0,.06) | hovered row |
 | `--selected` | rgba(255,255,255,.15) | rgba(0,0,0,.11) | selected row, active menu item, segment |
 | `--fg-muted-selected` | #CCCCCC | #575757 | muted text on `--selected` (4.5:1) |
-| `--ok` / `--warn` / `--err` | #3FB950 / #FBB315 / #F87F7F | #0B7D1A / #895A03 / #A42629 | status |
+| `--ok` / `--warn` / `--err` | #3FB950 / #E49C06 / #F87F7F | #0A7218 / #855703 / #A42629 | status |
+| `--diff-add` / `--diff-del` | #32D74B / `--err` | #006C10 / `--err` | diff lines |
 | `--focus` | #257DE0 | #257DE0 | focus ring |
 
 Blue stays the single accent (23 Nov 2026): `--link` and `--accent-text` #7AA7F0 / #2B59A8, `--accent-fill` #2F6BD8. Claude's green #10A122 fails 4.5:1, so `--ok` is darker in light and lighter in dark. Violet is the meeting area hue (`--c-meeting`) and the syntax keyword hue; no state or interaction role is violet.
