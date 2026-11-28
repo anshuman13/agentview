@@ -133,7 +133,7 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
 private fun termColor(c: Int): Color {
     val p = av
     return when (c) {
-        0 -> p.fgFaint; 1, 9 -> p.hueRed; 2, 10 -> p.hueGreen; 3, 11 -> p.hueYellow; 4, 12 -> p.hueBlue
+        0 -> p.fgFaint; 1, 9 -> p.hueRed; 2, 10 -> p.hueGreen; 3, 11 -> p.hueAmber; 4, 12 -> p.hueBlue
         5, 13 -> p.hueMagenta; 6, 14 -> p.hueSky; 8 -> p.fgFaint; 15 -> p.fgStrong; else -> p.fg
     }
 }
