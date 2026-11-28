@@ -23,6 +23,7 @@ varies by provider follows the Providers section of the same file.
 - Web UI: no click-flow tests; logic is unit tested in `bun run test`, and layout at 1280x800 and 390x844 in light and dark is `bun run e2e` (Playwright, system Chrome, Vite on :5199 against the stub in `web/e2e/stub.ts`; `E2E_PORT`/`STUB_PORT` move the ports).
 - Android: `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools android/build.sh` runs the unit tests and builds the minified release APK. Test the release build: R8 can strip classes the debug build keeps. `build.sh --fast` builds the debug APK in seconds for iterating; R8 is about 30 s of the release build. With a device serial, `build.sh <serial>` also installs and compiles it with speed-profile.
 - Android screenshots: the unit tests check the chat screen against the PNGs in `android/app/src/test/screenshots`. After a deliberate UI change, re-record them with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'`, look at the images and commit them.
+- Build tasks run only the checks their change touches: `bun run test` and the type checks always; `bun run e2e` only when web layout, CSS or components change; Android unit tests (`./gradlew testDebugUnitTest --tests ...` for the touched classes) only when `android/` changes, and the full `build.sh` only in a task that asks for it or the final all-checks task.
 
 ## Restarts
 - Server: `curl -XPOST http://127.0.0.1:7777/api/restart`. It restarts the running chats too, so do it last.
@@ -36,6 +37,7 @@ varies by provider follows the Providers section of the same file.
 - macOS `sed -i ''` has no GNU `a`/`i` one-liners; use the Edit tool or a python heredoc.
 
 ## Emulator checks
+The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn -no-window -no-audio &` and wait for `a wait-for-device`; stop it with `a emu kill` when the check is done.
 `a reverse tcp:7777 tcp:7777`, then launch with
 `a shell am start -n no.pradhan.agentview.native/no.pradhan.agentview.nativeapp.MainActivity --ez readonly true --es origin http://localhost:7777`.
 `readonly` blocks every write to the live server. Screenshots: `a exec-out screencap -p > /tmp/x.png`, and check the file is not empty before reading it.
