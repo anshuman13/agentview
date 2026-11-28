@@ -1,0 +1,4 @@
+{"timestamp":"2026-11-28T12:00:00.000Z","type":"session_meta","payload":{"id":"thread3","cwd":"/tmp/proj","cli_version":"0.172.0"}}
+{"timestamp":"2026-11-28T12:00:00.100Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"Sandbox: read only."}]}}
+{"timestamp":"2026-11-28T12:00:01.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Say hi."}]}}
+{"timestamp":"2026-11-28T12:00:02.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Hi."}]}}

@@ -1,0 +1,9 @@
+{"timestamp":"2026-11-28T10:00:00.000Z","type":"session_meta","payload":{"id":"thread1","cwd":"/tmp/proj","cli_version":"0.172.0","base_instructions":{"text":"You are Codex, a coding agent. Be brief."}}}
+{"timestamp":"2026-11-28T10:00:00.100Z","type":"event_msg","payload":{"type":"task_started","turn_id":"turn1"}}
+{"timestamp":"2026-11-28T10:00:00.200Z","type":"response_item","payload":{"type":"additional_tools","role":"developer","tools":[{"type":"namespace","name":"functions","description":"","tools":[{"type":"custom","name":"exec","description":"Run JavaScript code"},{"type":"function","name":"wait","description":"Wait for a job","strict":false,"parameters":{"type":"object","properties":{"ms":{"type":"number"}}}}]}]}}
+{"timestamp":"2026-11-28T10:00:00.300Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"Sandbox: workspace write."}]}}
+{"timestamp":"2026-11-28T10:00:00.400Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"This chat runs inside AgentView."},{"type":"input_text","text":"Use short replies."}]}}
+{"timestamp":"2026-11-28T10:00:00.500Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions for /tmp/proj\n\nRun tests before committing."}]}}
+{"timestamp":"2026-11-28T10:00:01.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"List the files."}]}}
+{"timestamp":"2026-11-28T10:00:03.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"There are two files: a.txt and b.txt."}]}}
+{"timestamp":"2026-11-28T10:00:03.100Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"turn1","last_agent_message":"There are two files: a.txt and b.txt."}}
