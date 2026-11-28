@@ -1,0 +1,23 @@
+{
+  "palette": 8,
+  "cases": [
+    { "name": "", "index": 0 },
+    { "name": "a", "index": 1 },
+    { "name": "agentview", "index": 2 },
+    { "name": "Company", "index": 5 },
+    { "name": "people/kari", "index": 5 },
+    { "name": "domain-wiki", "index": 1 },
+    { "name": "AgentView", "index": 2 },
+    { "name": "Polly is a very long name that overflows the 32-bit hash several times", "index": 6 },
+    { "name": "Bjørn Ærøy", "index": 1 },
+    { "name": "Åse", "index": 7 },
+    { "name": "blåbærsyltetøy", "index": 1 },
+    { "name": "Ødegård", "index": 1 },
+    { "name": "Zoë", "index": 6 },
+    { "name": "日本語", "index": 7 },
+    { "name": "rocket 🚀", "index": 7 },
+    { "name": "😀", "index": 3 },
+    { "name": "👩‍💻 dev", "index": 4 },
+    { "name": "naïve café", "index": 6 }
+  ]
+}
