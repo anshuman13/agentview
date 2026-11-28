@@ -122,6 +122,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                     item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
                     item(key = "value") { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
                     holdings(data, sort) { sort = it }
+                    item(key = "portfolio") { Portfolio(data, marketLoad.data, now) }
                     transactions(data, filter, limit, { filter = it; limit = TXN_PAGE }, { limit += TXN_PAGE })
                     dividendsFees(data)
                 }

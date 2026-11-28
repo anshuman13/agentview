@@ -9,9 +9,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import java.text.NumberFormat
 import java.time.Instant
@@ -91,6 +96,62 @@ private fun VsIndexes(hub: Hub, data: FinanceData, range: String, today: String)
                 ::one, "Portfolio vs SPY and QQQ, rebased to 100, $range", baseline = 100.0,
             )
             if (missing.isNotEmpty()) Text("No price history for ${missing.joinToString(" and ")} yet", style = Type.caption, color = av.fgMuted)
+        }
+    }
+}
+
+private fun pctText(n: Double?) = if (n == null) "-" else "${one(n)}%"
+
+@Composable
+fun Stat(label: String, value: String, modifier: Modifier = Modifier, color: Color = av.fg, note: String = "") {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+        Text(label, style = Type.caption, color = av.fgMuted)
+        Text(value, style = Type.callout.merge(tnum), color = color)
+        if (note.isNotEmpty()) Text(note, style = Type.caption, color = av.fgMuted)
+    }
+}
+
+@Composable
+private fun SubHead(text: String, action: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = Type.label, color = av.fgMuted)
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) { action() }
+    }
+}
+
+@Composable
+fun Portfolio(data: FinanceData, market: MarketData?, now: Long) {
+    var range by rememberSaveable { mutableStateOf("1Y") }
+    val today = localDay(now)
+    val gains = remember(data) { gainBars(data) }
+    val currencies = remember(data) { summary(data).byCurrency }
+    val sectors = remember(data, market) { sectorShares(data, market ?: MarketData()) }
+    val dd = remember(data.snapshots, range, today) { drawdown(valueSeries(data.snapshots, range, today)) }
+    val realised = remember(data.txns) { realisedGain(data.txns) }
+    val tax = remember(data) { taxEstimate(holdingRows(data).map { it.gainNok }) }
+    val unrealised = tax.gainsNok + tax.lossesNok
+    Column {
+        SectionHeader("Portfolio")
+        Group {
+            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+                SubHead("Gain per holding")
+                BarChart(gains.map { BarRow(it.symbol, it.symbol.ifEmpty { it.name }, it.gainNok) }, ::nok, "Gain per holding in NOK")
+                ShareBars("Currencies", currencies, ::nok, min = 1)
+                ShareBars("Sectors", sectors, ::nok, min = 1)
+                SubHead("Drawdown") { SERIES_RANGES.forEach { r -> Chip(r, { range = r }, on = r == range) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
+                    Stat("From peak", pctText(dd.currentPct), Modifier.weight(1f), tone(dd.currentPct))
+                    Stat("Largest, $range", pctText(dd.maxPct), Modifier.weight(1f), tone(dd.maxPct),
+                        if (dd.peakDay != null && dd.troughDay != null) "${dd.peakDay} to ${dd.troughDay}" else "")
+                }
+                SubHead("Gains")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
+                    Stat("Realised", signedNok(realised.totalNok), Modifier.weight(1f), tone(realised.totalNok),
+                        if (realised.skipped > 0) "${realised.skipped} sells without cost skipped" else "Sells against average cost")
+                    Stat("Unrealised", signedNok(unrealised), Modifier.weight(1f), tone(unrealised), "Current holdings")
+                }
+                Stat("Tax estimate", nok(tax.taxNok), note = tax.note)
+            }
         }
     }
 }
