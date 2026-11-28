@@ -209,7 +209,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     if (trip != null) TripView(hub, trip, data.receipts.filter { it.tripId == trip.id }, data.home, onBack = { open = null }, reload = reload)
     else Column(Modifier.fillMaxSize()) {
         // With no trips the empty state carries Find in calendar and New trip, so the header leaves them out.
-        PageHeader("Travel", onBack) {
+        PageHeader("Travel", onBack, icon = "briefcase", hue = av.cTravel) {
             if (data?.trips?.isEmpty() != true) {
                 IconBtn("calendar", if (finding) "Reading calendar" else "Find in calendar", find, enabled = !finding)
                 IconBtn("add", "New trip", { adding = true })

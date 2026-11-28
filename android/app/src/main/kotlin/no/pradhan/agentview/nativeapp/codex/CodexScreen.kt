@@ -80,6 +80,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.ReadingFont
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
+import no.pradhan.agentview.nativeapp.ui.areaHue
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.app.refreshWorkspace
@@ -234,6 +235,7 @@ private fun CodexHeader(hub: Hub, st: CodexState, nav: CodexNav, profile: String
             ExtraMenu(page, hub, profile, now, nav.decisions, { nav.decisions = !nav.decisions }, nav::push, close)
         } else null,
         greeting = extra == null && page == "overview",
+        area = page.takeIf { nav.route == null },
     )
 }
 
@@ -326,8 +328,9 @@ private fun CodexSheetsHost(hub: Hub, st: CodexState, nav: CodexNav, profile: St
 }
 
 @Composable
-private fun CodexTopBar(title: String, back: (() -> Unit)?, onMenu: (() -> Unit)?, profileLabel: String?, onSearch: (() -> Unit)?, menu: (@Composable (() -> Unit) -> Unit)?, greeting: Boolean = false) {
-    PageHeader(title, back, greeting = greeting, serif = true, onMenu = onMenu, trailing = profileLabel) {
+private fun CodexTopBar(title: String, back: (() -> Unit)?, onMenu: (() -> Unit)?, profileLabel: String?, onSearch: (() -> Unit)?, menu: (@Composable (() -> Unit) -> Unit)?, greeting: Boolean = false, area: String? = null) {
+    val icon = area?.let { a -> DRAWER_ROWS.firstOrNull { it.first == a }?.third }
+    PageHeader(title, back, greeting = greeting, serif = true, onMenu = onMenu, trailing = profileLabel, icon = icon, hue = area?.let { areaHue(it, av) }) {
         if (onSearch != null) IconBtn("search", "Search tasks", onSearch)
         if (menu != null) MoreButton { close -> menu(close) }
     }

@@ -66,7 +66,7 @@ val Mono: TextStyle get() = TextStyle(fontFamily = MonoFont, fontSize = (codeFon
 
 // Page header with an optional back or Lists button: 64dp, a one-line title ending in an ellipsis, optional muted text right after it and an optional muted subtitle.
 @Composable
-fun PageHeader(title: String, onBack: (() -> Unit)? = null, subtitle: (@Composable () -> Unit)? = null, greeting: Boolean = false, serif: Boolean = false, onMenu: (() -> Unit)? = null, trailing: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun PageHeader(title: String, onBack: (() -> Unit)? = null, subtitle: (@Composable () -> Unit)? = null, greeting: Boolean = false, serif: Boolean = false, onMenu: (() -> Unit)? = null, trailing: String? = null, icon: String? = null, hue: Color? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().height(Tokens.tabbarH).padding(start = if (onBack == null && onMenu == null) Tokens.listPad else Tokens.sp2, end = Tokens.sp2),
         verticalAlignment = Alignment.CenterVertically,
@@ -74,10 +74,13 @@ fun PageHeader(title: String, onBack: (() -> Unit)? = null, subtitle: (@Composab
     ) {
         if (onBack != null) IconBtn("arrow-left", "Back", onBack, tint = av.fg)
         else if (onMenu != null) IconBtn("menu", "Lists", onMenu, tint = av.fg)
+        // Area pages (web CodexHead .codex-tile): the page icon on a wash of the area hue.
+        val tile = icon != null && hue != null
+        if (icon != null && hue != null) Box(Modifier.size(32.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()), contentAlignment = Alignment.Center) { AvIcon(icon, null, Tokens.iconLg, tint = hue) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 // A greeting reads as the Claude apps' home: serif type after the accent spark.
-                if (greeting) AvIcon("sparkle", null, tint = av.accent)
+                if (greeting && !tile) AvIcon("sparkle", null, tint = av.accent)
                 Text(title, style = if (greeting || serif) SerifTitle else Type.title, color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted, maxLines = 1)
             }

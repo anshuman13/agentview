@@ -105,7 +105,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Finance", onBack) {
+        PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
             IconBtn("refresh", "Refresh", reload)
             MoreButton { close ->
                 if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) MenuItem("Ask Claude", "sparkle", { close(); hub.askCodex(financeAsk(data, System.currentTimeMillis()), "personal") })
