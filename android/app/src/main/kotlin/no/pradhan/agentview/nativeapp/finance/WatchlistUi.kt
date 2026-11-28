@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextStyle
 import java.text.NumberFormat
 import java.util.Locale
@@ -59,6 +61,9 @@ private fun sign(n: Double) = "${if (n > 0) "+" else ""}${num(n)}"
 private val SORT_LABEL = mapOf("symbol" to "Symbol", "price" to "Price", "day" to "Day", "ytd" to "YTD", "fromHigh" to "From high")
 const val HELD_NOTE = "Held in your portfolio"
 
+// Fixed price column, so the sparklines line up when a row has no day change.
+private val PRICE_W = 84.dp
+
 // GET /api/finance/search?q=: IB contracts on the mini; POST /api/finance/watchlist takes one back.
 @Serializable
 data class SearchHit(val symbol: String, val conid: Long, val exchange: String = "", val secType: String = "", val name: String = "", val currency: String = "")
@@ -78,7 +83,7 @@ private fun WatchItem(market: MarketData, r: WatchRow, today: String, onOpen: (S
         state = {
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
                 SparkChart(sparkline(market.closes[r.symbol].orEmpty(), today))
-                Column(horizontalAlignment = Alignment.End) {
+                Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
                     Text(r.last?.let(::num) ?: "-", style = Type.subheadline.merge(tnum), color = av.fg)
                     Text(r.dayAbs?.let { d -> sign(d) + (r.dayPct?.let { " ${sign(it)}%" } ?: "") } ?: "-", style = Type.caption.merge(tnum), color = tone(r.dayAbs))
                 }
@@ -125,7 +130,7 @@ fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, onBack: () -> 
     }
     Column(Modifier.fillMaxSize()) {
         PageHeader("Watchlist", onBack) {
-            if (market != null) Button("Add symbol", { adding = true }, size = ButtonSize.Sm, icon = "add")
+            if (market != null) Button("Add symbol", { adding = true }, Modifier.padding(end = Tokens.listPad - Tokens.sp2), size = ButtonSize.Sm, icon = "add")
         }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {

@@ -96,7 +96,7 @@ function stockPage(u: URL) {
   const w = WATCH.find((x) => x.symbol === u.searchParams.get('symbol')?.toUpperCase());
   if (!w) return null;
   const at = Date.now() - 3_600_000;
-  const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: 0.27, delta, theta: -0.05, breakEven });
+  const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: 27.1, delta, theta: -0.05, breakEven });
   return {
     entry: entry(w), quote: quoteOf(w, at), bars: closes(w.last, 730),
     earnings: { symbol: w.symbol, nextDate: ymd(Date.now() + 40 * 86_400_000), kind: 'preview', summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`, at: ymd(at), checkedAt: at },
