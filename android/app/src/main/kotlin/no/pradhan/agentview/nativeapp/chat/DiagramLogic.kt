@@ -54,3 +54,7 @@ fun diagramSummary(src: String): String {
     val labels = (flowchartLabels(src) ?: emptyList()).take(3).map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() }
     return if (labels.isEmpty()) "Mermaid diagram" else labels.joinToString(" → ")
 }
+
+// The call the viewer runs in diagram.html: waits for window.render, then draws the source in the theme.
+fun diagramRenderJs(src: String, dark: Boolean): String =
+    "(function go(){if(typeof window.render==='function')window.render(${kotlinx.serialization.json.JsonPrimitive(src)},$dark);else setTimeout(go,50)})()"

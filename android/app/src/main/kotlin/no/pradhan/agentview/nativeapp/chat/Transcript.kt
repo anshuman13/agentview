@@ -269,9 +269,11 @@ internal fun ItemRow(hub: Hub, it: Item, chat: String, cwd: String, settled: Boo
     when (it) {
         is Item.User -> UserRow(hub, it, chat, readOnly)
         is Item.Assistant -> {
-            CompositionLocalProvider(LocalDiagramCard provides { src -> DiagramCard(src) }) {
+            var diagram by remember { mutableStateOf<String?>(null) }
+            CompositionLocalProvider(LocalDiagramCard provides { src -> DiagramCard(src) { diagram = src } }) {
                 Markdown(it.text, Modifier.fillMaxWidth(), it.streaming, reading = true, fresh = fresh)
             }
+            diagram?.let { src -> DiagramViewer(hub, src) { diagram = null } }
             if (!it.streaming && (answer || rewind != null)) ReplyActions(hub, chat, if (answer) it.text.trim() else null, rewind, if (fork) it.id else null)
         }
         is Item.System -> {
