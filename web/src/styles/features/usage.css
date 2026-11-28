@@ -44,5 +44,5 @@
 
 .usage .usage-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-6); margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); }
 .usage .usage-legend li { display: flex; align-items: center; gap: var(--sp-3); }
-.usage .usage-swatch { width: 8px; height: 8px; border-radius: var(--radius-xs); }
+.usage .usage-swatch { width: 8px; height: 8px; border-radius: var(--radius-sm); }
 .usage .usage-total { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--fg-muted); }

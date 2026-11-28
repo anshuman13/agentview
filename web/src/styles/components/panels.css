@@ -2,7 +2,7 @@
 
 .switcher {
   width: min(600px, 92vw); max-height: 60vh; max-height: 60dvh; background: var(--raised); border: 0;
-  border-radius: var(--shape-lg); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--elev-3);
+  border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--elev-3);
 }
 .switcher input { margin: 0; width: auto; height: 44px; padding: 0 var(--sp-6); border: 0; border-bottom: var(--hairline); border-radius: 0; background: transparent; font-size: var(--type-body-size); }
 .switcher input:focus, .switcher input:focus-visible { outline: none; box-shadow: none; border-color: var(--border); }
@@ -63,7 +63,7 @@
 }
 
 /* Design system Panel and EmptyState (web/src/ui/Panel.tsx). */
-.ui-panel { background: var(--group-card); border: var(--hairline); border-radius: var(--shape-lg); }
+.ui-panel { background: var(--group-card); border: var(--hairline); border-radius: var(--radius-lg); }
 :root[data-theme='light'] .ui-panel { border-color: transparent; }
 .ui-panel-sm { padding: var(--sp-2) var(--sp-6); }
 .ui-panel-md { padding: var(--sp-8); }
@@ -83,8 +83,8 @@
 .ui-empty > :is(.btn, button):last-child { margin-top: var(--sp-4); }
 @media (pointer: coarse) { .ui-empty-hint { font-size: var(--type-subheadline-size); } }
 /* also the Settings transcript view switch */
-.rewind-restore, .view-seg { display: flex; gap: 2px; margin-top: var(--sp-4); padding: 2px; border-radius: var(--radius-md); background: var(--sunken); }
-.rewind-restore button, .view-seg button { flex: 1; min-height: var(--size-xl); padding: 0 var(--sp-2); border-radius: calc(var(--radius-md) - 2px); color: var(--fg-muted); font-size: var(--fs-sm); }
+.rewind-restore, .view-seg { display: flex; gap: 2px; margin-top: var(--sp-4); padding: 2px; border-radius: var(--radius-sm); background: var(--sunken); }
+.rewind-restore button, .view-seg button { flex: 1; min-height: var(--size-xl); padding: 0 var(--sp-2); border-radius: calc(var(--radius-sm) - 2px); color: var(--fg-muted); font-size: var(--fs-sm); }
 .rewind-restore button.on, .view-seg button.on { background: var(--selected); color: var(--fg); }
 @media (hover: hover) { .rewind-restore button:not(.on):hover, .view-seg button:not(.on):hover { background: color-mix(in srgb, currentColor var(--state-hover), transparent); } }
 .view-seg { margin-top: 0; }

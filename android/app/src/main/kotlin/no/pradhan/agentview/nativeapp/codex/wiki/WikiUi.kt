@@ -88,7 +88,7 @@ import no.pradhan.agentview.nativeapp.ui.nameHue
 import no.pradhan.agentview.nativeapp.ui.plural
 
 @Composable
-private fun NoteTile() = Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(av.cKnowledge.tinted()), contentAlignment = Alignment.Center) {
+private fun NoteTile() = Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(av.cKnowledge.tinted()), contentAlignment = Alignment.Center) {
     AvIcon("note", null, tint = av.cKnowledge)
 }
 
@@ -97,7 +97,7 @@ private fun NoteTile() = Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(R
 private fun PageTile(p: Row) {
     val hue = nameHue(p.id, av)
     val glyph = when (p.str("section")) { "Company" -> "organization"; "Directory" -> "person"; "Domain" -> "symbol-namespace"; else -> "file" }
-    Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(hue.tinted()), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(hue.tinted()), contentAlignment = Alignment.Center) {
         AvIcon(glyph, null, tint = hue)
     }
 }

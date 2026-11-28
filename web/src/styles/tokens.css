@@ -108,10 +108,9 @@
   --icon-xl: 24px;
   --icon-hero: 40px;
 
-  --radius-xs: 2px;
   --radius-sm: 6px;
-  --radius-md: 6px;
   --radius: 8px;
+  --radius-lg: 12px;
   --radius-sheet: 16px;
   --radius-pill: 999px;
   --radius-round: 50%;
@@ -347,11 +346,6 @@
   --type-label-line: var(--lh-tight);
   --type-section-size: var(--fs-sm);
   --type-section-weight: 400;
-
-  --shape-sm: var(--radius-sm);
-  --shape-md: var(--radius-md);
-  --shape-lg: 12px;
-  --shape-full: var(--radius-pill);
 
   --elev-0: none;
   --elev-1: 0 0 0 1px var(--border);

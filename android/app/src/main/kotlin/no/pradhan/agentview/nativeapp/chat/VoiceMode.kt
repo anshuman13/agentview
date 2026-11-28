@@ -195,7 +195,7 @@ fun VoicePanel(s: VoiceState, level: Float, onFinish: () -> Unit, onPause: () ->
         VoicePhase.Done -> "Answer"
         VoicePhase.Failed -> "Voice"
     }
-    Panel(Modifier.padding(horizontal = Tokens.listPad).shadow(Tokens.elev2, RoundedCornerShape(Tokens.shapeLg))) {
+    Panel(Modifier.padding(horizontal = Tokens.listPad).shadow(Tokens.elev2, RoundedCornerShape(Tokens.radiusLg))) {
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
                 if (s.phase == VoicePhase.Listening) ListeningRing(level, Tokens.touch)

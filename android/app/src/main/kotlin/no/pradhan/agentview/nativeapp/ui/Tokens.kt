@@ -386,10 +386,9 @@ object Tokens {
     val iconLg = 24.dp
     val iconXl = 24.dp
     val iconHero = 40.dp
-    val radiusXs = 2.dp
     val radiusSm = 6.dp
-    val radiusMd = 6.dp
     val radius = 8.dp
+    val radiusLg = 12.dp
     val radiusSheet = 16.dp
     val radiusPill = 999.dp
     val size2xs = 16.dp
@@ -423,10 +422,6 @@ object Tokens {
     val stateHoverControl = 0.08f
     val stateSelected = 0.15f
     val tint = 0.14f
-    val shapeSm = 6.dp
-    val shapeMd = 6.dp
-    val shapeLg = 12.dp
-    val shapeFull = 999.dp
     val elev2 = 6.dp
     val elev3 = 32.dp
     val stateFocus = 0.1f

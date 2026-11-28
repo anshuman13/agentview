@@ -48,7 +48,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 private fun UserBubble(onLongClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         Column(
-            Modifier.widthIn(max = maxWidth * 0.85f).clip(RoundedCornerShape(Tokens.shapeLg)).background(av.fg.copy(alpha = 0.05f))
+            Modifier.widthIn(max = maxWidth * 0.85f).clip(RoundedCornerShape(Tokens.radiusLg)).background(av.fg.copy(alpha = 0.05f))
                 .then(if (onLongClick != null) Modifier.combinedClickable(onClick = {}, onLongClick = onLongClick) else Modifier)
                 .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp3),

@@ -114,7 +114,7 @@ internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean,
             }
         }
         // The task checklist sits in a framed list with a line between rows, as the Claude apps show a step's details.
-        if (steps.isNotEmpty()) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.shapeLg)).border(Tokens.hairline, av.borderCard, RoundedCornerShape(Tokens.shapeLg))) {
+        if (steps.isNotEmpty()) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).border(Tokens.hairline, av.borderCard, RoundedCornerShape(Tokens.radiusLg))) {
             steps.forEachIndexed { i, s ->
                 if (i > 0) HorizontalDivider(thickness = Tokens.hairline, color = av.borderCard)
                 when {

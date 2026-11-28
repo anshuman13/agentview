@@ -1,7 +1,7 @@
 /* Design system Menu (web/src/ui/Menu.tsx): elevation 3 on --raised, items with the button state layers. */
 .ui-menu {
   position: absolute; top: 100%; right: 0; z-index: var(--z-popover); display: flex; flex-direction: column; min-width: 200px;
-  padding: var(--sp-2); border-radius: var(--shape-lg); background: var(--raised); box-shadow: var(--elev-3);
+  padding: var(--sp-2); border-radius: var(--radius-lg); background: var(--raised); box-shadow: var(--elev-3);
 }
 .ui-menu-item {
   --state: 0%;

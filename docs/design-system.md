@@ -3,7 +3,7 @@
 Tokens live in web/src/styles/tokens.css (scales first, then roles); primitive styles live in
 web/src/styles/components/*.css; React primitives live in web/src/ui (Button.tsx, Panel.tsx).
 Features compose these and keep only layout in their own CSS. Components read role tokens
-(`--type-*`, `--shape-*`, `--elev-*`, `--state-*`, colour roles), never raw scale values.
+(`--type-*`, `--radius-*`, `--elev-*`, `--state-*`, colour roles), never raw scale values.
 
 Sources: Elastic EUI for panels, empty prompts, density and colour roles; Material 3 for state
 layers, elevation levels, the shape scale, type roles and touch targets.
@@ -77,14 +77,16 @@ Tables on both draw row dividers only (`--border-strong` under the header, `--bo
 header with no fill, top-aligned cells padded 8px top and bottom and 12px on the right, text in the UI font (in chat at
 subheadline size, 15px desktop and 14 phone, beside the serif prose), and scroll sideways when wide.
 
-### Shape (Material 3 scale, fewer steps)
+### Radius
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--shape-sm` | 6px | fields, MCP logo tile |
-| `--shape-md` | 6px | chips (buttons and icon buttons use `--radius` 8px) |
-| `--shape-lg` | 12px | panels, menus, sheets |
-| `--shape-full` | pill | badges, avatars, empty-state icon |
+| `--radius-sm` | 6px | fields, chips, tags, inline code |
+| `--radius` | 8px | buttons, icon buttons, rows |
+| `--radius-lg` | 12px | panels, menus, cards, composer |
+| `--radius-sheet` | 16px | sheets |
+| `--radius-pill` | pill | badges, pills, bars |
+| `--radius-round` | 50% | circles |
 
 ### Elevation (Material 3 levels, EUI borders)
 
@@ -201,7 +203,7 @@ radius and focus border. Android `TextField`: `sunken` fill, 8dp radius, `border
 `SearchField` stays a pill (touch). Borderless only where the field is the page content.
 
 ### Menu
-Elevation 3 on `--raised`, `--shape-lg`, padding `--sp-2`. Items 32px (44px on coarse pointers), padding 0 `--sp-6`, gap
+Elevation 3 on `--raised`, `--radius-lg`, padding `--sp-2`. Items 32px (44px on coarse pointers), padding 0 `--sp-6`, gap
 `--sp-4`, body type, `--radius` 8px. Since 26 Nov 2026 hover, focus and press lay a neutral `--fg` layer at `--state-selected` (Claude #E5E5E5 / #4F4F4F), instant; a danger item uses an `--err` layer at 10% (Claude #FAE7E7 / #523232). Danger item last, in `--err`. Android `MenuItem` keeps 48dp rows; its ripple is inset `sp2` with `radius` corners.
 `<Menu trigger onClose>` with `<MenuItem icon danger href>` and `<MenuSeparator>` (web/src/ui/Menu.tsx,
 components/menus.css). Arrow keys, Home and End move, typing a letter focuses the next item starting with it (repeats cycle, a multi-letter buffer resets after 700ms), Esc closes and refocuses the trigger, a press
@@ -234,12 +236,12 @@ Testing: Row and Chip are tested by rendering to static markup and asserting the
 Accessibility: a Row that opens something (button or link) takes its name from title and meta, so both must be real text. An IconButton always has `label` (it becomes `aria-label` and `title`). Menu items are `role="menuitem"` inside `role="menu"`.
 
 ### Panel (EuiPanel)
-`<Panel title action padding>`; `.ui-panel`. Claude's list card (26 Nov 2026): `--group-card` fill (#F7F7F7 / #202020), `--shape-lg`, no shadow, hairline border in dark only. Android `Panel` uses `groupCard` with its hairline.
+`<Panel title action padding>`; `.ui-panel`. Claude's list card (26 Nov 2026): `--group-card` fill (#F7F7F7 / #202020), `--radius-lg`, no shadow, hairline border in dark only. Android `Panel` uses `groupCard` with its hairline.
 Padding md `--sp-8`, sm `--sp-2 --sp-6` for panels holding rows. Optional header: title role
 on the left, an action (IconButton sm or Button quiet sm) on the right. No nested panels.
 
 ### Card
-`<Card cover title meta selected>` and `<CardGrid>` in `ui/Card.tsx`; `.ui-card`, components/cards.css. A preview card for Travel trips and Sketches, styled as Claude's list card (26 Nov 2026): `--group-card` fill, `--shape-lg` (12px), no shadow, hairline border in dark only; hover and press a 3% `--fg` layer (#F0F0F0 vs Claude #F1F1F1). Cover on top (16:10, an img or iframe fills it), then the title (one line) and a meta caption; children (a state chip, totals) follow in the body. `selected` lays the neutral `--state-selected` layer with a `--border-strong` edge and sets `aria-pressed`. `CardGrid` fills columns of at least 220px and is one column at 600px and below. Tested in `web/src/ui/Card.test.ts`. Android: `Card` and `CardGrid` in `ui/Cards.kt` (`groupCard` fill with a hairline; selected is `av.selected` with a `borderStrong` hairline), columns from `cardColumns`, tested in `CardsTest.kt`.
+`<Card cover title meta selected>` and `<CardGrid>` in `ui/Card.tsx`; `.ui-card`, components/cards.css. A preview card for Travel trips and Sketches, styled as Claude's list card (26 Nov 2026): `--group-card` fill, `--radius-lg` (12px), no shadow, hairline border in dark only; hover and press a 3% `--fg` layer (#F0F0F0 vs Claude #F1F1F1). Cover on top (16:10, an img or iframe fills it), then the title (one line) and a meta caption; children (a state chip, totals) follow in the body. `selected` lays the neutral `--state-selected` layer with a `--border-strong` edge and sets `aria-pressed`. `CardGrid` fills columns of at least 220px and is one column at 600px and below. Tested in `web/src/ui/Card.test.ts`. Android: `Card` and `CardGrid` in `ui/Cards.kt` (`groupCard` fill with a hairline; selected is `av.selected` with a `borderStrong` hairline), columns from `cardColumns`, tested in `CardsTest.kt`.
 
 ### Badge
 `<Badge status label? reason? count?>` in `ui/Badge.tsx`; `.badge`. Pill, `--size-2xs` high, `--fs-2xs` 600, foreground `--bg`.
@@ -267,7 +269,7 @@ Status: built; used in `app/App.tsx`, `app/Unreachable.tsx`, `codex/Codex.tsx`, 
 ### Grouped list (iOS inset grouped)
 Overview cards (`.as-group`), the Meetings list and Meetings day groups are
 inset grouped lists: page `--bg` (#191919 in dark, white in light), card `--group-card`
-(white in light, #1C1C1E in dark), `--shape-lg` radius, no border, rows 44px minimum with a hairline
+(white in light, #1C1C1E in dark), `--radius-lg` radius, no border, rows 44px minimum with a hairline
 inset to the text start. The Codex task lists, Goals, Search, Jobs and Summary (`.ui-group`), the editor Links, the wiki page claims and search hits (`.ui-group`) and the Meetings list (`.as-group` under `.mt-page`) use it. Section labels above cards are Footnote size, `--fg-muted`, sentence case. On desktop (above 900px) every sidebar row (chat rows, repo rows, file tree, Bin) is an inset pill (`--sp-4` margin, `--radius` 8px), and chat rows have no hairlines, like Claude's Recents; the phone chat list keeps its hairlines. Android keeps the grouped card, its `groupCard` fill already matches Claude's list card. A grouped card whose rows sit in wrappers (the Reply queue: `.ov-ask`) draws the inset hairline on the wrapper at the row's text start (52px with a lead, else `--list-pad`), never on the row and never full width.
 
 ### Section header
@@ -386,9 +388,9 @@ Page shell: Codex pages and the Deploy, MCP and GitHub lists are `.wk` > `.wk-sc
 
 ## Phone (web)
 
-- **Bottom bar**: at max-width 900px the tab bar is a pill floating `--sp-4` from the sides and `--sp-2` above the safe area (`--surface`, 1px `--border`, `--elev-2`), icon above label, with a neutral `--raised` pill filling the selected tab. The composer is one floating pill (`--raised`, 1px `--border`) just above it: a round + (Add menu), the field, always a mic (dictation, fills the field and never sends), and a round `--fg` button with a `--bg` glyph that is Send or Queue with text, Stop while running with an empty field, and Talk when empty and idle. Talk dictates, and when the dictation ends (second tap, release after a hold, or the recognizer ends) the field is sent with `voice: true`; Talk sends nothing when nothing is heard, and the Dictate mic and Talk both show why voice input stopped in a message that lasts 7 s; with no recognizer it is a disabled Send arrow. SendAt sits left of the round button when text is typed. Above one line the radius becomes `--shape-lg`. The bar hides on the Chat tab while composing (`data-composing` on `.workbench`) and slides back in `--dur`; reduced motion shows and hides it instantly.
+- **Bottom bar**: at max-width 900px the tab bar is a pill floating `--sp-4` from the sides and `--sp-2` above the safe area (`--surface`, 1px `--border`, `--elev-2`), icon above label, with a neutral `--raised` pill filling the selected tab. The composer is one floating pill (`--raised`, 1px `--border`) just above it: a round + (Add menu), the field, always a mic (dictation, fills the field and never sends), and a round `--fg` button with a `--bg` glyph that is Send or Queue with text, Stop while running with an empty field, and Talk when empty and idle. Talk dictates, and when the dictation ends (second tap, release after a hold, or the recognizer ends) the field is sent with `voice: true`; Talk sends nothing when nothing is heard, and the Dictate mic and Talk both show why voice input stopped in a message that lasts 7 s; with no recognizer it is a disabled Send arrow. SendAt sits left of the round button when text is typed. Above one line the radius becomes `--radius-lg`. The bar hides on the Chat tab while composing (`data-composing` on `.workbench`) and slides back in `--dur`; reduced motion shows and hides it instantly.
 
-- **Chat layout** (Claude app look): an assistant reply is full width with no bubble, in the `reading` role (app font), with a quiet row of icon-only buttons under the last reply of a finished turn (Copy the Markdown source, Rewind files). A user message is right-aligned, at most 85% wide, filled with `--fg` mixed 5% into `--bg`, no border, `--shape-lg`, in the `reading` size, with a `mic` glyph before the text when it was spoken (`voice: true`; not kept across a server restart). A tool step is one `--fg-muted` line: a codicon by tool kind, verb and object, and a chevron that opens its detail; failed and denied steps keep `--err` text. Tool result cards (file, doc, sketch, spec, agent, review, pending) are Report cards through `TranscriptBox`: `--shape-lg`, `--surface`, 1px `--border`, a header row (icon, headline title, a `--link` action such as Open or Stop) over a hairline, then the body; Pending and Review show icon and title in the header and keep their buttons in the body. Above 900px the messages and the composer share one centred column of at most 90ch, so their edges line up. At 900px or less the chat header is a hamburger (chats list), a centred one-line title, New chat and More; the status line stays one centred muted line below, with the agents button at its end.
+- **Chat layout** (Claude app look): an assistant reply is full width with no bubble, in the `reading` role (app font), with a quiet row of icon-only buttons under the last reply of a finished turn (Copy the Markdown source, Rewind files). A user message is right-aligned, at most 85% wide, filled with `--fg` mixed 5% into `--bg`, no border, `--radius-lg`, in the `reading` size, with a `mic` glyph before the text when it was spoken (`voice: true`; not kept across a server restart). A tool step is one `--fg-muted` line: a codicon by tool kind, verb and object, and a chevron that opens its detail; failed and denied steps keep `--err` text. Tool result cards (file, doc, sketch, spec, agent, review, pending) are Report cards through `TranscriptBox`: `--radius-lg`, `--surface`, 1px `--border`, a header row (icon, headline title, a `--link` action such as Open or Stop) over a hairline, then the body; Pending and Review show icon and title in the header and keep their buttons in the body. Above 900px the messages and the composer share one centred column of at most 90ch, so their edges line up. At 900px or less the chat header is a hamburger (chats list), a centred one-line title, New chat and More; the status line stays one centred muted line below, with the agents button at its end.
 
 ## Phone (native Android)
 

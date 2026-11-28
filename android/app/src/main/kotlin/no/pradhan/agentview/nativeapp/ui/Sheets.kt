@@ -97,7 +97,7 @@ private fun SheetBody(onDismiss: () -> Unit, title: String, padded: Boolean, ful
         tonalElevation = 0.dp,
         dragHandle = {
             Box(Modifier.fillMaxWidth().height(Tokens.sp24).semantics { contentDescription = "Drag handle" }, contentAlignment = Alignment.Center) {
-                Box(Modifier.size(Tokens.handleWidth, Tokens.handleHeight).clip(RoundedCornerShape(Tokens.radiusXs)).background(c.borderStrong))
+                Box(Modifier.size(Tokens.handleWidth, Tokens.handleHeight).clip(RoundedCornerShape(Tokens.radiusSm)).background(c.borderStrong))
             }
         },
     ) {
@@ -146,7 +146,7 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnSc
     DropdownMenu(
         expanded, onDismiss,
         modifier = Modifier.widthIn(min = Tokens.menuMin),
-        shape = RoundedCornerShape(Tokens.shapeLg),
+        shape = RoundedCornerShape(Tokens.radiusLg),
         containerColor = av.raised,
         tonalElevation = 0.dp,
         shadowElevation = Tokens.elev3,
@@ -239,7 +239,7 @@ fun ConfirmDialog(title: String, detail: String, action: String, onConfirm: () -
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = av.raised,
-        shape = RoundedCornerShape(Tokens.shapeLg),
+        shape = RoundedCornerShape(Tokens.radiusLg),
         title = { DisableSelection { Text(title, style = Type.headline, color = av.fg) } },
         text = { DisableSelection { Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) { Text(detail, style = Type.body, color = av.fgMuted); extra?.invoke() } } },
         confirmButton = { DisableSelection { Button(action, { onConfirm(); onDismiss() }, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Filled) } },
@@ -256,7 +256,7 @@ fun TextDialog(title: String, initial: String, action: String, onSave: (String) 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = av.raised,
-        shape = RoundedCornerShape(Tokens.shapeLg),
+        shape = RoundedCornerShape(Tokens.radiusLg),
         title = { DisableSelection { Text(title, style = Type.headline, color = av.fg) } },
         text = {
             DisableSelection { Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {

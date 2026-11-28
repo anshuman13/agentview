@@ -113,7 +113,7 @@ val LocalCardGroups = staticCompositionLocalOf { false }
 // Inset grouped list card (web .ui-group).
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(Tokens.shapeLg)
+    val shape = RoundedCornerShape(Tokens.radiusLg)
     val card = if (LocalCardGroups.current) Modifier.background(av.surface).border(Tokens.hairline, av.border, shape) else Modifier.background(av.groupCard)
     Column(modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8).fillMaxWidth().clip(shape).then(card), content = content)
 }
@@ -121,8 +121,8 @@ fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 // One lazy item's part of a Group card: the top corners on the first, the bottom corners and gap on the last.
 @Composable
 fun Modifier.groupSlice(first: Boolean, last: Boolean): Modifier {
-    val top = if (first) Tokens.shapeLg else 0.dp
-    val bottom = if (last) Tokens.shapeLg else 0.dp
+    val top = if (first) Tokens.radiusLg else 0.dp
+    val bottom = if (last) Tokens.radiusLg else 0.dp
     return padding(start = Tokens.listPad, end = Tokens.listPad, bottom = if (last) Tokens.sp8 else 0.dp).fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(av.groupCard)
 }
 
@@ -270,7 +270,7 @@ fun EmptyState(title: String, hint: String? = null, icon: String? = null, small:
 // Panel (web Panel): grey list card with a hairline ring.
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(Tokens.shapeLg)
+    val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(modifier.fillMaxWidth().clip(shape).background(av.groupCard).border(BorderStroke(Tokens.hairline, av.border), shape).padding(Tokens.sp7), verticalArrangement = Arrangement.spacedBy(Tokens.sp6), content = content)
 }
 

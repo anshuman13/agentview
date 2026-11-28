@@ -17,7 +17,7 @@
 .mcp-table { display: flex; flex-direction: column; font-size: var(--fs-md); }
 .mcp-tr { display: grid; grid-template-columns: minmax(0, 1fr) 150px 140px 72px 28px; align-items: center; gap: var(--sp-4); min-height: 45px; padding: 0 var(--sp-3); border-bottom: var(--hairline); position: relative; }
 .mcp-th { min-height: 32px; color: var(--fg-muted); font-size: var(--fs-md); }
-@media (hover: hover) { .mcp-tr:not(.mcp-th):hover { border-radius: var(--radius-md); border-bottom-color: transparent; background: var(--hover); } }
+@media (hover: hover) { .mcp-tr:not(.mcp-th):hover { border-radius: var(--radius-sm); border-bottom-color: transparent; background: var(--hover); } }
 .mcp-tr .c-name { display: flex; align-items: center; gap: var(--sp-5); min-width: 0; }
 .mcp-tr .c-name .nm { display: flex; flex-direction: column; min-width: 0; }
 .mcp-tr .c-name .sub { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); font-size: var(--fs-sm); }
@@ -30,7 +30,7 @@
 @media (hover: none) { .mcp-tr .c-more { opacity: 1; } }
 .mcp-tr .c-more > .ui-menu { white-space: nowrap; }
 .mcp-ico { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: var(--hairline); border-radius: var(--radius-sm); background: var(--raised); color: var(--fg-muted); }
-.mcp-tag { flex: none; padding: 0 5px; border: var(--hairline); border-radius: var(--radius-xs); background: var(--sunken); color: var(--fg-muted); font-size: 10px; line-height: 15px; }
+.mcp-tag { flex: none; padding: 0 5px; border: var(--hairline); border-radius: var(--radius-sm); background: var(--sunken); color: var(--fg-muted); font-size: 10px; line-height: 15px; }
 .mcp-st-ico { display: inline-flex; color: var(--fg-muted); }
 .mcp-st-ico:has(.codicon-check) { color: var(--ok); }
 .mcp-off .c-name .mcp-hit { color: var(--fg-muted); }
@@ -63,7 +63,7 @@
   margin: 0 0 var(--sp-8); padding: var(--sp-4) var(--sp-6); display: flex; gap: var(--sp-3); align-items: center; color: var(--err);
   background: color-mix(in srgb, var(--err) var(--tint), transparent); border: 1px solid color-mix(in srgb, var(--err) 40%, transparent); border-radius: var(--radius-sm);
 }
-:is(.mcp-kv, .ui-empty-hint) code { font-family: var(--mono); font-size: var(--fs-xs); padding: 1px var(--sp-2); background: var(--sunken); border: 1px solid var(--border); border-radius: var(--radius-xs); }
+:is(.mcp-kv, .ui-empty-hint) code { font-family: var(--mono); font-size: var(--fs-xs); padding: 1px var(--sp-2); background: var(--sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); }
 
 .mcp-skel-row { display: flex; align-items: center; gap: var(--sp-5); min-height: 45px; padding: 0 var(--sp-3); border-bottom: var(--hairline); }
 .mcp-skel-ico { width: 24px; height: 24px; border-radius: var(--radius-sm); flex: none; }
@@ -79,7 +79,7 @@
 .mcp-main .badge.bad { color: var(--err); }
 .mcp-main .badge.warn { color: var(--warn); }
 .mcp-seg { display: inline-flex; justify-self: start; gap: 2px; padding: 2px; border-radius: var(--radius-sm); background: var(--sunken); }
-.mcp-seg .chip { height: 24px; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--fg-muted); }
+.mcp-seg .chip { height: 24px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--fg-muted); }
 .mcp-seg .chip.on { background: var(--selected); color: var(--fg); }
 
 

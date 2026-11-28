@@ -91,7 +91,7 @@ fun DateSheet(value: DuePick, now: Long, cadence: Boolean, reminder: Boolean, on
         Column(Modifier.padding(vertical = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
             Row(Modifier.fillMaxWidth()) {
                 (quickDays(now).map { q -> Triple(q.icon, q.label) { done(q.day, q.time ?: time) } } + Triple("circle-slash", "No date") { onDone(null); onDismiss() }).forEach { (icon, label, f) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(Tokens.shapeLg)).clickable(onClick = f).padding(vertical = Tokens.sp4), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(Tokens.radiusLg)).clickable(onClick = f).padding(vertical = Tokens.sp4), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
                         AvIcon(icon, null, tint = av.fgMuted)
                         Text(label, style = Type.caption, color = av.fg, textAlign = TextAlign.Center, maxLines = 2)
                     }

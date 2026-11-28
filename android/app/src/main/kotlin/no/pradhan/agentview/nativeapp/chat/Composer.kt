@@ -130,7 +130,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
     val c = av
     val canTalk = SpeechRecognizer.isRecognitionAvailable(LocalContext.current)
     val els by hub.elements.collectAsState()
-    val shape = RoundedCornerShape(if (multiline || s.marks.isNotEmpty() || els.isNotEmpty()) Tokens.shapeLg else Tokens.radiusPill)
+    val shape = RoundedCornerShape(if (multiline || s.marks.isNotEmpty() || els.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill)
     Column(Modifier.fillMaxWidth().background(c.bg).padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4, bottom = Tokens.sp2), verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         if (suggestions.isNotEmpty()) SuggestionList(suggestions) { sg ->
             val r = acceptSuggestion(s.text.text, trigger!!.start, s.text.selection.end, sg.insert)
@@ -264,7 +264,7 @@ private fun rememberSuggestions(s: ComposerState, trigger: Trigger?, session: Se
 @Composable
 private fun SuggestionList(suggestions: List<Suggestion>, onPick: (Suggestion) -> Unit) {
     val c = av
-    val shape = RoundedCornerShape(Tokens.shapeLg)
+    val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(
         Modifier.fillMaxWidth().heightIn(max = Tokens.imageMax).clip(shape).background(c.raised).border(BorderStroke(Tokens.hairline, c.border), shape)
             .verticalScroll(rememberScrollState()).padding(Tokens.sp2),
@@ -313,7 +313,7 @@ private fun ComposerActions(hub: Hub, s: ComposerState, running: Boolean, upload
     val canSend = typed && uploading == 0
     when {
         talking || (canTalk && !typed && !running) -> VoiceButton(fill, { hub.notice.value = it }, onSubmit = { s.submit(false, uploading, voice = true) }, onListening = { talking = it })
-        running && !typed -> SendCircle("Stop", !hub.readOnly, hub::interrupt) { Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(Tokens.radiusXs))) }
+        running && !typed -> SendCircle("Stop", !hub.readOnly, hub::interrupt) { Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(15))) }
         else -> SendCircle(if (running) "Queue" else "Send", canSend, { haptic.performHapticFeedback(HapticFeedbackType.Confirm); s.submit(false, uploading) }, if (running) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); s.submit(true, uploading) }) else null) { AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) c.bg else c.fgFaint) }
     }
 }

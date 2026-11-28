@@ -154,14 +154,14 @@ private fun Header(s: Summary) {
 @Composable
 private fun Shares(label: String, rows: List<Share>) {
     if (rows.size < 2) return
-    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.shapeFull)), horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)), horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
         rows.forEachIndexed { i, r -> Box(Modifier.weight(r.share.toFloat().coerceAtLeast(0.005f)).fillMaxHeight().background(chartColor(i))) }
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = Type.label, color = av.fgMuted)
         rows.forEachIndexed { i, r ->
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusXs)).background(chartColor(i)))
+                Box(Modifier.size(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusSm)).background(chartColor(i)))
                 Text(r.label, style = Type.caption, color = av.fg)
                 Text(nok(r.valueNok), style = Type.caption.merge(tnum), color = av.fgMuted)
                 Text(pct(r.share), style = Type.caption.merge(tnum), color = av.fgMuted)

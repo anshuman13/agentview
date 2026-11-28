@@ -95,7 +95,7 @@ a.tl-pr:hover { color: var(--fg); text-decoration: underline; }
 .steps { list-style: none; margin: 0; padding: 0 0 0 26px; }
 .tl-pop .tl-now { padding-top: 0; }
 .step { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--size-row); font-size: var(--fs-sm); color: var(--fg-muted); }
-.step::before { content: ''; flex: none; width: 10px; height: 10px; border: 1px solid var(--fg-muted); border-radius: var(--radius-xs); }
+.step::before { content: ''; flex: none; width: 10px; height: 10px; border: 1px solid var(--fg-muted); border-radius: var(--radius-sm); }
 .step .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .step.done::before { display: none; }
 .step.done .codicon { flex: none; width: 10px; color: var(--ok); }

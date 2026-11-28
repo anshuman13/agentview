@@ -321,7 +321,7 @@ fun RepoRow(g: RepoGroup, seen: Map<String, Long>, live: List<LiveChat>, onClick
 @Composable
 private fun RepoMark(name: String) {
     val hue = nameHue(name, av)
-    Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(hue.tinted()), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(hue.tinted()), contentAlignment = Alignment.Center) {
         Text(name.trimStart('.', '_', '-').take(1).uppercase(), style = Type.label, color = hue)
     }
 }

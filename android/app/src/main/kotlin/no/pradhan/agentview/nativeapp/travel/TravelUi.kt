@@ -132,7 +132,7 @@ private fun CaptureRow(attach: Attach) {
 
 @Composable
 private fun CaptureTile(label: String, icon: String, onClick: () -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(Tokens.shapeLg)
+    val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(
         modifier.clip(shape).background(av.surface).border(Tokens.hairline, av.border, shape).clickable(role = Role.Button, onClick = onClick).padding(vertical = Tokens.sp6),
         horizontalAlignment = Alignment.CenterHorizontally,

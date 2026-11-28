@@ -35,7 +35,7 @@ fun TimeDialog(title: String, hour: Int, minute: Int, confirm: String, dismiss: 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = av.raised,
-        shape = RoundedCornerShape(Tokens.shapeLg),
+        shape = RoundedCornerShape(Tokens.radiusLg),
         title = { DisableSelection { Text(title, style = Type.headline, color = av.fg) } },
         text = { DisableSelection { TimePicker(time) } },
         confirmButton = { DisableSelection { Button(confirm, { onConfirm(time.hour, time.minute) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } },

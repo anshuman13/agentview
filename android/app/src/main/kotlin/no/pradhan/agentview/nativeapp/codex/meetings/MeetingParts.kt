@@ -114,7 +114,7 @@ internal fun TalkTimeBar(speakers: List<Speaker>, actions: Int, decisions: Int) 
     FlowRow(Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp7), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
         parts.forEachIndexed { i, p ->
             LRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp3), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(Tokens.dot).clip(RoundedCornerShape(Tokens.radiusXs)).background(color(i)))
+                Box(Modifier.size(Tokens.dot).clip(RoundedCornerShape(Tokens.radiusSm)).background(color(i)))
                 Text("${p.first} ${Math.round(p.second * 100)}%", style = Type.footnote, color = av.fgMuted)
             }
         }

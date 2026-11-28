@@ -177,7 +177,7 @@ private fun AskRow(row: Row, now: Long, actions: TaskActions, replies: ReplyOps,
 // Duet's email approval card: To and Re lines over the draft, with its buttons under it.
 @Composable
 private fun MailCard(row: Row, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(Tokens.shapeMd)
+    val shape = RoundedCornerShape(Tokens.radiusSm)
     Column(
         Modifier.padding(top = Tokens.sp2).fillMaxWidth().clip(shape).border(BorderStroke(Tokens.hairline, av.border), shape).background(av.bg).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2),

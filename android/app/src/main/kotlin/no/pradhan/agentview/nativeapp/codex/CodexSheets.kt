@@ -263,7 +263,7 @@ private fun NoteLinks(hub: Hub, text: String) {
     val uri = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
         FieldLabel("Links")
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.shapeLg)).background(av.groupCard)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)) {
             (if (all) urls else urls.take(LINK_LIMIT)).forEachIndexed { i, u ->
                 key(u) {
                     if (i > 0) Hairline()

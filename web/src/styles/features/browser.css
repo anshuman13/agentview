@@ -33,7 +33,7 @@
 .markup-bar {
   position: absolute; bottom: calc(var(--sp-6) + var(--safe-bottom)); left: 50%; transform: translateX(-50%); z-index: var(--z-float);
   display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3);
-  background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+  background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-md);
 }
 .markup-bar .icon-btn.on { color: var(--accent-text); background: var(--accent-soft); }
 .markup-swatch { display: inline-block; width: 14px; height: 14px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); vertical-align: -2px; }

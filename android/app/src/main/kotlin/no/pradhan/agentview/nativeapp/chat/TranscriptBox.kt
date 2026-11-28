@@ -68,7 +68,7 @@ internal fun TranscriptBox(
     val kv = remember(hub) { PrefsKeyValue(hub.prefs) }
     var saved by remember(id) { mutableStateOf(readBox(kv, id, defaultOpen)) }
     val shown = open ?: saved
-    val shape = RoundedCornerShape(Tokens.shapeLg)
+    val shape = RoundedCornerShape(Tokens.radiusLg)
     val toggle = { if (onToggle != null) onToggle() else { saved = !saved; saveBox(kv, id, saved) } }
     if (plain && !shown) {
         Row(

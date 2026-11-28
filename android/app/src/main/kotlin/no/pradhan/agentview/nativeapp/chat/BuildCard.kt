@@ -55,7 +55,7 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
 
     val open = card.open
     val meta = listOf(card.tasks, card.round).filter { s -> s.isNotEmpty() }.joinToString(" · ")
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.shapeLg)).background(av.groupCard)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)) {
         ListRow(
             if (card.title.isNotEmpty()) "Build: ${card.title}" else "Build", leading = { AvIcon("tools", null, Tokens.icon) },
             trailing = if (open == null) null else ({

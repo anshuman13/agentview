@@ -79,7 +79,7 @@ fun Button(
         ButtonSize.Lg -> Triple(Tokens.buttonLg, Tokens.sp12, Type.body.copy(fontWeight = FontWeight.SemiBold))
     }
     val gap = when (size) { ButtonSize.Sm -> Tokens.sp2; ButtonSize.Md -> Tokens.sp3; ButtonSize.Lg -> Tokens.sp4 }
-    val shape = if (size == ButtonSize.Lg) RoundedCornerShape(Tokens.shapeLg) else RoundedCornerShape(Tokens.radius)
+    val shape = if (size == ButtonSize.Lg) RoundedCornerShape(Tokens.radiusLg) else RoundedCornerShape(Tokens.radius)
     Row(
         modifier.minimumInteractiveComponentSize().then(if (fill) Modifier.fillMaxWidth() else Modifier).height(h).alpha(if (enabled) 1f else 0.38f).clip(shape).background(bg)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = pad),

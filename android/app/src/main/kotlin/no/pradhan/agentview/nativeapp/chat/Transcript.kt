@@ -238,7 +238,7 @@ private fun ScrollDayPill(listState: LazyListState, dayOf: Map<String, String>, 
 @Composable
 private fun DayPill(label: String, modifier: Modifier) {
     Text(
-        label, modifier.clip(RoundedCornerShape(Tokens.shapeFull)).background(av.raised).border(Tokens.hairline, av.border, RoundedCornerShape(Tokens.shapeFull)).padding(horizontal = Tokens.sp6, vertical = Tokens.sp2),
+        label, modifier.clip(RoundedCornerShape(Tokens.radiusPill)).background(av.raised).border(Tokens.hairline, av.border, RoundedCornerShape(Tokens.radiusPill)).padding(horizontal = Tokens.sp6, vertical = Tokens.sp2),
         style = Type.label, color = av.fg, fontWeight = FontWeight.SemiBold,
     )
 }

@@ -9,7 +9,7 @@ body {
 ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--border-strong); border: 3px solid transparent; border-radius: var(--radius-md); background-clip: padding-box; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border: 3px solid transparent; border-radius: var(--radius-sm); background-clip: padding-box; }
 @media (hover: hover) { ::-webkit-scrollbar-thumb:hover { background: var(--fg-faint); border: 3px solid transparent; background-clip: padding-box; } }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
@@ -55,7 +55,7 @@ pre.wrap { white-space: pre-wrap; word-break: break-word; font-family: inherit; 
 .md h1 { font-size: var(--fs-xl); }
 .md h2 { font-size: var(--fs-lg); }
 .md code { font-family: var(--mono); font-size: calc(var(--code-fs) - 1px); background: var(--hover); border-radius: var(--radius-sm); padding: 1px var(--sp-2); }
-.md pre { background: transparent; border: 1px solid var(--border); border-radius: var(--shape-lg); padding: var(--sp-5) var(--sp-6); overflow: auto; }
+.md pre { background: transparent; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--sp-5) var(--sp-6); overflow: auto; }
 .md pre code { background: none; padding: 0; }
 .md-code { position: relative; margin: 0 0 var(--md-gap); }
 .md-code pre { margin: 0; }

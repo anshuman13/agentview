@@ -209,7 +209,7 @@ private fun Pre(text: String, wrap: Boolean = true, error: Boolean = false, copy
 internal fun AlarmCard(it: Item.Step, running: Boolean) {
     val card = alarmCard(it.use, it.result, running)
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.shapeLg)).background(av.groupCard)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)) {
         ListRow(
             "Alarm", leading = { AvIcon("bell", null, Tokens.icon) },
             trailing = {

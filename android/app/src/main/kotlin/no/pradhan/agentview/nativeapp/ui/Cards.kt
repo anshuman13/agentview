@@ -42,7 +42,7 @@ fun Card(
     menu: (@Composable () -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(Tokens.shapeLg)
+    val shape = RoundedCornerShape(Tokens.radiusLg)
     val ring = BorderStroke(Tokens.hairline, if (selected) av.borderStrong else av.border)
     val click = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     Column(modifier.fillMaxWidth().clip(shape).background(av.groupCard).background(if (selected) av.selected else Color.Transparent).border(ring, shape).semantics { this.selected = selected }.then(click)) {

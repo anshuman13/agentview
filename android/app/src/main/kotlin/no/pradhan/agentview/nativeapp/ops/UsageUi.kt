@@ -164,7 +164,7 @@ private fun Bars(days: List<UsageDay>, colors: UsageColors) {
         }
         TOKEN_KINDS.forEachIndexed { k, kind ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                Box(Modifier.size(Tokens.sp5).clip(RoundedCornerShape(Tokens.radiusXs)).background(colors.kinds[k]))
+                Box(Modifier.size(Tokens.sp5).clip(RoundedCornerShape(Tokens.radiusSm)).background(colors.kinds[k]))
                 Text(TOKEN_LABEL[kind].orEmpty(), Modifier.weight(1f), style = Type.footnote, color = av.fg)
                 Text(tokens(totals[kind] ?: 0), style = Type.footnote, color = av.fgMuted)
             }
