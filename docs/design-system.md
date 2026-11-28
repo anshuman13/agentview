@@ -172,6 +172,8 @@ As of 26 Nov 2026 both themes use Claude desktop's neutral greys, sampled from C
 
 Blue stays the single accent (23 Nov 2026): `--link` and `--accent-text` #7AA7F0 / #2B59A8, `--accent-fill` #2F6BD8. Claude's green #10A122 fails 4.5:1, so `--ok` is darker in light and lighter in dark. Violet is the meeting area hue (`--c-meeting`) and the syntax keyword hue; no state or interaction role is violet.
 
+Work and info stay blue beside the blue accent; Work is a dot next to a "Work" label in Codex lists and never in the chat. Codex areas have a hue (28 Nov 2026): tasks blue `--c-task`, meetings violet `--c-meeting`, wiki brown `--c-knowledge`, jobs teal `--c-job` (`--agent`), travel sky `--c-travel`, finance green `--c-finance`, each with a `-soft` wash at `--tint` (14%); they mark area tiles and icons only, never text.
+
 Chrome behind content is `--surface` (a step from `--bg`). Soft tints are the role
 colour at 14% (`--warn-soft`). Selected is neutral `--selected`, not blue `--accent-soft` (26 Nov 2026).
 
@@ -275,10 +277,10 @@ Status: built; used in `app/App.tsx`, `app/Unreachable.tsx`, `codex/Codex.tsx`, 
 ### Loading
 `<Loading text="Loading…">` (`ui/Skeleton.tsx`); `.ui-loading`. A centred spinner above one line in body `--fg-muted`, `role="status"`; the web twin of Android `Loading`; the spinner is neutral on both (`--fg-muted` / `fgMuted`, no accent; Claude keeps orange for the reply dot only, 27 Nov 2026). Lists keep `Skeleton`: 28 px (`--size-xl`) rows, radius `--radius` 8 px like the rows they stand in for, a `--hover` layer so they show on page and card fills, shimmer over `--pulse` 1.4 s (Claude shows no skeletons). Inline loading text in a row meta ends in an ellipsis.
 
-### Grouped list (iOS inset grouped)
+### Grouped list
 Overview cards (`.as-group`), the Meetings list and Meetings day groups are
-inset grouped lists: page `--bg` (#191919 in dark, white in light), card `--group-card`
-(white in light, #1C1C1E in dark), `--radius-lg` radius, no border, rows 44px minimum with a hairline
+inset grouped lists: page `--bg` (#191919 / #FFFFFF), card `--group-card`
+(#202020 / #F7F7F7), `--radius-lg` radius, no border, rows 44px minimum with a hairline
 inset to the text start. The Codex task lists, Goals, Search, Jobs and Summary (`.ui-group`), the editor Links, the wiki page claims and search hits (`.ui-group`) and the Meetings list (`.as-group` under `.mt-page`) use it. Section labels above cards are Footnote size, `--fg-muted`, sentence case. On desktop (above 900px) every sidebar row (chat rows, repo rows, file tree, Bin) is an inset pill (`--sp-4` margin, `--radius` 8px), and chat rows have no hairlines, like Claude's Recents; the phone chat list keeps its hairlines. Android keeps the grouped card, its `groupCard` fill already matches Claude's list card. A grouped card whose rows sit in wrappers (the Reply queue: `.ov-ask`) draws the inset hairline on the wrapper at the row's text start (52px with a lead, else `--list-pad`), never on the row and never full width.
 
 ### Section header
@@ -446,9 +448,9 @@ Colours are Material 3 roles. `NATIVE_COLORS` in TokenGen sets each value for bo
 | containerHigh | `raised` | #303030 | #FFFFFF | composer, menus, dialogs, pickers, active tab |
 | containerHighest | `sunken` / `hover` | #363636 / #343434 | #F3F3F3 / #EFEFF0 | text fields, Gray button, Default and Quiet badges, empty-state icon disc |
 | onSurface | `fg`, `fgStrong` | #EFEFEF / #F7F7F7 | #191919 / #0F0F0F | text |
-| onSurfaceVariant | `fgMuted`, `metaFg` | #A0A0A0 | #656565 | secondary text |
+| onSurfaceVariant | `fgMuted`, `metaFg` | #A0A0A0 | #666666 | secondary text |
 | outline | `fgFaint` / `borderStrong` | #9A9A9A / #858585 | #6B6B6B / #767676 | icons, disabled, check rings; never text |
-| outlineVariant | `border`, `borderCard` | #393A3A | #E2E2E3 | hairlines |
+| outlineVariant | `border` / `borderCard` | #393A3A / #2B2B2B | #E2E2E3 / #EBEBEB | hairlines |
 | primary | `accent`, `accentText`, `link` | #7AA7F0 | #2B59A8 | links, selection, focus |
 | primary fill | `accentFill` | #7AA7F0 | #2F6BD8 | primary button |
 | onPrimary | `onAccent` | #0B2350 | #FFFFFF | text on the fill |
@@ -464,13 +466,13 @@ Status pairs: the colour is for text and icons on the surfaces; the container ho
 
 | Status | Colour | Container | On-container |
 |---|---|---|---|
-| ok | #3FB950 / #0B7D1A | #00522A / #C4F2D3 | #9CF6B8 / #00210E |
-| warn | #FBB315 / #895A03 | #5A4300 / #FFE08B | #FFE08B / #241A00 |
+| ok | #3FB950 / #0A7218 | #00522A / #C4F2D3 | #9CF6B8 / #00210E |
+| warn | #E49C06 / #855703 | #5A4300 / #FFE08B | #FFE08B / #241A00 |
 | err | #F87F7F / #A42629 | #8C1D2E / #FFDADC | #FFD9DC / #40000C (`onErr` #5C0016 / #FFFFFF) |
-| agent (running, agents) | #43C9BD / #00696B | #00504A / #9FF2E7 | #9FF2E7 / #00201F (`onAgent` #003733 / #FFFFFF) |
+| agent (running, agents) | #43C9BD / #006A7B | #00504A / #9FF2E7 | #9FF2E7 / #00201F (`onAgent` #003733 / #FFFFFF) |
 | info (new, unread, upcoming) | #76A0E6 / #285092 | #1E3A66 / #D6E3FF | #D6E3FF / #001A41 |
 
-Profile dots: work #6F9AE0 / #285092, personal #E8A3FF / #8E3FAA. Sheets and the Material scrim use `scrim` (60% black dark, 50% light, Claude's dialog scrim, 26 Nov 2026).
+Profile dots: work #7BA3E6 / #285092, personal #E8A3FF / #8E3FAA. Sheets and the Material scrim use `scrim` (60% black dark, 50% light, Claude's dialog scrim, 26 Nov 2026).
 
 Contrast ratios (worst case is text on `sunken`; `ContrastTest` checks them).
 
@@ -503,9 +505,7 @@ The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, tit
 Done: Summary uses Panel (filter card), every empty list or report uses EmptyState (the old
 `.as-empty` and `.empty-state` styles are gone), and the menus use Menu. Chips are done: as-chip, cp-chip, mcp-chip and ag-chip use Chip, which takes `tone` (`work`, `personal`, `accent`) and `quiet` (dashed, faint). `mt-add` stays a form, since it is an input row, and uses Chip tokens (height, radius, accent-soft on focus).
 
-As of 23 Nov 2026 the light and dark themes use the Claude mobile app look: warm greys (#1C1B19 or #FAF9F5 page, #262522 or #F3F1EB for cards and chrome), blue as the single accent (#7AA7F0 or #2B59A8 for text, #2F6BD8 fills), teal agents, and Space Grotesk with JetBrains Mono elsewhere. Work and info stay blue beside the blue accent; this clash is accepted, since Work is a dot next to a "Work" label in Codex lists and never in the chat. Codex areas have a hue (28 Nov 2026): tasks blue `--c-task`, meetings violet `--c-meeting`, wiki brown `--c-knowledge`, jobs teal `--c-job` (`--agent`), travel sky `--c-travel`, finance green `--c-finance`, each with a `-soft` wash at `--tint` (14%); they mark area tiles and icons only, never text.
-
-As of 26 Nov 2026 the greys follow the Claude desktop app instead (see Colour roles): neutral #191919 or #FFFFFF page, #232424 or #FCFCFC sidebar, neutral `--selected` for selected rows instead of blue `--accent-soft`, a 1px #257DE0 focus ring, instant hover, `--radius-sm` 6px, 14px row titles and 12px sentence-case section labels. Android `NATIVE_COLORS` uses the same neutrals. Blue accent, teal agents, the serif and fonts are unchanged. Measurements and open items are in `.claude/specs/claude-look-ref/colors.md` and `compare.md`.
+As of 26 Nov 2026 the greys follow the Claude desktop app (see Colour roles): neutral #191919 or #FFFFFF page, #232424 or #FCFCFC sidebar, neutral `--selected` for selected rows instead of blue `--accent-soft`, a 1px #257DE0 focus ring, instant hover, `--radius-sm` 6px, 14px row titles and 12px sentence-case section labels. Android `NATIVE_COLORS` uses the same neutrals. Blue accent, teal agents, the serif and fonts are unchanged. Measurements and open items are in `.claude/specs/claude-look-ref/colors.md` and `compare.md`.
 
 ### Migration status
 
