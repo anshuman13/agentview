@@ -53,3 +53,46 @@ describe('codexMcpCall', () => {
     expect(await codexMcpCall('/repo', 'nope', 'x', {})).toMatchObject({ status: 404 });
   });
 });
+
+const { addCodexServer, serverEdits, toggleCodexServer } = await import('./mcp.js');
+
+const stubRpc = () => {
+  const sent: Array<[string, unknown]> = [];
+  return { sent, request: async (method: string, params?: unknown) => { sent.push([method, params]); return {} as any; } };
+};
+
+describe('codex MCP writes', () => {
+  it('adds a stdio server with one batch write, then reloads', async () => {
+    const rpc = stubRpc();
+    await addCodexServer(rpc, 'grafana', { command: 'mcp-grafana', args: ['-t', 'stdio'], env: { K: 'v' } });
+    expect(rpc.sent).toEqual([
+      ['config/batchWrite', { edits: [
+        { keyPath: 'mcp_servers.grafana.command', value: 'mcp-grafana', mergeStrategy: 'upsert' },
+        { keyPath: 'mcp_servers.grafana.args', value: ['-t', 'stdio'], mergeStrategy: 'upsert' },
+        { keyPath: 'mcp_servers.grafana.env', value: { K: 'v' }, mergeStrategy: 'upsert' },
+        { keyPath: 'mcp_servers.grafana.enabled', value: true, mergeStrategy: 'upsert' },
+      ] }],
+      ['config/mcpServer/reload', undefined],
+    ]);
+  });
+  it('writes the url and headers of an http server', () => {
+    expect(serverEdits('remote', { type: 'http', url: 'https://mcp.example/mcp' }).map((e) => [e.keyPath, e.value])).toEqual([
+      ['mcp_servers.remote.url', 'https://mcp.example/mcp'],
+      ['mcp_servers.remote.enabled', true],
+    ]);
+  });
+  it('toggles a server through its enabled key, then reloads', async () => {
+    const rpc = stubRpc();
+    await toggleCodexServer(rpc, 'grafana', false);
+    expect(rpc.sent).toEqual([
+      ['config/value/write', { keyPath: 'mcp_servers.grafana.enabled', value: false, mergeStrategy: 'upsert' }],
+      ['config/mcpServer/reload', undefined],
+    ]);
+  });
+  it('never writes the agentview server', async () => {
+    const rpc = stubRpc();
+    await expect(addCodexServer(rpc, 'agentview', { command: 'x' })).rejects.toThrow();
+    await expect(toggleCodexServer(rpc, 'agentview', false)).rejects.toThrow();
+    expect(rpc.sent).toEqual([]);
+  });
+});

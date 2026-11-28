@@ -8,6 +8,8 @@ import { NOT_SIGNED_IN } from './binary.js';
 import { Checkpoints } from './checkpoints.js';
 import { addedDirs, saveAddedDirs } from '../claude/addedDirs.js';
 import { codexInstructionFiles } from './instructions.js';
+import { addCodexServer, toggleCodexServer } from './mcp.js';
+import type { McpServerDef } from '../../integrations/mcpClient.js';
 import { threadParams } from './options.js';
 import type { ApprovalMethod, CodexModel, ElicitationParams, McpServerStatus, PermissionProfile, RateLimits, Thread, UserInput, UserInputQuestion } from './protocol.js';
 import { CodexRpc, type RpcHandlers } from './rpc.js';
@@ -427,12 +429,21 @@ export class CodexDriver implements AgentDriver {
     await this.rpc!.request('config/mcpServer/reload');
   }
 
-  async toggleMcp(): Promise<void> {
-    throw new Error('Codex MCP servers are set in ~/.codex/config.toml');
+  async toggleMcp(name: string, enabled: boolean) {
+    this.start();
+    await this.ready;
+    await toggleCodexServer(this.rpc!, name, enabled);
   }
 
-  async addMcp() {
-    return { error: 'Codex MCP servers are set in ~/.codex/config.toml' };
+  async addMcp(name: string, def: unknown) {
+    this.start();
+    await this.ready;
+    try {
+      await addCodexServer(this.rpc!, name, def as McpServerDef);
+      return {};
+    } catch (err) {
+      return { error: errText(err) };
+    }
   }
 
   async loginMcp(): Promise<{ authUrl?: string; callbackPort?: number }> {

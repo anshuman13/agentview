@@ -37,6 +37,37 @@ async function readConfig(cwd: string): Promise<ConfigReply> {
   }
 }
 
+type Rpc = { request<T = unknown>(method: string, params?: unknown): Promise<T> };
+type Edit = { keyPath: string; value: unknown; mergeStrategy: 'upsert' };
+
+const OWN = 'agentview';
+const refuseOwn = (name: string) => {
+  if (name === OWN) throw new Error('AgentView adds its own server to every chat');
+};
+
+// The config.toml keys for one server, as Codex names them.
+export function serverEdits(name: string, def: McpServerDef): Edit[] {
+  const at = `mcp_servers.${name}`;
+  const fields: Record<string, unknown> = def.url
+    ? { url: def.url, http_headers: def.headers }
+    : { command: def.command, args: def.args, env: def.env };
+  return [...Object.entries(fields), ['enabled', true] as const]
+    .filter(([, v]) => v !== undefined)
+    .map(([k, value]) => ({ keyPath: `${at}.${k}`, value, mergeStrategy: 'upsert' }));
+}
+
+export async function addCodexServer(rpc: Rpc, name: string, def: McpServerDef) {
+  refuseOwn(name);
+  await rpc.request('config/batchWrite', { edits: serverEdits(name, def) });
+  await rpc.request('config/mcpServer/reload');
+}
+
+export async function toggleCodexServer(rpc: Rpc, name: string, enabled: boolean) {
+  refuseOwn(name);
+  await rpc.request('config/value/write', { keyPath: `mcp_servers.${name}.enabled`, value: enabled, mergeStrategy: 'upsert' });
+  await rpc.request('config/mcpServer/reload');
+}
+
 export const readCodexServers = async (cwd: string) => codexServers(await readConfig(cwd));
 export const codexMcpConfig = async (cwd: string) => codexConfigEntries(await readConfig(cwd));
 export const codexMcpDef = async (cwd: string, name: string): Promise<McpServerDef | undefined> => (await readCodexServers(cwd))[name];
