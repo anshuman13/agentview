@@ -1,35 +1,542 @@
 {
-  "mergeWatch": [
-    {"name": "adding a symbol already on the list changes nothing",
-      "list": [{"symbol": "NVDA", "name": "NVIDIA CORP", "conid": 4815747, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"}],
-      "add": [{"symbol": "NVDA", "name": "NVIDIA", "conid": 4815747, "exchange": "SMART", "secType": "STK", "currency": "USD", "added": "2026-11-28", "source": "user"}],
-      "expected": [{"symbol": "NVDA", "name": "NVIDIA CORP", "conid": 4815747, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"}]},
-    {"name": "new symbols are appended in order",
-      "list": [{"symbol": "SPY", "name": "", "conid": null, "exchange": "", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"}],
-      "add": [
-        {"symbol": "MU", "name": "MICRON TECHNOLOGY INC", "conid": 9939, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-28", "source": "user"},
-        {"symbol": "EQNR", "name": "EQUINOR ASA", "conid": 13194, "exchange": "OSE", "secType": "STK", "currency": "NOK", "added": "2026-11-28", "source": "holding"}],
-      "expected": [
-        {"symbol": "SPY", "name": "", "conid": null, "exchange": "", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"},
-        {"symbol": "MU", "name": "MICRON TECHNOLOGY INC", "conid": 9939, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-28", "source": "user"},
-        {"symbol": "EQNR", "name": "EQUINOR ASA", "conid": 13194, "exchange": "OSE", "secType": "STK", "currency": "NOK", "added": "2026-11-28", "source": "holding"}]},
-    {"name": "a holding makes a user entry non-removable and fills its contract",
-      "list": [{"symbol": "ASML", "name": "ASML HOLDING NV", "conid": null, "exchange": "", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"}],
-      "add": [{"symbol": "ASML", "name": "ASML", "conid": 117902840, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-28", "source": "holding"}],
-      "expected": [{"symbol": "ASML", "name": "ASML HOLDING NV", "conid": 117902840, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "holding"}]}
-  ],
-  "mergeBars": [
-    {"name": "same-day close replaces the stored one",
-      "old": [{"day": "2026-11-26", "close": 100}, {"day": "2026-11-27", "close": 101}],
-      "fresh": [{"day": "2026-11-27", "close": 102.5}],
-      "expected": [{"day": "2026-11-26", "close": 100}, {"day": "2026-11-27", "close": 102.5}]},
-    {"name": "history grows without duplicating days and stays sorted",
-      "old": [{"day": "2026-11-24", "close": 98}, {"day": "2026-11-25", "close": 99}],
-      "fresh": [{"day": "2026-11-27", "close": 101}, {"day": "2026-11-25", "close": 99}, {"day": "2026-11-26", "close": 100}],
-      "expected": [{"day": "2026-11-24", "close": 98}, {"day": "2026-11-25", "close": 99}, {"day": "2026-11-26", "close": 100}, {"day": "2026-11-27", "close": 101}]},
-    {"name": "backfill into an empty history",
-      "old": [],
-      "fresh": [{"day": "2026-11-26", "close": 100}, {"day": "2026-11-25", "close": 99}],
-      "expected": [{"day": "2026-11-25", "close": 99}, {"day": "2026-11-26", "close": 100}]}
-  ]
+ "mergeWatch": [
+  {
+   "name": "adding a symbol already on the list changes nothing",
+   "list": [
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "conid": 4815747,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "user"
+    }
+   ],
+   "add": [
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA",
+     "conid": 4815747,
+     "exchange": "SMART",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-28",
+     "source": "user"
+    }
+   ],
+   "expected": [
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "conid": 4815747,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "user"
+    }
+   ]
+  },
+  {
+   "name": "new symbols are appended in order",
+   "list": [
+    {
+     "symbol": "SPY",
+     "name": "",
+     "conid": null,
+     "exchange": "",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "user"
+    }
+   ],
+   "add": [
+    {
+     "symbol": "MU",
+     "name": "MICRON TECHNOLOGY INC",
+     "conid": 9939,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-28",
+     "source": "user"
+    },
+    {
+     "symbol": "EQNR",
+     "name": "EQUINOR ASA",
+     "conid": 13194,
+     "exchange": "OSE",
+     "secType": "STK",
+     "currency": "NOK",
+     "added": "2026-11-28",
+     "source": "holding"
+    }
+   ],
+   "expected": [
+    {
+     "symbol": "SPY",
+     "name": "",
+     "conid": null,
+     "exchange": "",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "user"
+    },
+    {
+     "symbol": "MU",
+     "name": "MICRON TECHNOLOGY INC",
+     "conid": 9939,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-28",
+     "source": "user"
+    },
+    {
+     "symbol": "EQNR",
+     "name": "EQUINOR ASA",
+     "conid": 13194,
+     "exchange": "OSE",
+     "secType": "STK",
+     "currency": "NOK",
+     "added": "2026-11-28",
+     "source": "holding"
+    }
+   ]
+  },
+  {
+   "name": "a holding makes a user entry non-removable and fills its contract",
+   "list": [
+    {
+     "symbol": "ASML",
+     "name": "ASML HOLDING NV",
+     "conid": null,
+     "exchange": "",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "user"
+    }
+   ],
+   "add": [
+    {
+     "symbol": "ASML",
+     "name": "ASML",
+     "conid": 117902840,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-28",
+     "source": "holding"
+    }
+   ],
+   "expected": [
+    {
+     "symbol": "ASML",
+     "name": "ASML HOLDING NV",
+     "conid": 117902840,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "holding"
+    }
+   ]
+  }
+ ],
+ "mergeBars": [
+  {
+   "name": "same-day close replaces the stored one",
+   "old": [
+    {
+     "day": "2026-11-26",
+     "close": 100
+    },
+    {
+     "day": "2026-11-27",
+     "close": 101
+    }
+   ],
+   "fresh": [
+    {
+     "day": "2026-11-27",
+     "close": 102.5
+    }
+   ],
+   "expected": [
+    {
+     "day": "2026-11-26",
+     "close": 100
+    },
+    {
+     "day": "2026-11-27",
+     "close": 102.5
+    }
+   ]
+  },
+  {
+   "name": "history grows without duplicating days and stays sorted",
+   "old": [
+    {
+     "day": "2026-11-24",
+     "close": 98
+    },
+    {
+     "day": "2026-11-25",
+     "close": 99
+    }
+   ],
+   "fresh": [
+    {
+     "day": "2026-11-27",
+     "close": 101
+    },
+    {
+     "day": "2026-11-25",
+     "close": 99
+    },
+    {
+     "day": "2026-11-26",
+     "close": 100
+    }
+   ],
+   "expected": [
+    {
+     "day": "2026-11-24",
+     "close": 98
+    },
+    {
+     "day": "2026-11-25",
+     "close": 99
+    },
+    {
+     "day": "2026-11-26",
+     "close": 100
+    },
+    {
+     "day": "2026-11-27",
+     "close": 101
+    }
+   ]
+  },
+  {
+   "name": "backfill into an empty history",
+   "old": [],
+   "fresh": [
+    {
+     "day": "2026-11-26",
+     "close": 100
+    },
+    {
+     "day": "2026-11-25",
+     "close": 99
+    }
+   ],
+   "expected": [
+    {
+     "day": "2026-11-25",
+     "close": 99
+    },
+    {
+     "day": "2026-11-26",
+     "close": 100
+    }
+   ]
+  }
+ ],
+ "parseToolCalls": [
+  {
+   "name": "batch snapshot gives quotes for stocks and gauges for VIX",
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id_exs": [
+       "4815747@SMART",
+       "670780648@SMART",
+       "13455763@CBOE",
+       "47511905@CBOE"
+      ],
+      "market_data_names": [
+       "last",
+       "change",
+       "year_to_date_change",
+       "misc_statistics",
+       "dividend_yield",
+       "historical_vol",
+       "implied_vol_underlying"
+      ]
+     },
+     "result": "{\"4815747@SMART\": {\"last\": {\"price\": 151.2, \"ts\": 1795816799, \"halted\": false, \"is_close\": false}, \"misc-statistics\": {\"high_13w\": 240.1199951171875, \"high_26w\": 240.1199951171875, \"high_52w\": 240.1199951171875, \"low_13w\": 122.5, \"low_26w\": 122.5, \"low_52w\": 122.5, \"open_52w\": 176.4219970703125}, \"change\": {\"change\": 0.62, \"change_pct\": 0.41}, \"year-to-date-change\": {\"change\": -35.1, \"change_pct\": -18.84}, \"historical-vol\": {\"daily_pct\": 0.0718567, \"annual_pct\": 1.1406897494026498}, \"implied-vol-underlying\": {\"daily_iv\": 0.04081600306332161, \"annual_iv\": 0.647933961703197, \"is_valid\": true}}, \"670780648@SMART\": {\"last\": {\"price\": 80.4, \"ts\": 1795804837, \"halted\": false, \"is_close\": false}, \"misc-statistics\": {\"high_13w\": 101.5, \"high_26w\": 101.5, \"high_52w\": 101.5, \"low_13w\": 64.8, \"low_26w\": 42.1, \"low_52w\": 27.9, \"open_52w\": 30.5}, \"change\": {\"change\": -0.51, \"change_pct\": -0.63}, \"year-to-date-change\": {\"change\": 51.4, \"change_pct\": 176.2}, \"historical-vol\": {\"daily_pct\": 0.0364415, \"annual_pct\": 0.5784908784129618}, \"implied-vol-underlying\": {\"daily_iv\": 0.03597003496940563, \"annual_iv\": 0.5710066030760648, \"is_valid\": true}}, \"13455763@CBOE\": {\"last\": {\"price\": 23.4, \"ts\": 1795803286, \"halted\": false, \"is_close\": false}, \"misc-statistics\": {\"high_13w\": 39.5, \"high_26w\": 39.5, \"high_52w\": 39.5, \"low_13w\": 13.9, \"low_26w\": 13.9, \"low_52w\": 13.4, \"open_52w\": 17.4}, \"change\": {\"change\": -2.9, \"change_pct\": -11.03}, \"year-to-date-change\": {\"change\": 8.5, \"change_pct\": 57.0}, \"historical-vol\": {\"daily_pct\": 0.1657586, \"annual_pct\": 2.6313361996213867}, \"implied-vol-underlying\": {\"daily_iv\": 0.06383005371236082, \"annual_iv\": 1.0132706897688113, \"is_valid\": true}}, \"47511905@CBOE\": {\"last\": {\"price\": 23.7, \"ts\": 1795803256, \"halted\": false, \"is_close\": false}, \"misc-statistics\": {\"high_13w\": 33.1, \"high_26w\": 33.1, \"high_52w\": 33.1, \"low_13w\": 17.3, \"low_26w\": 17.3, \"low_52w\": 17.3, \"open_52w\": 20.6}, \"change\": {\"change\": -2.4, \"change_pct\": -9.2}, \"year-to-date-change\": {\"change\": 5.5, \"change_pct\": 30.2}, \"historical-vol\": {\"daily_pct\": 0.0766332, \"annual_pct\": 1.2165143362264499}}}"
+    }
+   ],
+   "conids": {
+    "4815747": "NVDA",
+    "670780648": "ECO",
+    "13455763": "VIX",
+    "47511905": "VIX3M"
+   },
+   "expected": {
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 151.2,
+      "at": 1795816799000,
+      "dayAbs": 0.62,
+      "dayPct": 0.41,
+      "ytdPct": -18.84,
+      "high52": 240.1199951171875,
+      "low52": 122.5,
+      "divYield": null,
+      "hv": 114.07,
+      "iv": 64.79
+     },
+     "ECO": {
+      "symbol": "ECO",
+      "last": 80.4,
+      "at": 1795804837000,
+      "dayAbs": -0.51,
+      "dayPct": -0.63,
+      "ytdPct": 176.2,
+      "high52": 101.5,
+      "low52": 27.9,
+      "divYield": null,
+      "hv": 57.85,
+      "iv": 57.1
+     }
+    },
+    "gauges": {
+     "VIX": {
+      "symbol": "VIX",
+      "last": 23.4,
+      "dayAbs": -2.9,
+      "at": 1795803286000
+     },
+     "VIX3M": {
+      "symbol": "VIX3M",
+      "last": 23.7,
+      "dayAbs": -2.4,
+      "at": 1795803256000
+     }
+    },
+    "bars": {}
+   }
+  },
+  {
+   "name": "a dividend yield asked alone fills the batch quote",
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id_exs": [
+       "4815747@SMART",
+       "670780648@SMART",
+       "13455763@CBOE",
+       "47511905@CBOE"
+      ],
+      "market_data_names": [
+       "last",
+       "change",
+       "year_to_date_change",
+       "misc_statistics",
+       "dividend_yield",
+       "historical_vol",
+       "implied_vol_underlying"
+      ]
+     },
+     "result": "{\"4815747@SMART\": {\"last\": {\"price\": 151.2, \"ts\": 1795816799, \"halted\": false, \"is_close\": false}, \"misc-statistics\": {\"high_13w\": 240.1199951171875, \"high_26w\": 240.1199951171875, \"high_52w\": 240.1199951171875, \"low_13w\": 122.5, \"low_26w\": 122.5, \"low_52w\": 122.5, \"open_52w\": 176.4219970703125}, \"change\": {\"change\": 0.62, \"change_pct\": 0.41}, \"year-to-date-change\": {\"change\": -35.1, \"change_pct\": -18.84}, \"historical-vol\": {\"daily_pct\": 0.0718567, \"annual_pct\": 1.1406897494026498}, \"implied-vol-underlying\": {\"daily_iv\": 0.04081600306332161, \"annual_iv\": 0.647933961703197, \"is_valid\": true}}, \"670780648@SMART\": {\"last\": {\"price\": 80.4, \"ts\": 1795804837, \"halted\": false, \"is_close\": false}, \"misc-statistics\": {\"high_13w\": 101.5, \"high_26w\": 101.5, \"high_52w\": 101.5, \"low_13w\": 64.8, \"low_26w\": 42.1, \"low_52w\": 27.9, \"open_52w\": 30.5}, \"change\": {\"change\": -0.51, \"change_pct\": -0.63}, \"year-to-date-change\": {\"change\": 51.4, \"change_pct\": 176.2}, \"historical-vol\": {\"daily_pct\": 0.0364415, \"annual_pct\": 0.5784908784129618}, \"implied-vol-underlying\": {\"daily_iv\": 0.03597003496940563, \"annual_iv\": 0.5710066030760648, \"is_valid\": true}}, \"13455763@CBOE\": {\"last\": {\"price\": 23.4, \"ts\": 1795803286, \"halted\": false, \"is_close\": false}, \"misc-statistics\": {\"high_13w\": 39.5, \"high_26w\": 39.5, \"high_52w\": 39.5, \"low_13w\": 13.9, \"low_26w\": 13.9, \"low_52w\": 13.4, \"open_52w\": 17.4}, \"change\": {\"change\": -2.9, \"change_pct\": -11.03}, \"year-to-date-change\": {\"change\": 8.5, \"change_pct\": 57.0}, \"historical-vol\": {\"daily_pct\": 0.1657586, \"annual_pct\": 2.6313361996213867}, \"implied-vol-underlying\": {\"daily_iv\": 0.06383005371236082, \"annual_iv\": 1.0132706897688113, \"is_valid\": true}}, \"47511905@CBOE\": {\"last\": {\"price\": 23.7, \"ts\": 1795803256, \"halted\": false, \"is_close\": false}, \"misc-statistics\": {\"high_13w\": 33.1, \"high_26w\": 33.1, \"high_52w\": 33.1, \"low_13w\": 17.3, \"low_26w\": 17.3, \"low_52w\": 17.3, \"open_52w\": 20.6}, \"change\": {\"change\": -2.4, \"change_pct\": -9.2}, \"year-to-date-change\": {\"change\": 5.5, \"change_pct\": 30.2}, \"historical-vol\": {\"daily_pct\": 0.0766332, \"annual_pct\": 1.2165143362264499}}}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id": 4815747,
+      "market_data_names": [
+       "dividend_yield"
+      ]
+     },
+     "result": "{\"dividend-yield\": {\"yield_pct\": 0.35}}"
+    }
+   ],
+   "conids": {
+    "4815747": "NVDA"
+   },
+   "expected": {
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 151.2,
+      "at": 1795816799000,
+      "dayAbs": 0.62,
+      "dayPct": 0.41,
+      "ytdPct": -18.84,
+      "high52": 240.1199951171875,
+      "low52": 122.5,
+      "divYield": 0.35,
+      "hv": 114.07,
+      "iv": 64.79
+     }
+    },
+    "gauges": {},
+    "bars": {}
+   }
+  },
+  {
+   "name": "history bars use the UTC day of each bar, stock and index",
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_history",
+     "input": {
+      "contract_id": 4815747,
+      "security_type": "STK",
+      "step": "ONE_DAY",
+      "period": "ONE_MONTH",
+      "outside_rth": false
+     },
+     "result": "{\"chart_step\": 86400, \"chart_start\": \"2026-10-29T00:00:00Z\", \"chart_end\": \"2026-11-28T00:00:00Z\", \"expires\": \"2026-11-28T23:28:35Z\", \"source\": \"Last\", \"time\": [\"2026-10-29T13:30:00Z\", \"2026-10-30T13:30:00Z\", \"2026-11-02T14:30:00Z\", \"2026-11-27T14:30:00Z\"], \"volume\": [40102360, 84282321, 64579372, 118921557], \"open\": [212.4, 207.9, 206.5, 150.8], \"close\": [211.6, 203.6, 201.0, 151.2], \"high\": [213.3, 208.1, 208.9, 151.9], \"low\": [210.1, 199.9, 200.6, 144.4]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_history",
+     "input": {
+      "contract_id": 13455763,
+      "security_type": "IND",
+      "step": "ONE_DAY",
+      "period": "ONE_WEEK"
+     },
+     "result": "{\"delayed\": 900, \"time\": [\"2026-11-26T08:15:00Z\", \"2026-11-27T08:15:00Z\"], \"close\": [26.3, 23.4], \"open\": [25, 26]}"
+    }
+   ],
+   "conids": {
+    "4815747": "NVDA",
+    "670780648": "ECO",
+    "13455763": "VIX",
+    "47511905": "VIX3M"
+   },
+   "expected": {
+    "quotes": {},
+    "gauges": {},
+    "bars": {
+     "NVDA": [
+      {
+       "day": "2026-10-29",
+       "close": 211.6
+      },
+      {
+       "day": "2026-10-30",
+       "close": 203.6
+      },
+      {
+       "day": "2026-11-02",
+       "close": 201.0
+      },
+      {
+       "day": "2026-11-27",
+       "close": 151.2
+      }
+     ],
+     "VIX": [
+      {
+       "day": "2026-11-26",
+       "close": 26.3
+      },
+      {
+       "day": "2026-11-27",
+       "close": 23.4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "errors, unknown contracts, other tools and text answers are skipped",
+   "conids": {
+    "4815747": "NVDA"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_history",
+     "input": {
+      "contract_id": 4815747,
+      "security_type": "STK",
+      "step": "ONE_DAY",
+      "period": "ONE_MONTH",
+      "outside_rth": false
+     },
+     "result": "{\"chart_step\": 86400, \"chart_start\": \"2026-10-29T00:00:00Z\", \"chart_end\": \"2026-11-28T00:00:00Z\", \"expires\": \"2026-11-28T23:28:35Z\", \"source\": \"Last\", \"time\": [\"2026-10-29T13:30:00Z\", \"2026-10-30T13:30:00Z\", \"2026-11-02T14:30:00Z\", \"2026-11-27T14:30:00Z\"], \"volume\": [40102360, 84282321, 64579372, 118921557], \"open\": [212.4, 207.9, 206.5, 150.8], \"close\": [211.6, 203.6, 201.0, 151.2], \"high\": [213.3, 208.1, 208.9, 151.9], \"low\": [210.1, 199.9, 200.6, 144.4]}",
+     "error": true
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_history",
+     "input": {
+      "contract_id": 1,
+      "security_type": "STK",
+      "step": "ONE_DAY",
+      "period": "ONE_MONTH",
+      "outside_rth": false
+     },
+     "result": "{\"chart_step\": 86400, \"chart_start\": \"2026-10-29T00:00:00Z\", \"chart_end\": \"2026-11-28T00:00:00Z\", \"expires\": \"2026-11-28T23:28:35Z\", \"source\": \"Last\", \"time\": [\"2026-10-29T13:30:00Z\", \"2026-10-30T13:30:00Z\", \"2026-11-02T14:30:00Z\", \"2026-11-27T14:30:00Z\"], \"volume\": [40102360, 84282321, 64579372, 118921557], \"open\": [212.4, 207.9, 206.5, 150.8], \"close\": [211.6, 203.6, 201.0, 151.2], \"high\": [213.3, 208.1, 208.9, 151.9], \"low\": [210.1, 199.9, 200.6, 144.4]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id": 4815747
+     },
+     "result": "Market data is not available"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__search_contracts_index",
+     "input": {
+      "query": "VIX9D"
+     },
+     "result": "{\"results\": [{\"underlying_contract_id\": 322592334, \"exchange\": \"CBOE\", \"symbol\": \"VIX9D\", \"description\": \"CBOE S&P 500 Short Term Volatility Index\", \"country_code\": \"US\", \"sections\": [{\"security_type\": \"IND\"}]}], \"totals\": [{\"security_type\": \"IND\", \"count\": 1}]}"
+    }
+   ],
+   "expected": {
+    "quotes": {},
+    "gauges": {},
+    "bars": {}
+   }
+  },
+  {
+   "name": "an invalid implied vol is missing",
+   "conids": {
+    "4815747": "NVDA"
+   },
+   "now": 1795900000000,
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id": 4815747,
+      "market_data_names": [
+       "implied_vol_underlying"
+      ]
+     },
+     "result": "{\"implied-vol-underlying\": {\"annual_iv\": 0.6, \"is_valid\": false}}"
+    }
+   ],
+   "expected": {
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": null,
+      "at": 1795900000000,
+      "dayAbs": null,
+      "dayPct": null,
+      "ytdPct": null,
+      "high52": null,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    },
+    "gauges": {},
+    "bars": {}
+   }
+  }
+ ]
 }

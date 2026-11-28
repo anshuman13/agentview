@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
-import { emptyMarket, MARKET_TOOL_LISTS, mergeBars, mergeWatch, MARKET_TOOLS, TAX_RATE, VIX_SYMBOLS, WATCH_SEED } from './market';
+import { emptyMarket, MARKET_TOOL_LISTS, mergeBars, mergeWatch, MARKET_TOOLS, parseToolCalls, TAX_RATE, VIX_SYMBOLS, WATCH_SEED } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
 
@@ -47,4 +47,8 @@ describe('merging', () => {
     expect(JSON.stringify(c.list)).toBe(before);
   });
   for (const c of fx.mergeBars) it(`mergeBars: ${c.name}`, () => expect(mergeBars(c.old, c.fresh)).toEqual(c.expected));
+});
+
+describe('parseToolCalls', () => {
+  for (const c of fx.parseToolCalls) it(c.name, () => expect(parseToolCalls(c.calls, c.conids, c.now ?? 0)).toEqual(c.expected));
 });
