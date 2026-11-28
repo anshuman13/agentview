@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Marked } from 'marked';
-import { classHighlighter, highlightCode } from '@lezer/highlight';
 import type { Parser } from '@lezer/common';
+import { highlightLines, parserFor } from '../ui/codeHighlight';
 import { isSpecPath, specProgress, specTasks, startTaskPrompt, type SpecTask } from '../../../shared/specTasks';
 import { sendToChat, setUi } from '../app/store';
 import { imageUrl } from '../chat/chatApi';
@@ -161,35 +161,21 @@ function addStartButtons(root: ParentNode, tasks: SpecTask[]) {
   });
 }
 
-const parsers = new Map<string, Promise<Parser | null>>();
-
-function parserFor(lang: string) {
-  const l = lang.toLowerCase();
-  if (!parsers.has(l)) parsers.set(l, loadParser(l).catch(() => null));
-  return parsers.get(l)!;
-}
-
-async function loadParser(l: string): Promise<Parser | null> {
-  if (['ts', 'tsx', 'typescript', 'js', 'jsx', 'mjs', 'cjs', 'javascript'].includes(l)) return (await import('@codemirror/lang-javascript')).javascript({ typescript: l.startsWith('t'), jsx: l.endsWith('x') }).language.parser;
-  if (l === 'py' || l === 'python') return (await import('@codemirror/lang-python')).python().language.parser;
-  if (l === 'json' || l === 'jsonc') return (await import('@codemirror/lang-json')).json().language.parser;
-  if (['html', 'xml', 'svg', 'vue'].includes(l)) return (await import('@codemirror/lang-html')).html().language.parser;
-  if (l === 'css' || l === 'scss') return (await import('@codemirror/lang-css')).css().language.parser;
-  if (l === 'md' || l === 'markdown') return (await import('@codemirror/lang-markdown')).markdown().language.parser;
-  return null;
-}
-
 function highlight(el: HTMLElement, parser: Parser) {
-  const code = el.textContent ?? '';
   const out = document.createDocumentFragment();
-  const put = (text: string, classes: string) => {
-    if (!classes) return out.append(text);
-    const span = document.createElement('span');
-    span.className = classes;
-    span.textContent = text;
-    out.append(span);
-  };
-  highlightCode(code, parser.parse(code), classHighlighter, put, () => out.append('\n'));
+  highlightLines(el.textContent ?? '', parser).forEach((line, n) => {
+    if (n) out.append('\n');
+    for (const { text, cls } of line) {
+      if (!cls) {
+        out.append(text);
+        continue;
+      }
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      out.append(span);
+    }
+  });
   el.replaceChildren(out);
 }
 

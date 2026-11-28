@@ -70,18 +70,6 @@
 @media (hover: hover) { .doc-outline-link:hover { color: var(--fg); } }
 .doc-outline-link.on { border-left-color: var(--accent); color: var(--fg); }
 
-.doc .tok-keyword { color: var(--syn-keyword); }
-.doc :is(.tok-string, .tok-inserted) { color: var(--syn-string); }
-.doc :is(.tok-string2, .tok-operator, .tok-url, .tok-link) { color: var(--syn-operator); }
-.doc :is(.tok-number, .tok-bool, .tok-atom, .tok-literal) { color: var(--syn-number); }
-.doc :is(.tok-comment, .tok-meta) { color: var(--syn-comment); font-style: italic; }
-.doc :is(.tok-typeName, .tok-className, .tok-namespace, .tok-variableName2) { color: var(--syn-type); }
-.doc :is(.tok-propertyName, .tok-heading, .tok-deleted) { color: var(--syn-property); }
-.doc :is(.tok-definition, .tok-labelName, .tok-macroName) { color: var(--syn-definition); }
-.doc .tok-invalid { color: var(--syn-invalid); }
-.doc .tok-strong { font-weight: 700; }
-.doc .tok-emphasis { font-style: italic; }
-
 @container (max-width: 1000px) {
   .doc-outline { display: none; }
 }

@@ -98,6 +98,7 @@ a.tr-obj:hover { text-decoration: underline; }
 }
 .tr-detail pre { max-height: 320px; font-family: var(--mono); font-size: calc(var(--code-fs) - 2px); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
 .tr-detail pre.err { color: var(--err); }
+.tr-ln { color: var(--fg-muted); user-select: none; }
 .tr-detail .pd-diff { padding: var(--sp-2) 0; }
 .tr-out { position: relative; display: flex; flex-direction: column; }
 .tr-out-copy { position: absolute; top: var(--sp-2); right: var(--sp-2); background: var(--raised); opacity: 0; }

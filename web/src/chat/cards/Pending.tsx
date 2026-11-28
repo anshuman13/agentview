@@ -16,6 +16,7 @@ import { QuestionCard } from './QuestionCard';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
 import { editPairs } from '../../../../shared/edits';
+import { Spans, useCodeLines } from '../../ui/codeHighlight';
 
 export function Pending() {
   const pending = useStore((s) => s.pending);
@@ -176,7 +177,7 @@ function EditBody({ tool, input }: BodyProps) {
   return (
     <>
       <div className="pd-path">{str(input.file_path)}</div>
-      {(editPairs(tool, input) ?? []).map(([a, b], n) => <Diff key={n} a={a} b={b} />)}
+      {(editPairs(tool, input) ?? []).map(([a, b], n) => <Diff key={n} a={a} b={b} path={str(input.file_path)} />)}
     </>
   );
 }
@@ -222,11 +223,18 @@ function Row({ k, v }: { k: string; v: string }) {
 
 const MAX_LINES = 200;
 
-export function Diff({ a, b }: { a: string; b: string }) {
+export function Diff({ a, b, path }: { a: string; b: string; path?: string }) {
   const lines = useMemo(() => lineDiff(a, b), [a, b]);
+  const ha = useCodeLines(path, a);
+  const hb = useCodeLines(path, b);
+  let i = 0, j = 0;
+  const code = lines.slice(0, MAX_LINES).map(([t, l]) => {
+    const h = t === '+' ? hb?.[j++] : t === '-' ? ha?.[i++] : (j++, ha?.[i++]);
+    return h && h.map((s) => s.text).join('') === l ? <Spans line={h} /> : l;
+  });
   return (
     <pre className="pd-diff">
-      {lines.slice(0, MAX_LINES).map(([t, l], n) => <div key={n} className={t === '+' ? 'add' : t === '-' ? 'del' : undefined}>{t} {l}</div>)}
+      {lines.slice(0, MAX_LINES).map(([t], n) => <div key={n} className={t === '+' ? 'add' : t === '-' ? 'del' : undefined}>{t} {code[n]}</div>)}
       {lines.length > MAX_LINES && <div className="pd-cut">{lines.length - MAX_LINES} more lines</div>}
     </pre>
   );

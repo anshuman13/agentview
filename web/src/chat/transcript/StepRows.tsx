@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
+import { Spans, useCodeLines } from '../../ui/codeHighlight';
 import { setUi } from '../../app/store';
 import { stopTask } from '../chatActions';
 import { Icon } from '../../ui/Icon';
@@ -54,17 +55,27 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   const command = typeof use.input.command === 'string' ? use.input.command : undefined;
   const input = command ?? JSON.stringify(use.input, null, 2);
   const pairs = editPairs(use.name, use.input);
+  const path = typeof use.input.file_path === 'string' ? use.input.file_path : undefined;
   return (
     <div className="tr-detail" onClick={(e) => e.stopPropagation()}>
-      {pairs ? pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} />) : <pre>{command ? <Shell src={command} /> : input}</pre>}
+      {pairs ? pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} path={path} />) : <pre>{command ? <Shell src={command} /> : input}</pre>}
       {result && (
         <div className="tr-out">
-          <pre className={result.isError && !denied(result) ? 'err' : ''}>{result.text || '(no output)'}</pre>
+          <pre className={result.isError && !denied(result) ? 'err' : ''}>{use.name === 'Read' && !result.isError && result.text ? <ReadOut path={path} text={result.text} /> : result.text || '(no output)'}</pre>
           {result.text && <IconButton icon="copy" label="Copy output" size="sm" className="tr-out-copy" onClick={() => copyText(result.text, 'Output copied')} />}
         </div>
       )}
     </div>
   );
+}
+
+// Read output is "N<tab>line" per line; the numbers go muted and the code gets its file's colours.
+function ReadOut({ path, text }: { path?: string; text: string }) {
+  const rows = useMemo(() => text.split('\n').map((l) => /^(\s*\d+(?:\t|→))(.*)$/.exec(l) ?? l), [text]);
+  const code = useMemo(() => rows.flatMap((m) => (typeof m === 'string' ? [] : [m[2]])).join('\n'), [rows]);
+  const lines = useCodeLines(path, code);
+  let k = 0;
+  return <>{rows.map((m, n) => <Fragment key={n}>{n > 0 && '\n'}{typeof m === 'string' ? m : <><span className="tr-ln">{m[1]}</span>{lines?.[k] ? <Spans line={lines[k++]} /> : (k++, m[2])}</>}</Fragment>)}</>;
 }
 
 function Shell({ src, oneLine }: { src: string; oneLine?: boolean }) {
@@ -94,7 +105,7 @@ export function FileCard({ it, cwd }: { it: Extract<Item, { kind: 'file' }>; cwd
       onOpen={it.error ? open : undefined}
       menu={<CopyPathItems path={it.path} cwd={cwd} />}
     >
-      <div className="tr-diffs">{it.uses.flatMap((u) => editPairs(u.name, u.input) ?? []).map(([a, b], n) => <Diff key={n} a={a} b={b} />)}</div>
+      <div className="tr-diffs">{it.uses.flatMap((u) => editPairs(u.name, u.input) ?? []).map(([a, b], n) => <Diff key={n} a={a} b={b} path={it.path} />)}</div>
     </TranscriptBox>
   );
 }

@@ -94,3 +94,16 @@ pre.wrap { white-space: pre-wrap; word-break: break-word; font-family: inherit; 
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 h2[tabindex="-1"]:focus { outline: none; }
+
+/* Code coloured by the lezer classHighlighter (docs, tool steps, diffs). */
+.tok-keyword { color: var(--syn-keyword); }
+:is(.tok-string, .tok-inserted) { color: var(--syn-string); }
+:is(.tok-string2, .tok-operator, .tok-url, .tok-link) { color: var(--syn-operator); }
+:is(.tok-number, .tok-bool, .tok-atom, .tok-literal) { color: var(--syn-number); }
+:is(.tok-comment, .tok-meta) { color: var(--syn-comment); font-style: italic; }
+:is(.tok-typeName, .tok-className, .tok-namespace, .tok-variableName2) { color: var(--syn-type); }
+:is(.tok-propertyName, .tok-heading, .tok-deleted) { color: var(--syn-property); }
+:is(.tok-definition, .tok-labelName, .tok-macroName) { color: var(--syn-definition); }
+.tok-invalid { color: var(--syn-invalid); }
+.tok-strong { font-weight: 700; }
+.tok-emphasis { font-style: italic; }
