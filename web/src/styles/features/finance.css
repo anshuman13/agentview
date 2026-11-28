@@ -10,3 +10,14 @@
 .fn-pct { width: 3.5em; text-align: right; color: var(--fg-muted); }
 .fn-stale { color: var(--warn); }
 .fn-error { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 0 var(--list-pad) var(--sp-4); color: var(--err); font-size: var(--type-footnote-size); overflow-wrap: anywhere; }
+.fn-ranges { display: flex; gap: var(--sp-2); }
+.fn-chart { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.fn-chart figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+.fn-up { color: var(--ok); }
+.fn-down { color: var(--err); }
+.fn-plot { display: flex; gap: var(--sp-3); }
+.fn-line { flex: 1; min-width: 0; height: 140px; }
+.fn-line .grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.fn-line path { fill: none; stroke: var(--accent-fill); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.fn-axis { display: flex; flex-direction: column; justify-content: space-between; color: var(--fg-muted); font-size: var(--type-footnote-size); }
+.fn-empty { padding: var(--sp-4) 0; }

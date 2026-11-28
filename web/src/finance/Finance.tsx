@@ -1,11 +1,12 @@
-import { Button } from '../ui/Button';
+import { useState } from 'react';
+import { Button, Chip } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
-import { staleness, summary, syncErrorHint, type Account, type FinanceData, type Share } from '../../../shared/finance';
+import { SERIES_RANGES, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type SeriesRange, type Share } from '../../../shared/finance';
 import { useFinance } from './useFinance';
 import '../styles/features/finance.css';
 
@@ -63,6 +64,38 @@ function AccountRow({ account: a, share, now }: { account: Account; share?: Shar
   );
 }
 
+const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const shortDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+
+function ValueChart({ data, now }: { data: FinanceData; now: number }) {
+  const [range, setRange] = useState<SeriesRange>('1Y');
+  const pts = valueSeries(data.snapshots, range, localDay(now));
+  const values = pts.map((p) => p.valueNok);
+  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${(pts.length > 1 ? (i / (pts.length - 1)) * 100 : 50).toFixed(2)},${(95 - ((p.valueNok - lo) / span) * 90).toFixed(2)}`).join('');
+  const change = pts.length > 1 ? values[values.length - 1] - values[0] : 0;
+  return (
+    <div>
+      <Section label="Value" action={<span className="fn-ranges">{SERIES_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>} />
+      {pts.length ? (
+        <figure className="fn-chart">
+          <figcaption>
+            <span className={cx('fn-num', change > 0 && 'fn-up', change < 0 && 'fn-down')}>{change > 0 ? '+' : ''}{nok(change)}</span>
+            <span className="fn-note">{shortDay(pts[0].day)} - {shortDay(pts[pts.length - 1].day)}</span>
+          </figcaption>
+          <div className="fn-plot">
+            <svg className="fn-line" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Total value in NOK, ${range}`}>
+              {[5, 50, 95].map((y) => <line key={y} className="grid" x1="0" x2="100" y1={y} y2={y} />)}
+              <path d={pts.length > 1 ? d : `${d}l0.01,0`} />
+            </svg>
+            <span className="fn-axis fn-num"><span>{nok(hi)}</span><span>{nok(lo)}</span></span>
+          </div>
+        </figure>
+      ) : <div className="fn-note fn-empty">No values in this range</div>}
+    </div>
+  );
+}
+
 export function Finance({ shown }: { shown: boolean }) {
   const { data, error, reload } = useFinance(shown);
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
@@ -73,6 +106,7 @@ export function Finance({ shown }: { shown: boolean }) {
   return (
     <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
       <Header data={data} />
+      <ValueChart data={data} now={now} />
       <div>
         <Section label="Accounts" count={data.accounts.length} />
         <div className="ui-group">
