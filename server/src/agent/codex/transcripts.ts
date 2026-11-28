@@ -51,6 +51,11 @@ export async function codexList(): Promise<SavedSession[]> {
   return threads ? mergeThreads(threads, saved) : saved;
 }
 
+// Codex thread ids are UUIDv7; Claude session ids are v4.
+export const isCodexId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-7/.test(id);
+
+export const codexArchive = (id: string) => codexAdmin().then((rpc) => rpc.request('thread/archive', { threadId: id })).then(() => true, () => false);
+
 export const codexRead = (id: string) => codexAdmin().then((rpc) => readThread(rpc, id), () => null);
 
 export const CODEX_SESSIONS = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions');
