@@ -68,6 +68,12 @@ export async function toggleCodexServer(rpc: Rpc, name: string, enabled: boolean
   await rpc.request('config/mcpServer/reload');
 }
 
+export async function loginCodexServer(rpc: Rpc, name: string, threadId?: string) {
+  refuseOwn(name);
+  const { authorizationUrl } = await rpc.request<{ authorizationUrl: string }>('mcpServer/oauth/login', { name, ...(threadId && { threadId }) });
+  return { authUrl: authorizationUrl };
+}
+
 export const readCodexServers = async (cwd: string) => codexServers(await readConfig(cwd));
 export const codexMcpConfig = async (cwd: string) => codexConfigEntries(await readConfig(cwd));
 export const codexMcpDef = async (cwd: string, name: string): Promise<McpServerDef | undefined> => (await readCodexServers(cwd))[name];

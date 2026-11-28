@@ -54,7 +54,7 @@ describe('codexMcpCall', () => {
   });
 });
 
-const { addCodexServer, serverEdits, toggleCodexServer } = await import('./mcp.js');
+const { addCodexServer, loginCodexServer, serverEdits, toggleCodexServer } = await import('./mcp.js');
 
 const stubRpc = () => {
   const sent: Array<[string, unknown]> = [];
@@ -89,8 +89,14 @@ describe('codex MCP writes', () => {
       ['config/mcpServer/reload', undefined],
     ]);
   });
+  it('starts an OAuth login and returns its URL', async () => {
+    const rpc = { sent: [] as unknown[], request: async (method: string, params?: unknown) => { rpc.sent.push([method, params]); return { authorizationUrl: 'https://auth.example/x' } as any; } };
+    expect(await loginCodexServer(rpc, 'linear', 't1')).toEqual({ authUrl: 'https://auth.example/x' });
+    expect(rpc.sent).toEqual([['mcpServer/oauth/login', { name: 'linear', threadId: 't1' }]]);
+  });
   it('never writes the agentview server', async () => {
     const rpc = stubRpc();
+    await expect(loginCodexServer(rpc, 'agentview')).rejects.toThrow();
     await expect(addCodexServer(rpc, 'agentview', { command: 'x' })).rejects.toThrow();
     await expect(toggleCodexServer(rpc, 'agentview', false)).rejects.toThrow();
     expect(rpc.sent).toEqual([]);

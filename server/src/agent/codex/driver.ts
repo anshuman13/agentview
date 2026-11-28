@@ -8,7 +8,7 @@ import { NOT_SIGNED_IN } from './binary.js';
 import { Checkpoints } from './checkpoints.js';
 import { addedDirs, saveAddedDirs } from '../claude/addedDirs.js';
 import { codexInstructionFiles } from './instructions.js';
-import { addCodexServer, toggleCodexServer } from './mcp.js';
+import { addCodexServer, loginCodexServer, toggleCodexServer } from './mcp.js';
 import type { McpServerDef } from '../../integrations/mcpClient.js';
 import { threadParams } from './options.js';
 import type { ApprovalMethod, CodexModel, ElicitationParams, McpServerStatus, PermissionProfile, RateLimits, Thread, UserInput, UserInputQuestion } from './protocol.js';
@@ -40,7 +40,7 @@ export class CodexDriver implements AgentDriver {
   readonly provider: Provider = 'codex';
   readonly compactEndsTurn = true;
   readonly joinsTurn = true;
-  readonly capabilities: Capabilities = { rewind: true, mcp: true, mcpEdit: false, connectors: true, effort: true, stopTask: false, subagents: false, forkAt: true, contextUsage: false, addDir: true };
+  readonly capabilities: Capabilities = { rewind: true, mcp: true, mcpEdit: true, connectors: true, effort: true, stopTask: false, subagents: false, forkAt: true, contextUsage: false, addDir: true };
   readonly account: Account = 'main';
   readonly instructionFiles: string[];
 
@@ -446,8 +446,10 @@ export class CodexDriver implements AgentDriver {
     }
   }
 
-  async loginMcp(): Promise<{ authUrl?: string; callbackPort?: number }> {
-    throw new Error('Sign in to Codex MCP servers with codex mcp login');
+  async loginMcp(name: string) {
+    this.start();
+    await this.ready;
+    return loginCodexServer(this.rpc!, name, this.threadId);
   }
 
   // The thread is read through a short-lived process, so a reopened chat starts none until its first prompt.
