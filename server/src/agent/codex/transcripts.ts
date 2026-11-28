@@ -11,10 +11,17 @@ import { codexSessions, codexTranscript } from './threads.js';
 
 type Rpc = { request<T>(method: string, params: unknown): Promise<T> };
 
-export async function threadEvents(thread: Thread): Promise<ChatEvent[]> {
+// The receiver threads of a thread's spawned agents, by id; one that cannot be read is left out.
+export async function receiverThreads(rpc: Rpc, thread: Thread): Promise<Record<string, Thread>> {
+  const ids = thread.turns.flatMap((t) => t.items.flatMap((i) => (i.type === 'collabAgentToolCall' && i.tool === 'spawnAgent' ? i.receiverThreadIds : [])));
+  const read = await Promise.all(ids.map((threadId) => rpc.request<{ thread: Thread }>('thread/read', { threadId, includeTurns: true }).then((r) => r.thread, () => null)));
+  return Object.fromEntries(read.flatMap((t) => (t ? [[t.id, t]] : [])));
+}
+
+export async function threadEvents(thread: Thread, rpc?: Rpc): Promise<ChatEvent[]> {
   const rollout = thread.path ?? codexTranscript(thread.id);
   const plan = rollout ? rolloutPlan(await readFile(rollout, 'utf8').catch(() => '')) : null;
-  return historyEvents(thread.turns, thread.updatedAt * 1000, plan);
+  return historyEvents(thread.turns, thread.updatedAt * 1000, plan, rpc ? await receiverThreads(rpc, thread) : {});
 }
 
 // Threads Codex lists, including ones started outside AgentView, with AgentView's own titles winning.
@@ -35,7 +42,7 @@ export async function listThreads(rpc: Rpc, limit = 200): Promise<Thread[]> {
 
 export async function readThread(rpc: Rpc, threadId: string): Promise<ChatEvent[] | null> {
   const { thread } = await rpc.request<{ thread: Thread }>('thread/read', { threadId, includeTurns: true }).catch(() => ({ thread: null }));
-  return thread ? threadEvents(thread) : null;
+  return thread ? threadEvents(thread, rpc) : null;
 }
 
 export async function codexList(): Promise<SavedSession[]> {

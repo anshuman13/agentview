@@ -1,7 +1,8 @@
-import type { ChatEvent } from '../../../../shared/protocol.js';
+import type { AgentEvent, ChatEvent } from '../../../../shared/protocol.js';
 import { clipResult, toolUseEvent } from '../steps.js';
 import { thinkingEvent } from '../claude/transcript.js';
-import type { FileUpdateChange, ThreadItem, Turn, TurnPlanStepStatus, TurnPlanUpdatedNotification } from './protocol.js';
+import { CodexCollab } from './collab.js';
+import type { FileUpdateChange, Thread, ThreadItem, Turn, TurnPlanStepStatus, TurnPlanUpdatedNotification } from './protocol.js';
 
 const DENIED = 'User denied this action in the AgentView UI.';
 
@@ -110,9 +111,23 @@ export function rolloutPlan(rollout: string): SavedPlan | null {
   return last;
 }
 
+// A sub-agent thread's items as steps, the way a live chat shows them: no prompt, reasoning or turn results.
+function childSteps(turns: Turn[], fallbackAt: number): ChatEvent[] {
+  return turns.flatMap((turn) => {
+    const at = turn.startedAt ? turn.startedAt * 1000 : fallbackAt;
+    return turn.items.flatMap((item): ChatEvent[] => {
+      if (item.type === 'agentMessage') return [{ id: item.id, kind: 'assistant', text: item.text, streaming: false, at }];
+      if (item.type === 'userMessage' || item.type === 'reasoning') return [];
+      return [...startedEvents(item, at), ...finishedEvents(item, at)];
+    });
+  });
+}
+
 // A thread's turns as a transcript, with the same events a live chat produces, and the saved checklist at the end of its turn.
-export function historyEvents(turns: Turn[], fallbackAt: number, saved: SavedPlan | null = null): ChatEvent[] {
+// `children` are the receiver threads of its spawned agents, whose items become steps under each agent.
+export function historyEvents(turns: Turn[], fallbackAt: number, saved: SavedPlan | null = null, children: Record<string, Thread> = {}): ChatEvent[] {
   const events: ChatEvent[] = [];
+  const collab = new CodexCollab({ pushEvent: (ev) => void events.push(ev), emit: () => undefined, agentOf: (id) => events.find((e): e is AgentEvent => e.kind === 'agent' && e.toolUseId === id) });
   for (const turn of turns) {
     const at = turn.startedAt ? turn.startedAt * 1000 : fallbackAt;
     let last = '';
@@ -124,6 +139,10 @@ export function historyEvents(turns: Turn[], fallbackAt: number, saved: SavedPla
       } else if (item.type === 'reasoning') {
         const ev = reasoningEvent(item, at);
         if (ev) events.push(ev);
+      } else if (item.type === 'collabAgentToolCall') {
+        collab.started(item, at);
+        for (const id of item.tool === 'spawnAgent' ? item.receiverThreadIds : []) for (const ev of childSteps(children[id]?.turns ?? [], at)) collab.step(id, ev);
+        if (item.status !== 'inProgress') collab.completed(item, at);
       } else events.push(...startedEvents(item, at), ...finishedEvents(item, at));
     }
     if (saved && (saved.turnId === turn.id || (turn === turns.at(-1) && !turns.some((t) => t.id === saved.turnId)))) events.push(...planEvents(turn.id, 'saved', saved.plan, at));

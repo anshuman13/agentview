@@ -42,7 +42,7 @@ export class CodexDriver implements AgentDriver {
   readonly provider: Provider = 'codex';
   readonly compactEndsTurn = true;
   readonly joinsTurn = true;
-  readonly capabilities: Capabilities = { rewind: true, mcp: true, mcpEdit: true, connectors: true, effort: true, stopTask: false, subagents: false, forkAt: true, contextUsage: false, addDir: true };
+  readonly capabilities: Capabilities = { rewind: true, mcp: true, mcpEdit: true, connectors: true, effort: true, stopTask: false, subagents: true, forkAt: true, contextUsage: false, addDir: true };
   readonly account: Account = 'main';
   readonly instructionFiles: string[];
 
@@ -476,8 +476,9 @@ export class CodexDriver implements AgentDriver {
     if (!rpc) return null;
     try {
       const { thread } = await rpc.request<{ thread: Thread }>('thread/read', { threadId: this.threadId, includeTurns: true });
+      const events = await threadEvents(thread, rpc);
       this.keepSpare(rpc);
-      return { events: await threadEvents(thread), context: null, cache: null };
+      return { events, context: null, cache: null };
     } catch {
       rpc.close();
       return null;

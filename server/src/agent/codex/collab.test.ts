@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import type { AgentEvent, ChatEvent } from '../../../../shared/protocol.js';
 import type { CollabItem } from './protocol.js';
 import { CodexStream } from './stream.js';
+import { readThread } from './transcripts.js';
 
 const lines = readFileSync(new URL('./fixtures/collab.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { method: string; params: any });
 
@@ -83,5 +84,28 @@ describe('CodexCollab', () => {
     s.stream.handle('item/started', { threadId: 't1', item: { ...collab('s1', 'spawnAgent', {}, []), status: 'inProgress' } });
     s.stream.handle('item/completed', { threadId: 't1', item: { ...collab('s1', 'spawnAgent', {}, []), status: 'failed' } });
     expect(s.agents()[0]).toMatchObject({ status: 'failed' });
+  });
+});
+
+describe('Codex sub-agents on reload', () => {
+  const completed = (thread: string) => lines.filter((l) => l.method === 'item/completed' && l.params.threadId === thread).map((l) => l.params.item);
+  const turn = (id: string, items: unknown[]) => ({ id, items, status: 'completed', startedAt: 1794249401, error: null });
+  const main = { id: 't1', cwd: '/tmp/proj', path: null, preview: '', name: null, updatedAt: 1794249403, turns: [turn('turn1', completed('t1'))] };
+  const child = { ...main, id: 'a1', parentThreadId: 't1', turns: [turn('aturn1', [{ type: 'userMessage', id: 'au1', content: [{ type: 'text', text: 'Find the failing test' }] }, ...completed('a1')])] };
+
+  it('rebuilds the same agent rows from thread/read of the receiver threads', async () => {
+    const reads: string[] = [];
+    const rpc = { request: async <T>(_m: string, p: { threadId: string }) => (reads.push(p.threadId), { thread: p.threadId === 't1' ? main : child } as T) };
+    const events = (await readThread(rpc, 't1'))!;
+    expect(reads).toEqual(['t1', 'a1']);
+    const live = sink();
+    for (const l of lines) live.stream.handle(l.method, l.params);
+    const rows = (evs: ChatEvent[]) => evs.filter((e): e is AgentEvent => e.kind === 'agent').map(({ toolUseId, description, model, status, prompt }) => ({ toolUseId, description, model, status, prompt }));
+    expect(rows(events)).toEqual(rows(live.events));
+    expect(rows(events)[0].status).toBe('done');
+    const steps = (evs: ChatEvent[]) => evs.filter((e) => 'parent' in e && e.parent).map((e) => [e.id, e.kind, (e as { parent?: string }).parent]);
+    expect(steps(events)).toEqual(steps(live.events));
+    expect(steps(events).length).toBeGreaterThan(0);
+    expect(events.some((e) => e.id === 'au1')).toBe(false);
   });
 });
