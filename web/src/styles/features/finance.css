@@ -20,7 +20,7 @@
 .fn-plot { display: flex; gap: var(--sp-3); }
 .fn-line { flex: 1; min-width: 0; height: 140px; }
 .fn-line .grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.fn-line path { fill: none; stroke: var(--accent-fill); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.fn-line path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .fn-axis { display: flex; flex-direction: column; justify-content: space-between; color: var(--fg-muted); font-size: var(--type-footnote-size); }
 .fn-empty { padding: var(--sp-4) 0; }
 .fn-table-wrap { overflow-x: auto; }
