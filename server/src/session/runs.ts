@@ -3,7 +3,9 @@ import { readJsonSync, writeJsonSync } from '../json.js';
 import { roundOf } from '../../../shared/edits.js';
 import { addTokens, type TurnTokens } from '../../../shared/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../shared/protocol.js';
-import { APPROVE, BLOCKED, FAILED } from '../../../shared/build.js';
+import { APPROVE, BLOCKED, FAILED, STALLED } from '../../../shared/build.js';
+
+const ANSWERED = [BLOCKED, FAILED, STALLED];
 
 export const WAITING = 'waiting for your approval';
 export const READY = 'Ready for review';
@@ -160,7 +162,10 @@ export class Runs {
     // A new turn on the chat of a run waiting for review takes it back from review.
     const reviewed = this.runs.filter((r) => r.kind === 'job' && r.chatId === chatId && r.review === 'pending');
     for (const r of reviewed) Object.assign(r, { state: 'running', why: '', review: undefined });
-    if (asked.length || reviewed.length) this.touch();
+    // Your answer to a blocked or stalled build starts it again at once, so its card does not say Needs you while it works.
+    const waiting = this.runs.filter((r) => r.kind === 'build' && r.chatId === chatId && r.state === 'paused' && ANSWERED.includes(r.why));
+    for (const r of waiting) Object.assign(r, { state: 'running', why: '' });
+    if (asked.length || reviewed.length || waiting.length) this.touch();
   }
 
   // After a restart, a run no chat took back is over.

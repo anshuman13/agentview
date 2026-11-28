@@ -107,7 +107,7 @@ export function taskBrief(spec: string, n: number, of: number, auto: boolean, us
   const stuck = auto
     ? 'If you cannot finish it, change its box to [~] with the reason after the task, add that to the notes, and finish with ROUND: blocked.'
     : 'If you cannot finish it or need a decision from me, say what you need and finish with ROUND: blocked or ROUND: question.';
-  return `Build run, task ${n} of ${of}. Read ${spec} and ${notes} if it exists, then do only the first unchecked task: make the change, run this repo's checks, and commit without pushing. Then tick its box in the spec and add 2 to 4 lines to ${notes}: what changed, the commit, and what the next task needs to know. ${stuck}${usage ? usageBrief(usage, now) : ''}`;
+  return `Build run, task ${n} of ${of}. Read ${spec} and ${notes} if it exists, then do only the first unchecked task: make the change, run this repo's checks, and commit without pushing. Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. Then tick its box in the spec and add 2 to 4 lines to ${notes}: what changed, the commit, and what the next task needs to know. ${stuck}${usage ? usageBrief(usage, now) : ''}`;
 }
 
 export const moreBrief = (spec: string, until: number) =>
@@ -126,6 +126,8 @@ export const PAUSED_BY_YOU = 'Paused by you';
 export const BLOCKED = 'Needs you: a task is blocked';
 export const APPROVE = 'Approve the spec: Build all';
 export const FAILED = 'The last turn failed';
+export const STALLED = 'Needs you: the task stalled twice';
+export const STALL_RETRY = 'Your last step showed no activity for 8 minutes and was stopped. Retry it with a time limit of 2 minutes or less on anything that can hang, or say the task is blocked and why.';
 export const WAITING_RESET = 'Waiting for the 5-hour reset';
 
 // What a build run does after a turn of its task phase.

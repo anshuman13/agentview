@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { APPROVE, BLOCKED, BUILD_USAGE, FAILED, PAUSED_BY_YOU, WAITING_RESET, buildHelpers, buildSpecPrompt, burnRate, hhmm, moreBrief, nextStep, recapBrief, taskBrief, untilAt, type BuildArgs, type BuildStep, type BuildUsage } from '../../../shared/build.js';
+import { APPROVE, BLOCKED, BUILD_USAGE, FAILED, PAUSED_BY_YOU, STALLED, STALL_RETRY, WAITING_RESET, buildHelpers, buildSpecPrompt, burnRate, hhmm, moreBrief, nextStep, recapBrief, taskBrief, untilAt, type BuildArgs, type BuildStep, type BuildUsage } from '../../../shared/build.js';
 import type { ChatRun, RoundOutcome } from '../../../shared/protocol.js';
 import { limitLabel } from '../../../shared/providers.js';
 import { specTasks } from '../../../shared/specTasks.js';
@@ -14,6 +14,8 @@ import type { AgentSession } from './session.js';
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.
 export class BuildLoop {
   private waitTimer: NodeJS.Timeout | null = null;
+  private stopped = false;
+  private stalls = 0;
 
   constructor(private s: AgentSession) {}
 
@@ -71,6 +73,13 @@ export class BuildLoop {
       return this.sendStep(run);
     }
     if (run.phase === 'recap') return runs.end(run.id, run.why || 'done');
+    // A step the stall watch stopped is retried once in the same context; a second stall waits for you.
+    if (this.stopped) {
+      this.stopped = false;
+      if (this.stalls > 1) return runs.update(run.id, { state: 'paused', why: STALLED });
+      return this.send(STALL_RETRY);
+    }
+    this.stalls = 0;
     // At the 5-hour limit the run pauses on its own account and resumes a minute after the reset.
     const reset = this.s.usage.reset;
     if (reset && run.state === 'running') {
@@ -97,6 +106,14 @@ export class BuildLoop {
       if (this.s.state.session.running) runs.update(run.id, { pausing: true, why: 'Pausing after this task' });
       else runs.update(run.id, { state: 'paused', why: PAUSED_BY_YOU });
     } else this.resume();
+  }
+
+  // The stall watch saw no activity from a running build turn: stop it, and record() retries it.
+  stalled() {
+    if (this.run?.state !== 'running' || !this.s.state.session.running) return;
+    this.stopped = true;
+    this.stalls++;
+    void this.s.interrupt();
   }
 
   // After a restart: a run that was between steps sends its next one.

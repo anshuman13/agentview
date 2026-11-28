@@ -39,6 +39,17 @@ describe('Runs needsYou', () => {
     expect(runs.get(id)?.needsYou).toBe(false);
   });
 
+  it('a user message starts a blocked build at once but leaves one waiting for spec approval', () => {
+    const runs = new Runs();
+    const blocked = runs.start({ ...init, kind: 'build' });
+    runs.update(blocked, { state: 'paused', why: 'Needs you: a task is blocked' });
+    runs.answer('c');
+    expect(runs.get(blocked)).toMatchObject({ state: 'running', why: '' });
+    runs.update(blocked, { state: 'paused', why: 'Approve the spec: Build all' });
+    runs.answer('c');
+    expect(runs.get(blocked)?.state).toBe('paused');
+  });
+
   it('is set while a job run waits for review', () => {
     const runs = new Runs();
     const id = runs.start(init);

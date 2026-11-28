@@ -55,6 +55,25 @@ describe('build at the 5-hour limit', () => {
     expect(run.state).toBe('paused');
   });
 
+  test('a stalled step is stopped and retried once, then waits for you', async () => {
+    vi.useFakeTimers({ now: T0 });
+    const { loop, run, s } = fake(null);
+    const interrupt = vi.fn(async () => {});
+    const enqueue = vi.fn();
+    Object.assign(s, { interrupt, enqueue, pushEvent: () => {} });
+    s.state.session.running = true;
+    loop.stalled();
+    expect(interrupt).toHaveBeenCalledTimes(1);
+    await loop.record('failed', true);
+    vi.advanceTimersByTime(1);
+    await new Promise((r) => setImmediate(r));
+    expect(run.state).toBe('running');
+    expect(enqueue.mock.calls[0][0]).toContain('no activity for 8 minutes');
+    loop.stalled();
+    await loop.record('failed', true);
+    expect(run).toMatchObject({ state: 'paused', why: 'Needs you: the task stalled twice' });
+  });
+
   test('a turn without a limit does not wait', async () => {
     const { loop, run } = fake(null);
     await loop.record('done', false);

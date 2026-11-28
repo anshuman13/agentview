@@ -52,14 +52,15 @@ export function post(title: string, subtitle: string, body: string, url = `${APP
 }
 
 export const STALL_MS = 15 * 60_000;
+export const BUILD_STALL_MS = 8 * 60_000;
 
 // Running chats that send nothing for a while are reported once; the mark goes at their next message.
-export function stallWatch(onStall: (id: string) => void, every = 60_000) {
+export function stallWatch(onStall: (id: string) => void, every = 60_000, limit: (id: string) => number = () => STALL_MS) {
   const at = new Map<string, number>();
   const stalled = new Set<string>();
   setInterval(() => {
     for (const [id, t] of at) {
-      if (stalled.has(id) || Date.now() - t < STALL_MS) continue;
+      if (stalled.has(id) || Date.now() - t < limit(id)) continue;
       stalled.add(id);
       onStall(id);
     }
@@ -75,8 +76,9 @@ export function stallWatch(onStall: (id: string) => void, every = 60_000) {
   };
 }
 
-export function notifyStall(chat: LiveChat) {
-  post(`${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`, chat.title, `No activity for ${STALL_MS / 60_000} minutes`, `${APP}/?chat=${chat.id}`);
+export function notifyStall(chat: LiveChat, ms = STALL_MS, retried = false) {
+  const body = `No activity for ${ms / 60_000} minutes${retried ? '; the build step was stopped and is retried' : ''}`;
+  post(`${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`, chat.title, body, `${APP}/?chat=${chat.id}`);
 }
 
 // A topic name on ntfy.sh or a full URL, from the environment or the ntfy key in observe.json. Off without either.

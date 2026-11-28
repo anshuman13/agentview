@@ -558,7 +558,10 @@ that makes the change, runs the checks, commits without pushing, ticks the box a
 auto the run pauses for "Build all" after the spec and for you on a blocked task; with auto a blocked task becomes `[~]`
 and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
 searches find nothing. It ends with a recap at the stop time, at 60% weekly usage or when the tasks are done; Pause
-takes effect after the current task. Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
+takes effect after the current task. A message from you in a blocked or failed build sets it Running at once. A running
+build chat with no activity for 8 minutes (`BUILD_STALL_MS`; other chats 15) is stopped and told to retry the step with a
+2-minute limit on anything that can hang, and a push says so; a second stall in a row pauses it as "Needs you: the task
+stalled twice". Task briefs ask for that time limit too. Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
 MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
 minutes of usage samples, split over the build chat and the helpers the last brief allowed), and `helperCount` allows

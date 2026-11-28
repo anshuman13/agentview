@@ -92,6 +92,15 @@ describe('stallWatch', () => {
     expect(onStall).toHaveBeenCalledTimes(2);
   });
 
+  it('uses a shorter limit for the chats the limit function names', () => {
+    const onStall = vi.fn();
+    const w = stallWatch(onStall, 60_000, (id) => (id === 'build' ? 8 * 60_000 : 15 * 60_000));
+    w.seen('build', true);
+    w.seen('chat', true);
+    vi.advanceTimersByTime(9 * 60_000);
+    expect(onStall.mock.calls).toEqual([['build']]);
+  });
+
   it('forgets a chat that stopped running', () => {
     const onStall = vi.fn();
     const w = stallWatch(onStall);
