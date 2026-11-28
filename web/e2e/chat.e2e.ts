@@ -166,6 +166,7 @@ for (const scheme of ['light', 'dark'] as const) {
     if (phone) await work.getByRole('button', { name: 'Back' }).click();
     else await page.getByRole('button', { name: 'Close tool calls' }).click();
     await expect(work).toBeHidden();
+    await page.waitForFunction(() => !history.state?.av);
   });
 }
 
