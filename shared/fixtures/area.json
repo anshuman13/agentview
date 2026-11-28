@@ -1,0 +1,24 @@
+{
+  "cases": [
+    { "key": "today", "area": "task" },
+    { "key": "overview", "area": "task" },
+    { "key": "tasks", "area": "task" },
+    { "key": "goals", "area": "task" },
+    { "key": "summary", "area": "task" },
+    { "key": "meetings", "area": "meeting" },
+    { "key": "wiki", "area": "knowledge" },
+    { "key": "jobs", "area": "job" },
+    { "key": "travel", "area": "travel" },
+    { "key": "finance", "area": "finance" },
+    { "key": "chats", "area": null },
+    { "key": "search", "area": null },
+    { "key": "git", "area": null },
+    { "key": "files", "area": null },
+    { "key": "github", "area": null },
+    { "key": "deploy", "area": null },
+    { "key": "mcp", "area": null },
+    { "key": "terminal", "area": null },
+    { "key": "settings", "area": null },
+    { "key": "usage", "area": null }
+  ]
+}
