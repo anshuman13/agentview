@@ -1,0 +1,130 @@
+[
+  {
+    "name": "remove a step",
+    "before": "flowchart TD\n  A[Parse] --> B(Upload)\n  B -->|fail| C{Retry upload}\n  C --> B\n  B --> D[Store]",
+    "after": "flowchart TD\n  A[Parse] --> B(Upload)\n  B --> D[Store]",
+    "changes": {
+      "removedNodes": [
+        {
+          "id": "C",
+          "label": "Retry upload"
+        }
+      ],
+      "addedNodes": [],
+      "renamedNodes": [],
+      "removedEdges": [
+        {
+          "from": "B",
+          "to": "C",
+          "label": "fail"
+        },
+        {
+          "from": "C",
+          "to": "B",
+          "label": ""
+        }
+      ],
+      "addedEdges": []
+    },
+    "prompt": "I edited the diagram. Change the code to match:\n- Remove step: Retry upload\n\n```mermaid\nflowchart TD\n  A[Parse] --> B(Upload)\n  B --> D[Store]\n```"
+  },
+  {
+    "name": "add a step",
+    "before": "graph LR\n  A[Parse] --> D[Store]",
+    "after": "graph LR\n  A[Parse] --> V[Validate input]\n  V --> D[Store]",
+    "changes": {
+      "removedNodes": [],
+      "addedNodes": [
+        {
+          "id": "V",
+          "label": "Validate input"
+        }
+      ],
+      "renamedNodes": [],
+      "removedEdges": [
+        {
+          "from": "A",
+          "to": "D",
+          "label": ""
+        }
+      ],
+      "addedEdges": [
+        {
+          "from": "A",
+          "to": "V",
+          "label": ""
+        },
+        {
+          "from": "V",
+          "to": "D",
+          "label": ""
+        }
+      ]
+    },
+    "prompt": "I edited the diagram. Change the code to match:\n- New step: Validate input, after Parse\n- Remove link: Parse to Store\n- New link: Validate input to Store\n\n```mermaid\ngraph LR\n  A[Parse] --> V[Validate input]\n  V --> D[Store]\n```"
+  },
+  {
+    "name": "rename a step",
+    "before": "graph TD\n  A[Parse] --> B[Upload]",
+    "after": "graph TD\n  A[Parse] --> B[\"Upload to S3\"]",
+    "changes": {
+      "removedNodes": [],
+      "addedNodes": [],
+      "renamedNodes": [
+        {
+          "id": "B",
+          "from": "Upload",
+          "to": "Upload to S3"
+        }
+      ],
+      "removedEdges": [],
+      "addedEdges": []
+    },
+    "prompt": "I edited the diagram. Change the code to match:\n- Rename step: \"Upload\" to \"Upload to S3\"\n\n```mermaid\ngraph TD\n  A[Parse] --> B[\"Upload to S3\"]\n```"
+  },
+  {
+    "name": "rewire with labels",
+    "before": "flowchart TD\n  A[Start] -- yes --> B[Ship]\n  A --> C[Stop]",
+    "after": "flowchart TD\n  A[Start] -->|no| B[Ship]; A --> C[Stop]",
+    "changes": {
+      "removedNodes": [],
+      "addedNodes": [],
+      "renamedNodes": [],
+      "removedEdges": [
+        {
+          "from": "A",
+          "to": "B",
+          "label": "yes"
+        }
+      ],
+      "addedEdges": [
+        {
+          "from": "A",
+          "to": "B",
+          "label": "no"
+        }
+      ]
+    },
+    "prompt": "I edited the diagram. Change the code to match:\n- Remove link: Start to Ship (yes)\n- New link: Start to Ship (no)\n\n```mermaid\nflowchart TD\n  A[Start] -->|no| B[Ship]; A --> C[Stop]\n```"
+  },
+  {
+    "name": "no change apart from spacing",
+    "before": "graph TD\nA[Parse]-->B[Store]",
+    "after": "graph TD\n  %% comment\n  A[Parse] --> B[Store]",
+    "changes": {
+      "removedNodes": [],
+      "addedNodes": [],
+      "renamedNodes": [],
+      "removedEdges": [],
+      "addedEdges": []
+    },
+    "prompt": "Here is the diagram as I want it. Change the code to match it.\n\n```mermaid\ngraph TD\n  %% comment\n  A[Parse] --> B[Store]\n```"
+  },
+  {
+    "name": "not a flowchart",
+    "before": "sequenceDiagram\n  A->>B: hi",
+    "after": "sequenceDiagram\n  A->>B: hello",
+    "changes": null,
+    "prompt": "Here is the diagram as I want it. Change the code to match it.\n\n```mermaid\nsequenceDiagram\n  A->>B: hello\n```"
+  }
+]

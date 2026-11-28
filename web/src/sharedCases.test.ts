@@ -94,6 +94,7 @@ import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './codex/da
 import { heldOrder } from '../../shared/util';
 import { loadErrorText } from '../../shared/loadError';
 import { syncedAt } from '../../shared/syncText';
+import { diagramChanges, diagramEditPrompt, diagramPrompt, type DiagramChanges } from '../../shared/diagram';
 import { elementChip, elementPrompt, withElements, type PickedElement } from '../../shared/elementPick';
 
 const cases = <T>(file: string): T[] => JSON.parse(readFileSync(new URL(`../../shared/fixtures/${file}.json`, import.meta.url), 'utf8'));
@@ -662,6 +663,15 @@ describe('cases shared with the Android app', () => {
       const m = { id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting;
       expect(agendaMarkdown(m, { points: c.points as unknown as ItemRow[], actions: c.actions, questions: c.questions })).toBe(c.markdown);
     });
+  }
+
+  for (const c of cases<{ name: string; what: string; expected: string }>('diagram-prompt')) {
+    it(`diagramPrompt: ${c.name}`, () => expect(diagramPrompt(c.what)).toBe(c.expected));
+  }
+
+  for (const c of cases<{ name: string; before: string; after: string; changes: DiagramChanges | null; prompt: string }>('diagram-changes')) {
+    it(`diagramChanges: ${c.name}`, () => expect(diagramChanges(c.before, c.after)).toEqual(c.changes));
+    it(`diagramEditPrompt: ${c.name}`, () => expect(diagramEditPrompt(c.before, c.after)).toBe(c.prompt));
   }
 
   for (const c of cases<{ name: string; request: string; expected: string }>('spec-prompt')) {
