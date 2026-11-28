@@ -11,7 +11,25 @@ let fail = '';
 
 // Answers every spelled-out call in the prompt: each searched symbol is a US stock (VIX6M a CBOE index), each snapshot
 // key gets a last price, each history two closes, each earnings search no insights.
+const optionCalls = (conid: number): Call[] => [
+  {
+    name: 'mcp__claude_ai_Interactive_Brokers_IBKR__get_option_data',
+    input: { expiration_id: `${conid}@SMART/OPT/SMART/20270219/NVDA/1`, min_strike: 90, max_strike: 110 },
+    result: JSON.stringify({ contracts: [{ strike: '95', call_contract_id: 11, put_contract_id: 12 }, { strike: '100', call_contract_id: 21, put_contract_id: 22 }] }),
+  },
+  {
+    name: 'mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot',
+    input: { contract_id_exs: ['21@SMART', '22@SMART', `${conid}@SMART`], market_data_names: ['bid_ask', 'option_greeks', 'last'] },
+    result: JSON.stringify({
+      '21@SMART': { 'bid-ask': { bid: 5, ask: 6 }, 'option-greeks': { delta: 0.5, theta: -0.1 } },
+      '22@SMART': { 'bid-ask': { bid: 4, ask: 5 }, 'option-greeks': { delta: -0.5, theta: -0.1 } },
+      [`${conid}@SMART`]: { last: { price: 101, ts: 1_764_300_000 } },
+    }),
+  },
+];
+
 function answer(prompt: string): Call[] {
+  if (prompt.includes('get_option_parameters')) return optionCalls(Number(/"underlying_contract_id":(\d+)/.exec(prompt)![1]));
   return prompt.split('\n').flatMap((line) => {
     const m = /^- (\w+) (\{.*\})$/.exec(line);
     if (!m) return [];
@@ -103,5 +121,44 @@ describe('syncMarket', () => {
     const m = await market.marketData(NOW);
     expect(m?.quotes.NVDA?.last).toBe(100);
     expect(m?.sync).toEqual({ lastRun: NOW, lastError: { message: 'IB connector not connected', at: NOW + 1000 } });
+  });
+});
+
+describe('backfill', () => {
+  it('resolves a new symbol and saves its quote, 2-year closes and earnings without marking a sync run', async () => {
+    await market.marketData(NOW);
+    await market.addToWatchlist([{ symbol: 'TSLA', name: '', conid: null, exchange: '', secType: 'STK', currency: 'USD', added: '2026-11-28', source: 'user' }], NOW);
+    const m = await sync.backfill('TSLA', NOW);
+    expect(prompts[0]).toContain('search_contracts {"query":"TSLA"}');
+    expect(prompts.at(-1)).toContain('"period":"TWO_YEARS"');
+    expect(prompts.at(-1)).toContain('search_earnings_insights');
+    expect(m.quotes.TSLA?.last).toBe(100);
+    expect(m.earnings.TSLA).toBeDefined();
+    expect(m.sync.lastRun).toBe(0);
+    expect((await market.readHistory('TSLA')).length).toBe(2);
+  });
+
+  it('refuses a symbol that is not on the watchlist', async () => {
+    await expect(sync.backfill('NOPE', NOW)).rejects.toThrow('NOPE is not on the watchlist');
+  });
+});
+
+describe('searchSymbols', () => {
+  it('lists the matching contracts', async () => {
+    expect(await sync.searchSymbols(' VIX6M ')).toEqual([{ symbol: 'VIX6M', conid: 999, exchange: 'CBOE', secType: 'IND', name: 'VIX6M INC' }]);
+    expect(await sync.searchSymbols(' ')).toEqual([]);
+  });
+});
+
+describe('refreshOptions', () => {
+  it('caches the strike nearest the last price and leaves the quote alone', async () => {
+    await sync.syncMarket(NOW);
+    const o = await sync.refreshOptions('NVDA', NOW + 1000);
+    expect(prompts.at(-1)).toContain('min_strike 90 and max_strike 111');
+    expect(o).toMatchObject({ symbol: 'NVDA', expiry: '2027-02-19', strike: 100, call: { bid: 5, breakEven: 105.5 }, put: { bid: 4, breakEven: 95.5 } });
+    const m = await market.marketData(NOW);
+    expect(m?.options.NVDA?.at).toBe(NOW + 1000);
+    expect(m?.quotes.NVDA?.divYield).toBe(2);
+    expect(m?.sync.lastRun).toBe(NOW);
   });
 });

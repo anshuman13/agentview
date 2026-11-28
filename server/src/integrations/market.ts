@@ -65,14 +65,15 @@ export async function saveBars(symbol: string, bars: Bar[]) {
   return merged;
 }
 
-// Stores a query's parsed numbers and closes; a symbol the query did not answer keeps its old data.
-export async function saveParsed(p: ParsedCalls, now = Date.now()) {
+// Stores a query's parsed numbers and closes; a symbol the query did not answer keeps its old data. A run of the
+// market sync also marks the sync time and clears its error; a backfill or options refresh does not.
+export async function saveParsed(p: ParsedCalls, now = Date.now(), run = true) {
   for (const [symbol, bars] of Object.entries(p.bars)) if (bars.length) await saveBars(symbol, bars);
   return update((d) => ({
     ...d,
     quotes: { ...d.quotes, ...p.quotes }, gauges: { ...d.gauges, ...p.gauges },
     earnings: { ...d.earnings, ...p.earnings }, options: { ...d.options, ...p.options },
-    sync: { lastRun: now },
+    sync: run ? { lastRun: now } : d.sync,
   }), now);
 }
 

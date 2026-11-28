@@ -305,8 +305,15 @@ export function pickContract(rows: SearchRow[], symbol: string): Contract | null
   const has = (r: SearchRow, t: string) => !!r.sections?.some((x) => x.security_type === t);
   const r = exact.find((x) => has(x, 'STK') && x.country_code === 'US') ?? exact.find((x) => has(x, 'STK')) ?? exact.find((x) => has(x, 'IND')) ?? exact[0];
   if (!r) return null;
-  const secType = has(r, 'STK') ? 'STK' : has(r, 'IND') ? 'IND' : r.sections?.[0]?.security_type ?? 'STK';
-  return { conid: r.underlying_contract_id!, exchange: r.exchange ?? '', secType, name: r.description ?? '' };
+  const { symbol: _, ...c } = rowContract(r);
+  return c;
+}
+
+// One search row as a contract: a stock when it has a STK section, else an index, else its first section's type.
+export function rowContract(r: SearchRow): Contract & { symbol: string } {
+  const has = (t: string) => !!r.sections?.some((x) => x.security_type === t);
+  const secType = has('STK') ? 'STK' : has('IND') ? 'IND' : r.sections?.[0]?.security_type ?? 'STK';
+  return { symbol: r.symbol ?? '', conid: r.underlying_contract_id!, exchange: r.exchange ?? '', secType, name: r.description ?? '' };
 }
 
 const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
