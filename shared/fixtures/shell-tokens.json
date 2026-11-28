@@ -1,0 +1,15 @@
+[
+  {"input": "ls -la ~/workspace", "spans": [["command", "ls"], ["text", " "], ["flag", "-la"], ["text", " "], ["path", "~/workspace"]]},
+  {"input": "git log --oneline -5 | head -3", "spans": [["command", "git"], ["text", " log "], ["flag", "--oneline"], ["text", " "], ["flag", "-5"], ["text", " "], ["operator", "|"], ["text", " "], ["command", "head"], ["text", " "], ["flag", "-3"]]},
+  {"input": "cd server && bun test src/http/routes.test.ts", "spans": [["command", "cd"], ["text", " server "], ["operator", "&&"], ["text", " "], ["command", "bun"], ["text", " test "], ["path", "src/http/routes.test.ts"]]},
+  {"input": "echo \"hello $USER\" > /tmp/out.txt 2>&1", "spans": [["command", "echo"], ["text", " "], ["string", "\"hello $USER\""], ["text", " "], ["operator", ">"], ["text", " "], ["path", "/tmp/out.txt"], ["text", " "], ["number", "2"], ["operator", ">&"], ["number", "1"]]},
+  {"input": "grep -rn 'foo bar' --include='*.ts' .", "spans": [["command", "grep"], ["text", " "], ["flag", "-rn"], ["text", " "], ["string", "'foo bar'"], ["text", " "], ["flag", "--include="], ["string", "'*.ts'"], ["text", " ."]]},
+  {"input": "FOO=1 BAR=\"x y\" bun run build # build it", "spans": [["variable", "FOO"], ["operator", "="], ["text", "1 "], ["variable", "BAR"], ["operator", "="], ["string", "\"x y\""], ["text", " "], ["command", "bun"], ["text", " run build "], ["comment", "# build it"]]},
+  {"input": "echo ${HOME} $1 $? $(date +%s)", "spans": [["command", "echo"], ["text", " "], ["variable", "${HOME}"], ["text", " "], ["variable", "$1"], ["text", " "], ["variable", "$?"], ["text", " "], ["operator", "$("], ["command", "date"], ["text", " +%s"], ["operator", ")"]]},
+  {"input": "npm test; echo done\nls", "spans": [["command", "npm"], ["text", " test"], ["operator", ";"], ["text", " "], ["command", "echo"], ["text", " done\n"], ["command", "ls"]]},
+  {"input": "# only a comment", "spans": [["comment", "# only a comment"]]},
+  {"input": "curl -s http://127.0.0.1:7777/api/helpers?agents=2", "spans": [["command", "curl"], ["text", " "], ["flag", "-s"], ["text", " "], ["path", "http://127.0.0.1:7777/api/helpers?agents=2"]]},
+  {"input": "echo \"unterminated", "spans": [["command", "echo"], ["text", " "], ["string", "\"unterminated"]]},
+  {"input": "echo a\\ b x#y", "spans": [["command", "echo"], ["text", " a\\ b x#y"]]},
+  {"input": "", "spans": []}
+]
