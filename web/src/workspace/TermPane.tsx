@@ -11,7 +11,7 @@ import { onTermSettings, termSettings } from './termSettings';
 function termTheme() {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(`--${name}`).trim();
-  const [red, green, yellow, blue, magenta, cyan] = ['hue-red', 'hue-green', 'hue-yellow', 'hue-blue', 'hue-magenta', 'hue-sky'].map(v);
+  const [red, green, yellow, blue, magenta, cyan] = ['hue-red', 'hue-green', 'hue-amber', 'hue-blue', 'hue-magenta', 'hue-sky'].map(v);
   return {
     background: v('surface'),
     foreground: v('fg'),

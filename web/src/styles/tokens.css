@@ -187,7 +187,6 @@
   --hue-blue: #7ba3e6;
   --hue-magenta: #d97cf0;
   --hue-green: #22c55e;
-  --hue-yellow: #e0b94d;
   --hue-red: #ff6b7a;
   --hue-sky: #64d2ff;
   --hue-orange: #ff9d5c;
@@ -220,7 +219,7 @@
   --syn-operator: var(--fg-muted);
   --syn-number: var(--hue-orange);
   --syn-comment: var(--fg-faint);
-  --syn-type: var(--hue-yellow);
+  --syn-type: var(--hue-amber);
   --syn-property: var(--hue-magenta);
   --syn-definition: #70b8ff;
   --syn-invalid: var(--hue-red);
@@ -256,7 +255,6 @@
   --hue-blue: #285092;
   --hue-magenta: #a1309c;
   --hue-green: #00703a;
-  --hue-yellow: #7a6400;
   --hue-red: #bb1c3c;
   --hue-sky: #006796;
   --hue-orange: #b42f00;
@@ -278,7 +276,7 @@
   --ok: #0a7218;
   --warn: #855703;
   --err: #a42629;
-  --modified: var(--hue-yellow);
+  --modified: var(--hue-amber);
   --diff-add: #006c10;
   --diff-del: var(--hue-red);
   --t-read: var(--fg-muted);
@@ -292,7 +290,7 @@
   --syn-operator: var(--fg-muted);
   --syn-number: var(--hue-orange);
   --syn-comment: var(--fg-faint);
-  --syn-type: var(--hue-yellow);
+  --syn-type: var(--hue-amber);
   --syn-property: var(--hue-magenta);
   --syn-definition: #0051c2;
   --syn-invalid: var(--hue-red);
