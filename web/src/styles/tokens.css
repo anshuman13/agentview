@@ -361,11 +361,11 @@
   --focus-offset-inset: -2px;
 }
 
-/* Touch: Apple's sizes one step down (Body 16, Subheadline 14 for meta, Footnote 12); nothing under 12px; inputs stay at 16px to stop iOS zoom. */
+/* Touch: Apple's sizes one step down (Body 16, Subheadline 14 for meta, Footnote 12); the --fs ladder only grows; inputs stay at 16px to stop iOS zoom. */
 @media (pointer: coarse) {
   :root {
     --fs-headline: 16px; --fs-body: 16px; --fs-callout: 15px; --fs-subheadline: 14px; --fs-footnote: 12px; --fs-caption: 12px;
-    --fs-2xs: 12px; --fs-xs: 12px; --fs-sm: 12px; --fs-md: 16px; --fs-lg: 16px; --fs-xl: 15px;
+    --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 12px; --fs-md: 14px; --fs-lg: 15px; --fs-xl: 16px; --fs-2xl: 16px;
     --type-headline-size: var(--fs-headline);
     --type-body-size: var(--fs-body);
     --type-callout-size: var(--fs-callout);
