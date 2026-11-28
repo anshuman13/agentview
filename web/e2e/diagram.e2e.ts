@@ -132,3 +132,22 @@ for (const scheme of ['light', 'dark'] as const) {
     await box.fill('');
   });
 }
+
+test('diagram.html renders one diagram full width for the phone viewer', async ({ browser }, info) => {
+  const p = await browser.newPage(info.project.use);
+  await p.goto('/diagram.html');
+  await p.waitForFunction(() => typeof window.render === 'function');
+  const src = 'flowchart TD\n  A[Parse] --> B[Validate]\n  B --> C[Save]';
+  for (const dark of [false, true]) {
+    await p.evaluate(([s, d]) => window.render(s, d), [src, dark] as const);
+    await expect(p.locator('html')).toHaveAttribute('data-theme', dark ? 'dark' : 'light');
+    await expect(p.locator('#diagram svg')).toContainText('Validate');
+    const w = await p.locator('#diagram svg').evaluate((n) => [n.getBoundingClientRect().width, n.parentElement!.clientWidth]);
+    expect(Math.abs(w[0] - (w[1] - 2 * 12))).toBeLessThan(2);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await p.evaluate(() => window.render('flowchart TD\n  A --> ', false));
+  await expect(p.locator('.dia-page-err')).toHaveText(/\S/);
+  expect(await p.locator('.dia-page-err').innerText()).not.toContain('\n');
+  await p.close();
+});

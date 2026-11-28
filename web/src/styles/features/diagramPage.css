@@ -1,0 +1,4 @@
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; }
+#diagram { padding: var(--sp-6); }
+#diagram svg { display: block; width: 100%; height: auto; }
+.dia-page-err { color: var(--err); font-size: var(--fs-sm); }

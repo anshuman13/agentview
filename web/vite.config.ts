@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { codiconSubset } from './codicons';
@@ -66,7 +67,7 @@ export default defineConfig({
   base: './',
   define: { __APP_SHA__: JSON.stringify(buildSha()), __PROTOCOL__: JSON.stringify(protocolHash()) },
   plugins: [react(), codiconSubset(), reloadOnlyOnChange()],
-  build: { rollupOptions: { output: { experimentalMinChunkSize: 0 } } },
+  build: { rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), diagram: fileURLToPath(new URL('diagram.html', import.meta.url)) }, output: { experimentalMinChunkSize: 0 } } },
   server: {
     port: 5173,
     strictPort: true,

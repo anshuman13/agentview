@@ -1,39 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { copyText } from '../../codex/view';
-import { useThemeName, type Theme } from '../../app/theme';
-import { diagramKey, firstLine } from './diagramLogic';
+import { useThemeName } from '../../app/theme';
+import { diagramKey } from './diagramLogic';
+import { cachedDiagram, renderDiagram, type DiagramResult } from './renderDiagram';
 import '../../styles/features/diagram.css';
-
-type Result = { svg: string } | { error: string };
-
-const cache = new Map<string, Result>();
-let mermaid: Promise<typeof import('mermaid').default> | undefined;
-let queue: Promise<unknown> = Promise.resolve();
-let seq = 0;
-
-function renderDiagram(src: string, theme: Theme): Promise<Result> {
-  const key = diagramKey(src, theme);
-  const hit = cache.get(key);
-  if (hit) return Promise.resolve(hit);
-  const run = queue.then(async (): Promise<Result> => {
-    const id = `mmd-${++seq}`;
-    try {
-      const m = await (mermaid ??= import('mermaid').then((x) => x.default));
-      m.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: theme === 'dark' ? 'dark' : 'default' });
-      return { svg: (await m.render(id, src)).svg };
-    } catch (e) {
-      document.getElementById(`d${id}`)?.remove();
-      return { error: firstLine(e) };
-    }
-  });
-  queue = run;
-  return run.then((r) => (cache.set(key, r), r));
-}
 
 export function useDiagram(src: string) {
   const theme = useThemeName();
-  const [last, setLast] = useState<Result | null>(null);
+  const [last, setLast] = useState<DiagramResult | null>(null);
   useEffect(() => {
     let live = true;
     void renderDiagram(src, theme).then((x) => live && setLast(x));
@@ -41,7 +16,7 @@ export function useDiagram(src: string) {
       live = false;
     };
   }, [src, theme]);
-  return cache.get(diagramKey(src, theme)) ?? last;
+  return cachedDiagram(diagramKey(src, theme)) ?? last;
 }
 
 export function DiagramSvg({ svg }: { svg: string }) {
