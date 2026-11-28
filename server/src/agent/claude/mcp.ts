@@ -1,11 +1,10 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { McpServerConfig } from '@anthropic-ai/claude-agent-sdk';
 import type { Account, ConnectorGroup, ConnectorStatus, McpConfigEntry, McpSchema, McpServer, McpTool } from '../../../../shared/protocol.js';
 import { errText } from '../../../../shared/util.js';
 import { configDir, loggedInAccounts } from './accounts.js';
 import { callTool, probe, stop, text, type McpServerDef } from '../../integrations/mcpClient.js';
-import { readJson, writeJson } from '../../json.js';
+import { readJson } from '../../json.js';
 import { exec, type ExecError } from '../../exec.js';
 import { cached } from '../../cached.js';
 
@@ -72,7 +71,7 @@ export function configDefs(user: any, repo: any, cwd: string): Def[] {
 
 export async function configDef(cwd: string, name: string) {
   const [user, repo] = await readConfigs(cwd);
-  return configDefs(user, repo, cwd).find((d) => d.name === name)?.def as McpServerConfig | undefined;
+  return configDefs(user, repo, cwd).find((d) => d.name === name)?.def;
 }
 
 type Approval = { enableAllProjectMcpServers?: unknown; enabledMcpjsonServers?: unknown; disabledMcpjsonServers?: unknown };
@@ -166,29 +165,12 @@ export async function mcpCall(cwd: string, name: string, def: McpServerDef, tool
   }
 }
 
-const GROUPS = path.join(os.homedir(), '.agentview', 'mcp-groups.json');
-type McpGroups = Record<string, 'work' | 'personal' | 'hidden'>;
-
-export async function mcpGroups(): Promise<McpGroups> {
-  const g = await readJson<any>(GROUPS, {});
-  const out: McpGroups = {};
-  if (Array.isArray(g.personal)) for (const s of g.personal) if (typeof s === 'string') out[s] = 'personal';
-  for (const [k, v] of Object.entries(g)) if (v === 'work' || v === 'personal' || v === 'hidden') out[k] = v;
-  return out;
-}
-
-// Changes run one at a time, so two quick changes do not overwrite each other.
-let groupWrite: Promise<unknown> = Promise.resolve();
-export function setMcpGroup(service: string, group: string): Promise<McpGroups> {
-  const run = groupWrite.then(async () => {
-    const g = await mcpGroups();
-    if (group === 'work' || group === 'personal' || group === 'hidden') g[service] = group;
-    else delete g[service];
-    await writeJson(GROUPS, g, { pretty: true });
-    return g;
-  });
-  groupWrite = run.catch(() => undefined);
-  return run;
+// A tool call from the MCP page: only servers Claude Code would start in this folder.
+export async function claudeMcpCall(cwd: string, name: string, tool: string, args: Record<string, unknown>) {
+  const def = await configDef(cwd, name);
+  if (!def) return { error: `${name} is not in your MCP config`, status: 404 };
+  if (!(await inSettings(cwd, name))) return { error: `${name} is not approved in Claude Code, so AgentView does not start it`, status: 403 };
+  return mcpCall(cwd, name, def, tool, args);
 }
 
 // claude.ai connector status per Claude account, from `claude mcp list`, so the page knows every account without a chat on each.

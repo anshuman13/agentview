@@ -2,7 +2,7 @@ import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, unlinkSync } from 'node:fs';
-import { configDef } from '../agent/claude/mcp.js';
+import { provider } from '../agent/registry.js';
 import { callTool } from '../agent/tools/index.js';
 import { ownProfile } from '../chrome/chrome.js';
 import { errText } from '../../../shared/util.js';
@@ -56,7 +56,7 @@ function renameChat(sessionId: string, title: string) {
 
 async function addMcp(id: string, name: string) {
   const chat = get(id);
-  const def = await configDef(chat.cwd, name);
+  const def = await provider(chat.driver.provider).mcp.def(chat.cwd, name);
   if (!def) throw new Error(`${name} is not in your MCP config`);
   return chat.mcp.add(name, def);
 }

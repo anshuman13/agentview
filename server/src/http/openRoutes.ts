@@ -6,7 +6,7 @@ import { renameRoute } from '../agent/claude/sessions.js';
 import { loggedInAccounts } from '../agent/claude/accounts.js';
 import { isProvider, provider, providerOf, providerOptions } from '../agent/registry.js';
 import { cancelFocus, scheduleFocus } from '../integrations/focus.js';
-import { mcpGroups, setMcpGroup } from '../agent/claude/mcp.js';
+import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { emptyBin, listBin, restoreSession } from '../agent/claude/bin.js';
 import { pinsRoute, removeChat } from '../agent/claude/pins.js';
 import { openRouterView, saveOpenRouter } from '../agent/claude/openrouter.js';

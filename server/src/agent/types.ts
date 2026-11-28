@@ -2,7 +2,7 @@ import type { McpServerDef } from '../integrations/mcpClient.js';
 import type { MemoryFile } from './memory.js';
 import type { UnattendedLimits } from '../settings.js';
 import type { TurnTokens } from '../../../shared/prices.js';
-import type { Account, AgentEvent, SavedSession, CacheInfo, Capabilities, ChatEvent, ConnectorGroup, Effort, McpServer, Provider, ServerMessage, ServerState, SessionInfo } from '../../../shared/protocol.js';
+import type { Account, AgentEvent, SavedSession, CacheInfo, Capabilities, ChatEvent, ConnectorGroup, Effort, McpConfigEntry, McpServer, Provider, ServerMessage, ServerState, SessionInfo } from '../../../shared/protocol.js';
 
 export type Decision = { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: unknown[] } | { behavior: 'deny'; message: string };
 
@@ -154,6 +154,23 @@ export type Connectors = {
   signIn(id: string): Promise<string | null>;
 };
 
+export type McpCallResult = { text: string; isError: boolean } | { error: string; status?: number };
+
+// The MCP servers the provider's own config defines for a folder. Adding, toggling and logging in to one act on a
+// running chat, so they go through its driver.
+export type McpServers = {
+  // Probed, and the plain definitions of those it would start.
+  probe(cwd: string, refresh: boolean): Promise<McpServer[]>;
+  servers(cwd: string): Promise<Record<string, McpServerDef>>;
+  // Where those servers are configured, as the pages name it.
+  serversFile: string;
+  config(cwd: string): Promise<McpConfigEntry[]>;
+  // A configured server's definition, or undefined when the config has none by that name.
+  def(cwd: string, name: string): Promise<McpServerDef | undefined>;
+  // Runs one tool of a configured server outside the chat; status is the HTTP status of a refusal.
+  call(cwd: string, name: string, tool: string, args: Record<string, unknown>): Promise<McpCallResult>;
+};
+
 export type ProviderStrategy = {
   // A picked account is pinned: the chat stays on it at its usage limit.
   driver(cwd: string, resume?: string, fork?: boolean, unattended?: boolean, account?: Account): DriverFactory;
@@ -167,11 +184,7 @@ export type ProviderStrategy = {
   memoryDirs(cwd: string): string[];
   // The shell line that continues a chat in the provider's own CLI, or null when it has none.
   resume(cwd: string, sessionId: string, account: Account): string | null;
-  // The MCP servers the provider's own config defines for a folder, probed, and the plain definitions of those it would start.
-  mcpProbe(cwd: string, refresh: boolean): Promise<McpServer[]>;
-  servers(cwd: string): Promise<Record<string, McpServerDef>>;
-  // Where those servers are configured, as the pages name it.
-  serversFile: string;
+  mcp: McpServers;
   // Providers with the same model ids share one set, so a client keeps one model list and last model per set.
   modelSet: string;
   // The driver options that hold a scheduled chat to its worktree and the settings' extra folders and domains.

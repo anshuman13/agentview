@@ -2,7 +2,7 @@ import type { ProviderStrategy, Transcripts } from '../types.js';
 import { loggedInAccounts, verifyLimit } from './accounts.js';
 import { claudeTranscript } from './chatMentions.js';
 import { claudeDriver } from './driver.js';
-import { allowedServers, connectorGroups, connectorStatus, mcpProbe } from './mcp.js';
+import { allowedServers, claudeMcpCall, configDef, connectorGroups, connectorStatus, mcpConfig, mcpProbe } from './mcp.js';
 import { chatMemory, memoryDirs } from './memory.js';
 import { firstCommit, savedEvents } from './savedChat.js';
 import { searchMessages } from './search.js';
@@ -42,9 +42,14 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
     memory: (cwd) => chatMemory(cwd),
     memoryDirs: (cwd) => memoryDirs(cwd),
     resume: openrouter ? () => null : claudeResume,
-    mcpProbe,
-    servers: allowedServers,
-    serversFile: '~/.claude.json',
+    mcp: {
+      probe: mcpProbe,
+      servers: allowedServers,
+      serversFile: '~/.claude.json',
+      config: mcpConfig,
+      def: configDef,
+      call: claudeMcpCall,
+    },
     modelSet: 'claude',
     unattended: { limits: (worktree, settings) => ({ sandbox: sandboxOf(claudeRules(worktree, settings)) }) },
   };

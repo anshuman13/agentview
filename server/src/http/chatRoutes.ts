@@ -1,7 +1,5 @@
 import { closeTerminal, createTerminal, listTerminals } from '../workspace/terminal.js';
 import { openInChrome } from '../chrome/chrome.js';
-import { configDef, inSettings, mcpCall, mcpConfig } from '../agent/claude/mcp.js';
-import type { McpServerDef } from '../integrations/mcpClient.js';
 import { provider } from '../agent/registry.js';
 import { removeMemory, restoreMemory, saveMemory } from '../agent/memory.js';
 import { deleteSketch, listDir, listFiles, listSketches, renameSketch, readFileWithOriginal, readImage, searchFiles, writeFileText } from '../workspace/files.js';
@@ -108,12 +106,14 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
 }
 
 
+const mcpOf = (chat: ChatCtx['chat']) => provider(chat.provider ?? 'claude').mcp;
+
 export function chatMcpRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> {
   return {
-    'ANY /api/mcp/config': entry(({ chat }) => mcpConfig(chat.cwd)),
+    'ANY /api/mcp/config': entry(({ chat }) => mcpOf(chat).config(chat.cwd)),
     'POST /api/mcp/add': entry(async ({ url, chat }) => {
       const name = url.searchParams.get('name') ?? '';
-      if (!(await configDef(chat.cwd, name))) return failed(404, `${name} is not in your MCP config`);
+      if (!(await mcpOf(chat).def(chat.cwd, name))) return failed(404, `${name} is not in your MCP config`);
       return d.host.req({ op: 'mcp_add', id: chat.id, name });
     }),
     'POST /api/mcp/login': entry(async ({ url, chat }) => {
@@ -121,13 +121,10 @@ export function chatMcpRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> {
       if (r.authUrl) openInChrome(r.authUrl);
       return r;
     }),
-    'ANY /api/mcp/probe': entry(({ url, chat }) => provider(chat.provider ?? 'claude').mcpProbe(chat.cwd, url.searchParams.has('refresh'))),
+    'ANY /api/mcp/probe': entry(({ url, chat }) => mcpOf(chat).probe(chat.cwd, url.searchParams.has('refresh'))),
     'POST /api/mcp/call': entry(async ({ body, chat }) => {
-      const name = String(body.server ?? '');
-      const def = await configDef(chat.cwd, name);
-      if (!def) return failed(404, `${name} is not in your MCP config`);
-      if (!(await inSettings(chat.cwd, name))) return failed(403, `${name} is not approved in Claude Code, so AgentView does not start it`);
-      const r = await mcpCall(chat.cwd, name, def as McpServerDef, String(body.tool ?? ''), body.args ?? {});
+      const r = await mcpOf(chat).call(chat.cwd, String(body.server ?? ''), String(body.tool ?? ''), body.args ?? {});
+      if ('error' in r && r.status) return failed(r.status, r.error);
       return { status: 'error' in r ? 400 : 200, body: r };
     }, true),
   };

@@ -4,7 +4,7 @@ import { codexResume } from '../resume.js';
 import { codexConnectors } from './connectors.js';
 import { codexDriver } from './driver.js';
 import { codexInstructionFiles } from './instructions.js';
-import { codexMcpProbe, readCodexServers } from './mcp.js';
+import { codexMcpCall, codexMcpConfig, codexMcpDef, codexMcpProbe, readCodexServers } from './mcp.js';
 import { codexTranscript } from './threads.js';
 import { codexFirstCommit, codexList, codexRead, searchRollouts } from './transcripts.js';
 
@@ -23,9 +23,14 @@ export const codexStrategy: ProviderStrategy = {
   memory: (cwd) => readMemory(codexInstructionFiles(cwd)),
   memoryDirs: () => [],
   resume: (cwd, sessionId) => codexResume(cwd, sessionId),
-  mcpProbe: codexMcpProbe,
-  servers: readCodexServers,
-  serversFile: '~/.codex/config.toml',
+  mcp: {
+    probe: codexMcpProbe,
+    servers: readCodexServers,
+    serversFile: '~/.codex/config.toml',
+    config: codexMcpConfig,
+    def: codexMcpDef,
+    call: codexMcpCall,
+  },
   modelSet: 'codex',
   // The driver does not limit unattended chats yet.
   unattended: { limits: () => ({}) },
