@@ -35,6 +35,19 @@ describe('codex connectors', () => {
     ]);
   });
 
+  it('uses the cached app list when app/list fails or hangs', async () => {
+    const installed = { apps: [{ id: 'asdk_app_gmail', enabled: true, callable: true }] };
+    const cached = () => [{ id: 'asdk_app_gmail', name: 'Gmail', isAccessible: true }];
+    const failing = stub((method) => { if (method === 'app/list') throw new Error('failed to list apps: Failed to send request'); return installed; });
+    const hanging = stub((method) => (method === 'app/list' ? new Promise(() => {}) : installed));
+    const gmail = [{ label: 'ChatGPT apps', connectors: [{ id: 'asdk_app_gmail', name: 'Gmail', status: 'connected', enabled: true }] }];
+    expect(await listApps(failing.rpc, false, cached)).toEqual(gmail);
+    expect(await listApps(hanging.rpc, false, cached, 10)).toEqual(gmail);
+    let err = '';
+    await listApps(failing.rpc, false).catch((e) => { err = String(e); });
+    expect(err).toContain('Failed to send request');
+  });
+
   it('toggles an app through config/value/write', async () => {
     const { rpc, sent } = stub(() => ({ status: 'ok' }));
     expect(await toggleApp(rpc, 'asdk_app_gmail', false)).toBe(true);

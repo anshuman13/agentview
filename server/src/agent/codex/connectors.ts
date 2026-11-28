@@ -1,6 +1,6 @@
 import type { Connector, ConnectorGroup } from '../../../../shared/protocol.js';
 import type { Connectors } from '../types.js';
-import { codexAdmin } from './rpc.js';
+import { cachedApps, codexAdmin } from './rpc.js';
 
 type Rpc = { request<T>(method: string, params: unknown): Promise<T> };
 
@@ -21,7 +21,7 @@ export function appConnector(app: AppInfo, installed?: InstalledApp): Connector 
   };
 }
 
-export async function listApps(rpc: Rpc, refresh: boolean): Promise<ConnectorGroup[]> {
+async function allApps(rpc: Rpc, refresh: boolean) {
   const apps: AppInfo[] = [];
   let cursor: string | null = null;
   do {
@@ -29,6 +29,15 @@ export async function listApps(rpc: Rpc, refresh: boolean): Promise<ConnectorGro
     apps.push(...page.data);
     cursor = page.nextCursor ?? null;
   } while (cursor);
+  return apps;
+}
+
+// app/list waits on the ChatGPT apps directory, which can hang for a minute and fail; then the app list the
+// process pushed from its cache stands in.
+export async function listApps(rpc: Rpc, refresh: boolean, cached: () => AppInfo[] | null = () => null, waitMs = 10_000): Promise<ConnectorGroup[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('app/list timed out')), waitMs); });
+  const apps = await Promise.race([allApps(rpc, refresh), timeout]).catch((err) => cached() ?? Promise.reject(err)).finally(() => clearTimeout(timer));
   const { apps: installed } = await rpc.request<{ apps: InstalledApp[] }>('app/installed', { forceRefresh: refresh });
   const byId = new Map(installed.map((a) => [a.id, a]));
   return [{ label: 'ChatGPT apps', connectors: apps.map((a) => appConnector(a, byId.get(a.id))) }];
@@ -45,7 +54,7 @@ export async function appSignIn(rpc: Rpc, id: string): Promise<string | null> {
 }
 
 export const codexConnectors: Connectors = {
-  list: async (refresh) => listApps(await codexAdmin(), refresh),
+  list: async (refresh) => listApps(await codexAdmin(), refresh, cachedApps<AppInfo>),
   toggle: async (id, on) => toggleApp(await codexAdmin(), id, on),
   signIn: async (id) => appSignIn(await codexAdmin(), id),
 };

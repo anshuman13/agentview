@@ -104,12 +104,16 @@ export class CodexRpc {
 
 const ADMIN_IDLE_MS = 5 * 60_000;
 let admin: { rpc: Promise<CodexRpc>; timer?: ReturnType<typeof setTimeout> } | null = null;
+let adminApps: unknown[] | null = null;
+
+// The app list the admin process last pushed (`app/list/updated`), which comes from its cache within a second.
+export const cachedApps = <T,>() => adminApps as T[] | null;
 
 // One shared process for reads and config writes made outside a chat, started on first use and stopped after
 // idleMs without a call. It never borrows a chat's process.
 export function codexAdmin(idleMs = ADMIN_IDLE_MS): Promise<CodexRpc> {
   if (!admin) {
-    const rpc = CodexRpc.open(os.homedir(), { notification: () => undefined, request: () => Promise.reject(new Error('unsupported')), exit: () => dropAdmin(cur) });
+    const rpc = CodexRpc.open(os.homedir(), { notification: (method, params) => { if (method === 'app/list/updated') adminApps = params.data; }, request: () => Promise.reject(new Error('unsupported')), exit: () => dropAdmin(cur) });
     const cur = { rpc };
     rpc.catch(() => dropAdmin(cur));
     admin = cur;
