@@ -129,6 +129,8 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    (`chat/capabilitiesLogic.ts`, Android `CapabilitiesLogic.kt`). The list (`Capabilities` in `shared/protocol.ts`):
    `rewind`, `mcp` (the MCP page), `mcpEdit` (Add, toggle and Log in on MCP servers), `connectors` (the provider's
    connectors: claude.ai connectors or ChatGPT apps), `effort`, `stopTask`, `subagents`, `forkAt`, `contextUsage`, `addDir`.
+   Codex serves `stopTask` for subagents only, by interrupting the child thread's turn, and `contextUsage`, estimated
+   from the session file.
 4. Driver methods (`AgentDriver` in `agent/types.ts`) are what the session asks of the agent: `compact`, `clear`,
    `command`, `review`, `roleModel`, `inject`. The session never writes a provider's slash command as text: `/clear`
    calls `clear()` when the driver has it (Codex starts a new thread and ends with a turn result, so /build advances).
