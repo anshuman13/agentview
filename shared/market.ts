@@ -66,7 +66,12 @@ export function mergeBars(old: Bar[], fresh: Bar[]): Bar[] {
 }
 
 export type ToolCall = { name: string; input: unknown; result: string; error?: boolean };
-export type ParsedCalls = { quotes: Record<string, Quote>; gauges: Record<string, Gauge>; bars: Record<string, Bar[]> };
+export type ParsedCalls = {
+  quotes: Record<string, Quote>; gauges: Record<string, Gauge>; bars: Record<string, Bar[]>;
+  earnings: Record<string, Earnings>; options: Record<string, OptionSnap>;
+};
+export type Expiration = { id: string; date: string; trading_class?: string; regular: boolean };
+export type ChainRow = { strike: string; call_contract_id?: number; put_contract_id?: number };
 
 type Obj = Record<string, any>;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -101,23 +106,80 @@ function addQuote(out: Record<string, Quote>, q: Quote) {
   if (q.last != null) old.at = q.at;
 }
 
-// Reads quotes, gauges and daily closes from the connector's tool results; conids maps contract id to symbol.
-// Hv and iv become percent like the day and year changes; an invalid iv is missing.
+const dayOf = (iso: unknown): string | null => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : null);
+const ymd = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+
+// The regular monthly expiry nearest to 91 days after today (YYYY-MM-DD); the earlier one on a tie.
+export function pickExpiry(expirations: Expiration[], today: string): Expiration | null {
+  let best: Expiration | null = null;
+  let gap = Infinity;
+  for (const e of expirations) {
+    if (!e.regular || !/^\d{8}$/.test(e.date)) continue;
+    const g = Math.abs(daysBetween(today, ymd(e.date)) - 91);
+    if (g < gap || (g === gap && best && e.date < best.date)) { best = e; gap = g; }
+  }
+  return best;
+}
+
+// The chain row whose strike is nearest the last price; the first one on a tie.
+export function pickStrike<T extends { strike: string }>(chain: T[], last: number | null): T | null {
+  if (last == null) return chain[0] ?? null;
+  let best: T | null = null;
+  for (const r of chain) if (!best || Math.abs(Number(r.strike) - last) < Math.abs(Number(best.strike) - last)) best = r;
+  return best;
+}
+
+// Call: strike + mid, put: strike - mid; missing without both bid and ask.
+export function breakEven(kind: 'call' | 'put', strike: number, bid: number | null, ask: number | null): number | null {
+  if (bid == null || ask == null) return null;
+  const mid = (bid + ask) / 2;
+  return Math.round((kind === 'call' ? strike + mid : strike - mid) * 1e6) / 1e6;
+}
+
+function optionSide(kind: 'call' | 'put', strike: number, s: Obj | undefined): OptionSide {
+  const ba = s?.['bid-ask'];
+  const g = s?.['option-greeks'];
+  const iv = s?.['option-midpoint-iv'];
+  const bid = num(ba?.bid);
+  const ask = num(ba?.ask);
+  return {
+    bid, ask, iv: iv?.isValid === true ? pct(iv.annualIv) : null, delta: num(g?.delta), theta: num(g?.theta), breakEven: breakEven(kind, strike, bid, ask),
+  };
+}
+
+// Newest reporting date first, a recap before a preview of the same date.
+const insightRank = (r: Obj) => `${r.reporting_date ?? ''}${r.type === 'recap' ? 1 : 0}`;
+
+function insightSummary(r: Obj): string {
+  const parts = [r.key_metrics, r.guidance_update].filter((t) => typeof t === 'string' && t.trim());
+  return parts.length ? parts.join('\n').trim() : typeof r.title === 'string' ? r.title : '';
+}
+
+// Reads quotes, gauges, daily closes, earnings and options from the connector's tool results; conids maps contract id
+// to symbol. Hv and iv become percent like the day and year changes; an invalid iv is missing.
 export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>, now = Date.now()): ParsedCalls {
   const quotes: Record<string, Quote> = {};
   const bars: Record<string, Bar[]> = {};
+  const snaps = new Map<number, Obj>();
+  const chains: { symbol: string; expiry: string; rows: ChainRow[] }[] = [];
+  const searched = new Set<string>();
+  const rows: Record<string, Obj[]> = {};
+  const insights: Record<string, Obj> = {};
   for (const c of calls) {
     const res = c.error ? null : json(c.result);
     const input = (c.input ?? {}) as Obj;
     if (!res) continue;
     const tool = c.name.slice(c.name.lastIndexOf('__') + 2);
     if (tool === 'get_price_snapshot') {
-      const snaps: [unknown, Obj][] = Array.isArray(input.contract_id_exs)
+      const entries: [unknown, Obj][] = Array.isArray(input.contract_id_exs)
         ? Object.entries(res).map(([key, s]) => [Number(key.split('@')[0]), s as Obj])
         : [[input.contract_id, res]];
-      for (const [conid, s] of snaps) {
+      for (const [conid, s] of entries) {
+        if (!s || typeof s !== 'object') continue;
+        snaps.set(Number(conid), s);
         const symbol = conids[Number(conid)];
-        if (symbol && s && typeof s === 'object') addQuote(quotes, snapQuote(symbol, s, now));
+        if (symbol) addQuote(quotes, snapQuote(symbol, s, now));
       }
     } else if (tool === 'get_price_history') {
       const symbol = conids[Number(input.contract_id)];
@@ -128,7 +190,43 @@ export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>
         if (typeof t === 'string' && close != null) fresh.push({ day: new Date(t).toISOString().slice(0, 10), close });
       });
       bars[symbol] = mergeBars(bars[symbol] ?? [], fresh);
+    } else if (tool === 'get_option_data') {
+      const id = typeof input.expiration_id === 'string' ? input.expiration_id : '';
+      const symbol = conids[Number(id.split('@')[0])];
+      const date = id.split('/')[3] ?? '';
+      if (symbol && /^\d{8}$/.test(date) && Array.isArray(res.contracts)) chains.push({ symbol, expiry: ymd(date), rows: res.contracts });
+    } else if (tool === 'search_earnings_insights') {
+      for (const id of Array.isArray(input.contract_ids) ? input.contract_ids : []) if (conids[Number(id)]) searched.add(conids[Number(id)]);
+      for (const r of Array.isArray(res.insights) ? res.insights : []) {
+        const symbol = conids[Number(r?.contract_id)];
+        if (symbol) (rows[symbol] ??= []).push(r);
+      }
+    } else if (tool === 'get_earnings_insight') {
+      const symbol = conids[Number(res.contract_id)];
+      if (symbol && (!insights[symbol] || insightRank(res) > insightRank(insights[symbol]))) insights[symbol] = res;
     }
+  }
+  const today = new Date(now).toISOString().slice(0, 10);
+  const earnings: Record<string, Earnings> = {};
+  for (const symbol of new Set([...searched, ...Object.keys(rows), ...Object.keys(insights)])) {
+    const list = rows[symbol] ?? [];
+    const next = list.filter((r) => r.type === 'preview' && (dayOf(r.reporting_date) ?? '') >= today).map((r) => dayOf(r.reporting_date)!).sort()[0] ?? null;
+    const latest = [insights[symbol], ...list].filter(Boolean).sort((a, b) => insightRank(b).localeCompare(insightRank(a)))[0];
+    earnings[symbol] = {
+      symbol, nextDate: next, kind: latest?.type === 'recap' || latest?.type === 'preview' ? latest.type : null,
+      summary: latest ? insightSummary(latest) : '', at: latest ? dayOf(latest.reporting_date) : null, checkedAt: now,
+    };
+  }
+  const options: Record<string, OptionSnap> = {};
+  for (const { symbol, expiry, rows: chain } of chains) {
+    const priced = chain.filter((r) => snaps.has(Number(r.call_contract_id)) || snaps.has(Number(r.put_contract_id)));
+    const row = pickStrike(priced, quotes[symbol]?.last ?? null);
+    if (!row) continue;
+    const strike = Number(row.strike);
+    options[symbol] = {
+      symbol, expiry, strike, at: now,
+      call: optionSide('call', strike, snaps.get(Number(row.call_contract_id))), put: optionSide('put', strike, snaps.get(Number(row.put_contract_id))),
+    };
   }
   const gauges: Record<string, Gauge> = {};
   for (const [symbol, q] of Object.entries(quotes)) {
@@ -136,5 +234,5 @@ export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>
     gauges[symbol] = { symbol, last: q.last, dayAbs: q.dayAbs, at: q.at };
     delete quotes[symbol];
   }
-  return { quotes, gauges, bars };
+  return { quotes, gauges, bars, earnings, options };
 }

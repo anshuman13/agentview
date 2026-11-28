@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
-import { emptyMarket, MARKET_TOOL_LISTS, mergeBars, mergeWatch, MARKET_TOOLS, parseToolCalls, TAX_RATE, VIX_SYMBOLS, WATCH_SEED } from './market';
+import {
+  breakEven, emptyMarket, MARKET_TOOL_LISTS, mergeBars, mergeWatch, MARKET_TOOLS, parseToolCalls, pickExpiry, pickStrike, TAX_RATE, VIX_SYMBOLS, WATCH_SEED,
+} from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
 
@@ -51,4 +53,10 @@ describe('merging', () => {
 
 describe('parseToolCalls', () => {
   for (const c of fx.parseToolCalls) it(c.name, () => expect(parseToolCalls(c.calls, c.conids, c.now ?? 0)).toEqual(c.expected));
+});
+
+describe('options', () => {
+  for (const c of fx.pickExpiry) it(`pickExpiry: ${c.name}`, () => expect(pickExpiry(c.expirations, c.today)?.date ?? null).toBe(c.expected));
+  for (const c of fx.pickStrike) it(`pickStrike: ${c.name}`, () => expect(pickStrike(c.chain, c.last)?.strike ?? null).toBe(c.expected));
+  for (const c of fx.breakEven) it(`breakEven: ${c.name}`, () => expect(breakEven(c.kind, c.strike, c.bid, c.ask)).toBe(c.expected));
 });

@@ -323,7 +323,9 @@
       "at": 1795803256000
      }
     },
-    "bars": {}
+    "bars": {},
+    "earnings": {},
+    "options": {}
    }
   },
   {
@@ -381,7 +383,9 @@
      }
     },
     "gauges": {},
-    "bars": {}
+    "bars": {},
+    "earnings": {},
+    "options": {}
    }
   },
   {
@@ -447,7 +451,9 @@
        "close": 23.4
       }
      ]
-    }
+    },
+    "earnings": {},
+    "options": {}
    }
   },
   {
@@ -497,7 +503,9 @@
    "expected": {
     "quotes": {},
     "gauges": {},
-    "bars": {}
+    "bars": {},
+    "earnings": {},
+    "options": {}
    }
   },
   {
@@ -535,8 +543,489 @@
      }
     },
     "gauges": {},
-    "bars": {}
+    "bars": {},
+    "earnings": {},
+    "options": {}
    }
+  },
+  {
+   "name": "earnings search and insight give the recap summary; a searched symbol without rows is empty",
+   "now": 1795900000000,
+   "conids": {
+    "4815747": "NVDA",
+    "670780648": "ECO"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__search_earnings_insights",
+     "input": {
+      "contract_ids": [
+       4815747,
+       670780648
+      ]
+     },
+     "result": "{\"insights\": [{\"id\": \"00000000-0000-4000-8000-000000000001\", \"type\": \"recap\", \"isin\": \"US67066G1040\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"Revenue beats on data center ramp, Q4 guide above estimates\", \"created_at\": \"2026-11-17T21:46:22Z\", \"reporting_date\": \"2026-11-17T21:20:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000002\", \"type\": \"preview\", \"isin\": \"US67066G1040\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"Product transition and margins in focus\", \"created_at\": \"2026-11-14T05:03:47Z\", \"reporting_date\": \"2026-11-17T21:20:00Z\"}]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_earnings_insight",
+     "input": {
+      "id": "00000000-0000-4000-8000-000000000001"
+     },
+     "result": "{\"id\": \"00000000-0000-4000-8000-000000000001\", \"type\": \"recap\", \"isin\": \"US67066G1040\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"Revenue beats on data center ramp, Q4 guide above estimates\", \"created_at\": \"2026-11-17T21:46:22Z\", \"reporting_date\": \"2026-11-17T21:20:00Z\", \"earnings\": {\"fiscal_period\": \"Q3\", \"fiscal_year\": \"2027\", \"reporting_date\": \"2026-11-17T21:20:00Z\", \"estimated_eps\": 2.4, \"estimated_revenue\": 100000000000, \"estimated_eps_yoy\": 100.5, \"estimated_revenue_yoy\": 95.2, \"actual_eps\": 2.6, \"actual_revenue\": 110000000000, \"actual_eps_yoy\": 104.1, \"actual_revenue_yoy\": 100.3, \"surprise_eps\": 0.2, \"surprise_revenue\": 10000000000, \"surprise_eps_yoy\": 8.3, \"surprise_revenue_yoy\": 10.0}, \"key_metrics\": \"Q3 EPS of $2.60 on revenue of $110B, both above estimates.\\nGross margin held near 75%.\", \"guidance_update\": \"Q4 revenue guidance of $125B; gross margin guided lower on new product ramp costs.\"}"
+    }
+   ],
+   "expected": {
+    "quotes": {},
+    "gauges": {},
+    "bars": {},
+    "earnings": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "nextDate": null,
+      "kind": "recap",
+      "summary": "Q3 EPS of $2.60 on revenue of $110B, both above estimates.\nGross margin held near 75%.\nQ4 revenue guidance of $125B; gross margin guided lower on new product ramp costs.",
+      "at": "2026-11-17",
+      "checkedAt": 1795900000000
+     },
+     "ECO": {
+      "symbol": "ECO",
+      "nextDate": null,
+      "kind": null,
+      "summary": "",
+      "at": null,
+      "checkedAt": 1795900000000
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "name": "a future preview gives the next date and, without a fetched insight, the newest title",
+   "now": 1795900000000,
+   "conids": {
+    "4815747": "NVDA",
+    "670780648": "ECO"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__search_earnings_insights",
+     "input": {
+      "contract_ids": [
+       4815747
+      ]
+     },
+     "result": "{\"insights\": [{\"id\": \"a\", \"type\": \"preview\", \"contract_id\": 4815747, \"title\": \"Data center demand in focus\", \"reporting_date\": \"2027-02-25T21:20:00Z\"}, {\"id\": \"b\", \"type\": \"recap\", \"contract_id\": 4815747, \"title\": \"Revenue beats\", \"reporting_date\": \"2026-11-17T21:20:00Z\"}]}"
+    }
+   ],
+   "expected": {
+    "quotes": {},
+    "gauges": {},
+    "bars": {},
+    "earnings": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "nextDate": "2027-02-25",
+      "kind": "preview",
+      "summary": "Data center demand in focus",
+      "at": "2027-02-25",
+      "checkedAt": 1795900000000
+     }
+    },
+    "options": {}
+   }
+  },
+  {
+   "name": "option chain and snapshot give the priced strike with break-evens; invalid iv is missing",
+   "now": 1795900000000,
+   "conids": {
+    "4815747": "NVDA",
+    "670780648": "ECO"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_option_data",
+     "input": {
+      "expiration_id": "4815747@SMART/OPT/SMART/20270219/NVDA/1",
+      "min_strike": 145,
+      "max_strike": 155
+     },
+     "result": "{\"currency\": \"USD\", \"exchange\": \"SMART\", \"contracts\": [{\"strike\": \"145\", \"call_contract_id_ex\": \"897191628@SMART\", \"call_contract_id\": 897191628, \"call_description\": \"NVDA FEB 19 '27 145 Call\", \"put_contract_id_ex\": \"897193372@SMART\", \"put_contract_id\": 897193372, \"put_description\": \"NVDA FEB 19 '27 145 Put\"}, {\"strike\": \"150\", \"call_contract_id_ex\": \"897191640@SMART\", \"call_contract_id\": 897191640, \"call_description\": \"NVDA FEB 19 '27 150 Call\", \"put_contract_id_ex\": \"897193414@SMART\", \"put_contract_id\": 897193414, \"put_description\": \"NVDA FEB 19 '27 150 Put\"}, {\"strike\": \"155\", \"call_contract_id_ex\": \"897191662@SMART\", \"call_contract_id\": 897191662, \"call_description\": \"NVDA FEB 19 '27 155 Call\", \"put_contract_id_ex\": \"897193444@SMART\", \"put_contract_id\": 897193444, \"put_description\": \"NVDA FEB 19 '27 155 Put\"}]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id_exs": [
+       "897191640@SMART",
+       "897193414@SMART"
+      ],
+      "market_data_names": [
+       "bid_ask",
+       "option_midpoint_iv",
+       "option_greeks"
+      ]
+     },
+     "result": "{\"897191640@SMART\": {\"option-midpoint-iv\": {\"dailyIv\": -1.0, \"annualIv\": -15.874507866387544, \"isValid\": false}, \"option-greeks\": {\"delta\": 0.5736, \"gamma\": 0.00958, \"theta\": -0.1052, \"vega\": 0.2825, \"option_price\": 17.27}, \"bid-ask\": {\"bid\": 17.0, \"bid_size\": 1.0, \"ask\": 17.35, \"ask_size\": 20.0}}, \"897193414@SMART\": {\"option-midpoint-iv\": {\"dailyIv\": -1.0, \"annualIv\": -15.874507866387544, \"isValid\": false}, \"option-greeks\": {\"delta\": -0.4317, \"gamma\": 0.00976, \"theta\": -0.0877, \"vega\": 0.2825, \"option_price\": 15.42}, \"bid-ask\": {\"bid\": 15.3, \"bid_size\": 34.0, \"ask\": 16.25, \"ask_size\": 33.0}}}"
+    }
+   ],
+   "expected": {
+    "quotes": {},
+    "gauges": {},
+    "bars": {},
+    "earnings": {},
+    "options": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "expiry": "2027-02-19",
+      "strike": 150,
+      "at": 1795900000000,
+      "call": {
+       "bid": 17.0,
+       "ask": 17.35,
+       "iv": null,
+       "delta": 0.5736,
+       "theta": -0.1052,
+       "breakEven": 167.175
+      },
+      "put": {
+       "bid": 15.3,
+       "ask": 16.25,
+       "iv": null,
+       "delta": -0.4317,
+       "theta": -0.0877,
+       "breakEven": 134.225
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "several priced strikes pick the one nearest the last price; a side without an ask has no break-even",
+   "now": 1795900000000,
+   "conids": {
+    "4815747": "NVDA",
+    "670780648": "ECO"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_option_data",
+     "input": {
+      "expiration_id": "4815747@SMART/OPT/SMART/20270219/NVDA/1",
+      "min_strike": 145,
+      "max_strike": 155
+     },
+     "result": "{\"currency\": \"USD\", \"exchange\": \"SMART\", \"contracts\": [{\"strike\": \"145\", \"call_contract_id_ex\": \"897191628@SMART\", \"call_contract_id\": 897191628, \"call_description\": \"NVDA FEB 19 '27 145 Call\", \"put_contract_id_ex\": \"897193372@SMART\", \"put_contract_id\": 897193372, \"put_description\": \"NVDA FEB 19 '27 145 Put\"}, {\"strike\": \"150\", \"call_contract_id_ex\": \"897191640@SMART\", \"call_contract_id\": 897191640, \"call_description\": \"NVDA FEB 19 '27 150 Call\", \"put_contract_id_ex\": \"897193414@SMART\", \"put_contract_id\": 897193414, \"put_description\": \"NVDA FEB 19 '27 150 Put\"}, {\"strike\": \"155\", \"call_contract_id_ex\": \"897191662@SMART\", \"call_contract_id\": 897191662, \"call_description\": \"NVDA FEB 19 '27 155 Call\", \"put_contract_id_ex\": \"897193444@SMART\", \"put_contract_id\": 897193444, \"put_description\": \"NVDA FEB 19 '27 155 Put\"}]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id_exs": [
+       "897191628@SMART",
+       "897193372@SMART",
+       "897191662@SMART",
+       "4815747@SMART"
+      ]
+     },
+     "result": "{\"897191628@SMART\": {\"bid-ask\": {\"bid\": 20.1, \"ask\": 20.5}, \"option-midpoint-iv\": {\"annualIv\": 0.52, \"isValid\": true}, \"option-greeks\": {\"delta\": 0.65, \"theta\": -0.1}}, \"897193372@SMART\": {\"bid-ask\": {\"bid\": 12.0}, \"option-greeks\": {\"delta\": -0.35, \"theta\": -0.08}}, \"897191662@SMART\": {\"bid-ask\": {\"bid\": 14.0, \"ask\": 14.4}}, \"4815747@SMART\": {\"last\": {\"price\": 146.0, \"ts\": 1795816799}}}"
+    }
+   ],
+   "expected": {
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 146.0,
+      "at": 1795816799000,
+      "dayAbs": null,
+      "dayPct": null,
+      "ytdPct": null,
+      "high52": null,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    },
+    "gauges": {},
+    "bars": {},
+    "earnings": {},
+    "options": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "expiry": "2027-02-19",
+      "strike": 145,
+      "at": 1795900000000,
+      "call": {
+       "bid": 20.1,
+       "ask": 20.5,
+       "iv": 52,
+       "delta": 0.65,
+       "theta": -0.1,
+       "breakEven": 165.3
+      },
+      "put": {
+       "bid": 12.0,
+       "ask": null,
+       "iv": null,
+       "delta": -0.35,
+       "theta": -0.08,
+       "breakEven": null
+      }
+     }
+    }
+   }
+  }
+ ],
+ "pickExpiry": [
+  {
+   "name": "regular monthly nearest 91 days out",
+   "expirations": [
+    {
+     "id": "4815747@SMART/OPT/SMART/20261204/NVDA/0",
+     "date": "20261204",
+     "trading_class": "NVDA",
+     "regular": false
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20261218/NVDA/1",
+     "date": "20261218",
+     "trading_class": "NVDA",
+     "regular": true
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20270115/NVDA/1",
+     "date": "20270115",
+     "trading_class": "NVDA",
+     "regular": true
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20270115/2NVDA/0",
+     "date": "20270115",
+     "trading_class": "2NVDA",
+     "regular": false
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20270219/NVDA/1",
+     "date": "20270219",
+     "trading_class": "NVDA",
+     "regular": true
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20270319/NVDA/1",
+     "date": "20270319",
+     "trading_class": "NVDA",
+     "regular": true
+    }
+   ],
+   "today": "2026-11-20",
+   "expected": "20270219"
+  },
+  {
+   "name": "weeklies and other trading classes are skipped",
+   "expirations": [
+    {
+     "id": "4815747@SMART/OPT/SMART/20261204/NVDA/0",
+     "date": "20261204",
+     "trading_class": "NVDA",
+     "regular": false
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20261218/NVDA/1",
+     "date": "20261218",
+     "trading_class": "NVDA",
+     "regular": true
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20270115/NVDA/1",
+     "date": "20270115",
+     "trading_class": "NVDA",
+     "regular": true
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20270115/2NVDA/0",
+     "date": "20270115",
+     "trading_class": "2NVDA",
+     "regular": false
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20270219/NVDA/1",
+     "date": "20270219",
+     "trading_class": "NVDA",
+     "regular": true
+    },
+    {
+     "id": "4815747@SMART/OPT/SMART/20270319/NVDA/1",
+     "date": "20270319",
+     "trading_class": "NVDA",
+     "regular": true
+    }
+   ],
+   "today": "2026-10-16",
+   "expected": "20270115"
+  },
+  {
+   "name": "a tie takes the earlier expiry",
+   "expirations": [
+    {
+     "id": "a",
+     "date": "20270106",
+     "regular": true
+    },
+    {
+     "id": "b",
+     "date": "20270126",
+     "regular": true
+    }
+   ],
+   "today": "2026-10-17",
+   "expected": "20270106"
+  },
+  {
+   "name": "no regular expiry gives none",
+   "expirations": [
+    {
+     "id": "4815747@SMART/OPT/SMART/20261204/NVDA/0",
+     "date": "20261204",
+     "trading_class": "NVDA",
+     "regular": false
+    }
+   ],
+   "today": "2026-11-20",
+   "expected": null
+  }
+ ],
+ "pickStrike": [
+  {
+   "name": "nearest strike to the last price",
+   "chain": [
+    {
+     "strike": "145",
+     "call_contract_id_ex": "897191628@SMART",
+     "call_contract_id": 897191628,
+     "call_description": "NVDA FEB 19 '27 145 Call",
+     "put_contract_id_ex": "897193372@SMART",
+     "put_contract_id": 897193372,
+     "put_description": "NVDA FEB 19 '27 145 Put"
+    },
+    {
+     "strike": "150",
+     "call_contract_id_ex": "897191640@SMART",
+     "call_contract_id": 897191640,
+     "call_description": "NVDA FEB 19 '27 150 Call",
+     "put_contract_id_ex": "897193414@SMART",
+     "put_contract_id": 897193414,
+     "put_description": "NVDA FEB 19 '27 150 Put"
+    },
+    {
+     "strike": "155",
+     "call_contract_id_ex": "897191662@SMART",
+     "call_contract_id": 897191662,
+     "call_description": "NVDA FEB 19 '27 155 Call",
+     "put_contract_id_ex": "897193444@SMART",
+     "put_contract_id": 897193444,
+     "put_description": "NVDA FEB 19 '27 155 Put"
+    }
+   ],
+   "last": 153.1,
+   "expected": "155"
+  },
+  {
+   "name": "a tie takes the first row",
+   "chain": [
+    {
+     "strike": "145",
+     "call_contract_id_ex": "897191628@SMART",
+     "call_contract_id": 897191628,
+     "call_description": "NVDA FEB 19 '27 145 Call",
+     "put_contract_id_ex": "897193372@SMART",
+     "put_contract_id": 897193372,
+     "put_description": "NVDA FEB 19 '27 145 Put"
+    },
+    {
+     "strike": "150",
+     "call_contract_id_ex": "897191640@SMART",
+     "call_contract_id": 897191640,
+     "call_description": "NVDA FEB 19 '27 150 Call",
+     "put_contract_id_ex": "897193414@SMART",
+     "put_contract_id": 897193414,
+     "put_description": "NVDA FEB 19 '27 150 Put"
+    },
+    {
+     "strike": "155",
+     "call_contract_id_ex": "897191662@SMART",
+     "call_contract_id": 897191662,
+     "call_description": "NVDA FEB 19 '27 155 Call",
+     "put_contract_id_ex": "897193444@SMART",
+     "put_contract_id": 897193444,
+     "put_description": "NVDA FEB 19 '27 155 Put"
+    }
+   ],
+   "last": 147.5,
+   "expected": "145"
+  },
+  {
+   "name": "no last price takes the first row",
+   "chain": [
+    {
+     "strike": "145",
+     "call_contract_id_ex": "897191628@SMART",
+     "call_contract_id": 897191628,
+     "call_description": "NVDA FEB 19 '27 145 Call",
+     "put_contract_id_ex": "897193372@SMART",
+     "put_contract_id": 897193372,
+     "put_description": "NVDA FEB 19 '27 145 Put"
+    },
+    {
+     "strike": "150",
+     "call_contract_id_ex": "897191640@SMART",
+     "call_contract_id": 897191640,
+     "call_description": "NVDA FEB 19 '27 150 Call",
+     "put_contract_id_ex": "897193414@SMART",
+     "put_contract_id": 897193414,
+     "put_description": "NVDA FEB 19 '27 150 Put"
+    },
+    {
+     "strike": "155",
+     "call_contract_id_ex": "897191662@SMART",
+     "call_contract_id": 897191662,
+     "call_description": "NVDA FEB 19 '27 155 Call",
+     "put_contract_id_ex": "897193444@SMART",
+     "put_contract_id": 897193444,
+     "put_description": "NVDA FEB 19 '27 155 Put"
+    }
+   ],
+   "last": null,
+   "expected": "145"
+  },
+  {
+   "name": "an empty chain gives none",
+   "chain": [],
+   "last": 150,
+   "expected": null
+  }
+ ],
+ "breakEven": [
+  {
+   "name": "call is strike plus mid",
+   "kind": "call",
+   "strike": 150,
+   "bid": 17,
+   "ask": 17.35,
+   "expected": 167.175
+  },
+  {
+   "name": "put is strike minus mid",
+   "kind": "put",
+   "strike": 150,
+   "bid": 15.3,
+   "ask": 16.25,
+   "expected": 134.225
+  },
+  {
+   "name": "missing bid or ask gives none",
+   "kind": "call",
+   "strike": 150,
+   "bid": null,
+   "ask": 17,
+   "expected": null
   }
  ]
 }
