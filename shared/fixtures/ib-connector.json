@@ -1,0 +1,66 @@
+{
+  "_note": "Answer shapes of the claude.ai Interactive Brokers (IBKR) connector's read tools, recorded on 28 Nov 2026 with one SDK query on the main account. Values, symbols and ids are invented; keys, nesting and types match the real answers. Each tool returns one JSON text block. The connector shows one account and takes no account parameter; no account id appears in any answer.",
+  "get_account_summary": {
+    "input": {},
+    "result": {"currency": "NOK", "net_liquidation": 120500.25, "equity_with_loan_value": 830.5, "buying_power": 830.5, "gross_position_value": 119669.75, "total_cash_value": 830.5, "available_funds": 830.5, "initial_margin": 0, "maintenance_margin": 0, "excess_liquidity": 830.5, "dividends": 0, "leverage": "1.0"}
+  },
+  "get_account_balances": {
+    "input": {},
+    "result": {"balances": [
+      {"currency": "BASE", "cash_balance": 830.5, "settled_cash": 830.5, "net_liquidation_value": 120500.2512, "stock_market_value": 119669.75, "unrealized_pnl": 21400.1, "realized_pnl": 0, "exchange_rate": 1},
+      {"currency": "EUR", "cash_balance": 0, "settled_cash": 0, "net_liquidation_value": 3600.4, "stock_market_value": 3600.4, "unrealized_pnl": 410.2, "realized_pnl": 0, "exchange_rate": 11.7},
+      {"currency": "NOK", "cash_balance": 830.5, "settled_cash": 830.5, "net_liquidation_value": 830.5, "stock_market_value": 0, "unrealized_pnl": 0, "realized_pnl": 0, "exchange_rate": 1},
+      {"currency": "USD", "cash_balance": 0, "settled_cash": 0, "net_liquidation_value": 7660.3, "stock_market_value": 7660.3, "unrealized_pnl": 1580.6, "realized_pnl": 0, "exchange_rate": 10.1}
+    ]}
+  },
+  "get_account_positions": {
+    "input": {},
+    "result": {"positions": [
+      {"contract_id": 265598, "contract_description": "AAPL", "position": 30, "market_price": 255.343333, "market_value": 7660.3, "currency": "USD", "average_price": 202.66, "unrealized_pnl": 1580.6, "daily_pnl": 41.2, "asset_class": "STK"},
+      {"contract_id": 14204, "contract_description": "SAP @IBIS", "position": 16, "market_price": 225.025, "market_value": 3600.4, "currency": "EUR", "average_price": 199.4875, "unrealized_pnl": 410.2, "daily_pnl": -12.8, "asset_class": "STK"}
+    ]}
+  },
+  "get_account_trades": {
+    "input": {"period": "YEAR_TO_DATE"},
+    "params": "period only: TODAY, DAYS_7, DAYS_30, DAYS_60, DAYS_90, MONTH_TO_DATE, YEAR_TO_DATE, LAST_QUARTER, TWO_QUARTERS_AGO, THREE_QUARTERS_AGO, FOUR_QUARTERS_AGO",
+    "result": {"trades": [
+      {"trade_id": "CUSTHSFX.0a1b2c3d.01.01", "symbol": "USD.NOK", "company_name": "United States dollar", "sec_type": "CASH", "currency": "NOK", "side": "SELL", "size": 4.1, "price": 9.61234567, "formatted_price": "9.61235", "order_type": "OTHER", "description": "9.61235 Other", "trade_time": "2026-10-05T21:00:00Z", "exchange": "FXCONV", "commission": 0, "net_amount": 39.41061725, "realized_pnl": 0, "order_id": 1000000001},
+      {"trade_id": "CUSTHSFX.0a1b2c3e.01.01", "symbol": "USD.NOK", "company_name": "United States dollar", "sec_type": "CASH", "currency": "NOK", "side": "SELL", "size": 0.2, "price": 10.05, "formatted_price": "10.05000", "order_type": "OTHER", "description": "10.05000 Other", "trade_time": "2025-12-30T22:00:00Z", "exchange": "FXCONV", "commission": 0, "net_amount": 2.01, "realized_pnl": 0, "order_id": 1000000002}
+    ]}
+  },
+  "get_account_orders": {
+    "input": {"show_completed": true},
+    "result": {"orders": []}
+  },
+  "get_pa_performance_all_periods": {
+    "input": {},
+    "params": "none",
+    "_trimmed": "Real answer has periods 1D, 7D, MTD, 1M, YTD and 1Y, all daily (frequency D, trading days only, 262 points for 1Y). Arrays are cut to a few points here.",
+    "result": {"portfolio_measure": "TWR", "currency_type": "base", "accounts": {"account": {"base_currency": "NOK", "start": "20251128", "end": "20261128", "last_successful_update": "2026-11-28 17:04:56", "available_periods": ["1D", "7D", "MTD", "1M", "YTD", "1Y"], "periods": {
+      "1D": {"start_date": "20261127", "start_nav": 119900.5, "cps": [0.005002], "nav": [120500.2512], "dates": ["20261128"], "frequency": "D"},
+      "7D": {"start_date": "20261120", "start_nav": 118000.0, "cps": [0.0101695, 0.0161017, 0.0211886], "nav": [119200.0, 119900.5, 120500.2512], "dates": ["20261126", "20261127", "20261128"], "frequency": "D"},
+      "1Y": {"start_date": "20251127", "start_nav": 100000.0, "cps": [0.002, 0.0151, 0.205002], "nav": [100200.0, 101510.0, 120500.2512], "dates": ["20251128", "20251201", "20261128"], "frequency": "D"}
+    }}}}
+  },
+  "get_pa_allocation": {
+    "input": {"type": "ALL"},
+    "params": "type, optional currency and date",
+    "_trimmed": "Real answer also has ASSET_CLASS, COUNTRY and REGION in the same shape.",
+    "result": {"currency": "USD", "realtime": true, "allocations": {
+      "FINANCIAL_INSTRUMENT": {"long_positions": {"total": {"nav": 120500.25, "weight": 1}, "items": [{"id": "STK", "name": "Stocks", "nav": 119669.75, "weight": 0.99310789}, {"id": "CASH_BALANCE", "name": "Cash", "nav": 830.5, "weight": 0.00689211}]}},
+      "SECTOR": {"long_positions": {"total": {"nav": 120500.25, "weight": 1}, "items": [{"id": "57", "name": "Technology", "nav": 119669.75, "weight": 0.99310789}, {"id": "CA", "name": "Cash", "nav": 830.5, "weight": 0.00689211}]}}
+    }}
+  },
+  "get_price_snapshot": {
+    "input": {"contract_id": 265598},
+    "result": {"last": {"price": 255.34, "ts": 1795816773, "halted": false, "is_close": false}, "bid-ask": {"bid": 255.3, "bid_size": 100.0, "ask": 255.4, "ask_size": 200.0}}
+  },
+  "search_contracts": {
+    "input": {"query": "AAPL"},
+    "_trimmed": "Real answer lists other exchanges, bonds and prediction markets too.",
+    "result": {"results": [
+      {"underlying_contract_id": 265598, "exchange": "NASDAQ", "symbol": "AAPL", "description": "APPLE INC", "country_code": "US", "sections": [{"security_type": "STK"}, {"security_type": "OPT"}]},
+      {"issuer": "e0000000", "description": "Apple Inc", "sections": [{"security_type": "BOND"}]}
+    ]}
+  }
+}
