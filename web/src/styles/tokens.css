@@ -196,7 +196,6 @@
   --hue-orange: #ff9d5c;
   --hue-brown: #c0aa8d;
   --on-accent: #ffffff;
-  --on-color: #ffffff;
   --accent-fill: #2f6bd8;
   --accent-text: #7aa7f0;
   --link: var(--accent-text);
@@ -257,7 +256,6 @@
   --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.12);
   --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
   --on-accent: #ffffff;
-  --on-color: #ffffff;
   --accent-fill: #2f6bd8;
   --accent-text: #2b59a8;
   --link: var(--accent-text);
