@@ -10,7 +10,7 @@ button {
 }
 @media (hover: hover) { button:hover { background: var(--selected); } }
 button.primary { background: var(--accent-fill); color: var(--on-accent); }
-@media (hover: hover) { button.primary:hover { background: var(--accent-hover); } }
+@media (hover: hover) { button.primary:hover { background: color-mix(in oklch, var(--accent) 85%, var(--fg-strong)); } }
 button.primary:disabled { opacity: 0.5; cursor: default; }
 button.active { color: var(--fg); }
 button.destructive { background: color-mix(in srgb, var(--err) var(--tint), transparent); color: color-mix(in srgb, var(--err) 65%, var(--fg)); }
