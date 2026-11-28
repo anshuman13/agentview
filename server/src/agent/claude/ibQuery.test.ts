@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { MARKET_TOOL_LISTS } from '../../../../shared/market.js';
 
-type Opts = { model: string; allowedTools: string[]; abortController: AbortController };
+type Opts = { model: string; allowedTools: string[]; disallowedTools: string[]; abortController: AbortController; canUseTool: (n: string, i: unknown) => Promise<{ behavior: string }> };
 let options: Opts;
 let status = 'connected';
 let hang = false;
@@ -55,5 +56,14 @@ describe('runIbQuery', () => {
     hang = true;
     expect(await ibq.runIbQuery('go', tools, fast).catch((e: Error) => e.message)).toBe('IB sync timed out');
     expect(prompted).toBe(true);
+  });
+
+  it('passes the market lists and denies every other IB tool', async () => {
+    await ibq.runIbQuery('go', { model: 'haiku', ...MARKET_TOOL_LISTS }, fast);
+    expect(options.allowedTools).toEqual(MARKET_TOOL_LISTS.allowed);
+    expect(options.disallowedTools).toEqual(MARKET_TOOL_LISTS.disallowed);
+    expect((await options.canUseTool(`${P}create_watchlist`, {})).behavior).toBe('deny');
+    expect((await options.canUseTool(`${P}create_order_instruction`, {})).behavior).toBe('deny');
+    expect((await options.canUseTool(`${P}get_option_data`, {})).behavior).toBe('allow');
   });
 });

@@ -156,6 +156,24 @@ export const IB_READ_TOOLS = [
   'get_pa_performance_all_periods', 'get_pa_allocation', 'get_price_snapshot', 'search_contracts',
 ] as const;
 
+// Every tool the IB connector serves, as recorded; a query disallows each one it does not allow.
+export const IB_TOOLS = [
+  ...IB_READ_TOOLS,
+  'create_alert', 'create_order_instruction', 'create_saved_screener', 'create_watchlist', 'delete_alert', 'delete_order_instruction',
+  'delete_saved_screener', 'delete_watchlist', 'edit_watchlist', 'get_alert', 'get_alerts', 'get_combo_identifier', 'get_company_connections',
+  'get_company_themes', 'get_earnings_insight', 'get_flow_type', 'get_option_data', 'get_option_parameters', 'get_order_instructions',
+  'get_price_history', 'get_saved_screener', 'get_screener_asset_classes', 'get_screener_capabilities', 'get_screener_industries',
+  'get_screener_templates', 'get_screener_themes', 'get_theme_details', 'get_watchlist', 'get_watchlists', 'list_saved_screeners',
+  'preview_screener', 'provide_customer_feedback', 'run_saved_screener', 'search_earnings_insights', 'search_futures',
+  'search_investment_topics', 'set_alert_status', 'update_alert', 'update_saved_screener', 'whats_new',
+] as const;
+
+// Full tool names for a query that may call only `names`: the rest of the connector is disallowed.
+export const ibToolLists = (names: readonly string[]) => ({
+  allowed: names.map((t) => IB_TOOL_PREFIX + t),
+  disallowed: IB_TOOLS.filter((t) => !names.includes(t)).map((t) => IB_TOOL_PREFIX + t),
+});
+
 export const IB_SYNC_PROMPT = [
   'Use the Interactive Brokers tools to read my account. Only read; never place, draft or change an order, alert or watchlist.',
   'Call get_account_summary, get_account_balances, get_account_positions, get_account_trades with period YEAR_TO_DATE and with LAST_QUARTER, and get_pa_performance_all_periods.',
