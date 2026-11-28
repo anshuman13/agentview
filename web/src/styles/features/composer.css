@@ -144,8 +144,9 @@
 .ctx-head { display: flex; gap: var(--sp-2); color: var(--fg); }
 .ctx-head > :first-child { font-weight: 600; flex: 1; }
 .ctx-amount { color: var(--fg-muted); }
-.ctx-bar { height: 4px; margin: var(--sp-2) 0; border-radius: var(--radius-round); background: var(--border); overflow: hidden; }
-.ctx-bar > span { display: block; height: 100%; background: var(--accent-fill); }
+.ctx-bar { display: flex; height: 4px; margin: var(--sp-2) 0; border-radius: var(--radius-round); background: var(--border); overflow: hidden; }
+.ctx-bar > span { height: 100%; background: var(--accent-fill); }
+.ctx-bar > .buffer { margin-left: auto; }
 .ctx-wait { color: var(--fg-muted); }
 .ctx-row { display: grid; grid-template-columns: 8px 1fr auto 4.5em; gap: var(--sp-2); align-items: center; color: var(--fg-muted); }
 .ctx-row > i { width: 8px; height: 8px; border-radius: var(--radius-sm); }

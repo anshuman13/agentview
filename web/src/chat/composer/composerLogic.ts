@@ -179,10 +179,10 @@ export const nextMode = (modes: { value: string }[], mode: string) => modes[(mod
 export const handoffText = (sessionId: string) =>
   `Summarise @chat:${sessionId} so we can continue its work in this chat: the goal, decisions made, what is done, what is still open, and the files and commands that matter. At most 15 lines. Then wait for my next message.`;
 
-export type ContextRow = { name: string; tokens: string; share: string; tone: number | null; gap: boolean };
+export type ContextRow = { name: string; tokens: string; share: string; part: number; kind: 'used' | 'buffer' | 'free'; tone: number | null; gap: boolean };
 export type ContextPanel = { used: string; amount: string; fill: number; rows: ContextRow[] };
 
-// The context panel: the meter's percent (share of the auto-compact point), then the total against the window, then the agent's rows; tone numbers the rows in the window, gap opens the reserve and free rows.
+// The context panel: the meter's percent (share of the auto-compact point), then the total against the window, then the agent's rows; part is the row's share of the bar, tone numbers the rows in the window, gap opens the reserve and free rows.
 export function contextPanel(usage: ContextUsage | null | undefined, context: number | null, contextWindow?: number | null): ContextPanel | null {
   const total = usage?.total ?? context;
   const max = usage?.max || contextWindow || 0;
@@ -193,6 +193,8 @@ export function contextPanel(usage: ContextUsage | null | undefined, context: nu
     name: r.name,
     tokens: tokens(r.tokens),
     share: `${((r.tokens / max) * 100).toFixed(1)}%`,
+    part: Math.round((r.tokens / max) * 10000) / 10000,
+    kind: r.kind,
     tone: r.kind === 'used' ? tone++ : null,
     gap: r.kind !== 'used' && (i === 0 || all[i - 1].kind === 'used'),
   }));

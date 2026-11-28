@@ -2,6 +2,8 @@ package no.pradhan.agentview.nativeapp.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -11,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.app.loadContextUsage
@@ -218,19 +221,26 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
     val rowsToo = session?.capabilities?.can("contextUsage") ?: false
     LaunchedEffect(rowsToo) { if (rowsToo) s.hub.loadContextUsage() }
     val panel = contextPanel(if (rowsToo) session?.contextUsage else null, session?.context, session?.contextWindow) ?: return
-    val tones = listOf(c.accentFill, c.err, c.ok, c.warn)
+    val charts = listOf(c.chart1, c.chart2, c.chart3, c.chart4, c.chart5, c.chart6)
+    val tone = { r: ContextRow -> r.tone?.let { charts[it % charts.size] } ?: if (r.kind == "buffer") c.fgMuted else c.border }
     val swatch = { color: Color -> @Composable { Box(Modifier.size(10.dp).background(color, RoundedCornerShape(2.dp))) } }
     Sheet({ onSheet(null) }, "Context", padded = false, full = false, onBack = { onSheet(Picker.Add) }) {
         Group {
             ListRow(panel.used.ifEmpty { panel.amount }, panel.amount.takeIf { panel.used.isNotEmpty() }, below = {
-                Box(Modifier.fillMaxWidth().padding(top = Tokens.sp2).height(4.dp).background(c.border, RoundedCornerShape(2.dp))) {
-                    Box(Modifier.fillMaxWidth(panel.fill.toFloat()).fillMaxHeight().background(c.accentFill, RoundedCornerShape(2.dp)))
+                Row(Modifier.fillMaxWidth().padding(top = Tokens.sp2).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border)) {
+                    if (panel.rows.isEmpty()) Box(Modifier.fillMaxWidth(panel.fill.toFloat()).fillMaxHeight().background(c.accentFill))
+                    val used = panel.rows.filter { it.kind == "used" }
+                    val buffer = panel.rows.filter { it.kind == "buffer" }
+                    used.forEach { r -> Box(Modifier.weight(r.part.toFloat().coerceAtLeast(0.0001f)).fillMaxHeight().background(tone(r))) }
+                    val rest = 1f - (used + buffer).sumOf { it.part }.toFloat()
+                    if (panel.rows.isNotEmpty() && rest > 0f) Spacer(Modifier.weight(rest))
+                    buffer.forEach { r -> Box(Modifier.weight(r.part.toFloat().coerceAtLeast(0.0001f)).fillMaxHeight().background(tone(r))) }
                 }
             })
             if (rowsToo && session?.contextUsage == null) { Hairline(); ListRow("Reading the breakdown…", muted = true) }
             panel.rows.forEach { r ->
                 Hairline(lead = !r.gap)
-                ListRow(r.name, leading = swatch(r.tone?.let { tones.getOrElse(it) { c.fgMuted } } ?: c.border), trailing = { Text("${r.tokens}  ${r.share}", style = Type.body, color = c.fgMuted) }, compact = true)
+                ListRow(r.name, leading = swatch(tone(r)), trailing = { Text("${r.tokens}  ${r.share}", style = Type.body, color = c.fgMuted) }, compact = true)
             }
         }
         val compacting = session?.compacting == true
