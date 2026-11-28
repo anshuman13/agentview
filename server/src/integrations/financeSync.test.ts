@@ -8,9 +8,9 @@ let market: MarketData = emptyMarket();
 const order: string[] = [];
 let ibFails = false;
 vi.mock('../agent/claude/ibSync.js', () => ({ syncIb: async () => { order.push('ib'); if (ibFails) throw new Error('down'); } }));
-vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); } }));
+vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); }, backfill: async () => undefined, searchSymbols: async () => [], refreshOptions: async () => null }));
 vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts }), financeRemote: () => '' }));
-vi.mock('./market.js', () => ({ marketData: async () => market }));
+vi.mock('./market.js', () => ({ marketData: async () => market, addUserSymbol: async () => ({ added: [] }) }));
 const { dailyDue, dailyTick, marketDue, marketTick, startSync, syncAll, syncing } = await import('./financeSync.js');
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 10, day, h, m).getTime();

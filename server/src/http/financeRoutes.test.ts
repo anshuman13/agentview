@@ -13,7 +13,10 @@ let release = () => {};
 const syncIb = vi.fn(() => new Promise<void>((r) => (release = r)));
 vi.mock('../agent/claude/ibSync.js', () => ({ syncIb }));
 const syncMarket = vi.fn(async () => undefined);
-vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket }));
+const backfill = vi.fn(async (_s: string) => undefined);
+const searchSymbols = vi.fn(async (q: string) => (q ? [{ symbol: 'TSM', conid: 6223250, exchange: 'NYSE', secType: 'STK', name: 'TAIWAN SEMI' }] : []));
+const refreshOptions = vi.fn(async (_s: string) => null);
+vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket, backfill, searchSymbols, refreshOptions }));
 
 let home: string;
 let dispatch: (req: Request, url: URL, ip: string) => Promise<Response>;
@@ -67,5 +70,41 @@ describe('finance routes', () => {
     release();
     await waitFor(async () => expect((await call('GET', '/api/finance')).json.syncing).toBe(false));
     expect(syncMarket).toHaveBeenCalledTimes(1);
+  });
+
+  it('serves the market and stock data, adds and removes symbols', async () => {
+    const m = (await call('GET', '/api/finance/market')).json;
+    expect(m.watchlist.map((e: { symbol: string }) => e.symbol)).toContain('NVDA');
+    expect(m.closes.NVDA).toEqual([]);
+    expect(m.syncing).toBe(false);
+    const hist = path.join(dir(), 'history');
+    fs.mkdirSync(hist, { recursive: true });
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+    fs.writeFileSync(path.join(hist, 'NVDA.json'), JSON.stringify([{ day: day(400), close: 1 }, { day: day(3), close: 2 }]));
+    expect((await call('GET', '/api/finance/market')).json.closes.NVDA).toEqual([{ day: day(3), close: 2 }]);
+    const s = await call('GET', '/api/finance/stock?symbol=nvda');
+    expect([s.json.entry.symbol, s.json.bars.length, s.json.quote, s.json.options]).toEqual(['NVDA', 2, null, null]);
+    expect(await call('GET', '/api/finance/stock?symbol=XYZ')).toEqual({ code: 404, json: { error: 'XYZ is not on the watchlist' } });
+    expect(await call('GET', '/api/finance/stock')).toEqual({ code: 400, json: { error: 'symbol is required' } });
+
+    expect((await call('GET', '/api/finance/search?q=tsm')).json).toEqual([{ symbol: 'TSM', conid: 6223250, exchange: 'NYSE', secType: 'STK', name: 'TAIWAN SEMI' }]);
+    const add = JSON.stringify({ symbol: 'TSM', conid: 6223250, exchange: 'NYSE', secType: 'STK', name: 'TAIWAN SEMI' });
+    expect((await call('POST', '/api/finance/watchlist', add)).json).toEqual({ added: ['TSM'] });
+    expect((await call('POST', '/api/finance/watchlist', add)).json).toEqual({ added: [] });
+    expect(backfill.mock.calls).toEqual([['TSM']]);
+    expect((await call('GET', '/api/finance/stock?symbol=TSM')).json.entry).toMatchObject({ conid: 6223250, exchange: 'NYSE', source: 'user' });
+    expect((await call('POST', '/api/finance/options?symbol=TSM')).json).toEqual({ options: null });
+    expect(refreshOptions.mock.calls).toEqual([['TSM']]);
+
+    expect((await call('DELETE', '/api/finance/watchlist?symbol=TSM')).json).toEqual({ removed: 'TSM' });
+    expect((await call('DELETE', '/api/finance/watchlist?symbol=TSM')).code).toBe(404);
+    expect((await call('POST', '/api/finance/watchlist', '{}')).json).toEqual({ error: 'symbol is required' });
+  });
+
+  it('refuses to remove a holding', async () => {
+    const m = (await call('GET', '/api/finance/market')).json;
+    m.watchlist[0].source = 'holding';
+    fs.writeFileSync(path.join(dir(), 'market.json'), JSON.stringify(m));
+    expect(await call('DELETE', `/api/finance/watchlist?symbol=${m.watchlist[0].symbol}`)).toEqual({ code: 400, json: { error: 'Held in your portfolio' } });
   });
 });

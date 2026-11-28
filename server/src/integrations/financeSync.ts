@@ -1,10 +1,12 @@
 import { syncIb } from '../agent/claude/ibSync.js';
-import { syncMarket } from '../agent/claude/marketSync.js';
+import { backfill, syncMarket } from '../agent/claude/marketSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account } from '../../../shared/finance.js';
 import type { MarketData } from '../../../shared/market.js';
 import { financeData, financeRemote } from './finance.js';
-import { marketData } from './market.js';
+import { addUserSymbol, marketData } from './market.js';
+
+export { refreshOptions, searchSymbols } from '../agent/claude/marketSync.js';
 
 const GAP_MS = 10 * 60_000;
 const TICK_MS = 5 * 60_000;
@@ -70,4 +72,11 @@ export function startFinanceSync() {
   };
   setTimeout(tick, 60_000).unref();
   setInterval(tick, TICK_MS).unref();
+}
+
+// Adds a symbol picked in the search sheet; a new one starts its 2-year backfill, which records its own failure.
+export async function addSymbol(body: Record<string, unknown>) {
+  const { added } = await addUserSymbol(body);
+  for (const s of added) void backfill(s).catch(() => {});
+  return { added };
 }

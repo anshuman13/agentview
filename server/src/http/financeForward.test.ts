@@ -58,6 +58,15 @@ describe('finance forward', () => {
     expect(fs.existsSync(path.join(home, '.agentview', 'finance'))).toBe(false);
   });
 
+  it('passes the market routes to the mini', async () => {
+    const base = `http://127.0.0.1:${mini.port}`;
+    seen.length = 0;
+    expect((await call(base, 'GET', '/api/finance/market')).json.from).toBe('mini');
+    expect((await call(base, 'DELETE', '/api/finance/watchlist?symbol=TSM')).status).toBe(200);
+    expect(seen.map((s) => `${s.method} ${s.path}`)).toEqual(['GET /api/finance/market', 'DELETE /api/finance/watchlist?symbol=TSM']);
+    expect(fs.existsSync(path.join(home, '.agentview', 'finance'))).toBe(false);
+  });
+
   it('answers with the error when the mini cannot be reached', async () => {
     const r = await call('http://127.0.0.1:1', 'POST', '/api/finance/sync');
     expect(r.status).toBe(502);

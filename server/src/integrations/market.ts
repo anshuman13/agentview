@@ -45,6 +45,15 @@ export async function addToWatchlist(entries: WatchEntry[], now = Date.now()) {
   return { added };
 }
 
+// A symbol the user picked from the search results; it is backfilled when it is new.
+export function addUserSymbol(body: Record<string, unknown>, now = Date.now()) {
+  const symbol = typeof body.symbol === 'string' ? body.symbol.trim().toUpperCase() : '';
+  if (!symbol) throw new BadRequest('symbol is required');
+  const str = (k: string, d: string) => (typeof body[k] === 'string' && body[k] ? (body[k] as string) : d);
+  const conid = typeof body.conid === 'number' ? body.conid : null;
+  return addToWatchlist([entry(symbol, localDay(now), { conid, name: str('name', ''), exchange: str('exchange', ''), secType: str('secType', 'STK'), currency: str('currency', 'USD') })], now);
+}
+
 // Removes a user entry with its numbers and closes; holdings are refused.
 export async function removeFromWatchlist(symbol: string, now = Date.now()) {
   await update((m) => {
@@ -84,3 +93,24 @@ export const saveIndexConids = (found: Record<string, number>, now = Date.now())
 // A failed query keeps the data and records the error and its time.
 export const recordMarketError = (message: string, now = Date.now()) =>
   update((d) => ({ ...d, sync: { ...d.sync, lastError: { message, at: now } } }), now);
+
+const SPARK_DAYS = 92;
+const GAUGE_CLOSES = 30;
+
+// The Finance page's market data: the store plus 3 months of closes per watchlist symbol and 30 closes per gauge.
+export async function marketView(now = Date.now()) {
+  const m = (await marketData(now)) as MarketData;
+  const from = localDay(now - SPARK_DAYS * 86_400_000);
+  const closes: Record<string, Bar[]> = {};
+  for (const e of m.watchlist) closes[e.symbol] = (await readHistory(e.symbol)).filter((b) => b.day >= from);
+  for (const s of Object.keys(m.gauges)) closes[s] = (await readHistory(s)).slice(-GAUGE_CLOSES);
+  return { ...m, closes };
+}
+
+// One stock page: its entry, quote, all stored closes, earnings and cached options.
+export async function stockView(symbol: string, now = Date.now()) {
+  const m = (await marketData(now)) as MarketData;
+  const e = m.watchlist.find((x) => x.symbol === symbol);
+  if (!e) throw new NotFound(`${symbol} is not on the watchlist`);
+  return { entry: e, quote: m.quotes[symbol] ?? null, bars: await readHistory(symbol), earnings: m.earnings[symbol] ?? null, options: m.options[symbol] ?? null };
+}
