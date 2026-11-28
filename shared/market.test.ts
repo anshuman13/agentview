@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
-  breakEven, emptyMarket, MARKET_TOOL_LISTS, mergeBars, mergeWatch, MARKET_TOOLS, parseToolCalls, pickExpiry, pickStrike, TAX_RATE, VIX_SYMBOLS, WATCH_SEED,
+  breakEven, emptyMarket, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
+  searchPrompt, TAX_RATE, VIX_SYMBOLS, WATCH_SEED,
 } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
@@ -59,4 +60,15 @@ describe('options', () => {
   for (const c of fx.pickExpiry) it(`pickExpiry: ${c.name}`, () => expect(pickExpiry(c.expirations, c.today)?.date ?? null).toBe(c.expected));
   for (const c of fx.pickStrike) it(`pickStrike: ${c.name}`, () => expect(pickStrike(c.chain, c.last)?.strike ?? null).toBe(c.expected));
   for (const c of fx.breakEven) it(`breakEven: ${c.name}`, () => expect(breakEven(c.kind, c.strike, c.bid, c.ask)).toBe(c.expected));
+  for (const c of fx.historyPeriod) it(`historyPeriod: ${c.name}`, () => expect(historyPeriod(c.lastDay, c.today)).toBe(c.expected));
+});
+
+describe('market prompts', () => {
+  const check = (text: string, c: { contains: string[]; excludes: string[] }) => {
+    for (const s of c.contains) expect(text).toContain(s);
+    for (const s of c.excludes) expect(text).not.toContain(s);
+  };
+  for (const c of fx.marketPrompt) it(`marketPrompt: ${c.name}`, () => check(marketPrompt(c.batch), c));
+  for (const c of fx.searchPrompt) it(`searchPrompt: ${c.name}`, () => check(searchPrompt(c.q), c));
+  for (const c of fx.optionsPrompt) it(`optionsPrompt: ${c.name}`, () => check(optionsPrompt(c.entry, c.last, c.today), c));
 });

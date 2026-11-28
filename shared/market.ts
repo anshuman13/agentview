@@ -236,3 +236,72 @@ export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>
   }
   return { quotes, gauges, bars, earnings, options };
 }
+
+const HISTORY_PERIODS: [number, string][] = [[7, 'ONE_WEEK'], [14, 'TWO_WEEKS'], [30, 'ONE_MONTH'], [91, 'THREE_MONTHS'], [182, 'SIX_MONTHS'], [365, 'ONE_YEAR']];
+
+// The shortest get_price_history period covering the days since the last stored close; TWO_YEARS without one,
+// null when nothing is missing.
+export function historyPeriod(lastDay: string | null, today: string): string | null {
+  if (!lastDay) return 'TWO_YEARS';
+  const gap = daysBetween(lastDay, today);
+  if (gap <= 0) return null;
+  return HISTORY_PERIODS.find(([days]) => gap <= days)?.[1] ?? 'TWO_YEARS';
+}
+
+// Snapshot key for a contract: index contracts on their own exchange, everything else on SMART.
+export const contractEx = (conid: number, secType: string, exchange: string) => `${conid}@${secType === 'IND' ? exchange : 'SMART'}`;
+
+export const QUOTE_FIELDS = ['last', 'change', 'year_to_date_change', 'misc_statistics', 'historical_vol', 'implied_vol_underlying'];
+export type HistoryAsk = { conid: number; secType: string; exchange: string; period: string };
+export type MarketBatch = { snapshots: string[]; histories: HistoryAsk[]; earnings: number[] };
+
+const READ_ONLY = 'Use the Interactive Brokers tools. Only read; never place, draft or change an order, alert or watchlist.';
+const DONE = 'Make no other calls. When the calls are done, answer with the single word done.';
+const call = (tool: string, input: Record<string, unknown>) => `- ${tool} ${JSON.stringify(input)}`;
+
+// One market sync query: quote snapshots (dividend yield in its own call, IB drops it from the big batch),
+// daily histories and earnings insights. The server reads the tool results, so the reply is only "done".
+export function marketPrompt(batch: MarketBatch): string {
+  const lines = [READ_ONLY, 'Make exactly these calls with exactly these inputs, several at once where you can:'];
+  if (batch.snapshots.length) {
+    lines.push(call('get_price_snapshot', { contract_id_exs: batch.snapshots, market_data_names: QUOTE_FIELDS }));
+    lines.push(call('get_price_snapshot', { contract_id_exs: batch.snapshots, market_data_names: ['dividend_yield'] }));
+  }
+  for (const h of batch.histories) {
+    lines.push(call('get_price_history', {
+      contract_id: h.conid, security_type: h.secType, ...(h.secType === 'IND' ? { exchange: h.exchange } : {}), step: 'ONE_DAY', period: h.period, outside_rth: false,
+    }));
+  }
+  if (batch.earnings.length) {
+    lines.push(call('search_earnings_insights', { contract_ids: batch.earnings }));
+    lines.push('Then, for each contract id that search returned insights for, call get_earnings_insight with the id of its first (newest) insight.');
+  }
+  lines.push(DONE);
+  return lines.join('\n');
+}
+
+export function searchPrompt(q: string): string {
+  return [READ_ONLY, call('search_contracts', { query: q.trim() }), DONE].join('\n');
+}
+
+const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+
+// The options snapshot for one stock: the regular expiry nearest 91 days out, the strikes around the last price
+// and a snapshot of the nearest strike's call and put together with the underlying's last price.
+export function optionsPrompt(entry: WatchEntry, last: number | null, today: string): string {
+  const conid = entry.conid;
+  const under = contractEx(conid ?? 0, entry.secType, entry.exchange);
+  const target = addDays(today, 91).replaceAll('-', '');
+  const range = last == null
+    ? `min_strike and max_strike 10% below and above the last price L. First get L with ${call('get_price_snapshot', { contract_id: conid, market_data_names: ['last'] }).slice(2)}`
+    : `min_strike ${Math.floor(last * 0.9)} and max_strike ${Math.ceil(last * 1.1)}`;
+  return [
+    READ_ONLY,
+    'Make these calls in order:',
+    call('get_option_parameters', { underlying_contract_id: conid }),
+    `- From its expirations take the one with regular true whose date is nearest ${target} (the earlier one on a tie). If there is none, stop.`,
+    `- get_option_data with that expiration's id as expiration_id, ${range}.`,
+    `- From its contracts take the row whose strike is nearest ${last ?? 'L'}, then call get_price_snapshot with contract_id_exs [that row's call_contract_id_ex, its put_contract_id_ex, "${under}"] and market_data_names ["bid_ask", "option_midpoint_iv", "option_greeks", "last"].`,
+    DONE,
+  ].join('\n');
+}
