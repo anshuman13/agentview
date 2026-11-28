@@ -15,10 +15,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +38,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.askCodex
+import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -49,6 +55,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
@@ -87,13 +94,30 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     var sort by rememberSaveable { mutableStateOf("value") }
     var filter by remember { mutableStateOf(TxnFilter()) }
     var limit by remember { mutableIntStateOf(TXN_PAGE) }
+    val scope = rememberCoroutineScope()
+    val upload = rememberStatementUpload(hub, reload)
+    LaunchedEffect(data) { if (data?.syncing == true) { delay(2500); reload() } }
+    val sync = {
+        if (hub.readOnly) hub.notice.value = READ_ONLY_SENT
+        else scope.launch {
+            hub.notice.value = runCatching { messageOf(hub.api.post("/api/finance/sync", "{}")) }.getOrElse { it.message ?: "Sync failed" }
+            reload()
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Finance", onBack) { IconBtn("refresh", "Refresh", reload) }
+        PageHeader("Finance", onBack) {
+            IconBtn("refresh", "Refresh", reload)
+            MoreButton { close ->
+                if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) MenuItem("Ask Claude", "sparkle", { close(); hub.askCodex(financeAsk(data, System.currentTimeMillis()), "personal") })
+                MenuItem(if (data?.syncing == true) "Syncing…" else "Sync now", "sync", { close(); sync() }, enabled = data?.syncing != true)
+                MenuItem("Upload statement", "cloud-upload", { close(); upload() })
+            }
+        }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
                 item { ErrorHint(load.error) }
                 if (data == null) { if (load.error.isEmpty()) item { Loading("Loading finance…") } }
-                else if (data.accounts.isEmpty()) item { EmptyState("No finance data yet", "The daily IB sync fills this page, or upload an activity statement", icon = "graph-line", small = false) }
+                else if (data.accounts.isEmpty()) item { EmptyState("No finance data yet", "The daily IB sync fills this page, or upload an activity statement", icon = "graph-line", small = false, action = { Button("Upload statement", upload) }) }
                 else {
                     val now = System.currentTimeMillis()
                     val s = summary(data)
