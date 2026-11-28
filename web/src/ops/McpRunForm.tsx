@@ -6,6 +6,7 @@ import { share } from './mcpActions';
 import { callMcp } from './opsApi';
 import { loadErrorText } from '../../../shared/loadError';
 import { argsOf, fieldsOf, initialValues, slug, toolId, type Field } from './mcpHelpers';
+import { Output } from '../ui/codeHighlight';
 
 type Out = { text: string; isError: boolean; args: Record<string, unknown> };
 
@@ -63,7 +64,7 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
       </div>
       {out && (
         <div className="mcp-run-out">
-          <pre className={out.isError ? 'bad' : ''}>{out.text || '(no output)'}</pre>
+          <pre className={out.isError ? 'bad' : ''}>{out.text ? <Output text={out.text} /> : '(no output)'}</pre>
           <Button icon="insert" onClick={() => void share(lead(out), out.text, `${slug(server)}-${tool.name}.txt`)}>Add to chat</Button>
         </div>
       )}

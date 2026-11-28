@@ -14,6 +14,7 @@ import { runnable, scopeInfo, shortName, toolGroups, toolInputParts, usageText, 
 import { CallRow } from './McpCallRow';
 import { AddToChat, ClaudeAiLogin, Login } from './McpLogin';
 import { RunForm } from './McpRunForm';
+import { Code } from '../ui/codeHighlight';
 
 export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose, onToggle }: { row: Row; usage?: Usage; group: Group; onGroup: (g: Group) => void; hidden: boolean; onHide: () => void; onClose: () => void; onToggle: (id: string, enabled: boolean) => void }) {
   const [, scope, where] = scopeInfo(row.scope ?? 'other');
@@ -125,7 +126,7 @@ function ToolInputs({ schema }: { schema?: Schema }) {
           <div key={name}><dt><code>{name}</code>{typeof p?.type === 'string' && <span className="ty">{p.type}</span>}{schema?.required?.includes(name) && <span className="ty">required</span>}</dt>{p?.description && <dd>{p.description}</dd>}</div>
         ))}
       </dl>
-      <details className="mcp-raw"><summary><Icon name="chevron-right" small />Raw schema</summary><pre>{JSON.stringify(schema, null, 2)}</pre></details>
+      <details className="mcp-raw"><summary><Icon name="chevron-right" small />Raw schema</summary><pre><Code lang="json" text={JSON.stringify(schema, null, 2)} /></pre></details>
     </details>
   );
 }

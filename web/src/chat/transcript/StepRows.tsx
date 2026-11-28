@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { Spans, useCodeLines } from '../../ui/codeHighlight';
+import { Code, Output, Spans, useCodeLines } from '../../ui/codeHighlight';
 import { setUi } from '../../app/store';
 import { stopTask } from '../chatActions';
 import { Icon } from '../../ui/Icon';
@@ -58,10 +58,10 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   const path = typeof use.input.file_path === 'string' ? use.input.file_path : undefined;
   return (
     <div className="tr-detail" onClick={(e) => e.stopPropagation()}>
-      {pairs ? pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} path={path} />) : <pre>{command ? <Shell src={command} /> : input}</pre>}
+      {pairs ? pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} path={path} />) : <pre>{command ? <Shell src={command} /> : <Code lang="json" text={input} />}</pre>}
       {result && (
         <div className="tr-out">
-          <pre className={result.isError && !denied(result) ? 'err' : ''}>{use.name === 'Read' && !result.isError && result.text ? <ReadOut path={path} text={result.text} /> : result.text || '(no output)'}</pre>
+          <pre className={result.isError && !denied(result) ? 'err' : ''}>{use.name === 'Read' && !result.isError && result.text ? <ReadOut path={path} text={result.text} /> : result.text ? <Output text={result.text} /> : '(no output)'}</pre>
           {result.text && <IconButton icon="copy" label="Copy output" size="sm" className="tr-out-copy" onClick={() => copyText(result.text, 'Output copied')} />}
         </div>
       )}

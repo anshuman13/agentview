@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../ui/Icon';
 import { IconButton } from '../ui/Button';
 import { pressable } from '../ui/util';
+import { Code, Output } from '../ui/codeHighlight';
 import { cite } from './mcpActions';
 import { brief, type Call } from './mcpHelpers';
 
@@ -19,8 +20,8 @@ export function CallRow({ call }: { call: Call }) {
       </div>
       {open && (
         <div className="r">
-          <pre>{JSON.stringify(call.input, null, 2)}</pre>
-          {call.result && <pre className={call.result.isError ? 'bad' : ''}>{call.result.text || '(no output)'}</pre>}
+          <pre><Code lang="json" text={JSON.stringify(call.input, null, 2)} /></pre>
+          {call.result && <pre className={call.result.isError ? 'bad' : ''}>{call.result.text ? <Output text={call.result.text} /> : '(no output)'}</pre>}
         </div>
       )}
     </div>

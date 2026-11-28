@@ -1,3 +1,4 @@
+import { Spans, useCodeLines } from '../../ui/codeHighlight';
 import { reviewChange } from '../chatActions';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -10,12 +11,14 @@ type ReviewEvent = Extract<ChatEvent, { kind: 'review' }>;
 const STATE = { kept: 'Kept', undone: 'Undone' };
 
 function Hunk({ id, file, k, h }: { id: string; file: string; k: number; h: ReviewHunk }) {
+  const del = useCodeLines(file, h.del.join('\n'));
+  const add = useCodeLines(file, h.add.join('\n'));
   return (
     <div className="rv-hunk">
       <pre className="pd-diff">
         <div className="pd-cut">Line {h.line}</div>
-        {h.del.map((l, i) => <div key={`d${i}`} className="del">- {l}</div>)}
-        {h.add.map((l, i) => <div key={`a${i}`} className="add">+ {l}</div>)}
+        {h.del.map((l, i) => <div key={`d${i}`} className="del">- {del?.[i] ? <Spans line={del[i]} /> : l}</div>)}
+        {h.add.map((l, i) => <div key={`a${i}`} className="add">+ {add?.[i] ? <Spans line={add[i]} /> : l}</div>)}
       </pre>
       <div className="pd-actions">
         {h.state ? <span className="pd-hint">{STATE[h.state]}</span> : (

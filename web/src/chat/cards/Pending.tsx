@@ -9,6 +9,7 @@ import { pressable, useOnUnmount } from '../../ui/util';
 import { touch } from '../../app/touch/touch';
 import { Markdown } from '../Chat';
 import { str } from '../transcript/steps';
+import { Shell } from '../transcript/StepRows';
 import type { ChatEvent, PendingPermission, PendingRequest, Provider } from '../../../../shared/protocol';
 import { lineDiff } from '../../../../shared/lineDiff';
 import { blockedRule, canSwitchToAuto, MODE_HINTS, planApproveModes, planFeedback, planParagraphs } from './pendingLogic';
@@ -168,7 +169,7 @@ function BashBody({ input, title }: BodyProps) {
   return (
     <>
       {description && description !== title && <div className="pd-desc">{description}</div>}
-      <pre className="pd-code">{str(input.command)}</pre>
+      <pre className="pd-code"><Shell src={str(input.command)} /></pre>
     </>
   );
 }
