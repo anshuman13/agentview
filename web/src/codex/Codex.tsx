@@ -135,7 +135,7 @@ export function Assistant() {
   const synced = <span className="as-synced">{syncedAt(gate.last, now)}</span>;
   return (
     <div className={`assistant${list === 'tasks' ? ' tasks' : ''}`} ref={root}>
-      <CodexHead title={heading} greeting={list === 'today'} onMenu={() => setDrawer('open')}
+      <CodexHead title={heading} area={list} greeting={list === 'today'} onMenu={() => setDrawer('open')}
         search={list === 'tasks' && query != null && <SearchBar query={query} setQuery={setQuery} />}
         action={list === 'tasks' && query == null && !picked && <IconButton className="desktop-only" icon="add" label="Add task" onClick={() => setAdding(true)} />}
         menu={list === 'tasks' && query == null && !picked && <TasksMenu onSearch={() => setQuery('')} onSelect={() => setPicked(new Set())} />} />

@@ -66,7 +66,7 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
   };
   return (
     <div className="wk narrow">
-      <CodexHead title="Jobs" onMenu={onMenu} action={<IconButton icon="add" label="New job" onClick={() => add()} />} />
+      <CodexHead title="Jobs" area="jobs" onMenu={onMenu} action={<IconButton icon="add" label="New job" onClick={() => add()} />} />
       {pull.indicator}
       <div className="wk-scroll" ref={pull.ref}>
         <div className="mt-page">

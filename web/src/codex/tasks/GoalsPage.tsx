@@ -105,7 +105,7 @@ export function GoalsPage({ onMenu }: { onMenu: () => void }) {
   };
   return (
     <div className="wk narrow">
-      <CodexHead title="Goals" onMenu={onMenu} />
+      <CodexHead title="Goals" area="goals" onMenu={onMenu} />
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page">
           {gate.loading && !items.length ? <Skeleton /> : (
