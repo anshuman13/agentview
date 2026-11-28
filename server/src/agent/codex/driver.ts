@@ -16,7 +16,8 @@ import { loadSettings, unattendedLimits } from '../../settings.js';
 import type { ApprovalMethod, CodexModel, ElicitationParams, McpServerStatus, PermissionProfile, RateLimits, Thread, UserInput, UserInputQuestion } from './protocol.js';
 import { CodexRpc, type RpcHandlers } from './rpc.js';
 import { CodexStream } from './stream.js';
-import { noteThread } from './threads.js';
+import { codexTranscript, noteThread } from './threads.js';
+import { codexContextUsage, rolloutParts } from './context.js';
 import { threadEvents } from './transcripts.js';
 import { planUsage } from './usage.js';
 
@@ -52,6 +53,8 @@ export class CodexDriver implements AgentDriver {
   private queue: Promise<void> = Promise.resolve();
   private stream: CodexStream;
   private threadId: string | undefined;
+  // The thread's rollout file, for the context breakdown.
+  private rollout: string | null = null;
   private turnId: string | null = null;
   private closed = false;
   private titled: boolean;
@@ -118,6 +121,7 @@ export class CodexDriver implements AgentDriver {
     this.fork = false;
     if (this.dirs.length && res.thread.id !== this.threadId) void saveAddedDirs(res.thread.id, this.dirs);
     this.threadId = res.thread.id;
+    this.rollout = res.thread.path ?? null;
     this.host.setSession({ sessionId: res.thread.id, model: res.model, permissionMode: this.mode, commands: CODEX_COMMANDS });
     void noteThread(res.thread.id, { cwd: this.host.cwd, ...(res.thread.path && { path: res.thread.path }) });
     void this.loadModels(rpc);
@@ -352,6 +356,7 @@ export class CodexDriver implements AgentDriver {
         await this.ready;
         const res = await this.rpc!.request<{ thread: Thread; model: string }>('thread/start', this.threadStart());
         this.threadId = res.thread.id;
+        this.rollout = res.thread.path ?? null;
         if (this.dirs.length) void saveAddedDirs(res.thread.id, this.dirs);
         this.turnId = null;
         this.titled = false;
@@ -432,6 +437,22 @@ export class CodexDriver implements AgentDriver {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  // The context split estimated from the rollout file; Codex reports only totals.
+  async loadContextUsage() {
+    const { context, contextWindow } = this.host.state.session;
+    this.host.setSession({ contextUsage: codexContextUsage(await this.rolloutParts(), context, contextWindow) });
+  }
+
+  private async rolloutParts() {
+    const file = this.rollout ?? (this.threadId ? codexTranscript(this.threadId) : null);
+    if (!file) return null;
+    try {
+      return rolloutParts((await Bun.file(file).text()).split('\n'));
+    } catch {
+      return null;
     }
   }
 

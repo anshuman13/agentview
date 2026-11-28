@@ -120,6 +120,21 @@ describe('stopTask', () => {
   });
 });
 
+describe('loadContextUsage', () => {
+  it('splits the context from the rollout file, and shows only messages without one', async () => {
+    const set: any[] = [];
+    const { d } = setup(false, () => Promise.resolve());
+    d.host.state.session = { context: 50_000, contextWindow: 272_000 };
+    d.host.setSession = (p: any) => void set.push(p);
+    d.rollout = path.join(import.meta.dir, 'fixtures', 'rollout-normal.jsonl');
+    await d.loadContextUsage();
+    expect(set[0].contextUsage.rows.map((r: any) => r.name)).toEqual(['System prompt', 'System tools', 'Memory files', 'Messages', 'Free space', 'Autocompact buffer']);
+    d.rollout = '/nonexistent/rollout.jsonl';
+    await d.loadContextUsage();
+    expect(set[1].contextUsage.rows.map((r: any) => r.name)).toEqual(['Messages', 'Free space', 'Autocompact buffer']);
+  });
+});
+
 describe('setDirs', () => {
   it('gives the next turn the added folders as writable roots', async () => {
     const { d, calls } = setup(false, () => Promise.resolve());
