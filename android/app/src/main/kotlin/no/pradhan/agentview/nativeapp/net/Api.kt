@@ -162,8 +162,9 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
 
     // Chat-scoped routes run in the chat's folder; without a chat the server uses the last viewed one.
     private fun scoped(path: String, chat: String) = if (chat.isEmpty()) path else path + (if ('?' in path) "&" else "?") + "chat=${enc(chat)}"
-    suspend fun get(path: String, chat: String = ""): String = call(url(scoped(path, chat))).decodeToString()
-    suspend fun post(path: String, body: String, chat: String = ""): String = call(url(scoped(path, chat)).post(body.toRequestBody(json))).decodeToString()
+    // slow: the route runs an IB query on the mini, which may take a few minutes.
+    suspend fun get(path: String, chat: String = "", slow: Boolean = false): String = call(url(scoped(path, chat)), if (slow) long else http).decodeToString()
+    suspend fun post(path: String, body: String, chat: String = "", slow: Boolean = false): String = call(url(scoped(path, chat)).post(body.toRequestBody(json)), if (slow) long else http).decodeToString()
     suspend fun delete(path: String, chat: String = ""): String = call(url(scoped(path, chat)).delete()).decodeToString()
     suspend fun put(path: String, body: String, chat: String = ""): String = call(url(scoped(path, chat)).put(body.toRequestBody("text/plain".toMediaType()))).decodeToString()
 

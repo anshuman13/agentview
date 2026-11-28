@@ -60,7 +60,7 @@ import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 import no.pradhan.agentview.nativeapp.workspace.Hint
 import no.pradhan.agentview.nativeapp.workspace.PageBody
 
-// Finance (web/src/finance/Finance.tsx): the IB portfolio in NOK. Sections in web order: header, accounts, market, value, holdings, transactions, dividends and fees.
+// Finance (web/src/finance/Finance.tsx): the IB portfolio in NOK. Sections in web order: header, accounts, market, value, holdings, portfolio, watchlist, transactions, dividends and fees.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
@@ -86,6 +86,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     var range by rememberSaveable { mutableStateOf("1Y") }
     var view by rememberSaveable { mutableStateOf("value") }
     var sort by rememberSaveable { mutableStateOf("value") }
+    var watch by rememberSaveable { mutableStateOf(false) }
     var filter by remember { mutableStateOf(TxnFilter()) }
     var limit by remember { mutableIntStateOf(TXN_PAGE) }
     val scope = rememberCoroutineScope()
@@ -100,6 +101,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             reloadMarket()
         }
     }
+    if (watch) return WatchlistScreen(hub, marketLoad.data, marketLoad.error, { watch = false }, reloadMarket)
     Column(Modifier.fillMaxSize()) {
         PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
             IconBtn("refresh", "Refresh", { reload(); reloadMarket() })
@@ -123,6 +125,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                     item(key = "value") { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
                     holdings(data, sort) { sort = it }
                     item(key = "portfolio") { Portfolio(data, marketLoad.data, now) }
+                    watchlistSection(marketLoad.data) { watch = true }
                     transactions(data, filter, limit, { filter = it; limit = TXN_PAGE }, { limit += TXN_PAGE })
                     dividendsFees(data)
                 }
