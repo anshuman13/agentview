@@ -26,6 +26,7 @@ import { lastActive } from './summary.js';
 import { broadcastLive, learning, runs, seenRunning, summaryOf } from './listing.js';
 import { remember, saveSoon, saveWhenNew } from './persist.js';
 import type { HostRequest } from './protocol.js';
+import { callTool } from '../agent/tools/index.js';
 import { PROJECT, broadcast, bySession, get, hub, live, push, viewers } from './state.js';
 
 function onChatMessage(chat: AgentSession, m: ServerMessage) {
@@ -257,3 +258,7 @@ export async function reviseRun(id: string, text: string) {
   runs.update(id, { chatId: chat.id, state: 'running', why: '', review: undefined });
   chat.prompt(text).catch((err) => runs.end(id, errText(err).split('\n')[0]));
 }
+
+// A call from the chat's stdio tool server runs with the chat's own context, so an unattended chat's refusals apply.
+export const chatTool = (chat: AgentSession, name: string, args: unknown) =>
+  callTool(name, args, { cwd: chat.cwd, chatId: chat.state.session.sessionId, provider: chat.driver.provider, host: chat, unattended: chat.driver.unattended });

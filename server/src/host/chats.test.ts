@@ -27,7 +27,7 @@ const { removeChat } = await import('../agent/claude/pins.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
 const { UNATTENDED_INSTRUCTION } = await import('../session/prompts.js');
 const { jobRepo } = await import('../workspace/testRepo.js');
-const { buildChat, createChat, endRun, jobChat, openSaved, pendingSpawns, reviewJob } = await import('./chats.js');
+const { buildChat, chatTool, createChat, endRun, jobChat, openSaved, pendingSpawns, reviewJob } = await import('./chats.js');
 const { AgentSession } = await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
 
@@ -92,6 +92,16 @@ describe('createChat', () => {
     const chat = await createChat('/tmp');
     chat.onSubChat('b', 'a', 'build');
     expect(linkSubChat).toHaveBeenCalledWith('b', 'a', 'build');
+  });
+});
+
+describe('chatTool', () => {
+  it('refuses run_code and job writes from an unattended Codex chat, as on Claude', async () => {
+    for (const choice of ['codex', 'claude'] as const) {
+      const chat = await createChat('/tmp', undefined, '', false, choice, true);
+      expect(await chatTool(chat, 'run_code', { code: '1' })).toBe('An unattended chat cannot run code.');
+      expect(await chatTool(chat, 'data_write', { table: 'jobs', fields: { prompt: 'x' } })).toBe('An unattended chat cannot create or change jobs.');
+    }
   });
 });
 

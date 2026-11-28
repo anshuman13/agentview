@@ -32,6 +32,8 @@ export interface AgentDriver {
   // The files the agent reads as instructions, the first being the repo's.
   readonly instructionFiles: string[];
   readonly account: Account;
+  // A scheduled job's chat: its agentview tool calls refuse run_code and job writes.
+  readonly unattended: boolean;
   accounts(): Account[];
   // Moves the chat to another account; it resumes there with its next prompt.
   setAccount(a: Account): void;

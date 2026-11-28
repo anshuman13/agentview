@@ -65,7 +65,7 @@ export class CodexDriver implements AgentDriver {
   private asks = new Set<AbortController>();
   private usageTimer: ReturnType<typeof setInterval> | undefined;
 
-  constructor(private host: AgentHost, resume?: string, private fork = false, private unattended = false) {
+  constructor(private host: AgentHost, resume?: string, private fork = false, readonly unattended = false) {
     this.threadId = resume;
     this.dirs = addedDirs(resume);
     this.instructionFiles = codexInstructionFiles(host.cwd);

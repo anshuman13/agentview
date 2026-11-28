@@ -64,7 +64,7 @@ export class ClaudeDriver implements AgentDriver {
   account: Account;
   private pinned: boolean;
   private openrouter: boolean;
-  private unattended: boolean;
+  readonly unattended: boolean;
   dirs: string[];
 
   constructor(private host: AgentHost, o: ClaudeOptions = {}) {

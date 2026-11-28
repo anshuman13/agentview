@@ -3,14 +3,13 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, unlinkSync } from 'node:fs';
 import { provider } from '../agent/registry.js';
-import { callTool } from '../agent/tools/index.js';
 import { ownProfile } from '../chrome/chrome.js';
 import { errText } from '../../../shared/util.js';
 import { applyInitialModel } from './initialModel.js';
 import { alarmResult } from './phoneAlarm.js';
 import { command } from './commands.js';
 import { connection } from './connection.js';
-import { closeByUser, createChat, dropJobRun, endRun, forkFrom, jobChat, newChat, openSaved, prompt, reviseRun } from './chats.js';
+import { chatTool, closeByUser, createChat, dropJobRun, endRun, forkFrom, jobChat, newChat, openSaved, prompt, reviseRun } from './chats.js';
 import { liveList, broadcastLive, runs } from './listing.js';
 import { sweepIdle, restart } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
@@ -83,10 +82,8 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'hello':
       await ready;
       return { last: hub.lastViewed.id, restarting: Boolean(hub.restarting), chats: liveList(), runs: runs.shown() } satisfies Hello;
-    case 'tool_call': {
-      const chat = get(req.id);
-      return callTool(req.name, req.args, { cwd: chat.cwd, chatId: chat.state.session.sessionId, provider: chat.driver.provider, host: chat });
-    }
+    case 'tool_call':
+      return chatTool(get(req.id), req.name, req.args);
     case 'state':
       return get(req.id).view(req.limit);
     case 'events_before':
