@@ -1914,5 +1914,731 @@
     "position": null
    }
   }
+ ],
+ "watchRows": [
+  {
+   "name": "symbol sorts A-Z",
+   "market": {
+    "watchlist": [
+     {
+      "symbol": "NVDA",
+      "name": "NVIDIA",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "holding"
+     },
+     {
+      "symbol": "AMAT",
+      "name": "APPLIED MAT",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "MU",
+      "name": "MICRON",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "ECO",
+      "name": "OKEANIS",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     }
+    ],
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 180,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": -1.37,
+      "ytdPct": 34.2,
+      "high52": 200,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "AMAT": {
+      "symbol": "AMAT",
+      "last": 150,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": -5,
+      "high52": 250,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "MU": {
+      "symbol": "MU",
+      "last": 90,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": null,
+      "high52": 100,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    }
+   },
+   "sort": "symbol",
+   "expected": [
+    {
+     "symbol": "AMAT",
+     "name": "APPLIED MAT",
+     "source": "user",
+     "last": 150,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": -5,
+     "fromHighPct": -40
+    },
+    {
+     "symbol": "ECO",
+     "name": "OKEANIS",
+     "source": "user",
+     "last": null,
+     "dayAbs": null,
+     "dayPct": null,
+     "ytdPct": null,
+     "fromHighPct": null
+    },
+    {
+     "symbol": "MU",
+     "name": "MICRON",
+     "source": "user",
+     "last": 90,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": null,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA",
+     "source": "holding",
+     "last": 180,
+     "dayAbs": 1,
+     "dayPct": -1.37,
+     "ytdPct": 34.2,
+     "fromHighPct": -10
+    }
+   ]
+  },
+  {
+   "name": "price highest first, no quote last",
+   "market": {
+    "watchlist": [
+     {
+      "symbol": "NVDA",
+      "name": "NVIDIA",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "holding"
+     },
+     {
+      "symbol": "AMAT",
+      "name": "APPLIED MAT",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "MU",
+      "name": "MICRON",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "ECO",
+      "name": "OKEANIS",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     }
+    ],
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 180,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": -1.37,
+      "ytdPct": 34.2,
+      "high52": 200,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "AMAT": {
+      "symbol": "AMAT",
+      "last": 150,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": -5,
+      "high52": 250,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "MU": {
+      "symbol": "MU",
+      "last": 90,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": null,
+      "high52": 100,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    }
+   },
+   "sort": "price",
+   "expected": [
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA",
+     "source": "holding",
+     "last": 180,
+     "dayAbs": 1,
+     "dayPct": -1.37,
+     "ytdPct": 34.2,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "AMAT",
+     "name": "APPLIED MAT",
+     "source": "user",
+     "last": 150,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": -5,
+     "fromHighPct": -40
+    },
+    {
+     "symbol": "MU",
+     "name": "MICRON",
+     "source": "user",
+     "last": 90,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": null,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "ECO",
+     "name": "OKEANIS",
+     "source": "user",
+     "last": null,
+     "dayAbs": null,
+     "dayPct": null,
+     "ytdPct": null,
+     "fromHighPct": null
+    }
+   ]
+  },
+  {
+   "name": "day ties break by symbol",
+   "market": {
+    "watchlist": [
+     {
+      "symbol": "NVDA",
+      "name": "NVIDIA",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "holding"
+     },
+     {
+      "symbol": "AMAT",
+      "name": "APPLIED MAT",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "MU",
+      "name": "MICRON",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "ECO",
+      "name": "OKEANIS",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     }
+    ],
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 180,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": -1.37,
+      "ytdPct": 34.2,
+      "high52": 200,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "AMAT": {
+      "symbol": "AMAT",
+      "last": 150,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": -5,
+      "high52": 250,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "MU": {
+      "symbol": "MU",
+      "last": 90,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": null,
+      "high52": 100,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    }
+   },
+   "sort": "day",
+   "expected": [
+    {
+     "symbol": "AMAT",
+     "name": "APPLIED MAT",
+     "source": "user",
+     "last": 150,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": -5,
+     "fromHighPct": -40
+    },
+    {
+     "symbol": "MU",
+     "name": "MICRON",
+     "source": "user",
+     "last": 90,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": null,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA",
+     "source": "holding",
+     "last": 180,
+     "dayAbs": 1,
+     "dayPct": -1.37,
+     "ytdPct": 34.2,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "ECO",
+     "name": "OKEANIS",
+     "source": "user",
+     "last": null,
+     "dayAbs": null,
+     "dayPct": null,
+     "ytdPct": null,
+     "fromHighPct": null
+    }
+   ]
+  },
+  {
+   "name": "ytd missing numbers go last",
+   "market": {
+    "watchlist": [
+     {
+      "symbol": "NVDA",
+      "name": "NVIDIA",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "holding"
+     },
+     {
+      "symbol": "AMAT",
+      "name": "APPLIED MAT",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "MU",
+      "name": "MICRON",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "ECO",
+      "name": "OKEANIS",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     }
+    ],
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 180,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": -1.37,
+      "ytdPct": 34.2,
+      "high52": 200,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "AMAT": {
+      "symbol": "AMAT",
+      "last": 150,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": -5,
+      "high52": 250,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "MU": {
+      "symbol": "MU",
+      "last": 90,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": null,
+      "high52": 100,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    }
+   },
+   "sort": "ytd",
+   "expected": [
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA",
+     "source": "holding",
+     "last": 180,
+     "dayAbs": 1,
+     "dayPct": -1.37,
+     "ytdPct": 34.2,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "AMAT",
+     "name": "APPLIED MAT",
+     "source": "user",
+     "last": 150,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": -5,
+     "fromHighPct": -40
+    },
+    {
+     "symbol": "ECO",
+     "name": "OKEANIS",
+     "source": "user",
+     "last": null,
+     "dayAbs": null,
+     "dayPct": null,
+     "ytdPct": null,
+     "fromHighPct": null
+    },
+    {
+     "symbol": "MU",
+     "name": "MICRON",
+     "source": "user",
+     "last": 90,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": null,
+     "fromHighPct": -10
+    }
+   ]
+  },
+  {
+   "name": "fromHigh nearest the high first",
+   "market": {
+    "watchlist": [
+     {
+      "symbol": "NVDA",
+      "name": "NVIDIA",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "holding"
+     },
+     {
+      "symbol": "AMAT",
+      "name": "APPLIED MAT",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "MU",
+      "name": "MICRON",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     },
+     {
+      "symbol": "ECO",
+      "name": "OKEANIS",
+      "conid": 1,
+      "exchange": "NASDAQ",
+      "secType": "STK",
+      "currency": "USD",
+      "added": "2026-11-01",
+      "source": "user"
+     }
+    ],
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 180,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": -1.37,
+      "ytdPct": 34.2,
+      "high52": 200,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "AMAT": {
+      "symbol": "AMAT",
+      "last": 150,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": -5,
+      "high52": 250,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "MU": {
+      "symbol": "MU",
+      "last": 90,
+      "at": 1,
+      "dayAbs": 1,
+      "dayPct": 2.1,
+      "ytdPct": null,
+      "high52": 100,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    }
+   },
+   "sort": "fromHigh",
+   "expected": [
+    {
+     "symbol": "MU",
+     "name": "MICRON",
+     "source": "user",
+     "last": 90,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": null,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA",
+     "source": "holding",
+     "last": 180,
+     "dayAbs": 1,
+     "dayPct": -1.37,
+     "ytdPct": 34.2,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "AMAT",
+     "name": "APPLIED MAT",
+     "source": "user",
+     "last": 150,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": -5,
+     "fromHighPct": -40
+    },
+    {
+     "symbol": "ECO",
+     "name": "OKEANIS",
+     "source": "user",
+     "last": null,
+     "dayAbs": null,
+     "dayPct": null,
+     "ytdPct": null,
+     "fromHighPct": null
+    }
+   ]
+  }
+ ],
+ "sparkline": [
+  {
+   "name": "keeps the last 91 days oldest first, up",
+   "today": "2026-11-28",
+   "bars": [
+    {
+     "day": "2026-08-28",
+     "close": 50
+    },
+    {
+     "day": "2026-11-27",
+     "close": 120
+    },
+    {
+     "day": "2026-08-29",
+     "close": 100
+    },
+    {
+     "day": "2026-10-01",
+     "close": 90
+    }
+   ],
+   "expected": {
+    "closes": [
+     100,
+     90,
+     120
+    ],
+    "up": true
+   }
+  },
+  {
+   "name": "down when the last close is lower",
+   "today": "2026-11-28",
+   "bars": [
+    {
+     "day": "2026-11-01",
+     "close": 100
+    },
+    {
+     "day": "2026-11-27",
+     "close": 80
+    }
+   ],
+   "expected": {
+    "closes": [
+     100,
+     80
+    ],
+    "up": false
+   }
+  },
+  {
+   "name": "one close has no direction",
+   "today": "2026-11-28",
+   "bars": [
+    {
+     "day": "2026-11-27",
+     "close": 80
+    }
+   ],
+   "expected": {
+    "closes": [
+     80
+    ],
+    "up": null
+   }
+  }
  ]
 }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
   breakEven, emptyMarket, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
-  pickContract, searchPrompt, searchRows, TAX_RATE, VIX_SYMBOLS, WATCH_SEED,
+  pickContract, searchPrompt, searchRows, sparkline, TAX_RATE, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
@@ -78,6 +78,12 @@ describe('stock page', () => {
   for (const c of fx.priceSeries) it(`priceSeries: ${c.name}`, () => expect(priceSeries(c.bars, c.range, c.today)).toEqual(c.expected));
   for (const c of fx.tradeMarkers) it(`tradeMarkers: ${c.name}`, () => expect(tradeMarkers(c.txns, c.symbol, c.range, c.today)).toEqual(c.expected));
   for (const c of fx.keyNumbers) it(`keyNumbers: ${c.name}`, () => expect(keyNumbers(c.symbol, c.quote, c.rows)).toEqual(c.expected));
+});
+
+describe('watchlist', () => {
+  for (const c of fx.watchRows) it(`watchRows: ${c.name}`, () => expect(watchRows(c.market, c.sort)).toEqual(c.expected));
+  it('has a fixture case for every sort', () => expect(fx.watchRows.map((c: { sort: string }) => c.sort).sort()).toEqual([...WATCH_SORTS].sort()));
+  for (const c of fx.sparkline) it(`sparkline: ${c.name}`, () => expect(sparkline(c.bars, c.today)).toEqual(c.expected));
 });
 
 describe('pickContract', () => {

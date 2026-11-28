@@ -393,3 +393,42 @@ export function keyNumbers(symbol: string, q: Quote | null, rows: HoldingRow[]):
       : null,
   };
 }
+
+export const WATCH_SORTS = ['symbol', 'price', 'day', 'ytd', 'fromHigh'] as const;
+export type WatchSort = (typeof WATCH_SORTS)[number];
+export type WatchRow = {
+  symbol: string; name: string; source: WatchSource; last: number | null; dayAbs: number | null; dayPct: number | null;
+  ytdPct: number | null; fromHighPct: number | null;
+};
+
+const WATCH_KEY: Record<Exclude<WatchSort, 'symbol'>, keyof WatchRow> = { price: 'last', day: 'dayPct', ytd: 'ytdPct', fromHigh: 'fromHighPct' };
+
+// The watchlist rows with their quote numbers; symbol sorts A-Z, the number sorts go highest first with missing numbers last.
+export function watchRows(market: Pick<MarketData, 'watchlist' | 'quotes'>, sort: WatchSort): WatchRow[] {
+  const rows = market.watchlist.map((e): WatchRow => {
+    const q = market.quotes[e.symbol];
+    return {
+      symbol: e.symbol, name: e.name, source: e.source, last: q?.last ?? null, dayAbs: q?.dayAbs ?? null, dayPct: q?.dayPct ?? null,
+      ytdPct: q?.ytdPct ?? null, fromHighPct: distance(q?.last ?? null, q?.high52 ?? null),
+    };
+  });
+  const bySymbol = (a: WatchRow, b: WatchRow) => a.symbol.localeCompare(b.symbol);
+  if (sort === 'symbol') return rows.sort(bySymbol);
+  const key = WATCH_KEY[sort];
+  return rows.sort((a, b) => {
+    const x = a[key] as number | null;
+    const y = b[key] as number | null;
+    if (x === null || y === null) return x === y ? bySymbol(a, b) : x === null ? 1 : -1;
+    return y - x || bySymbol(a, b);
+  });
+}
+
+export const SPARK_DAYS = 91;
+export type Sparkline = { closes: number[]; up: boolean | null };
+
+// The last 3 months of closes, oldest first; up compares the last close with the first (null under 2 closes).
+export function sparkline(bars: Bar[], today: string): Sparkline {
+  const from = addDays(today, -SPARK_DAYS);
+  const closes = bars.filter((b) => b.day >= from && b.day <= today).sort((a, b) => a.day.localeCompare(b.day)).map((b) => b.close);
+  return { closes, up: closes.length < 2 ? null : closes[closes.length - 1] >= closes[0] };
+}
