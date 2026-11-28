@@ -20,6 +20,12 @@ class MarkdownModelTest {
     }
 
     @Test
+    fun marksUnclosedFences() {
+        assertEquals(true, (parseMarkdown("```mermaid\nflowchart TD\n```").single() as MdBlock.Code).closed)
+        assertEquals(false, (parseMarkdown("```mermaid\nflowchart TD\nA-->B").single() as MdBlock.Code).closed)
+    }
+
+    @Test
     fun parsesInlineStyles() {
         val p = parseMarkdown("a *em* **st** ~~gone~~ [site](https://x.dev) `c`").single() as MdBlock.Para
         assertEquals(

@@ -44,7 +44,7 @@ sealed interface Inline {
 sealed interface MdBlock {
     data class Para(val inlines: List<Inline>) : MdBlock
     data class Heading(val level: Int, val inlines: List<Inline>) : MdBlock
-    data class Code(val lang: String, val text: String) : MdBlock
+    data class Code(val lang: String, val text: String, val closed: Boolean = true) : MdBlock
     data class Quote(val blocks: List<MdBlock>) : MdBlock
     data class Items(val ordered: Boolean, val start: Int, val items: List<List<MdBlock>>) : MdBlock
     data object Rule : MdBlock
@@ -64,7 +64,7 @@ private fun blocks(parent: Node): List<MdBlock> = children(parent).mapNotNull { 
 private fun block(n: Node): MdBlock? = when (n) {
     is Paragraph -> MdBlock.Para(inlines(n))
     is Heading -> MdBlock.Heading(n.level, inlines(n))
-    is FencedCodeBlock -> MdBlock.Code(n.info.orEmpty().trim().substringBefore(' '), n.literal.orEmpty().trimEnd('\n'))
+    is FencedCodeBlock -> MdBlock.Code(n.info.orEmpty().trim().substringBefore(' '), n.literal.orEmpty().trimEnd('\n'), n.closingFenceLength != null)
     is IndentedCodeBlock -> MdBlock.Code("", n.literal.orEmpty().trimEnd('\n'))
     is BlockQuote -> MdBlock.Quote(blocks(n))
     is BulletList -> MdBlock.Items(false, 1, children(n).map { blocks(it) })

@@ -30,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -81,6 +82,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.LocalDiagramCard
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Mono
@@ -267,7 +269,9 @@ internal fun ItemRow(hub: Hub, it: Item, chat: String, cwd: String, settled: Boo
     when (it) {
         is Item.User -> UserRow(hub, it, chat, readOnly)
         is Item.Assistant -> {
-            Markdown(it.text, Modifier.fillMaxWidth(), it.streaming, reading = true, fresh = fresh)
+            CompositionLocalProvider(LocalDiagramCard provides { src -> DiagramCard(src) }) {
+                Markdown(it.text, Modifier.fillMaxWidth(), it.streaming, reading = true, fresh = fresh)
+            }
             if (!it.streaming && (answer || rewind != null)) ReplyActions(hub, chat, if (answer) it.text.trim() else null, rewind, if (fork) it.id else null)
         }
         is Item.System -> {

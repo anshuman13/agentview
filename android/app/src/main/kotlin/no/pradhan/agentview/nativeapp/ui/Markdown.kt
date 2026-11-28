@@ -64,6 +64,9 @@ val LocalRunShell = staticCompositionLocalOf<((String) -> Unit)?> { null }
 // Colours a code block's text by its language; the app shell provides it so ui needs no feature code.
 val LocalCodeColors = staticCompositionLocalOf<(@Composable (text: String, lang: String) -> AnnotatedString)?> { null }
 
+// Shows a closed mermaid block as a diagram card; set by a chat for assistant replies, so other Markdown keeps the code block.
+val LocalDiagramCard = staticCompositionLocalOf<(@Composable (src: String) -> Unit)?> { null }
+
 // Shows a snack naming what was done, such as "Code copied"; set once by the app shell.
 val LocalNotice = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
@@ -138,7 +141,10 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
             style = if (reading) body.copy(fontWeight = FontWeight.Bold, fontSize = if (b.level <= 1) body.fontSize * 1.25f else body.fontSize)
                 else (if (b.level <= 1) Type.headline.copy(fontSize = Tokens.fsXl) else Type.headline).copy(color = body.color),
         )
-        is MdBlock.Code -> CodeBlock(b.text, b.lang)
+        is MdBlock.Code -> {
+            val card = LocalDiagramCard.current
+            if (card != null && b.closed && b.lang.equals("mermaid", ignoreCase = true)) card(b.text) else CodeBlock(b.text, b.lang)
+        }
         is MdBlock.Quote -> Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(Tokens.bar).fillMaxHeight().background(av.borderStrong))
             MdBlocks(b.blocks, Modifier.padding(start = Tokens.sp5), reading, muted = true)
