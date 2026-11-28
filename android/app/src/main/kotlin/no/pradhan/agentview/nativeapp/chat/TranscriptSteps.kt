@@ -200,7 +200,7 @@ private fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
 
 // Shell spans in the --syn-* colours of the web Bash step; paths and plain words keep the text colour.
 @Composable
-private fun shellText(spans: List<ShellSpan>): androidx.compose.ui.text.AnnotatedString {
+internal fun shellText(spans: List<ShellSpan>): androidx.compose.ui.text.AnnotatedString {
     val c = av
     return androidx.compose.ui.text.buildAnnotatedString {
         for (sp in spans) {

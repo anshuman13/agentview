@@ -78,7 +78,7 @@ function ReadOut({ path, text }: { path?: string; text: string }) {
   return <>{rows.map((m, n) => <Fragment key={n}>{n > 0 && '\n'}{typeof m === 'string' ? m : <><span className="tr-ln">{m[1]}</span>{lines?.[k] ? <Spans line={lines[k++]} /> : (k++, m[2])}</>}</Fragment>)}</>;
 }
 
-function Shell({ src, oneLine }: { src: string; oneLine?: boolean }) {
+export function Shell({ src, oneLine }: { src: string; oneLine?: boolean }) {
   return <>{shellTokens(src).map((t, n) => <span key={n} className={`sh-${t.kind}`}>{oneLine ? t.text.replace(/\n/g, ' ⏎ ') : t.text}</span>)}</>;
 }
 

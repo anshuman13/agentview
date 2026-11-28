@@ -5,6 +5,7 @@ import { Icon } from '../../ui/Icon';
 import { Button, IconButton } from '../../ui/Button';
 import { useTick } from '../../ui/util';
 import { clearShells, stopTask } from '../chatActions';
+import { Shell } from '../transcript/StepRows';
 
 const NONE: never[] = [];
 
@@ -27,7 +28,7 @@ export function BackgroundShells() {
         </button>
         {stop && <IconButton icon="debug-stop" label={`Stop ${t.label}`} size="sm" onClick={() => stopTask(t.toolUseId)} />}
       </div>
-      {open === t.toolUseId && <ShellOutput text={t.detail} />}
+      {open === t.toolUseId && <ShellOutput text={t.detail} command={shells.find((x) => x.toolUseId === t.toolUseId)?.command} />}
     </div>
   );
   return (
@@ -49,11 +50,13 @@ export function BackgroundShells() {
   );
 }
 
-// The open output follows its end as a running command writes more.
-function ShellOutput({ text }: { text: string }) {
+// The open output follows its end as a running command writes more; the command line gets the Bash step's colours.
+function ShellOutput({ text, command }: { text: string; command?: string }) {
+  const head = command ? `$ ${command}` : '';
+  const colored = head && text.startsWith(head);
   const ref = useRef<HTMLPreElement>(null);
   useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   }, [text]);
-  return <pre ref={ref} className="cp-bg-out">{text}</pre>;
+  return <pre ref={ref} className="cp-bg-out">{colored ? <><span className="sh-prompt">$ </span><Shell src={command!} />{text.slice(head.length)}</> : text}</pre>;
 }

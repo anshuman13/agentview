@@ -185,8 +185,12 @@ private fun BackgroundShells(hub: Hub) {
             // The open output follows its end as a running command writes more.
             val scroll = rememberScrollState()
             LaunchedEffect(t.detail, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+            val command = shells.firstOrNull { it.toolUseId == t.toolUseId }?.command.orEmpty()
+            val head = "$ $command"
+            val colored = command.isNotEmpty() && t.detail.startsWith(head)
+            val cmdText = if (colored) shellText(remember(command) { shellTokens(command) }) else null
             Text(
-                t.detail,
+                if (cmdText != null) buildAnnotatedString { withStyle(SpanStyle(color = av.synOperator)) { append("$ ") }; append(cmdText); append(t.detail.substring(head.length)) } else androidx.compose.ui.text.AnnotatedString(t.detail),
                 Modifier.fillMaxWidth().padding(horizontal = Tokens.sp4).heightIn(max = Tokens.touch * 5).clip(RoundedCornerShape(Tokens.radiusSm)).background(av.sunken).verticalScroll(scroll).padding(Tokens.sp3),
                 style = Type.footnote.copy(fontFamily = FontFamily.Monospace), color = av.fg,
             )
