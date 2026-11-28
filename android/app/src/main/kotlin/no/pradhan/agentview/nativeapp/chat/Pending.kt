@@ -62,6 +62,7 @@ import no.pradhan.agentview.nativeapp.workspace.CommentSheet
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.workspace.Lang
+import no.pradhan.agentview.nativeapp.workspace.langOf
 import no.pradhan.agentview.nativeapp.ui.MAX_DIFF_LINES
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 
@@ -184,7 +185,7 @@ private fun PermissionBody(p: Pending.Permission) {
         "Edit", "Write", "MultiEdit" -> {
             val edits = editPairs(p.toolName, input).orEmpty()
             Text(input.s("file_path"), style = Mono, color = av.fg)
-            edits.forEach { (a, b) -> DiffView(lineDiff(a, b)) }
+            edits.forEach { (a, b) -> DiffView(lineDiff(a, b), langOf(input.s("file_path"))) }
         }
         "WebFetch" -> {
             Text(input.s("url"), style = Mono, color = av.fg)
@@ -210,11 +211,11 @@ private fun KeyValue(k: String, v: String) {
 }
 
 @Composable
-fun DiffView(lines: List<DiffLine>, modifier: Modifier = Modifier) {
+fun DiffView(lines: List<DiffLine>, lang: Lang = Lang.Plain, modifier: Modifier = Modifier) {
     val shown = lines.take(MAX_DIFF_LINES)
     val scroll = rememberScrollState()
     Column(modifier.heightIn(max = Tokens.scrollMid).well(av).verticalScroll(rememberScrollState()).padding(vertical = Tokens.sp2)) {
-        for (l in shown) DiffCodeLine(l, Lang.Plain, wrap = false, scroll = scroll, gutter = Tokens.sp8)
+        for (l in shown) DiffCodeLine(l, lang, wrap = false, scroll = scroll, gutter = Tokens.sp8)
         if (lines.size > MAX_DIFF_LINES) Text("${lines.size - MAX_DIFF_LINES} more lines", style = Type.footnote, color = av.fgMuted, modifier = Modifier.padding(horizontal = Tokens.sp5))
     }
 }

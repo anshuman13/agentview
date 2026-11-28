@@ -29,9 +29,32 @@ sealed interface Item {
 
 const val CMD_PREVIEW = 160
 
-fun cmdPreview(cmd: String): String {
-    val flat = cmd.trim().replace(Regex("\\s*\\n\\s*"), " \u23CE ")
-    return "$ " + if (flat.length > CMD_PREVIEW) flat.take(CMD_PREVIEW).trimEnd() + "\u2026" else flat
+private val NEWLINE_RUN = Regex("\\s*\\n\\s*")
+
+fun cmdPreview(cmd: String): String = cmdPreviewSpans(cmd).joinToString("") { it.text }
+
+// The collapsed Bash line as shell spans: a `$` prompt, newlines shown as ⏎, clamped to CMD_PREVIEW characters.
+fun cmdPreviewSpans(cmd: String): List<ShellSpan> {
+    val flat = shellTokens(cmd.trim()).map { it.copy(text = it.text.replace(NEWLINE_RUN, " \u23CE ")) }
+    val out = mutableListOf(ShellSpan(ShellKind.OPERATOR, "$ "))
+    var left = CMD_PREVIEW
+    for (sp in flat) {
+        if (left <= 0) break
+        out += if (sp.text.length <= left) sp else sp.copy(text = sp.text.take(left))
+        left -= sp.text.length
+    }
+    if (flat.sumOf { it.text.length } > CMD_PREVIEW) {
+        out[out.size - 1] = out.last().let { it.copy(text = it.text.trimEnd()) }
+        out += ShellSpan(ShellKind.TEXT, "\u2026")
+    }
+    return out
+}
+
+// Read output rows: the "N<tab>" or "N→" prefix, or null for a line without one, and the code after it.
+private val READ_ROW = Regex("^(\\s*\\d+(?:\t|\u2192))(.*)$")
+
+fun readRows(text: String): List<Pair<String?, String>> = text.split('\n').map { l ->
+    READ_ROW.find(l)?.let { it.groupValues[1] to it.groupValues[2] } ?: (null to l)
 }
 
 data class Label(val verb: String, val obj: String, val mono: Boolean = false, val cmd: String? = null, val url: String? = null, val note: String? = null)

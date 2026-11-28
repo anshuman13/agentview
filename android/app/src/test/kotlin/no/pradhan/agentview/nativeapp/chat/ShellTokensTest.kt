@@ -23,4 +23,16 @@ class ShellTokensTest {
             assertEquals(input, got.joinToString("") { it.text })
         }
     }
+
+    @Test fun previewKeepsCommandColorsAfterNewlines() {
+        val p = cmdPreviewSpans("ls -la\ngit status")
+        assertEquals("$ ls -la \u23CE git status", p.joinToString("") { it.text })
+        assertEquals(listOf("ls", "git"), p.filter { it.kind == ShellKind.COMMAND }.map { it.text })
+        val long = cmdPreviewSpans("echo " + "a".repeat(400))
+        assertEquals(ShellKind.TEXT to "\u2026", long.last().kind to long.last().text)
+    }
+
+    @Test fun readRowsSplitTheLineNumber() {
+        assertEquals(listOf("     1\t" to "val x = 1", null to "tail", "2\u2192" to "y"), readRows("     1\tval x = 1\ntail\n2\u2192y"))
+    }
 }

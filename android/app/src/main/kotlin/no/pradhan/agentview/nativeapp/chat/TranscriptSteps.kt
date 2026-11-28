@@ -76,6 +76,10 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.workspace.CopyPathItems
+import no.pradhan.agentview.nativeapp.workspace.Syn
+import no.pradhan.agentview.nativeapp.workspace.highlight
+import no.pradhan.agentview.nativeapp.workspace.langOf
+import no.pradhan.agentview.nativeapp.workspace.synColor
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MonoFont
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -168,7 +172,7 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
             AvIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, Modifier.padding(start = Tokens.sp2), tint = av.fgFaint)
         }
         if (!open) {
-            label.cmd?.let { Text(cmdPreview(it), Modifier.padding(start = Tokens.leadWidth), style = Mono, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            label.cmd?.let { Text(shellText(cmdPreviewSpans(it)), Modifier.padding(start = Tokens.leadWidth), style = Mono, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             if (state == "err") WordClamp(androidx.compose.ui.text.AnnotatedString(firstLine(result!!.text).ifEmpty { "Failed" }), Type.footnote, av.err, 2, modifier = Modifier.padding(start = Tokens.leadWidth))
             if (state == "denied") Text("Denied", Modifier.padding(start = Tokens.leadWidth), style = Type.footnote, color = av.err)
         } else ToolDetail(it.use, result)
@@ -181,15 +185,62 @@ private fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleColor(colo
 
 @Composable
 private fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
-    val input = use.input.s("command").ifEmpty { pretty.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), use.input) }
+    val command = use.input.s("command")
     Column(Modifier.fillMaxWidth().padding(start = Tokens.leadWidth, top = Tokens.sp1, bottom = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-        Pre(input, wrap = false)
-        if (result != null) Pre(result.text.ifEmpty { "(no output)" }, error = result.isError && !isDenied(result), copy = result.text.isNotEmpty())
+        if (command.isNotEmpty()) Pre(shellText(remember(command) { shellTokens(command) }), wrap = false)
+        else Pre(androidx.compose.ui.text.AnnotatedString(pretty.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), use.input)), wrap = false)
+        if (result != null) {
+            val error = result.isError && !isDenied(result)
+            val text = result.text.ifEmpty { "(no output)" }
+            val body = if (use.name == "Read" && !result.isError) readText(text, use.input.s("file_path")) else androidx.compose.ui.text.AnnotatedString(text)
+            Pre(body, error = error, copy = result.text.isNotEmpty())
+        }
+    }
+}
+
+// Shell spans in the --syn-* colours of the web Bash step; paths and plain words keep the text colour.
+@Composable
+private fun shellText(spans: List<ShellSpan>): androidx.compose.ui.text.AnnotatedString {
+    val c = av
+    return androidx.compose.ui.text.buildAnnotatedString {
+        for (sp in spans) {
+            val color = when (sp.kind) {
+                ShellKind.COMMAND -> c.synDefinition
+                ShellKind.FLAG -> c.synProperty
+                ShellKind.STRING -> c.synString
+                ShellKind.VARIABLE -> c.synType
+                ShellKind.NUMBER -> c.synNumber
+                ShellKind.OPERATOR -> c.synOperator
+                ShellKind.COMMENT -> c.synComment
+                ShellKind.PATH, ShellKind.TEXT -> Color.Unspecified
+            }
+            val italic = if (sp.kind == ShellKind.COMMENT) androidx.compose.ui.text.font.FontStyle.Italic else null
+            withStyle(androidx.compose.ui.text.SpanStyle(color = color, fontStyle = italic)) { append(sp.text) }
+        }
+    }
+}
+
+// Read output with its line numbers muted and the code coloured for the file's language.
+@Composable
+private fun readText(text: String, path: String): androidx.compose.ui.text.AnnotatedString {
+    val lang = langOf(path)
+    val rows = remember(text) { readRows(text) }
+    val spans = remember(rows, lang) { highlight(rows.joinToString("\n") { it.second }, lang) }
+    val colors = Syn.entries.associateWith { synColor(it) }
+    val muted = av.fgMuted
+    return androidx.compose.ui.text.buildAnnotatedString {
+        rows.forEachIndexed { i, (num, code) ->
+            if (i > 0) append('\n')
+            if (num != null) withStyle(androidx.compose.ui.text.SpanStyle(color = muted)) { append(num) }
+            val start = length
+            append(code)
+            for (s in spans.getOrNull(i).orEmpty()) if (s.end <= code.length) addStyle(androidx.compose.ui.text.SpanStyle(color = colors.getValue(s.syn)), start + s.start, start + s.end)
+        }
     }
 }
 
 @Composable
-private fun Pre(text: String, wrap: Boolean = true, error: Boolean = false, copy: Boolean = false) {
+private fun Pre(text: androidx.compose.ui.text.AnnotatedString, wrap: Boolean = true, error: Boolean = false, copy: Boolean = false) {
     val clip = LocalClipboardManager.current
     val notice = LocalNotice.current
     Box(Modifier.heightIn(max = Tokens.scrollTall).well(av)) {
@@ -200,7 +251,7 @@ private fun Pre(text: String, wrap: Boolean = true, error: Boolean = false, copy
             softWrap = wrap,
             color = if (error) av.err else av.fg,
         )
-        if (copy) IconBtn("copy", "Copy output", { clip.setText(androidx.compose.ui.text.AnnotatedString(text)); notice?.invoke("Output copied") }, Modifier.align(Alignment.TopEnd), iconSize = Tokens.iconSm, tint = av.fgMuted)
+        if (copy) IconBtn("copy", "Copy output", { clip.setText(androidx.compose.ui.text.AnnotatedString(text.text)); notice?.invoke("Output copied") }, Modifier.align(Alignment.TopEnd), iconSize = Tokens.iconSm, tint = av.fgMuted)
     }
 }
 
@@ -287,7 +338,7 @@ internal fun FileCard(hub: Hub, it: Item.File, cwd: String) {
         ) {
             Column(Modifier.padding(start = Tokens.sp7, end = Tokens.sp5, top = Tokens.sp4, bottom = Tokens.sp5), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                 val diffs = remember(it.uses) { it.uses.flatMap { u -> editPairs(u).map { (a, b) -> lineDiff(a, b) } } }
-                for (d in diffs) DiffView(d)
+                for (d in diffs) DiffView(d, langOf(it.path))
             }
         }
         Menu(copying, { copying = false }) { CopyPathItems(hub, it.path, cwd) { copying = false } }
