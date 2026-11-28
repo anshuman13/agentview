@@ -76,7 +76,7 @@ export function ValueChart({ data, now }: { data: FinanceData; now: number }) {
   );
 }
 
-function Stat({ label, value, className, note }: { label: string; value: string; className?: string; note?: string }) {
+export function Stat({ label, value, className, note }: { label: string; value: string; className?: string; note?: string }) {
   return (
     <span className="fn-stat">
       <span className="fn-note">{label}</span>

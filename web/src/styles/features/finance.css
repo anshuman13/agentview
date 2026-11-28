@@ -109,3 +109,8 @@
 .fn-hits { display: flex; flex-direction: column; min-height: 120px; margin: var(--sp-4) var(--sp-4) 0; }
 .fn-hits > .fn-note { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4); }
 .fn-hits .fn-bad { color: var(--err); }
+.fn-stock { display: flex; flex-direction: column; gap: var(--sp-8); }
+.fn-stock .fn-bad { color: var(--err); }
+.fn-earnings { display: flex; flex-direction: column; gap: var(--sp-4); }
+.fn-insight { display: flex; flex-direction: column; gap: var(--sp-1); }
+.fn-insight p { margin: 0; white-space: pre-line; max-width: 72ch; }

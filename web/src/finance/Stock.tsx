@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import { holdingRows, type FinanceData } from '../../../shared/finance';
+import { STOCK_RANGES, keyNumbers, priceSeries, tradeMarkers, type Earnings, type StockRange } from '../../../shared/market';
+import { Button, Chip, IconButton } from '../ui/Button';
+import { Icon } from '../ui/Icon';
+import { Section } from '../ui/Section';
+import { cx } from '../ui/util';
+import { LineChart, chartColor } from './charts';
+import { localDay, Stat } from './Portfolio';
+import { useStock } from './useMarket';
+
+const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
+const pct = (n: number | null) => (n === null ? '-' : `${sign(n)}%`);
+const plainPct = (n: number | null) => (n === null ? '-' : `${num(n)}%`);
+const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
+const qty = (n: number) => n.toLocaleString('nb-NO', { maximumFractionDigits: 4 });
+const tone = (n: number | null) => cx(n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
+const longDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+const time = (t: number) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function EarningsBlock({ earnings }: { earnings: Earnings | null }) {
+  return (
+    <div className="fn-earnings">
+      <Section label="Earnings" />
+      <div className="fn-stats">
+        <Stat label="Next date" value={earnings?.nextDate ? longDay(earnings.nextDate) : '-'} />
+      </div>
+      {earnings?.summary ? (
+        <div className="fn-insight">
+          <span className="fn-note">{[earnings.kind === 'recap' ? 'Recap' : earnings.kind === 'preview' ? 'Preview' : 'Insight', earnings.at && longDay(earnings.at)].filter(Boolean).join(' · ')}</span>
+          <p>{earnings.summary}</p>
+        </div>
+      ) : <div className="fn-note">No earnings insight</div>}
+    </div>
+  );
+}
+
+// One symbol's page: price chart with my trades, key numbers and earnings.
+export function StockScreen({ symbol, data, onBack }: { symbol: string; data: FinanceData; onBack: () => void }) {
+  const [range, setRange] = useState<StockRange>('1Y');
+  const stock = useStock(symbol);
+  const today = localDay(Date.now());
+  const top = (
+    <span className="fn-head-top fn-watch-top">
+      <IconButton size="sm" icon="arrow-left" label="Back" onClick={onBack} />
+      <span className="fn-head-label">{symbol}</span>
+      {stock.data?.entry.name && stock.data.entry.name !== symbol && <span className="fn-note">{stock.data.entry.name}</span>}
+    </span>
+  );
+  if (stock.error) return <div className="fn-stock">{top}<div className="fn-note fn-bad" role="alert">{stock.error}</div><span><Button size="sm" onClick={() => void stock.reload()}>Retry</Button></span></div>;
+  if (!stock.data) return <div className="fn-stock">{top}<div className="fn-note fn-empty">Loading {symbol}</div></div>;
+  const { entry, quote, bars, earnings } = stock.data;
+  const cur = entry.currency ? ` ${entry.currency}` : '';
+  const series = priceSeries(bars, range, today);
+  const markers = tradeMarkers(data.txns, symbol, range, today).map((m) => ({
+    day: m.day, kind: m.kind, label: `${m.kind === 'buy' ? 'Buy' : 'Sell'} ${qty(m.quantity)} at ${num(m.price)}${cur}, ${longDay(m.day)}`,
+  }));
+  const k = keyNumbers(symbol, quote, holdingRows(data));
+  const range52 = k.high52 !== null && k.low52 !== null ? `${num(k.low52)} - ${num(k.high52)}` : '-';
+  return (
+    <div className="fn-stock">
+      {top}
+      <div>
+        <Section label="Price" action={<span className="fn-ranges">{STOCK_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>} />
+        <figure className="fn-chart">
+          {series.changeAbs !== null && (
+            <figcaption>
+              <span className={cx('fn-num', tone(series.changeAbs))}>{sign(series.changeAbs)}{cur}{series.changePct !== null && <span className="fn-gain-pct"> {pct(series.changePct)}</span>}</span>
+              {markers.length > 0 && <span className="fn-note">▲ buy ▼ sell</span>}
+            </figcaption>
+          )}
+          {bars.length ? (
+            <LineChart series={[{ key: symbol, color: chartColor(0), points: series.points.map((p) => ({ day: p.day, value: p.close })) }]} markers={markers} format={num} label={`${symbol} closes, ${range}`} />
+          ) : <div className="fn-note fn-empty"><Icon name="loading" spin /> Loading 2 years of prices</div>}
+        </figure>
+      </div>
+      <div>
+        <Section label="Key numbers" />
+        <div className="fn-stats">
+          <Stat label="Last" value={k.last === null ? '-' : `${num(k.last)}${cur}`} note={k.at ? time(k.at) : undefined} />
+          <Stat label="Day" value={k.dayAbs === null ? '-' : sign(k.dayAbs)} className={tone(k.dayAbs)} note={k.dayPct === null ? undefined : pct(k.dayPct)} />
+          <Stat label="YTD" value={pct(k.ytdPct)} className={tone(k.ytdPct)} />
+          <Stat label="52-week range" value={range52} note={k.fromHighPct === null ? undefined : `${pct(k.fromHighPct)} from high, ${pct(k.fromLowPct)} from low`} />
+          <Stat label="Dividend yield" value={plainPct(k.divYield)} />
+          <Stat label="Volatility" value={`${plainPct(k.hv)} / ${plainPct(k.iv)}`} note="Historical 30 days / implied" />
+          {k.position && (
+            <Stat
+              label="My position"
+              value={k.position.valueNok === null ? qty(k.position.quantity) : nok(k.position.valueNok)}
+              note={[`${qty(k.position.quantity)} shares`, k.position.gainNok !== null && `${k.position.gainNok > 0 ? '+' : ''}${nok(k.position.gainNok)}${k.position.gainPct !== null ? ` (${pct(k.position.gainPct)})` : ''}`].filter(Boolean).join(', ')}
+            />
+          )}
+        </div>
+      </div>
+      <EarningsBlock earnings={earnings} />
+    </div>
+  );
+}
