@@ -87,6 +87,11 @@ import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import kotlin.math.abs
 import no.pradhan.agentview.nativeapp.ui.plural
 
+@Composable
+private fun NoteTile() = Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(av.cKnowledge.tinted()), contentAlignment = Alignment.Center) {
+    AvIcon("note", null, tint = av.cKnowledge)
+}
+
 // A coloured tile for a page, the colour fixed by its id and the icon by its section.
 @Composable
 private fun PageTile(p: Row) {
@@ -189,7 +194,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
             item { Group(Modifier.padding(top = Tokens.sp4)) { ListRow(o.title ?: "Overview", o.str("summary")?.let { firstLine(it) }, onClick = { onOpen(o) }) } }
         }
         if (sections.isEmpty() && overview == null) item {
-            EmptyState("No pages yet", icon = "book", action = if (readOnly) null else ({ Button("New page", { creating = true }, variant = ButtonVariant.Tinted) }))
+            EmptyState("No pages yet", icon = "book", hue = av.cKnowledge, action = if (readOnly) null else ({ Button("New page", { creating = true }, variant = ButtonVariant.Tinted) }))
         }
         sections.forEach { s ->
             item { SectionHeader(s.name, s.pages.size.toString()) }
@@ -247,7 +252,7 @@ private fun NotesSheet(notes: List<Row>, now: Long, actions: TaskActions, profil
     var all by remember { mutableStateOf(false) }
     Sheet(onDismiss, "Notes", padded = false, count = notes.size.toString()) {
         if (!readOnly) Group { ListRow("New note", leading = { AvIcon("add") }, onClick = { adding = true }) }
-        if (notes.isEmpty()) EmptyState("No notes yet", "Notes you save and asks marked Nothing asked show here", icon = "note")
+        if (notes.isEmpty()) EmptyState("No notes yet", "Notes you save and asks marked Nothing asked show here", icon = "note", hue = av.cKnowledge)
         else Group(Modifier.padding(top = Tokens.sp4)) {
             (if (all) notes else notes.take(NOTES_SHOWN)).forEachIndexed { i, r -> if (i > 0) Hairline(); NoteRow(r, now, actions, readOnly, onNote) }
         }
@@ -258,7 +263,7 @@ private fun NotesSheet(notes: List<Row>, now: Long, actions: TaskActions, profil
 
 @Composable
 private fun NoteRow(r: Row, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -> Unit) {
-    ListRow(r.title?.ifEmpty { null } ?: UNTITLED, "${agoText(r.updatedAt, now)} · ${profileLabel(r.profile)}", onClick = if (readOnly) null else ({ onOpen(r) }),
+    ListRow(r.title?.ifEmpty { null } ?: UNTITLED, "${agoText(r.updatedAt, now)} · ${profileLabel(r.profile)}", leading = { NoteTile() }, onClick = if (readOnly) null else ({ onOpen(r) }),
         menu = if (readOnly) null else ({ dismiss ->
             MenuItem("Make task", "add", { dismiss(); actions.toTask(r) })
             MenuItem("Delete", "trash", { dismiss(); actions.deleteNote(r) }, danger = true)
@@ -282,7 +287,7 @@ private fun FeedSheet(facts: List<Row>, pages: List<Row>, now: Long, onDismiss: 
     val entries = remember(facts) { wikiFeed(facts) }
     val titles = remember(pages) { pages.associate { it.key to it.title } }
     Sheet(onDismiss, "Recently updated", padded = false, count = entries.size.toString()) {
-        if (entries.isEmpty()) EmptyState("No claims yet", "New and changed claims show here", icon = "book")
+        if (entries.isEmpty()) EmptyState("No claims yet", "New and changed claims show here", icon = "book", hue = av.cKnowledge)
         else Group {
             entries.take(5).forEachIndexed { i, e ->
                 if (i > 0) Hairline()
@@ -522,8 +527,8 @@ fun WikiPageView(st: CodexState, page: Row, profile: String?, now: Long, actions
             if (showOlder) lazyGroup(older, key = { "old:${it.key}" }) { ClaimRow(Claim(it, emptyList()), now, actions, review, page.title ?: "", onOpenChat, stale = it.id in staleIds, flash = it.id == flash) }
         }
         if (groups.isEmpty() && older.isEmpty()) item {
-            if (memory) EmptyState("Nothing remembered yet", "Use Remember to add one", icon = "book")
-            else EmptyState("No claims yet", "They appear here as meetings, Slack threads and issues mention ${page.title}", icon = "book")
+            if (memory) EmptyState("Nothing remembered yet", "Use Remember to add one", icon = "book", hue = av.cKnowledge)
+            else EmptyState("No claims yet", "They appear here as meetings, Slack threads and issues mention ${page.title}", icon = "book", hue = av.cKnowledge)
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }

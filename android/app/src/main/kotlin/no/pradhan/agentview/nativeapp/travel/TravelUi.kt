@@ -138,7 +138,7 @@ private fun CaptureTile(label: String, icon: String, onClick: () -> Unit, modifi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.sp3),
     ) {
-        Box(Modifier.size(Tokens.controlMd).clip(CircleShape).background(av.sunken), contentAlignment = Alignment.Center) { AvIcon(icon, null, Tokens.icon, tint = av.accentText) }
+        Box(Modifier.size(Tokens.controlMd).clip(CircleShape).background(av.cTravel.tinted()), contentAlignment = Alignment.Center) { AvIcon(icon, null, Tokens.icon, tint = av.cTravel) }
         Text(label, style = Type.callout, color = av.onSurface, maxLines = 1)
     }
 }
@@ -220,7 +220,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
                 data == null && load.error.isNotEmpty() -> EmptyState("Could not load trips", load.error, icon = "briefcase", action = { Button("Retry", reload, size = ButtonSize.Sm) })
                 data == null -> Loading("Loading trips…")
                 data.trips.isEmpty() -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    EmptyState("No trips yet. Add one, or start with a receipt", icon = "briefcase", action = {
+                    EmptyState("No trips yet. Add one, or start with a receipt", icon = "briefcase", hue = av.cTravel, action = {
                         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                             Button(if (finding) "Reading calendar…" else "Find in calendar", find, size = ButtonSize.Sm, enabled = !finding)
                             Button("New trip", { adding = true }, size = ButtonSize.Sm, icon = "add")
@@ -235,7 +235,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
                     CaptureRow(attach)
                     if (filing > 0) Group { ListRow("Adding ${plural(filing, "receipt")}…", leading = { AvIcon("loading") }) }
                     SectionHeader("Trips", active.size.takeIf { it > 0 }?.toString())
-                    if (active.isEmpty()) EmptyState("No upcoming trips", "Find in calendar or New trip adds one", icon = "briefcase")
+                    if (active.isEmpty()) EmptyState("No upcoming trips", "Find in calendar or New trip adds one", icon = "briefcase", hue = av.cTravel)
                     else {
                         CardGrid(active.take(if (all) active.size else FOLD), Modifier.padding(horizontal = Tokens.listPad), card = card)
                         if (!all && active.size > FOLD) Button("Show all ${active.size}", { all = true }, Modifier.padding(horizontal = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
@@ -291,7 +291,7 @@ private fun TripView(hub: Hub, trip: Trip, receipts: List<Receipt>, home: String
             Itinerary(trip, onAdd = { addingItem = true }, onOpen = { itemSheet = it })
             Checklist(hub, trip)
             SectionHeader("Receipts", receipts.size.takeIf { it > 0 }?.toString())
-            if (receipts.isEmpty() && uploading == 0) EmptyState("No receipts yet", "Take a photo or add a PDF; Claude fills in the amount", icon = "file-media")
+            if (receipts.isEmpty() && uploading == 0) EmptyState("No receipts yet", "Take a photo or add a PDF; Claude fills in the amount", icon = "file-media", hue = av.cTravel)
             else Group {
                 if (uploading > 0) ListRow("Uploading $uploading…", leading = { AvIcon("loading") })
                 sorted.take(if (all) sorted.size else FOLD).forEachIndexed { i, r ->
@@ -337,7 +337,7 @@ private fun Itinerary(trip: Trip, onAdd: () -> Unit, onOpen: (PlanItem) -> Unit)
     val day = today()
     val next = if (tripState(trip, day) == "now") nextItem(trip.plan, LocalDateTime.now().format(NOW)) else null
     SectionHeader("Itinerary", trip.plan.size.takeIf { it > 0 }?.toString(), action = { Button("Add item", onAdd, size = ButtonSize.Sm, icon = "add") })
-    if (trip.plan.isEmpty()) EmptyState("No plan yet", "Find in calendar fills it in, or add an item", icon = "calendar")
+    if (trip.plan.isEmpty()) EmptyState("No plan yet", "Find in calendar fills it in, or add an item", icon = "calendar", hue = av.cTravel)
     groupPlan(trip.plan).forEach { g ->
         SectionHeader(dayLabel(g.day, day))
         Group {
@@ -419,7 +419,7 @@ private fun TripCardView(hub: Hub, t: Trip, c: TripCard, onClick: () -> Unit) {
 @Composable
 private fun Thumb(hub: Hub, r: Receipt) {
     val mod = Modifier.size(40.dp).clip(RoundedCornerShape(Tokens.sp2)).background(av.sunken)
-    if (!isImage(r)) return Box(mod, contentAlignment = Alignment.Center) { AvIcon(if (r.mime == "application/pdf") "file-pdf" else "file") }
+    if (!isImage(r)) return Box(Modifier.size(40.dp).clip(RoundedCornerShape(Tokens.sp2)).background(av.cTravel.tinted()), contentAlignment = Alignment.Center) { AvIcon(if (r.mime == "application/pdf") "file-pdf" else "file", tint = av.cTravel) }
     val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, 160) }
     Box(mod) { img?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
 }

@@ -159,7 +159,7 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
                 item { SectionHeader(g.label, g.rows.size.toString()) }
                 item { Group { g.rows.forEachIndexed { i, m -> if (i > 0) Hairline(); MeetingListRow(m, now, showProfile, noDay = true, onNotes = onNotes) { onOpen(m) } } } }
             }
-            if (coming.isEmpty()) item { EmptyState("Nothing on the calendar this week", icon = "calendar") }
+            if (coming.isEmpty()) item { EmptyState("Nothing on the calendar this week", icon = "calendar", hue = av.cMeeting) }
             if (waiting.isNotEmpty()) {
                 item { SectionHeader("Waiting on", waiting.size.toString()) }
                 item { Group { waiting.forEachIndexed { i, g -> if (i > 0) Hairline(); WaitingRowView(g, hub) } } }
@@ -180,8 +180,8 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
         val total = listed.sumOf { it.rows.size }
         if (total > shown) item { Button("Show more (${total - shown})", { shown += PAGE_SIZE }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
         if (groups.isEmpty()) item {
-            if (chips.isNotEmpty()) EmptyState("No meetings match", "Try fewer filters", icon = "calendar", small = false, action = { Button("Clear filters", { chips.forEach(onChip) }, size = ButtonSize.Sm) })
-            else EmptyState(if (query.isNotEmpty()) "No meetings match" else "No past meetings yet", if (query.isNotEmpty()) "Search covers titles, people, notes, summaries and decisions" else "Coming meetings are listed by day", icon = "calendar", small = false)
+            if (chips.isNotEmpty()) EmptyState("No meetings match", "Try fewer filters", icon = "calendar", small = false, hue = av.cMeeting, action = { Button("Clear filters", { chips.forEach(onChip) }, size = ButtonSize.Sm) })
+            else EmptyState(if (query.isNotEmpty()) "No meetings match" else "No past meetings yet", if (query.isNotEmpty()) "Search covers titles, people, notes, summaries and decisions" else "Coming meetings are listed by day", icon = "calendar", small = false, hue = av.cMeeting)
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }

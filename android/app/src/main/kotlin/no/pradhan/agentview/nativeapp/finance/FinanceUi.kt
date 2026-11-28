@@ -117,7 +117,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize()) {
                 item { ErrorHint(load.error) }
                 if (data == null) { if (load.error.isEmpty()) item { Loading("Loading finance…") } }
-                else if (data.accounts.isEmpty()) item { EmptyState("No finance data yet", "The daily IB sync fills this page, or upload an activity statement", icon = "graph-line", small = false, action = { Button("Upload statement", upload) }) }
+                else if (data.accounts.isEmpty()) item { EmptyState("No finance data yet", "The daily IB sync fills this page, or upload an activity statement", icon = "graph-line", small = false, hue = av.cFinance, action = { Button("Upload statement", upload) }) }
                 else {
                     val now = System.currentTimeMillis()
                     val s = summary(data)

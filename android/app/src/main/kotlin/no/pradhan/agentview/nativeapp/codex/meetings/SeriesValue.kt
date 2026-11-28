@@ -15,6 +15,7 @@ import no.pradhan.agentview.nativeapp.codex.minuteOf
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -86,7 +87,7 @@ private fun seriesValueMeta(s: SeriesValue) =
 fun SeriesValuePage(st: CodexState, profile: String?, now: Long, onMeeting: (Row) -> Unit) {
     val rows = remember(st.meetings, st.items, profile, now / 60_000) { seriesAudit(st.meetings.filter { matchesProfile(profile, it) }, st.items, now) }
     if (rows.isEmpty()) {
-        EmptyState("No recurring meetings in the last 8 weeks", icon = "calendar", small = false)
+        EmptyState("No recurring meetings in the last 8 weeks", icon = "calendar", small = false, hue = av.cMeeting)
         return
     }
     LazyColumn(Modifier.fillMaxWidth()) {

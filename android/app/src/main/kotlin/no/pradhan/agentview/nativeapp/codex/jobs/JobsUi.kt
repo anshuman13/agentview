@@ -242,7 +242,7 @@ fun JobsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
         if (!hub.readOnly) item { Button("New job", { add(null) }, Modifier.padding(start = Tokens.listPad, top = Tokens.sp4), size = ButtonSize.Sm, icon = "add") }
         item { AutopilotRow(hub, waiting, onAutopilot) }
         if (jobs.isEmpty()) {
-            item { EmptyState("No jobs yet", "A job runs a prompt on a schedule, can add tasks, and sends you the result", icon = "history", small = false) }
+            item { EmptyState("No jobs yet", "A job runs a prompt on a schedule, can add tasks, and sends you the result", icon = "history", small = false, hue = av.cJob) }
             if (!hub.readOnly) item {
                 FlowRow(Modifier.padding(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                     JOB_PRESETS.values.forEach { p -> Button(p.name, { add(p) }, size = ButtonSize.Sm, icon = "sparkle") }
