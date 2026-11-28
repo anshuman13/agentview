@@ -62,5 +62,96 @@
       {"underlying_contract_id": 265598, "exchange": "NASDAQ", "symbol": "AAPL", "description": "APPLE INC", "country_code": "US", "sections": [{"security_type": "STK"}, {"security_type": "OPT"}]},
       {"issuer": "e0000000", "description": "Apple Inc", "sections": [{"security_type": "BOND"}]}
     ]}
+  },
+  "_market_note": "Market tool shapes recorded on 28 Nov 2026 (Saturday, markets closed) with two SDK queries on the main account, model sonnet, ENABLE_TOOL_SEARCH=false. Prices and dates are changed; keys, nesting, types and the public contract ids match. Timings: connector ready after about 3 s; search_contracts, get_price_history, get_option_parameters, get_option_data, earnings and themes about 0.5-0.9 s each; a 4-contract x 7-field get_price_snapshot batch 4.7 s; a whole query 16-17 s.",
+  "index_contracts": {"VIX": 13455763, "VIX9D": 322592334, "VIX3M": 47511905, "VIX6M": "not recorded, resolve with search_contracts", "exchange": "CBOE", "security_type": "IND"},
+  "search_contracts_index": {
+    "input": {"query": "VIX9D"},
+    "result": {"results": [{"underlying_contract_id": 322592334, "exchange": "CBOE", "symbol": "VIX9D", "description": "CBOE S&P 500 Short Term Volatility Index", "country_code": "US", "sections": [{"security_type": "IND"}]}], "totals": [{"security_type": "IND", "count": 1}]}
+  },
+  "search_contracts_ambiguous": {
+    "input": {"query": "ECO"},
+    "_trimmed": "Real answer has about 10 rows. The first row is not a stock: pick the row whose symbol matches exactly, sections include STK and country_code is US.",
+    "result": {"results": [
+      {"underlying_contract_id": 34778185, "exchange": "MATIF", "symbol": "ECO", "description": "European Rapeseed Future", "sections": [{"security_type": "IND"}, {"security_type": "BAG"}, {"security_type": "FOP"}, {"security_type": "FUT"}]},
+      {"underlying_contract_id": 670780648, "exchange": "NYSE", "symbol": "ECO", "description": "OKEANIS ECO TANKERS CORP", "country_code": "US", "sections": [{"security_type": "STK"}, {"security_type": "BAG"}, {"security_type": "CFD"}, {"security_type": "OPT"}]},
+      {"underlying_contract_id": 265185140, "exchange": "LSE", "symbol": "ECO", "description": "ECO ATLANTIC OIL & GAS LTD", "country_code": "GB", "sections": [{"security_type": "STK"}]}
+    ]}
+  },
+  "get_price_snapshot_batch": {
+    "input": {"contract_id_exs": ["4815747@SMART", "670780648@SMART", "13455763@CBOE", "47511905@CBOE"], "market_data_names": ["last", "change", "year_to_date_change", "misc_statistics", "dividend_yield", "historical_vol", "implied_vol_underlying"]},
+    "_note": "Keyed by the requested conid@exchange; field keys use hyphens. dividend-yield was missing for every contract in this batch (it came back when asked alone, see get_price_snapshot_dividend). implied-vol-underlying is missing for VIX3M (no options). historical-vol and implied vol are fractions (1.14 = 114%). ts is Unix seconds.",
+    "result": {
+      "4815747@SMART": {"last": {"price": 151.2, "ts": 1795816799, "halted": false, "is_close": false}, "misc-statistics": {"high_13w": 240.1199951171875, "high_26w": 240.1199951171875, "high_52w": 240.1199951171875, "low_13w": 122.5, "low_26w": 122.5, "low_52w": 122.5, "open_52w": 176.4219970703125}, "change": {"change": 0.62, "change_pct": 0.41}, "year-to-date-change": {"change": -35.1, "change_pct": -18.84}, "historical-vol": {"daily_pct": 0.0718567, "annual_pct": 1.1406897494026498}, "implied-vol-underlying": {"daily_iv": 0.04081600306332161, "annual_iv": 0.647933961703197, "is_valid": true}},
+      "670780648@SMART": {"last": {"price": 80.4, "ts": 1795804837, "halted": false, "is_close": false}, "misc-statistics": {"high_13w": 101.5, "high_26w": 101.5, "high_52w": 101.5, "low_13w": 64.8, "low_26w": 42.1, "low_52w": 27.9, "open_52w": 30.5}, "change": {"change": -0.51, "change_pct": -0.63}, "year-to-date-change": {"change": 51.4, "change_pct": 176.2}, "historical-vol": {"daily_pct": 0.0364415, "annual_pct": 0.5784908784129618}, "implied-vol-underlying": {"daily_iv": 0.03597003496940563, "annual_iv": 0.5710066030760648, "is_valid": true}},
+      "13455763@CBOE": {"last": {"price": 23.4, "ts": 1795803286, "halted": false, "is_close": false}, "misc-statistics": {"high_13w": 39.5, "high_26w": 39.5, "high_52w": 39.5, "low_13w": 13.9, "low_26w": 13.9, "low_52w": 13.4, "open_52w": 17.4}, "change": {"change": -2.9, "change_pct": -11.03}, "year-to-date-change": {"change": 8.5, "change_pct": 57.0}, "historical-vol": {"daily_pct": 0.1657586, "annual_pct": 2.6313361996213867}, "implied-vol-underlying": {"daily_iv": 0.06383005371236082, "annual_iv": 1.0132706897688113, "is_valid": true}},
+      "47511905@CBOE": {"last": {"price": 23.7, "ts": 1795803256, "halted": false, "is_close": false}, "misc-statistics": {"high_13w": 33.1, "high_26w": 33.1, "high_52w": 33.1, "low_13w": 17.3, "low_26w": 17.3, "low_52w": 17.3, "open_52w": 20.6}, "change": {"change": -2.4, "change_pct": -9.2}, "year-to-date-change": {"change": 5.5, "change_pct": 30.2}, "historical-vol": {"daily_pct": 0.0766332, "annual_pct": 1.2165143362264499}}
+    }
+  },
+  "get_price_snapshot_dividend": {
+    "input": {"contract_id": 4815747, "market_data_names": ["dividend_yield"]},
+    "result": {"dividend-yield": {"yield_pct": 0.35}}
+  },
+  "get_price_history": {
+    "input": {"contract_id": 4815747, "security_type": "STK", "step": "ONE_DAY", "period": "ONE_MONTH", "outside_rth": false},
+    "_trimmed": "Real answer has 21 bars for ONE_MONTH. Parallel arrays, oldest first; time is the bar's session open in UTC (13:30Z or 14:30Z for US stocks), so the bar day is the UTC date. The IND answer (VIX, security_type IND, exchange CBOE) has the same keys plus \"delayed\": 900, no volume array, and times at 07:15Z or 08:15Z.",
+    "result": {"chart_step": 86400, "chart_start": "2026-10-29T00:00:00Z", "chart_end": "2026-11-28T00:00:00Z", "expires": "2026-11-28T23:28:35Z", "source": "Last", "time": ["2026-10-29T13:30:00Z", "2026-10-30T13:30:00Z", "2026-11-02T14:30:00Z", "2026-11-27T14:30:00Z"], "volume": [40102360, 84282321, 64579372, 118921557], "open": [212.4, 207.9, 206.5, 150.8], "close": [211.6, 203.6, 201.0, 151.2], "high": [213.3, 208.1, 208.9, 151.9], "low": [210.1, 199.9, 200.6, 144.4]}
+  },
+  "get_option_parameters": {
+    "input": {"underlying_contract_id": 4815747},
+    "_trimmed": "Real answer lists about 25 expirations up to two years out. Weeklies are regular false; a date can repeat with another trading_class (2NVDA). Regular monthly rows end in /1.",
+    "result": {"exchanges": ["SMART", "IBUSOPT"], "current_exchange": "SMART", "current_expiration": "4815747@SMART/OPT/SMART/20261218/NVDA/1", "expirations": [
+      {"id": "4815747@SMART/OPT/SMART/20261204/NVDA/0", "date": "20261204", "trading_class": "NVDA", "regular": false},
+      {"id": "4815747@SMART/OPT/SMART/20261218/NVDA/1", "date": "20261218", "trading_class": "NVDA", "regular": true},
+      {"id": "4815747@SMART/OPT/SMART/20270115/NVDA/1", "date": "20270115", "trading_class": "NVDA", "regular": true},
+      {"id": "4815747@SMART/OPT/SMART/20270115/2NVDA/0", "date": "20270115", "trading_class": "2NVDA", "regular": false},
+      {"id": "4815747@SMART/OPT/SMART/20270219/NVDA/1", "date": "20270219", "trading_class": "NVDA", "regular": true},
+      {"id": "4815747@SMART/OPT/SMART/20270319/NVDA/1", "date": "20270319", "trading_class": "NVDA", "regular": true}
+    ]}
+  },
+  "get_option_data": {
+    "input": {"expiration_id": "4815747@SMART/OPT/SMART/20270219/NVDA/1", "min_strike": 145, "max_strike": 155},
+    "_note": "strike is a string.",
+    "result": {"currency": "USD", "exchange": "SMART", "contracts": [
+      {"strike": "145", "call_contract_id_ex": "897191628@SMART", "call_contract_id": 897191628, "call_description": "NVDA FEB 19 '27 145 Call", "put_contract_id_ex": "897193372@SMART", "put_contract_id": 897193372, "put_description": "NVDA FEB 19 '27 145 Put"},
+      {"strike": "150", "call_contract_id_ex": "897191640@SMART", "call_contract_id": 897191640, "call_description": "NVDA FEB 19 '27 150 Call", "put_contract_id_ex": "897193414@SMART", "put_contract_id": 897193414, "put_description": "NVDA FEB 19 '27 150 Put"},
+      {"strike": "155", "call_contract_id_ex": "897191662@SMART", "call_contract_id": 897191662, "call_description": "NVDA FEB 19 '27 155 Call", "put_contract_id_ex": "897193444@SMART", "put_contract_id": 897193444, "put_description": "NVDA FEB 19 '27 155 Put"}
+    ]}
+  },
+  "get_price_snapshot_options": {
+    "input": {"contract_id_exs": ["897191640@SMART", "897193414@SMART"], "market_data_names": ["bid_ask", "option_midpoint_iv", "option_greeks"]},
+    "_note": "Option keys are camelCase (dailyIv, annualIv, isValid) unlike implied-vol-underlying. With markets closed the midpoint IV was invalid (isValid false, annualIv negative): treat it as missing, or request implied_vol as a fallback.",
+    "result": {
+      "897191640@SMART": {"option-midpoint-iv": {"dailyIv": -1.0, "annualIv": -15.874507866387544, "isValid": false}, "option-greeks": {"delta": 0.5736, "gamma": 0.00958, "theta": -0.1052, "vega": 0.2825, "option_price": 17.27}, "bid-ask": {"bid": 17.0, "bid_size": 1.0, "ask": 17.35, "ask_size": 20.0}},
+      "897193414@SMART": {"option-midpoint-iv": {"dailyIv": -1.0, "annualIv": -15.874507866387544, "isValid": false}, "option-greeks": {"delta": -0.4317, "gamma": 0.00976, "theta": -0.0877, "vega": 0.2825, "option_price": 15.42}, "bid-ask": {"bid": 15.3, "bid_size": 34.0, "ask": 16.25, "ask_size": 33.0}}
+    }
+  },
+  "search_earnings_insights": {
+    "input": {"contract_ids": [4815747, 670780648]},
+    "_trimmed": "Real answer had 10 rows (default size), all NVDA; ECO had none. Newest reporting date first, recap before preview on ties. No future earnings date appears unless a preview for it exists.",
+    "result": {"insights": [
+      {"id": "00000000-0000-4000-8000-000000000001", "type": "recap", "isin": "US67066G1040", "contract_id": 4815747, "ticker": "NVDA", "title": "Revenue beats on data center ramp, Q4 guide above estimates", "created_at": "2026-11-17T21:46:22Z", "reporting_date": "2026-11-17T21:20:00Z"},
+      {"id": "00000000-0000-4000-8000-000000000002", "type": "preview", "isin": "US67066G1040", "contract_id": 4815747, "ticker": "NVDA", "title": "Product transition and margins in focus", "created_at": "2026-11-14T05:03:47Z", "reporting_date": "2026-11-17T21:20:00Z"}
+    ]}
+  },
+  "get_earnings_insight": {
+    "input": {"id": "00000000-0000-4000-8000-000000000001"},
+    "_trimmed": "Real answer is about 16 KB. Also has themes, other_themes, kpis, impacted_companies, citations, peer_comparison_sector_context, risk_assessment_update (arrays) and price_scenario {episodes, data: [{index, low, high, median}]}. key_metrics and guidance_update are newline-separated text and make the best summary.",
+    "result": {"id": "00000000-0000-4000-8000-000000000001", "type": "recap", "isin": "US67066G1040", "contract_id": 4815747, "ticker": "NVDA", "title": "Revenue beats on data center ramp, Q4 guide above estimates", "created_at": "2026-11-17T21:46:22Z", "reporting_date": "2026-11-17T21:20:00Z",
+      "earnings": {"fiscal_period": "Q3", "fiscal_year": "2027", "reporting_date": "2026-11-17T21:20:00Z", "estimated_eps": 2.4, "estimated_revenue": 100000000000, "estimated_eps_yoy": 100.5, "estimated_revenue_yoy": 95.2, "actual_eps": 2.6, "actual_revenue": 110000000000, "actual_eps_yoy": 104.1, "actual_revenue_yoy": 100.3, "surprise_eps": 0.2, "surprise_revenue": 10000000000, "surprise_eps_yoy": 8.3, "surprise_revenue_yoy": 10.0},
+      "key_metrics": "Q3 EPS of $2.60 on revenue of $110B, both above estimates.\nGross margin held near 75%.",
+      "guidance_update": "Q4 revenue guidance of $125B; gross margin guided lower on new product ramp costs."}
+  },
+  "get_pa_allocation_sector": {
+    "input": {"type": "SECTOR"},
+    "_note": "Portfolio-level only: sector names with nav (in the answer's currency, USD here) and weight, no per-holding mapping. Use these rows directly for the sector share bars; holdings have no sector of their own.",
+    "result": {"currency": "USD", "realtime": true, "allocations": {"SECTOR": {"long_positions": {"total": {"nav": 12000.5, "weight": 1}, "items": [{"id": "57", "name": "Technology", "nav": 4060.2, "weight": 0.33834}, {"id": "58", "name": "Telecomm", "nav": 7900.3, "weight": 0.65833}, {"id": "CA", "name": "Cash", "nav": 40.0, "weight": 0.00333}]}}}}
+  },
+  "get_company_themes": {
+    "input": {"contract_id": 4815747, "max_themes": 3, "max_companies": 2},
+    "_trimmed": "Themes are trends (AI Infrastructure, Artificial Intelligence, Accelerated Computing), not GICS sectors, and carry no type. Each linked company also has long description and evidence text.",
+    "result": {"linked_themes": [
+      {"name": "AI Infrastructure", "key": "00d0d758-0aa9-4aa6-9891-ddf03f7dbaac", "description": "Computing hardware, networking and cloud capacity for AI systems.", "total_count": 120, "linked_companies": [{"rank": 2, "name": "COREWEAVE INC-CL A", "key": "US21873S1087", "contract_id": 771759702, "symbol": "CRWV", "exchange": "SMART", "asset_type": "STK", "description": "AI cloud provider.", "evidence": "Text."}]}
+    ]}
   }
 }
