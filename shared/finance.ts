@@ -467,3 +467,28 @@ export const dividendsAndFees = (data: FinanceData): DividendsAndFees => {
     note: missingNok ? `${missingNok} row${missingNok === 1 ? '' : 's'} without NOK value` : '',
   };
 };
+
+export const SERIES_RANGES = ['1M', '1Y', 'All'] as const;
+export type SeriesRange = (typeof SERIES_RANGES)[number];
+export type SeriesPoint = { day: string; valueNok: number };
+const RANGE_DAYS: Record<SeriesRange, number> = { '1M': 30, '1Y': 365, All: 0 };
+
+const minusDays = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+
+// Total NOK value per snapshot day, oldest first: each account's latest snapshot on or before the day, summed.
+// 1M and 1Y keep the last 30 or 365 days up to today, starting with a carried-forward point on the first day when older snapshots exist.
+export const valueSeries = (snapshots: Snapshot[], range: SeriesRange, today: string): SeriesPoint[] => {
+  const from = RANGE_DAYS[range] ? minusDays(today, RANGE_DAYS[range]) : '';
+  const days = [...new Set(snapshots.map((s) => s.day))].sort();
+  if (from && days.length && days[0] < from && !days.includes(from)) days.push(from);
+  days.sort();
+  const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));
+  const latest = new Map<string, number>();
+  const points: SeriesPoint[] = [];
+  let i = 0;
+  for (const day of days) {
+    for (; i < sorted.length && sorted[i].day <= day; i++) latest.set(sorted[i].accountId, sorted[i].valueNok);
+    if (day >= from && day <= today) points.push({ day, valueNok: [...latest.values()].reduce((a, b) => a + b, 0) });
+  }
+  return points;
+};

@@ -562,5 +562,21 @@
       "missingNok": 1,
       "note": "1 row without NOK value"
     }
+  },
+  "valueSeries": {
+    "snapshots": [
+      {"accountId": "U1", "day": "2025-10-01", "valueNok": 1000},
+      {"accountId": "U1", "day": "2026-10-20", "valueNok": 1500},
+      {"accountId": "ASK", "day": "2026-11-05", "valueNok": 500},
+      {"accountId": "U1", "day": "2026-11-10", "valueNok": 1600},
+      {"accountId": "ASK", "day": "2026-11-20", "valueNok": 700},
+      {"accountId": "U1", "day": "2026-11-29", "valueNok": 9999}
+    ],
+    "today": "2026-11-28",
+    "cases": [
+      {"name": "All sums accounts, carrying each forward", "range": "All", "points": [{"day": "2025-10-01", "valueNok": 1000}, {"day": "2026-10-20", "valueNok": 1500}, {"day": "2026-11-05", "valueNok": 2000}, {"day": "2026-11-10", "valueNok": 2100}, {"day": "2026-11-20", "valueNok": 2300}]},
+      {"name": "1M starts at the cutoff with the carried value", "range": "1M", "points": [{"day": "2026-10-29", "valueNok": 1500}, {"day": "2026-11-05", "valueNok": 2000}, {"day": "2026-11-10", "valueNok": 2100}, {"day": "2026-11-20", "valueNok": 2300}]},
+      {"name": "1Y drops points older than 365 days", "range": "1Y", "points": [{"day": "2025-11-28", "valueNok": 1000}, {"day": "2026-10-20", "valueNok": 1500}, {"day": "2026-11-05", "valueNok": 2000}, {"day": "2026-11-10", "valueNok": 2100}, {"day": "2026-11-20", "valueNok": 2300}]}
+    ]
   }
 }
