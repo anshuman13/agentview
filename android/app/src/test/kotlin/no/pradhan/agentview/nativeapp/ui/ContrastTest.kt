@@ -25,6 +25,8 @@ class ContrastTest {
             val text = listOf(c.fg, c.fgMuted, c.accent, c.ok, c.warn, c.err, c.agent, c.info)
             check(name, 4.5, text.flatMap { t -> surfaces.map { t to it } })
             check(name, 3.0, listOf(c.fgFaint, c.borderStrong, c.work, c.personal).flatMap { t -> listOf(c.bg, c.surface).map { t to it } })
+            val areas = listOf(c.cTask, c.cMeeting, c.cKnowledge, c.cJob, c.cTravel, c.cFinance)
+            check("$name area", 3.0, areas.flatMap { t -> listOf(c.bg, c.surface, c.groupCard).map { t to it } })
             check(
                 name, 4.5, listOf(
                     c.onAccent to c.accent, c.onPrimaryContainer to c.primaryContainer, c.onSecondaryContainer to c.accentSoft,
