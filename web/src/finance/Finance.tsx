@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Button, Chip } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import { EmptyState } from '../ui/Panel';
+import { EmptyState, SearchBox } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
-import { HOLDING_SORTS, SERIES_RANGES, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share } from '../../../shared/finance';
+import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
 import { useFinance } from './useFinance';
 import '../styles/features/finance.css';
 
@@ -143,6 +143,139 @@ function Holdings({ data }: { data: FinanceData }) {
   );
 }
 
+const TXN_PAGE = 100;
+const money = (n: number, currency: string) => `${n.toLocaleString('nb-NO', { maximumFractionDigits: 2 })} ${currency}`;
+const signed = (n: number) => cx('num fn-num', n > 0 && 'fn-up', n < 0 && 'fn-down');
+
+function Transactions({ data }: { data: FinanceData }) {
+  const [f, setF] = useState<TxnFilter>({});
+  const [limit, setLimit] = useState(TXN_PAGE);
+  const set = (patch: TxnFilter) => { setF({ ...f, ...patch }); setLimit(TXN_PAGE); };
+  const rows = filterTxns(data.txns, f);
+  const many = data.accounts.length > 1;
+  const filtered = !!(f.account || f.type || f.text?.trim() || f.from || f.to);
+  return (
+    <div>
+      <Section label="Transactions" count={rows.length} action={filtered ? <Button size="sm" onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>Clear</Button> : undefined} />
+      <div className="fn-filters">
+        <SearchBox label="Name or symbol" value={f.text ?? ''} onChange={(text) => set({ text })} />
+        {many && (
+          <select aria-label="Account" value={f.account ?? ''} onChange={(e) => set({ account: e.target.value })}>
+            <option value="">All accounts</option>
+            {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name === a.id ? a.id : `${a.name} · ${a.id}`}</option>)}
+          </select>
+        )}
+        <select aria-label="Type" value={f.type ?? ''} onChange={(e) => set({ type: e.target.value as TxnFilter['type'] })}>
+          <option value="">All types</option>
+          {TXN_TYPES.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
+        </select>
+        <span className="fn-dates">
+          <input type="date" aria-label="From" value={f.from ?? ''} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} />
+          <span>to</span>
+          <input type="date" aria-label="To" value={f.to ?? ''} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} />
+        </span>
+      </div>
+      {rows.length ? (
+        <div className="fn-table-wrap">
+          <table className="fn-table">
+            <thead>
+              <tr>
+                <th aria-sort="descending">Date</th>
+                <th>Type</th>
+                <th>Instrument</th>
+                <th className="num">Quantity</th>
+                <th className="num">Amount</th>
+                <th className="num">NOK</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, limit).map((t) => (
+                <tr key={t.key}>
+                  <td className="fn-num">{t.date}</td>
+                  <td className="fn-type">{t.type}</td>
+                  <td className="fn-inst">
+                    <span className="fn-inst-name">{t.name || t.symbol || '-'}</span>
+                    <span className="fn-note">{[t.name && t.symbol, many && t.accountId].filter(Boolean).join(' · ')}</span>
+                  </td>
+                  <td className="num fn-num">{t.quantity ? qty(t.quantity) : ''}</td>
+                  <td className="num fn-num">
+                    {money(t.amount, t.currency)}
+                    {t.fee > 0 && <span className="fn-note fn-fee">fee {money(t.fee, t.currency)}</span>}
+                  </td>
+                  <td className={signed(t.amountNok ?? 0)}>{t.amountNok === null ? '-' : nok(t.amountNok)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length > limit && <div className="fn-more"><Button size="sm" onClick={() => setLimit(limit + TXN_PAGE)}>Show {Math.min(TXN_PAGE, rows.length - limit)} more of {rows.length - limit}</Button></div>}
+        </div>
+      ) : <div className="fn-note fn-empty">{data.txns.length ? 'No transactions match' : 'No transactions'}</div>}
+    </div>
+  );
+}
+
+function DividendsFees({ data }: { data: FinanceData }) {
+  const df = dividendsAndFees(data);
+  if (!df.years.length) return null;
+  return (
+    <div>
+      <Section label="Dividends and fees" />
+      {df.note && <div className="fn-note">{df.note}</div>}
+      <div className="fn-table-wrap">
+        <table className="fn-table">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th className="num">Dividends</th>
+              <th className="num">Tax</th>
+              <th className="num">Fees</th>
+              <th className="num">Interest</th>
+            </tr>
+          </thead>
+          <tbody>
+            {df.years.map((y) => (
+              <tr key={y.year}>
+                <td className="fn-num">{y.year}</td>
+                <td className="num fn-num">{nok(y.dividendsNok)}</td>
+                <td className="num fn-num">{nok(y.taxNok)}</td>
+                <td className="num fn-num">{nok(y.feesNok)}</td>
+                <td className="num fn-num">{nok(y.interestNok)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {df.byInstrument.length > 0 && (
+        <div className="fn-table-wrap fn-sub">
+          <table className="fn-table">
+            <thead>
+              <tr>
+                <th>Dividends per instrument</th>
+                <th className="num">Payments</th>
+                <th className="num">Last</th>
+                <th className="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {df.byInstrument.map((d) => (
+                <tr key={d.symbol || d.name}>
+                  <td className="fn-inst">
+                    <span className="fn-inst-name">{d.name || d.symbol}</span>
+                    {d.name && d.symbol && <span className="fn-note">{d.symbol}</span>}
+                  </td>
+                  <td className="num fn-num">{d.count}</td>
+                  <td className="num fn-num">{d.lastDate}</td>
+                  <td className="num fn-num">{nok(d.dividendsNok)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Finance({ shown }: { shown: boolean }) {
   const { data, error, reload } = useFinance(shown);
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
@@ -155,6 +288,8 @@ export function Finance({ shown }: { shown: boolean }) {
       <Header data={data} />
       <ValueChart data={data} now={now} />
       <Holdings data={data} />
+      <Transactions data={data} />
+      <DividendsFees data={data} />
       <div>
         <Section label="Accounts" count={data.accounts.length} />
         <div className="ui-group">
