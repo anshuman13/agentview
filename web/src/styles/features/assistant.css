@@ -61,7 +61,7 @@
 .as-scroll.dragging { cursor: grabbing; }
 @media (hover: hover) { .as-scroll.dragging .tk-row:hover { --state: 0%; } }
 .as-target > .ui-section .ui-section-head { color: var(--accent-text); }
-.as-drop-line { height: 2px; margin: -1px 0 -1px 36px; border-radius: 1px; background: var(--accent); position: relative; z-index: 1; }
+.as-drop-line { height: 2px; margin: -1px 0 -1px 36px; border-radius: var(--radius-pill); background: var(--accent); position: relative; z-index: 1; }
 .as-drop-empty { padding: var(--sp-5) 36px; font-size: var(--fs-sm); color: var(--fg-faint); }
 .as-target .as-drop-empty { color: var(--accent-text); }
 .as-ghost { position: fixed; left: 0; top: 0; z-index: var(--z-raised); max-width: 70vw; margin: -64px 0 0 -40px; padding: var(--sp-4) var(--sp-6); border-radius: var(--radius-sm); background: var(--raised); border: 1px solid var(--accent); box-shadow: var(--shadow-lg); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
@@ -96,7 +96,7 @@
 .as-focus-time { font-variant-numeric: tabular-nums; }
 .as-focus.over .as-focus-time { color: var(--warn); }
 
-.as-edit { display: flex; flex-direction: column; gap: var(--sp-4); margin: var(--sp-3) 0; padding: var(--sp-4) var(--sp-6) var(--sp-6) var(--sp-2); border: 1px solid var(--border-card); border-radius: 12px; background: var(--raised); box-shadow: var(--shadow-lg); }
+.as-edit { display: flex; flex-direction: column; gap: var(--sp-4); margin: var(--sp-3) 0; padding: var(--sp-4) var(--sp-6) var(--sp-6) var(--sp-2); border: 1px solid var(--border-card); border-radius: var(--radius-lg); background: var(--raised); box-shadow: var(--shadow-lg); }
 .as-edit-top { display: flex; align-items: flex-start; gap: var(--sp-3); }
 .as-edit textarea { width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); font: inherit; resize: none; overflow: hidden; box-shadow: none; }
 .as-edit textarea:focus { outline: none; box-shadow: none; }
@@ -114,7 +114,7 @@
 .as-edit-checks [role=checkbox].lifted { opacity: 0.35; }
 @media (hover: hover) { .as-edit-checks [role=checkbox]:hover { background: var(--hover); } }
 .as-check-gap { position: relative; height: 0; }
-.as-check-gap::before { content: ''; position: absolute; left: var(--sp-2); right: var(--sp-2); top: -1px; height: 2px; border-radius: 1px; background: var(--accent); }
+.as-check-gap::before { content: ''; position: absolute; left: var(--sp-2); right: var(--sp-2); top: -1px; height: 2px; border-radius: var(--radius-pill); background: var(--accent); }
 .as-sub-input { min-height: 36px; padding: 0 var(--sp-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--fg); font: inherit; font-size: var(--fs-md); outline: none; }
 .as-check.on { color: var(--ok); }
 .as-check.on .codicon.icon { animation: as-pop 260ms var(--ease); }
@@ -186,7 +186,7 @@
 .gl-row { display: flex; align-items: center; gap: var(--sp-3); }
 .gl-group > .ui-section { position: relative; }
 .gl-group > .ui-row:disabled { --state: 0%; color: inherit; cursor: default; }
-.gl-input { flex: 1; width: 100%; min-width: 0; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; font-size: var(--fs-md); }
+.gl-input { flex: 1; width: 100%; min-width: 0; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--fg); font: inherit; font-size: var(--fs-md); }
 .as-ask { flex: none; align-self: center; color: var(--fg); font-size: var(--fs-sm); font-weight: 600; }
 
 /* Tasks page: same layout and card language as Meetings. */

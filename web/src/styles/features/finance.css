@@ -10,7 +10,7 @@
 .fn-share { display: flex; align-items: baseline; gap: var(--sp-4); }
 .fn-bar { display: flex; gap: 2px; height: 8px; border-radius: var(--radius-pill); overflow: hidden; }
 .fn-bar > span { flex-basis: 0; min-width: 2px; }
-.fn-swatch { flex: none; width: 8px; height: 8px; border-radius: 2px; align-self: center; }
+.fn-swatch { flex: none; width: 8px; height: 8px; border-radius: var(--radius-sm); align-self: center; }
 .fn-share-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fn-pct { width: 3.5em; text-align: right; color: var(--fg-muted); }
 .fn-stale { color: var(--warn); }

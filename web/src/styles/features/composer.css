@@ -148,7 +148,7 @@
 .ctx-bar > span { display: block; height: 100%; background: var(--accent-fill); }
 .ctx-wait { color: var(--fg-muted); }
 .ctx-row { display: grid; grid-template-columns: 8px 1fr auto 4.5em; gap: var(--sp-2); align-items: center; color: var(--fg-muted); }
-.ctx-row > i { width: 8px; height: 8px; border-radius: 2px; }
+.ctx-row > i { width: 8px; height: 8px; border-radius: var(--radius-sm); }
 .ctx-row > :nth-child(n + 3) { text-align: right; }
 .ctx-row.gap { margin-top: var(--sp-2); }
 .ctx-panel > :not(.ui-menu-item) { margin-inline: var(--sp-6); }
