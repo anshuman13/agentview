@@ -116,6 +116,7 @@ import no.pradhan.agentview.nativeapp.workspace.ChangesScreen
 import no.pradhan.agentview.nativeapp.workspace.FilesScreen
 import no.pradhan.agentview.nativeapp.workspace.SketchesScreen
 import no.pradhan.agentview.nativeapp.travel.TravelScreen
+import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.workspace.TerminalScreen
 
 private const val ORIGIN_ROUTE = "origin"
@@ -394,6 +395,7 @@ private fun MorePage(m: MoreItem, hub: Hub, onBack: () -> Unit, onOrigin: () -> 
     "mcp" -> McpScreen(hub, onBack)
     "sketches" -> SketchesScreen(hub, onBack)
     "travel" -> TravelScreen(hub, onBack)
+    "finance" -> FinanceScreen(hub, onBack)
     "usage" -> UsageScreen(hub, onBack)
     else -> SettingsScreen(hub, onBack, onOrigin)
 }

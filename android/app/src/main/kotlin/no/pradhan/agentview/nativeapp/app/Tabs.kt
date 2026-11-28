@@ -18,6 +18,7 @@ val MORE_TOOLS = listOf(
 val MORE_PAGES = listOf(
     MoreItem("sketches", "Sketches", "paintcan"),
     MoreItem("travel", "Travel", "briefcase"),
+    MoreItem("finance", "Finance", "graph-line"),
     MoreItem("usage", "Usage", "graph"),
     MoreItem("deploy", "Deploy", "rocket"),
     MoreItem("mcp", "MCP servers", "plug"),
@@ -25,7 +26,7 @@ val MORE_PAGES = listOf(
 )
 
 // The pages the shell keeps to a reading width; Codex caps its own content so its Add task button stays at the screen edge.
-private val CAPPED_ROUTES = setOf("settings", "mcp", "github", "deploy", "travel", "usage")
+private val CAPPED_ROUTES = setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage")
 
 fun cappedRoute(route: String) = route in CAPPED_ROUTES
 
