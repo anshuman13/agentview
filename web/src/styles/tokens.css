@@ -25,6 +25,8 @@
      - Area: --c-task blue, --c-meeting violet, --c-knowledge brown, --c-job
        (--agent), --c-travel sky, --c-finance green, each with a -soft wash at
        --tint. Only on Codex area tiles and marks, never bare text.
+     - Charts: --chart-1..6 (blue, amber, teal, violet, orange, sky) for
+       series, bars and allocation swatches, in that order.
      - Content: diffs, syntax and the terminal's ANSI colours read the hues.
      Add a colour only by giving it one of these roles.
   Components use only these names; one-off geometry (tree indents, fixed
@@ -318,6 +320,12 @@
   --c-job-soft: color-mix(in srgb, var(--c-job) var(--tint), transparent);
   --c-travel-soft: color-mix(in srgb, var(--c-travel) var(--tint), transparent);
   --c-finance-soft: color-mix(in srgb, var(--c-finance) var(--tint), transparent);
+  --chart-1: var(--hue-blue);
+  --chart-2: var(--hue-amber);
+  --chart-3: var(--hue-teal);
+  --chart-4: var(--hue-violet);
+  --chart-5: var(--hue-orange);
+  --chart-6: var(--hue-sky);
 }
 
 /* Roles (docs/design-system.md): what components read; aliases of the scales above. */

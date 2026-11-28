@@ -1,11 +1,11 @@
 .usage { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--sp-6); align-items: start; }
 .usage {
-  --usage-five: var(--hue-blue);
-  --usage-week: var(--hue-violet);
-  --usage-input: var(--hue-blue);
-  --usage-output: var(--hue-green);
-  --usage-cacheWrite: var(--hue-amber);
-  --usage-cacheRead: var(--hue-teal);
+  --usage-five: var(--chart-1);
+  --usage-week: var(--chart-4);
+  --usage-input: var(--chart-1);
+  --usage-output: var(--chart-3);
+  --usage-cacheWrite: var(--chart-2);
+  --usage-cacheRead: var(--chart-6);
 }
 .usage .usage-card { display: flex; flex-direction: column; gap: var(--sp-6); min-width: 0; }
 .usage .usage-none { font-size: var(--fs-sm); color: var(--fg-muted); }
