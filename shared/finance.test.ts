@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { cleanRows, emptyFinance, IB_READ_TOOLS, mergeImport, parseActivityStatement, parseAmount, parseIbSync, txnKey, type FinanceImport, type Txn } from './finance';
+import { cleanRows, emptyFinance, HOLDING_SORTS, holdingRows, IB_READ_TOOLS, mergeImport, parseActivityStatement, parseAmount, parseIbSync, staleness, summary, txnKey, type FinanceImport, type Txn } from './finance';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/finance.json', import.meta.url), 'utf8'));
 
@@ -39,5 +39,13 @@ describe('finance', () => {
     expect(data.txns.length).toBe(3);
     expect(data.accounts.map((a) => a.source)).toEqual(['Claude', 'Claude']);
   });
+  it('summary totals NOK per account and currency from the latest holdings', () => expect(summary(fx.views.data)).toEqual(fx.views.summary));
+  for (const sort of HOLDING_SORTS) it(`holdingRows: sorted by ${sort}`, () => expect(holdingRows(fx.views.data, sort).map((r) => r.symbol)).toEqual(fx.views.holdingRows[sort]));
+  it('holdingRows: cost, gain and weight in NOK', () => {
+    const round = (n: number | null) => (n === null ? null : Math.round(n * 1e6) / 1e6);
+    for (const r of holdingRows(fx.views.data)) expect({ ...r, gainPct: round(r.gainPct) }).toEqual(fx.views.holdingRows.rows[r.symbol]);
+  });
+  it('summary of no data', () => expect(summary(emptyFinance())).toEqual({ totalNok: 0, byAccount: [], byCurrency: [], missingNok: 0, note: '' }));
+  for (const c of fx.staleness) it(`staleness: ${c.name}`, () => expect(staleness({ updatedAt: c.updatedAt }, c.now)).toEqual(c.expected));
   it('IB_READ_TOOLS holds only read tools', () => expect(IB_READ_TOOLS.every((t) => /^(get|search)_/.test(t))).toBe(true));
 });

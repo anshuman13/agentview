@@ -279,5 +279,253 @@
     {"name": "a row without currency", "kind": "transactions", "day": "2026-11-28", "rows": [{"account": "A", "date": "2024-01-02", "type": "fee", "name": "Fee", "amount": -1}], "expected": {"error": "Row 1: missing or invalid currency"}},
     {"name": "a holding without quantity", "kind": "holdings", "day": "2026-11-28", "rows": [{"account": "A", "symbol": "X", "value": 10, "currency": "NOK"}], "expected": {"error": "Row 1: missing or invalid quantity"}},
     {"name": "a holding without value or price", "kind": "holdings", "day": "2026-11-28", "rows": [{"account": "A", "symbol": "X", "quantity": 1, "currency": "NOK"}], "expected": {"error": "Row 1: missing or invalid value"}}
+  ],
+  "views": {
+    "data": {
+      "accounts": [
+        {
+          "id": "U1234567",
+          "name": "Main",
+          "baseCurrency": "NOK",
+          "updatedAt": 1000,
+          "source": "IB sync"
+        },
+        {
+          "id": "ASK",
+          "name": "ASK",
+          "baseCurrency": "NOK",
+          "updatedAt": 1000,
+          "source": "Claude"
+        }
+      ],
+      "holdings": [
+        {
+          "accountId": "U1234567",
+          "symbol": "OLD",
+          "name": "OLD Inc",
+          "currency": "NOK",
+          "quantity": 1,
+          "costLocal": 100,
+          "valueLocal": 100,
+          "valueNok": 100,
+          "day": "2026-11-01"
+        },
+        {
+          "accountId": "U1234567",
+          "symbol": "AAPL",
+          "name": "AAPL Inc",
+          "currency": "USD",
+          "quantity": 10,
+          "costLocal": 1500,
+          "valueLocal": 2000,
+          "valueNok": 20000,
+          "day": "2026-11-27"
+        },
+        {
+          "accountId": "U1234567",
+          "symbol": "EQNR",
+          "name": "EQNR Inc",
+          "currency": "NOK",
+          "quantity": 100,
+          "costLocal": 30000,
+          "valueLocal": 25000,
+          "valueNok": 25000,
+          "day": "2026-11-27"
+        },
+        {
+          "accountId": "U1234567",
+          "symbol": "XYZ",
+          "name": "XYZ Inc",
+          "currency": "SEK",
+          "quantity": 5,
+          "costLocal": 50,
+          "valueLocal": 60,
+          "valueNok": null,
+          "day": "2026-11-27"
+        },
+        {
+          "accountId": "ASK",
+          "symbol": "VWCE",
+          "name": "VWCE Inc",
+          "currency": "EUR",
+          "quantity": 20,
+          "costLocal": 0,
+          "valueLocal": 500,
+          "valueNok": 5000,
+          "day": "2026-11-20"
+        }
+      ],
+      "txns": [],
+      "snapshots": []
+    },
+    "summary": {
+      "totalNok": 50000,
+      "byAccount": [
+        {
+          "key": "U1234567",
+          "label": "Main",
+          "valueNok": 45000,
+          "share": 0.9
+        },
+        {
+          "key": "ASK",
+          "label": "ASK",
+          "valueNok": 5000,
+          "share": 0.1
+        }
+      ],
+      "byCurrency": [
+        {
+          "key": "NOK",
+          "label": "NOK",
+          "valueNok": 25000,
+          "share": 0.5
+        },
+        {
+          "key": "USD",
+          "label": "USD",
+          "valueNok": 20000,
+          "share": 0.4
+        },
+        {
+          "key": "EUR",
+          "label": "EUR",
+          "valueNok": 5000,
+          "share": 0.1
+        }
+      ],
+      "missingNok": 1,
+      "note": "1 holding without NOK value"
+    },
+    "holdingRows": {
+      "value": [
+        "EQNR",
+        "AAPL",
+        "VWCE",
+        "XYZ"
+      ],
+      "gain": [
+        "AAPL",
+        "EQNR",
+        "VWCE",
+        "XYZ"
+      ],
+      "weight": [
+        "EQNR",
+        "AAPL",
+        "VWCE",
+        "XYZ"
+      ],
+      "rows": {
+        "AAPL": {
+          "accountId": "U1234567",
+          "symbol": "AAPL",
+          "name": "AAPL Inc",
+          "currency": "USD",
+          "quantity": 10,
+          "valueLocal": 2000,
+          "costNok": 15000,
+          "valueNok": 20000,
+          "gainNok": 5000,
+          "gainPct": 33.333333,
+          "weight": 0.4
+        },
+        "EQNR": {
+          "accountId": "U1234567",
+          "symbol": "EQNR",
+          "name": "EQNR Inc",
+          "currency": "NOK",
+          "quantity": 100,
+          "valueLocal": 25000,
+          "costNok": 30000,
+          "valueNok": 25000,
+          "gainNok": -5000,
+          "gainPct": -16.666667,
+          "weight": 0.5
+        },
+        "XYZ": {
+          "accountId": "U1234567",
+          "symbol": "XYZ",
+          "name": "XYZ Inc",
+          "currency": "SEK",
+          "quantity": 5,
+          "valueLocal": 60,
+          "costNok": null,
+          "valueNok": null,
+          "gainNok": null,
+          "gainPct": null,
+          "weight": null
+        },
+        "VWCE": {
+          "accountId": "ASK",
+          "symbol": "VWCE",
+          "name": "VWCE Inc",
+          "currency": "EUR",
+          "quantity": 20,
+          "valueLocal": 500,
+          "costNok": 0,
+          "valueNok": 5000,
+          "gainNok": null,
+          "gainPct": null,
+          "weight": 0.1
+        }
+      }
+    }
+  },
+  "staleness": [
+    {
+      "name": "never",
+      "updatedAt": 0,
+      "now": 1000000,
+      "expected": {
+        "text": "Never updated",
+        "stale": true
+      }
+    },
+    {
+      "name": "seconds",
+      "updatedAt": 1000000,
+      "now": 1030000,
+      "expected": {
+        "text": "Updated just now",
+        "stale": false
+      }
+    },
+    {
+      "name": "minutes",
+      "updatedAt": 1000000,
+      "now": 1300000,
+      "expected": {
+        "text": "Updated 5 min ago",
+        "stale": false
+      }
+    },
+    {
+      "name": "hours",
+      "updatedAt": 1000000,
+      "now": 8500000,
+      "expected": {
+        "text": "Updated 2 h ago",
+        "stale": false
+      }
+    },
+    {
+      "name": "exactly 3 days",
+      "updatedAt": 1000000,
+      "now": 260200000,
+      "expected": {
+        "text": "Updated 3 d ago",
+        "stale": false
+      }
+    },
+    {
+      "name": "over 3 days",
+      "updatedAt": 1000000,
+      "now": 260260000,
+      "expected": {
+        "text": "Updated 3 d ago",
+        "stale": true
+      }
+    }
   ]
 }

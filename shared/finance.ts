@@ -332,3 +332,87 @@ export const cleanRows = (kind: RowKind, rows: unknown, day: string): { imports:
   }
   return { imports: [...byAccount.values()] };
 };
+
+// Each account's holdings from its latest day, the rows the page and the totals use.
+const currentHoldings = (data: FinanceData): Holding[] => {
+  const last = new Map<string, string>();
+  for (const h of data.holdings) if ((last.get(h.accountId) ?? '') < h.day) last.set(h.accountId, h.day);
+  return data.holdings.filter((h) => last.get(h.accountId) === h.day);
+};
+
+export type Share = { key: string; label: string; valueNok: number; share: number };
+export type Summary = { totalNok: number; byAccount: Share[]; byCurrency: Share[]; missingNok: number; note: string };
+
+// Total NOK value of the current holdings, split per account and per currency (largest first). Holdings without a NOK value are left out and counted in note.
+export const summary = (data: FinanceData): Summary => {
+  const held = currentHoldings(data);
+  const valued = held.filter((h) => h.valueNok !== null);
+  const totalNok = valued.reduce((s, h) => s + (h.valueNok as number), 0);
+  const split = (keyOf: (h: Holding) => string, labelOf: (key: string) => string): Share[] => {
+    const sums = new Map<string, number>();
+    for (const h of valued) sums.set(keyOf(h), (sums.get(keyOf(h)) ?? 0) + (h.valueNok as number));
+    return [...sums].map(([key, valueNok]) => ({ key, label: labelOf(key), valueNok, share: totalNok ? valueNok / totalNok : 0 })).sort((a, b) => b.valueNok - a.valueNok);
+  };
+  const names = new Map(data.accounts.map((a) => [a.id, a.name]));
+  const missingNok = held.length - valued.length;
+  return {
+    totalNok,
+    byAccount: split((h) => h.accountId, (id) => names.get(id) ?? id),
+    byCurrency: split((h) => h.currency, (c) => c),
+    missingNok,
+    note: missingNok ? `${missingNok} holding${missingNok === 1 ? '' : 's'} without NOK value` : '',
+  };
+};
+
+export const HOLDING_SORTS = ['value', 'gain', 'weight'] as const;
+export type HoldingSort = (typeof HOLDING_SORTS)[number];
+
+// NOK figures are null when the holding has no NOK value; cost converts at the holding's current NOK rate.
+export type HoldingRow = {
+  accountId: string;
+  symbol: string;
+  name: string;
+  currency: string;
+  quantity: number;
+  valueLocal: number;
+  costNok: number | null;
+  valueNok: number | null;
+  gainNok: number | null;
+  gainPct: number | null;
+  weight: number | null;
+};
+
+// One row per account and instrument from the current holdings, sorted descending by value, gain or weight; rows without NOK value go last.
+export const holdingRows = (data: FinanceData, sort: HoldingSort = 'value'): HoldingRow[] => {
+  const { totalNok } = summary(data);
+  const rows = currentHoldings(data).map((h): HoldingRow => {
+    const rate = h.valueNok !== null && h.valueLocal ? h.valueNok / h.valueLocal : null;
+    const costNok = rate === null ? null : h.costLocal * rate;
+    const gainNok = costNok === null || h.valueNok === null || !h.costLocal ? null : h.valueNok - costNok;
+    return {
+      accountId: h.accountId,
+      symbol: h.symbol,
+      name: h.name,
+      currency: h.currency,
+      quantity: h.quantity,
+      valueLocal: h.valueLocal,
+      costNok,
+      valueNok: h.valueNok,
+      gainNok,
+      gainPct: gainNok === null || !costNok ? null : (gainNok / Math.abs(costNok)) * 100,
+      weight: h.valueNok === null || !totalNok ? null : h.valueNok / totalNok,
+    };
+  });
+  const by = (r: HoldingRow) => (sort === 'gain' ? r.gainNok : r.valueNok);
+  return rows.sort((a, b) => (by(b) ?? -Infinity) - (by(a) ?? -Infinity) || a.name.localeCompare(b.name));
+};
+
+const STALE_MS = 3 * 86_400_000;
+
+// "Updated 2 h ago" for an account, stale when the last update is over 3 days old.
+export const staleness = (account: Pick<Account, 'updatedAt'>, now: number): { text: string; stale: boolean } => {
+  if (!account.updatedAt) return { text: 'Never updated', stale: true };
+  const min = Math.max(0, Math.floor((now - account.updatedAt) / 60_000));
+  const ago = min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.floor(min / 60)} h ago` : `${Math.floor(min / 1440)} d ago`;
+  return { text: `Updated ${ago}`, stale: now - account.updatedAt > STALE_MS };
+};
