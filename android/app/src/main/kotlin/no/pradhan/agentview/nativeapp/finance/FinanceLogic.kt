@@ -1,0 +1,277 @@
+package no.pradhan.agentview.nativeapp.finance
+
+import java.time.LocalDate
+import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.net.protocolJson
+
+// shared/finance.ts: the Interactive Brokers portfolio the mini keeps in ~/.agentview/finance. Parsing runs on the server, so only the view logic is mirrored here.
+val TXN_TYPES = listOf("buy", "sell", "dividend", "fee", "interest", "deposit", "withdrawal", "tax", "other")
+
+@Serializable
+data class SyncError(val message: String, val at: Long = 0)
+
+@Serializable
+data class Account(
+    val id: String,
+    val name: String = "",
+    val baseCurrency: String = "",
+    val updatedAt: Long = 0,
+    val source: String = "",
+    val lastError: SyncError? = null,
+)
+
+@Serializable
+data class Holding(
+    val accountId: String,
+    val symbol: String = "",
+    val name: String = "",
+    val currency: String = "",
+    val quantity: Double = 0.0,
+    val costLocal: Double = 0.0,
+    val valueLocal: Double = 0.0,
+    val valueNok: Double? = null,
+    val day: String = "",
+)
+
+@Serializable
+data class Txn(
+    val key: String = "",
+    val accountId: String,
+    val date: String,
+    val type: String = "other",
+    val symbol: String = "",
+    val name: String = "",
+    val quantity: Double = 0.0,
+    val price: Double = 0.0,
+    val amount: Double = 0.0,
+    val fee: Double = 0.0,
+    val currency: String = "",
+    val amountNok: Double? = null,
+    val source: String = "",
+)
+
+@Serializable
+data class Snapshot(val accountId: String, val day: String, val valueNok: Double)
+
+// GET /api/finance: the data plus whether a sync runs.
+@Serializable
+data class FinanceData(
+    val accounts: List<Account> = emptyList(),
+    val holdings: List<Holding> = emptyList(),
+    val txns: List<Txn> = emptyList(),
+    val snapshots: List<Snapshot> = emptyList(),
+    val syncing: Boolean = false,
+)
+
+fun parseFinance(body: String): FinanceData = protocolJson.decodeFromString(FinanceData.serializer(), body)
+
+// Each account's holdings from its latest day.
+private fun currentHoldings(data: FinanceData): List<Holding> {
+    val last = mutableMapOf<String, String>()
+    data.holdings.forEach { if ((last[it.accountId] ?: "") < it.day) last[it.accountId] = it.day }
+    return data.holdings.filter { last[it.accountId] == it.day }
+}
+
+data class Share(val key: String, val label: String, val valueNok: Double, val share: Double)
+data class Summary(val totalNok: Double, val byAccount: List<Share>, val byCurrency: List<Share>, val missingNok: Int, val note: String)
+
+private fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
+
+// Total NOK value of the current holdings, split per account and per currency (largest first); holdings without a NOK value are counted in note.
+fun summary(data: FinanceData): Summary {
+    val held = currentHoldings(data)
+    val valued = held.filter { it.valueNok != null }
+    val total = valued.sumOf { it.valueNok!! }
+    fun split(keyOf: (Holding) -> String, labelOf: (String) -> String): List<Share> {
+        val sums = linkedMapOf<String, Double>()
+        valued.forEach { sums[keyOf(it)] = (sums[keyOf(it)] ?: 0.0) + it.valueNok!! }
+        return sums.map { (k, v) -> Share(k, labelOf(k), v, if (total != 0.0) v / total else 0.0) }.sortedByDescending { it.valueNok }
+    }
+    val names = data.accounts.associate { it.id to it.name }
+    val missing = held.size - valued.size
+    return Summary(total, split({ it.accountId }, { names[it] ?: it }), split({ it.currency }, { it }), missing, if (missing > 0) "${plural(missing, "holding")} without NOK value" else "")
+}
+
+val HOLDING_SORTS = listOf("value", "gain", "weight")
+
+data class HoldingRow(
+    val accountId: String,
+    val symbol: String,
+    val name: String,
+    val currency: String,
+    val quantity: Double,
+    val valueLocal: Double,
+    val costNok: Double?,
+    val valueNok: Double?,
+    val gainNok: Double?,
+    val gainPct: Double?,
+    val weight: Double?,
+)
+
+// One row per account and instrument, sorted descending by value (also for weight) or gain; rows without the figure go last.
+fun holdingRows(data: FinanceData, sort: String = "value"): List<HoldingRow> {
+    val total = summary(data).totalNok
+    val rows = currentHoldings(data).map { h ->
+        val rate = if (h.valueNok != null && h.valueLocal != 0.0) h.valueNok / h.valueLocal else null
+        val costNok = rate?.let { h.costLocal * it }
+        val gainNok = if (costNok == null || h.valueNok == null || h.costLocal == 0.0) null else h.valueNok - costNok
+        HoldingRow(
+            h.accountId, h.symbol, h.name, h.currency, h.quantity, h.valueLocal, costNok, h.valueNok, gainNok,
+            if (gainNok == null || costNok == null || costNok == 0.0) null else gainNok / Math.abs(costNok) * 100,
+            if (h.valueNok == null || total == 0.0) null else h.valueNok / total,
+        )
+    }
+    fun by(r: HoldingRow) = if (sort == "gain") r.gainNok else r.valueNok
+    return rows.sortedWith(compareByDescending<HoldingRow, Double?>(nullsFirst()) { by(it) }.thenBy { it.name })
+}
+
+const val IB_NOT_CONNECTED = "IB connector not connected"
+
+fun syncErrorHint(message: String) = if (message == IB_NOT_CONNECTED) "Sign in to the IB connector in claude.ai" else ""
+
+data class Staleness(val text: String, val stale: Boolean)
+
+private const val STALE_MS = 3 * 86_400_000L
+
+// "Updated 2 h ago" for an account, stale when the last update is over 3 days old.
+fun staleness(updatedAt: Long, now: Long): Staleness {
+    if (updatedAt == 0L) return Staleness("Never updated", true)
+    val min = maxOf(0L, Math.floorDiv(now - updatedAt, 60_000L))
+    val ago = when {
+        min < 1 -> "just now"
+        min < 60 -> "$min min ago"
+        min < 1440 -> "${min / 60} h ago"
+        else -> "${min / 1440} d ago"
+    }
+    return Staleness("Updated $ago", now - updatedAt > STALE_MS)
+}
+
+data class TxnFilter(val account: String = "", val type: String = "", val text: String = "", val from: String = "", val to: String = "")
+
+// Transactions matching every set filter field, newest first; text matches symbol or name, from and to are inclusive.
+fun filterTxns(txns: List<Txn>, f: TxnFilter = TxnFilter()): List<Txn> {
+    val text = f.text.trim().lowercase()
+    return txns.filter { t ->
+        (f.account.isEmpty() || t.accountId == f.account) && (f.type.isEmpty() || t.type == f.type) &&
+            (f.from.isEmpty() || t.date >= f.from) && (f.to.isEmpty() || t.date <= f.to) &&
+            (text.isEmpty() || t.symbol.lowercase().contains(text) || t.name.lowercase().contains(text))
+    }.sortedWith(compareByDescending<Txn> { it.date }.thenBy { it.key })
+}
+
+private fun nokRate(t: Txn): Double? = if (t.currency == "NOK") 1.0 else if (t.amountNok != null && t.amount != 0.0) t.amountNok / t.amount else null
+
+data class YearTotals(val year: String, val dividendsNok: Double = 0.0, val taxNok: Double = 0.0, val feesNok: Double = 0.0, val interestNok: Double = 0.0)
+data class InstrumentDividends(val symbol: String, val name: String, val dividendsNok: Double, val count: Int, val lastDate: String)
+data class DividendsAndFees(val years: List<YearTotals>, val byInstrument: List<InstrumentDividends>, val missingNok: Int, val note: String)
+
+// Per year (newest first): dividends and interest received, tax and fees (fee rows plus trade commissions) paid. Dividends per instrument, largest first.
+fun dividendsAndFees(data: FinanceData): DividendsAndFees {
+    val years = linkedMapOf<String, YearTotals>()
+    val inst = linkedMapOf<String, InstrumentDividends>()
+    var missing = 0
+    for (t in data.txns) {
+        if (t.type !in listOf("dividend", "tax", "fee", "interest") && t.fee <= 0) continue
+        val rate = nokRate(t)
+        if (rate == null) { missing++; continue }
+        val year = t.date.take(4)
+        var y = years[year] ?: YearTotals(year)
+        val nok = t.amount * rate
+        when (t.type) {
+            "dividend" -> {
+                y = y.copy(dividendsNok = y.dividendsNok + nok)
+                val k = t.symbol.ifEmpty { t.name }
+                val d = inst[k] ?: InstrumentDividends(t.symbol, t.name, 0.0, 0, "")
+                inst[k] = d.copy(dividendsNok = d.dividendsNok + nok, count = d.count + 1, lastDate = maxOf(t.date, d.lastDate))
+            }
+            "interest" -> y = y.copy(interestNok = y.interestNok + nok)
+            "tax" -> y = y.copy(taxNok = y.taxNok - nok)
+            "fee" -> y = y.copy(feesNok = y.feesNok - nok)
+        }
+        years[year] = y.copy(feesNok = y.feesNok + t.fee * rate)
+    }
+    return DividendsAndFees(
+        years.values.sortedByDescending { it.year },
+        inst.values.sortedWith(compareByDescending<InstrumentDividends> { it.dividendsNok }.thenBy { it.name }),
+        missing,
+        if (missing > 0) "${plural(missing, "row")} without NOK value" else "",
+    )
+}
+
+val SERIES_RANGES = listOf("1M", "1Y", "All")
+private val RANGE_DAYS = mapOf("1M" to 30L, "1Y" to 365L, "All" to 0L)
+
+data class SeriesPoint(val day: String, val valueNok: Double)
+
+// Total NOK value per snapshot day, oldest first, each account carried forward; 1M and 1Y start with a carried point on the cutoff day.
+fun valueSeries(snapshots: List<Snapshot>, range: String, today: String): List<SeriesPoint> {
+    val n = RANGE_DAYS[range] ?: 0L
+    val from = if (n > 0) LocalDate.parse(today).minusDays(n).toString() else ""
+    val days = snapshots.map { it.day }.toSortedSet()
+    if (from.isNotEmpty() && days.isNotEmpty() && days.first() < from) days += from
+    val sorted = snapshots.sortedBy { it.day }
+    val latest = linkedMapOf<String, Double>()
+    val points = mutableListOf<SeriesPoint>()
+    var i = 0
+    for (day in days) {
+        while (i < sorted.size && sorted[i].day <= day) { latest[sorted[i].accountId] = sorted[i].valueNok; i++ }
+        if (day >= from && day <= today) points += SeriesPoint(day, latest.values.sum())
+    }
+    return points
+}
+
+// Numbers as JS prints them: whole numbers without a decimal point.
+private fun jsNum(n: Double): String = if (n == Math.floor(n) && Math.abs(n) < 1e15) n.toLong().toString() else n.toString()
+private fun nok(n: Double) = "${Math.round(n)} NOK"
+private fun pct(share: Double) = "${Math.round(share * 100)}%"
+private fun qty(n: Double) = jsNum(Math.round(n * 10_000) / 10_000.0)
+
+fun holdingLine(r: HoldingRow): String {
+    val head = "- ${r.accountId} ${r.symbol.ifEmpty { r.name }}${if (r.symbol.isNotEmpty() && r.name.isNotEmpty()) " ${r.name}" else ""}: ${qty(r.quantity)}"
+    if (r.valueNok == null) return "$head, ${qty(r.valueLocal)} ${r.currency} (no NOK value)"
+    val gain = if (r.gainNok == null) "" else ", gain ${nok(r.gainNok)}${if (r.gainPct == null) "" else " (${Math.round(r.gainPct)}%)"}"
+    return "$head, ${nok(r.valueNok)} (${pct(r.weight ?: 0.0)}), ${r.currency}${if (r.costNok == null) "" else ", cost ${nok(r.costNok)}"}$gain"
+}
+
+// The portfolio as plain text for Claude, the same as financeText on the server.
+fun financeText(data: FinanceData, now: Long): String {
+    if (data.accounts.isEmpty()) return "No finance data yet."
+    val s = summary(data)
+    val share = s.byAccount.associateBy { it.key }
+    val lines = mutableListOf("Total: ${nok(s.totalNok)}${if (s.note.isNotEmpty()) " (${s.note})" else ""}", "Accounts:")
+    for (a in data.accounts) {
+        val v = share[a.id]
+        val name = if (a.name == a.id) a.id else "${a.name} [${a.id}]"
+        val err = a.lastError?.let { "; last sync failed: ${it.message}" } ?: ""
+        lines += "- $name: ${if (v != null) "${nok(v.valueNok)}, ${pct(v.share)}" else "no holdings"}; ${staleness(a.updatedAt, now).text} from ${a.source}$err"
+    }
+    if (s.byCurrency.isNotEmpty()) lines += "By currency: ${s.byCurrency.joinToString(", ") { "${it.label} ${nok(it.valueNok)} ${pct(it.share)}" }}"
+    val rows = holdingRows(data)
+    if (rows.isNotEmpty()) {
+        lines += "Holdings:"
+        rows.forEach { lines += holdingLine(it) }
+    }
+    val df = dividendsAndFees(data)
+    if (df.years.isNotEmpty()) {
+        lines += "Dividends and fees per year${if (df.note.isNotEmpty()) " (${df.note})" else ""}:"
+        df.years.forEach { lines += "- ${it.year}: dividends ${nok(it.dividendsNok)}, tax ${nok(it.taxNok)}, fees ${nok(it.feesNok)}, interest ${nok(it.interestNok)}" }
+    }
+    if (data.txns.isNotEmpty()) {
+        val dates = data.txns.map { it.date }.sorted()
+        lines += "Transactions: ${data.txns.size}, ${dates.first()} to ${dates.last()}"
+    }
+    return lines.joinToString("\n")
+}
+
+// The Ask Claude prompt, the same text as web's financeAsk.
+fun financeAsk(data: FinanceData, now: Long): String = listOf(
+    "Research my portfolio and give me a short, practical read. Check with the IB connector's research tools and web search rather than guess, and use mcp__agentview__finance for my holdings and transactions.",
+    "1. Concentration: the largest positions and accounts, and how much of the total the top five hold.",
+    "2. Currency exposure: the split per currency and what it means for an investor who spends NOK.",
+    "3. Fees: what I paid per year in commissions and fees, and where they could be lower.",
+    "4. Dividend history per year and per instrument, and dividends coming up on what I hold.",
+    "5. Earnings and news on the largest positions: upcoming earnings dates and recent news that matters.",
+    "If history is missing (old dividends, fees or trades), say which IB activity statement to upload, or add rows you can read with mcp__agentview__finance.",
+    "Do not place, draft or change any order, alert or watchlist; leave every trade decision to me.",
+    "",
+    financeText(data, now),
+).joinToString("\n")
