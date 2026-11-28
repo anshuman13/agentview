@@ -37,7 +37,8 @@
 .fn-gain-pct { font-size: var(--type-footnote-size); }
 .fn-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); }
 .fn-filters .page-search { flex: 1 1 200px; margin: 0; }
-.fn-dates { display: flex; align-items: center; gap: var(--sp-3); color: var(--fg-muted); }
+.fn-dates { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; max-width: 100%; color: var(--fg-muted); }
+.fn-dates input { flex: 1 1 0; min-width: 0; }
 .fn-type { text-transform: capitalize; white-space: nowrap; }
 .fn-fee { display: block; }
 .fn-more { padding: var(--sp-4) 0; }

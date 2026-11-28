@@ -1,0 +1,65 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+// Finance page layout against the stub's /api/finance: two accounts, one with a failed sync, weekly values and a holding without a NOK value.
+
+test.describe.configure({ mode: 'serial' });
+
+let page: Page;
+
+test.beforeAll(async ({ browser }, info) => {
+  page = await browser.newPage(info.project.use);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/?page=finance');
+  await expect(page.locator('.fn-total')).toBeVisible();
+});
+
+test.afterAll(() => page.close());
+
+const box = async (el: Locator) => (await el.boundingBox())!;
+
+// The element lies inside the page's content column (the header's width) horizontally.
+async function inPage(el: Locator) {
+  const p = await box(page.locator('.fn-head'));
+  const b = await box(el);
+  expect(b.x).toBeGreaterThanOrEqual(p.x - 1);
+  expect(b.x + b.width).toBeLessThanOrEqual(p.x + p.width + 1);
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`finance fits the screen in ${scheme}`, async () => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const v = page.viewportSize()!;
+    const p = await box(page.locator('.fn-page'));
+    expect(p.x).toBeGreaterThanOrEqual(0);
+    expect(p.x + p.width).toBeLessThanOrEqual(v.width);
+    for (const sel of ['.fn-account', '.fn-chart', '.fn-error']) await inPage(page.locator(sel).first());
+    for (const ctl of await page.locator('.fn-filters :is(input, select, button)').all()) await inPage(ctl);
+    // Wide tables scroll inside their wrapper, never the page.
+    for (const wrap of await page.locator('.fn-table-wrap').all()) await inPage(wrap);
+    // The menu button sits on the Total row, at its right end.
+    const top = await box(page.locator('.fn-head-top').first());
+    const more = await box(page.locator('.fn-head-top').getByRole('button', { name: 'More' }));
+    expect(more.y + more.height).toBeLessThanOrEqual(top.y + top.height + 1);
+    expect(Math.abs(more.x + more.width - (top.x + top.width))).toBeLessThanOrEqual(2);
+    // The chart axis labels stay beside the plot.
+    const plot = await box(page.locator('.fn-plot'));
+    expect(plot.x + plot.width).toBeLessThanOrEqual(p.x + p.width + 1);
+  });
+}
+
+test('the More menu opens inside the viewport', async () => {
+  await page.locator('.fn-head-top').getByRole('button', { name: 'More' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  await menu.evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished)));
+  const m = await box(menu);
+  const v = page.viewportSize()!;
+  expect(m.x).toBeGreaterThanOrEqual(0);
+  expect(m.x + m.width).toBeLessThanOrEqual(v.width);
+  expect(m.y + m.height).toBeLessThanOrEqual(v.height);
+  await expect(menu.getByRole('menuitem', { name: 'Sync now' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+});

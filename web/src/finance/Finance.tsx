@@ -320,16 +320,16 @@ export function Finance({ shown }: { shown: boolean }) {
       {data.accounts.length ? (
         <>
           <Header data={data} more={more} />
-          <ValueChart data={data} now={now} />
-          <Holdings data={data} />
-          <Transactions data={data} />
-          <DividendsFees data={data} />
           <div>
             <Section label="Accounts" count={data.accounts.length} />
             <div className="ui-group">
               {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} now={now} />)}
             </div>
           </div>
+          <ValueChart data={data} now={now} />
+          <Holdings data={data} />
+          <Transactions data={data} />
+          <DividendsFees data={data} />
         </>
       ) : <><span className="fn-head-top fn-head-end">{more}</span><EmptyState icon="graph-line" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} /></>}
       {sheet}

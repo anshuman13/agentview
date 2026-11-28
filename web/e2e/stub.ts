@@ -1,6 +1,7 @@
 // Stands in for the AgentView server and the hub during the e2e suite: Vite proxies /api here (AV_PORT).
 import chat from './fixtures/chat.json';
 import earlier from './fixtures/earlier.json';
+import finance from './fixtures/finance.json';
 import live from './fixtures/live.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
@@ -48,6 +49,20 @@ const branchDiff = {
   diff: 'diff --git a/src/login.ts b/src/login.ts\n--- a/src/login.ts\n+++ b/src/login.ts\n@@ -1,3 +1,5 @@\n-const ttl = 60;\n+const ttl = 3600;\n+const user = find(id);\n+return user;\n',
 };
 
+const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+// Accounts updated an hour ago (the second with a failed sync), holdings dated today and weekly values over the last 400 days.
+function financePage() {
+  const now = Date.now();
+  const day = 86_400_000;
+  const accounts = finance.accounts.map((a, i) => ({ ...a, updatedAt: now - (i ? 3 : 0) * day - 3_600_000, ...(a.lastError ? { lastError: { ...a.lastError, at: now - 3_600_000 } } : {}) }));
+  const snapshots = Array.from({ length: 58 }, (_, w) => w).flatMap((w) => [
+    { accountId: 'U1234567', day: ymd(now - (57 - w) * 7 * day), valueNok: Math.round(300_000 + w * 1_200 + Math.sin(w / 3) * 15_000) },
+    { accountId: 'ASK', day: ymd(now - (57 - w) * 7 * day), valueNok: Math.round(90_000 + w * 600) },
+  ]);
+  return { ...finance, accounts, holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })), snapshots, syncing: false };
+}
+
 const GET: Record<string, (u: URL) => unknown> = {
   '/api/chat/events': () => ({ ...earlier, events: shift(earlier.events, Date.now() - 60_000) }),
   '/api/chat/spawned': (u) => (u.searchParams.get('session') === 's1' ? spawned : []),
@@ -64,6 +79,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/branch': () => ({ ...branchDiff, base: 'main', commits: [{ hash: 'abc1234', subject: 'Keep the user signed in for an hour after login', at: Date.now() - 3_600_000 }, { hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }] }),
   '/api/git/show': () => branchDiff,
   '/api/gh/prs': () => [{ number: 6, title: 'Test PR', author: 'me', branch: 'fix-login', draft: true, review: '', checks: 'failure', updatedAt: '', url: 'https://github.com/o/r/pull/6', sha: '', additions: 3, deletions: 2, mine: true, reviewRequested: false }],
+  '/api/finance': financePage,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
 
@@ -75,6 +91,7 @@ Bun.serve({
     const u = new URL(req.url);
     if (u.pathname === '/api/events') return events();
     if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
+    if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
     const get = GET[u.pathname];
     if (get) return json(get(u));
     if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
