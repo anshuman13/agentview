@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// Finance page layout against the stub's /api/finance: two accounts, one with a failed sync, weekly values and a holding without a NOK value.
+// Finance page layout against the stub's /api/finance: two accounts, one with a failed sync, weekly values and a holding without a NOK value,
+// plus the stub's market (seven watchlist symbols), stock pages and search hits.
 
 test.describe.configure({ mode: 'serial' });
 
@@ -35,6 +36,8 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(p.x).toBeGreaterThanOrEqual(0);
     expect(p.x + p.width).toBeLessThanOrEqual(v.width);
     for (const sel of ['.fn-account', '.fn-chart', '.fn-error', '.fn-market', '.fn-tenors', '.fn-curve', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-sub-head .fn-ranges']) await inPage(page.locator(sel).first());
+    // The Watchlist section shows the first five symbols (its table scrolls in its wrapper, checked below).
+    await expect(page.locator('.fn-watch tbody tr')).toHaveCount(5);
     // The VIX tenors sit under the term chart, one per point.
     await expect(page.locator('.fn-tenor')).toHaveCount(4);
     await expect(page.locator('.fn-curve .fn-dot')).toHaveCount(4);
@@ -81,3 +84,65 @@ test('the More menu opens inside the viewport', async () => {
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 });
+
+// Every element lies inside the page column (the screens have no header row to measure).
+async function inColumn(p: Page, sels: string[]) {
+  const col = await box(p.locator('.fn-page'));
+  expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  for (const sel of sels) {
+    const els = await p.locator(sel).all();
+    expect(els.length, sel).toBeGreaterThan(0);
+    for (const el of els) {
+      const b = await box(el);
+      expect(b.x, sel).toBeGreaterThanOrEqual(col.x - 1);
+      expect(b.x + b.width, sel).toBeLessThanOrEqual(col.x + col.width + 1);
+    }
+  }
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`the watchlist screen fits in ${scheme}`, async ({ browser }, info) => {
+    const p = await browser.newPage(info.project.use);
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.goto('/?page=finance&view=watchlist');
+    await expect(p.locator('.fn-watch-screen .fn-watch tbody tr')).toHaveCount(7);
+    await inColumn(p, ['.fn-watch-top', '.fn-watch-add', '.fn-table-wrap']);
+    // A 3-month sparkline per row, and holdings cannot be removed.
+    await expect(p.locator('.fn-watch svg.fn-spark')).toHaveCount(7);
+    await expect(p.getByRole('button', { name: 'Held in your portfolio' })).toHaveCount(2);
+    await expect(p.getByRole('button', { name: 'Held in your portfolio' }).first()).toBeDisabled();
+    // Sorting by day change puts NVDA first.
+    await p.locator('.fn-sort', { hasText: 'Day' }).click();
+    await expect(p.locator('.fn-watch tbody tr').first().locator('.fn-inst-name')).toHaveText('NVDA');
+    // The add sheet lists the stub's hits, the one already watched disabled, inside the viewport.
+    await p.locator('.fn-watch-add').click();
+    await p.locator('.fn-search input').fill('a');
+    await p.locator('.fn-search input').press('Enter');
+    await expect(p.locator('.fn-hits')).toContainText('AMD');
+    await expect(p.locator('.fn-hits')).toContainText('On watchlist');
+    const v = p.viewportSize()!;
+    for (const el of await p.locator('.fn-hits > *').all()) {
+      const b = await box(el);
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(v.width);
+    }
+    await p.close();
+  });
+
+  test(`the stock page fits in ${scheme}`, async ({ browser }, info) => {
+    const p = await browser.newPage(info.project.use);
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.goto('/?page=finance&symbol=AAPL');
+    await expect(p.locator('.fn-stock .fn-plot')).toBeVisible();
+    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges button', '.fn-stock .fn-chart', '.fn-stock .fn-stat', '.fn-earnings', '.fn-options .fn-table-wrap']);
+    // The options snapshot has six rows (bid to break-even) for the call and the put; the earnings preview shows.
+    await expect(p.locator('.fn-options tbody tr')).toHaveCount(6);
+    await expect(p.locator('.fn-options thead')).toContainText('Put');
+    await expect(p.locator('.fn-insight')).toContainText('Preview');
+    for (const el of await p.locator('.fn-stock .fn-plot').all()) {
+      const b = await box(el);
+      expect(b.x + b.width).toBeLessThanOrEqual(p.viewportSize()!.width);
+    }
+    await p.close();
+  });
+}

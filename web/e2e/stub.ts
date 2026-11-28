@@ -45,7 +45,7 @@ function events(id: string | null) {
   return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' } });
 }
 
-const json = (body: unknown) => Response.json(body);
+const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 const branchDiff = {
   files: [{ path: 'src/login.ts', additions: 3, deletions: 1 }],
@@ -54,19 +54,62 @@ const branchDiff = {
 
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-// Accounts updated an hour ago (the second with a failed sync), holdings dated today and weekly values over the last 400 days.
+// Daily closes on weekdays for the last `days` days, a rising wave that ends at `base`, oldest first.
+function closes(base: number, days: number) {
+  const now = Date.now();
+  return Array.from({ length: days }, (_, i) => now - (days - 1 - i) * 86_400_000)
+    .filter((t) => new Date(t).getUTCDay() % 6 !== 0)
+    .map((t, i, all) => ({ day: ymd(t), close: Math.round(base * (1 + 0.08 * Math.sin((i - all.length + 1) / 9) - (all.length - 1 - i) * 0.0004) * 100) / 100 }));
+}
+
+const WATCH = [
+  { symbol: 'AAPL', name: 'Apple Inc', source: 'holding', last: 231.4, dayAbs: 1.9, dayPct: 0.83, ytdPct: 12.1 },
+  { symbol: 'MSFT', name: 'Microsoft Corporation', source: 'holding', last: 418.6, dayAbs: -2.2, dayPct: -0.52, ytdPct: 9.4 },
+  { symbol: 'NVDA', name: 'NVIDIA Corp', source: 'user', last: 141.2, dayAbs: 3.8, dayPct: 2.77, ytdPct: 48.3 },
+  { symbol: 'ASML', name: 'ASML Holding NV', source: 'user', last: 702.5, dayAbs: -9.1, dayPct: -1.28, ytdPct: -4.6 },
+  { symbol: 'NVO', name: 'Novo Nordisk A/S', source: 'user', last: 68.9, dayAbs: null, dayPct: null, ytdPct: null },
+  { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust', source: 'user', last: 598.2, dayAbs: -3.4, dayPct: -0.56, ytdPct: 18.4 },
+  { symbol: 'QQQ', name: 'Invesco QQQ Trust', source: 'user', last: 512.7, dayAbs: 2.1, dayPct: 0.41, ytdPct: 21.9 },
+] as const;
+
+const entry = (w: (typeof WATCH)[number]) => ({ symbol: w.symbol, name: w.name, conid: 1000 + WATCH.indexOf(w), exchange: 'NASDAQ', secType: 'STK', currency: 'USD', added: '2026-01-05', source: w.source });
+const quoteOf = (w: (typeof WATCH)[number], at: number) => ({
+  symbol: w.symbol, last: w.last, at, dayAbs: w.dayAbs, dayPct: w.dayPct, ytdPct: w.ytdPct,
+  high52: Math.round(w.last * 112) / 100, low52: Math.round(w.last * 74) / 100, divYield: w.symbol === 'NVDA' ? null : 0.6, hv: 24.5, iv: 27.1,
+});
+
+// Gauges and quotes an hour old, seven watchlist symbols (two holdings, one without a quote change) with 3 months of closes.
 function marketPage() {
   const at = Date.now() - 3_600_000;
   const gauge = (symbol: string, last: number, dayAbs: number) => ({ symbol, last, dayAbs, at });
-  const quote = (symbol: string, last: number, dayAbs: number, dayPct: number, ytdPct: number) => ({ symbol, last, at, dayAbs, dayPct, ytdPct, high52: null, low52: null, divYield: null, hv: null, iv: null });
   return {
-    watchlist: [], earnings: {}, options: {}, closes: {}, syncing: false,
+    watchlist: WATCH.map(entry), earnings: {}, options: {}, syncing: false,
+    closes: Object.fromEntries(WATCH.map((w) => [w.symbol, closes(w.last, 92)])),
     gauges: { VIX9D: gauge('VIX9D', 19.4, 1.2), VIX: gauge('VIX', 18.1, 0.6), VIX3M: gauge('VIX3M', 18.9, 0.2), VIX6M: gauge('VIX6M', 19.8, -0.1) },
-    quotes: { SPY: quote('SPY', 598.2, -3.4, -0.56, 18.4), QQQ: quote('QQQ', 512.7, 2.1, 0.41, 21.9) },
+    quotes: Object.fromEntries(WATCH.map((w) => [w.symbol, quoteOf(w, at)])),
     sync: { lastRun: at },
   };
 }
 
+// Any watchlist symbol: 2 years of closes, an earnings preview and an options snapshot.
+function stockPage(u: URL) {
+  const w = WATCH.find((x) => x.symbol === u.searchParams.get('symbol')?.toUpperCase());
+  if (!w) return null;
+  const at = Date.now() - 3_600_000;
+  const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: 0.27, delta, theta: -0.05, breakEven });
+  return {
+    entry: entry(w), quote: quoteOf(w, at), bars: closes(w.last, 730),
+    earnings: { symbol: w.symbol, nextDate: ymd(Date.now() + 40 * 86_400_000), kind: 'preview', summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`, at: ymd(at), checkedAt: at },
+    options: { symbol: w.symbol, expiry: ymd(Date.now() + 91 * 86_400_000), strike: Math.round(w.last / 5) * 5, call: side(12.1, 0.52, w.last + 12.3), put: side(10.4, -0.48, w.last - 10.6), at },
+  };
+}
+
+const searchHits = [
+  { symbol: 'AMD', name: 'Advanced Micro Devices Inc', conid: 4391, exchange: 'NASDAQ', secType: 'STK' },
+  { symbol: 'NVDA', name: 'NVIDIA Corp', conid: 1002, exchange: 'NASDAQ', secType: 'STK' },
+];
+
+// Accounts updated an hour ago (the second with a failed sync), holdings dated today and weekly values over the last 400 days.
 function financePage() {
   const now = Date.now();
   const day = 86_400_000;
@@ -100,6 +143,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/gh/prs': () => [{ number: 6, title: 'Test PR', author: 'me', branch: 'fix-login', draft: true, review: '', checks: 'failure', updatedAt: '', url: 'https://github.com/o/r/pull/6', sha: '', additions: 3, deletions: 2, mine: true, reviewRequested: false }],
   '/api/finance': financePage,
   '/api/finance/market': marketPage,
+  '/api/finance/search': () => searchHits,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
 
@@ -112,6 +156,10 @@ Bun.serve({
     if (u.pathname === '/api/events') return events(u.searchParams.get('chat'));
     if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
     if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
+    if (u.pathname === '/api/finance/stock') {
+      const stock = stockPage(u);
+      return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
+    }
     const get = GET[u.pathname];
     if (get) return json(get(u));
     if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
