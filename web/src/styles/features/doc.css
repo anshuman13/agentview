@@ -39,7 +39,7 @@
 
 .doc blockquote { margin: 0 0 var(--sp-8); padding: var(--sp-1) 0 var(--sp-1) var(--sp-8); border-left: 3px solid var(--border-strong); color: var(--fg-muted); }
 .doc blockquote > :last-child { margin-bottom: 0; }
-.doc .doc-alert { --c: var(--prompt); padding: var(--sp-5) var(--sp-8); border-left-color: var(--c); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: color-mix(in srgb, var(--c) 8%, transparent); color: var(--fg); }
+.doc .doc-alert { --c: var(--prompt); padding: var(--sp-5) var(--sp-8); border-left-color: var(--c); border-radius: 0 var(--radius-md) var(--radius-md) 0; background: color-mix(in srgb, var(--c) var(--tint), transparent); color: var(--fg); }
 .doc .doc-alert-tip { --c: var(--ok); }
 .doc .doc-alert-important { --c: var(--agent); }
 .doc .doc-alert-warning { --c: var(--warn); }

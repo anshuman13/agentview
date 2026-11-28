@@ -24,7 +24,7 @@
 .codex-head-end .as-search { flex: 1; margin: 0; min-height: 36px; }
 .as-menu { display: none; }
 @keyframes as-pulse { to { opacity: 0.3; } }
-.as-error { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 var(--sp-8) var(--sp-4); padding: var(--sp-4) var(--sp-6); border: 0; border-radius: var(--radius-md); font: inherit; font-size: var(--fs-sm); text-align: left; color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); overflow-wrap: anywhere; }
+.as-error { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 var(--sp-8) var(--sp-4); padding: var(--sp-4) var(--sp-6); border: 0; border-radius: var(--radius-md); font: inherit; font-size: var(--fs-sm); text-align: left; color: var(--err); background: color-mix(in srgb, var(--err) var(--tint), transparent); overflow-wrap: anywhere; }
 
 .as-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--sp-8) var(--sp-8); display: flex; flex-direction: column; gap: var(--sp-8); }
 .as-scroll > * { flex-shrink: 0; }

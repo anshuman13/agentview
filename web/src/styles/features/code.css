@@ -42,16 +42,16 @@
   mask: linear-gradient(transparent 8px, var(--bg) 8px, var(--bg) 10px, transparent 10px) center top / 7px 18px repeat-y;
   -webkit-mask: linear-gradient(transparent 8px, var(--bg) 8px, var(--bg) 10px, transparent 10px) center top / 7px 18px repeat-y;
 }
-.cd-editor .cm-editor .cm-merge-b .cm-changedLine { background: color-mix(in srgb, var(--diff-add) 12%, transparent); }
+.cd-editor .cm-editor .cm-merge-b .cm-changedLine { background: color-mix(in srgb, var(--diff-add) var(--tint), transparent); }
 .cd-editor .cm-editor .cm-merge-b .cm-changedText { background: color-mix(in srgb, var(--diff-add) 30%, transparent); }
-.cd-editor .cm-editor .cm-merge-b .cm-deletedChunk { padding-left: var(--sp-2); background: color-mix(in srgb, var(--diff-del) 12%, transparent); }
+.cd-editor .cm-editor .cm-merge-b .cm-deletedChunk { padding-left: var(--sp-2); background: color-mix(in srgb, var(--diff-del) var(--tint), transparent); }
 .cd-editor .cm-editor .cm-merge-b .cm-deletedChunk .cm-deletedText { background: color-mix(in srgb, var(--diff-del) 30%, transparent); }
 .cd-editor .cm-mergeView { height: 100%; }
 .cd-editor .cm-mergeView .cm-editor { height: auto; }
 .cd-editor .cm-mergeViewEditor + .cm-mergeViewEditor { border-left: 1px solid var(--border); }
-.cd-editor .cm-editor.cm-merge-a .cm-changedLine { background: color-mix(in srgb, var(--diff-del) 12%, transparent); }
+.cd-editor .cm-editor.cm-merge-a .cm-changedLine { background: color-mix(in srgb, var(--diff-del) var(--tint), transparent); }
 .cd-editor .cm-editor.cm-merge-a .cm-changedText { background: color-mix(in srgb, var(--diff-del) 30%, transparent); }
-.cd-editor .cm-editor.cm-merge-b .cm-changedLine { background: color-mix(in srgb, var(--diff-add) 12%, transparent); }
+.cd-editor .cm-editor.cm-merge-b .cm-changedLine { background: color-mix(in srgb, var(--diff-add) var(--tint), transparent); }
 .cd-editor .cm-editor.cm-merge-b .cm-changedText { background: color-mix(in srgb, var(--diff-add) 30%, transparent); }
 .cd-editor .cm-editor.cm-merge-a .cm-changedLineGutter::before { content: '-'; color: var(--diff-del); }
 .cd-editor .cm-mergeSpacer { background: var(--sunken); }

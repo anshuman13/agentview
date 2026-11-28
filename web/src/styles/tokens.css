@@ -300,7 +300,7 @@
 :root {
   --accent: var(--hue-brand);
   --accent-hover: color-mix(in oklch, var(--accent) 85%, var(--fg-strong));
-  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) var(--tint), transparent);
   --work: var(--hue-blue);
   --prio-high: var(--hue-red);
   --prio-medium: var(--hue-orange);

@@ -13,8 +13,8 @@ button.primary { background: var(--accent-fill); color: var(--on-accent); }
 @media (hover: hover) { button.primary:hover { background: var(--accent-hover); } }
 button.primary:disabled { opacity: 0.5; cursor: default; }
 button.active { color: var(--fg); }
-button.destructive { background: color-mix(in srgb, var(--err) 18%, transparent); color: color-mix(in srgb, var(--err) 65%, var(--fg)); }
-@media (hover: hover) { button.destructive:hover { background: color-mix(in srgb, var(--err) 22%, transparent); } }
+button.destructive { background: color-mix(in srgb, var(--err) var(--tint), transparent); color: color-mix(in srgb, var(--err) 65%, var(--fg)); }
+@media (hover: hover) { button.destructive:hover { background: color-mix(in srgb, var(--err) calc(var(--tint) * 1.5), transparent); } }
 
 .icon-btn {
   width: var(--size-md); height: var(--size-md); padding: 0; flex: none; border: 0; border-radius: var(--radius);
@@ -43,10 +43,10 @@ button.destructive { background: color-mix(in srgb, var(--err) 18%, transparent)
 .btn.btn-md { height: 34px; padding: 0 var(--sp-8); gap: var(--sp-3); font-size: var(--fs-md); }
 .btn.btn-lg { height: 50px; padding: 0 var(--sp-12); gap: var(--sp-4); border-radius: var(--shape-lg); font-size: var(--fs-body); font-weight: 600; }
 .btn.btn-filled { --fill: var(--accent-fill); color: var(--on-accent); }
-.btn.btn-tinted { --fill: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-text); }
+.btn.btn-tinted { --fill: color-mix(in srgb, var(--accent) var(--tint), transparent); color: var(--accent-text); }
 .btn.btn-gray { --fill: var(--hover); color: var(--accent-text); }
 .btn.btn-plain { --fill: transparent; color: var(--accent-text); }
-.btn.btn-danger { --fill: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.btn.btn-danger { --fill: color-mix(in srgb, var(--danger) var(--tint), transparent); color: var(--danger); }
 
 /* State layers: a tint of --layer (the content colour, or --fg on neutral controls) over the fill; pressed equals hover. */
 .icon-btn, .chip.chip-btn { --fill: transparent; }
