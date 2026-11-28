@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Marked } from 'marked';
 import { highlightCodeIn } from '../ui/codeHighlight';
+import { diagramPlaceholder } from '../chat/transcript/md';
+import { mountDiagramsIn } from '../chat/transcript/diagramMount';
 import { isSpecPath, specProgress, specTasks, startTaskPrompt, type SpecTask } from '../../../shared/specTasks';
 import { sendToChat, setUi } from '../app/store';
 import { imageUrl } from '../chat/chatApi';
@@ -18,7 +20,7 @@ type Heading = { id: string; text: string; depth: number };
 
 const ALERTS: Record<string, string> = { note: 'info', tip: 'lightbulb', important: 'report', warning: 'warning', caution: 'error' };
 const TAGS = new Set('a abbr b blockquote br button code dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img input kbd li mark ol p pre s small span strong sub summary sup table tbody td tfoot th thead tr u ul'.split(' '));
-const ATTRS = new Set('id class href src alt title width height align open colspan rowspan start type checked disabled data-lang data-copy data-b aria-hidden'.split(' '));
+const ATTRS = new Set('id class href src alt title width height align open colspan rowspan start type checked disabled data-lang data-copy data-b data-src aria-hidden'.split(' '));
 
 const external = (u: string) => /^[a-z][a-z0-9+.-]*:/i.test(u) || u.startsWith('//');
 
@@ -48,7 +50,7 @@ export function copyCode(t: Element) {
 }
 
 // Each top-level block renders in its own wrapper with its place in the file, so it can be edited on its own.
-function toHtml(text: string) {
+export function toHtml(text: string) {
   const seen = new Map<string, number>();
   const md = new Marked({
     gfm: true,
@@ -60,7 +62,9 @@ function toHtml(text: string) {
         const id = n ? `${base}-${n}` : base;
         return `<h${depth} id="${id}"><a class="doc-anchor" href="#${id}" aria-hidden="true">#</a>${this.parser.parseInline(tokens)}</h${depth}>`;
       },
-      code({ text: code, lang }) {
+      code({ text: code, lang, raw }) {
+        const diagram = diagramPlaceholder(code, lang, raw);
+        if (diagram) return diagram;
         const name = (lang ?? '').split(/\s/)[0];
         return `<div class="doc-code"><div class="doc-code-bar"><span>${escapeHtml(name)}</span><button class="doc-copy" data-copy="">Copy</button></div><pre><code data-lang="${escapeHtml(name)}">${escapeHtml(code)}</code></pre></div>`;
       },
@@ -193,7 +197,12 @@ export function MarkdownDoc({ path, text, onSave }: { path: string; text: string
     el.replaceChildren(tpl.content);
     box.scrollTop = top;
     setHeadings([...el.querySelectorAll<HTMLElement>('h1, h2, h3')].map((h) => ({ id: h.id, text: h.textContent?.replace(/^#/, '') ?? '', depth: Number(h.tagName[1]) })));
-    return highlightCodeIn(el);
+    const unhighlight = highlightCodeIn(el);
+    const sweep = mountDiagramsIn(el);
+    return () => {
+      unhighlight();
+      sweep();
+    };
   }, [path, rendered, tasks, Boolean(onSave)]);
 
   useEffect(() => {

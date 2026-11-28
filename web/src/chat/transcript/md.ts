@@ -30,13 +30,18 @@ const decoded = (href: string) => {
   }
 };
 
+// A closed mermaid fence becomes a placeholder that diagramMount turns into a diagram; an open one stays code while it streams.
+export const diagramPlaceholder = (text: string, lang: string | undefined, raw: string) =>
+  lang === 'mermaid' && /(```|~~~)\s*$/.test(raw) ? `<div class="md-diagram" data-src="${escapeHtml(text)}"></div>` : null;
+
 // With `files` false, paths stay plain code and links, for text that is not about a chat's folder.
 const markdown = (files: boolean) => new Marked({
   gfm: true,
   renderer: {
     html: ({ text }) => escapeHtml(text),
     code({ text, lang, raw }) {
-      if (lang === 'mermaid' && /(```|~~~)\s*$/.test(raw)) return `<div class="md-diagram" data-src="${escapeHtml(text)}"></div>`;
+      const diagram = diagramPlaceholder(text, lang, raw);
+      if (diagram) return diagram;
       return `<div class="md-code"><div class="md-acts">${files && lang && runsInTerminal(lang) ? '<button class="md-copy" data-run="" title="Run in terminal">Run</button>' : ''}<button class="md-copy" data-copy="">Copy</button></div>${lang ? `<span class="md-lang">${escapeHtml(lang)}</span>` : ''}<pre><code${lang ? ` data-lang="${escapeHtml(lang)}"` : ''}>${escapeHtml(text)}</code></pre></div>`;
     },
     codespan({ text }) {

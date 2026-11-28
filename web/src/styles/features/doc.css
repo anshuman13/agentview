@@ -94,3 +94,5 @@
 .doc-editor-bar { display: flex; justify-content: flex-end; gap: var(--sp-4); }
 .doc-ask { position: absolute; z-index: var(--z-float); display: flex; gap: var(--sp-4); align-items: center; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-md); }
 .doc-ask input { width: 240px; max-width: 60vw; }
+.doc .md-dia { margin: 0 0 18px; }
+.doc-b:has(> .doc-edit) > .md-diagram .md-acts { right: calc(var(--size-xl) + var(--sp-3)); }
