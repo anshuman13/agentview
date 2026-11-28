@@ -88,5 +88,154 @@
       "Account Information,Data,Account,U1234567"
     ], "expected": null},
     {"name": "a PDF read as text is refused", "source": "statement.pdf", "lines": ["%PDF-1.7", "1 0 obj"], "expected": null}
+  ],
+  "parseIbSync": [
+    {
+      "name": "recorded answer shapes in a code fence, malformed rows dropped",
+      "text": "Here it is:\n```json\n{\"currency\": \"NOK\", \"net_liquidation\": 120500.25, \"balances\": [{\"currency\": \"BASE\", \"exchange_rate\": 1}, {\"currency\": \"EUR\", \"exchange_rate\": 11.7}, {\"currency\": \"NOK\", \"exchange_rate\": 1}, {\"currency\": \"USD\", \"exchange_rate\": 10.1}], \"positions\": [{\"contract_id\": 265598, \"contract_description\": \"AAPL\", \"position\": 30, \"market_value\": 7660.3, \"currency\": \"USD\", \"average_price\": 202.66}, {\"contract_id\": 14204, \"contract_description\": \"SAP @IBIS\", \"position\": 16, \"market_value\": 3600.4, \"currency\": \"EUR\", \"average_price\": 199.4875}, {\"contract_id\": 1, \"contract_description\": \"BAD\", \"position\": \"x\", \"currency\": \"USD\"}], \"trades\": [{\"trade_id\": \"CUSTHSFX.0a1b2c3d.01.01\", \"symbol\": \"USD.NOK\", \"company_name\": \"United States dollar\", \"sec_type\": \"CASH\", \"currency\": \"NOK\", \"side\": \"SELL\", \"size\": 4.1, \"price\": 9.61234567, \"net_amount\": 39.41061725, \"commission\": 0, \"trade_time\": \"2026-10-05T21:00:00Z\"}, {\"trade_id\": \"CUSTHSFX.0a1b2c3e.01.01\", \"symbol\": \"USD.NOK\", \"company_name\": \"United States dollar\", \"sec_type\": \"CASH\", \"currency\": \"NOK\", \"side\": \"SELL\", \"size\": 0.2, \"price\": 10.05, \"net_amount\": 2.01, \"commission\": 0, \"trade_time\": \"2025-12-30T22:00:00Z\"}, {\"trade_id\": \"T1\", \"symbol\": \"AAPL\", \"company_name\": \"Apple Inc\", \"sec_type\": \"STK\", \"currency\": \"USD\", \"side\": \"BUY\", \"size\": 10, \"price\": 200, \"net_amount\": 2000, \"commission\": 1.5, \"trade_time\": \"2026-03-02T15:30:00Z\"}, {\"trade_id\": \"\", \"side\": \"BUY\"}], \"nav\": {\"dates\": [\"20251128\", \"20251201\", \"20261128\"], \"nav\": [100200.0, 101510.0, 120500.2512]}}\n```",
+      "accountId": "U1234567",
+      "day": "2026-11-28",
+      "expected": {
+        "account": {
+          "id": "U1234567",
+          "name": "U1234567",
+          "baseCurrency": "NOK",
+          "updatedAt": 0,
+          "source": "IB sync"
+        },
+        "holdings": [
+          {
+            "accountId": "U1234567",
+            "symbol": "AAPL",
+            "name": "AAPL",
+            "currency": "USD",
+            "quantity": 30,
+            "costLocal": 6079.8,
+            "valueLocal": 7660.3,
+            "valueNok": 77369.03,
+            "day": "2026-11-28"
+          },
+          {
+            "accountId": "U1234567",
+            "symbol": "SAP",
+            "name": "SAP @IBIS",
+            "currency": "EUR",
+            "quantity": 16,
+            "costLocal": 3191.8,
+            "valueLocal": 3600.4,
+            "valueNok": 42124.68,
+            "day": "2026-11-28"
+          }
+        ],
+        "txns": [
+          {
+            "key": "CUSTHSFX.0a1b2c3d.01.01",
+            "accountId": "U1234567",
+            "date": "2026-10-05",
+            "type": "other",
+            "symbol": "USD.NOK",
+            "name": "United States dollar",
+            "quantity": 4.1,
+            "price": 9.61234567,
+            "amount": 39.41061725,
+            "fee": 0,
+            "currency": "NOK",
+            "amountNok": 39.41061725,
+            "source": "IB sync"
+          },
+          {
+            "key": "CUSTHSFX.0a1b2c3e.01.01",
+            "accountId": "U1234567",
+            "date": "2025-12-30",
+            "type": "other",
+            "symbol": "USD.NOK",
+            "name": "United States dollar",
+            "quantity": 0.2,
+            "price": 10.05,
+            "amount": 2.01,
+            "fee": 0,
+            "currency": "NOK",
+            "amountNok": 2.01,
+            "source": "IB sync"
+          },
+          {
+            "key": "T1",
+            "accountId": "U1234567",
+            "date": "2026-03-02",
+            "type": "buy",
+            "symbol": "AAPL",
+            "name": "Apple Inc",
+            "quantity": 10,
+            "price": 200,
+            "amount": -2000,
+            "fee": 1.5,
+            "currency": "USD",
+            "amountNok": null,
+            "source": "IB sync"
+          }
+        ],
+        "snapshots": [
+          {
+            "accountId": "U1234567",
+            "day": "2025-11-28",
+            "valueNok": 100200.0
+          },
+          {
+            "accountId": "U1234567",
+            "day": "2025-12-01",
+            "valueNok": 101510.0
+          },
+          {
+            "accountId": "U1234567",
+            "day": "2026-11-28",
+            "valueNok": 120500.25
+          }
+        ]
+      }
+    },
+    {
+      "name": "position with no NOK rate keeps a null NOK value",
+      "text": "{\"currency\": \"NOK\", \"balances\": [], \"positions\": [{\"contract_description\": \"VOD\", \"position\": 100, \"market_value\": 75, \"currency\": \"GBP\", \"average_price\": 0.7}]}",
+      "accountId": "IB",
+      "day": "2026-11-28",
+      "expected": {
+        "account": {
+          "id": "IB",
+          "name": "IB",
+          "baseCurrency": "NOK",
+          "updatedAt": 0,
+          "source": "IB sync"
+        },
+        "holdings": [
+          {
+            "accountId": "IB",
+            "symbol": "VOD",
+            "name": "VOD",
+            "currency": "GBP",
+            "quantity": 100,
+            "costLocal": 70.0,
+            "valueLocal": 75,
+            "valueNok": null,
+            "day": "2026-11-28"
+          }
+        ],
+        "txns": [],
+        "snapshots": []
+      }
+    },
+    {
+      "name": "answer without JSON",
+      "text": "The IB connector is not available.",
+      "accountId": "IB",
+      "day": "2026-11-28",
+      "expected": null
+    },
+    {
+      "name": "broken JSON",
+      "text": "{\"positions\": [",
+      "accountId": "IB",
+      "day": "2026-11-28",
+      "expected": null
+    }
   ]
 }

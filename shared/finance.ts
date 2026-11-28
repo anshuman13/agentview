@@ -148,3 +148,87 @@ export const parseActivityStatement = (text: string, source: string): StatementI
   }
   return { account: { id, name: field('Account Information', 'Name') || id, baseCurrency, updatedAt: 0, source }, holdings, txns };
 };
+
+// The IB connector tools the daily sync may call; every other tool of the server is disallowed.
+export const IB_TOOL_PREFIX = 'mcp__claude_ai_Interactive_Brokers_IBKR__';
+export const IB_READ_TOOLS = [
+  'get_account_summary', 'get_account_balances', 'get_account_positions', 'get_account_trades', 'get_account_orders',
+  'get_pa_performance_all_periods', 'get_pa_allocation', 'get_price_snapshot', 'search_contracts',
+] as const;
+
+export const IB_SYNC_PROMPT = [
+  'Use the Interactive Brokers tools to read my account. Only read; never place, draft or change an order, alert or watchlist.',
+  'Call get_account_summary, get_account_balances, get_account_positions, get_account_trades with period YEAR_TO_DATE and with LAST_QUARTER, and get_pa_performance_all_periods.',
+  'Answer with one JSON object and nothing else, copying the fields from the tool answers unchanged:',
+  '{"currency": summary currency, "net_liquidation": summary net_liquidation,',
+  ' "balances": [{"currency", "exchange_rate"} for each balance],',
+  ' "positions": [{"contract_id", "contract_description", "position", "market_value", "currency", "average_price"} for each position],',
+  ' "trades": [{"trade_id", "symbol", "company_name", "sec_type", "currency", "side", "size", "price", "net_amount", "commission", "trade_time"} for each trade, both periods],',
+  ' "nav": {"dates": the 1Y period dates, "nav": the 1Y period nav}}',
+].join('\n');
+
+export type IbSyncImport = StatementImport & { snapshots: Snapshot[] };
+
+const num = (v: unknown): number | null => {
+  const n = typeof v === 'string' ? parseAmount(v) : v;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+};
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+const ibDay = (s: string) => (/^\d{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '');
+
+// The sync answer (IB_SYNC_PROMPT) as rows for accountId on day (YYYY-MM-DD); null when it holds no JSON object. Malformed rows are dropped.
+export const parseIbSync = (text: string, accountId: string, day: string): IbSyncImport | null => {
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const source = 'IB sync';
+  const baseCurrency = str(raw.currency) || 'NOK';
+  const rates: Record<string, number> = { [baseCurrency]: 1 };
+  for (const b of list(raw.balances)) {
+    const rate = num(b.exchange_rate);
+    if (str(b.currency) && str(b.currency) !== 'BASE' && rate) rates[str(b.currency)] = rate;
+  }
+  const holdings: Holding[] = [];
+  for (const p of list(raw.positions)) {
+    const desc = str(p.contract_description);
+    const quantity = num(p.position);
+    const valueLocal = num(p.market_value);
+    const currency = str(p.currency);
+    if (!desc || quantity === null || valueLocal === null || !currency) continue;
+    const rate = rates[currency];
+    holdings.push({ accountId, symbol: desc.split(/\s/)[0], name: desc, currency, quantity, costLocal: (num(p.average_price) ?? 0) * quantity, valueLocal, valueNok: rate ? valueLocal * rate : null, day });
+  }
+  const txns: Txn[] = [];
+  for (const t of list(raw.trades)) {
+    const key = str(t.trade_id);
+    const date = ibDay(str(t.trade_time));
+    const side = str(t.side).toUpperCase();
+    const quantity = num(t.size);
+    const price = num(t.price);
+    const currency = str(t.currency);
+    if (!key || !date || (side !== 'BUY' && side !== 'SELL') || quantity === null || price === null || !currency) continue;
+    const size = Math.abs(num(t.net_amount) ?? quantity * price);
+    const amount = side === 'BUY' ? -size : size;
+    const type: TxnType = str(t.sec_type) === 'CASH' ? 'other' : side === 'BUY' ? 'buy' : 'sell';
+    const symbol = str(t.symbol);
+    txns.push({ key, accountId, date, type, symbol, name: str(t.company_name) || symbol, quantity: Math.abs(quantity), price, amount, fee: Math.abs(num(t.commission) ?? 0), currency, amountNok: currency === 'NOK' ? amount : null, source });
+  }
+  let snapshots: Snapshot[] = [];
+  const nav = raw.nav && typeof raw.nav === 'object' ? (raw.nav as Record<string, unknown>) : {};
+  const dates = Array.isArray(nav.dates) ? nav.dates : [];
+  const values = Array.isArray(nav.nav) ? nav.nav : [];
+  dates.forEach((d, i) => {
+    const valueNok = num(values[i]);
+    if (ibDay(str(d)) && valueNok !== null) snapshots.push({ accountId, day: ibDay(str(d)), valueNok });
+  });
+  const total = num(raw.net_liquidation);
+  if (total !== null && day) snapshots = [...snapshots.filter((s) => s.day !== day), { accountId, day, valueNok: total }];
+  return { account: { id: accountId, name: accountId, baseCurrency, updatedAt: 0, source }, holdings, txns, snapshots };
+};
