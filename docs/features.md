@@ -461,11 +461,15 @@ show as thinking rows. /clear starts a new Codex thread and links the old one as
 A message sent while a turn runs joins that turn (`turn/steer`) instead of stopping it, and pasted images go to Codex as
 images. Fork from a reply and /subtask copy the thread (`thread/fork`, through the reply's turn). Add folder gives each later turn the folders as extra writable roots, saved per thread. The usage bar shows the plan's 5-hour and weekly windows; there is no cost. Rewind files puts back the files Codex changed with file edits (kept per prompt before each edit, in memory while the server runs); edits made by shell commands are not tracked, and the confirm says so. No stop task. Codex chats are listed with the sessions (marked Codex), reopen with their
 transcript, and are kept in `~/.agentview/codex-chats.json`. Codex chats get the same AgentView tools as Claude ones
-(status, wiki, data, chat search, report findings; not run code, which only Claude chats get) from a stdio MCP server the host starts for the chat, and the same
+(status, wiki, data, chat search, report findings, run code, which asks before each run) from a stdio MCP server the host starts for the chat, and the same
 instructions; the review buttons send a prompt that ends in report findings, and a plan change reaches the agent
 mid-turn. Continue in terminal copies `codex resume <id>` (an OpenRouter chat has no such row). The MCP page of a Codex
-chat probes the servers in `~/.codex/config.toml` (read through Codex's own `config/read`) plus `agentview`, has no Add, Disable or Log in
-and no claude.ai connector rows, and says "Edit ~/.codex/config.toml, then Reconnect". Not yet for Codex: chat search and @chat mentions.
+chat probes the servers in `~/.codex/config.toml` (read through Codex's own `config/read`) plus `agentview`; Add, Disable and Log in
+write that file through Codex (never the `agentview` entry), and the connector rows are the ChatGPT apps, with a toggle and a Sign in
+link. Spawned Codex subagents show in the Agents pane, also after a reopen. Chat search, Sessions search and @chat mentions find
+Codex chats too, and idle Codex chats get summaries. Every turn records its tokens, and the Usage page has a Codex section with the plan limits. A scheduled coding job can run on Codex: the job page offers the enabled
+providers, and the job chat runs in Codex's own sandbox (worktree and temp folder writable, approval never, network only to the
+allowed domains).
 
 ## Workspace
 

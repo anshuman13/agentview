@@ -37,7 +37,7 @@ host owns every chat and its Claude CLI process and listens on `~/.agentview/hos
 
 | Folder | Contents |
 | --- | --- |
-| `agent/` | `AgentDriver` interface (`types.ts`), the provider registry (`registry.ts`: driver factory and limit check per provider, and the provider each chat last ran on), the Claude driver (`claude/`, also OpenRouter through the SDK's base URL): SDK query, message handling, history, MCP, and the Codex driver (`codex/`): JSON-RPC to `codex app-server`, event mapping, approvals, plan usage. The `agentview` tools (status, wiki, data, chat search, report findings, run code) are one registry in `tools/`, served in process to Claude and over stdio to Codex. Run code (`runCode.ts`, Claude chats only, through the permission mode like Bash) runs a Bun script whose `callMCPTool`, `listMCPTools` and `listMCPServers` reach the folder's MCP servers (`codeRunner.ts`), so large results are filtered before the model sees them; servers that need an OAuth login are not reachable |
+| `agent/` | `AgentDriver` interface (`types.ts`), the provider registry (`registry.ts`: the `ProviderStrategy` per provider, see Providers, and the provider each chat last ran on), the Claude driver (`claude/`, also OpenRouter through the SDK's base URL): SDK query, message handling, history, MCP, and the Codex driver (`codex/`): JSON-RPC to `codex app-server`, event mapping, approvals, plan usage. The `agentview` tools (status, wiki, data, chat search, report findings, run code) are one registry in `tools/`, served in process to Claude and over stdio to Codex. Run code (`runCode.ts`, through the permission mode like Bash on Claude, asked before each run on Codex) runs a Bun script whose `callMCPTool`, `listMCPTools` and `listMCPServers` reach the folder's MCP servers (`codeRunner.ts`), so large results are filtered before the model sees them; servers that need an OAuth login are not reachable |
 | `session/` | Provider-neutral chat session: send queue, turns, runs (`runs.ts`, tries and jobs), approvals, findings, pull request parsing |
 | `host/` | Agent host process, socket protocol and the API server's client for it |
 | `http/` | Access control, request bodies, SSE ring buffer, static serving, Mac discovery |
@@ -126,8 +126,9 @@ them uses one mechanism, the first that fits; clients never branch on the provid
 2. Provider table `shared/providers.ts`, mirrored in Android `net/Providers.kt`: `providerLabel`, `billing`
    (`usd`, `none`, `plan`) and `providerModes` (the permission modes a provider offers). Fixed per provider.
 3. Capabilities (`SessionInfo.capabilities`) name only the controls a provider cannot serve; the UI hides each and says so
-   (`chat/capabilitiesLogic.ts`, Android `CapabilitiesLogic.kt`). `mcpEdit` is Add, toggle and Log in on MCP servers,
-   `connectors` the claude.ai connectors.
+   (`chat/capabilitiesLogic.ts`, Android `CapabilitiesLogic.kt`). The list (`Capabilities` in `shared/protocol.ts`):
+   `rewind`, `mcp` (the MCP page), `mcpEdit` (Add, toggle and Log in on MCP servers), `connectors` (the provider's
+   connectors: claude.ai connectors or ChatGPT apps), `effort`, `stopTask`, `subagents`, `forkAt`, `contextUsage`, `addDir`.
 4. Driver methods (`AgentDriver` in `agent/types.ts`) are what the session asks of the agent: `compact`, `clear`,
    `command`, `review`, `roleModel`, `inject`. The session never writes a provider's slash command as text: `/clear`
    calls `clear()` when the driver has it (Codex starts a new thread and ends with a turn result, so /build advances).
@@ -135,8 +136,7 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    and the driver calls `host.taken(id)` once `turn/steer` succeeds, releasing the held user event.
    Start modes map through `startModeFor`: Plan first starts in `readOnly` on a provider without `plan`.
 5. `SessionInfo` fields hold what differs by chat or model: `contextWindow`, `models[].efforts`, `resumeCommand`,
-   `instructionFiles`. The registry (`agent/registry.ts`) is the per-provider table on the server: driver, transcript,
-   memory files, resume line, MCP servers.
+   `instructionFiles`.
 6. The session owns what is provider neutral (`session/`): `@chat` expansion, PR and findings pick-up, limits arrive as
    `host.limit`, every driver calls `host.compacted`, and the command router owns `/tries`, `/compact`
    and `/code-review`. Drivers only report raw facts.
@@ -146,6 +146,21 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    background work stay on Claude.
 9. Which provider runs: `createChat` takes the explicit choice, else the provider of the session being resumed, else
    `defaultProvider` in settings. Inheritance (Fork chat, tries) passes the provider explicitly.
+10. Strategy: `agent/registry.ts` holds `PROVIDERS`, typed `Record<Provider, ProviderStrategy>` (`agent/types.ts`), with
+   the objects beside each driver (`agent/claude/strategy.ts` for claude and openrouter, `agent/codex/strategy.ts`).
+   Feature code (`http/`, `host/`, `session/`, `usage/`, `workspace/`, `agent/tools/`, `index.ts`) calls
+   `provider(id).<part>` and never imports `agent/claude/`, apart from the neutral chat state in the allowlist of
+   `agent/importGuard.test.ts`. Its parts: `driver` (takes `unattended` and an account), `verifyLimits`, `accounts`,
+   `rememberAccount`, `memory`, `memoryDirs`, `resume`, `modelSet`, `settings` (OpenRouter's page);
+   `transcripts` (`path`, `list`, `read`, `tail`, `search`, `firstCommit`, `info`, `rename`; cross-provider callers such
+   as Sessions, chat search and summaries merge every store through `agent/allChats.ts`); `usage` (`keys`, `sample`,
+   `chatKey`, `backfill`: plan samples per key, `codex` for Codex, so helper counts and limit text follow the chat's
+   provider; drivers record tokens per turn, priced only in clients through `shared/prices.ts`); `connectors` (`list`,
+   `toggle`, `signIn`, as generic `ConnectorGroup`s; null on OpenRouter); `mcp` (`probe`, `servers`, `config`, `def`,
+   `call`; Add, toggle and Log in act on a running chat through its driver, and nothing writes the `agentview` server
+   to a config file); `unattended.limits` (the driver options of a scheduled chat; Codex sends a permission profile with
+   approval `never` and listed domains). Codex calls outside a chat use the shared, idle-stopping `codexAdmin()` process.
+   A strategy member that calls into the sessions/registry import cycle is an arrow wrapper.
 
 ## Access
 
