@@ -114,3 +114,6 @@
 .fn-earnings { display: flex; flex-direction: column; gap: var(--sp-4); }
 .fn-insight { display: flex; flex-direction: column; gap: var(--sp-1); }
 .fn-insight p { margin: 0; white-space: pre-line; max-width: 72ch; }
+.fn-stock-ask { margin-left: auto; }
+.fn-options { display: flex; flex-direction: column; gap: var(--sp-4); }
+.fn-options .fn-table { max-width: 32rem; }

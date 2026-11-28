@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { holdingRows, type FinanceData } from '../../../shared/finance';
-import { STOCK_RANGES, keyNumbers, priceSeries, tradeMarkers, type Earnings, type StockRange } from '../../../shared/market';
+import { STOCK_RANGES, keyNumbers, priceSeries, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionSnap, type StockRange } from '../../../shared/market';
+import { ask } from '../codex/data/ask/ask';
 import { Button, Chip, IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Section } from '../ui/Section';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
+import { refreshOptions } from './marketApi';
 import { localDay, Stat } from './Portfolio';
 import { useStock } from './useMarket';
 
@@ -36,7 +38,52 @@ function EarningsBlock({ earnings }: { earnings: Earnings | null }) {
   );
 }
 
-// One symbol's page: price chart with my trades, key numbers and earnings.
+const OPTION_ROWS: [string, (s: OptionSide) => string][] = [
+  ['Bid', (s) => (s.bid === null ? '-' : num(s.bid))],
+  ['Ask', (s) => (s.ask === null ? '-' : num(s.ask))],
+  ['Implied volatility', (s) => plainPct(s.iv)],
+  ['Delta', (s) => (s.delta === null ? '-' : s.delta.toFixed(2))],
+  ['Theta', (s) => (s.theta === null ? '-' : s.theta.toFixed(2))],
+  ['Break-even', (s) => (s.breakEven === null ? '-' : num(s.breakEven))],
+];
+
+// The ATM call and put near 91 days out, loaded on demand: each refresh is an IB query of up to 2 minutes.
+function OptionsBlock({ symbol, cached }: { symbol: string; cached: OptionSnap | null }) {
+  const [snap, setSnap] = useState(cached);
+  const [state, setState] = useState<{ busy: boolean; done: boolean; error: string | null }>({ busy: false, done: false, error: null });
+  const refresh = async () => {
+    setState({ busy: true, done: false, error: null });
+    try {
+      const { options } = await refreshOptions(symbol);
+      setSnap(options ?? null);
+      setState({ busy: false, done: true, error: null });
+    } catch (e) {
+      setState({ busy: false, done: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  const action = <Button size="sm" variant="quiet" icon={state.busy ? undefined : 'refresh'} disabled={state.busy} onClick={() => void refresh()}>{state.busy ? <><Icon name="loading" spin /> Loading</> : 'Refresh'}</Button>;
+  return (
+    <div className="fn-options">
+      <Section label="Options" action={action} />
+      {state.error && <div className="fn-note fn-bad" role="alert">{state.error}</div>}
+      {snap ? (
+        <>
+          <div className="fn-note">Expiry {longDay(snap.expiry)} · strike {num(snap.strike)} · {time(snap.at)}</div>
+          <div className="fn-table-wrap">
+            <table className="fn-table">
+              <thead><tr><th /><th className="num">Call</th><th className="num">Put</th></tr></thead>
+              <tbody>
+                {OPTION_ROWS.map(([label, f]) => <tr key={label}><td>{label}</td><td className="num fn-num">{f(snap.call)}</td><td className="num fn-num">{f(snap.put)}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : <div className="fn-note">{state.done ? 'No options' : state.busy ? 'Loading options from IB' : 'Refresh loads the ATM call and put about 3 months out'}</div>}
+    </div>
+  );
+}
+
+// One symbol's page: price chart with my trades, key numbers, earnings, options and Ask Claude.
 export function StockScreen({ symbol, data, onBack }: { symbol: string; data: FinanceData; onBack: () => void }) {
   const [range, setRange] = useState<StockRange>('1Y');
   const stock = useStock(symbol);
@@ -46,6 +93,12 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
       <IconButton size="sm" icon="arrow-left" label="Back" onClick={onBack} />
       <span className="fn-head-label">{symbol}</span>
       {stock.data?.entry.name && stock.data.entry.name !== symbol && <span className="fn-note">{stock.data.entry.name}</span>}
+      {stock.data && (
+        <Button size="sm" variant="quiet" icon="sparkle" className="fn-stock-ask" onClick={() => {
+          const d = stock.data!;
+          ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, holdingRows(data)), data.txns, d.earnings), 'personal');
+        }}>Ask Claude</Button>
+      )}
     </span>
   );
   if (stock.error) return <div className="fn-stock">{top}<div className="fn-note fn-bad" role="alert">{stock.error}</div><span><Button size="sm" onClick={() => void stock.reload()}>Retry</Button></span></div>;
@@ -94,6 +147,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
         </div>
       </div>
       <EarningsBlock earnings={earnings} />
+      <OptionsBlock key={symbol} symbol={symbol} cached={stock.data.options} />
     </div>
   );
 }
