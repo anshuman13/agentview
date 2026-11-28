@@ -14,7 +14,7 @@
 
 .chip {
   flex: none; display: inline-flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3);
-  font-size: var(--fs-xs); line-height: var(--line-sm); color: var(--fg-muted); background: var(--border); border-radius: var(--radius-sm);
+  font-size: var(--fs-xs); line-height: var(--line-sm); color: var(--fg-muted); background: var(--hover); border-radius: var(--radius-sm);
 }
 .chip.outline { background: transparent; border: 1px solid var(--border-strong); }
 .chip.pill { border-radius: var(--radius-pill); }
@@ -55,7 +55,6 @@ select.chip.chip-btn { max-width: 14rem; text-overflow: ellipsis; }
 .dot.running { background: var(--accent); animation: pulse-shrink var(--pulse) var(--ease) infinite; }
 .dot.stalled { background: var(--warn); animation: pulse-shrink var(--pulse-slow) var(--ease) infinite; }
 .dot.unread { background: var(--accent); }
-.dot.idle { background: transparent; box-shadow: inset 0 0 0 1px var(--fg-faint); }
 .dot.idle { background: transparent; border: 1.5px solid var(--fg-muted); }
 
 @keyframes pulse { 50% { opacity: 0.35; } }
