@@ -10,7 +10,8 @@ import { Row } from '../ui/Row';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
-import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, lineTone, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
+import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
+import { LineChart, ShareBars, chartColor } from './charts';
 import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
@@ -19,27 +20,6 @@ import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
-const chart = (i: number) => `var(--chart-${(i % 6) + 1})`;
-
-function Shares({ label, rows }: { label: string; rows: Share[] }) {
-  if (rows.length < 2) return null;
-  return (
-    <div className="fn-split">
-      <span className="fn-split-label">{label}</span>
-      <span className="fn-bar" aria-hidden="true">
-        {rows.map((r, i) => <span key={r.key} style={{ flexGrow: r.share, background: chart(i) }} />)}
-      </span>
-      {rows.map((r, i) => (
-        <span key={r.key} className="fn-share">
-          <span className="fn-swatch" style={{ background: chart(i) }} />
-          <span className="fn-share-name">{r.label}</span>
-          <span className="fn-num">{nok(r.valueNok)}</span>
-          <span className="fn-num fn-pct">{pct(r.share)}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
 
 function More({ data, syncing, onUpload, onSynced }: { data: FinanceData; syncing: boolean; onUpload: () => void; onSynced: () => void }) {
   const [open, setOpen] = useState(false);
@@ -69,8 +49,8 @@ function Header({ data, more }: { data: FinanceData; more: ReactNode }) {
       <span className="fn-head-top"><span className="fn-head-label">Total</span>{more}</span>
       <span className="fn-total fn-num">{nok(s.totalNok)}</span>
       {s.note && <span className="fn-note">{s.note}</span>}
-      <Shares label="Accounts" rows={s.byAccount} />
-      <Shares label="Currencies" rows={s.byCurrency} />
+      <ShareBars label="Accounts" rows={s.byAccount} format={nok} />
+      <ShareBars label="Currencies" rows={s.byCurrency} format={nok} />
     </div>
   );
 }
@@ -98,33 +78,22 @@ function AccountRow({ account: a, share, now }: { account: Account; share?: Shar
 }
 
 const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const shortDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
 function ValueChart({ data, now }: { data: FinanceData; now: number }) {
   const [range, setRange] = useState<SeriesRange>('1Y');
   const pts = valueSeries(data.snapshots, range, localDay(now));
-  const values = pts.map((p) => p.valueNok);
-  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${(pts.length > 1 ? (i / (pts.length - 1)) * 100 : 50).toFixed(2)},${(95 - ((p.valueNok - lo) / span) * 90).toFixed(2)}`).join('');
-  const change = pts.length > 1 ? values[values.length - 1] - values[0] : 0;
+  const change = pts.length > 1 ? pts[pts.length - 1].valueNok - pts[0].valueNok : 0;
   return (
     <div>
       <Section label="Value" action={<span className="fn-ranges">{SERIES_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>} />
-      {pts.length ? (
-        <figure className="fn-chart">
+      <figure className="fn-chart">
+        {pts.length > 0 && (
           <figcaption>
             <span className={cx('fn-num', change > 0 && 'fn-up', change < 0 && 'fn-down')}>{change > 0 ? '+' : ''}{nok(change)}</span>
-            <span className="fn-note">{shortDay(pts[0].day)} - {shortDay(pts[pts.length - 1].day)}</span>
           </figcaption>
-          <div className="fn-plot">
-            <svg className="fn-line" style={{ color: `var(--${lineTone(change)})` }} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Total value in NOK, ${range}`}>
-              {[5, 50, 95].map((y) => <line key={y} className="grid" x1="0" x2="100" y1={y} y2={y} />)}
-              <path d={pts.length > 1 ? d : `${d}l0.01,0`} />
-            </svg>
-            <span className="fn-axis fn-num"><span>{nok(hi)}</span><span>{nok(lo)}</span></span>
-          </div>
-        </figure>
-      ) : <div className="fn-note fn-empty">No values in this range</div>}
+        )}
+        <LineChart series={[{ key: 'value', color: chartColor(0), points: pts.map((p) => ({ day: p.day, value: p.valueNok })) }]} format={nok} label={`Total value in NOK, ${range}`} />
+      </figure>
     </div>
   );
 }
