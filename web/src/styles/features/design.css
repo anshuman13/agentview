@@ -1,5 +1,5 @@
 .ds-page { height: 100%; overflow: auto; background: var(--bg); color: var(--fg); }
-.ds-toolbar { position: sticky; top: 0; z-index: 1; display: flex; gap: var(--sp-4); padding: var(--sp-4) var(--list-pad); background: var(--bg); border-bottom: 1px solid var(--border); }
+.ds-toolbar { position: sticky; top: 0; z-index: var(--z-base); display: flex; gap: var(--sp-4); padding: var(--sp-4) var(--list-pad); background: var(--bg); border-bottom: 1px solid var(--border); }
 .ds-block { display: flex; flex-direction: column; gap: var(--sp-6); padding: var(--sp-4) var(--list-pad) var(--sp-12); }
 .ds-label { margin-bottom: var(--sp-2); color: var(--fg-muted); font-size: var(--type-label-size); font-weight: var(--type-label-weight); }
 .ds-cases { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); }

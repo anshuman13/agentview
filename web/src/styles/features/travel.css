@@ -46,6 +46,6 @@
 .tv-drop { outline: 2px dashed var(--accent); outline-offset: var(--sp-2); border-radius: var(--radius-lg); }
 .tv-card.tv-drop { outline-style: solid; }
 .tv-page.tv-drop { outline-offset: calc(-1 * var(--sp-4)); }
-.tv-drop-hint { position: sticky; bottom: var(--sp-12); order: 99; align-self: center; z-index: 20; display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-8); border-radius: var(--radius-pill); background: var(--fg); color: var(--surface); font-size: var(--type-callout-size); font-weight: 500; pointer-events: none; animation: tv-hint-in var(--motion-duration, 250ms) var(--motion-ease-in, ease-out); }
+.tv-drop-hint { position: sticky; bottom: var(--sp-12); order: 99; align-self: center; z-index: var(--z-popover); display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-8); border-radius: var(--radius-pill); background: var(--fg); color: var(--surface); font-size: var(--type-callout-size); font-weight: 500; pointer-events: none; animation: tv-hint-in var(--motion-duration, 250ms) var(--motion-ease-in, ease-out); }
 @keyframes tv-hint-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .tv-drop-hint { animation: none; } }

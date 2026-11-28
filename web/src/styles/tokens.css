@@ -150,6 +150,7 @@
   --pulse: 1.4s;
   --pulse-slow: 2.8s;
 
+  --z-base: 1;
   --z-raised: 2;
   --z-float: 5;
   --z-overlay: 10;

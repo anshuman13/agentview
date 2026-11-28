@@ -25,7 +25,7 @@
 .mcp-tr :is(.c-type, .c-src) .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mcp-tr .c-st { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg-muted); font-size: var(--fs-sm); }
 .mcp-tr .c-st .bad { color: var(--err); } .mcp-tr .c-st .warn { color: var(--fg-muted); }
-.mcp-tr .c-more { position: relative; z-index: 1; opacity: 0; }
+.mcp-tr .c-more { position: relative; z-index: var(--z-base); opacity: 0; }
 .mcp-tr:hover .c-more, .mcp-tr .c-more:focus-within { opacity: 1; }
 @media (hover: none) { .mcp-tr .c-more { opacity: 1; } }
 .mcp-tr .c-more > .ui-menu { white-space: nowrap; }
@@ -68,7 +68,7 @@
 .mcp-skel-row { display: flex; align-items: center; gap: var(--sp-5); min-height: 45px; padding: 0 var(--sp-3); border-bottom: var(--hairline); }
 .mcp-skel-ico { width: 24px; height: 24px; border-radius: var(--radius-sm); flex: none; }
 .mcp-skel-bar { height: 12px; border-radius: var(--radius-sm); }
-.mcp-main .ui-row-trail { position: relative; z-index: 1; gap: var(--sp-3); }
+.mcp-main .ui-row-trail { position: relative; z-index: var(--z-base); gap: var(--sp-3); }
 .mcp-hit { max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; cursor: pointer; }
 .mcp-hit::after { content: ''; position: absolute; inset: 0; }
 .mcp-tr .mcp-hit:is(:hover, :focus, :active) { background: none; }
@@ -88,7 +88,7 @@
 .mcp-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); position: relative; }
 .mcp-detail-head > .ui-menu { white-space: nowrap; }
 .mcp-detail-head .mcp-ico { width: 28px; height: 28px; }
-.mcp-ico.logo { background: #fff; }
+.mcp-ico.logo { background: var(--white); }
 .mcp-ico img { width: 16px; height: 16px; object-fit: contain; }
 .mcp-detail-head .mcp-ico img { width: 18px; height: 18px; }
 .mcp-detail-name { margin: 0; font-size: var(--fs-lg); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

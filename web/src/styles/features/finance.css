@@ -48,7 +48,7 @@
 .fn-sub { margin-top: var(--sp-6); }
 .fn-drop { outline: 2px dashed var(--accent); outline-offset: var(--sp-2); border-radius: var(--radius-lg); }
 .fn-page.fn-drop { outline-offset: calc(-1 * var(--sp-4)); }
-.fn-drop-hint { position: sticky; bottom: var(--sp-12); order: 99; align-self: center; z-index: 20; display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-8); border-radius: var(--radius-pill); background: var(--fg); color: var(--surface); font-size: var(--type-callout-size); font-weight: 500; pointer-events: none; }
+.fn-drop-hint { position: sticky; bottom: var(--sp-12); order: 99; align-self: center; z-index: var(--z-popover); display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-8); border-radius: var(--radius-pill); background: var(--fg); color: var(--surface); font-size: var(--type-callout-size); font-weight: 500; pointer-events: none; }
 .fn-sheet-title { margin: var(--sp-4) var(--sp-8) 0; font-size: var(--type-headline-size); font-weight: var(--type-headline-weight); }
 .fn-upload { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); margin: var(--sp-4) var(--sp-8) 0; padding: var(--sp-6); border: 1px dashed var(--border); border-radius: var(--radius-lg); }
 .fn-upload p { margin: 0; }

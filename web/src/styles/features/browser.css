@@ -24,10 +24,10 @@
   }
 }
 .chrome-frame.picking { cursor: crosshair; }
-.markup-layer { position: absolute; z-index: 1; touch-action: none; cursor: crosshair; }
+.markup-layer { position: absolute; z-index: var(--z-base); touch-action: none; cursor: crosshair; }
 .markup-layer.tool-text { cursor: text; }
 .markup-text {
-  position: absolute; z-index: 2; min-width: 120px; padding: 0 var(--sp-1); font-size: var(--fs-lg); font-weight: 500;
+  position: absolute; z-index: var(--z-raised); min-width: 120px; padding: 0 var(--sp-1); font-size: var(--fs-lg); font-weight: 500;
   background: transparent; border: 1px dashed currentColor; border-radius: var(--radius-sm);
 }
 .markup-bar {

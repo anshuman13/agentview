@@ -52,7 +52,7 @@
 .wk-ask-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: var(--fs-xl); }
 .wk-ask-box input::placeholder { color: var(--fg-faint); }
 .wk-ask { position: relative; }
-.wk-recipes { position: absolute; left: var(--wk-pad); right: var(--wk-pad); bottom: calc(100% - var(--sp-4)); margin: 0; padding: var(--sp-2); list-style: none; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--raised); box-shadow: var(--shadow-md); z-index: 5; }
+.wk-recipes { position: absolute; left: var(--wk-pad); right: var(--wk-pad); bottom: calc(100% - var(--sp-4)); margin: 0; padding: var(--sp-2); list-style: none; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--raised); box-shadow: var(--shadow-md); z-index: var(--z-float); }
 .wk-recipes li { padding: var(--sp-4) var(--sp-6); border-radius: var(--radius-sm); color: var(--fg); font-size: var(--fs-md); cursor: pointer; }
 .wk-recipes li.on { background: var(--hover); }
 
@@ -147,7 +147,7 @@
 @container wk (max-width: 900px) {
   .wk-search { width: 40px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
   .wk-search input { flex: 0 0 0; width: 0; }
-  .wk-search:focus-within { position: absolute; left: var(--sp-6); right: var(--sp-6); width: auto; padding: 0 var(--sp-3) 0 var(--sp-6); justify-content: flex-start; border-color: var(--border-strong); background: var(--raised); z-index: 2; }
+  .wk-search:focus-within { position: absolute; left: var(--sp-6); right: var(--sp-6); width: auto; padding: 0 var(--sp-3) 0 var(--sp-6); justify-content: flex-start; border-color: var(--border-strong); background: var(--raised); z-index: var(--z-raised); }
   .wk-search:focus-within input { flex: 1; font-size: var(--fs-2xl); }
   .wk-head { position: relative; }
   .wk-new { min-height: 56px; }
