@@ -83,6 +83,8 @@ import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.nameHue
+import no.pradhan.agentview.nativeapp.ui.tinted
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ops.PrChip
 import no.pradhan.agentview.nativeapp.ops.prChip
@@ -318,9 +320,9 @@ fun RepoRow(g: RepoGroup, seen: Map<String, Long>, live: List<LiveChat>, onClick
 // A coloured tile with the repo's first letter, the colour fixed by the name.
 @Composable
 private fun RepoMark(name: String) {
-    val hues = listOf(av.hueBlue, av.hueViolet, av.hueTeal, av.hueAmber, av.hueMagenta, av.hueGreen, av.hueOrange, av.hueSky)
-    Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(hues[Math.floorMod(name.hashCode(), hues.size)]), contentAlignment = Alignment.Center) {
-        Text(name.trimStart('.', '_', '-').take(1).uppercase(), style = Type.label, color = av.onColor)
+    val hue = nameHue(name, av)
+    Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(hue.tinted()), contentAlignment = Alignment.Center) {
+        Text(name.trimStart('.', '_', '-').take(1).uppercase(), style = Type.label, color = hue)
     }
 }
 

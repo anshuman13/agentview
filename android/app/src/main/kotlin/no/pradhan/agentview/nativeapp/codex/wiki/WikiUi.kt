@@ -84,7 +84,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
-import kotlin.math.abs
+import no.pradhan.agentview.nativeapp.ui.nameHue
 import no.pradhan.agentview.nativeapp.ui.plural
 
 @Composable
@@ -95,8 +95,7 @@ private fun NoteTile() = Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(R
 // A coloured tile for a page, the colour fixed by its id and the icon by its section.
 @Composable
 private fun PageTile(p: Row) {
-    val hues = listOf(av.hueTeal, av.hueViolet, av.hueBlue, av.hueAmber, av.hueMagenta, av.hueSky)
-    val hue = hues[(abs(p.id.hashCode().toLong()) % hues.size).toInt()]
+    val hue = nameHue(p.id, av)
     val glyph = when (p.str("section")) { "Company" -> "organization"; "Directory" -> "person"; "Domain" -> "symbol-namespace"; else -> "file" }
     Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(hue.tinted()), contentAlignment = Alignment.Center) {
         AvIcon(glyph, null, tint = hue)
