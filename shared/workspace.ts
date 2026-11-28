@@ -4,4 +4,8 @@ import { inside } from './util.js';
 // ~/.agentview/settings.json (server) or /api/settings (web).
 export const WORKSPACE = { personalRoot: '' };
 
-export const profileOfPath = (cwd: string, root = WORKSPACE.personalRoot): 'personal' | 'work' => (root && inside(cwd, root) ? 'personal' : 'work');
+// Ask Claude chats run in their own folder per profile, under the home folder; the personal one counts as personal.
+export const ASK_DIRS = { work: '.agentview/codex-work', personal: '.agentview/codex-personal' } as const;
+
+export const profileOfPath = (cwd: string, root = WORKSPACE.personalRoot): 'personal' | 'work' =>
+  cwd.endsWith(`/${ASK_DIRS.personal}`) || (root && inside(cwd, root)) ? 'personal' : 'work';

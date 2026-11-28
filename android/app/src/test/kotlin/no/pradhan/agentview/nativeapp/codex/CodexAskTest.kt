@@ -4,7 +4,6 @@ import no.pradhan.agentview.nativeapp.chat.ChatStore
 import no.pradhan.agentview.nativeapp.chat.Dictation
 import no.pradhan.agentview.nativeapp.chat.restoreUnsent
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -45,31 +44,6 @@ class CodexAskTest {
         s.cancelSwitch()
         s.handle(init("b"))
         assertEquals("a", s.wanted)
-    }
-
-    @Test
-    fun dailyChatIsReusedOnlyForTheSameDayAndMac() {
-        val d = DailyChat("2026-11-07", mac, "c1", "s1")
-        assertEquals(d, reusableDaily(d, "2026-11-07", mac))
-        assertNull(reusableDaily(d, "2026-11-08", mac))
-        assertNull(reusableDaily(d, "2026-11-07", "http://other:7777"))
-        assertNull(reusableDaily(d, "2026-11-07", mac, fresh = true))
-        assertNull(reusableDaily(null, "2026-11-07", mac))
-    }
-
-    @Test
-    fun dailyChatFindsItsOpenChatByIdOrSession() {
-        val live = listOf(LiveChat("x", sessionId = "s1"), LiveChat("y"))
-        assertEquals("x", openDaily(DailyChat("d", mac, "gone", "s1"), live)?.id)
-        assertEquals("y", openDaily(DailyChat("d", mac, "y", null), live)?.id)
-        assertNull(openDaily(DailyChat("d", mac, "gone", null), live))
-    }
-
-    @Test
-    fun dailyChatRoundTrips() {
-        val d = DailyChat("2026-11-07", mac, "c1", null)
-        assertEquals(d, parseDaily(encodeDaily(d)))
-        assertNull(parseDaily("nope"))
     }
 
     @Test

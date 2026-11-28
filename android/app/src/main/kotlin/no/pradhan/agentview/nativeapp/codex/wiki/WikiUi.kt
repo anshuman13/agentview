@@ -141,7 +141,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
         }
         if (query.isNotBlank()) {
             if (hits.pages.isEmpty() && hits.claims.isEmpty()) item {
-                EmptyState("Nothing in the wiki matches “$query”", onAsk?.let { "Ask sends it to today's Codex chat with every claim" }, icon = "search",
+                EmptyState("Nothing in the wiki matches “$query”", onAsk?.let { "Ask sends it to a new chat with every claim" }, icon = "search",
                     action = onAsk?.let { ask -> { Button("Ask the wiki", { ask(wikiAskText(query.trim(), pages, facts, null, now)) }, size = ButtonSize.Sm) } })
             }
             if (hits.pages.isNotEmpty()) {

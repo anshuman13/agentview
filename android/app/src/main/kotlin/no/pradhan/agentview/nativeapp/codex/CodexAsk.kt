@@ -4,13 +4,9 @@ import no.pradhan.agentview.nativeapp.codex.meetings.jsonList
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMarkdown
 import no.pradhan.agentview.nativeapp.codex.meetings.othersOf
 import java.time.Instant
-import java.time.LocalDate
 import java.net.URLDecoder
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.serialization.Serializable
-import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.protocolJson
 
 // web/src/codex/data/ask.ts askText: the question with the open items and, by profile, the meetings the chat needs.
 private fun fmt(t: Long, pattern: String) = DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH).format(Instant.ofEpochMilli(t).atZone(codexZone))
@@ -90,21 +86,6 @@ fun meetingAskText(question: String, m: Row, actions: List<Row>): String {
 
 // web codex/AskBar.tsx prepText: Prep on the Up next meeting; shared/fixtures/prep-text.json holds the texts.
 fun prepText(m: Row) = "Prepare me for \"${m.title}\" at ${clock(m.startsAt!!)}: who is in it, related Slack threads, Linear issues and docs, and what is still open from the last time we met."
-
-// One Codex chat per profile and Mac is reused for the day (web codex/data/ask.ts).
-@Serializable
-data class DailyChat(val day: String, val mac: String, val chat: String, val sessionId: String? = null)
-
-fun today(): String = LocalDate.now().toString()
-
-fun reusableDaily(d: DailyChat?, day: String, mac: String, fresh: Boolean = false): DailyChat? =
-    d?.takeIf { !fresh && it.day == day && it.mac == mac }
-
-fun openDaily(d: DailyChat?, live: List<LiveChat>): LiveChat? =
-    d?.let { r -> live.firstOrNull { it.id == r.chat || (r.sessionId != null && it.sessionId == r.sessionId) } }
-
-fun parseDaily(s: String?): DailyChat? = s?.let { runCatching { protocolJson.decodeFromString(DailyChat.serializer(), it) }.getOrNull() }
-fun encodeDaily(d: DailyChat) = protocolJson.encodeToString(DailyChat.serializer(), d)
 
 // shared/taskChat.ts taskChatPrompt: the first message of a chat started from a task.
 fun taskChatPrompt(id: String?, status: String?, title: String?, text: String?, sourceUrl: String?, sameProfile: Boolean = false) =

@@ -106,7 +106,8 @@ fun folderKey(cwd: String, repos: List<Repo>, trees: List<Worktree>): String {
 // The folder whose chats are personal, from /api/settings; empty means every folder is work.
 var personalRoot = ""
 
-fun segmentOf(key: String, root: String = personalRoot) = if (root.isNotEmpty() && inside(key, root)) PERSONAL else WORK
+// shared/workspace.ts ASK_DIRS: the personal Ask Claude folder counts as personal.
+fun segmentOf(key: String, root: String = personalRoot) = if (key.endsWith("/.agentview/codex-personal") || (root.isNotEmpty() && inside(key, root))) PERSONAL else WORK
 
 fun folderName(key: String) = key.substringAfterLast('/').ifEmpty { key }
 

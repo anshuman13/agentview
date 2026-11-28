@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { inside } from '../../../shared/util.js';
 import { sketchRename, sketchTitle } from '../../../shared/sketches.js';
+import { ASK_DIRS } from '../../../shared/workspace.js';
 import { expandHome, workspaceRoots } from '../settings.js';
 import { git, safeGit } from './git.js';
 
@@ -11,10 +12,9 @@ const HIDDEN = new Set(['node_modules', '.git', 'dist']);
 const home = os.homedir();
 export const ROOTS = process.env.AGENTVIEW_ROOTS ? process.env.AGENTVIEW_ROOTS.split(':').filter(Boolean).map((r) => path.resolve(expandHome(r))) : workspaceRoots();
 const PASEO_TREES = path.join(home, '.paseo/worktrees');
-// Codex questions about work items run here, outside the personal root, so they get the work account and profile.
-export const CODEX_WORK = path.join(home, '.agentview/codex-work');
+export const ASK_FOLDER = { work: path.join(home, ASK_DIRS.work), personal: path.join(home, ASK_DIRS.personal) };
 
-export const allowedFolder = (dir: string) => dir === CODEX_WORK || [...ROOTS, PASEO_TREES].some((r) => inside(dir, r) && dir !== r);
+export const allowedFolder = (dir: string) => dir === ASK_FOLDER.work || dir === ASK_FOLDER.personal || [...ROOTS, PASEO_TREES].some((r) => inside(dir, r) && dir !== r);
 
 export async function listFiles(cwd: string): Promise<string[]> {
   try {

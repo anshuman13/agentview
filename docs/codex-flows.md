@@ -51,7 +51,7 @@ Cut: the Notes, Done and Upcoming lists. A dated task stays on Today under its d
 | Topic | Decision |
 | --- | --- |
 | Capture | "every monday 9" (day, weekday, week, a weekday, month on the Nth) makes a repeating task; checking it off adds the next one. The app reads the date itself; with none it asks When? with time chips (or No time) before saving. No model runs on add. Tidy on a task has Haiku, always on the work account, fix the title and details and set the time when the text says one |
-| Notes | No loose-note type. A composer capture becomes a task (undated if no date) or a question to the daily chat. "My notes" live only on the meeting and feed the extractor |
+| Notes | No loose-note type. A composer capture becomes a task (undated if no date) or a question to a new Ask chat. "My notes" live only on the meeting and feed the extractor |
 | Done | No list. "Done today · N" row on Today with undo; evening wrap-up; "Draft my weekly update" as an Ask preset that reads this week's done tasks and meeting summaries |
 | Room mic | Asked once per meeting, not per action: "Were you on the room mic? [Yes]" converts its actions to mine (sure). Also a toggle on the Next card before the meeting |
 | Dismiss | ✗ is never a delete. It moves to "Not mine" on the meeting page, with an undo toast |
@@ -62,7 +62,7 @@ Cut: the Notes, Done and Upcoming lists. A dated task stays on Today under its d
 | Calendar | Sync on app open plus every 30 min, 07:00 to 19:00 |
 | Morning brief | Weekdays from 08:00 until 17:00 the hub writes a brief per profile with no model call: today's meetings and free time 08:00-17:00, tasks due and overdue (top 5), an "At risk: N tasks" line when tasks this week will not fit in the free work time before they are due, Slack asks to review, Slack promises of mine under "You said" and meeting actions still open from the last workday. It syncs to the phone and pushes "Today: N meetings, M tasks" once a day, retrying a failed push or an empty brief, and skipping a profile with nothing on. The apps show it for 24 hours from the hub's midnight, in any time zone |
 | Raise next time | A point is an item with status point, the person in people and source raise, so it syncs like any task and stays out of Tasks and Notes. It belongs to the first meeting with that person, same profile, starting after it was raised; the prep card lists it, and when that meeting ends the app marks it raised. Ticking it off does the same. Raise on a task or decision offers that meeting's attendees, then recent ones |
-| Cut for now | "All ▾" filter and "●" on Today, "Missed Slack" chip, meeting-bound chat (daily chat with the meeting attached instead) |
+| Cut for now | "All ▾" filter and "●" on Today, "Missed Slack" chip, meeting-bound chat (a new Ask chat with the meeting attached instead) |
 
 ## Meeting pipeline states
 
@@ -95,7 +95,7 @@ Taps to confirm 3 actions with dates: push 1, Confirm all 1, 3 date chips 3 = 5 
 
 ```
 08:30  open ─▶ Overdue · 2 (red "2d late"), Next 09:00 standup "then 10:00, 14:00", Needs you · 4
-       tap Prep ─▶ daily chat with open PRs and last standup's actions
+       tap Prep ─▶ new Ask chat with open PRs and last standup's actions
 13:00  "send slides to Kim friday" ─▶ toast "Task · Fri 09:00 · Undo"
        swipe right = done, swipe left = tomorrow 09:00
 17:00  Ask preset "Wrap up my day" ─▶ what got done, what is still open, tomorrow's first meeting

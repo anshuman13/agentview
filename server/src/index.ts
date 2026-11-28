@@ -9,7 +9,7 @@ import { hubShipped } from './integrations/assistant.js';
 import { profileOf } from './agent/claude/accounts.js';
 import { errText } from '../../shared/util.js';
 import { ntfyTopic, post } from './integrations/notify.js';
-import { CODEX_WORK } from './workspace/files.js';
+import { ASK_FOLDER } from './workspace/files.js';
 import { createAutoMerge } from './integrations/automerge.js';
 import { forgetPrs, gh, onPrsChanged, repoKey, useArchiveOnClose, useAutoMerge } from './integrations/github.js';
 import { createArchiveOnClose } from './integrations/archiveOnClose.js';
@@ -317,8 +317,8 @@ function handleCommand(client: Client, msg: ClientMessage, target?: string) {
       host.req<string>({ op: 'open', sessionId: msg.sessionId }).then((c) => view(client, c), fail);
       break;
     case 'new_session':
-      if (msg.profile === 'work') mkdirSync(CODEX_WORK, { recursive: true });
-      host.req<string>({ op: 'new', cwd: msg.profile === 'work' ? CODEX_WORK : msg.profile === 'personal' ? PROJECT : (msg.cwd && expandHome(msg.cwd)) ?? live.chats.get(client.view)?.cwd ?? PROJECT, from: client.view, ...(typeof msg.fork === 'string' && { fork: msg.fork }), ...(typeof msg.upTo === 'string' && { upTo: msg.upTo }), ...(typeof msg.model === 'string' && { model: msg.model }), ...(typeof msg.provider === 'string' && { provider: msg.provider }), ...(typeof msg.text === 'string' && msg.text && { text: msg.text }) }).then((c) => view(client, c), fail);
+      if (msg.profile) mkdirSync(ASK_FOLDER[msg.profile], { recursive: true });
+      host.req<string>({ op: 'new', cwd: msg.profile ? ASK_FOLDER[msg.profile] : (msg.cwd && expandHome(msg.cwd)) ?? live.chats.get(client.view)?.cwd ?? PROJECT, from: client.view, ...(typeof msg.fork === 'string' && { fork: msg.fork }), ...(typeof msg.upTo === 'string' && { upTo: msg.upTo }), ...(typeof msg.model === 'string' && { model: msg.model }), ...(typeof msg.provider === 'string' && { provider: msg.provider }), ...(typeof msg.text === 'string' && msg.text && { text: msg.text }) }).then((c) => view(client, c), fail);
       break;
     case 'restart':
       restart(Boolean(msg.now), false);

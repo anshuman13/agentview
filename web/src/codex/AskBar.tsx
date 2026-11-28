@@ -64,7 +64,6 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
   const [profile, setProfile] = useState<Profile | null>(null);
   const [noWhen, setNoWhen] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
-  const [fresh, setFresh] = useState(false);
   const [voice, setVoice] = useState(0);
   const [asking, setAsking] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -94,7 +93,7 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
   const due = m === 'task' ? c.at : null;
   const dated = due != null;
 
-  const reset = () => { setText(''); setMode(null); setNoWhen(false); setPick(null); setFresh(false); setProfile(null); setAsking(false); };
+  const reset = () => { setText(''); setMode(null); setNoWhen(false); setPick(null); setProfile(null); setAsking(false); };
   const busy = useRef(false);
   const save = async (cap: typeof c) => {
     const rule = withRule('', cap.repeat);
@@ -104,7 +103,7 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
   const submit = async (picked?: number | null) => {
     if (!typed || busy.current) return;
     if (m === 'ask') {
-      if (ask(askText(typed, prof, items, undefined, meetings), prof, fresh)) reset();
+      if (ask(askText(typed, prof, items, undefined, meetings), prof)) reset();
       return;
     }
     const cap = picked === undefined ? c : parseCapture(typed, new Date(), picked);
@@ -122,7 +121,6 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
         {typed ? (
           <>
             <Chip on icon={MODE[m].icon} title="A task or a question for Claude" onClick={cycle}>{MODE[m].label}</Chip>
-            {m === 'ask' && <Chip on={fresh} icon={fresh ? 'add' : 'comment-discussion'} title="Ask in today's Codex chat or start a new one" onClick={() => setFresh((f) => !f)}>{fresh ? 'New chat' : "Today's chat"}</Chip>}
             {(m !== 'ask' || filter === 'all') && <Chip tone={prof} title="Work or personal" onClick={() => setProfile(prof === 'work' ? 'personal' : 'work')}>{FILTER_LABEL[prof]}</Chip>}
             {m === 'task' && asking && !dated ? (
               <>
@@ -163,7 +161,7 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
         <div className="cp-foot">
           <span className="cp-spacer" />
           <Voice onText={dictate} autoStart={voice} />
-          <button className="cp-send" onPointerDown={(e) => e.preventDefault()} title={m === 'ask' ? (fresh ? 'Ask Claude in a new chat' : "Ask Claude in today's ask chat") : 'Save'} aria-label="Send" disabled={!typed} onClick={() => void submit()}>
+          <button className="cp-send" onPointerDown={(e) => e.preventDefault()} title={m === 'ask' ? 'Ask Claude in a new chat' : 'Save'} aria-label="Send" disabled={!typed} onClick={() => void submit()}>
             <Icon name="arrow-up" />
           </button>
         </div>
