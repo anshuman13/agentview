@@ -397,6 +397,37 @@ Page shell: Codex pages and the Deploy, MCP and GitHub lists are `.wk` > `.wk-sc
 - The one extra line is the limit. Settings rows stay title and value (Scandinavian rules); explanations stay
   behind the info button.
 
+## Charts
+
+Rules for every chart on web and Android (Finance value, stock price, gain bars, allocation, VIX term, sparklines), from the dataviz skill and the chart tokens (29 Nov 2026). Web code is in `web/src/finance/charts.tsx`, Android in `finance/Charts.kt`.
+
+Form:
+- Change over time is a line, a comparison of amounts is a horizontal bar, shares of a whole are share bars. A single number is a stat, not a chart.
+- One y-axis. Two measures of different scale are two charts or rebased to a common base (portfolio vs SPY and QQQ is indexed to 100 at the range start).
+
+Colour:
+- Series take `--chart-1..6` (Android `chart1..6`) in token order, by entity, never by rank: portfolio `--chart-1` (blue), SPY `--chart-2` (amber), QQQ `--chart-3` (teal), then violet, orange, sky. A filter that drops a series does not repaint the rest. A 7th series folds into "Other".
+- Gain and loss are `--ok` and `--err`, and always carry a sign or a word as well (`+1 240 kr`, `-3.2%`, "Loss"). Gains and losses sit on either side of one zero baseline.
+- Text is `--fg` or `--fg-muted`, never a series colour; a coloured line, dot or swatch beside it carries identity.
+- Both themes come from tokens only; no hex in chart code. Each theme has its own hue steps.
+- `validate_palette.js` (29 Nov 2026): CVD separation passes in both themes (worst adjacent dark violet/teal 10.2, light teal/amber 13.9) and every hue is at least 3:1 on `--bg`. The dark hues sit above the skill's lightness band and light teal is low chroma, so the skill reports a soft FAIL there; series are always direct-labelled or listed, so identity never rests on colour alone.
+
+Marks:
+- Lines 2px, round joins; markers at least 8px with a 2px `--bg` ring. Bars 4px rounded at the data end, square at the baseline, 2px gap between bars and between share segments.
+- Trade markers: an up triangle for a buy, a down triangle for a sell, in `--fg` with the `--bg` ring.
+- Sparklines are 1.5px, no axis or labels, coloured `--ok` or `--err` by the period's direction (`sparkline().up`), neutral `--fg-muted` when unknown.
+
+Axes and labels (no chart junk):
+- One quiet axis: min and max value labels in Caption `--fg-muted`, start and end dates under the plot. No gridlines beyond one `--border` baseline (zero for gain bars, the range start for rebased lines). No chart borders, fills under lines, shadows or 3D.
+- At most 3 series: label each directly at its line end with its name, no legend. More than 3: a legend row of swatch and name above the plot, in series order.
+- Never a number on every point; the hover or tap readout carries values.
+
+Interaction:
+- Web: a crosshair with a readout (date, each series' value) on hover over a line; a per-bar readout on hover over a bar. The hit target is the full plot height, not the 2px line.
+- Android: tap or drag on the plot shows the same readout; it clears on lift or a tap outside.
+- Range chips (1M / 6M / 1Y / 2Y, or 1M / 1Y / All) sit in one row above the chart; the default is chosen per chart in the spec.
+- An empty range shows a one-line empty state in place of the plot, not an empty axis.
+
 ## Phone (web)
 
 - **Bottom bar**: at max-width 900px the tab bar is a pill floating `--sp-4` from the sides and `--sp-2` above the safe area (`--surface`, 1px `--border`, `--elev-2`), icon above label, with a neutral `--raised` pill filling the selected tab. The composer is one floating pill (`--raised`, 1px `--border`) just above it: a round + (Add menu), the field, always a mic (dictation, fills the field and never sends), and a round `--fg` button with a `--bg` glyph that is Send or Queue with text, Stop while running with an empty field, and Talk when empty and idle. Talk dictates, and when the dictation ends (second tap, release after a hold, or the recognizer ends) the field is sent with `voice: true`; Talk sends nothing when nothing is heard, and the Dictate mic and Talk both show why voice input stopped in a message that lasts 7 s; with no recognizer it is a disabled Send arrow. SendAt sits left of the round button when text is typed. Above one line the radius becomes `--radius-lg`. The bar hides on the Chat tab while composing (`data-composing` on `.workbench`) and slides back in `--dur`; reduced motion shows and hides it instantly.
