@@ -10,6 +10,7 @@ import { historyFrom } from '../agent/claude/transcript.js';
 import type { History } from '../agent/types.js';
 import { appendTo, BIG_BRO, ROW_WINDOW, type ChatEvent, type ServerMessage } from '../../../shared/protocol.js';
 import { sketchPrompt } from '../../../shared/sketches.js';
+import { diagramPrompt } from '../../../shared/diagram.js';
 import { specReviewPrompt } from '../../../shared/specTasks.js';
 import { advanceTimersByTimeAsync, waitFor } from '../../../testing.js';
 
@@ -874,6 +875,18 @@ describe('/sketch', () => {
     s.sendPrompt('/sketch a settings page');
     expect(send).toHaveBeenCalledWith(sketchPrompt('a settings page'), expect.any(String));
     expect(s.state.events.find((e) => e.kind === 'user')).toMatchObject({ text: '/sketch a settings page' });
+  });
+});
+
+describe('/diagram', () => {
+  it('sends the diagram prompt to the driver, not as a command, and keeps the typed text in the log', () => {
+    const { s } = fakeSession();
+    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => {});
+    const command = vi.spyOn(s.driver, 'command');
+    s.sendPrompt('/diagram the upload flow');
+    expect(send).toHaveBeenCalledWith(diagramPrompt('the upload flow'), expect.any(String));
+    expect(command).not.toHaveBeenCalled();
+    expect(s.state.events.find((e) => e.kind === 'user')).toMatchObject({ text: '/diagram the upload flow' });
   });
 });
 

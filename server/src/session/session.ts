@@ -16,6 +16,7 @@ import { Review } from './review.js';
 import { Prompts } from './prompts.js';
 import { PR_URL, createsPr } from './pr.js';
 import { SKETCH_COMMAND, sketchPrompt } from '../../../shared/sketches.js';
+import { DIAGRAM_COMMAND, diagramPrompt } from '../../../shared/diagram.js';
 import { SPEC_REVIEW_COMMAND, specReviewPrompt } from '../../../shared/specTasks.js';
 import { RunLinks } from './runLinks.js';
 import { BuildLoop } from './build.js';
@@ -321,13 +322,13 @@ export class AgentSession implements AgentHost {
       }
     }
     const specReview = name === SPEC_REVIEW_COMMAND && /^\S+$/.test(args);
-    const asPrompt = name === 'code-review' || name === SKETCH_COMMAND.name || specReview;
+    const asPrompt = name === 'code-review' || name === SKETCH_COMMAND.name || name === DIAGRAM_COMMAND.name || specReview;
     if (name && !asPrompt && this.driver.command(name, args)) return;
     this.reviewTarget = reviewTarget(text) ?? this.reviewTarget;
     this.begin();
     if (name === 'code-review' && /^\d*$/.test(args)) this.driver.review(args ? Number(args) : 'local', id);
     else {
-      const prompt = name === SKETCH_COMMAND.name ? sketchPrompt(args) : specReview ? specReviewPrompt(args) : expandChatMentions(text, this.transcriptPath);
+      const prompt = name === SKETCH_COMMAND.name ? sketchPrompt(args) : name === DIAGRAM_COMMAND.name ? diagramPrompt(args) : specReview ? specReviewPrompt(args) : expandChatMentions(text, this.transcriptPath);
       this.driver.send(prompt, id);
     }
   }

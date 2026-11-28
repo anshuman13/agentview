@@ -1,5 +1,6 @@
 import type { SessionInfo } from '../../../shared/protocol.js';
 import { SKETCH_COMMAND } from '../../../shared/sketches.js';
+import { DIAGRAM_COMMAND } from '../../../shared/diagram.js';
 import { BUILD_COMMAND } from '../../../shared/build.js';
 import { SPEC_REVIEW_COMMAND } from '../../../shared/specTasks.js';
 
@@ -10,6 +11,7 @@ export const SESSION_COMMANDS: SessionInfo['commands'] = [
   { name: 'compact', description: 'Compact the conversation' },
   { name: 'code-review', description: 'Review the working tree or a PR' },
   SKETCH_COMMAND,
+  DIAGRAM_COMMAND,
   { name: SPEC_REVIEW_COMMAND, description: 'Review a spec with a cold reader and a readiness check' },
   { name: 'subtask', description: 'Fork this chat to work on a task while you stay here' },
 ];
