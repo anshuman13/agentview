@@ -232,3 +232,54 @@ export const parseIbSync = (text: string, accountId: string, day: string): IbSyn
   if (total !== null && day) snapshots = [...snapshots.filter((s) => s.day !== day), { accountId, day, valueNok: total }];
   return { account: { id: accountId, name: accountId, baseCurrency, updatedAt: 0, source }, holdings, txns, snapshots };
 };
+
+// What one row tells apart. Buys and sells use the price, so a statement's proceeds and the sync's net amount (which may hold the fee) still match.
+const txnContent = (t: Txn) => {
+  const r = (n: number, d: number) => String(Math.round(n * 10 ** d) / 10 ** d);
+  const trade = t.type === 'buy' || t.type === 'sell';
+  return [t.accountId, t.date, t.type, t.symbol || t.name, r(t.quantity, 6), trade ? r(t.price, 4) : r(t.amount, 2), t.currency].join('|');
+};
+
+const fnv = (s: string) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, '0');
+};
+
+// IB's trade or transaction id when the row has one, else 'h:' and a hash of its content.
+export const txnKey = (t: Txn): string => t.key || `h:${fnv(txnContent(t))}`;
+
+export type FinanceImport = { account: Account; holdings: Holding[]; txns: Txn[]; snapshots?: Snapshot[] };
+export type MergeResult = { data: FinanceData; added: number; holdings: number; skipped: number };
+
+// Adds an import to the store without duplicates. A row is already there when its key is, or when one side has no IB id and the content matches
+// (a sync after a statement upload). Holdings and snapshots for the same account and day replace the earlier ones.
+export const mergeImport = (data: FinanceData, imp: FinanceImport, now: number): MergeResult => {
+  const keys = new Set(data.txns.map((t) => t.key));
+  const all = new Set(data.txns.map(txnContent));
+  const hashed = new Set(data.txns.filter((t) => t.key.startsWith('h:')).map(txnContent));
+  const txns = [...data.txns];
+  let skipped = 0;
+  for (const t of imp.txns) {
+    const row = { ...t, key: txnKey(t) };
+    const content = txnContent(row);
+    if (keys.has(row.key) || (t.key ? hashed.has(content) : all.has(content))) {
+      skipped++;
+      continue;
+    }
+    keys.add(row.key);
+    txns.push(row);
+  }
+  const id = imp.account.id;
+  const days = new Set(imp.holdings.map((h) => `${h.accountId}|${h.day}`));
+  const holdings = [...data.holdings.filter((h) => !days.has(`${h.accountId}|${h.day}`)), ...imp.holdings];
+  const snaps = imp.snapshots ?? [];
+  const snapDays = new Set(snaps.map((s) => `${s.accountId}|${s.day}`));
+  const snapshots = [...data.snapshots.filter((s) => !snapDays.has(`${s.accountId}|${s.day}`)), ...snaps];
+  const old = data.accounts.find((a) => a.id === id);
+  const account: Account = { ...imp.account, name: old && imp.account.name === id ? old.name : imp.account.name, updatedAt: now };
+  if (old?.lastError && imp.account.source !== 'IB sync') account.lastError = old.lastError;
+  else delete account.lastError;
+  const accounts = old ? data.accounts.map((a) => (a.id === id ? account : a)) : [...data.accounts, account];
+  return { data: { accounts, holdings, txns, snapshots }, added: txns.length - data.txns.length, holdings: imp.holdings.length, skipped };
+};
