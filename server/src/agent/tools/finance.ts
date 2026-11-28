@@ -1,17 +1,17 @@
 import { z } from 'zod';
-import { readFinance } from '../../integrations/finance.js';
+import { readFinance, writeFinance } from '../../integrations/finance.js';
 import { filterTxns, financeText, holdingLine, holdingRows, TXN_TYPES, txnLine } from '../../../../shared/finance.js';
 import { errText } from '../../../../shared/util.js';
 import { defineTool } from './tool.js';
 
 export const FINANCE_RULES = "To read the user's Interactive Brokers portfolio (accounts, holdings, transactions, dividends and fees in NOK) or add statement rows to it, use mcp__agentview__finance. AgentView never places, drafts or changes an order.";
 
-const ACTIONS = ['summary', 'holdings', 'transactions'] as const;
+const ACTIONS = ['summary', 'holdings', 'transactions', 'import', 'add_transactions', 'set_holdings'] as const;
 const MAX_TXNS = 200;
 
 export const financeTool = defineTool({
   name: 'finance',
-  description: "Read the user's portfolio stored in AgentView, in NOK. summary gives the total, accounts with last update, currency split, holdings, dividends and fees per year and the transaction range. holdings lists the current holdings, optionally for one account. transactions lists transactions newest first, filtered by account, type, from and to (YYYY-MM-DD, inclusive), at most limit rows (default 50, up to 200).",
+  description: "Read the user's portfolio stored in AgentView, in NOK. summary gives the total, accounts with last update, currency split, holdings, dividends and fees per year and the transaction range. holdings lists the current holdings, optionally for one account. transactions lists transactions newest first, filtered by account, type, from and to (YYYY-MM-DD, inclusive), at most limit rows (default 50, up to 200). import adds an IB activity statement CSV, from path (a file on the Mac that holds the data) or text with name. add_transactions and set_holdings add rows, for example from a statement PDF or the IB connector; repeating an add creates no duplicates, and a bad row refuses the whole call.",
   schema: {
     action: z.enum(ACTIONS),
     account: z.string().optional().describe('Account id, such as U1234567'),
@@ -19,8 +19,22 @@ export const financeTool = defineTool({
     from: z.string().optional().describe('transactions only: YYYY-MM-DD'),
     to: z.string().optional().describe('transactions only: YYYY-MM-DD'),
     limit: z.number().int().min(1).max(MAX_TXNS).optional().describe('transactions only, default 50'),
+    path: z.string().optional().describe('import only: statement CSV path'),
+    text: z.string().optional().describe('import only: statement CSV text'),
+    name: z.string().optional().describe('import only: file name for text'),
+    rows: z.array(z.record(z.string(), z.unknown())).optional().describe('add_transactions: account, date, type, symbol or name, quantity, price, amount, fee, currency, optional nokRate. set_holdings: account, date, symbol or name, quantity, price or value, cost, currency, optional nokRate'),
   },
   async handler(args) {
+    if (args.action === 'import' || args.action === 'add_transactions' || args.action === 'set_holdings') {
+      try {
+        const r = args.action === 'import'
+          ? await writeFinance('import', { path: args.path, text: args.text, name: args.name })
+          : await writeFinance('rows', { kind: args.action === 'add_transactions' ? 'transactions' : 'holdings', rows: args.rows ?? [] });
+        return r.message;
+      } catch (err) {
+        return errText(err);
+      }
+    }
     let data;
     try {
       data = await readFinance();

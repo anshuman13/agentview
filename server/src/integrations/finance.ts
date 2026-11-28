@@ -95,6 +95,16 @@ export async function readFinance(remote = financeRemote()): Promise<FinanceData
   return v;
 }
 
+// The agent tool's adds: into the store on the mini, through the mini's import and rows routes on the laptop.
+export async function writeFinance(route: 'import' | 'rows', body: Record<string, unknown>, remote = financeRemote()): Promise<ImportResult> {
+  if (!remote) return route === 'import' ? importFile(body) : addRows(body.kind, body.rows);
+  const url = `${remote}/api/finance/${route}`;
+  const r = await forwardFinance(remote, new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), new URL(url));
+  const v = JSON.parse(r.text);
+  if (r.status !== 200 || v.error) throw new Error(v.error ?? `Mini answered HTTP ${r.status}`);
+  return v;
+}
+
 // Passes a finance request through to the mini, body included, and answers with its JSON.
 export async function forwardFinance(remote: string, req: Request, url: URL): Promise<{ status: number; text: string }> {
   try {
