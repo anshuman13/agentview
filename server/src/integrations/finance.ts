@@ -88,8 +88,13 @@ export function financeRemote(hub = HUB, financeUrl = loadSettings().financeUrl)
 
 // The data for the agent tool: from the store on the mini, through the mini's server on the laptop.
 export async function readFinance(remote = financeRemote()): Promise<FinanceData> {
-  if (!remote) return financeData();
-  const r = await forwardFinance(remote, new Request(`${remote}/api/finance`), new URL(`${remote}/api/finance`));
+  return remote ? readMini(remote, '/api/finance') : financeData();
+}
+
+// A GET on the mini's finance routes; its error message is thrown.
+export async function readMini<T>(remote: string, pathAndQuery: string): Promise<T> {
+  const url = `${remote}${pathAndQuery}`;
+  const r = await forwardFinance(remote, new Request(url), new URL(url));
   const v = JSON.parse(r.text);
   if (r.status !== 200 || v.error) throw new Error(v.error ?? `Mini answered HTTP ${r.status}`);
   return v;

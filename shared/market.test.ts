@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
   breakEven, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
-  pickContract, realisedGain, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
+  historyText, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
@@ -99,6 +99,20 @@ describe('portfolio series', () => {
 describe('market section', () => {
   for (const c of fx.vixTerm) it(`vixTerm: ${c.name}`, () => expect(vixTerm(c.gauges, c.history)).toEqual(c.expected));
   for (const c of fx.stockAsk) it(`stockAsk: ${c.name}`, () => expect(stockAsk(c.entry, c.keyNumbers, c.txns, c.earnings)).toBe(c.expected));
+});
+
+describe('finance tool text', () => {
+  for (const c of fx.marketText) it(`marketText: ${c.name}`, () => expect(marketText(c.market, c.history)).toBe(c.expected));
+  for (const c of fx.watchText) it(`watchText: ${c.name}`, () => expect(watchText(c.rows)).toBe(c.expected));
+  for (const c of fx.historyText) it(`historyText: ${c.name}`, () => expect(historyText(c.symbol, c.bars, c.from, c.to)).toBe(c.expected));
+
+  it('historyText keeps the newest 600 closes', () => {
+    const bars = Array.from({ length: 605 }, (_, i) => ({ day: new Date(Date.UTC(2025, 0, 1) + i * 86_400_000).toISOString().slice(0, 10), close: 100 + i }));
+    const lines = historyText('SPY', bars).split('\n');
+    expect(lines.length).toBe(MAX_HISTORY_ROWS + 1);
+    expect(lines[0]).toBe('SPY: newest 600 of 605 daily closes, 2025-01-06 to 2026-08-28:');
+    expect(lines[1]).toBe('2025-01-06 105.00');
+  });
 });
 
 describe('pickContract', () => {

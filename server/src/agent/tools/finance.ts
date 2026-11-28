@@ -1,23 +1,27 @@
 import { z } from 'zod';
 import { readFinance, writeFinance } from '../../integrations/finance.js';
+import { readMarket, readStock } from '../../integrations/market.js';
+import { historyText, marketText, watchRows, watchText, WATCH_SORTS } from '../../../../shared/market.js';
 import { filterTxns, financeText, holdingLine, holdingRows, TXN_TYPES, txnLine } from '../../../../shared/finance.js';
 import { errText } from '../../../../shared/util.js';
 import { defineTool } from './tool.js';
 
-export const FINANCE_RULES = "To read the user's Interactive Brokers portfolio (accounts, holdings, transactions, dividends and fees in NOK) or add statement rows to it, use mcp__agentview__finance. AgentView never places, drafts or changes an order.";
+export const FINANCE_RULES = "To read the user's Interactive Brokers portfolio (accounts, holdings, transactions, dividends and fees in NOK) or add statement rows to it, or its watchlist, daily closes and market numbers (VIX term structure, SPY, QQQ), use mcp__agentview__finance. AgentView never places, drafts or changes an order.";
 
-const ACTIONS = ['summary', 'holdings', 'transactions', 'import', 'add_transactions', 'set_holdings'] as const;
+const ACTIONS = ['summary', 'holdings', 'transactions', 'import', 'add_transactions', 'set_holdings', 'watchlist', 'history', 'market'] as const;
 const MAX_TXNS = 200;
 
 export const financeTool = defineTool({
   name: 'finance',
-  description: "Read the user's portfolio stored in AgentView, in NOK. summary gives the total, accounts with last update, currency split, holdings, dividends and fees per year and the transaction range. holdings lists the current holdings, optionally for one account. transactions lists transactions newest first, filtered by account, type, from and to (YYYY-MM-DD, inclusive), at most limit rows (default 50, up to 200). import adds an IB activity statement CSV, from path (a file on the Mac that holds the data) or text with name. add_transactions and set_holdings add rows, for example from a statement PDF or the IB connector; repeating an add creates no duplicates, and a bad row refuses the whole call.",
+  description: "Read the user's portfolio stored in AgentView, in NOK. summary gives the total, accounts with last update, currency split, holdings, dividends and fees per year and the transaction range. holdings lists the current holdings, optionally for one account. transactions lists transactions newest first, filtered by account, type, from and to (YYYY-MM-DD, inclusive), at most limit rows (default 50, up to 200). import adds an IB activity statement CSV, from path (a file on the Mac that holds the data) or text with name. add_transactions and set_holdings add rows, for example from a statement PDF or the IB connector; repeating an add creates no duplicates, and a bad row refuses the whole call. watchlist lists the watchlist with price, day and YTD change and distance from the 52-week high, sorted by sort. history gives a watchlist symbol's daily closes, oldest first, optionally from and to, at most the newest 600. market gives the VIX term structure with the stress note, SPY and QQQ.",
   schema: {
     action: z.enum(ACTIONS),
     account: z.string().optional().describe('Account id, such as U1234567'),
     type: z.enum(TXN_TYPES).optional().describe('transactions only'),
-    from: z.string().optional().describe('transactions only: YYYY-MM-DD'),
-    to: z.string().optional().describe('transactions only: YYYY-MM-DD'),
+    symbol: z.string().optional().describe('history only, such as NVDA'),
+    sort: z.enum(WATCH_SORTS).optional().describe('watchlist only, default symbol'),
+    from: z.string().optional().describe('transactions and history: YYYY-MM-DD'),
+    to: z.string().optional().describe('transactions and history: YYYY-MM-DD'),
     limit: z.number().int().min(1).max(MAX_TXNS).optional().describe('transactions only, default 50'),
     path: z.string().optional().describe('import only: statement CSV path'),
     text: z.string().optional().describe('import only: statement CSV text'),
@@ -31,6 +35,19 @@ export const financeTool = defineTool({
           ? await writeFinance('import', { path: args.path, text: args.text, name: args.name })
           : await writeFinance('rows', { kind: args.action === 'add_transactions' ? 'transactions' : 'holdings', rows: args.rows ?? [] });
         return r.message;
+      } catch (err) {
+        return errText(err);
+      }
+    }
+    if (args.action === 'watchlist' || args.action === 'history' || args.action === 'market') {
+      try {
+        if (args.action === 'history') {
+          const symbol = args.symbol?.trim().toUpperCase();
+          if (!symbol) return 'Give a symbol';
+          return historyText(symbol, (await readStock(symbol)).bars, args.from, args.to);
+        }
+        const m = await readMarket();
+        return args.action === 'market' ? marketText(m, m.closes) : watchText(watchRows(m, args.sort ?? 'symbol'));
       } catch (err) {
         return errText(err);
       }

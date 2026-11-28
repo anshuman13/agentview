@@ -633,3 +633,50 @@ export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'>, k: KeyNumbe
   lines.push('What matters for this stock now, and what should I watch?');
   return lines.join('\n');
 }
+
+const iso = (ms: number) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
+const price = (n: number | null) => (n === null ? 'n/a' : fix2(n));
+const quoteLine = (q: Pick<Quote, 'last' | 'dayAbs' | 'dayPct' | 'ytdPct'> | null | undefined) => {
+  if (!q || q.last === null) return 'no quote';
+  const parts = [fix2(q.last)];
+  if (q.dayAbs !== null) parts.push(`day ${signed(q.dayAbs)}` + (q.dayPct !== null ? ` (${signed(q.dayPct)}%)` : ''));
+  if (q.ytdPct !== null) parts.push(`YTD ${signed(q.ytdPct)}%`);
+  return parts.join(', ');
+};
+
+export const INDEX_SYMBOLS = ['SPY', 'QQQ'] as const;
+
+// The finance tool's market action: the VIX curve with the stress note, SPY and QQQ, and the market sync state (UTC).
+export function marketText(market: Pick<MarketData, 'gauges' | 'quotes' | 'sync'>, history: Record<string, Bar[]>): string {
+  const t = vixTerm(market.gauges, history);
+  const vix = t.points.map((p) => `${p.label} ${p.symbol} ${price(p.last)}` + (p.dayAbs !== null ? ` (${signed(p.dayAbs)})` : ''));
+  const lines = [`VIX term structure${t.at !== null ? ` at ${iso(t.at)}` : ''}: ${vix.join(', ')}`];
+  lines.push(t.stress ? `${STRESS_NOTE}.` : 'No stress: short end at or below 3M.');
+  for (const s of INDEX_SYMBOLS) lines.push(`${s}: ${quoteLine(market.quotes[s])}`);
+  const { lastRun, lastError } = market.sync;
+  lines.push(lastRun ? `Last market sync: ${iso(lastRun)}` : 'Market not synced yet');
+  if (lastError) lines.push(`Last error at ${iso(lastError.at)}: ${lastError.message}`);
+  return lines.join('\n');
+}
+
+// The finance tool's watchlist action: one line per row with its quote numbers.
+export function watchText(rows: WatchRow[]): string {
+  if (!rows.length) return 'The watchlist is empty.';
+  const line = (r: WatchRow) => {
+    const title = r.name ? `${r.symbol} ${r.name}` : r.symbol;
+    const high = r.fromHighPct !== null ? `, ${signed(r.fromHighPct)}% from 52-week high` : '';
+    return `- ${title} (${r.source}): ${quoteLine(r)}${r.last !== null ? high : ''}`;
+  };
+  return [`${rows.length} symbol${rows.length === 1 ? '' : 's'}:`, ...rows.map(line)].join('\n');
+}
+
+export const MAX_HISTORY_ROWS = 600;
+
+// The finance tool's history action: daily closes oldest first, from and to inclusive, at most the newest 600.
+export function historyText(symbol: string, bars: Bar[], from?: string, to?: string): string {
+  const rows = bars.filter((b) => (!from || b.day >= from) && (!to || b.day <= to)).sort((a, b) => a.day.localeCompare(b.day));
+  if (!rows.length) return `No closes for ${symbol}${from || to ? ' in that range' : ''}.`;
+  const shown = rows.slice(-MAX_HISTORY_ROWS);
+  const count = shown.length < rows.length ? `newest ${shown.length} of ${rows.length}` : `${rows.length}`;
+  return [`${symbol}: ${count} daily closes, ${shown[0].day} to ${shown[shown.length - 1].day}:`, ...shown.map((b) => `${b.day} ${fix2(b.close)}`)].join('\n');
+}

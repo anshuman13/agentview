@@ -3,6 +3,7 @@ import path from 'node:path';
 import { rm } from 'node:fs/promises';
 import { BadRequest, NotFound, jsonFile, readJson, writeJson } from '../json.js';
 import type { Holding } from '../../../shared/finance.js';
+import { financeRemote, readMini } from './finance.js';
 import { emptyMarket, mergeBars, mergeWatch, WATCH_SEED, type Bar, type MarketData, type ParsedCalls, type WatchEntry } from '../../../shared/market.js';
 
 const DIR = path.join(os.homedir(), '.agentview', 'finance');
@@ -114,3 +115,11 @@ export async function stockView(symbol: string, now = Date.now()) {
   if (!e) throw new NotFound(`${symbol} is not on the watchlist`);
   return { entry: e, quote: m.quotes[symbol] ?? null, bars: await readHistory(symbol), earnings: m.earnings[symbol] ?? null, options: m.options[symbol] ?? null };
 }
+
+export type MarketView = Awaited<ReturnType<typeof marketView>>;
+export type StockView = Awaited<ReturnType<typeof stockView>>;
+
+// The agent tool's market reads: from the store on the mini, through the mini's market and stock routes on the laptop.
+export const readMarket = (remote = financeRemote()): Promise<MarketView> => (remote ? readMini(remote, '/api/finance/market') : marketView());
+export const readStock = (symbol: string, remote = financeRemote()): Promise<StockView> =>
+  remote ? readMini(remote, `/api/finance/stock?symbol=${encodeURIComponent(symbol)}`) : stockView(symbol);
