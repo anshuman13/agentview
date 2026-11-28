@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.net.protocolJson
 
 // shared/market.ts: watchlist, quotes and price history the mini keeps in ~/.agentview/finance. Only the view logic is mirrored here.
 @Serializable
@@ -74,6 +75,9 @@ data class MarketData(
 // GET /api/finance/stock?symbol=
 @Serializable
 data class StockPage(val entry: WatchEntry, val quote: Quote? = null, val bars: List<Bar> = emptyList(), val earnings: Earnings? = null, val options: OptionSnap? = null)
+
+fun parseMarket(body: String): MarketData = protocolJson.decodeFromString(MarketData.serializer(), body)
+fun parseStock(body: String): StockPage = protocolJson.decodeFromString(StockPage.serializer(), body)
 
 data class VixSymbol(val symbol: String, val label: String)
 

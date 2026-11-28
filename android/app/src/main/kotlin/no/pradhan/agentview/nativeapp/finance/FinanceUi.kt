@@ -60,7 +60,7 @@ import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 import no.pradhan.agentview.nativeapp.workspace.Hint
 import no.pradhan.agentview.nativeapp.workspace.PageBody
 
-// Finance (web/src/finance/Finance.tsx): the IB portfolio in NOK. Sections in web order: header, accounts, value, holdings, transactions, dividends and fees.
+// Finance (web/src/finance/Finance.tsx): the IB portfolio in NOK. Sections in web order: header, accounts, market, value, holdings, transactions, dividends and fees.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
@@ -81,24 +81,28 @@ private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n >
 @Composable
 fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad("finance") { parseFinance(hub.api.get("/api/finance")) }
+    val (marketLoad, reloadMarket) = rememberLoad("finance-market") { parseMarket(hub.api.get("/api/finance/market")) }
     val data = load.data
     var range by rememberSaveable { mutableStateOf("1Y") }
+    var view by rememberSaveable { mutableStateOf("value") }
     var sort by rememberSaveable { mutableStateOf("value") }
     var filter by remember { mutableStateOf(TxnFilter()) }
     var limit by remember { mutableIntStateOf(TXN_PAGE) }
     val scope = rememberCoroutineScope()
     val upload = rememberStatementUpload(hub, reload)
     LaunchedEffect(data) { if (data?.syncing == true) { delay(2500); reload() } }
+    LaunchedEffect(marketLoad.data) { if (marketLoad.data?.syncing == true) { delay(2500); reloadMarket() } }
     val sync = {
         if (hub.readOnly) hub.notice.value = READ_ONLY_SENT
         else scope.launch {
             hub.notice.value = runCatching { messageOf(hub.api.post("/api/finance/sync", "{}")) }.getOrElse { it.message ?: "Sync failed" }
             reload()
+            reloadMarket()
         }
     }
     Column(Modifier.fillMaxSize()) {
         PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
-            IconBtn("refresh", "Refresh", reload)
+            IconBtn("refresh", "Refresh", { reload(); reloadMarket() })
             MoreButton { close ->
                 if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) MenuItem("Ask Claude", "sparkle", { close(); hub.askCodex(financeAsk(data, System.currentTimeMillis()), "personal") })
                 MenuItem(if (data?.syncing == true) "Syncing…" else "Sync now", "sync", { close(); sync() }, enabled = data?.syncing != true)
@@ -115,7 +119,8 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                     val s = summary(data)
                     item(key = "head") { Header(s) }
                     accounts(data, s, now)
-                    item(key = "value") { ValueChart(data, range, now) { range = it } }
+                    item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
+                    item(key = "value") { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
                     holdings(data, sort) { sort = it }
                     transactions(data, filter, limit, { filter = it; limit = TXN_PAGE }, { limit += TXN_PAGE })
                     dividendsFees(data)
@@ -160,23 +165,6 @@ private fun LazyListScope.accounts(data: FinanceData, s: Summary, now: Long) {
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun ValueChart(data: FinanceData, range: String, now: Long, onRange: (String) -> Unit) {
-    val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toString()
-    val pts = remember(data.snapshots, range, today) { valueSeries(data.snapshots, range, today) }
-    Column {
-        SectionHeader("Value", action = { SERIES_RANGES.forEach { r -> Chip(r, { onRange(r) }, on = r == range) } })
-        if (pts.isEmpty()) { Hint("No values in this range"); return@Column }
-        val change = if (pts.size > 1) pts.last().valueNok - pts.first().valueNok else 0.0
-        Group {
-            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                Text("${plus(change)}${nok(change)}", style = Type.callout.merge(tnum), color = signedColor(change))
-                LineChart(listOf(ChartSeries("value", color = chartColor(0), points = pts.map { ChartPoint(it.day, it.valueNok) })), ::nok, "Total value in NOK, $range")
-            }
-        }
     }
 }
 
