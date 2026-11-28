@@ -237,7 +237,8 @@ export const MCP_BAD = ['failed', 'needs-auth'];
 
 export type ConnectorStatus = 'connected' | 'needs-auth' | 'off' | 'failed';
 export type Connector = { id: string; name: string; status: ConnectorStatus; enabled: boolean; signInUrl?: string; icon?: string };
-export type ConnectorGroup = { label: string; connectors: Connector[] };
+// account: the Claude account a group of claude.ai connectors belongs to.
+export type ConnectorGroup = { label: string; account?: string; connectors: Connector[] };
 
 export type CacheInfo = { at: number; ttlMs: number; readTokens: number; writeTokens: number };
 

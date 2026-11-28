@@ -15,7 +15,7 @@ import { CallRow } from './McpCallRow';
 import { AddToChat, ClaudeAiLogin, Login } from './McpLogin';
 import { RunForm } from './McpRunForm';
 
-export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose }: { row: Row; usage?: Usage; group: Group; onGroup: (g: Group) => void; hidden: boolean; onHide: () => void; onClose: () => void }) {
+export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose, onToggle }: { row: Row; usage?: Usage; group: Group; onGroup: (g: Group) => void; hidden: boolean; onHide: () => void; onClose: () => void; onToggle: (id: string, enabled: boolean) => void }) {
   const [, scope, where] = scopeInfo(row.scope ?? 'other');
   const label = providerLabel(useStore((s) => s.session.provider));
   const canEdit = useCan('mcpEdit');
@@ -54,6 +54,8 @@ export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose }: 
           {row.live && row.status === 'connected' && <Button icon="comment" onClick={() => use(row.name)} title={`Ask ${label} to use this server in your next message`}>Add to chat</Button>}
           {canEdit && !row.live && !row.account && <AddToChat name={row.name} />}
           {connectors && row.type === 'claudeai' && row.status !== 'needs-auth' && <Button icon="key" onClick={() => openConnectors(row.account)}>Manage on claude.ai</Button>}
+          {row.connector?.signInUrl && <Button icon="key" href={row.connector.signInUrl} target="_blank" rel="noreferrer">Sign in</Button>}
+          {row.connector && <Button icon={row.connector.enabled ? 'circle-slash' : 'debug-start'} onClick={() => onToggle(row.connector!.id, !row.connector!.enabled)}>{row.connector.enabled ? 'Turn off' : 'Turn on'}</Button>}
           {url && <Button icon="link-external" href={row.command} target="_blank" rel="noreferrer">Open URL</Button>}
         </div>
         <IconButton ref={more} icon="ellipsis" label="More" size="sm" onClick={() => setMenu((v) => !v)} />
@@ -65,11 +67,11 @@ export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose }: 
         )}
       </div>
       {row.command && <div className="mcp-detail-cmd mono">{row.command}<IconButton icon="copy" label="Copy" size="sm" small onClick={() => void navigator.clipboard.writeText(row.command!)} /></div>}
-      {!canEdit && <div className="muted">Edit ~/.codex/config.toml, then Reconnect</div>}
+      {!canEdit && !row.connector && <div className="muted">Edit ~/.codex/config.toml, then Reconnect</div>}
       <dl className="mcp-kv">
         {row.error && (row.live || row.status !== 'needs-auth') && <><dt>Error</dt><dd className="bad mono wrap">{row.error}</dd></>}
         {row.env && <><dt>Env</dt><dd className="mono wrap">{row.env.join('  ')}</dd></>}
-        <dt>From</dt><dd>{scope}{where ? <span className="muted mono"> · {where}</span> : null}</dd>
+        {row.source ? <><dt>From</dt><dd>{row.source}</dd></> : <><dt>From</dt><dd>{scope}{where ? <span className="muted mono"> · {where}</span> : null}</dd></>}
         <dt>In chat</dt><dd>{row.live ? 'Loaded' : 'Not loaded'}</dd>
         {row.account ? <><dt>Account</dt><dd>{ACCOUNT_LABEL[row.account as Account] ?? row.account} Claude account</dd></> : <>
           <dt>Group</dt>

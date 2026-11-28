@@ -1,0 +1,25 @@
+[
+  {"name": "claude.ai connectors keep their account and full name", "groups": [
+    {"label": "Personal", "account": "main", "connectors": [
+      {"id": "claude.ai Slack", "name": "Slack", "status": "connected", "enabled": true},
+      {"id": "claude.ai Notion", "name": "Notion", "status": "needs-auth", "enabled": true}
+    ]}
+  ], "expected": [
+    {"name": "claude.ai Slack", "where": "main", "source": "Account 1", "type": "Web", "state": "Connected"},
+    {"name": "claude.ai Notion", "where": "main", "source": "Account 1", "type": "Web", "state": "Needs login"}
+  ]},
+  {"name": "Codex apps are Apps rows under their group label, with sign-in and off states", "groups": [
+    {"label": "ChatGPT apps", "connectors": [
+      {"id": "gmail", "name": "Gmail", "status": "connected", "enabled": true, "icon": "https://x/g.png"},
+      {"id": "drive", "name": "Google Drive", "status": "needs-auth", "enabled": true, "signInUrl": "https://chatgpt.com/apps/drive"},
+      {"id": "notion", "name": "Notion", "status": "off", "enabled": false},
+      {"id": "box", "name": "Box", "status": "failed", "enabled": true}
+    ]}
+  ], "expected": [
+    {"name": "Gmail", "where": "apps", "source": "ChatGPT apps", "type": "Web", "state": "Connected"},
+    {"name": "Google Drive", "where": "apps", "source": "ChatGPT apps", "type": "Web", "state": "Needs login"},
+    {"name": "Notion", "where": "apps", "source": "ChatGPT apps", "type": "Web", "state": "Off"},
+    {"name": "Box", "where": "apps", "source": "ChatGPT apps", "type": "Web", "state": "Failed"}
+  ]},
+  {"name": "no groups gives no rows", "groups": [], "expected": []}
+]

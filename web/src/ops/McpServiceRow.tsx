@@ -17,9 +17,10 @@ export function StatusCell({ row }: { row: Row }) {
 export function ServerIcon({ row }: { row: Row }) {
   const [failed, setFailed] = useState(false);
   const web = typeOf(row) === 'Web';
+  const src = row.connector?.icon ?? mcpIconUrl(row.name, row.command);
   return (
     <span className={`mcp-ico ${web && !failed ? 'logo' : ''}`} aria-hidden>
-      {web && !failed ? <img src={mcpIconUrl(row.name, row.command)} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Icon name={web ? 'globe' : 'terminal'} small />}
+      {web && !failed ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Icon name={web ? 'globe' : 'terminal'} small />}
     </span>
   );
 }

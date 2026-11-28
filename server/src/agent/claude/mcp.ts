@@ -220,6 +220,7 @@ export function parseConnectors(stdout: string): Connector[] {
 export function connectorGroups(status: Connectors, labels: Record<Account, string>): ConnectorGroup[] {
   return (Object.entries(status) as [Account, Connector[]][]).map(([account, list]) => ({
     label: labels[account] ?? account,
+    account,
     connectors: list.map((c) => ({ id: c.name, name: c.name.replace(/^claude\.ai /, ''), status: c.status, enabled: true })),
   }));
 }

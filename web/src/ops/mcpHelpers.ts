@@ -1,4 +1,4 @@
-import { ACCOUNT_LABEL, type Account, type ChatEvent, type McpSchema, type McpServer } from '../../../shared/protocol';
+import { ACCOUNT_LABEL, type Account, type ChatEvent, type Connector, type McpSchema, type McpServer } from '../../../shared/protocol';
 import type { BadgeSpec } from '../ui/Badge';
 import { plural } from '../ui/util';
 
@@ -8,10 +8,11 @@ export const STATUS: Record<string, [status: BadgeSpec['status'], reason: string
   'needs-auth': ['waiting', 'Needs login'],
   pending: ['waiting', 'Connecting'],
   disabled: ['skipped', 'Disabled'],
+  off: ['skipped', 'Off'],
   probing: ['waiting', 'Checking'],
 };
 const statusOf = (s: string): [BadgeSpec['status'], string] => STATUS[s] ?? ['skipped', s];
-export const stateOf = (r: { status: string; live?: boolean; account?: string }): [status: BadgeSpec['status'], reason: string] => (r.status === 'needs-auth' && !r.live && !r.account ? ['skipped', 'OAuth via Claude'] : statusOf(r.status));
+export const stateOf = (r: { status: string; live?: boolean; account?: string; connector?: Connector }): [status: BadgeSpec['status'], reason: string] => (r.status === 'needs-auth' && !r.live && !r.account && !r.connector ? ['skipped', 'OAuth via Claude'] : statusOf(r.status));
 
 const SCOPES: [id: string, title: string, where: string][] = [
   ['user', 'Your servers', '~/.claude.json'],
@@ -34,7 +35,8 @@ export const toggleConnector = (tools: string, id: string) => {
   return (list.includes(id) ? list.filter((t) => t !== id) : [...list, id]).join(', ');
 };
 
-export type Row = McpServer & { live?: boolean; account?: string };
+// connector and source: a provider's own app (Codex's ChatGPT apps) and the group it is listed under.
+export type Row = McpServer & { live?: boolean; account?: string; connector?: Connector; source?: string };
 export const rowKey = (r: Row) => (r.account ? `${r.account}:${r.name}` : r.name);
 
 export function merge(probed: McpServer[], live: McpServer[]): Row[] {
@@ -133,7 +135,7 @@ const splitName = (name: string): [service: string, variant: string] => {
 };
 
 export const kindOf = (r: Row): Kind =>
-  r.tools?.some((t) => SQL_TOOL.test(t.name)) || SQL_CMD.test(r.command ?? '') ? 'Databases' : r.type === 'claudeai' ? 'Connectors' : 'Tools';
+  r.tools?.some((t) => SQL_TOOL.test(t.name)) || SQL_CMD.test(r.command ?? '') ? 'Databases' : r.type === 'claudeai' || r.connector ? 'Connectors' : 'Tools';
 
 export const rank = (k: Kind) => (k === 'Databases' ? 2 : k === 'Connectors' ? 1 : 0);
 
@@ -165,27 +167,27 @@ export const statusGroup = (r: Row): StatusGroup =>
   r.status === 'connected' || r.status === 'pending' || r.status === 'probing' ? 'Connected'
   : r.status === 'needs-auth' ? 'Needs login' : r.status === 'failed' ? 'Failed' : 'Off';
 
-export type Where = 'all' | 'servers' | Account;
+export type Where = 'all' | 'servers' | 'apps' | Account;
 export type Show = 'all' | 'connected' | 'not-connected' | 'hidden';
 export type McpFilter = { show: Show; where: Where };
 export const SHOWS: [Show, string][] = [['all', 'All servers'], ['connected', 'Connected'], ['not-connected', 'Not connected'], ['hidden', 'Hidden']];
 const ACCOUNTS = Object.keys(ACCOUNT_LABEL) as Account[];
 
 // Where a row comes from for the Source filter: a claude.ai account's connectors, or the configured servers.
-export const whereOf = (r: Row): Exclude<Where, 'all'> => (r.type === 'claudeai' && r.account ? (r.account as Account) : 'servers');
-export const whereLabel = (w: Where) => (w === 'all' ? 'All sources' : w === 'servers' ? 'Configured servers' : ACCOUNT_LABEL[w] ?? w);
+export const whereOf = (r: Row): Exclude<Where, 'all'> => (r.type === 'claudeai' && r.account ? (r.account as Account) : r.connector ? 'apps' : 'servers');
+export const whereLabel = (w: Where) => (w === 'all' ? 'All sources' : w === 'servers' ? 'Configured servers' : w === 'apps' ? 'Apps' : ACCOUNT_LABEL[w] ?? w);
 
 // The table's Type and Source cells, like Claude's Connectors page: Web or Local with a tag, and the account or config it comes from.
-export const typeOf = (r: Row) => (r.type === 'claudeai' || r.type === 'http' || r.type === 'sse' || r.command?.startsWith('http') ? 'Web' : 'Local');
+export const typeOf = (r: Row) => (r.type === 'claudeai' || r.connector || r.type === 'http' || r.type === 'sse' || r.command?.startsWith('http') ? 'Web' : 'Local');
 export const tagOf = (r: Row) => ({ plugin: 'Plugin', project: 'Repo', local: 'Folder', codex: 'Codex' })[r.scope ?? ''] as string | undefined;
-export const sourceOf = (r: Row) => (r.type === 'claudeai' ? (r.account ? ACCOUNT_LABEL[r.account as Account] ?? r.account : 'Claude.ai') : scopeInfo(r.scope ?? 'other')[1]);
+export const sourceOf = (r: Row) => (r.source ? r.source : r.type === 'claudeai' ? (r.account ? ACCOUNT_LABEL[r.account as Account] ?? r.account : 'Claude.ai') : scopeInfo(r.scope ?? 'other')[1]);
 
 const shows = (r: Row, show: Show, hidden: boolean) =>
   show === 'hidden' ? hidden : !hidden && (show === 'all' || (show === 'connected') === (statusGroup(r) === 'Connected'));
 
 // The rows the filter lets through, by name; the same name from several accounts follows the Source order.
 export function mcpList(rows: Row[], f: McpFilter, isHidden: (r: Row) => boolean): Row[] {
-  const order = (r: Row) => ['servers', ...ACCOUNTS].indexOf(whereOf(r));
+  const order = (r: Row) => ['servers', ...ACCOUNTS, 'apps'].indexOf(whereOf(r));
   return rows.filter((r) => shows(r, f.show, isHidden(r)) && (f.where === 'all' || whereOf(r) === f.where))
     .sort((a, b) => shortName(a.name).toLowerCase().localeCompare(shortName(b.name).toLowerCase()) || order(a) - order(b));
 }
@@ -196,7 +198,7 @@ export function filterCounts(rows: Row[], f: McpFilter, isHidden: (r: Row) => bo
   const where = (k: Where) => rows.filter((r) => shows(r, f.show, isHidden(r)) && (k === 'all' || whereOf(r) === k)).length;
   return {
     show: SHOWS.map(([k]): [Show, number] => [k, show(k)]),
-    where: (['all', 'servers', ...ACCOUNTS] as Where[]).filter((k) => k === 'all' || rows.some((r) => whereOf(r) === k)).map((k): [Where, number] => [k, where(k)]),
+    where: (['all', 'servers', ...ACCOUNTS, 'apps'] as Where[]).filter((k) => k === 'all' || rows.some((r) => whereOf(r) === k)).map((k): [Where, number] => [k, where(k)]),
   };
 }
 

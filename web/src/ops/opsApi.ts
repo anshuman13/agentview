@@ -1,4 +1,4 @@
-import type { DeployJob, PullRequest, PullRequestDetail, Repo, ReviewFindings } from '../../../shared/protocol';
+import type { ConnectorGroup, DeployJob, PullRequest, PullRequestDetail, Repo, ReviewFindings } from '../../../shared/protocol';
 import { apiUrl, fetchJson, SLOW_READ_MS } from '../app/api';
 import { api } from '../app/store';
 
@@ -13,7 +13,10 @@ export const fetchDeployJob = (id: string) => fetch(api(`/api/deploy/job/${id}`)
 
 export const fetchDeployStatus = (app: string) => fetch(api(`/api/deploy/status${app ? `?app=${q(app)}` : ''}`)).then((r) => r.json());
 
-export const fetchMcpConnectors = (refresh: boolean) => fetch(api(`/api/mcp/connectors${refresh ? '?refresh=1' : ''}`)).then((r) => r.json());
+// The chat's provider's connector groups: claude.ai connectors per Claude account, or Codex's ChatGPT apps.
+export const fetchMcpConnectors = (chat: string, refresh: boolean) => get<ConnectorGroup[]>(`/api/mcp/connectors?chat=${q(chat)}${refresh ? '&refresh=1' : ''}`);
+
+export const setMcpConnector = (chat: string, id: string, enabled: boolean) => post<{ ok: boolean }>(`/api/mcp/connectors?chat=${q(chat)}`, { id, enabled });
 
 export const fetchMcpProbe = (refresh: boolean) => fetch(api(`/api/mcp/probe${refresh ? '?refresh=1' : ''}`)).then((r) => r.json());
 

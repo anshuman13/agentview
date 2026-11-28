@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import type { McpServer } from '../../../shared/protocol';
+import type { ConnectorGroup, McpServer } from '../../../shared/protocol';
 import { getState, send, notice } from '../app/store';
-import { fetchMcpConnectors, fetchMcpGroups, fetchMcpProbe, saveMcpGroup } from './opsApi';
+import { fetchMcpConnectors, fetchMcpGroups, fetchMcpProbe, saveMcpGroup, setMcpConnector } from './opsApi';
 import type { Group } from './mcpHelpers';
-import type { AccountConnectors } from './mcpRows';
 
-// The probed server list and the connector lists per account; load reconnects connectors that were logged in meanwhile.
+// The probed server list and the chat's provider's connector groups; load reconnects connectors that were logged in meanwhile.
 export function useMcpProbe(account: string, id: string, connectors: boolean) {
   const [probed, setProbed] = useState<McpServer[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [at, setAt] = useState(0);
   const [error, setError] = useState('');
-  const [accounts, setAccounts] = useState<AccountConnectors>({});
+  const [groups, setGroups] = useState<ConnectorGroup[]>([]);
   const seq = useRef(0);
-  const loadConnectors = (refresh: boolean, current = () => true) => fetchMcpConnectors(refresh).then((a) => {
-    if (!current() || !a || a.error) return;
-    setAccounts(a);
+  const loadConnectors = (refresh: boolean, current = () => true) => fetchMcpConnectors(id, refresh).then((g) => {
+    if (!current() || !Array.isArray(g)) return;
+    setGroups(g);
     // A connector logged in on claude.ai after the chat started only shows up once the chat reconnects it.
-    const loggedIn = new Set((a[account] ?? []).filter((c: { status: string }) => c.status === 'connected').map((c: { name: string }) => c.name));
+    const loggedIn = new Set(g.filter((x) => x.account === account).flatMap((x) => x.connectors).filter((c) => c.status === 'connected').map((c) => c.id));
     for (const m of getState().session.mcp) if (m.type === 'claudeai' && m.status === 'needs-auth' && loggedIn.has(m.name)) send({ type: 'mcp_reconnect', name: m.name });
   }, () => undefined);
   const load = (refresh = false) => {
@@ -40,8 +39,10 @@ export function useMcpProbe(account: string, id: string, connectors: boolean) {
     const recheck = () => void loadConnectors(true);
     window.addEventListener('agentview:mcp-connectors', recheck);
     return () => window.removeEventListener('agentview:mcp-connectors', recheck);
-  }, [connectors, account]);
-  return { probed, busy, at, error, accounts, load };
+  }, [connectors, account, id]);
+  const toggle = (connectorId: string, enabled: boolean) =>
+    setMcpConnector(id, connectorId, enabled).then(({ ok }) => (ok ? loadConnectors(true) : notice('This connector cannot be turned on or off here')), (e) => notice(`Could not change the connector: ${e.message}`));
+  return { probed, busy, at, error, groups, load, toggle };
 }
 
 export function useMcpGroups() {

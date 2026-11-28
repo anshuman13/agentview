@@ -27,7 +27,7 @@ const ALL: McpFilter = { show: 'all', where: 'all' };
 
 // The funnel menu of Claude's Connectors page: what to show, then where it comes from, each with a count and a check on the current one.
 // Claude's Add button with a chevron: add a server through the chat, or a claude.ai connector on claude.ai.
-function AddMenu({ connectors, account }: { connectors: boolean; account?: string }) {
+function AddMenu({ claudeAi, account }: { claudeAi: boolean; account?: string }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLSpanElement>(null);
   const provider = useStore((s) => s.session.provider);
@@ -37,8 +37,8 @@ function AddMenu({ connectors, account }: { connectors: boolean; account?: strin
       <Button variant="filled" size="sm" icon="add" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Add<Icon name="chevron-down" small /></Button>
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
-          <MenuItem icon="terminal" onClick={() => { setOpen(false); askChat(setupPrompt('mcp', cwd.split('/').pop() ?? '', connectors ? 'claude mcp add' : 'codex mcp add')); }}>Add MCP server with {providerLabel(provider)}</MenuItem>
-          {connectors && <MenuItem icon="globe" onClick={() => { setOpen(false); void openConnectors(account); }}>Add claude.ai connector</MenuItem>}
+          <MenuItem icon="terminal" onClick={() => { setOpen(false); askChat(setupPrompt('mcp', cwd.split('/').pop() ?? '', provider === 'codex' ? 'codex mcp add' : 'claude mcp add')); }}>Add MCP server with {providerLabel(provider)}</MenuItem>
+          {claudeAi && <MenuItem icon="globe" onClick={() => { setOpen(false); void openConnectors(account); }}>Add claude.ai connector</MenuItem>}
         </Menu>
       )}
     </span>
@@ -73,15 +73,16 @@ export function McpPage() {
   const mcp = useStore((s) => s.session.mcp);
   const account = useStore((s) => s.session.account);
   const id = useStore((s) => s.session.id);
+  const provider = useStore((s) => s.session.provider);
   const toolKey = useStore((s) => `${s.events[0]?.id}:${s.events.reduce((n, e) => n + (e.kind === 'tool_use' || e.kind === 'tool_result' ? 1 : 0), 0)}`);
   const connectors = useCan('connectors');
-  const { probed, busy, at, error, accounts, load } = useMcpProbe(account, id, connectors);
+  const { probed, busy, at, error, groups: connectorGroups, load, toggle } = useMcpProbe(account, id, connectors);
   const { groups, setGroup } = useMcpGroups();
   const [sel, setSel] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   useTick(15000);
 
-  const rows = useMemo(() => mcpRows(probed, mcp, account, accounts, connectors), [probed, mcp, account, accounts, connectors]);
+  const rows = useMemo(() => mcpRows(probed, mcp, account, connectorGroups, connectors), [probed, mcp, account, connectorGroups, connectors]);
   const usage = useMemo(() => mcpCalls(getState().events), [toolKey]);
   const usageOf = (r: Row) => usage.get(slug(r.name));
   const current = rows.find((r) => rowKey(r) === sel) ?? null;
@@ -110,20 +111,20 @@ export function McpPage() {
       <div className="mcp-main wk"><div className="wk-scroll"><div className="mt-page">
         {action && createPortal(<IconButton icon="refresh" label="Check" size="sm" spin={busy} disabled={busy} onClick={() => load(true)} />, action)}
         {current ? (
-          <Detail row={current} usage={usageOf(current)} group={groupOf(current)} onGroup={(to) => setGroup(groupKey(current), to)} hidden={hidden(current)} onHide={() => setGroup(hideKey({ name: groupKey(current) }), hidden(current) ? 'shown' : 'hidden')} onClose={close} />
+          <Detail row={current} usage={usageOf(current)} group={groupOf(current)} onGroup={(to) => setGroup(groupKey(current), to)} hidden={hidden(current)} onHide={() => setGroup(hideKey({ name: groupKey(current) }), hidden(current) ? 'shown' : 'hidden')} onClose={close} onToggle={toggle} />
         ) : <>
           {error && <div className="mcp-error" role="alert"><Icon name="error" small /> {error}</div>}
           {probed !== null && rows.length === 0 && (
-            <EmptyState size="sm" icon="plug" title="No MCP servers yet" hint="Servers you add show here" action={<SetupButton kind="mcp" mcpCommand={connectors ? 'claude mcp add' : 'codex mcp add'} />} />
+            <EmptyState size="sm" icon="plug" title="No MCP servers yet" hint="Servers you add show here" action={<SetupButton kind="mcp" mcpCommand={provider === 'codex' ? 'codex mcp add' : 'claude mcp add'} />} />
           )}
-          {!connectors && <div className="muted">claude.ai connectors load in Claude chats only</div>}
+          {!connectors && <div className="muted">Connectors are not available in {providerLabel(provider)} chats</div>}
           {(rows.length > 0 || (probed === null && !error)) && (
             <div className="mcp-bar">
               <h2>MCP servers</h2>
               <SearchBox value={query} onChange={setQuery} label="Search" />
               <FilterMenu counts={counts} filter={filter} onChange={setFilter} />
               <IconButton icon="refresh" label={busy ? 'Checking' : at ? `Check again (checked ${ago(at, ' ago')})` : 'Check'} size="sm" spin={busy} disabled={busy} onClick={() => load(true)} />
-              <AddMenu connectors={connectors} account={account} />
+              <AddMenu claudeAi={provider === 'claude'} account={account} />
             </div>
           )}
           {probed === null && !error && !rows.length && (

@@ -216,7 +216,7 @@ data class Capabilities(val rewind: Boolean = true, val mcp: Boolean = true, val
 data class Connector(val id: String, val name: String = id, val status: String = "off", val enabled: Boolean = false, val signInUrl: String? = null, val icon: String? = null)
 
 @Serializable
-data class ConnectorGroup(val label: String = "", val connectors: List<Connector> = emptyList())
+data class ConnectorGroup(val label: String = "", val account: String? = null, val connectors: List<Connector> = emptyList())
 
 @Serializable
 data class CommandInfo(val name: String, val description: String = "")

@@ -56,12 +56,12 @@ describe('claude connectors', () => {
     ].join('\n');
     const groups = connectorGroups({ main: parseConnectors(stdout), alt: [] }, { main: 'Personal', alt: 'Work', alt2: 'Account 3' });
     expect(groups).toEqual([
-      { label: 'Personal', connectors: [
+      { label: 'Personal', account: 'main', connectors: [
         { id: 'claude.ai Slack', name: 'Slack', status: 'connected', enabled: true },
         { id: 'claude.ai Notion', name: 'Notion', status: 'needs-auth', enabled: true },
         { id: 'claude.ai Asana', name: 'Asana', status: 'failed', enabled: true },
       ] },
-      { label: 'Work', connectors: [] },
+      { label: 'Work', account: 'alt', connectors: [] },
     ]);
     expect(claudeStrategy({ openrouter: true }).connectors).toBeNull();
   });

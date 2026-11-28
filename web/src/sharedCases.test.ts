@@ -21,7 +21,7 @@ import { findingFixPrompt, findingsFixPrompt } from '../../shared/reviewPrompt';
 import { linesQuote } from '../../shared/linesQuote';
 import { markOps, type Mark } from '../../shared/markup';
 import { shellRows } from '../../shared/backgroundShells';
-import type { BackgroundShell } from '../../shared/protocol';
+import type { BackgroundShell, ConnectorGroup } from '../../shared/protocol';
 import { setupPrompt, type SetupKind } from '../../shared/setupPrompt';
 import { composerConnectors } from '../../shared/composerConnectors';
 import { appendRule } from '../../shared/steering';
@@ -78,7 +78,8 @@ import { sourceLink } from './codex/tasks/taskSource';
 import { taskMetaParts } from './codex/tasks/taskMeta';
 import type { ItemRow } from './codex/data/sync';
 import { agendaMarkdown, draftFor, followUpText, hasContent, linearIssue, personMarkdown, toMarkdown } from './codex/data/meetings/meetingMarkdown';
-import { filterCounts, mcpList, mcpMatches, statusCounts, toggleConnector, validFilter, type McpFilter, type Row as McpRow } from './ops/mcpHelpers';
+import { filterCounts, mcpList, mcpMatches, sourceOf, stateOf, statusCounts, toggleConnector, typeOf, validFilter, whereOf, type McpFilter, type Row as McpRow } from './ops/mcpHelpers';
+import { connectorRows } from './ops/mcpRows';
 import { actionCount, displayName, filterMeetings, groupMeetings, inSeries, isEvent, meetingEmpty, meetingState, sameName, seriesTitle, type MeetingChip, type MeetingState, type Question } from './codex/data/meetings/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/dismissed';
 import { isOld } from '../../shared/claimAge';
@@ -649,6 +650,10 @@ describe('cases shared with the Android app', () => {
     it(`mcpList: ${c.name}`, () => expect(mcpList(rows, filter, isHidden).map((r) => r.name)).toEqual(c.expected));
     if (c.counts) it(`statusCounts: ${c.name}`, () => expect(statusCounts(rows)).toEqual(c.counts));
     if (c.menu) it(`filterCounts: ${c.name}`, () => expect(menu).toEqual(c.menu));
+  }
+
+  for (const c of cases<{ name: string; groups: ConnectorGroup[]; expected: object[] }>('connector-rows')) {
+    it(`connectorRows: ${c.name}`, () => expect(connectorRows(c.groups).map((r) => ({ name: r.name, where: whereOf(r), source: sourceOf(r), type: typeOf(r), state: stateOf(r)[1] }))).toEqual(c.expected));
   }
 
   type AgendaCase = { name: string; meeting: Record<string, unknown>; points: { people: string | null; title: string }[]; actions: string[]; questions: string[]; markdown: string };
