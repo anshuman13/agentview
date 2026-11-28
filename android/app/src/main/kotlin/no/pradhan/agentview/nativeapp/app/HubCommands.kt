@@ -188,7 +188,7 @@ fun Hub.setAccount(account: String) = post(setAccountCmd(account), store.wanted)
 
 fun Hub.refreshUsage() = post(usageCmd(), store.wanted)
 
-fun Hub.loadContextUsage() = post(contextUsageCmd(), store.wanted)
+fun Hub.loadContextUsage() = post(contextUsageCmd(), store.wanted, viewing = true)
 
 fun Hub.setMode(mode: String) = post(setModeCmd(mode), store.wanted)
 
