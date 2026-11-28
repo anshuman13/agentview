@@ -208,7 +208,6 @@
   --modified: var(--hue-amber);
   --diff-add: #32d74b;
   --diff-del: var(--hue-red);
-  --app-gradient: none;
   --syn-keyword: #cc7bf4;
   --syn-string: #9be963;
   --syn-operator: var(--fg-muted);
@@ -270,7 +269,6 @@
   --modified: var(--hue-amber);
   --diff-add: #006c10;
   --diff-del: var(--hue-red);
-  --app-gradient: none;
   --syn-keyword: var(--hue-violet);
   --syn-string: #008000;
   --syn-operator: var(--fg-muted);
