@@ -240,6 +240,13 @@ import no.pradhan.agentview.nativeapp.codex.meetings.isLate
 import no.pradhan.agentview.nativeapp.codex.meetings.sameName
 import no.pradhan.agentview.nativeapp.codex.meetings.seriesTitle
 import no.pradhan.agentview.nativeapp.ops.McpServer
+import no.pradhan.agentview.nativeapp.ops.connectorRows
+import kotlinx.serialization.builtins.ListSerializer
+import no.pradhan.agentview.nativeapp.ops.mcpWhere
+import no.pradhan.agentview.nativeapp.ops.mcpSource
+import no.pradhan.agentview.nativeapp.ops.mcpType
+import no.pradhan.agentview.nativeapp.ops.mcpState
+import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.ops.McpRow
 import no.pradhan.agentview.nativeapp.ops.McpCounts
 import no.pradhan.agentview.nativeapp.ops.mcpStatusCounts
@@ -1469,6 +1476,14 @@ class SharedCasesTest {
 
     @Test fun toggleConnectorCases() {
         for (c in cases("toggle-connector")) assertEquals(c.str("name"), c.str("expected"), toggleConnector(c.str("tools"), c.str("id")))
+    }
+
+    @Test fun connectorRowCases() {
+        for (c in cases("connector-rows")) {
+            val groups = protocolJson.decodeFromString(ListSerializer(ConnectorGroup.serializer()), c.getValue("groups").toString())
+            val want = c.getValue("expected").jsonArray.map { it.jsonObject.let { e -> listOf("name", "where", "source", "type", "state").map { k -> e.str(k) } } }
+            assertEquals(c.str("name"), want, connectorRows(groups).map { listOf(it.name, mcpWhere(it), mcpSource(it), mcpType(it), mcpState(it).first) })
+        }
     }
 
     @Test fun mcpGroups() {

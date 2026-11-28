@@ -2,16 +2,17 @@ package no.pradhan.agentview.nativeapp.ops
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.net.ChatEvent
+import no.pradhan.agentview.nativeapp.net.Connector
+import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.DotState
@@ -74,7 +75,8 @@ data class McpServer(
     val tools: List<McpTool>? = null,
 )
 
-data class McpRow(val server: McpServer, val live: Boolean = false, val account: String? = null) {
+// connector and source: a provider's own app (Codex's ChatGPT apps) and the group it is listed under.
+data class McpRow(val server: McpServer, val live: Boolean = false, val account: String? = null, val connector: Connector? = null, val source: String? = null) {
     val name get() = server.name
     val status get() = server.status
 }
@@ -95,13 +97,14 @@ fun mergeMcp(probed: List<McpServer>, live: List<McpServer>): List<McpRow> {
 }
 
 fun mcpState(r: McpRow): Pair<String, BadgeTone> = when {
-    r.status == "needs-auth" && !r.live && r.account == null -> "OAuth via Claude" to BadgeTone.Quiet
+    r.status == "needs-auth" && !r.live && r.account == null && r.connector == null -> "OAuth via Claude" to BadgeTone.Quiet
     else -> when (r.status) {
         "connected" -> "Connected" to BadgeTone.Done
         "failed" -> "Failed" to BadgeTone.Failed
         "needs-auth" -> "Needs login" to BadgeTone.Waiting
         "pending" -> "Connecting" to BadgeTone.Waiting
         "disabled" -> "Disabled" to BadgeTone.Quiet
+        "off" -> "Off" to BadgeTone.Quiet
         "probing" -> "Checking" to BadgeTone.Waiting
         else -> r.status to BadgeTone.Quiet
     }
@@ -148,27 +151,27 @@ fun mcpStatusGroup(r: McpRow) = when (r.status) {
     else -> "Off"
 }
 
-// The filter menu (web McpFilter): Show is all, connected, not-connected or hidden; Source is "servers", an account id or "all".
+// The filter menu (web McpFilter): Show is all, connected, not-connected or hidden; Source is "servers", an account id, "apps" or "all".
 data class McpFilter(val show: String = "all", val where: String = "all")
 data class McpMenu(val show: List<Pair<String, Int>>, val where: List<Pair<String, Int>>)
 
 val MCP_SHOWS = listOf("all" to "All servers", "connected" to "Connected", "not-connected" to "Not connected", "hidden" to "Hidden")
-private val MCP_ACCOUNTS get() = ACCOUNT_LABEL.keys.toList()
+private val MCP_WHERES get() = listOf("servers") + ACCOUNT_LABEL.keys + "apps"
 
-fun mcpWhere(r: McpRow) = if (r.server.type == "claudeai" && r.account != null) r.account else "servers"
-fun mcpWhereLabel(w: String) = when (w) { "all" -> "All sources"; "servers" -> "Configured servers"; else -> ACCOUNT_LABEL[w] ?: w }
+fun mcpWhere(r: McpRow) = if (r.server.type == "claudeai" && r.account != null) r.account else if (r.connector != null) "apps" else "servers"
+fun mcpWhereLabel(w: String) = when (w) { "all" -> "All sources"; "servers" -> "Configured servers"; "apps" -> "Apps"; else -> ACCOUNT_LABEL[w] ?: w }
 
 // The Type and Source of a row, like Claude's Connectors page (web typeOf, tagOf, sourceOf).
-fun mcpType(r: McpRow) = if (r.server.type in listOf("claudeai", "http", "sse") || r.server.command?.startsWith("http") == true) "Web" else "Local"
+fun mcpType(r: McpRow) = if (r.connector != null || r.server.type in listOf("claudeai", "http", "sse") || r.server.command?.startsWith("http") == true) "Web" else "Local"
 fun mcpTag(r: McpRow) = when (r.server.scope) { "plugin" -> "Plugin"; "project" -> "Repo"; "local" -> "Folder"; "codex" -> "Codex"; else -> null }
-fun mcpSource(r: McpRow) = if (r.server.type == "claudeai") r.account?.let { ACCOUNT_LABEL[it] ?: it } ?: "Claude.ai" else mcpScope(r.server.scope).first
+fun mcpSource(r: McpRow) = r.source ?: if (r.server.type == "claudeai") r.account?.let { ACCOUNT_LABEL[it] ?: it } ?: "Claude.ai" else mcpScope(r.server.scope).first
 
 private fun mcpShows(r: McpRow, show: String, hidden: Boolean) =
     if (show == "hidden") hidden else !hidden && (show == "all" || (show == "connected") == (mcpStatusGroup(r) == "Connected"))
 
 // The rows the filter lets through, by name; the same name from several accounts follows the Source order (web mcpList).
 fun mcpList(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Boolean): List<McpRow> {
-    val order = listOf("servers") + MCP_ACCOUNTS
+    val order = MCP_WHERES
     return rows.filter { mcpShows(it, f.show, isHidden(it)) && (f.where == "all" || mcpWhere(it) == f.where) }
         .sortedWith(compareBy({ mcpShortName(it.name).lowercase() }, { order.indexOf(mcpWhere(it)) }))
 }
@@ -176,7 +179,7 @@ fun mcpList(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Boolean): Li
 // Menu counts: the Show items count the rows the Source lets through, and the other way round; empty sources are left out (web filterCounts).
 fun mcpFilterCounts(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Boolean) = McpMenu(
     MCP_SHOWS.map { (k) -> k to rows.count { mcpShows(it, k, isHidden(it)) && (f.where == "all" || mcpWhere(it) == f.where) } },
-    (listOf("all", "servers") + MCP_ACCOUNTS).filter { k -> k == "all" || rows.any { mcpWhere(it) == k } }
+    (listOf("all") + MCP_WHERES).filter { k -> k == "all" || rows.any { mcpWhere(it) == k } }
         .map { k -> k to rows.count { mcpShows(it, f.show, isHidden(it)) && (k == "all" || mcpWhere(it) == k) } },
 )
 
@@ -246,7 +249,7 @@ fun mcpStatusCmd() = buildJsonObject { put("type", "mcp_status") }.toString()
 
 // web McpDetail: how a Needs login row logs in. claude.ai connectors on claude.ai for their account, a local server through its own OAuth page.
 enum class McpLogin { ClaudeAi, OAuth }
-fun mcpLogin(r: McpRow): McpLogin? = if (r.status != "needs-auth") null else if (r.server.type == "claudeai") McpLogin.ClaudeAi else McpLogin.OAuth
+fun mcpLogin(r: McpRow): McpLogin? = if (r.status != "needs-auth" || r.connector != null) null else if (r.server.type == "claudeai") McpLogin.ClaudeAi else McpLogin.OAuth
 
 // web McpDetail: Add to chat needs the server loaded and connected in this chat; Manage on claude.ai a signed-in connector.
 fun mcpCanUse(r: McpRow) = r.live && r.status == "connected"
@@ -264,22 +267,28 @@ fun connectorsBrowser(account: String?) = if (account != null && account != "mai
 fun openConnectorsBody(account: String?) = buildJsonObject { put("url", "https://claude.ai/customize/connectors"); put("browser", connectorsBrowser(account).lowercase()) }.toString()
 fun mcpAuthUrl(body: String): String? = runCatching { protocolJson.parseToJsonElement(body).jsonObject["authUrl"]?.jsonPrimitive?.contentOrNull }.getOrNull()
 
-@Serializable data class McpConnector(val name: String, val status: String = "")
+fun parseConnectorGroups(body: String): List<ConnectorGroup> = protocolJson.decodeFromString(ListSerializer(ConnectorGroup.serializer()), body)
+fun connectorToggleBody(id: String, enabled: Boolean) = buildJsonObject { put("id", id); put("enabled", enabled) }.toString()
+fun connectorToggled(body: String) = runCatching { protocolJson.parseToJsonElement(body).jsonObject["ok"]?.jsonPrimitive?.booleanOrNull }.getOrNull() == true
 
-fun parseConnectors(body: String): Map<String, List<McpConnector>> =
-    protocolJson.decodeFromString(MapSerializer(String.serializer(), ListSerializer(McpConnector.serializer())), body)
+// The provider's connector groups as rows (web connectorRows): a Claude account's claude.ai connectors, or a provider's own apps (Codex's ChatGPT apps).
+fun connectorRows(groups: List<ConnectorGroup>): List<McpRow> = groups.flatMap { g ->
+    g.connectors.map { c ->
+        if (g.account != null) McpRow(McpServer(c.id, c.status, type = "claudeai"), account = g.account)
+        else McpRow(McpServer(c.name, c.status, type = "app"), connector = c, source = g.label)
+    }
+}
 
-// The chat's rows with its claude.ai connectors tagged with its account, then the other accounts' connectors as rows not loaded here.
-fun mcpWithAccounts(rows: List<McpRow>, account: String?, accounts: Map<String, List<McpConnector>>): List<McpRow> {
+// The chat's rows with its claude.ai connectors tagged with its account, then the other accounts' connectors and the provider's apps as rows not loaded here.
+fun mcpWithGroups(rows: List<McpRow>, account: String?, groups: List<ConnectorGroup>): List<McpRow> {
     val mine = rows.map { if (it.server.type == "claudeai" && account != null) it.copy(account = account) else it }
-    val other = accounts.filterKeys { it != account }.flatMap { (a, list) -> list.map { McpRow(McpServer(it.name, it.status, type = "claudeai"), account = a) } }
-        .filter { o -> mine.none { it.name == o.name && it.account == o.account } }
+    val other = connectorRows(groups).filter { o -> (o.account == null || o.account != account) && mine.none { it.name == o.name && it.account == o.account } }
     return mine + other
 }
 
 // The chat's claude.ai connectors waiting for a login that the account now has.
-fun mcpLoggedInSince(live: List<McpServer>, account: String?, accounts: Map<String, List<McpConnector>>): List<String> {
-    val loggedIn = accounts[account].orEmpty().filter { it.status == "connected" }.map { it.name }.toSet()
+fun mcpLoggedInSince(live: List<McpServer>, account: String?, groups: List<ConnectorGroup>): List<String> {
+    val loggedIn = groups.filter { it.account == account }.flatMap { it.connectors }.filter { it.status == "connected" }.map { it.id }.toSet()
     return live.filter { it.type == "claudeai" && it.status == "needs-auth" && it.name in loggedIn }.map { it.name }
 }
 

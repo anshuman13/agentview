@@ -56,10 +56,12 @@ import no.pradhan.agentview.nativeapp.chat.firstLine
 import no.pradhan.agentview.nativeapp.chat.useText
 import no.pradhan.agentview.nativeapp.codex.firstLine
 import no.pradhan.agentview.nativeapp.net.Capabilities
+import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.command
 import no.pradhan.agentview.nativeapp.app.quietCommand
 import no.pradhan.agentview.nativeapp.app.mcpConnectors
+import no.pradhan.agentview.nativeapp.app.setMcpConnector
 import no.pradhan.agentview.nativeapp.app.loginMcp
 import no.pradhan.agentview.nativeapp.app.mcpProbe
 import no.pradhan.agentview.nativeapp.app.openConnectors
@@ -117,12 +119,12 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
     val events by hub.store.state.select { it.events }
     val connectors = (session?.capabilities ?: Capabilities()).can("connectors")
     var refresh by remember { mutableStateOf(false) }
-    var accounts by remember { mutableStateOf<Map<String, List<McpConnector>>>(emptyMap()) }
+    var connectorGroups by remember(chat) { mutableStateOf<List<ConnectorGroup>>(emptyList()) }
     // A connector logged in on claude.ai after the chat started only shows up once the chat reconnects it.
-    fun useAccounts(a: Map<String, List<McpConnector>>) {
-        accounts = a
+    fun useGroups(g: List<ConnectorGroup>) {
+        connectorGroups = g
         val s = hub.store.state.value.session
-        mcpLoggedInSince(s?.mcp ?: emptyList(), s?.account, a).forEach { hub.quietCommand(mcpReconnectCmd(it)) }
+        mcpLoggedInSince(s?.mcp ?: emptyList(), s?.account, g).forEach { hub.quietCommand(mcpReconnectCmd(it)) }
     }
     val (probe, reprobe) = rememberLoad(chat) {
         val fresh = refresh
@@ -130,7 +132,7 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
         hub.quietCommand(mcpStatusCmd())
         coroutineScope {
             if (connectors) launch {
-                runCatching { hub.mcpConnectors(fresh) }.onSuccess(::useAccounts)
+                runCatching { hub.mcpConnectors(fresh) }.onSuccess(::useGroups)
             }
             hub.mcpProbe(fresh)
         }
@@ -141,7 +143,8 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val live = session?.mcp ?: emptyList()
     val account = session?.account
-    val rows = remember(probe.data, live, account, accounts, connectors) { mergeMcp(probe.data ?: emptyList(), live).let { if (connectors) mcpWithAccounts(it, account, accounts) else it } }
+    val provider = session?.provider
+    val rows = remember(probe.data, live, account, connectorGroups, connectors) { mergeMcp(probe.data ?: emptyList(), live).let { if (connectors) mcpWithGroups(it, account, connectorGroups) else it } }
     val calls = remember(events) { mcpCalls(events) }
     val sections = remember(rows, groups) { mcpSections(rows, groups) }
     val personal = remember(sections) { sections.personal.map(::mcpKey).toSet() }
@@ -158,7 +161,7 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
 
     val scope = rememberCoroutineScope()
     fun recheckConnectors() {
-        scope.launch { runCatching { hub.mcpConnectors(true) }.onSuccess(::useAccounts) }
+        scope.launch { runCatching { hub.mcpConnectors(true) }.onSuccess(::useGroups) }
     }
 
     fun setGroup(service: String, group: String) {
@@ -185,14 +188,14 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
     else Column(Modifier.fillMaxSize()) {
         WorkspaceHeader(hub, "MCP servers", onBack, sub = if (probe.data != null) "${mcp.connected} connected of ${mcp.total}" + if (mcp.needsYou > 0) " · ${mcp.needsYou} need you" else "" else null) {
             IconBtn("refresh", "Check", { refresh = true; reprobe() }, enabled = !probe.busy)
-            if (!hub.readOnly) McpAddMenu(hub, connectors, account)
+            if (!hub.readOnly) McpAddMenu(hub, provider == "claude", account)
         }
         PageBody {
             LazyColumn(Modifier.fillMaxSize(), listState) {
                 item { ErrorHint(probe.error) }
                 if (probe.data == null && probe.error.isEmpty()) item { Loading("Checking the servers…") }
-                if (probe.data != null && rows.isEmpty()) item { EmptyState("No MCP servers yet", "Servers you add show here", action = { SetupButton(hub, "mcp", mcpCommand = if (connectors) "claude mcp add" else "codex mcp add") }, icon = "plug") }
-                if (!connectors) item { Hint("claude.ai connectors load in Claude chats only") }
+                if (probe.data != null && rows.isEmpty()) item { EmptyState("No MCP servers yet", "Servers you add show here", action = { SetupButton(hub, "mcp", mcpCommand = if (provider == "codex") "codex mcp add" else "claude mcp add") }, icon = "plug") }
+                if (!connectors) item { Hint("Connectors are not available in ${providerLabel(provider)} chats") }
                 if (probe.data != null && rows.isNotEmpty()) item {
                     Row(Modifier.padding(end = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
                         SearchField(query, { query = it }, "Search", Modifier.weight(1f))
@@ -242,15 +245,15 @@ private fun McpToolSheet(t: McpTool, onDismiss: () -> Unit) {
 
 // web AddMenu: add a server through the chat, or a claude.ai connector on claude.ai.
 @Composable
-private fun McpAddMenu(hub: Hub, connectors: Boolean, account: String?) {
+private fun McpAddMenu(hub: Hub, claudeAi: Boolean, account: String?) {
     var open by remember { mutableStateOf(false) }
-    val prompt = setupPrompt("mcp", pageRepo(hub), if (connectors) "claude mcp add" else "codex mcp add")
     val provider by hub.store.state.select { it.session?.provider }
+    val prompt = setupPrompt("mcp", pageRepo(hub), if (provider == "codex") "codex mcp add" else "claude mcp add")
     Box {
         IconBtn("add", "Add", { open = true })
         Menu(open, { open = false }) {
             MenuItem("Add MCP server with ${providerLabel(provider)}", "terminal", { open = false; hub.askChat(prompt) })
-            if (connectors) MenuItem("Add claude.ai connector", "globe", { open = false; hub.openConnectors(account) {} })
+            if (claudeAi) MenuItem("Add claude.ai connector", "globe", { open = false; hub.openConnectors(account) {} })
         }
     }
 }
@@ -370,10 +373,13 @@ private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<S
         }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
-                if (canUse || canManage) item {
+                val app = r.connector?.takeIf { !hub.readOnly }
+                if (canUse || canManage || app != null) item {
                     Row(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                         if (canUse) Button("Add to chat", { use(null) }, size = ButtonSize.Sm, icon = "comment")
                         if (canManage) Button("Manage on claude.ai", { hub.openConnectors(r.account) {} }, size = ButtonSize.Sm, icon = "key")
+                        app?.signInUrl?.let { u -> Button("Sign in", { link(u) }, size = ButtonSize.Sm, icon = "key") }
+                        if (app != null) Button(if (app.enabled) "Turn off" else "Turn on", { hub.setMcpConnector(app.id, !app.enabled) { if (it) recheck() } }, size = ButtonSize.Sm, icon = if (app.enabled) "circle-slash" else "play")
                     }
                 }
                 item {
@@ -386,10 +392,10 @@ private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<S
                         if (canEdit && !hub.readOnly) mcpLogin(r)?.let { kind -> Hairline(); McpLoginRow(hub, r, kind, recheck) }
                         r.server.command?.let { Hairline(); ListRow(if (url) "URL" else "Command", it) }
                         r.server.env?.takeIf { it.isNotEmpty() }?.let { Hairline(); ListRow("Env", it.joinToString("  ")) }
-                        Hairline(); ListRow("From", scope + if (where.isNotEmpty()) " · $where" else "")
+                        Hairline(); ListRow("From", r.source ?: (scope + if (where.isNotEmpty()) " · $where" else ""))
                         Hairline(); ListRow("In chat", if (r.live) "Loaded" else "Not loaded")
                         Hairline(); ListRow(if (r.account != null) "Account" else "Group", if (r.account != null) ACCOUNT_LABEL[r.account] ?: r.account else if (group == "work") "Work" else "Personal")
-                        if (!canEdit) { Hairline(); ListRow("Edit", "~/.codex/config.toml, then Reconnect") }
+                        if (!canEdit && r.connector == null) { Hairline(); ListRow("Edit", "~/.codex/config.toml, then Reconnect") }
                         mcpUsage(r, calls)?.let { Hairline(); ListRow("Used in this chat", it) }
                     }
                 }

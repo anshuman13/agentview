@@ -60,9 +60,11 @@ import no.pradhan.agentview.nativeapp.ops.mcpToolCount
 import no.pradhan.agentview.nativeapp.ops.mcpSections
 import no.pradhan.agentview.nativeapp.ops.mcpShortName
 import no.pradhan.agentview.nativeapp.ops.mcpState
-import no.pradhan.agentview.nativeapp.ops.mcpWithAccounts
+import no.pradhan.agentview.nativeapp.ops.mcpWithGroups
 import no.pradhan.agentview.nativeapp.ops.mergeMcp
-import no.pradhan.agentview.nativeapp.ops.parseConnectors
+import no.pradhan.agentview.nativeapp.ops.parseConnectorGroups
+import no.pradhan.agentview.nativeapp.ops.connectorToggleBody
+import no.pradhan.agentview.nativeapp.ops.connectorToggled
 import no.pradhan.agentview.nativeapp.ops.parseDeploy
 import no.pradhan.agentview.nativeapp.ops.parseDeployJob
 import no.pradhan.agentview.nativeapp.ops.parseMcp
@@ -193,9 +195,9 @@ class PagesLogicTest {
     }
 
     @Test fun mcpAddsOtherAccountsConnectors() {
-        val accounts = parseConnectors("""{"main":[{"name":"claude.ai Slack","status":"connected"},{"name":"claude.ai Notion","status":"needs-auth"}],"work":[{"name":"claude.ai Linear","status":"connected"},{"name":"claude.ai Slack","status":"connected"}]}""")
+        val accounts = parseConnectorGroups("""[{"label":"Personal","account":"main","connectors":[{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true},{"id":"claude.ai Notion","name":"Notion","status":"needs-auth","enabled":true}]},{"label":"Work","account":"work","connectors":[{"id":"claude.ai Linear","name":"Linear","status":"connected","enabled":true},{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true}]}]""")
         val rows = mergeMcp(emptyList(), listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai"), McpServer("grafana", "connected")))
-        val all = mcpWithAccounts(rows, "work", accounts)
+        val all = mcpWithGroups(rows, "work", accounts)
         assertEquals(listOf("claude.ai Linear/work", "grafana/null", "claude.ai Slack/main", "claude.ai Notion/main"), all.map { "${it.name}/${it.account}" })
         assertFalse(all[2].live)
         assertEquals("needs-auth", all[3].status)
@@ -205,6 +207,19 @@ class PagesLogicTest {
         assertEquals(listOf("claude.ai Linear"), mcpLoggedInSince(listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai")), "work", accounts))
         assertEquals(emptyList<String>(), mcpLoggedInSince(listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai")), "main", accounts))
         assertTrue(mcpKey(all[0]) != mcpKey(McpRow(McpServer("claude.ai Linear"), account = "main")))
+    }
+
+    @Test fun mcpAddsProviderApps() {
+        val groups = parseConnectorGroups("""[{"label":"ChatGPT apps","connectors":[{"id":"drive","name":"Google Drive","status":"needs-auth","enabled":true,"signInUrl":"https://chatgpt.com/apps/drive"}]}]""")
+        val all = mcpWithGroups(mergeMcp(emptyList(), listOf(McpServer("grafana", "connected"))), null, groups)
+        assertEquals(listOf("grafana", "Google Drive"), all.map { it.name })
+        assertEquals("https://chatgpt.com/apps/drive", all[1].connector?.signInUrl)
+        assertNull(mcpLogin(all[1]))
+        assertFalse(mcpCanManage(all[1]))
+        assertEquals("Web · ChatGPT apps", mcpMeta(all[1]))
+        assertEquals("""{"id":"drive","enabled":false}""", connectorToggleBody("drive", false))
+        assertTrue(connectorToggled("""{"ok":true}"""))
+        assertFalse(connectorToggled("""{"ok":false}"""))
     }
 
     @Test fun findingsParseAndPrompt() {

@@ -6,7 +6,7 @@ import { renameRoute } from '../agent/claude/sessions.js';
 import { loggedInAccounts } from '../agent/claude/accounts.js';
 import { isProvider, provider, providerOf, providerOptions } from '../agent/registry.js';
 import { cancelFocus, scheduleFocus } from '../integrations/focus.js';
-import { connectorStatus, mcpGroups, setMcpGroup } from '../agent/claude/mcp.js';
+import { mcpGroups, setMcpGroup } from '../agent/claude/mcp.js';
 import { emptyBin, listBin, restoreSession } from '../agent/claude/bin.js';
 import { pinsRoute, removeChat } from '../agent/claude/pins.js';
 import { openRouterView, saveOpenRouter } from '../agent/claude/openrouter.js';
@@ -220,11 +220,10 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
     'ANY /api/link-title': entry(({ url }) => linkTitleRoute(url)),
     'ANY /api/mcp/icon': entry(({ url }) => mcpIconRoute(url)),
-    // With chat or provider: the provider's ConnectorGroup[]. Without: the Claude map the panels read until they switch.
+    // The chat's (or provider's) ConnectorGroup[]; Claude when neither is given.
     'GET /api/mcp/connectors': entry(async ({ url }) => {
       const refresh = url.searchParams.has('refresh');
-      const p = connectorProvider(url);
-      if (p === null) return connectorStatus(refresh);
+      const p = connectorProvider(url) ?? 'claude';
       if (!isProvider(p)) return failed(400, 'provider must be claude, openrouter or codex');
       return (await provider(p).connectors?.list(refresh)) ?? [];
     }),

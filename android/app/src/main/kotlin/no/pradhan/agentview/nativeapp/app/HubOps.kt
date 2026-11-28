@@ -10,7 +10,6 @@ import no.pradhan.agentview.nativeapp.ops.DeployStatus
 import no.pradhan.agentview.nativeapp.workspace.DevServer
 import no.pradhan.agentview.nativeapp.workspace.Finding
 import no.pradhan.agentview.nativeapp.workspace.parseDevServers
-import no.pradhan.agentview.nativeapp.ops.McpConnector
 import no.pradhan.agentview.nativeapp.ops.McpServer
 import no.pradhan.agentview.nativeapp.workspace.ReviewFindings
 import no.pradhan.agentview.nativeapp.ops.deployBody
@@ -19,7 +18,10 @@ import no.pradhan.agentview.nativeapp.ops.mcpAuthUrl
 import no.pradhan.agentview.nativeapp.ops.mcpGroupBody
 import no.pradhan.agentview.nativeapp.ops.mcpStatusCmd
 import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
-import no.pradhan.agentview.nativeapp.ops.parseConnectors
+import no.pradhan.agentview.nativeapp.ops.parseConnectorGroups
+import no.pradhan.agentview.nativeapp.ops.connectorToggleBody
+import no.pradhan.agentview.nativeapp.ops.connectorToggled
+import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.ops.parseDeploy
 import no.pradhan.agentview.nativeapp.ops.parseDeployJob
 import no.pradhan.agentview.nativeapp.workspace.parseFindings
@@ -83,7 +85,15 @@ fun Hub.fixPull(number: Int, check: PrCheck, done: (PullFix?) -> Unit) =
 
 suspend fun Hub.usage(days: Int = 30): UsageReport = parseUsage(read("/api/usage?days=$days"))
 
-suspend fun Hub.mcpConnectors(refresh: Boolean): Map<String, List<McpConnector>> = parseConnectors(read("/api/mcp/connectors" + if (refresh) "?refresh=1" else ""))
+// The chat's provider's connector groups: claude.ai connectors per Claude account, or Codex's ChatGPT apps.
+suspend fun Hub.mcpConnectors(refresh: Boolean): List<ConnectorGroup> = parseConnectorGroups(read("/api/mcp/connectors" + if (refresh) "?refresh=1" else ""))
+
+// Turns a provider app on or off; `done` gets whether the provider took it.
+fun Hub.setMcpConnector(id: String, enabled: Boolean, done: (Boolean) -> Unit) =
+    write("/api/mcp/connectors", connectorToggleBody(id, enabled), "Could not change the connector", ::connectorToggled) {
+        if (it == false) notice.value = "This connector cannot be turned on or off here"
+        done(it == true)
+    }
 
 suspend fun Hub.mcpProbe(refresh: Boolean): List<McpServer> = parseMcp(read("/api/mcp/probe" + if (refresh) "?refresh=1" else ""))
 
