@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
-import { MARKET_TOOL_LISTS, MARKET_TOOLS } from './market';
+import { emptyMarket, MARKET_TOOL_LISTS, MARKET_TOOLS, TAX_RATE, VIX_SYMBOLS, WATCH_SEED } from './market';
 
 describe('market tools', () => {
   const { allowed, disallowed } = MARKET_TOOL_LISTS;
@@ -25,4 +25,14 @@ describe('market tools', () => {
   });
 
   it('lists each IB tool once', () => expect(new Set(IB_TOOLS).size).toBe(IB_TOOLS.length));
+});
+
+describe('market constants', () => {
+  it('seeds the watchlist with ten distinct symbols', () => {
+    expect(WATCH_SEED).toEqual(['GOOGL', 'NVDA', 'MU', 'AMAT', 'ADBE', 'ECO', 'ASML', 'NVO', 'SPY', 'QQQ']);
+    expect(new Set(WATCH_SEED).size).toBe(10);
+  });
+  it('orders the VIX gauges from the short end', () => expect(VIX_SYMBOLS.map((v) => v.symbol)).toEqual(['VIX9D', 'VIX', 'VIX3M', 'VIX6M']));
+  it('taxes at 22% times 1.72', () => expect(TAX_RATE).toBeCloseTo(0.3784, 6));
+  it('starts empty and never synced', () => expect(emptyMarket()).toEqual({ watchlist: [], quotes: {}, gauges: {}, earnings: {}, options: {}, sync: { lastRun: 0 } }));
 });
