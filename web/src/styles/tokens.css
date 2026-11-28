@@ -154,16 +154,6 @@
   --z-sheet: 50;
 
   --white: #ffffff;
-  --file-blue: #519aba;
-  --file-yellow: #cbcb41;
-  --file-purple: #a074c4;
-  --file-orange: #e37933;
-  --file-green: #8dc149;
-  --file-red: #cc3e44;
-  --file-pink: #f55385;
-  --file-cyan: #4fc1cf;
-  --file-gray: #6d8086;
-  --file-folder: #dcb67a;
 }
 
 /* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are bg, sidebar and cards surface, menus raised. */

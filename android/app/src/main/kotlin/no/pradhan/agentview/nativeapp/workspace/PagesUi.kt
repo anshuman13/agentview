@@ -99,9 +99,9 @@ fun Counts(add: Int, del: Int) {
 fun FileTag(name: String, dir: Boolean = false) {
     val c = av
     val color = when (if (dir) FileHue.Folder else fileHue(name)) {
-        FileHue.Blue -> c.fileBlue; FileHue.Yellow -> c.fileYellow; FileHue.Purple -> c.filePurple; FileHue.Orange -> c.fileOrange
-        FileHue.Green -> c.fileGreen; FileHue.Red -> c.fileRed; FileHue.Pink -> c.filePink; FileHue.Cyan -> c.fileCyan
-        FileHue.Gray -> c.fileGray; FileHue.Folder -> c.fileFolder
+        FileHue.Blue -> c.hueBlue; FileHue.Yellow -> c.hueAmber; FileHue.Purple -> c.hueViolet; FileHue.Orange -> c.hueOrange
+        FileHue.Green -> c.hueGreen; FileHue.Red -> c.hueRed; FileHue.Pink -> c.hueMagenta; FileHue.Cyan -> c.hueTeal
+        FileHue.Gray -> c.hueBrown; FileHue.Folder -> c.hueAmber
     }
     Box(Modifier.width(Tokens.leadWidth * 2), contentAlignment = Alignment.CenterStart) {
         Text(fileTag(name), style = Mono.copy(fontSize = Tokens.fsCaption), color = color, maxLines = 1, softWrap = false)

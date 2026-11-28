@@ -1,19 +1,19 @@
 import { Icon } from '../ui/Icon';
 
-const BLUE = 'var(--file-blue)';
-const YELLOW = 'var(--file-yellow)';
-const PURPLE = 'var(--file-purple)';
-const ORANGE = 'var(--file-orange)';
-const GREEN = 'var(--file-green)';
-const RED = 'var(--file-red)';
-const PINK = 'var(--file-pink)';
-const CYAN = 'var(--file-cyan)';
-const GRAY = 'var(--file-gray)';
-const FOLDER = 'var(--file-folder)';
+const BLUE = 'var(--hue-blue)';
+const YELLOW = 'var(--hue-amber)';
+const PURPLE = 'var(--hue-violet)';
+const ORANGE = 'var(--hue-orange)';
+const GREEN = 'var(--hue-green)';
+const RED = 'var(--hue-red)';
+const PINK = 'var(--hue-magenta)';
+const CYAN = 'var(--hue-teal)';
+const GRAY = 'var(--hue-brown)';
+export const FOLDER = 'var(--hue-amber)';
 
 type Kind = [icon: string, color: string];
 
-const BY_NAME: Record<string, Kind> = {
+export const BY_NAME:Record<string, Kind> = {
   'package.json': ['json', GREEN],
   'package-lock.json': ['json', GRAY],
   'yarn.lock': ['lock', GRAY],
@@ -34,7 +34,7 @@ const BY_NAME: Record<string, Kind> = {
   '.eslintrc': ['settings-gear', GRAY],
 };
 
-const BY_EXT: [RegExp, Kind][] = [
+export const BY_EXT:[RegExp, Kind][] = [
   [/^readme\.mdx?$/i, ['book', BLUE]],
   [/\.mdx?$/i, ['markdown', BLUE]],
   [/\.tsx?$/i, ['file-code', BLUE]],
@@ -61,7 +61,7 @@ const BY_EXT: [RegExp, Kind][] = [
   [/\.(xml|plist|graphql|gql|prisma|proto)$/i, ['code', ORANGE]],
 ];
 
-function kindOf(name: string): Kind {
+export function kindOf(name: string): Kind {
   const base = name.split('/').pop() ?? name;
   const named = BY_NAME[base.toLowerCase()] ?? BY_NAME[base.toLowerCase().replace(/\..*$/, '')];
   if (named) return named;
