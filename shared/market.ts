@@ -568,3 +568,68 @@ export function taxEstimate(rows: Pick<HoldingRow, 'gainNok'>[]): TaxEstimate {
   const netNok = Math.max(0, round2(gainsNok + lossesNok));
   return { gainsNok, lossesNok, netNok, taxNok: round2(netNok * TAX_RATE), note: TAX_NOTE };
 }
+
+export const STRESS_NOTE = 'Stress: short end above 3M';
+export type VixPoint = { symbol: string; label: string; last: number | null; prev: number | null; dayAbs: number | null };
+export type VixTerm = { points: VixPoint[]; stress: boolean; at: number | null };
+
+// The VIX curve short end first: today's level (the gauge, else the latest close) and the previous close
+// (level minus the day change, else the close before). Stress when VIX9D or VIX is above VIX3M.
+export function vixTerm(gauges: Record<string, Gauge>, history: Record<string, Bar[]>): VixTerm {
+  const points = VIX_SYMBOLS.map(({ symbol, label }) => {
+    const g = gauges[symbol];
+    const closes = [...(history[symbol] ?? [])].sort((a, b) => a.day.localeCompare(b.day));
+    let last = g?.last ?? null;
+    let prev: number | null = null;
+    if (last !== null) prev = g.dayAbs !== null ? round2(last - g.dayAbs) : null;
+    else if (closes.length) {
+      last = closes[closes.length - 1].close;
+      prev = closes.length > 1 ? closes[closes.length - 2].close : null;
+    }
+    return { symbol, label, last, prev, dayAbs: last !== null && prev !== null ? round2(last - prev) : null };
+  });
+  const level = (s: string) => points.find((p) => p.symbol === s)?.last ?? null;
+  const m3 = level('VIX3M');
+  const stress = m3 !== null && ['VIX9D', 'VIX'].some((s) => (level(s) ?? -Infinity) > m3);
+  const times = VIX_SYMBOLS.map((v) => gauges[v.symbol]?.at).filter((t): t is number => t != null);
+  return { points, stress, at: times.length ? Math.max(...times) : null };
+}
+
+const fix2 = (n: number) => n.toFixed(2);
+const signed = (n: number) => (n >= 0 ? '+' : '') + fix2(n);
+const qty = (n: number) => (Number.isInteger(n) ? String(n) : String(round2(n)));
+
+// The Ask Claude prompt for a stock page: its numbers, my trades in it (oldest first) and the earnings insight.
+// The Android app builds the same text.
+export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'>, k: KeyNumbers, txns: Txn[], earnings: Earnings | null): string {
+  const title = entry.name ? `${entry.symbol} (${entry.name})` : entry.symbol;
+  const nums: string[] = [];
+  if (k.last !== null) nums.push(`last ${fix2(k.last)}` + (k.dayAbs !== null && k.dayPct !== null ? ` (day ${signed(k.dayAbs)}, ${signed(k.dayPct)}%)` : ''));
+  if (k.ytdPct !== null) nums.push(`YTD ${signed(k.ytdPct)}%`);
+  if (k.high52 !== null) nums.push(`52-week high ${fix2(k.high52)}` + (k.fromHighPct !== null ? ` (${signed(k.fromHighPct)}%)` : ''));
+  if (k.low52 !== null) nums.push(`52-week low ${fix2(k.low52)}` + (k.fromLowPct !== null ? ` (${signed(k.fromLowPct)}%)` : ''));
+  if (k.divYield !== null) nums.push(`dividend yield ${fix2(k.divYield)}%`);
+  if (k.hv !== null) nums.push(`historical volatility ${fix2(k.hv)}%`);
+  if (k.iv !== null) nums.push(`implied volatility ${fix2(k.iv)}%`);
+  const lines = [`Tell me about ${title}.`, nums.length ? `Numbers: ${nums.join(', ')}.` : 'No quote yet.'];
+  const p = k.position;
+  if (p) {
+    const parts = [`${qty(p.quantity)} shares`];
+    if (p.valueNok !== null) parts.push(`value ${fix2(p.valueNok)} NOK`);
+    if (p.gainNok !== null) parts.push(`gain ${signed(p.gainNok)} NOK` + (p.gainPct !== null ? ` (${signed(p.gainPct)}%)` : ''));
+    lines.push(`My position: ${parts.join(', ')}.`);
+  } else lines.push('I do not hold it.');
+  const trades = txns
+    .filter((t) => (t.type === 'buy' || t.type === 'sell') && t.symbol === entry.symbol)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (trades.length) lines.push(`My trades: ${trades.map((t) => `${t.date} ${t.type} ${qty(Math.abs(t.quantity))} at ${fix2(t.price)} ${t.currency}`).join('; ')}.`);
+  if (earnings && (earnings.nextDate || earnings.summary)) {
+    const e: string[] = [];
+    if (earnings.nextDate) e.push(`next report ${earnings.nextDate}`);
+    if (earnings.summary) e.push(`latest ${earnings.kind ?? 'insight'}${earnings.at ? ` ${earnings.at}` : ''}: ${earnings.summary}`);
+    const text = `Earnings: ${e.join('; ')}`;
+    lines.push(/[.!?]$/.test(text) ? text : `${text}.`);
+  } else lines.push('No earnings insight.');
+  lines.push('What matters for this stock now, and what should I watch?');
+  return lines.join('\n');
+}
