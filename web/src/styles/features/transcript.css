@@ -62,11 +62,7 @@
 .tr-mark .codicon.icon.small { font-size: var(--fs-sm); }
 .tr-chev { display: flex; align-items: center; color: var(--fg-faint); }
 .tr-step { --tone: var(--fg-faint); }
-.tr-step.t-read { --tone: var(--t-read); }
-.tr-step.t-edit { --tone: var(--t-edit); }
-.tr-step.t-run { --tone: var(--t-run); }
-.tr-step.t-web { --tone: var(--t-web); }
-.tr-step.t-mcp { --tone: var(--t-mcp); }
+.tr-step:is(.t-read, .t-edit, .t-run, .t-web, .t-mcp) { --tone: var(--fg-muted); }
 .tr-step.t-agent { --tone: var(--agent); }
 .tr-step .tr-mark, .tr-verb { color: var(--tone); }
 .tr-step.err .tr-mark { color: var(--err); }
