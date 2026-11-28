@@ -275,3 +275,10 @@ fun financeAsk(data: FinanceData, now: Long): String = listOf(
     "",
     financeText(data, now),
 ).joinToString("\n")
+
+// The value line's color for the selected period, the same as web's lineTone: "ok", "err" or "accent".
+fun lineTone(change: Double): String = when {
+    change > 0 -> "ok"
+    change < 0 -> "err"
+    else -> "accent"
+}

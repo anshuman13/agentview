@@ -104,6 +104,13 @@ class FinanceLogicTest {
         assertEquals(emptyList<SeriesPoint>(), valueSeries(emptyList(), "1M", str(vs["today"])))
     }
 
+    @Test fun lineToneMatchesWeb() {
+        fx["lineTone"]!!.jsonArray.forEach { c ->
+            val o = c.jsonObject
+            assertEquals(str(o["expected"]), lineTone(o["change"]!!.jsonPrimitive.double))
+        }
+    }
+
     @Test fun financeAskMatchesWeb() {
         fx["financeAsk"]!!.jsonArray.forEach { c ->
             val o = c.jsonObject

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { cleanRows, dividendsAndFees, emptyFinance, financeAsk, financeText, filterTxns, HOLDING_SORTS, holdingRows, IB_READ_TOOLS, mergeImport, parseActivityStatement, parseAmount, parseIbSync, staleness, summary, syncErrorHint, txnKey, valueSeries, type FinanceImport, type Txn } from './finance';
+import { cleanRows, dividendsAndFees, emptyFinance, financeAsk, financeText, filterTxns, HOLDING_SORTS, holdingRows, IB_READ_TOOLS, lineTone, mergeImport, parseActivityStatement, parseAmount, parseIbSync, staleness, summary, syncErrorHint, txnKey, valueSeries, type FinanceImport, type Txn } from './finance';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/finance.json', import.meta.url), 'utf8'));
 
@@ -58,6 +58,7 @@ describe('finance', () => {
   const vs = fx.valueSeries;
   for (const c of vs.cases) it(`valueSeries: ${c.name}`, () => expect(valueSeries(vs.snapshots, c.range, vs.today)).toEqual(c.points));
   it('valueSeries of no snapshots', () => expect(valueSeries([], '1M', vs.today)).toEqual([]));
+  for (const c of fx.lineTone) it(`lineTone: ${c.change}`, () => expect(lineTone(c.change)).toBe(c.expected));
   for (const c of fx.financeAsk) it(`financeAsk: ${c.name}`, () => expect(financeAsk(c.data, c.now)).toBe(c.expected));
   it('financeAsk ends with financeText and leaves orders to the user', () => {
     const c = fx.financeAsk[0];

@@ -564,3 +564,7 @@ export const financeAsk = (data: FinanceData, now: number): string =>
     '',
     financeText(data, now),
   ].join('\n');
+
+// The value line's color for the selected period: a gain is ok, a loss err, no change accent.
+export type LineTone = 'ok' | 'err' | 'accent';
+export const lineTone = (change: number): LineTone => (change > 0 ? 'ok' : change < 0 ? 'err' : 'accent');
