@@ -17,6 +17,7 @@ import { listPins, removeChat } from './agent/claude/pins.js';
 import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
 import { startBackupPull } from './integrations/backupPull.js';
+import { startFinanceSync } from './integrations/financeSync.js';
 import { startSampler } from './usage/sampler.js';
 import { thisMac } from './http/macs.js';
 import type { AttentionItem, ClientMessage, ServerMessage } from '../../shared/protocol.js';
@@ -138,6 +139,7 @@ function attentionSources(extra: string[] = []) {
 const fixChat = (item: AttentionItem) => host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, fresh: true });
 startAttention(attentionSources, fixChat);
 startBackupPull();
+startFinanceSync();
 startSampler();
 const busySessions = () => new Set([...live.chats.values()].filter((c) => (c.running || c.pending > 0) && c.sessionId).map((c) => c.sessionId!));
 const closeSession = async (sessionId: string) => { const id = bySession(sessionId); if (id) await closeByUser(id); };
