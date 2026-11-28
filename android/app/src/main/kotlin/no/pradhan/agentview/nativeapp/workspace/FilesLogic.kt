@@ -175,7 +175,7 @@ fun specProgress(tasks: List<SpecTask>): String {
 
 fun startTaskPrompt(t: SpecTask, path: String) = "Do task ${t.n} in $path: ${t.text}. While you work, append \" (in progress)\" to its line. When done, tick its box and remove that suffix in one edit before moving on."
 
-fun specPrompt(request: String) = "Write a spec for the request below in .claude/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (`- [ ]` lines, each one small step). Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with \" (in progress)\".\n\nRequest: $request"
+fun specPrompt(request: String) = "Write a spec for the request below in .claude/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (`- [ ]` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with \" (in progress)\".\n\nRequest: $request"
 
 
 // shared/linesQuote.ts: the composer text for lines picked in a file, `path:start-end` and the lines as a quote.
