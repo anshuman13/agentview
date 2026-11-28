@@ -104,6 +104,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.motionOff
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
+import no.pradhan.agentview.nativeapp.ui.tinted
 
 private const val FOLD = 5
 private const val POLL_MS = 2500L
@@ -409,7 +410,7 @@ private fun TripCardView(hub: Hub, t: Trip, c: TripCard, onClick: () -> Unit) {
             val shape = RoundedCornerShape(50)
             Text(c.stateText, style = Type.meta, color = if (now) av.accent else av.fgMuted,
                 modifier = Modifier.padding(top = Tokens.sp2).clip(shape)
-                    .then(if (now) Modifier.background(av.accent.copy(alpha = 0.14f)) else Modifier.border(Tokens.hairline, av.border, shape))
+                    .then(if (now) Modifier.background(av.accent.tinted()) else Modifier.border(Tokens.hairline, av.border, shape))
                     .padding(horizontal = Tokens.sp4, vertical = 1.dp))
         }
     }

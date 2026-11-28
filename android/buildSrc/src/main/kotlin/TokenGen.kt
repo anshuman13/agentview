@@ -85,8 +85,8 @@ object TokenGen {
 
     // Tints the web mixes in feature CSS (features/github.css .gh-diff), added as tokens when their base is defined.
     private val derived = linkedMapOf(
-        "diff-add-soft" to ("diff-add" to "color-mix(in srgb, var(--diff-add) 10%, transparent)"),
-        "diff-del-soft" to ("diff-del" to "color-mix(in srgb, var(--diff-del) 10%, transparent)"),
+        "diff-add-soft" to ("diff-add" to "color-mix(in srgb, var(--diff-add) var(--tint), transparent)"),
+        "diff-del-soft" to ("diff-del" to "color-mix(in srgb, var(--diff-del) var(--tint), transparent)"),
     )
 
     fun parse(css: String): List<Block> = blocks(css.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), ""), null)

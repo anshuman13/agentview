@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
+import no.pradhan.agentview.nativeapp.ui.tinted
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,7 @@ private fun PageTile(p: Row) {
     val hues = listOf(av.hueTeal, av.hueViolet, av.hueBlue, av.hueAmber, av.hueMagenta, av.hueSky)
     val hue = hues[(abs(p.id.hashCode().toLong()) % hues.size).toInt()]
     val glyph = when (p.str("section")) { "Company" -> "organization"; "Directory" -> "person"; "Domain" -> "symbol-namespace"; else -> "file" }
-    Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(hue.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.shapeMd)).background(hue.tinted()), contentAlignment = Alignment.Center) {
         AvIcon(glyph, null, tint = hue)
     }
 }

@@ -26,6 +26,8 @@ import no.pradhan.agentview.nativeapp.R
 val LocalAv = staticCompositionLocalOf { DarkColors }
 val av: AvColors @Composable get() = LocalAv.current
 
+fun Color.tinted() = copy(alpha = Tokens.tint)
+
 @OptIn(ExperimentalTextApi::class)
 private fun variable(res: Int, vararg weights: Int) = FontFamily(weights.map { Font(res, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
 val AppFont = variable(R.font.space_grotesk, 300, 400, 500, 600, 700)
