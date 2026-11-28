@@ -18,8 +18,8 @@ const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
 const tone = (n: number | null) => cx('num fn-num', n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
 const HEAD: Record<WatchSort, string> = { symbol: 'Symbol', price: 'Price', day: 'Day', ytd: 'YTD', fromHigh: 'From high' };
 
-function WatchTable({ market, rows, sort, onSort, onRemove }: {
-  market: MarketPage; rows: WatchRow[]; sort?: WatchSort; onSort?: (s: WatchSort) => void; onRemove?: (r: WatchRow) => void;
+function WatchTable({ market, rows, sort, onSort, onRemove, onOpen }: {
+  market: MarketPage; rows: WatchRow[]; sort?: WatchSort; onSort?: (s: WatchSort) => void; onRemove?: (r: WatchRow) => void; onOpen: (symbol: string) => void;
 }) {
   const today = localDay(Date.now());
   const head = (s: WatchSort) => (
@@ -43,7 +43,7 @@ function WatchTable({ market, rows, sort, onSort, onRemove }: {
             return (
               <tr key={r.symbol}>
                 <td className="fn-inst">
-                  <span className="fn-inst-name">{r.symbol}</span>
+                  <button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>{r.symbol}</button>
                   {r.name && r.name !== r.symbol && <span className="fn-note">{r.name}</span>}
                 </td>
                 <td className="num fn-num">{r.last !== null ? num(r.last) : '-'}</td>
@@ -76,13 +76,13 @@ function WatchTable({ market, rows, sort, onSort, onRemove }: {
 }
 
 // The Finance page's Watchlist section: the first rows by symbol and Show all.
-export function WatchlistSection({ market, onShowAll }: { market: MarketPage | null; onShowAll: () => void }) {
+export function WatchlistSection({ market, onShowAll, onOpen }: { market: MarketPage | null; onShowAll: () => void; onOpen: (symbol: string) => void }) {
   if (!market?.watchlist.length) return null;
   const rows = watchRows(market, 'symbol');
   return (
     <div>
       <Section label="Watchlist" count={rows.length} action={<Button size="sm" onClick={onShowAll}>Show all</Button>} />
-      <WatchTable market={market} rows={rows.slice(0, TOP)} />
+      <WatchTable market={market} rows={rows.slice(0, TOP)} onOpen={onOpen} />
     </div>
   );
 }
@@ -148,7 +148,7 @@ export function AddSymbolSheet({ held, onClose, onAdded }: { held: string[]; onC
 }
 
 // The full Watchlist screen, sorted by a column header, with remove on rows you added.
-export function WatchlistScreen({ market, onBack, onChanged }: { market: MarketPage | null; onBack: () => void; onChanged: () => void }) {
+export function WatchlistScreen({ market, onBack, onChanged, onOpen }: { market: MarketPage | null; onBack: () => void; onChanged: () => void; onOpen: (symbol: string) => void }) {
   const [sort, setSort] = useState<WatchSort>('symbol');
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -170,7 +170,7 @@ export function WatchlistScreen({ market, onBack, onChanged }: { market: MarketP
       </span>
       {adding && market && <AddSymbolSheet held={market.watchlist.map((w) => w.symbol)} onClose={() => setAdding(false)} onAdded={onChanged} />}
       {market ? (
-        rows.length ? <WatchTable market={market} rows={rows} sort={sort} onSort={setSort} onRemove={remove} /> : <div className="fn-note fn-empty">No symbols on the watchlist</div>
+        rows.length ? <WatchTable market={market} rows={rows} sort={sort} onSort={setSort} onRemove={remove} onOpen={onOpen} /> : <div className="fn-note fn-empty">No symbols on the watchlist</div>
       ) : <div className="fn-note fn-empty">Loading watchlist</div>}
     </div>
   );

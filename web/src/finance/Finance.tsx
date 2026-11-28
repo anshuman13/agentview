@@ -1,4 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { setUi, useStore } from '../app/store';
+import { Back } from '../app/touch/back';
 import { showSnack } from '../codex/view';
 import { ask } from '../codex/data/ask/ask';
 import { loadErrorText } from '../../../shared/loadError';
@@ -20,6 +22,7 @@ import { useMarket } from './useMarket';
 import { Market } from './Market';
 import { Portfolio, ValueChart } from './Portfolio';
 import { WatchlistScreen, WatchlistSection } from './Watchlist';
+import { StockScreen } from './Stock';
 import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
@@ -84,7 +87,7 @@ function AccountRow({ account: a, share, now }: { account: Account; share?: Shar
 const qty = (n: number) => n.toLocaleString('nb-NO', { maximumFractionDigits: 4 });
 const SORT_LABEL: Record<HoldingSort, string> = { value: 'Value', gain: 'Gain', weight: 'Weight' };
 
-function Holdings({ data }: { data: FinanceData }) {
+function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string) => void }) {
   const [sort, setSort] = useState<HoldingSort>('value');
   const rows = holdingRows(data, sort);
   const many = data.accounts.length > 1;
@@ -108,7 +111,9 @@ function Holdings({ data }: { data: FinanceData }) {
               {rows.map((r) => (
                 <tr key={`${r.accountId}:${r.symbol || r.name}`}>
                   <td className="fn-inst">
-                    <span className="fn-inst-name">{r.name || r.symbol}</span>
+                    {r.symbol
+                      ? <button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>{r.name || r.symbol}</button>
+                      : <span className="fn-inst-name">{r.name}</span>}
                     <span className="fn-note">{[r.name && r.symbol, many && r.accountId].filter(Boolean).join(' · ')}</span>
                   </td>
                   <td className="num fn-num">{qty(r.quantity)}</td>
@@ -266,13 +271,30 @@ export function Finance({ shown }: { shown: boolean }) {
   const market = useMarket(shown);
   const [upload, setUpload] = useState<File[] | null>(null);
   const [watch, setWatch] = useState(false);
+  const [symbol, setSymbol] = useState<string | null>(null);
+  const link = useStore((s) => s.ui.finance);
+  useEffect(() => {
+    if (!link) return;
+    setUi({ finance: null });
+    setWatch(link.watch);
+    setSymbol(link.symbol);
+  }, [link]);
   const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!data && !upload });
   const sheet = upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />;
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
   if (!data) return <Skeleton />;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
   const now = Date.now();
-  if (watch) return <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page"><WatchlistScreen market={market.data} onBack={() => setWatch(false)} onChanged={() => void market.reload()} /></div></div></div>;
+  // Back from a stock page returns to the watchlist screen when it was opened there.
+  const screen = (symbol || watch) && (
+    <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
+      {watch && <Back close={() => setWatch(false)} />}
+      {symbol && <Back close={() => setSymbol(null)} />}
+      {symbol ? <StockScreen key={symbol} symbol={symbol} data={data} onBack={() => setSymbol(null)} />
+        : <WatchlistScreen market={market.data} onBack={() => setWatch(false)} onChanged={() => void market.reload()} onOpen={setSymbol} />}
+    </div></div></div>
+  );
+  if (screen) return screen;
   const more = <More data={data} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
@@ -288,9 +310,9 @@ export function Finance({ shown }: { shown: boolean }) {
           </div>
           <Market market={market.data} error={market.error} />
           <ValueChart data={data} now={now} />
-          <Holdings data={data} />
+          <Holdings data={data} onOpen={setSymbol} />
           <Portfolio data={data} market={market.data} now={now} />
-          <WatchlistSection market={market.data} onShowAll={() => setWatch(true)} />
+          <WatchlistSection market={market.data} onShowAll={() => setWatch(true)} onOpen={setSymbol} />
           <Transactions data={data} />
           <DividendsFees data={data} />
         </>

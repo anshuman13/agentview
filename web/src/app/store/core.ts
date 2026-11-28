@@ -14,6 +14,8 @@ type UiState = {
   repoPicker: boolean;
   beside: string | null;
   sketch: string | null;
+  // A Finance deep link to open: the watchlist screen, a stock page or both.
+  finance?: { symbol: string | null; watch: boolean } | null;
 };
 
 // A side chat column (this app in an iframe) or a chat opened in its own window (?alone) shows one chat and nothing else.
