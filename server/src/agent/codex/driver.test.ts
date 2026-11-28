@@ -102,6 +102,24 @@ describe('deliver', () => {
   });
 });
 
+describe('stopTask', () => {
+  it('interrupts the running turn of the sub-agent behind the Agent step', async () => {
+    const { d, calls } = setup(true, () => Promise.resolve());
+    d.stream.runningTurn = (id: string) => (id === 'call1' ? { threadId: 'child', turnId: 'ct1' } : null);
+    expect(await d.stopTask('call1')).toBe(true);
+    expect(calls).toEqual([{ method: 'turn/interrupt', params: { threadId: 'child', turnId: 'ct1' } }]);
+  });
+  it('sends nothing for an unknown step or an idle sub-agent, and is false when the request fails', async () => {
+    const { d, calls } = setup(true, () => Promise.resolve());
+    d.stream.runningTurn = () => null;
+    expect(await d.stopTask('call1')).toBe(false);
+    expect(calls).toEqual([]);
+    d.stream.runningTurn = () => ({ threadId: 'child', turnId: 'ct1' });
+    d.rpc.request = async () => Promise.reject(new Error('no turn'));
+    expect(await d.stopTask('call1')).toBe(false);
+  });
+});
+
 describe('setDirs', () => {
   it('gives the next turn the added folders as writable roots', async () => {
     const { d, calls } = setup(false, () => Promise.resolve());

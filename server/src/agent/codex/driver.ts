@@ -422,8 +422,17 @@ export class CodexDriver implements AgentDriver {
     }
   }
 
-  async stopTask() {
-    return false;
+  // Interrupts the running turn of the sub-agent thread behind that Agent step; the chat's own turn goes on.
+  async stopTask(toolUseId: string) {
+    const rpc = this.rpc;
+    const running = this.stream.runningTurn(toolUseId);
+    if (!rpc || !running) return false;
+    try {
+      await rpc.request('turn/interrupt', running);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async mcpStatus(): Promise<McpServer[] | null> {
