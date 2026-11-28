@@ -248,6 +248,9 @@ describe('routes', () => {
         const picked = await call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j2', title: 'Other job', repo, prompt: 'do it', account: 'alt' }), { host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>);
         expect(req).toHaveBeenLastCalledWith(expect.objectContaining({ jobId: 'j2', account: 'alt' }));
         expect(picked.json.chatId).toBe('chat9');
+        await call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j3', title: 'Codex job', repo, prompt: 'do it', provider: 'codex' }), { host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>);
+        expect(req).toHaveBeenLastCalledWith(expect.objectContaining({ jobId: 'j3', provider: 'codex' }));
+        expect((await call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j4', repo, prompt: 'do it', provider: 'gpt' }))).code).toBe(400);
         rmSync(root, { recursive: true, force: true });
       });
     });

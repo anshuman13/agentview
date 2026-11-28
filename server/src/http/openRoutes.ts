@@ -174,6 +174,8 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const account = body.account == null ? undefined : String(body.account);
       if (account !== undefined && !Object.hasOwn(ACCOUNT_LABEL, account)) return failed(400, 'Unknown account');
       if (account !== undefined && !loggedInAccounts().includes(account as Account)) return failed(400, 'Account not logged in');
+      const jobProvider = body.provider == null ? undefined : body.provider;
+      if (jobProvider !== undefined && !isProvider(jobProvider)) return failed(400, 'Unknown provider');
       if (!isWorkspaceRepo(repo)) return failed(400, 'Not a workspace repo');
       if (d.runs().some((r) => r.kind === 'job' && r.jobId === jobId && r.state !== 'done')) return failed(409, 'The last run is still open');
       const branch = `jobs/${branchSlug(title)}`;
@@ -187,7 +189,7 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           await drop();
           return failed(499, 'The caller gave up');
         }
-        const chatId = await d.host.req<string>({ op: 'job', cwd: dir, title, prompt, jobId, branch, repo, paseo, ...(account && { account: account as Account }) }).catch(async (err) => {
+        const chatId = await d.host.req<string>({ op: 'job', cwd: dir, title, prompt, jobId, branch, repo, paseo, ...(account && { account: account as Account }), ...(jobProvider && { provider: jobProvider }) }).catch(async (err) => {
           await drop();
           throw err;
         });

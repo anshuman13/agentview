@@ -102,7 +102,8 @@
     "tools",
     "repo",
     "quiet",
-    "account"
+    "account",
+    "provider"
   ],
   "runs": [
     "job_id",

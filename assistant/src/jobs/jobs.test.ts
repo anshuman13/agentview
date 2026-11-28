@@ -136,7 +136,7 @@ describe('runDue', () => {
   });
   test('a prompt job runs on its picked account, else on its profile\'s', async () => {
     const db = openDb(':memory:');
-    const job = { id: 'a', profile: 'personal' as const, name: 'A', schedule: null, prompt: 'x', enabled: 1, next_run_at: null, tools: null, repo: null, quiet: null };
+    const job = { id: 'a', profile: 'personal' as const, name: 'A', schedule: null, prompt: 'x', enabled: 1, next_run_at: null, tools: null, repo: null, quiet: null, provider: null };
     const used: string[] = [];
     const query = async function* (account: string) {
       used.push(account);
@@ -207,13 +207,13 @@ describe('runDue', () => {
       expect(run).toEqual({ status: 'ok', output: 'Started jobs/fix-tests-1105 in app' });
       expect(pushes).toEqual([]);
     });
-    test('sends the picked account', async () => {
+    test('sends the picked account and provider', async () => {
       const { db, now } = seedRepo();
-      applyChanges(db, [{ table: 'jobs', id: 'a', profile: 'work', updated_at: 2, fields: { account: 'alt' } }]);
+      applyChanges(db, [{ table: 'jobs', id: 'a', profile: 'work', updated_at: 2, fields: { account: 'alt', provider: 'codex' } }]);
       const bodies: unknown[] = [];
       globalThis.fetch = (async (_url: string, init: RequestInit) => (bodies.push(JSON.parse(String(init.body))), Response.json({ branch: 'jobs/x' }))) as never;
       await runDue(db, now, never, async () => true, reply);
-      expect(bodies).toEqual([{ jobId: 'a', title: 'Fix tests', repo: '/Users/me/workspace/app', prompt: 'push the fix', account: 'alt' }]);
+      expect(bodies).toEqual([{ jobId: 'a', title: 'Fix tests', repo: '/Users/me/workspace/app', prompt: 'push the fix', account: 'alt', provider: 'codex' }]);
     });
     test('a 2xx answer that is not JSON still counts as started', async () => {
       const { run } = await go(() => new Response('ok'));

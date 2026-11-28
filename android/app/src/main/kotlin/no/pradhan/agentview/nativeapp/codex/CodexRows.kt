@@ -23,7 +23,7 @@ val SYNCED_FIELDS = mapOf(
     "chats" to listOf("name", "kind", "url", "summary", "last_at", "waiting"),
     "pages" to listOf("title", "section", "summary", "sort", "state"),
     "facts" to listOf("text", "item_id", "superseded_by", "page_id", "heading", "sources", "at", "contested", "state", "replaces", "added_by", "used_count", "used_at", "why", "decided_at", "reject_reason"),
-    "jobs" to listOf("name", "schedule", "prompt", "enabled", "next_run_at", "tools", "repo", "quiet", "account"),
+    "jobs" to listOf("name", "schedule", "prompt", "enabled", "next_run_at", "tools", "repo", "quiet", "account", "provider"),
     "runs" to listOf("job_id", "started_at", "finished_at", "status", "output", "cost"),
     "briefs" to listOf("kind", "text", "rows", "from_at", "to_at", "dismissed"),
 )
