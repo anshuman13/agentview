@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
-  breakEven, emptyMarket, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
+  breakEven, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
   pickContract, searchPrompt, searchRows, sparkline, TAX_RATE, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
@@ -84,6 +84,13 @@ describe('watchlist', () => {
   for (const c of fx.watchRows) it(`watchRows: ${c.name}`, () => expect(watchRows(c.market, c.sort)).toEqual(c.expected));
   it('has a fixture case for every sort', () => expect(fx.watchRows.map((c: { sort: string }) => c.sort).sort()).toEqual([...WATCH_SORTS].sort()));
   for (const c of fx.sparkline) it(`sparkline: ${c.name}`, () => expect(sparkline(c.bars, c.today)).toEqual(c.expected));
+});
+
+describe('portfolio series', () => {
+  for (const c of fx.rebased) it(`rebased: ${c.name}`, () => expect(rebased(c.series, c.range, c.today)).toEqual(c.expected));
+  for (const c of fx.portfolioLine) it(`portfolioLine: ${c.name}`, () => expect(portfolioLine(c.snapshots, c.values, c.range, c.today)).toEqual(c.expected));
+  for (const c of fx.drawdown) it(`drawdown: ${c.name}`, () => expect(drawdown(c.series)).toEqual(c.expected));
+  for (const c of fx.gainBars) it(`gainBars: ${c.name}`, () => expect(gainBars(c.data)).toEqual(c.expected));
 });
 
 describe('pickContract', () => {

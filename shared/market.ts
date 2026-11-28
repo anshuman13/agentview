@@ -1,4 +1,4 @@
-import { ibToolLists, type HoldingRow, type Txn } from './finance';
+import { holdingRows, ibToolLists, type FinanceData, type HoldingRow, type SeriesPoint, type SeriesRange, type Snapshot, type Txn } from './finance';
 
 // The IB connector tools the market queries may call; every other tool of the server is disallowed.
 export const MARKET_TOOLS = [
@@ -431,4 +431,70 @@ export function sparkline(bars: Bar[], today: string): Sparkline {
   const from = addDays(today, -SPARK_DAYS);
   const closes = bars.filter((b) => b.day >= from && b.day <= today).sort((a, b) => a.day.localeCompare(b.day)).map((b) => b.close);
   return { closes, up: closes.length < 2 ? null : closes[closes.length - 1] >= closes[0] };
+}
+
+export type Line = { key: string; points: Bar[] };
+const SERIES_DAYS: Record<SeriesRange, number> = { '1M': 30, '1Y': 365, All: 0 };
+
+// Each series inside the range, indexed to 100 on a common start day (the latest first day among the series, each one's
+// value on or before it as base) and rounded to 2 decimals. Empty series stay empty and do not move the start.
+export function rebased(series: Line[], range: SeriesRange, today: string): Line[] {
+  const from = SERIES_DAYS[range] ? addDays(today, -SERIES_DAYS[range]) : '';
+  const sorted = series.map((s) => ({ key: s.key, points: s.points.filter((p) => p.day <= today).sort((a, b) => a.day.localeCompare(b.day)) }));
+  const firsts = sorted.map((s) => s.points.find((p) => p.day >= from)?.day).filter((d): d is string => !!d);
+  if (!firsts.length) return sorted.map((s) => ({ key: s.key, points: [] }));
+  const start = firsts.reduce((a, b) => (a > b ? a : b));
+  return sorted.map(({ key, points }) => {
+    const base = points.filter((p) => p.day <= start).pop()?.close;
+    if (!base) return { key, points: [] };
+    const kept = points.filter((p) => p.day > start);
+    return { key, points: [{ day: start, close: 100 }, ...kept.map((p) => ({ day: p.day, close: round2((p.close / base) * 100) }))] };
+  });
+}
+
+export type PortfolioLine = { source: 'twr' | 'value'; points: Bar[] };
+
+// The portfolio line for rebased: IB's time-weighted return (1 + twr, value-weighted over accounts on the same day) when twr
+// points reach back to the range start and up to the last snapshot day, else the summed NOK value series.
+export function portfolioLine(snapshots: Snapshot[], values: SeriesPoint[], range: SeriesRange, today: string): PortfolioLine {
+  const from = SERIES_DAYS[range] ? addDays(today, -SERIES_DAYS[range]) : values[0]?.day ?? '';
+  const byDay = new Map<string, { w: number; v: number }>();
+  for (const s of snapshots) {
+    if (s.twr === undefined || s.day > today) continue;
+    const d = byDay.get(s.day) ?? { w: 0, v: 0 };
+    byDay.set(s.day, { w: d.w + s.valueNok, v: d.v + (1 + s.twr) * s.valueNok });
+  }
+  const twr = [...byDay].filter(([, d]) => d.w > 0).map(([day, d]) => ({ day, close: d.v / d.w })).sort((a, b) => a.day.localeCompare(b.day));
+  const lastValue = values[values.length - 1]?.day;
+  if (twr.length >= 2 && twr[0].day <= from && lastValue && twr[twr.length - 1].day >= lastValue) return { source: 'twr', points: twr };
+  return { source: 'value', points: values.map((p) => ({ day: p.day, close: p.valueNok })) };
+}
+
+export type Drawdown = { currentPct: number | null; maxPct: number | null; peakDay: string | null; troughDay: string | null };
+
+// The current drop from the series' peak and the largest peak-to-trough drop, as percent at most 0 (2 decimals); null under 2 points.
+export function drawdown(series: SeriesPoint[]): Drawdown {
+  if (series.length < 2) return { currentPct: null, maxPct: null, peakDay: null, troughDay: null };
+  let peak = series[0];
+  let max = { pct: 0, peakDay: null as string | null, troughDay: null as string | null };
+  let current = 0;
+  for (const p of series) {
+    if (p.valueNok > peak.valueNok) peak = p;
+    current = peak.valueNok > 0 ? ((p.valueNok - peak.valueNok) / peak.valueNok) * 100 : 0;
+    if (current < max.pct) max = { pct: current, peakDay: peak.day, troughDay: p.day };
+  }
+  return { currentPct: round2(current) || 0, maxPct: round2(max.pct) || 0, peakDay: max.peakDay, troughDay: max.troughDay };
+}
+
+export type GainBar = { symbol: string; name: string; gainNok: number };
+
+// NOK gain per instrument summed over accounts, highest first (ties by symbol); holdings without a known gain are left out.
+export function gainBars(data: FinanceData): GainBar[] {
+  const bars = new Map<string, GainBar>();
+  for (const r of holdingRows(data)) {
+    if (r.gainNok === null) continue;
+    const b = bars.get(r.symbol);
+    bars.set(r.symbol, { symbol: r.symbol, name: b?.name || r.name, gainNok: (b?.gainNok ?? 0) + r.gainNok });
+  }
+  return [...bars.values()].map((b) => ({ ...b, gainNok: round2(b.gainNok) })).sort((a, b) => b.gainNok - a.gainNok || a.symbol.localeCompare(b.symbol));
 }

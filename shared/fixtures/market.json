@@ -2640,5 +2640,524 @@
     "up": null
    }
   }
+ ],
+ "rebased": [
+  {
+   "name": "lines start at 100 on the latest first day in the range, an empty line stays empty",
+   "range": "1M",
+   "today": "2026-11-28",
+   "series": [
+    {
+     "key": "portfolio",
+     "points": [
+      {
+       "day": "2026-10-20",
+       "close": 1000
+      },
+      {
+       "day": "2026-10-30",
+       "close": 1100
+      },
+      {
+       "day": "2026-11-10",
+       "close": 1210
+      },
+      {
+       "day": "2026-11-28",
+       "close": 990
+      }
+     ]
+    },
+    {
+     "key": "SPY",
+     "points": [
+      {
+       "day": "2026-10-31",
+       "close": 500
+      },
+      {
+       "day": "2026-11-10",
+       "close": 550
+      },
+      {
+       "day": "2026-11-28",
+       "close": 525
+      }
+     ]
+    },
+    {
+     "key": "QQQ",
+     "points": []
+    }
+   ],
+   "expected": [
+    {
+     "key": "portfolio",
+     "points": [
+      {
+       "day": "2026-10-31",
+       "close": 100
+      },
+      {
+       "day": "2026-11-10",
+       "close": 110
+      },
+      {
+       "day": "2026-11-28",
+       "close": 90
+      }
+     ]
+    },
+    {
+     "key": "SPY",
+     "points": [
+      {
+       "day": "2026-10-31",
+       "close": 100
+      },
+      {
+       "day": "2026-11-10",
+       "close": 110
+      },
+      {
+       "day": "2026-11-28",
+       "close": 105
+      }
+     ]
+    },
+    {
+     "key": "QQQ",
+     "points": []
+    }
+   ]
+  },
+  {
+   "name": "All starts at the first common day, rounds to 2 decimals and drops future days",
+   "range": "All",
+   "today": "2026-11-28",
+   "series": [
+    {
+     "key": "a",
+     "points": [
+      {
+       "day": "2025-01-03",
+       "close": 4
+      },
+      {
+       "day": "2025-01-02",
+       "close": 3
+      }
+     ]
+    },
+    {
+     "key": "b",
+     "points": [
+      {
+       "day": "2025-01-02",
+       "close": 7
+      },
+      {
+       "day": "2025-01-03",
+       "close": 8
+      },
+      {
+       "day": "2026-12-01",
+       "close": 9
+      }
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "key": "a",
+     "points": [
+      {
+       "day": "2025-01-02",
+       "close": 100
+      },
+      {
+       "day": "2025-01-03",
+       "close": 133.33
+      }
+     ]
+    },
+    {
+     "key": "b",
+     "points": [
+      {
+       "day": "2025-01-02",
+       "close": 100
+      },
+      {
+       "day": "2025-01-03",
+       "close": 114.29
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no points in the range gives empty lines",
+   "range": "1M",
+   "today": "2026-11-28",
+   "series": [
+    {
+     "key": "a",
+     "points": [
+      {
+       "day": "2025-01-02",
+       "close": 3
+      }
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "key": "a",
+     "points": []
+    }
+   ]
+  }
+ ],
+ "portfolioLine": [
+  {
+   "name": "twr covering the range is used, weighted by value over accounts",
+   "range": "1M",
+   "today": "2026-11-28",
+   "snapshots": [
+    {
+     "accountId": "A",
+     "day": "2026-10-29",
+     "valueNok": 1000,
+     "twr": 0.5
+    },
+    {
+     "accountId": "A",
+     "day": "2026-11-28",
+     "valueNok": 300,
+     "twr": 0.25
+    },
+    {
+     "accountId": "B",
+     "day": "2026-11-28",
+     "valueNok": 100,
+     "twr": 0.75
+    },
+    {
+     "accountId": "B",
+     "day": "2026-10-29",
+     "valueNok": 50
+    }
+   ],
+   "values": [
+    {
+     "day": "2026-10-29",
+     "valueNok": 1000
+    },
+    {
+     "day": "2026-11-28",
+     "valueNok": 1100
+    }
+   ],
+   "expected": {
+    "source": "twr",
+    "points": [
+     {
+      "day": "2026-10-29",
+      "close": 1.5
+     },
+     {
+      "day": "2026-11-28",
+      "close": 1.375
+     }
+    ]
+   }
+  },
+  {
+   "name": "twr starting after the range start falls back to the value series",
+   "range": "1Y",
+   "today": "2026-11-28",
+   "snapshots": [
+    {
+     "accountId": "A",
+     "day": "2026-10-29",
+     "valueNok": 1000,
+     "twr": 0.5
+    },
+    {
+     "accountId": "A",
+     "day": "2026-11-28",
+     "valueNok": 300,
+     "twr": 0.25
+    },
+    {
+     "accountId": "B",
+     "day": "2026-11-28",
+     "valueNok": 100,
+     "twr": 0.75
+    },
+    {
+     "accountId": "B",
+     "day": "2026-10-29",
+     "valueNok": 50
+    }
+   ],
+   "values": [
+    {
+     "day": "2026-10-29",
+     "valueNok": 1000
+    },
+    {
+     "day": "2026-11-28",
+     "valueNok": 1100
+    }
+   ],
+   "expected": {
+    "source": "value",
+    "points": [
+     {
+      "day": "2026-10-29",
+      "close": 1000
+     },
+     {
+      "day": "2026-11-28",
+      "close": 1100
+     }
+    ]
+   }
+  },
+  {
+   "name": "twr missing the last snapshot day falls back to the value series",
+   "range": "1M",
+   "today": "2026-11-28",
+   "snapshots": [
+    {
+     "accountId": "A",
+     "day": "2026-10-29",
+     "valueNok": 1000,
+     "twr": 0.5
+    },
+    {
+     "accountId": "A",
+     "day": "2026-11-10",
+     "valueNok": 900,
+     "twr": 0.25
+    }
+   ],
+   "values": [
+    {
+     "day": "2026-10-29",
+     "valueNok": 1000
+    },
+    {
+     "day": "2026-11-28",
+     "valueNok": 1100
+    }
+   ],
+   "expected": {
+    "source": "value",
+    "points": [
+     {
+      "day": "2026-10-29",
+      "close": 1000
+     },
+     {
+      "day": "2026-11-28",
+      "close": 1100
+     }
+    ]
+   }
+  }
+ ],
+ "drawdown": [
+  {
+   "name": "peak, trough and partial recovery",
+   "series": [
+    {
+     "day": "2026-11-01",
+     "valueNok": 100
+    },
+    {
+     "day": "2026-11-02",
+     "valueNok": 120
+    },
+    {
+     "day": "2026-11-03",
+     "valueNok": 90
+    },
+    {
+     "day": "2026-11-04",
+     "valueNok": 108
+    }
+   ],
+   "expected": {
+    "currentPct": -10,
+    "maxPct": -25,
+    "peakDay": "2026-11-02",
+    "troughDay": "2026-11-03"
+   }
+  },
+  {
+   "name": "a new high puts the current drawdown at 0",
+   "series": [
+    {
+     "day": "2026-11-01",
+     "valueNok": 100
+    },
+    {
+     "day": "2026-11-02",
+     "valueNok": 80
+    },
+    {
+     "day": "2026-11-03",
+     "valueNok": 110
+    }
+   ],
+   "expected": {
+    "currentPct": 0,
+    "maxPct": -20,
+    "peakDay": "2026-11-01",
+    "troughDay": "2026-11-02"
+   }
+  },
+  {
+   "name": "a rising series has no drawdown",
+   "series": [
+    {
+     "day": "2026-11-01",
+     "valueNok": 100
+    },
+    {
+     "day": "2026-11-02",
+     "valueNok": 110
+    }
+   ],
+   "expected": {
+    "currentPct": 0,
+    "maxPct": 0,
+    "peakDay": null,
+    "troughDay": null
+   }
+  },
+  {
+   "name": "one point gives nulls",
+   "series": [
+    {
+     "day": "2026-11-01",
+     "valueNok": 100
+    }
+   ],
+   "expected": {
+    "currentPct": null,
+    "maxPct": null,
+    "peakDay": null,
+    "troughDay": null
+   }
+  }
+ ],
+ "gainBars": [
+  {
+   "name": "gain summed per symbol over accounts, highest first, unknown gains and old holdings left out",
+   "data": {
+    "accounts": [],
+    "txns": [],
+    "snapshots": [],
+    "holdings": [
+     {
+      "accountId": "A",
+      "symbol": "NVDA",
+      "name": "NVDA Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 50,
+      "valueLocal": 100,
+      "valueNok": 1000,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "B",
+      "symbol": "NVDA",
+      "name": "NVDA Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 20,
+      "valueLocal": 10,
+      "valueNok": 100,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "A",
+      "symbol": "ECO",
+      "name": "ECO Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 30,
+      "valueLocal": 10,
+      "valueNok": 100,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "A",
+      "symbol": "MU",
+      "name": "MU Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 5,
+      "valueLocal": 10,
+      "valueNok": null,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "A",
+      "symbol": "ADBE",
+      "name": "ADBE Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 10,
+      "valueLocal": 10,
+      "valueNok": 100,
+      "day": "2026-11-28"
+     },
+     {
+      "accountId": "A",
+      "symbol": "GOOGL",
+      "name": "GOOGL Inc",
+      "currency": "USD",
+      "quantity": 1,
+      "costLocal": 1,
+      "valueLocal": 10,
+      "valueNok": 100,
+      "day": "2026-11-01"
+     }
+    ]
+   },
+   "expected": [
+    {
+     "symbol": "NVDA",
+     "name": "NVDA Inc",
+     "gainNok": 400
+    },
+    {
+     "symbol": "ADBE",
+     "name": "ADBE Inc",
+     "gainNok": 0
+    },
+    {
+     "symbol": "ECO",
+     "name": "ECO Inc",
+     "gainNok": -200
+    }
+   ]
+  },
+  {
+   "name": "no holdings gives no bars",
+   "data": {
+    "accounts": [],
+    "txns": [],
+    "snapshots": [],
+    "holdings": []
+   },
+   "expected": []
+  }
  ]
 }
