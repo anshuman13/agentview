@@ -22,6 +22,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SnackbarHostState
@@ -259,7 +260,7 @@ private fun ListsDrawer(hub: Hub, st: CodexState, page: String, profile: String?
                 if (id == "goals") Text("Planning", style = Type.label, color = av.fgMuted, modifier = Modifier.padding(start = Tokens.sp4 + Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp2))
                 ListRow(
                     if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
-                    leading = { AvIcon(icon) },
+                    leading = { AvIcon(icon, tint = areaHue(id, av) ?: LocalContentColor.current) },
                     trailing = if (id == "wiki" && claims > 0) { { Badge(claims.toString(), BadgeTone.Quiet) } } else null,
                     selected = page == id,
                     compact = true,

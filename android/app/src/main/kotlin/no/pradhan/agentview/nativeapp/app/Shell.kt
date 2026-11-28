@@ -92,6 +92,7 @@ import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.UsageScreen
 import no.pradhan.agentview.nativeapp.sessions.SessionsScreen
 import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.areaHue
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.DotState
@@ -289,18 +290,18 @@ private fun ReadingWidth(route: String, content: @Composable () -> Unit) {
 @Composable
 private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (String) -> Unit) {
     Sheet(onDismiss = onDismiss, title = "More", padded = false) {
-        val icon = { name: String -> @Composable { AvIcon(name, null, Tokens.iconMd, tint = av.fgMuted) } }
+        val icon = { name: String, key: String -> @Composable { AvIcon(name, null, Tokens.iconMd, tint = areaHue(key, av) ?: av.fgMuted) } }
         SectionHeader("Workspace")
         Group {
             moreTools(hidden).forEachIndexed { i, it ->
                 if (i > 0) Hairline(lead = true)
-                ListRow(it.label, leading = icon(it.icon), onClick = { go("more/${it.route}") })
+                ListRow(it.label, leading = icon(it.icon, it.route), onClick = { go("more/${it.route}") })
             }
         }
         SectionHeader("Tools")
         Group {
-            morePages(deploy, hidden).forEach { ListRow(it.label, leading = icon(it.icon), onClick = { go("more/${it.route}") }); Hairline(lead = true) }
-            ListRow("Mac address", leading = icon("device-desktop"), onClick = { go(ORIGIN_ROUTE) })
+            morePages(deploy, hidden).forEach { ListRow(it.label, leading = icon(it.icon, it.route), onClick = { go("more/${it.route}") }); Hairline(lead = true) }
+            ListRow("Mac address", leading = icon("device-desktop", ""), onClick = { go(ORIGIN_ROUTE) })
         }
     }
 }
