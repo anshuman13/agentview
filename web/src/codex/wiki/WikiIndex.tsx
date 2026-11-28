@@ -218,7 +218,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
                       {s.pages.map((p) => <PageRow key={p.profile + p.id} page={p} proposed={proposed} />)}
                     </div>
                   </section>
-                )) : !adding && <EmptyState size="sm" icon="book" title="No pages yet" action={newPageButton} />}
+                )) : !adding && <EmptyState size="sm" icon="book" area="wiki" title="No pages yet" action={newPageButton} />}
                 <NeedsLook />
               </>
             )}

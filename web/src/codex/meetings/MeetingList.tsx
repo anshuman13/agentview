@@ -73,8 +73,8 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
             </section>
           ))}
           <ShowMore shown={shown} total={total} onMore={more} />
-          {!groups.length && chips.length > 0 && <EmptyState size="md" icon="calendar" title="No meetings match" hint="Try fewer filters" action={<Button size="sm" onClick={() => setFilters([])}>Clear filters</Button>} />}
-          {!groups.length && !chips.length && <EmptyState size="md" icon="calendar" title={query ? 'No meetings match' : 'No past meetings yet'} hint={query ? 'Search covers titles, people, notes, summaries, decisions and transcripts' : 'Coming meetings are listed by day'} />}
+          {!groups.length && chips.length > 0 && <EmptyState size="md" icon="calendar" area="meetings" title="No meetings match" hint="Try fewer filters" action={<Button size="sm" onClick={() => setFilters([])}>Clear filters</Button>} />}
+          {!groups.length && !chips.length && <EmptyState size="md" icon="calendar" area="meetings" title={query ? 'No meetings match' : 'No past meetings yet'} hint={query ? 'Search covers titles, people, notes, summaries, decisions and transcripts' : 'Coming meetings are listed by day'} />}
         </div>}
       </div>
     </div>

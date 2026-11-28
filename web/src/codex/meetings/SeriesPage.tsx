@@ -56,7 +56,7 @@ export function SeriesPage({ series }: { series: string }) {
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
-          {!members.length ? <EmptyState size="md" icon="calendar" title="No meetings" /> : (
+          {!members.length ? <EmptyState size="md" icon="calendar" area="meetings" title="No meetings" /> : (
             <>
               <div className="mt-title"><Section label={members[0].title} action={(
                 <>

@@ -26,7 +26,7 @@ export function ComingDays({ meetings, now }: { meetings: Meeting[]; now: number
           <div className="as-group">{rows.map((m) => <MeetingRow key={m.profile + m.id} m={m} now={now} noDay />)}</div>
         </section>
       ))}
-      {!days.length && <EmptyState size="sm" icon="calendar" title="Nothing on the calendar this week" />}
+      {!days.length && <EmptyState size="sm" icon="calendar" area="meetings" title="Nothing on the calendar this week" />}
     </>
   );
 }

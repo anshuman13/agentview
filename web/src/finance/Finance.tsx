@@ -331,7 +331,7 @@ export function Finance({ shown }: { shown: boolean }) {
           <Transactions data={data} />
           <DividendsFees data={data} />
         </>
-      ) : <><span className="fn-head-top fn-head-end">{more}</span><EmptyState icon="graph-line" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} /></>}
+      ) : <><span className="fn-head-top fn-head-end">{more}</span><EmptyState icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} /></>}
       {sheet}
     </div></div></div>
   );

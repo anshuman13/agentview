@@ -76,7 +76,7 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
               {jobs.map((j) => <JobRow key={rowKey(j)} j={j} runs={runs} paused={paused} now={now} store={store} enable={enable} />)}
             </div>
           )}
-          {!jobs.length && <EmptyState size="md" icon="history" title="No jobs yet" hint="A job runs a prompt on a schedule, can add tasks, and sends you the result" />}
+          {!jobs.length && <EmptyState size="md" icon="history" area="jobs" title="No jobs yet" hint="A job runs a prompt on a schedule, can add tasks, and sends you the result" />}
           {!jobs.length && <div className="jb-presets">{Object.values(JOB_PRESETS).map((p) => <Button key={p.name} size="sm" icon="sparkle" onClick={() => add(p)}>{p.name}</Button>)}</div>}
         </div>
       </div>

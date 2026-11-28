@@ -73,7 +73,7 @@ export function WikiPage({ id }: { id: string }) {
       </header>
       <div className="wk-scroll">
         {!page ? (
-          <EmptyState size="md" icon="book" title="This page is gone" action={<Button size="sm" onClick={back}>Back</Button>} />
+          <EmptyState size="md" icon="book" area="wiki" title="This page is gone" action={<Button size="sm" onClick={back}>Back</Button>} />
         ) : (
           <div className="wk-doc">
             <article className="wk-article">
@@ -84,8 +84,8 @@ export function WikiPage({ id }: { id: string }) {
               <ClaimGroups groups={visible} page={page.title ?? ''} flash={flash} mentions={mentions} review={review} ungiven={ungiven} />
               <ShowMore shown={shown} total={total} onMore={more} />
               <OlderClaims older={older} stale={stale} open={showOlder} toggle={() => setShowOlder((v) => !v)} page={page.title ?? ''} flash={flash} />
-              {!groups.length && !older.length && (pid ? <EmptyState size="sm" icon="book" title="No claims yet" hint={`They appear here as meetings, Slack threads and issues mention ${page.title}`} />
-                : <EmptyState size="sm" icon="book" title="Nothing remembered yet" hint="Use Remember to add one" />)}
+              {!groups.length && !older.length && (pid ? <EmptyState size="sm" icon="book" area="wiki" title="No claims yet" hint={`They appear here as meetings, Slack threads and issues mention ${page.title}`} />
+                : <EmptyState size="sm" icon="book" area="wiki" title="Nothing remembered yet" hint="Use Remember to add one" />)}
             </article>
           </div>
         )}

@@ -1,4 +1,5 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { ComponentPropsWithRef, CSSProperties, ReactNode } from 'react';
+import { areaVar } from '../../../shared/area';
 import { Icon } from './Icon';
 import { cx } from './util';
 
@@ -21,16 +22,18 @@ export function Panel({ title, action, padding = 'md', className, children, ...r
   );
 }
 
-export function EmptyState({ icon, title, hint, action, size = 'md' }: {
+export function EmptyState({ icon, area, title, hint, action, size = 'md' }: {
   icon?: string;
+  area?: string;
   title: ReactNode;
   hint?: ReactNode;
   action?: ReactNode;
   size?: 'sm' | 'md';
 }) {
+  const hue = area ? areaVar(area) : null;
   return (
     <div className={cx('ui-empty', `ui-empty-${size}`)}>
-      {icon && <span className="ui-empty-icon"><Icon name={icon} /></span>}
+      {icon && <span className={cx('ui-empty-icon', !!hue && 'tint')} style={hue ? { '--h': hue } as CSSProperties : undefined}><Icon name={icon} /></span>}
       <div className="ui-empty-title">{title}</div>
       {hint && <div className="ui-empty-hint">{hint}</div>}
       {action}

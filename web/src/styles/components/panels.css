@@ -76,6 +76,8 @@
 .ui-empty-icon { display: grid; place-items: center; margin-bottom: var(--sp-2); color: var(--on-surface-faint); }
 .ui-empty-icon > .codicon.icon { font-size: var(--icon-xl); }
 .ui-empty-sm .ui-empty-icon > .codicon.icon { font-size: var(--icon-lg); }
+.ui-empty-icon.tint { width: 48px; height: 48px; border-radius: var(--radius); color: var(--h); }
+.ui-empty-sm .ui-empty-icon.tint { width: 36px; height: 36px; }
 .ui-empty-title { max-width: 360px; font-size: var(--fs-lg); line-height: var(--lh-snug); }
 .ui-empty-hint { max-width: 320px; font-size: var(--fs-md); line-height: var(--type-subheadline-line); color: var(--on-surface-faint); }
 .ui-empty > :is(.btn, button):last-child { margin-top: var(--sp-4); }

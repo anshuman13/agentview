@@ -48,7 +48,7 @@ function useCapture(onPick: (list: FileList | null) => void) {
 type Capture = ReturnType<typeof useCapture>;
 
 function CaptureTile({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
-  return <button type="button" className="tv-tile" onClick={onClick}><span className="tv-tile-icon"><Icon name={icon} /></span>{label}</button>;
+  return <button type="button" className="tv-tile" onClick={onClick}><span className="tint tv-tile-icon"><Icon name={icon} /></span>{label}</button>;
 }
 
 function CaptureRow({ cap, narrow }: { cap: Capture; narrow: boolean }) {
@@ -94,7 +94,7 @@ function TripList({ trips, receipts, filing, cap, narrow, zoomed, archivedOpen, 
       {filing > 0 && <div className="ui-group"><Row plain leading={<span className="tv-thumb tv-file"><Icon name="loading" spin /></span>} title={`Adding ${plural(filing, 'receipt')}…`} /></div>}
       <section>
         <Section label="Trips" count={sectionCount(active.length)} action={<>{find}{capture}<Button size="sm" icon="add" onClick={onNew}>New trip</Button></>} />
-        {active.length ? <CardGrid>{rows.map(row)}</CardGrid> : <EmptyState size="sm" icon="briefcase" title="No upcoming trips" hint="Find in calendar or New trip adds one" />}
+        {active.length ? <CardGrid>{rows.map(row)}</CardGrid> : <EmptyState size="sm" icon="briefcase" area="travel" title="No upcoming trips" hint="Find in calendar or New trip adds one" />}
         {rows.length < active.length && <ShowAll count={active.length} className="ov-more" onClick={() => setAll(true)} />}
       </section>
       {archived.length > 0 && (
@@ -363,7 +363,7 @@ export function Travel({ shown }: { shown: boolean }) {
   ) : data ? (
     <div className="tv-empty">
       {cap.inputs}
-      <EmptyState icon="briefcase" title="No trips yet. Add one, or start with a receipt" action={<span className="tv-empty-actions">{find}<Button size="sm" icon="add" onClick={() => setAdding(true)}>New trip</Button></span>} />
+      <EmptyState icon="briefcase" area="travel" title="No trips yet. Add one, or start with a receipt" action={<span className="tv-empty-actions">{find}<Button size="sm" icon="add" onClick={() => setAdding(true)}>New trip</Button></span>} />
       <CaptureRow cap={cap} narrow={narrow} />
     </div>
   ) : error ? (

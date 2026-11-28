@@ -3,6 +3,7 @@ import { showSnack } from '../codex/view';
 import { loadErrorText } from '../../../shared/loadError';
 import { Button, Chip } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
+import { Icon } from '../ui/Icon';
 import { CATEGORIES, PLAN_KINDS, tripState, type PlanItem, type Receipt, type Trip } from '../../../shared/travel';
 import { deleteReceipt, receiptUrl, saveHome, saveTrip, updateReceipt } from './travelApi';
 import { isImage } from './travelLogic';
@@ -110,7 +111,7 @@ export function ReceiptSheet({ receipt: r, onClose, onSaved }: { receipt: Receip
     <Sheet label="Receipt" onClose={onClose} className="tv-receipt ui-motion">
       <h2 className="tv-sheet-title">{r.read === 'pending' ? 'Claude is reading this receipt…' : r.merchant || r.name}</h2>
       <a className="tv-preview" href={receiptUrl(r.id)} target="_blank" rel="noreferrer">
-        {isImage(r) ? <img src={receiptUrl(r.id)} alt={r.name} /> : <span>Open {r.name}</span>}
+        {isImage(r) ? <img src={receiptUrl(r.id)} alt={r.name} /> : <span className="tv-preview-file"><span className="tint tv-tile-icon" aria-hidden><Icon name="file" /></span>Open {r.name}</span>}
       </a>
       <div className="ui-fields">
         <input aria-label="Merchant" placeholder="Merchant" value={f.merchant} onChange={set('merchant')} />
