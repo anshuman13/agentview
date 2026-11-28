@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Marked } from 'marked';
-import type { Parser } from '@lezer/common';
-import { highlightLines, parserFor } from '../ui/codeHighlight';
+import { highlightCodeIn } from '../ui/codeHighlight';
 import { isSpecPath, specProgress, specTasks, startTaskPrompt, type SpecTask } from '../../../shared/specTasks';
 import { sendToChat, setUi } from '../app/store';
 import { imageUrl } from '../chat/chatApi';
@@ -161,24 +160,6 @@ function addStartButtons(root: ParentNode, tasks: SpecTask[]) {
   });
 }
 
-function highlight(el: HTMLElement, parser: Parser) {
-  const out = document.createDocumentFragment();
-  highlightLines(el.textContent ?? '', parser).forEach((line, n) => {
-    if (n) out.append('\n');
-    for (const { text, cls } of line) {
-      if (!cls) {
-        out.append(text);
-        continue;
-      }
-      const span = document.createElement('span');
-      span.className = cls;
-      span.textContent = text;
-      out.append(span);
-    }
-  });
-  el.replaceChildren(out);
-}
-
 export function MarkdownDoc({ path, text, onSave }: { path: string; text: string; onSave?: (text: string) => Promise<boolean> }) {
   const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLElement>(null);
@@ -212,14 +193,7 @@ export function MarkdownDoc({ path, text, onSave }: { path: string; text: string
     el.replaceChildren(tpl.content);
     box.scrollTop = top;
     setHeadings([...el.querySelectorAll<HTMLElement>('h1, h2, h3')].map((h) => ({ id: h.id, text: h.textContent?.replace(/^#/, '') ?? '', depth: Number(h.tagName[1]) })));
-    let cancelled = false;
-    for (const code of el.querySelectorAll<HTMLElement>('code[data-lang]')) {
-      const lang = code.dataset.lang;
-      if (lang) parserFor(lang).then((p) => !cancelled && p && highlight(code, p));
-    }
-    return () => {
-      cancelled = true;
-    };
+    return highlightCodeIn(el);
   }, [path, rendered, tasks, Boolean(onSave)]);
 
   useEffect(() => {

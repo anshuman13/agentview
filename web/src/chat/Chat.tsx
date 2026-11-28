@@ -5,6 +5,7 @@ import { getState, notice, setUi } from '../app/store';
 import { runInTerminal } from './chatApi';
 import { CopyPathMenu, type MenuPoint } from '../workspace/CopyPathItems';
 import { cachedHtml, mdKey, storeHtml } from './transcript/mdCache';
+import { highlightCodeIn } from '../ui/codeHighlight';
 import { fadeRanges, nextTails, wrapRanges, type Tail } from './transcript/streamFade';
 
 export { Composer } from './composer/Composer';
@@ -42,6 +43,7 @@ const Block = memo(
     const html = m.md.parser([token]);
     const ref = useRef<HTMLDivElement>(null);
     const tails = useRef<{ tails: Tail[]; len: number | null }>({ tails: [], len: fresh ? 0 : null });
+    useLayoutEffect(() => (ref.current ? highlightCodeIn(ref.current) : undefined), [html]);
     useLayoutEffect(() => {
       const el = ref.current;
       if (!el || !fade || reduceMotion?.matches) return;
@@ -82,11 +84,13 @@ export function Markdown({ text, id, files = true, fade, fresh }: { text: string
   // A fresh message (one that arrived while its chat was showing) counts none, so its opening words fade.
   const seen = useRef<number | null>(null);
   if (blocks && seen.current === null) seen.current = born.current ? 0 : blocks.length;
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => (box.current && !blocks ? highlightCodeIn(box.current) : undefined), [m, files, html, blocks, text]);
   if (!m) return <div className="md" style={{ whiteSpace: 'pre-wrap' }}>{text}</div>;
-  if (!files) return <div className="md" onClick={onCopy} dangerouslySetInnerHTML={{ __html: m.mdNoFiles.parse(text, { async: false }) as string }} />;
+  if (!files) return <div ref={box} className="md" onClick={onCopy} dangerouslySetInnerHTML={{ __html: m.mdNoFiles.parse(text, { async: false }) as string }} />;
   let body;
-  if (html !== null) body = <div className="md" onClick={onCopy} onContextMenu={onMenu} dangerouslySetInnerHTML={{ __html: html }} />;
-  else if (!blocks) body = <div className="md" onClick={onCopy} onContextMenu={onMenu} dangerouslySetInnerHTML={{ __html: m.md.parse(text, { async: false }) as string }} />;
+  if (html !== null) body = <div ref={box} className="md" onClick={onCopy} onContextMenu={onMenu} dangerouslySetInnerHTML={{ __html: html }} />;
+  else if (!blocks) body = <div ref={box} className="md" onClick={onCopy} onContextMenu={onMenu} dangerouslySetInnerHTML={{ __html: m.md.parse(text, { async: false }) as string }} />;
   else body = <div className="md" onClick={onCopy} onContextMenu={onMenu}>{blocks.map((t, i) => <Block key={i} m={m} token={t} fade={fade} fresh={i >= seen.current!} />)}</div>;
   return <>{body}{copyMenu}</>;
 }

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { classHighlighter, highlightCode } from '@lezer/highlight';
 import type { Parser } from '@lezer/common';
+import { shellTokens } from '../../../shared/shellTokens';
 
 export type Span = { text: string; cls: string };
 
@@ -48,4 +49,46 @@ export function useCodeLines(path: string | undefined, text: string): Span[][] |
 
 export function Spans({ line }: { line: Span[] }) {
   return <>{line.map((s, n) => (s.cls ? <span key={n} className={s.cls}>{s.text}</span> : s.text))}</>;
+}
+
+const SHELL = new Set(['sh', 'bash', 'zsh', 'shell']);
+
+function fill(el: HTMLElement, parts: { text: string; cls: string }[]) {
+  const out = document.createDocumentFragment();
+  for (const { text, cls } of parts) {
+    if (!cls) out.append(text);
+    else {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      out.append(span);
+    }
+  }
+  el.replaceChildren(out);
+}
+
+// Text in a language's colours once its parser loads, plain until then.
+export function Code({ lang, text }: { lang: string; text: string }) {
+  const lines = useCodeLines(`x.${lang}`, text);
+  return lines ? <>{lines.map((l, n) => <Fragment key={n}>{n > 0 && '\n'}<Spans line={l} /></Fragment>)}</> : <>{text}</>;
+}
+
+// Tool output that starts like JSON gets the JSON colours; very long output stays plain.
+export function Output({ text }: { text: string }) {
+  return text.length < 100_000 && /^\s*[[{]/.test(text) ? <Code lang="json" text={text} /> : <>{text}</>;
+}
+
+// Colours every code[data-lang] under root: shell at once in the Bash step colours, other languages once their parser
+// loads. Returns a cancel for the parsers still loading.
+export function highlightCodeIn(root: HTMLElement): () => void {
+  let live = true;
+  for (const code of root.querySelectorAll<HTMLElement>('code[data-lang]')) {
+    const lang = code.dataset.lang!.toLowerCase();
+    const src = code.textContent ?? '';
+    if (SHELL.has(lang)) fill(code, shellTokens(src).map((t) => ({ text: t.text, cls: `sh-${t.kind}` })));
+    else parserFor(lang).then((p) => live && p && code.isConnected && fill(code, highlightLines(src, p).flatMap((l, n) => (n ? [{ text: '\n', cls: '' }, ...l] : l))));
+  }
+  return () => {
+    live = false;
+  };
 }
