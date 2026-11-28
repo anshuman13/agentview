@@ -306,9 +306,10 @@
   --prio-medium: var(--hue-orange);
   --prio-low: var(--hue-blue);
   --personal: var(--hue-magenta);
-  --warn-soft: color-mix(in srgb, var(--warn) 14%, transparent);
-  --c-meeting-soft: color-mix(in srgb, var(--c-meeting) 14%, transparent);
-  --c-knowledge-soft: color-mix(in srgb, var(--c-knowledge) 14%, transparent);
+  --tint: 14%;
+  --warn-soft: color-mix(in srgb, var(--warn) var(--tint), transparent);
+  --c-meeting-soft: color-mix(in srgb, var(--c-meeting) var(--tint), transparent);
+  --c-knowledge-soft: color-mix(in srgb, var(--c-knowledge) var(--tint), transparent);
 }
 
 /* Roles (docs/design-system.md): what components read; aliases of the scales above. */

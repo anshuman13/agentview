@@ -419,6 +419,7 @@ object Tokens {
     val stateHover = 0.08f
     val stateHoverControl = 0.08f
     val stateSelected = 0.15f
+    val tint = 0.14f
     val shapeSm = 6.dp
     val shapeMd = 6.dp
     val shapeLg = 12.dp
