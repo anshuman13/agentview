@@ -52,6 +52,10 @@ function store() {
     CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY, at INTEGER, account TEXT, chat TEXT, model TEXT, input INTEGER, output INTEGER, cache_write INTEGER, cache_read INTEGER, guessed INTEGER);
     CREATE INDEX IF NOT EXISTS calls_account_at ON calls(account, at);
     CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE IF NOT EXISTS steps(id TEXT PRIMARY KEY, chat TEXT, folder TEXT, account TEXT, provider TEXT, tool TEXT, started INTEGER, ended INTEGER, ok INTEGER, stopped INTEGER, retry INTEGER, error TEXT, input_hash TEXT, backfilled INTEGER);
+    CREATE INDEX IF NOT EXISTS steps_started ON steps(started);
+    CREATE INDEX IF NOT EXISTS steps_chat_started ON steps(chat, started);
+    CREATE TABLE IF NOT EXISTS turns(id TEXT PRIMARY KEY, chat TEXT, folder TEXT, started INTEGER, ended INTEGER, ok INTEGER, backfilled INTEGER);
   `);
   migrateCalls(db);
   return db;
@@ -165,6 +169,49 @@ export function tokensByDay(account: UsageKey, since: number): UsageDay[] {
        FROM calls WHERE account = ? AND at >= ? GROUP BY day ORDER BY day`,
     )
     .all(account, since) as UsageDay[];
+}
+
+export type StepRow = {
+  id: string;
+  chat: string;
+  folder: string | null;
+  account: string | null;
+  provider: string | null;
+  tool: string;
+  started: number;
+  ended: number;
+  ok: boolean;
+  stopped: boolean;
+  retry: boolean;
+  error: string | null;
+  inputHash: string | null;
+  backfilled: boolean;
+};
+
+export type TurnRow = { id: string; chat: string; folder: string | null; started: number; ended: number; ok: boolean; backfilled: boolean };
+
+export function saveStep(s: StepRow) {
+  const r = store()
+    .query(
+      'INSERT OR IGNORE INTO steps(id, chat, folder, account, provider, tool, started, ended, ok, stopped, retry, error, input_hash, backfilled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(s.id, s.chat, s.folder, s.account, s.provider, s.tool, s.started, s.ended, +s.ok, +s.stopped, +s.retry, s.error, s.inputHash, +s.backfilled);
+  return r.changes > 0;
+}
+
+// The chat's latest earlier step with this tool and input.
+export function previousStep(chat: string, tool: string, inputHash: string, before: number) {
+  const r = store()
+    .query('SELECT ok, stopped, ended FROM steps WHERE chat = ? AND tool = ? AND input_hash = ? AND started < ? ORDER BY started DESC LIMIT 1')
+    .get(chat, tool, inputHash, before) as { ok: number; stopped: number; ended: number } | null;
+  return r && { ok: !!r.ok, stopped: !!r.stopped, ended: r.ended };
+}
+
+export function saveTurn(t: TurnRow) {
+  const r = store()
+    .query('INSERT OR IGNORE INTO turns(id, chat, folder, started, ended, ok, backfilled) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(t.id, t.chat, t.folder, t.started, t.ended, +t.ok, +t.backfilled);
+  return r.changes > 0;
 }
 
 export function getMeta(key: string) {
