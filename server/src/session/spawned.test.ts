@@ -37,6 +37,7 @@ describe('spawn links', () => {
     await subs.linkSubChat('b2', 'b', 'build', 6);
     await spawned.linkSpawned('d', 'p2', 7);
     expect(await spawned.rowOf('p')).toEqual(['p', 'p2', 'b', 'b2', 'c', 'd']);
-    expect(await spawned.rowOf('b')).toEqual(['b', 'b2']);
+    expect(await spawned.rowOf('b2')).toEqual(['p', 'p2', 'b', 'b2', 'c', 'd']);
+    expect(await spawned.rowOf('q')).toEqual(['q']);
   });
 });

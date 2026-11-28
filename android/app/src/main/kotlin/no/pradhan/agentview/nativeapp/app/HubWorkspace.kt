@@ -128,6 +128,7 @@ fun Hub.archive(sessionId: String) = write("Could not archive the chat. It is st
     val pinned = sessionId in workspace.value.pins
     api.archive(sessionId)
     workspace.value = workspace.value.let { w -> w.copy(saved = w.saved.filter { it.sessionId != sessionId }) }
+    refreshWorkspace(force = true)
     loadBin()
     undoable.tryEmit(Undoable("Archived") { restore(sessionId, row, pinned) })
 }

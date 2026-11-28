@@ -21,11 +21,13 @@ export const spawnedOf = async (parent: string) =>
     .sort(([, a], [, b]) => a.at - b.at)
     .map(([child]) => child);
 
-// Every session of id's row: its chat (groupOf), then the chats of the builds any of them started, each with its own
-// sub-chats. Archive and Restore move them together.
+// Every session of id's row: the chat that started id's chat when it is a build (one level), else id's chat (groupOf),
+// then the chats of the builds any of them started, each with its own sub-chats. Archive and Restore move them together.
 export async function rowOf(id: string) {
-  const own = await groupOf(id);
   const links = await store.read();
+  const mine = await groupOf(id);
+  const parent = mine.map((m) => links[m]?.parent).find(Boolean);
+  const own = parent ? await groupOf(parent) : mine;
   const builds = Object.entries(links).filter(([child, l]) => own.includes(l.parent) && !own.includes(child)).sort(([, a], [, b]) => a.at - b.at);
   const rest = await Promise.all(builds.map(([child]) => groupOf(child)));
   return [...new Set([...own, ...rest.flat()])];
