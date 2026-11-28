@@ -67,7 +67,7 @@ data class SearchHit(val symbol: String, val conid: Long, val exchange: String =
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.ok; else -> av.err }
 
 @Composable
-private fun WatchItem(market: MarketData, r: WatchRow, today: String, onRemove: ((WatchRow) -> Unit)?) {
+private fun WatchItem(market: MarketData, r: WatchRow, today: String, onOpen: (String) -> Unit, onRemove: ((WatchRow) -> Unit)?) {
     val meta = listOfNotNull(
         r.name.takeIf { it.isNotEmpty() && it != r.symbol },
         r.ytdPct?.let { "YTD ${sign(it)}%" },
@@ -90,21 +90,22 @@ private fun WatchItem(market: MarketData, r: WatchRow, today: String, onRemove: 
                 IconBtn("trash", if (held) HELD_NOTE else "Remove ${r.symbol}", { remove(r) }, enabled = !held)
             }
         },
+        onClick = { onOpen(r.symbol) },
     )
 }
 
 // The Finance page's Watchlist section: the first rows by symbol and Show all; nothing while the watchlist is empty.
-fun androidx.compose.foundation.lazy.LazyListScope.watchlistSection(market: MarketData?, onShowAll: () -> Unit) {
+fun androidx.compose.foundation.lazy.LazyListScope.watchlistSection(market: MarketData?, onOpen: (String) -> Unit, onShowAll: () -> Unit) {
     if (market == null || market.watchlist.isEmpty()) return
     val rows = watchRows(market, "symbol")
     val today = localDay(System.currentTimeMillis())
     item(key = "watch-h") { SectionHeader("Watchlist", rows.size.toString(), action = { Button("Show all", onShowAll, size = ButtonSize.Sm) }) }
-    lazyGroup(rows.take(TOP), { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, null) }
+    lazyGroup(rows.take(TOP), { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, onOpen, null) }
 }
 
 // The full Watchlist screen: sort chips, remove on symbols you added, Add symbol in the header.
 @Composable
-fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, onBack: () -> Unit, onChanged: () -> Unit) {
+fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, onBack: () -> Unit, onChanged: () -> Unit, onOpen: (String) -> Unit) {
     BackHandler(onBack = onBack)
     var sort by rememberSaveable { mutableStateOf("symbol") }
     var adding by remember { mutableStateOf(false) }
@@ -139,7 +140,7 @@ fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, onBack: () -> 
                         }
                     }
                     if (rows.isEmpty()) item(key = "none") { Hint("No symbols on the watchlist") }
-                    else lazyGroup(rows, { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, remove) }
+                    else lazyGroup(rows, { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, onOpen, remove) }
                 }
             }
         }

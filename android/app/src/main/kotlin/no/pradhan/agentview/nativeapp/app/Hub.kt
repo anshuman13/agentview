@@ -163,6 +163,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val link = MutableStateFlow<DeepLink?>(null)
     val sketchSlug = MutableStateFlow<String?>(null)
+    // finance?symbol= and finance?view=watchlist: the Finance page opens that stock page or the watchlist screen.
+    val financeLink = MutableStateFlow<DeepLink?>(null)
     // An MCP server or tool picked on the MCP page; the next composer shown adds it as a use chip.
     val termId = MutableStateFlow<String?>(null)
 

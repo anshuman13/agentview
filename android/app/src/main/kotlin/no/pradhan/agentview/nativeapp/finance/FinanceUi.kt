@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,9 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     var view by rememberSaveable { mutableStateOf("value") }
     var sort by rememberSaveable { mutableStateOf("value") }
     var watch by rememberSaveable { mutableStateOf(false) }
+    var symbol by rememberSaveable { mutableStateOf<String?>(null) }
+    val link by hub.financeLink.collectAsState()
+    LaunchedEffect(link) { link?.let { watch = it.watch; symbol = it.symbol; hub.financeLink.value = null } }
     var filter by remember { mutableStateOf(TxnFilter()) }
     var limit by remember { mutableIntStateOf(TXN_PAGE) }
     val scope = rememberCoroutineScope()
@@ -101,7 +105,9 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             reloadMarket()
         }
     }
-    if (watch) return WatchlistScreen(hub, marketLoad.data, marketLoad.error, { watch = false }, reloadMarket)
+    val open = { s: String -> symbol = s }
+    symbol?.let { s -> if (data != null) return StockScreen(hub, s, data) { symbol = null } }
+    if (watch) return WatchlistScreen(hub, marketLoad.data, marketLoad.error, { watch = false }, reloadMarket, open)
     Column(Modifier.fillMaxSize()) {
         PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
             IconBtn("refresh", "Refresh", { reload(); reloadMarket() })
@@ -123,9 +129,9 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                     accounts(data, s, now)
                     item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
                     item(key = "value") { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
-                    holdings(data, sort) { sort = it }
+                    holdings(data, sort, open) { sort = it }
                     item(key = "portfolio") { Portfolio(data, marketLoad.data, now) }
-                    watchlistSection(marketLoad.data) { watch = true }
+                    watchlistSection(marketLoad.data, open) { watch = true }
                     transactions(data, filter, limit, { filter = it; limit = TXN_PAGE }, { limit += TXN_PAGE })
                     dividendsFees(data)
                 }
@@ -172,7 +178,7 @@ private fun LazyListScope.accounts(data: FinanceData, s: Summary, now: Long) {
     }
 }
 
-private fun LazyListScope.holdings(data: FinanceData, sort: String, onSort: (String) -> Unit) {
+private fun LazyListScope.holdings(data: FinanceData, sort: String, onOpen: (String) -> Unit, onSort: (String) -> Unit) {
     val rows = holdingRows(data, sort)
     val many = data.accounts.size > 1
     item(key = "holdings-h") { SectionHeader("Holdings", rows.size.toString(), action = { HOLDING_SORTS.forEach { s -> Chip(SORT_LABEL[s] ?: s, { onSort(s) }, on = s == sort) } }) }
@@ -188,6 +194,7 @@ private fun LazyListScope.holdings(data: FinanceData, sort: String, onSort: (Str
                     Text(listOfNotNull(gain, r.weight?.let { pct(it) }).joinToString(" · ").ifEmpty { "-" }, style = Type.caption.merge(tnum), color = signedColor(r.gainNok))
                 }
             },
+            onClick = r.symbol.takeIf { it.isNotEmpty() }?.let { s -> { onOpen(s) } },
         )
     }
 }
