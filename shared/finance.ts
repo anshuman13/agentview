@@ -492,3 +492,58 @@ export const valueSeries = (snapshots: Snapshot[], range: SeriesRange, today: st
   }
   return points;
 };
+
+// Numbers for prompt text: NOK and percent rounded to whole units, quantities to at most 4 decimals.
+const nok = (n: number) => `${Math.round(n)} NOK`;
+const pct = (share: number) => `${Math.round(share * 100)}%`;
+const qty = (n: number) => String(Math.round(n * 10_000) / 10_000);
+
+// The portfolio as plain text for Claude: total, accounts with last update and errors, currency split, holdings, dividends and fees, transaction range.
+export const financeText = (data: FinanceData, now: number): string => {
+  if (!data.accounts.length) return 'No finance data yet.';
+  const s = summary(data);
+  const share = new Map(s.byAccount.map((a) => [a.key, a]));
+  const lines = [`Total: ${nok(s.totalNok)}${s.note ? ` (${s.note})` : ''}`, 'Accounts:'];
+  for (const a of data.accounts) {
+    const v = share.get(a.id);
+    const name = a.name === a.id ? a.id : `${a.name} [${a.id}]`;
+    const err = a.lastError ? `; last sync failed: ${a.lastError.message}` : '';
+    lines.push(`- ${name}: ${v ? `${nok(v.valueNok)}, ${pct(v.share)}` : 'no holdings'}; ${staleness(a, now).text} from ${a.source}${err}`);
+  }
+  if (s.byCurrency.length) lines.push(`By currency: ${s.byCurrency.map((c) => `${c.label} ${nok(c.valueNok)} ${pct(c.share)}`).join(', ')}`);
+  const rows = holdingRows(data);
+  if (rows.length) {
+    lines.push('Holdings:');
+    for (const r of rows) {
+      const head = `- ${r.accountId} ${r.symbol || r.name}${r.symbol && r.name ? ` ${r.name}` : ''}: ${qty(r.quantity)}`;
+      if (r.valueNok === null) { lines.push(`${head}, ${qty(r.valueLocal)} ${r.currency} (no NOK value)`); continue; }
+      const gain = r.gainNok === null ? '' : `, gain ${nok(r.gainNok)}${r.gainPct === null ? '' : ` (${Math.round(r.gainPct)}%)`}`;
+      lines.push(`${head}, ${nok(r.valueNok)} (${pct(r.weight ?? 0)}), ${r.currency}${r.costNok === null ? '' : `, cost ${nok(r.costNok)}`}${gain}`);
+    }
+  }
+  const df = dividendsAndFees(data);
+  if (df.years.length) {
+    lines.push(`Dividends and fees per year${df.note ? ` (${df.note})` : ''}:`);
+    for (const y of df.years) lines.push(`- ${y.year}: dividends ${nok(y.dividendsNok)}, tax ${nok(y.taxNok)}, fees ${nok(y.feesNok)}, interest ${nok(y.interestNok)}`);
+  }
+  if (data.txns.length) {
+    const dates = data.txns.map((t) => t.date).sort();
+    lines.push(`Transactions: ${data.txns.length}, ${dates[0]} to ${dates[dates.length - 1]}`);
+  }
+  return lines.join('\n');
+};
+
+// The Ask Claude prompt: research on the holdings, with the data appended. AgentView never trades, so the prompt leaves every order to the user.
+export const financeAsk = (data: FinanceData, now: number): string =>
+  [
+    'Research my portfolio and give me a short, practical read. Check with the IB connector\'s research tools and web search rather than guess, and use mcp__agentview__finance for my holdings and transactions.',
+    '1. Concentration: the largest positions and accounts, and how much of the total the top five hold.',
+    '2. Currency exposure: the split per currency and what it means for an investor who spends NOK.',
+    '3. Fees: what I paid per year in commissions and fees, and where they could be lower.',
+    '4. Dividend history per year and per instrument, and dividends coming up on what I hold.',
+    '5. Earnings and news on the largest positions: upcoming earnings dates and recent news that matters.',
+    'If history is missing (old dividends, fees or trades), say which IB activity statement to upload, or add rows you can read with mcp__agentview__finance.',
+    'Do not place, draft or change any order, alert or watchlist; leave every trade decision to me.',
+    '',
+    financeText(data, now),
+  ].join('\n');
