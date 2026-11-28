@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
   breakEven, emptyMarket, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
-  searchPrompt, TAX_RATE, VIX_SYMBOLS, WATCH_SEED,
+  pickContract, searchPrompt, searchRows, TAX_RATE, VIX_SYMBOLS, WATCH_SEED,
 } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
@@ -71,4 +71,15 @@ describe('market prompts', () => {
   for (const c of fx.marketPrompt) it(`marketPrompt: ${c.name}`, () => check(marketPrompt(c.batch), c));
   for (const c of fx.searchPrompt) it(`searchPrompt: ${c.name}`, () => check(searchPrompt(c.q), c));
   for (const c of fx.optionsPrompt) it(`optionsPrompt: ${c.name}`, () => check(optionsPrompt(c.entry, c.last, c.today), c));
+  it('searchPrompt asks one search per symbol', () => check(searchPrompt(['ECO', 'VIX6M']), { contains: ['{"query":"ECO"}', '{"query":"VIX6M"}'], excludes: [] }));
+});
+
+describe('pickContract', () => {
+  const ib = JSON.parse(readFileSync(new URL('./fixtures/ib-connector.json', import.meta.url), 'utf8'));
+  const call = (key: string) => ({ name: `${IB_TOOL_PREFIX}search_contracts`, input: ib[key].input, result: JSON.stringify(ib[key].result) });
+  const rows = searchRows([call('search_contracts_ambiguous'), call('search_contracts_index')]);
+  it('takes the US stock over a future and a foreign listing', () =>
+    expect(pickContract(rows.ECO, 'ECO')).toEqual({ conid: 670780648, exchange: 'NYSE', secType: 'STK', name: 'OKEANIS ECO TANKERS CORP' }));
+  it('takes an index when there is no stock', () => expect(pickContract(rows.VIX9D, 'VIX9D')).toMatchObject({ conid: 322592334, exchange: 'CBOE', secType: 'IND' }));
+  it('answers null without an exact symbol', () => expect(pickContract(rows.ECO, 'ECOX')).toBeNull());
 });

@@ -25,6 +25,7 @@ export type MarketSync = { lastRun: number; lastError?: { message: string; at: n
 export type MarketData = {
   watchlist: WatchEntry[]; quotes: Record<string, Quote>; gauges: Record<string, Gauge>;
   earnings: Record<string, Earnings>; options: Record<string, OptionSnap>; sync: MarketSync;
+  indexConids?: Record<string, number>;
 };
 
 export const emptyMarket = (): MarketData => ({ watchlist: [], quotes: {}, gauges: {}, earnings: {}, options: {}, sync: { lastRun: 0 } });
@@ -52,7 +53,7 @@ export function mergeWatch(list: WatchEntry[], add: WatchEntry[]): WatchEntry[] 
     if (!old) out.push({ ...a });
     else {
       if (a.source === 'holding') old.source = 'holding';
-      if (old.conid == null && a.conid != null) Object.assign(old, { conid: a.conid, exchange: a.exchange, secType: a.secType, currency: a.currency });
+      if (old.conid == null && a.conid != null) Object.assign(old, { conid: a.conid, exchange: a.exchange, secType: a.secType, currency: a.currency, name: old.name || a.name });
     }
   }
   return out;
@@ -280,8 +281,32 @@ export function marketPrompt(batch: MarketBatch): string {
   return lines.join('\n');
 }
 
-export function searchPrompt(q: string): string {
-  return [READ_ONLY, call('search_contracts', { query: q.trim() }), DONE].join('\n');
+export function searchPrompt(q: string | string[]): string {
+  return [READ_ONLY, ...[q].flat().map((x) => call('search_contracts', { query: x.trim() })), DONE].join('\n');
+}
+
+export type SearchRow = { underlying_contract_id?: number; exchange?: string; symbol?: string; description?: string; country_code?: string; sections?: { security_type?: string }[] };
+export type Contract = { conid: number; exchange: string; secType: string; name: string };
+
+// search_contracts results by upper-cased query.
+export function searchRows(calls: ToolCall[]): Record<string, SearchRow[]> {
+  const out: Record<string, SearchRow[]> = {};
+  for (const c of calls) {
+    const q = (c.input as Obj | null)?.query;
+    const res = c.error || !c.name.endsWith('search_contracts') || typeof q !== 'string' ? null : json(c.result);
+    if (res && Array.isArray(res.results)) out[q.trim().toUpperCase()] = res.results;
+  }
+  return out;
+}
+
+// The row for an exact symbol: a US stock first, then any stock, then an index, then the first exact match.
+export function pickContract(rows: SearchRow[], symbol: string): Contract | null {
+  const exact = rows.filter((r) => r.symbol?.toUpperCase() === symbol.toUpperCase() && num(r.underlying_contract_id) != null);
+  const has = (r: SearchRow, t: string) => !!r.sections?.some((x) => x.security_type === t);
+  const r = exact.find((x) => has(x, 'STK') && x.country_code === 'US') ?? exact.find((x) => has(x, 'STK')) ?? exact.find((x) => has(x, 'IND')) ?? exact[0];
+  if (!r) return null;
+  const secType = has(r, 'STK') ? 'STK' : has(r, 'IND') ? 'IND' : r.sections?.[0]?.security_type ?? 'STK';
+  return { conid: r.underlying_contract_id!, exchange: r.exchange ?? '', secType, name: r.description ?? '' };
 }
 
 const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);

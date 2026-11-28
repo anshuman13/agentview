@@ -1,0 +1,107 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
+import { WATCH_SEED } from '../../../../shared/market.js';
+
+type Call = { name: string; input: Record<string, unknown>; result: string };
+const prompts: string[] = [];
+let fail = '';
+
+// Answers every spelled-out call in the prompt: each searched symbol is a US stock (VIX6M a CBOE index), each snapshot
+// key gets a last price, each history two closes, each earnings search no insights.
+function answer(prompt: string): Call[] {
+  return prompt.split('\n').flatMap((line) => {
+    const m = /^- (\w+) (\{.*\})$/.exec(line);
+    if (!m) return [];
+    const [, tool, raw] = m;
+    const input = JSON.parse(raw);
+    const name = `mcp__claude_ai_Interactive_Brokers_IBKR__${tool}`;
+    let result: unknown = {};
+    if (tool === 'search_contracts') {
+      const q = input.query as string;
+      const index = q === 'VIX6M';
+      result = { results: [{ underlying_contract_id: 1000 + WATCH_SEED.indexOf(q as never), exchange: index ? 'CBOE' : 'NASDAQ', symbol: q, description: `${q} INC`, country_code: 'US', sections: [{ security_type: index ? 'IND' : 'STK' }] }] };
+    } else if (tool === 'get_price_snapshot') {
+      result = Object.fromEntries((input.contract_id_exs as string[]).map((k) => [k, input.market_data_names[0] === 'last' ? { last: { price: 100, ts: 1_764_300_000 }, change: { change: 1, change_pct: 1 } } : { 'dividend-yield': { yield_pct: 2 } }]));
+    } else if (tool === 'get_price_history') {
+      result = { time: ['2026-11-26T21:00:00Z', '2026-11-27T21:00:00Z'], close: [99, 100] };
+    } else if (tool === 'search_earnings_insights') {
+      result = { insights: [] };
+    }
+    return [{ name, input, result: JSON.stringify(result) }];
+  });
+}
+
+vi.mock('./ibQuery.js', () => ({
+  TIMING: { total: 1, wait: 1, poll: 1 },
+  runIbQuery: async (prompt: string) => {
+    prompts.push(prompt);
+    if (fail) throw new Error(fail);
+    return { result: 'done', calls: answer(prompt) };
+  },
+}));
+
+let home: string;
+let sync: typeof import('./marketSync.js');
+let market: typeof import('../../integrations/market.js');
+const NOW = new Date(2026, 10, 28, 23).getTime();
+
+beforeAll(async () => {
+  home = fs.mkdtempSync(path.join(os.tmpdir(), 'market-sync-'));
+  stubEnv('HOME', home);
+  sync = await import('./marketSync.js');
+  market = await import('../../integrations/market.js');
+});
+
+afterAll(() => {
+  unstubAllEnvs();
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+beforeEach(() => {
+  fs.rmSync(path.join(home, '.agentview', 'finance'), { recursive: true, force: true });
+  prompts.length = 0;
+  fail = '';
+});
+
+describe('syncMarket', () => {
+  it('resolves the seed, then saves quotes, gauges, 2-year histories and earnings', async () => {
+    const m = await sync.syncMarket(NOW);
+    expect(prompts[0]).toContain('search_contracts {"query":"ECO"}');
+    expect(prompts[0]).toContain('search_contracts {"query":"VIX6M"}');
+    expect(m.watchlist.find((e) => e.symbol === 'NVDA')).toMatchObject({ conid: 1001, exchange: 'NASDAQ', name: 'NVDA INC' });
+    expect(m.indexConids).toEqual({ VIX6M: 999 });
+    expect(m.quotes.NVDA).toMatchObject({ last: 100, divYield: 2 });
+    expect(Object.keys(m.gauges).sort()).toEqual(['VIX', 'VIX3M', 'VIX6M', 'VIX9D']);
+    expect(Object.keys(m.earnings).sort()).toEqual([...WATCH_SEED].sort());
+    expect(m.sync.lastRun).toBe(NOW);
+    expect(await market.readHistory('NVDA')).toEqual([{ day: '2026-11-26', close: 99 }, { day: '2026-11-27', close: 100 }]);
+    const runs = prompts.slice(1);
+    expect(runs.length).toBe(4);
+    expect(runs.join('\n').match(/"period":"TWO_YEARS"/g)?.length).toBe(14);
+    expect(runs.join('\n')).toContain('"exchange":"CBOE"');
+  });
+
+  it('tops up from the last close, skips earnings checked this week and searches nothing new', async () => {
+    await sync.syncMarket(NOW);
+    prompts.length = 0;
+    const m = await sync.syncMarket(NOW + 86_400_000);
+    const all = prompts.join('\n');
+    expect(prompts.length).toBe(4);
+    expect(all).not.toContain('search_contracts');
+    expect(all).not.toContain('search_earnings_insights');
+    expect(all.match(/"period":"ONE_WEEK"/g)?.length).toBe(14);
+    expect(m.sync.lastRun).toBe(NOW + 86_400_000);
+  });
+
+  it('keeps the old data and records the error when a query fails', async () => {
+    await sync.syncMarket(NOW);
+    fail = 'IB connector not connected';
+    await expect(sync.syncMarket(NOW + 1000)).rejects.toThrow('IB connector not connected');
+    const m = await market.marketData(NOW);
+    expect(m?.quotes.NVDA?.last).toBe(100);
+    expect(m?.sync).toEqual({ lastRun: NOW, lastError: { message: 'IB connector not connected', at: NOW + 1000 } });
+  });
+});

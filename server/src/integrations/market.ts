@@ -76,6 +76,10 @@ export async function saveParsed(p: ParsedCalls, now = Date.now()) {
   }), now);
 }
 
+// Index contract ids found by search, such as VIX6M.
+export const saveIndexConids = (found: Record<string, number>, now = Date.now()) =>
+  update((d) => ({ ...d, indexConids: { ...d.indexConids, ...found } }), now);
+
 // A failed query keeps the data and records the error and its time.
 export const recordMarketError = (message: string, now = Date.now()) =>
   update((d) => ({ ...d, sync: { ...d.sync, lastError: { message, at: now } } }), now);
