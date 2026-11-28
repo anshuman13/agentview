@@ -16,6 +16,8 @@ import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
 import { useFinance } from './useFinance';
+import { useMarket } from './useMarket';
+import { Market } from './Market';
 import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
@@ -280,6 +282,7 @@ function DividendsFees({ data }: { data: FinanceData }) {
 
 export function Finance({ shown }: { shown: boolean }) {
   const { data, error, reload } = useFinance(shown);
+  const market = useMarket(shown);
   const [upload, setUpload] = useState<File[] | null>(null);
   const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!data && !upload });
   const sheet = upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />;
@@ -287,7 +290,7 @@ export function Finance({ shown }: { shown: boolean }) {
   if (!data) return <Skeleton />;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
   const now = Date.now();
-  const more = <More data={data} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => void reload()} />;
+  const more = <More data={data} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
       {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}
@@ -300,6 +303,7 @@ export function Finance({ shown }: { shown: boolean }) {
               {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} now={now} />)}
             </div>
           </div>
+          <Market market={market.data} error={market.error} />
           <ValueChart data={data} now={now} />
           <Holdings data={data} />
           <Transactions data={data} />

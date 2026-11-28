@@ -159,3 +159,33 @@ export function Sparkline({ closes, up }: { closes: number[]; up: boolean | null
     </svg>
   );
 }
+
+export type CurvePoint = { label: string; values: (number | null)[] };
+
+// Evenly spaced categories on x (e.g. VIX tenors), one line per value column; null values break nothing, they are skipped.
+export function CurveChart({ points, lines, format, label }: { points: CurvePoint[]; lines: { label: string; color: string }[]; format: (n: number) => string; label: string }) {
+  const all = points.flatMap((p) => p.values).filter((v): v is number => v !== null);
+  if (!all.length) return <div className="fn-note fn-empty">No values yet</div>;
+  const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
+  const x = (i: number) => (points.length > 1 ? (i / (points.length - 1)) * 100 : 50);
+  const y = (v: number) => 95 - ((v - lo) / span) * 90;
+  const d = (col: number) => points.flatMap((p, i) => (p.values[col] === null ? [] : [`${x(i).toFixed(2)},${y(p.values[col]!).toFixed(2)}`])).map((xy, i) => `${i ? 'L' : 'M'}${xy}`).join('');
+  return (
+    <div className="fn-lc">
+      <div className="fn-plot">
+        <div className="fn-lc-area fn-curve">
+          <svg className="fn-line" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label}>
+            <line className="base" x1="0" x2="100" y1="95" y2="95" />
+            {lines.map((l, col) => <path key={l.label} className={cx(col > 0 && 'prev')} d={d(col)} style={{ stroke: l.color }} />)}
+          </svg>
+          {lines.map((l, col) => {
+            const at = col === 0 ? points.length - 1 : 0, v = points[at]?.values[col];
+            return v == null ? null : <span key={l.label} className={cx('fn-end-label', col > 0 && 'start')} style={{ top: `${y(v)}%` }}><span className="fn-swatch" style={{ background: l.color }} />{l.label}</span>;
+          })}
+          {points.map((p, i) => p.values[0] === null ? null : <span key={p.label} className="fn-dot" style={{ left: `${x(i)}%`, top: `${y(p.values[0])}%`, background: lines[0].color }} title={`${p.label}: ${format(p.values[0])}`} />)}
+        </div>
+        <span className="fn-axis fn-num"><span>{format(hi)}</span><span>{format(lo)}</span></span>
+      </div>
+    </div>
+  );
+}

@@ -34,7 +34,10 @@ for (const scheme of ['light', 'dark'] as const) {
     const p = await box(page.locator('.fn-page'));
     expect(p.x).toBeGreaterThanOrEqual(0);
     expect(p.x + p.width).toBeLessThanOrEqual(v.width);
-    for (const sel of ['.fn-account', '.fn-chart', '.fn-error']) await inPage(page.locator(sel).first());
+    for (const sel of ['.fn-account', '.fn-chart', '.fn-error', '.fn-market', '.fn-tenors', '.fn-curve']) await inPage(page.locator(sel).first());
+    // The VIX tenors sit under the term chart, one per point.
+    await expect(page.locator('.fn-tenor')).toHaveCount(4);
+    await expect(page.locator('.fn-curve .fn-dot')).toHaveCount(4);
     for (const ctl of await page.locator('.fn-filters :is(input, select, button)').all()) await inPage(ctl);
     // Wide tables scroll inside their wrapper, never the page.
     for (const wrap of await page.locator('.fn-table-wrap').all()) await inPage(wrap);
@@ -54,8 +57,10 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(split.locator('.fn-swatch').first()).toHaveCSS('background-color', seg);
     }
     // The chart axis labels stay beside the plot.
-    const plot = await box(page.locator('.fn-plot'));
-    expect(plot.x + plot.width).toBeLessThanOrEqual(p.x + p.width + 1);
+    for (const el of await page.locator('.fn-plot').all()) {
+      const plot = await box(el);
+      expect(plot.x + plot.width).toBeLessThanOrEqual(p.x + p.width + 1);
+    }
   });
 }
 

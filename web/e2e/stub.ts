@@ -55,6 +55,18 @@ const branchDiff = {
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 // Accounts updated an hour ago (the second with a failed sync), holdings dated today and weekly values over the last 400 days.
+function marketPage() {
+  const at = Date.now() - 3_600_000;
+  const gauge = (symbol: string, last: number, dayAbs: number) => ({ symbol, last, dayAbs, at });
+  const quote = (symbol: string, last: number, dayAbs: number, dayPct: number, ytdPct: number) => ({ symbol, last, at, dayAbs, dayPct, ytdPct, high52: null, low52: null, divYield: null, hv: null, iv: null });
+  return {
+    watchlist: [], earnings: {}, options: {}, closes: {}, syncing: false,
+    gauges: { VIX9D: gauge('VIX9D', 19.4, 1.2), VIX: gauge('VIX', 18.1, 0.6), VIX3M: gauge('VIX3M', 18.9, 0.2), VIX6M: gauge('VIX6M', 19.8, -0.1) },
+    quotes: { SPY: quote('SPY', 598.2, -3.4, -0.56, 18.4), QQQ: quote('QQQ', 512.7, 2.1, 0.41, 21.9) },
+    sync: { lastRun: at },
+  };
+}
+
 function financePage() {
   const now = Date.now();
   const day = 86_400_000;
@@ -87,6 +99,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/show': () => branchDiff,
   '/api/gh/prs': () => [{ number: 6, title: 'Test PR', author: 'me', branch: 'fix-login', draft: true, review: '', checks: 'failure', updatedAt: '', url: 'https://github.com/o/r/pull/6', sha: '', additions: 3, deletions: 2, mine: true, reviewRequested: false }],
   '/api/finance': financePage,
+  '/api/finance/market': marketPage,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
 
