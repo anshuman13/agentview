@@ -1,10 +1,11 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { showSnack } from '../codex/view';
-import { dragsFiles, receiptFiles } from './travelLogic';
 
-// Drop target for receipt files. `over` is true only while files are dragged over it; an inner target
-// that took the drop (preventDefault) leaves the outer one to reset its hint only.
-export function useFileDrop(onFiles: (files: File[]) => void, enabled = true) {
+export const dragsFiles = (types: ArrayLike<string> | undefined) => Array.from(types ?? []).includes('Files');
+
+// Drop target for files. `over` is true only while files are dragged over it; an inner target
+// that took the drop (preventDefault) leaves the outer one to reset its hint only. `accept` keeps
+// the files the target takes; `onRefused` runs when it keeps none.
+export function useFileDrop(onFiles: (files: File[]) => void, { enabled = true, accept = (f: File[]) => f, onRefused }: { enabled?: boolean; accept?: (files: File[]) => File[]; onRefused?: () => void } = {}) {
   const [over, setOver] = useState(false);
   const depth = useRef(0);
   const reset = () => { depth.current = 0; setOver(false); };
@@ -29,9 +30,9 @@ export function useFileDrop(onFiles: (files: File[]) => void, enabled = true) {
         reset();
         if (taken || !dragsFiles(e.dataTransfer?.types)) return;
         e.preventDefault();
-        const files = receiptFiles([...e.dataTransfer.files]);
+        const files = accept([...e.dataTransfer.files]);
         if (files.length) onFiles(files);
-        else showSnack('Only images and PDFs can be added as receipts');
+        else onRefused?.();
       },
     },
   };

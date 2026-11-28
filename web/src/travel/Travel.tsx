@@ -17,9 +17,9 @@ import { ask } from '../codex/data/ask/ask';
 import { copyText, cx, plural, zoom } from '../ui/util';
 import { groupPlan, KIND_ICONS, nextItem, scanText, splitTrips, totalsText, tripAsk, tripCard, tripKind, tripState, tripStateText, type CheckItem, type PlanItem, type Receipt, type Trip } from '../../../shared/travel';
 import { deleteTrip, exportUrl, receiptUrl, saveTrip, scanCalendar, setCheck, uploadReceipt } from './travelApi';
-import { dayLabel, isImage, itemMeta, localNow, receiptMeta, shrink, tripDates, tripMeta } from './travelLogic';
+import { dayLabel, isImage, itemMeta, localNow, receiptFiles, receiptMeta, shrink, tripDates, tripMeta } from './travelLogic';
 import { HomeSheet, PlanItemSheet, ReceiptSheet, TripSheet } from './TravelSheets';
-import { useFileDrop } from './useFileDrop';
+import { useFileDrop } from '../ui/useFileDrop';
 import { useTravel } from './useTravel';
 import '../styles/features/wiki.css';
 import '../styles/features/meetings.css';
@@ -67,10 +67,11 @@ function CaptureRow({ cap, narrow }: { cap: Capture; narrow: boolean }) {
 
 const ZOOM = 'tv-zoom';
 
+const RECEIPT_DROP = { accept: receiptFiles, onRefused: () => showSnack('Only images and PDFs can be added as receipts') };
 const DropHint = () => <div className="tv-drop-hint" role="status"><Icon name="cloud-upload" />Drop images or PDFs to add receipts</div>;
 
 function TripCard({ trip, receipts, day, zoomed, onOpen, onDrop }: { trip: Trip; receipts: Receipt[]; day: string; zoomed: boolean; onOpen: () => void; onDrop: (files: File[]) => void }) {
-  const drop = useFileDrop(onDrop);
+  const drop = useFileDrop(onDrop, RECEIPT_DROP);
   const c = tripCard(trip, receipts, day);
   return (
     <Card className={cx('tv-card', drop.over && 'tv-drop')} cover={c.cover ? <img src={receiptUrl(c.cover)} alt="" loading="lazy" /> : <span className="tv-strip"><Icon name="briefcase" /></span>} title={trip.name} meta={tripMeta(trip, c)} style={zoomed ? { viewTransitionName: ZOOM } : undefined} onClick={onOpen} {...drop.props}>
@@ -213,7 +214,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
     void reload();
   };
   const cap = useCapture((list) => void add(list));
-  const drop = useFileDrop((files) => void add(files));
+  const drop = useFileDrop((files) => void add(files), RECEIPT_DROP);
   const summary = () => [`${trip.name} (${tripDates(trip)})`, ...sorted.map((r) => `- ${receiptMeta(r)} ${r.merchant}`.trim()), `Total: ${totalsText(receipts) || 'none'}`].join('\n');
 
   return (
@@ -324,7 +325,7 @@ export function Travel({ shown }: { shown: boolean }) {
   };
   const find = <Button size="sm" icon="calendar" disabled={finding} onClick={findTrips}>{finding ? 'Reading calendar…' : 'Find in calendar'}</Button>;
   const trip = data?.trips.find((t) => t.id === open);
-  const drop = useFileDrop(fileFromList, !!data && !trip);
+  const drop = useFileDrop(fileFromList, { ...RECEIPT_DROP, enabled: !!data && !trip });
   const scroller = useRef<HTMLDivElement>(null);
   const listTop = useRef(0);
   const opener = useRef<HTMLElement | null>(null);

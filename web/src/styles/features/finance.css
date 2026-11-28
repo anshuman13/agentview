@@ -40,3 +40,14 @@
 .fn-fee { display: block; }
 .fn-more { padding: var(--sp-4) 0; }
 .fn-sub { margin-top: var(--sp-6); }
+.fn-drop { outline: 2px dashed var(--accent); outline-offset: var(--sp-2); border-radius: var(--shape-lg); }
+.fn-page.fn-drop { outline-offset: calc(-1 * var(--sp-4)); }
+.fn-drop-hint { position: sticky; bottom: var(--sp-12); order: 99; align-self: center; z-index: 20; display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-8); border-radius: var(--shape-full); background: var(--on-surface); color: var(--surface); font-size: var(--type-callout-size); font-weight: 500; pointer-events: none; }
+.fn-sheet-title { margin: var(--sp-4) var(--sp-8) 0; font-size: var(--type-headline-size); font-weight: var(--type-headline-weight); }
+.fn-upload { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); margin: var(--sp-4) var(--sp-8) 0; padding: var(--sp-6); border: 1px dashed var(--border); border-radius: var(--shape-lg); }
+.fn-upload p { margin: 0; }
+.fn-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--type-footnote-size); overflow-wrap: anywhere; }
+.fn-results li { display: flex; align-items: flex-start; gap: var(--sp-3); }
+.fn-results .fn-bad { color: var(--err); }
+.fn-file { font-weight: 500; }
+.fn-actions { display: flex; justify-content: flex-end; gap: var(--sp-4); padding: var(--sp-4) var(--sp-8) var(--sp-8); }

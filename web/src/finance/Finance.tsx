@@ -7,6 +7,8 @@ import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
 import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
+import { useFileDrop } from '../ui/useFileDrop';
+import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { useFinance } from './useFinance';
 import '../styles/features/finance.css';
 
@@ -278,24 +280,32 @@ function DividendsFees({ data }: { data: FinanceData }) {
 
 export function Finance({ shown }: { shown: boolean }) {
   const { data, error, reload } = useFinance(shown);
+  const [upload, setUpload] = useState<File[] | null>(null);
+  const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!data && !upload });
+  const sheet = upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />;
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
   if (!data) return <Skeleton />;
-  if (!data.accounts.length) return <EmptyState icon="graph-line" title="No finance data yet" />;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
   const now = Date.now();
   return (
-    <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
-      <Header data={data} />
-      <ValueChart data={data} now={now} />
-      <Holdings data={data} />
-      <Transactions data={data} />
-      <DividendsFees data={data} />
-      <div>
-        <Section label="Accounts" count={data.accounts.length} />
-        <div className="ui-group">
-          {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} now={now} />)}
-        </div>
-      </div>
+    <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
+      {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}
+      {data.accounts.length ? (
+        <>
+          <Header data={data} />
+          <ValueChart data={data} now={now} />
+          <Holdings data={data} />
+          <Transactions data={data} />
+          <DividendsFees data={data} />
+          <div>
+            <Section label="Accounts" count={data.accounts.length} />
+            <div className="ui-group">
+              {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} now={now} />)}
+            </div>
+          </div>
+        </>
+      ) : <EmptyState icon="graph-line" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} />}
+      {sheet}
     </div></div></div>
   );
 }
