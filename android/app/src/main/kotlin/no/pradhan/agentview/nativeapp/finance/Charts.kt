@@ -1,0 +1,327 @@
+package no.pradhan.agentview.nativeapp.finance
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.av
+
+// Charts (web/src/finance/charts.tsx), following docs/design-system.md, section Charts.
+data class ChartPoint(val day: String, val value: Double)
+data class ChartSeries(val key: String, val label: String = "", val color: Color, val points: List<ChartPoint>)
+data class ChartMarker(val day: String, val kind: String, val label: String = "")
+data class BarRow(val key: String, val label: String, val value: Double)
+data class CurvePoint(val label: String, val values: List<Double?>)
+data class CurveLine(val label: String, val color: Color)
+
+private val LINE = 2.dp
+private val SPARK_LINE = 1.5.dp
+private val MARKER = 10.dp
+private val RING = 2.dp
+private val BAR_H = 12.dp
+private val SPARK_W = 64.dp
+private val SPARK_H = 24.dp
+private val tnum = TextStyle(fontFeatureSettings = "tnum")
+private val CHART_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
+private fun chartDay(day: String) = runCatching { LocalDate.parse(day).format(CHART_DAY) }.getOrDefault(day)
+private fun epochDay(day: String) = runCatching { LocalDate.parse(day).toEpochDay() }.getOrDefault(0L)
+
+@Composable
+fun chartColor(i: Int) = listOf(av.chart1, av.chart2, av.chart3, av.chart4, av.chart5, av.chart6)[i % 6]
+
+// Plot geometry as fractions of the plot (x 0..1 by time, y 0.05..0.95 with the high at the top), the same as web's linePlot.
+class LinePlot(val days: List<String>, val lo: Double, val hi: Double) {
+    private val t0 = days.firstOrNull()?.let(::epochDay) ?: 0L
+    private val tSpan = if (days.size > 1) epochDay(days.last()) - t0 else 0L
+    private val span = if (hi - lo == 0.0) 1.0 else hi - lo
+    fun x(day: String): Float = if (tSpan == 0L) 0.5f else ((epochDay(day) - t0).toFloat() / tSpan)
+    fun y(v: Double): Float = (0.95 - (v - lo) / span * 0.9).toFloat()
+}
+
+fun linePlot(series: List<ChartSeries>, baseline: Double? = null): LinePlot {
+    val pts = series.flatMap { it.points }
+    val values = pts.map { it.value } + listOfNotNull(baseline)
+    return LinePlot(pts.map { it.day }.distinct().sorted(), values.minOrNull() ?: 0.0, values.maxOrNull() ?: 0.0)
+}
+
+fun valueOn(points: List<ChartPoint>, day: String): Double? {
+    var v: Double? = null
+    for (p in points) { if (p.day > day) break; v = p.value }
+    return v
+}
+
+fun nearestDay(days: List<String>, frac: Float): String? {
+    if (days.isEmpty()) return null
+    val t0 = epochDay(days.first())
+    val t = t0 + frac * (epochDay(days.last()) - t0)
+    return days.minBy { kotlin.math.abs(epochDay(it) - t) }
+}
+
+private fun DrawScope.linePath(points: List<Pair<Float, Float>>, color: Color, width: Float, dashed: Boolean = false) {
+    if (points.isEmpty()) return
+    val path = Path()
+    points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x * size.width, y * size.height) else path.lineTo(x * size.width, y * size.height) }
+    if (points.size == 1) path.relativeLineTo(1f, 0f)
+    drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(width * 3, width * 2)) else null))
+}
+
+private fun DrawScope.triangle(cx: Float, cy: Float, r: Float, up: Boolean, fill: Color, ring: Color, ringW: Float) {
+    val p = Path().apply {
+        if (up) { moveTo(cx, cy - r); lineTo(cx + r, cy + r * 0.8f); lineTo(cx - r, cy + r * 0.8f) }
+        else { moveTo(cx, cy + r); lineTo(cx + r, cy - r * 0.8f); lineTo(cx - r, cy - r * 0.8f) }
+        close()
+    }
+    drawPath(p, ring, style = Stroke(ringW * 2, join = StrokeJoin.Round))
+    drawPath(p, fill)
+}
+
+@Composable
+private fun Swatch(color: Color) = Box(Modifier.size(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusSm)).background(color))
+
+@Composable
+private fun Legend(series: List<ChartSeries>) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
+        series.forEach { s -> Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2), verticalAlignment = Alignment.CenterVertically) { Swatch(s.color); Text(s.label, style = Type.caption, color = av.fg) } }
+    }
+}
+
+@Composable
+private fun EmptyChart(text: String) = Text(text, Modifier.padding(vertical = Tokens.sp4), style = Type.caption, color = av.fgMuted)
+
+// A line chart over time: one quiet baseline, min/max labels, start/end dates, direct end labels for up to 3 labelled
+// series (else a legend row), buy/sell triangles on the first series and a readout while a finger is on the plot.
+@Composable
+fun LineChart(series: List<ChartSeries>, format: (Double) -> String, label: String, markers: List<ChartMarker> = emptyList(), baseline: Double? = null) {
+    val shown = series.filter { it.points.isNotEmpty() }
+    val plot = remember(shown, baseline) { linePlot(shown, baseline) }
+    if (plot.days.isEmpty()) { EmptyChart("No values in this range"); return }
+    val named = shown.filter { it.label.isNotEmpty() }
+    val legend = named.size > 3
+    var touch by remember { mutableStateOf<String?>(null) }
+    val base = av.border
+    val cross = av.fgMuted
+    val markerFill = av.fg
+    val ring = av.bg
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+        if (legend) Legend(named)
+        Text(format(plot.hi), style = Type.caption.merge(tnum), color = av.fgMuted)
+        BoxWithConstraints(Modifier.fillMaxWidth().height(Tokens.spark)) {
+            val h = maxHeight
+            Canvas(
+                Modifier.fillMaxWidth().height(Tokens.spark).semantics { contentDescription = label }.pointerInput(plot) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        touch = nearestDay(plot.days, (down.position.x / size.width).coerceIn(0f, 1f))
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val c = ev.changes.firstOrNull() ?: break
+                            if (!c.pressed) break
+                            touch = nearestDay(plot.days, (c.position.x / size.width).coerceIn(0f, 1f))
+                        }
+                        touch = null
+                    }
+                },
+            ) {
+                val by = plot.y(baseline ?: plot.lo) * size.height
+                drawLine(base, Offset(0f, by), Offset(size.width, by), 1.dp.toPx())
+                shown.forEach { s -> linePath(s.points.map { plot.x(it.day) to plot.y(it.value) }, s.color, LINE.toPx()) }
+                touch?.let { d -> val x = plot.x(d) * size.width; drawLine(cross, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx()) }
+                val first = shown.first().points
+                markers.forEach { m ->
+                    val v = valueOn(first, m.day) ?: return@forEach
+                    triangle(plot.x(m.day) * size.width, plot.y(v) * size.height, MARKER.toPx() / 2, m.kind == "buy", markerFill, ring, RING.toPx())
+                }
+            }
+            if (!legend) named.forEach { s ->
+                val y = h * plot.y(s.points.last().value)
+                Row(Modifier.align(Alignment.TopEnd).offset(y = y - Tokens.sp6).background(ring.copy(alpha = 0.85f), RoundedCornerShape(Tokens.radiusSm)).padding(horizontal = Tokens.sp1),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp1), verticalAlignment = Alignment.CenterVertically) {
+                    Swatch(s.color); Text(s.label, style = Type.caption, color = av.fg)
+                }
+            }
+            touch?.let { d ->
+                val right = plot.x(d) > 0.5f
+                Column(
+                    Modifier.align(if (right) Alignment.TopStart else Alignment.TopEnd).background(av.raised, RoundedCornerShape(Tokens.radiusSm)).padding(Tokens.sp2),
+                    verticalArrangement = Arrangement.spacedBy(Tokens.sp1),
+                ) {
+                    Text(chartDay(d), style = Type.caption, color = av.fgMuted)
+                    shown.forEach { s ->
+                        val v = valueOn(s.points, d) ?: return@forEach
+                        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
+                            Swatch(s.color)
+                            if (s.label.isNotEmpty()) Text(s.label, style = Type.caption, color = av.fg)
+                            Text(format(v), style = Type.caption.merge(tnum), color = av.fg)
+                        }
+                    }
+                    markers.filter { it.day == d && it.label.isNotEmpty() }.forEach { Text(it.label, style = Type.caption, color = av.fg) }
+                }
+            }
+        }
+        Text(format(plot.lo), style = Type.caption.merge(tnum), color = av.fgMuted)
+        Row(Modifier.fillMaxWidth()) {
+            Text(chartDay(plot.days.first()), Modifier.weight(1f), style = Type.caption, color = av.fgMuted)
+            Text(chartDay(plot.days.last()), style = Type.caption, color = av.fgMuted)
+        }
+    }
+}
+
+// Signed horizontal bars around one zero line, gains in ok and losses in err, each with its signed value.
+@Composable
+fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String) {
+    if (rows.isEmpty()) { EmptyChart("Nothing to show"); return }
+    val lo = minOf(0.0, rows.minOf { it.value })
+    val hi = maxOf(0.0, rows.maxOf { it.value })
+    val span = if (hi - lo == 0.0) 1.0 else hi - lo
+    val zero = (-lo / span).toFloat()
+    val ok = av.ok
+    val err = av.err
+    val base = av.border
+    Column(Modifier.semantics { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+        rows.forEach { r ->
+            val text = "${if (r.value > 0) "+" else ""}${format(r.value)}"
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+                Text(r.label, Modifier.width(Tokens.leadWidth * 3), style = Type.caption, color = av.fg, maxLines = 1)
+                Canvas(Modifier.weight(1f).height(BAR_H)) {
+                    val zx = zero * size.width
+                    val bw = (kotlin.math.abs(r.value) / span).toFloat() * size.width
+                    val x0 = if (r.value < 0) zx - bw else zx
+                    val rad = 4.dp.toPx().coerceAtMost(bw / 2)
+                    if (bw > 0f) {
+                        val p = Path().apply {
+                            addRoundRect(androidx.compose.ui.geometry.RoundRect(
+                                androidx.compose.ui.geometry.Rect(x0, 0f, x0 + bw, size.height),
+                                topLeft = if (r.value < 0) androidx.compose.ui.geometry.CornerRadius(rad) else androidx.compose.ui.geometry.CornerRadius.Zero,
+                                bottomLeft = if (r.value < 0) androidx.compose.ui.geometry.CornerRadius(rad) else androidx.compose.ui.geometry.CornerRadius.Zero,
+                                topRight = if (r.value > 0) androidx.compose.ui.geometry.CornerRadius(rad) else androidx.compose.ui.geometry.CornerRadius.Zero,
+                                bottomRight = if (r.value > 0) androidx.compose.ui.geometry.CornerRadius(rad) else androidx.compose.ui.geometry.CornerRadius.Zero,
+                            ))
+                        }
+                        drawPath(p, if (r.value < 0) err else ok)
+                    }
+                    drawLine(base, Offset(zx, 0f), Offset(zx, size.height), 1.dp.toPx())
+                }
+                Text(text, style = Type.caption.merge(tnum), color = when { r.value > 0 -> ok; r.value < 0 -> err; else -> av.fg })
+            }
+        }
+    }
+}
+
+// Shares of a whole as one split bar and a swatch row: label, value and percent per share.
+@Composable
+fun ShareBars(label: String, rows: List<Share>, format: (Double) -> String, min: Int = 2) {
+    if (rows.size < min) return
+    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        rows.forEachIndexed { i, r -> Box(Modifier.weight(r.share.toFloat().coerceAtLeast(0.005f)).fillMaxHeight().background(chartColor(i))) }
+    }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = Type.label, color = av.fgMuted)
+        rows.forEachIndexed { i, r ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
+                Swatch(chartColor(i))
+                Text(r.label, style = Type.caption, color = av.fg)
+                Text(format(r.valueNok), style = Type.caption.merge(tnum), color = av.fgMuted)
+                Text("${Math.round(r.share * 100)}%", style = Type.caption.merge(tnum), color = av.fgMuted)
+            }
+        }
+    }
+}
+
+// A small trend line with no axis, ok or err by the period's direction, muted when unknown.
+@Composable
+fun SparkChart(spark: Sparkline, modifier: Modifier = Modifier) {
+    val color = when (spark.up) { true -> av.ok; false -> av.err; null -> av.fgMuted }
+    Canvas(modifier.size(SPARK_W, SPARK_H)) {
+        val c = spark.closes
+        if (c.size < 2) return@Canvas
+        val lo = c.min()
+        val span = (c.max() - lo).takeIf { it != 0.0 } ?: 1.0
+        linePath(c.mapIndexed { i, v -> i.toFloat() / (c.size - 1) to (0.95 - (v - lo) / span * 0.9).toFloat() }, color, SPARK_LINE.toPx())
+    }
+}
+
+// Evenly spaced categories (VIX tenors), one line per value column: the first solid with dots, later ones dashed.
+@Composable
+fun CurveChart(points: List<CurvePoint>, lines: List<CurveLine>, format: (Double) -> String, label: String) {
+    val all = points.flatMap { it.values }.filterNotNull()
+    if (all.isEmpty() || lines.isEmpty()) { EmptyChart("No values yet"); return }
+    val lo = all.min()
+    val hi = all.max()
+    val span = if (hi - lo == 0.0) 1.0 else hi - lo
+    fun x(i: Int) = if (points.size > 1) i.toFloat() / (points.size - 1) else 0.5f
+    fun y(v: Double) = (0.95 - (v - lo) / span * 0.9).toFloat()
+    val base = av.border
+    val ring = av.bg
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+        Text(format(hi), style = Type.caption.merge(tnum), color = av.fgMuted)
+        BoxWithConstraints(Modifier.fillMaxWidth().height(Tokens.spark)) {
+            val h = maxHeight
+            Canvas(Modifier.fillMaxWidth().height(Tokens.spark).semantics { contentDescription = label }) {
+                drawLine(base, Offset(0f, 0.95f * size.height), Offset(size.width, 0.95f * size.height), 1.dp.toPx())
+                lines.forEachIndexed { col, l ->
+                    linePath(points.mapIndexedNotNull { i, p -> p.values.getOrNull(col)?.let { x(i) to y(it) } }, l.color, LINE.toPx(), dashed = col > 0)
+                }
+                points.forEachIndexed { i, p ->
+                    val v = p.values.firstOrNull() ?: return@forEachIndexed
+                    val c = Offset(x(i) * size.width, y(v) * size.height)
+                    drawCircle(ring, MARKER.toPx() / 2 + RING.toPx(), c)
+                    drawCircle(lines[0].color, MARKER.toPx() / 2, c)
+                }
+            }
+            lines.forEachIndexed { col, l ->
+                val at = if (col == 0) points.size - 1 else 0
+                val v = points.getOrNull(at)?.values?.getOrNull(col) ?: return@forEachIndexed
+                Row(Modifier.align(if (col == 0) Alignment.TopEnd else Alignment.TopStart).offset(y = h * y(v) - Tokens.sp8).background(ring.copy(alpha = 0.85f), RoundedCornerShape(Tokens.radiusSm)).padding(horizontal = Tokens.sp1),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp1), verticalAlignment = Alignment.CenterVertically) {
+                    Swatch(l.color); Text(l.label, style = Type.caption, color = av.fg)
+                }
+            }
+        }
+        Text(format(lo), style = Type.caption.merge(tnum), color = av.fgMuted)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            points.forEach { Text(it.label, style = Type.caption, color = av.fgMuted) }
+        }
+    }
+}

@@ -1,19 +1,12 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -30,12 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import java.text.NumberFormat
 import java.time.Instant
@@ -88,8 +75,6 @@ private fun errorTime(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDef
 private const val TXN_PAGE = 100
 private val SORT_LABEL = mapOf("value" to "Value", "gain" to "Gain", "weight" to "Weight")
 
-@Composable
-private fun chartColor(i: Int) = listOf(av.chart1, av.chart2, av.chart3, av.chart4, av.chart5, av.chart6)[i % 6]
 @Composable
 private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.ok; else -> av.err }
 
@@ -146,27 +131,8 @@ private fun Header(s: Summary) {
         Text("Total", style = Type.label, color = av.fgMuted)
         Text(nok(s.totalNok), style = Type.display.merge(tnum), color = av.fg)
         if (s.note.isNotEmpty()) Text(s.note, style = Type.caption, color = av.fgMuted)
-        Shares("Accounts", s.byAccount)
-        Shares("Currencies", s.byCurrency)
-    }
-}
-
-@Composable
-private fun Shares(label: String, rows: List<Share>) {
-    if (rows.size < 2) return
-    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)), horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
-        rows.forEachIndexed { i, r -> Box(Modifier.weight(r.share.toFloat().coerceAtLeast(0.005f)).fillMaxHeight().background(chartColor(i))) }
-    }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = Type.label, color = av.fgMuted)
-        rows.forEachIndexed { i, r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusSm)).background(chartColor(i)))
-                Text(r.label, style = Type.caption, color = av.fg)
-                Text(nok(r.valueNok), style = Type.caption.merge(tnum), color = av.fgMuted)
-                Text(pct(r.share), style = Type.caption.merge(tnum), color = av.fgMuted)
-            }
-        }
+        ShareBars("Accounts", s.byAccount, ::nok)
+        ShareBars("Currencies", s.byCurrency, ::nok)
     }
 }
 
@@ -204,32 +170,11 @@ private fun ValueChart(data: FinanceData, range: String, now: Long, onRange: (St
     Column {
         SectionHeader("Value", action = { SERIES_RANGES.forEach { r -> Chip(r, { onRange(r) }, on = r == range) } })
         if (pts.isEmpty()) { Hint("No values in this range"); return@Column }
-        val values = pts.map { it.valueNok }
-        val lo = values.min()
-        val hi = values.max()
-        val span = if (hi - lo == 0.0) 1.0 else hi - lo
-        val change = if (pts.size > 1) values.last() - values.first() else 0.0
+        val change = if (pts.size > 1) pts.last().valueNok - pts.first().valueNok else 0.0
         Group {
             Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    Text("${plus(change)}${nok(change)}", style = Type.callout.merge(tnum), color = signedColor(change))
-                    Text("${shortDay(pts.first().day)} - ${shortDay(pts.last().day)}", Modifier.weight(1f), style = Type.caption, color = av.fgMuted, maxLines = 1)
-                }
-                Text(nok(hi), style = Type.caption.merge(tnum), color = av.fgMuted)
-                val line = when (lineTone(change)) { "ok" -> av.ok; "err" -> av.err; else -> av.accent }
-                val grid = av.border
-                Canvas(Modifier.fillMaxWidth().height(Tokens.spark).semantics { contentDescription = "Total value in NOK, $range" }) {
-                    for (f in listOf(0.05f, 0.5f, 0.95f)) drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1f)
-                    val path = Path()
-                    pts.forEachIndexed { i, p ->
-                        val x = if (pts.size > 1) i.toFloat() / (pts.size - 1) * size.width else size.width / 2
-                        val y = (0.95f - ((p.valueNok - lo) / span).toFloat() * 0.9f) * size.height
-                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                        if (pts.size == 1) path.lineTo(x + 1f, y)
-                    }
-                    drawPath(path, line, style = Stroke(Tokens.stroke.toPx(), join = StrokeJoin.Round))
-                }
-                Text(nok(lo), style = Type.caption.merge(tnum), color = av.fgMuted)
+                Text("${plus(change)}${nok(change)}", style = Type.callout.merge(tnum), color = signedColor(change))
+                LineChart(listOf(ChartSeries("value", color = chartColor(0), points = pts.map { ChartPoint(it.day, it.valueNok) })), ::nok, "Total value in NOK, $range")
             }
         }
     }
