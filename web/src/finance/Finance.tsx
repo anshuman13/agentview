@@ -19,6 +19,7 @@ import { useFinance } from './useFinance';
 import { useMarket } from './useMarket';
 import { Market } from './Market';
 import { Portfolio, ValueChart } from './Portfolio';
+import { WatchlistScreen, WatchlistSection } from './Watchlist';
 import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
@@ -264,12 +265,14 @@ export function Finance({ shown }: { shown: boolean }) {
   const { data, error, reload } = useFinance(shown);
   const market = useMarket(shown);
   const [upload, setUpload] = useState<File[] | null>(null);
+  const [watch, setWatch] = useState(false);
   const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!data && !upload });
   const sheet = upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />;
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
   if (!data) return <Skeleton />;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
   const now = Date.now();
+  if (watch) return <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page"><WatchlistScreen market={market.data} onBack={() => setWatch(false)} onChanged={() => void market.reload()} /></div></div></div>;
   const more = <More data={data} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
@@ -287,6 +290,7 @@ export function Finance({ shown }: { shown: boolean }) {
           <ValueChart data={data} now={now} />
           <Holdings data={data} />
           <Portfolio data={data} market={market.data} now={now} />
+          <WatchlistSection market={market.data} onShowAll={() => setWatch(true)} />
           <Transactions data={data} />
           <DividendsFees data={data} />
         </>
