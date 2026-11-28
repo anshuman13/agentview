@@ -63,10 +63,17 @@ export class CodexStream {
     this.raw.clear();
   }
 
+  // The running turn of the sub-agent thread behind an Agent step.
+  runningTurn(toolUseId: string) {
+    return this.collab.runningTurn(toolUseId);
+  }
+
   // A sub-agent thread's items become steps under its Agent step; its turns, text deltas and usage are not the chat's.
   private child(method: string, p: any) {
     const push = (ev: ChatEvent) => this.collab.step(p.threadId, ev);
-    if (method === 'item/started') this.started(p.item, push);
+    if (method === 'turn/started') this.collab.turn(p.threadId, p.turn?.id ?? null);
+    else if (method === 'turn/completed') this.collab.turn(p.threadId, null);
+    else if (method === 'item/started') this.started(p.item, push);
     else if (method === 'item/completed' && p.item.type === 'agentMessage') push({ id: p.item.id, kind: 'assistant', text: p.item.text, streaming: false, at: Date.now() });
     else if (method === 'item/completed' && p.item.type !== 'reasoning' && p.item.type !== 'contextCompaction') this.done(p.item, push);
   }

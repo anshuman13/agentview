@@ -5,8 +5,8 @@ import type { CollabAgentState, CollabItem, Thread } from './protocol.js';
 
 type Sink = Pick<AgentHost, 'pushEvent' | 'emit' | 'agentOf'>;
 
-// A receiver thread: the Agent step it belongs to (null until its spawn is known) and the steps that came before that.
-type Child = { toolUseId: string | null; early: ChatEvent[] };
+// A receiver thread: the Agent step it belongs to (null until its spawn is known), the steps that came before that and its running turn.
+type Child = { toolUseId: string | null; early: ChatEvent[]; turnId: string | null };
 
 const ENDED: Partial<Record<CollabAgentState['status'], AgentStatus>> = { completed: 'done', errored: 'failed', notFound: 'failed', interrupted: 'stopped', shutdown: 'stopped' };
 
@@ -31,10 +31,22 @@ export class CodexCollab {
     return threadId ? this.children.get(threadId)?.toolUseId ?? undefined : undefined;
   }
 
+  // A receiver thread's turn started (its id) or ended (null).
+  turn(threadId: string, turnId: string | null) {
+    const c = this.children.get(threadId);
+    if (c) c.turnId = turnId;
+  }
+
+  // The running turn of the receiver thread bound to an Agent step, or null.
+  runningTurn(toolUseId: string) {
+    for (const [threadId, c] of this.children) if (c.toolUseId === toolUseId && c.turnId) return { threadId, turnId: c.turnId };
+    return null;
+  }
+
   // `thread/started` for a sub-agent can come before its spawn item names it.
   threadStarted(thread: Thread) {
     if (!thread.parentThreadId || this.children.has(thread.id)) return;
-    this.children.set(thread.id, { toolUseId: null, early: [] });
+    this.children.set(thread.id, { toolUseId: null, early: [], turnId: null });
     this.match();
   }
 
@@ -77,7 +89,7 @@ export class CodexCollab {
 
   private states(item: CollabItem, at: number) {
     for (const [threadId, state] of Object.entries(item.agentsStates ?? {})) {
-      if (!this.children.has(threadId)) this.children.set(threadId, { toolUseId: null, early: [] });
+      if (!this.children.has(threadId)) this.children.set(threadId, { toolUseId: null, early: [], turnId: null });
       const toolUseId = this.children.get(threadId)!.toolUseId;
       const status = ENDED[state.status];
       if (status && toolUseId) this.end(toolUseId, status, state.message ?? '', at);
@@ -99,7 +111,7 @@ export class CodexCollab {
 
   private bind(threadId: string, toolUseId: string) {
     this.pending = this.pending.filter((id) => id !== toolUseId);
-    const c = this.children.get(threadId) ?? { toolUseId: null, early: [] };
+    const c = this.children.get(threadId) ?? { toolUseId: null, early: [], turnId: null };
     if (c.toolUseId) return;
     c.toolUseId = toolUseId;
     this.children.set(threadId, c);
