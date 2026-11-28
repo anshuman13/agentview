@@ -1209,5 +1209,710 @@
     "min_strike 1"
    ]
   }
+ ],
+ "priceSeries": [
+  {
+   "name": "1Y starts 365 days back and gives the range change",
+   "bars": [
+    {
+     "day": "2024-11-20",
+     "close": 50
+    },
+    {
+     "day": "2025-11-27",
+     "close": 80
+    },
+    {
+     "day": "2025-11-28",
+     "close": 82
+    },
+    {
+     "day": "2026-06-01",
+     "close": 95
+    },
+    {
+     "day": "2026-10-29",
+     "close": 110
+    },
+    {
+     "day": "2026-11-27",
+     "close": 121
+    },
+    {
+     "day": "2026-11-30",
+     "close": 999
+    }
+   ],
+   "range": "1Y",
+   "today": "2026-11-28",
+   "expected": {
+    "points": [
+     {
+      "day": "2025-11-28",
+      "close": 82
+     },
+     {
+      "day": "2026-06-01",
+      "close": 95
+     },
+     {
+      "day": "2026-10-29",
+      "close": 110
+     },
+     {
+      "day": "2026-11-27",
+      "close": 121
+     }
+    ],
+    "changeAbs": 39,
+    "changePct": 47.56
+   }
+  },
+  {
+   "name": "1M keeps the last 30 days and skips days after today",
+   "bars": [
+    {
+     "day": "2026-11-30",
+     "close": 999
+    },
+    {
+     "day": "2026-11-27",
+     "close": 121
+    },
+    {
+     "day": "2026-10-29",
+     "close": 110
+    },
+    {
+     "day": "2026-06-01",
+     "close": 95
+    },
+    {
+     "day": "2025-11-28",
+     "close": 82
+    },
+    {
+     "day": "2025-11-27",
+     "close": 80
+    },
+    {
+     "day": "2024-11-20",
+     "close": 50
+    }
+   ],
+   "range": "1M",
+   "today": "2026-11-28",
+   "expected": {
+    "points": [
+     {
+      "day": "2026-10-29",
+      "close": 110
+     },
+     {
+      "day": "2026-11-27",
+      "close": 121
+     }
+    ],
+    "changeAbs": 11,
+    "changePct": 10
+   }
+  },
+  {
+   "name": "fewer than two closes give no change",
+   "bars": [
+    {
+     "day": "2024-11-20",
+     "close": 50
+    },
+    {
+     "day": "2025-11-27",
+     "close": 80
+    },
+    {
+     "day": "2025-11-28",
+     "close": 82
+    },
+    {
+     "day": "2026-06-01",
+     "close": 95
+    },
+    {
+     "day": "2026-10-29",
+     "close": 110
+    },
+    {
+     "day": "2026-11-27",
+     "close": 121
+    },
+    {
+     "day": "2026-11-30",
+     "close": 999
+    }
+   ],
+   "range": "1M",
+   "today": "2026-11-01",
+   "expected": {
+    "points": [
+     {
+      "day": "2026-10-29",
+      "close": 110
+     }
+    ],
+    "changeAbs": null,
+    "changePct": null
+   }
+  },
+  {
+   "name": "2Y reaches two years back",
+   "bars": [
+    {
+     "day": "2024-11-20",
+     "close": 50
+    },
+    {
+     "day": "2025-11-27",
+     "close": 80
+    },
+    {
+     "day": "2025-11-28",
+     "close": 82
+    },
+    {
+     "day": "2026-06-01",
+     "close": 95
+    },
+    {
+     "day": "2026-10-29",
+     "close": 110
+    },
+    {
+     "day": "2026-11-27",
+     "close": 121
+    },
+    {
+     "day": "2026-11-30",
+     "close": 999
+    }
+   ],
+   "range": "2Y",
+   "today": "2026-11-28",
+   "expected": {
+    "points": [
+     {
+      "day": "2025-11-27",
+      "close": 80
+     },
+     {
+      "day": "2025-11-28",
+      "close": 82
+     },
+     {
+      "day": "2026-06-01",
+      "close": 95
+     },
+     {
+      "day": "2026-10-29",
+      "close": 110
+     },
+     {
+      "day": "2026-11-27",
+      "close": 121
+     }
+    ],
+    "changeAbs": 41,
+    "changePct": 51.25
+   }
+  }
+ ],
+ "tradeMarkers": [
+  {
+   "name": "buys and sells of the symbol in range, oldest first, positive quantity",
+   "txns": [
+    {
+     "key": "2026-10-02sellNVDA",
+     "accountId": "U1",
+     "date": "2026-10-02",
+     "type": "sell",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": -5,
+     "price": 190.5,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2025-06-01buyNVDA",
+     "accountId": "U1",
+     "date": "2025-06-01",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 10,
+     "price": 120,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-03-10buyNVDA",
+     "accountId": "U2",
+     "date": "2026-03-10",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 3,
+     "price": 170,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-05-01dividendNVDA",
+     "accountId": "U1",
+     "date": "2026-05-01",
+     "type": "dividend",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 0,
+     "price": 0,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-07-01buyMU",
+     "accountId": "U1",
+     "date": "2026-07-01",
+     "type": "buy",
+     "symbol": "MU",
+     "name": "",
+     "quantity": 4,
+     "price": 100,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    }
+   ],
+   "symbol": "NVDA",
+   "range": "1Y",
+   "today": "2026-11-28",
+   "expected": [
+    {
+     "day": "2026-03-10",
+     "kind": "buy",
+     "quantity": 3,
+     "price": 170,
+     "accountId": "U2"
+    },
+    {
+     "day": "2026-10-02",
+     "kind": "sell",
+     "quantity": 5,
+     "price": 190.5,
+     "accountId": "U1"
+    }
+   ]
+  },
+  {
+   "name": "2Y reaches the older buy",
+   "txns": [
+    {
+     "key": "2026-10-02sellNVDA",
+     "accountId": "U1",
+     "date": "2026-10-02",
+     "type": "sell",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": -5,
+     "price": 190.5,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2025-06-01buyNVDA",
+     "accountId": "U1",
+     "date": "2025-06-01",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 10,
+     "price": 120,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-03-10buyNVDA",
+     "accountId": "U2",
+     "date": "2026-03-10",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 3,
+     "price": 170,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-05-01dividendNVDA",
+     "accountId": "U1",
+     "date": "2026-05-01",
+     "type": "dividend",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 0,
+     "price": 0,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-07-01buyMU",
+     "accountId": "U1",
+     "date": "2026-07-01",
+     "type": "buy",
+     "symbol": "MU",
+     "name": "",
+     "quantity": 4,
+     "price": 100,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    }
+   ],
+   "symbol": "NVDA",
+   "range": "2Y",
+   "today": "2026-11-28",
+   "expected": [
+    {
+     "day": "2025-06-01",
+     "kind": "buy",
+     "quantity": 10,
+     "price": 120,
+     "accountId": "U1"
+    },
+    {
+     "day": "2026-03-10",
+     "kind": "buy",
+     "quantity": 3,
+     "price": 170,
+     "accountId": "U2"
+    },
+    {
+     "day": "2026-10-02",
+     "kind": "sell",
+     "quantity": 5,
+     "price": 190.5,
+     "accountId": "U1"
+    }
+   ]
+  },
+  {
+   "name": "no trades in the symbol",
+   "txns": [
+    {
+     "key": "2026-10-02sellNVDA",
+     "accountId": "U1",
+     "date": "2026-10-02",
+     "type": "sell",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": -5,
+     "price": 190.5,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2025-06-01buyNVDA",
+     "accountId": "U1",
+     "date": "2025-06-01",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 10,
+     "price": 120,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-03-10buyNVDA",
+     "accountId": "U2",
+     "date": "2026-03-10",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 3,
+     "price": 170,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-05-01dividendNVDA",
+     "accountId": "U1",
+     "date": "2026-05-01",
+     "type": "dividend",
+     "symbol": "NVDA",
+     "name": "",
+     "quantity": 0,
+     "price": 0,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    },
+    {
+     "key": "2026-07-01buyMU",
+     "accountId": "U1",
+     "date": "2026-07-01",
+     "type": "buy",
+     "symbol": "MU",
+     "name": "",
+     "quantity": 4,
+     "price": 100,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "IB sync"
+    }
+   ],
+   "symbol": "GOOGL",
+   "range": "2Y",
+   "today": "2026-11-28",
+   "expected": []
+  }
+ ],
+ "keyNumbers": [
+  {
+   "name": "held in two accounts sums the position",
+   "symbol": "NVDA",
+   "quote": {
+    "symbol": "NVDA",
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 45.1
+   },
+   "rows": [
+    {
+     "accountId": "U1",
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "currency": "USD",
+     "quantity": 5,
+     "valueLocal": 0,
+     "costNok": 6000,
+     "valueNok": 9000,
+     "gainNok": 3000,
+     "gainPct": null,
+     "weight": null
+    },
+    {
+     "accountId": "U2",
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "currency": "USD",
+     "quantity": 3,
+     "valueLocal": 0,
+     "costNok": 6000,
+     "valueNok": 5400,
+     "gainNok": -600,
+     "gainPct": null,
+     "weight": null
+    },
+    {
+     "accountId": "U1",
+     "symbol": "MU",
+     "name": "MICRON",
+     "currency": "USD",
+     "quantity": 4,
+     "valueLocal": 0,
+     "costNok": 4000,
+     "valueNok": 5000,
+     "gainNok": 1000,
+     "gainPct": 25,
+     "weight": null
+    }
+   ],
+   "expected": {
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "fromHighPct": -10,
+    "fromLowPct": 50,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 45.1,
+    "position": {
+     "quantity": 8,
+     "valueNok": 14400,
+     "gainNok": 2400,
+     "gainPct": 20
+    }
+   }
+  },
+  {
+   "name": "not held has no position",
+   "symbol": "NVDA",
+   "quote": {
+    "symbol": "NVDA",
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 45.1
+   },
+   "rows": [
+    {
+     "accountId": "U1",
+     "symbol": "MU",
+     "name": "MICRON",
+     "currency": "USD",
+     "quantity": 4,
+     "valueLocal": 0,
+     "costNok": 4000,
+     "valueNok": 5000,
+     "gainNok": 1000,
+     "gainPct": 25,
+     "weight": null
+    }
+   ],
+   "expected": {
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "fromHighPct": -10,
+    "fromLowPct": 50,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 45.1,
+    "position": null
+   }
+  },
+  {
+   "name": "a holding without NOK value has no NOK figures",
+   "symbol": "NVDA",
+   "quote": {
+    "symbol": "NVDA",
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 45.1
+   },
+   "rows": [
+    {
+     "accountId": "U1",
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "currency": "USD",
+     "quantity": 5,
+     "valueLocal": 0,
+     "costNok": null,
+     "valueNok": null,
+     "gainNok": null,
+     "gainPct": null,
+     "weight": null
+    }
+   ],
+   "expected": {
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "fromHighPct": -10,
+    "fromLowPct": 50,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 45.1,
+    "position": {
+     "quantity": 5,
+     "valueNok": null,
+     "gainNok": null,
+     "gainPct": null
+    }
+   }
+  },
+  {
+   "name": "no quote yet leaves every number empty",
+   "symbol": "NVDA",
+   "quote": null,
+   "rows": [],
+   "expected": {
+    "last": null,
+    "at": null,
+    "dayAbs": null,
+    "dayPct": null,
+    "ytdPct": null,
+    "high52": null,
+    "low52": null,
+    "fromHighPct": null,
+    "fromLowPct": null,
+    "divYield": null,
+    "hv": null,
+    "iv": null,
+    "position": null
+   }
+  }
  ]
 }

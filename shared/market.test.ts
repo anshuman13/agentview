@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
-  breakEven, emptyMarket, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
+  breakEven, emptyMarket, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
   pickContract, searchPrompt, searchRows, TAX_RATE, VIX_SYMBOLS, WATCH_SEED,
 } from './market';
 
@@ -72,6 +72,12 @@ describe('market prompts', () => {
   for (const c of fx.searchPrompt) it(`searchPrompt: ${c.name}`, () => check(searchPrompt(c.q), c));
   for (const c of fx.optionsPrompt) it(`optionsPrompt: ${c.name}`, () => check(optionsPrompt(c.entry, c.last, c.today), c));
   it('searchPrompt asks one search per symbol', () => check(searchPrompt(['ECO', 'VIX6M']), { contains: ['{"query":"ECO"}', '{"query":"VIX6M"}'], excludes: [] }));
+});
+
+describe('stock page', () => {
+  for (const c of fx.priceSeries) it(`priceSeries: ${c.name}`, () => expect(priceSeries(c.bars, c.range, c.today)).toEqual(c.expected));
+  for (const c of fx.tradeMarkers) it(`tradeMarkers: ${c.name}`, () => expect(tradeMarkers(c.txns, c.symbol, c.range, c.today)).toEqual(c.expected));
+  for (const c of fx.keyNumbers) it(`keyNumbers: ${c.name}`, () => expect(keyNumbers(c.symbol, c.quote, c.rows)).toEqual(c.expected));
 });
 
 describe('pickContract', () => {

@@ -1,4 +1,4 @@
-import { ibToolLists } from './finance';
+import { ibToolLists, type HoldingRow, type Txn } from './finance';
 
 // The IB connector tools the market queries may call; every other tool of the server is disallowed.
 export const MARKET_TOOLS = [
@@ -336,4 +336,60 @@ export function optionsPrompt(entry: WatchEntry, last: number | null, today: str
     `- From its contracts take the row whose strike is nearest ${last ?? 'L'}, then call get_price_snapshot with contract_id_exs [that row's call_contract_id_ex, its put_contract_id_ex, "${under}"] and market_data_names ["bid_ask", "option_midpoint_iv", "option_greeks", "last"].`,
     DONE,
   ].join('\n');
+}
+
+export const STOCK_RANGES = ['1M', '6M', '1Y', '2Y'] as const;
+export type StockRange = (typeof STOCK_RANGES)[number];
+const STOCK_RANGE_DAYS: Record<StockRange, number> = { '1M': 30, '6M': 182, '1Y': 365, '2Y': 730 };
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const rangeFrom = (range: StockRange, today: string) => addDays(today, -STOCK_RANGE_DAYS[range]);
+
+export type PriceSeries = { points: Bar[]; changeAbs: number | null; changePct: number | null };
+
+// The closes from the range start to today, oldest first, and the change from the first to the last close (percent to 2 decimals).
+export function priceSeries(bars: Bar[], range: StockRange, today: string): PriceSeries {
+  const from = rangeFrom(range, today);
+  const points = bars.filter((b) => b.day >= from && b.day <= today).sort((a, b) => a.day.localeCompare(b.day));
+  if (points.length < 2) return { points, changeAbs: null, changePct: null };
+  const first = points[0].close;
+  const last = points[points.length - 1].close;
+  return { points, changeAbs: round2(last - first), changePct: first ? round2(((last - first) / first) * 100) : null };
+}
+
+export type TradeMarker = { day: string; kind: 'buy' | 'sell'; quantity: number; price: number; accountId: string };
+
+// My buys and sells of the symbol inside the range, oldest first; quantity is always positive.
+export function tradeMarkers(txns: Txn[], symbol: string, range: StockRange, today: string): TradeMarker[] {
+  const from = rangeFrom(range, today);
+  return txns
+    .filter((t) => (t.type === 'buy' || t.type === 'sell') && t.symbol === symbol && t.date >= from && t.date <= today)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((t) => ({ day: t.date, kind: t.type as 'buy' | 'sell', quantity: Math.abs(t.quantity), price: t.price, accountId: t.accountId }));
+}
+
+export type Position = { quantity: number; valueNok: number | null; gainNok: number | null; gainPct: number | null };
+export type KeyNumbers = {
+  last: number | null; at: number | null; dayAbs: number | null; dayPct: number | null; ytdPct: number | null;
+  high52: number | null; low52: number | null; fromHighPct: number | null; fromLowPct: number | null;
+  divYield: number | null; hv: number | null; iv: number | null; position: Position | null;
+};
+
+const sumOrNull = (xs: (number | null)[]) => (xs.some((x) => x === null) ? null : (xs as number[]).reduce((a, b) => a + b, 0));
+const distance = (last: number | null, ref: number | null) => (last == null || !ref ? null : round2(((last - ref) / ref) * 100));
+
+// The stock page's numbers: the quote with the distance from the 52-week high and low in percent,
+// and my position summed over every account holding the symbol (null when not held).
+export function keyNumbers(symbol: string, q: Quote | null, rows: HoldingRow[]): KeyNumbers {
+  const held = rows.filter((r) => r.symbol === symbol);
+  const valueNok = sumOrNull(held.map((r) => r.valueNok));
+  const gainNok = sumOrNull(held.map((r) => r.gainNok));
+  const costNok = sumOrNull(held.map((r) => r.costNok));
+  return {
+    last: q?.last ?? null, at: q?.at ?? null, dayAbs: q?.dayAbs ?? null, dayPct: q?.dayPct ?? null, ytdPct: q?.ytdPct ?? null,
+    high52: q?.high52 ?? null, low52: q?.low52 ?? null, fromHighPct: distance(q?.last ?? null, q?.high52 ?? null), fromLowPct: distance(q?.last ?? null, q?.low52 ?? null),
+    divYield: q?.divYield ?? null, hv: q?.hv ?? null, iv: q?.iv ?? null,
+    position: held.length
+      ? { quantity: held.reduce((a, r) => a + r.quantity, 0), valueNok, gainNok, gainPct: gainNok === null || !costNok ? null : round2((gainNok / Math.abs(costNok)) * 100) }
+      : null,
+  };
 }
