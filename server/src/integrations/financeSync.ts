@@ -1,7 +1,10 @@
 import { syncIb } from '../agent/claude/ibSync.js';
+import { syncMarket } from '../agent/claude/marketSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account } from '../../../shared/finance.js';
+import type { MarketData } from '../../../shared/market.js';
 import { financeData, financeRemote } from './finance.js';
+import { marketData } from './market.js';
 
 const GAP_MS = 10 * 60_000;
 const TICK_MS = 5 * 60_000;
@@ -9,12 +12,19 @@ const TICK_MS = 5 * 60_000;
 let running: Promise<unknown> | null = null;
 let lastStart = 0;
 let lastDaily = '';
+let lastMarket = '';
 export const syncing = () => running !== null;
 
 const localDay = (ms: number) => new Date(ms).toDateString();
 
-// Starts the IB sync in the background; the page polls GET /api/finance while syncing is true. A failure is recorded on the account.
-export function startSync(sync: () => Promise<unknown> = syncIb, now = Date.now()) {
+// Sync now: the account sync, then the market sync, even when the account sync failed (each records its own error).
+export const syncAll = async () => {
+  await syncIb().catch(() => undefined);
+  await syncMarket();
+};
+
+// Starts a sync in the background; the page polls GET /api/finance while syncing is true. A failure is recorded on the account or the market data.
+export function startSync(sync: () => Promise<unknown> = syncAll, now = Date.now()) {
   if (running) return { syncing: true, message: 'Already syncing' };
   if (now - lastStart < GAP_MS) return { syncing: false, message: 'Synced less than 10 minutes ago' };
   lastStart = now;
@@ -29,17 +39,35 @@ export function dailyDue(accounts: Account[], now: number) {
   return !accounts.some((a) => (a.source === 'IB sync' && a.updatedAt >= seven) || (a.lastError?.at ?? 0) >= seven);
 }
 
+// The market sync is due on weekdays from 22:30 local (after the US close) until a market sync has run or failed since then.
+export function marketDue(market: MarketData, now: number) {
+  const day = new Date(now).getDay();
+  const start = new Date(now).setHours(22, 30, 0, 0);
+  if (day === 0 || day === 6 || now < start || lastMarket === localDay(now)) return false;
+  return market.sync.lastRun < start && (market.sync.lastError?.at ?? 0) < start;
+}
+
 export async function dailyTick(sync: () => Promise<unknown> = syncIb, now = Date.now()) {
   if (!dailyDue((await financeData()).accounts, now)) return false;
-  const started = startSync(sync, now).syncing;
+  const started = startSync(sync, now).message === 'Syncing';
   if (started) lastDaily = localDay(now);
+  return started;
+}
+
+export async function marketTick(sync: () => Promise<unknown> = syncMarket, now = Date.now()) {
+  if (!marketDue(await marketData(now) as MarketData, now)) return false;
+  const started = startSync(sync, now).message === 'Syncing';
+  if (started) lastMarket = localDay(now);
   return started;
 }
 
 // Only on the mini, where the finance data lives.
 export function startFinanceSync() {
   if (financeRemote()) return;
-  const tick = () => dailyTick().catch((err) => console.error('finance sync:', errText(err)));
+  const tick = async () => {
+    await dailyTick().catch((err) => console.error('finance sync:', errText(err)));
+    await marketTick().catch((err) => console.error('market sync:', errText(err)));
+  };
   setTimeout(tick, 60_000).unref();
   setInterval(tick, TICK_MS).unref();
 }

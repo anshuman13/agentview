@@ -12,6 +12,8 @@ const FULL = c.lines.join(c.crlf ? '\r\n' : '\n');
 let release = () => {};
 const syncIb = vi.fn(() => new Promise<void>((r) => (release = r)));
 vi.mock('../agent/claude/ibSync.js', () => ({ syncIb }));
+const syncMarket = vi.fn(async () => undefined);
+vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket }));
 
 let home: string;
 let dispatch: (req: Request, url: URL, ip: string) => Promise<Response>;
@@ -64,5 +66,6 @@ describe('finance routes', () => {
     expect(syncIb).toHaveBeenCalledTimes(1);
     release();
     await waitFor(async () => expect((await call('GET', '/api/finance')).json.syncing).toBe(false));
+    expect(syncMarket).toHaveBeenCalledTimes(1);
   });
 });
