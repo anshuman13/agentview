@@ -17,6 +17,7 @@ export type Holding = {
   valueLocal: number;
   valueNok: number | null;
   day: string;
+  conid?: number;
 };
 
 // key: IB's trade or transaction id, else a hash of the row (txnKey). date is YYYY-MM-DD.
@@ -37,7 +38,8 @@ export type Txn = {
   source: string;
 };
 
-export type Snapshot = { accountId: string; day: string; valueNok: number };
+// twr: IB's cumulative time-weighted return since the start of its 1Y period (0.205 is +20.5%), when the sync read it.
+export type Snapshot = { accountId: string; day: string; valueNok: number; twr?: number };
 
 export type FinanceData = { accounts: Account[]; holdings: Holding[]; txns: Txn[]; snapshots: Snapshot[] };
 
@@ -182,7 +184,7 @@ export const IB_SYNC_PROMPT = [
   ' "balances": [{"currency", "exchange_rate"} for each balance],',
   ' "positions": [{"contract_id", "contract_description", "position", "market_value", "currency", "average_price"} for each position],',
   ' "trades": [{"trade_id", "symbol", "company_name", "sec_type", "currency", "side", "size", "price", "net_amount", "commission", "trade_time"} for each trade, both periods],',
-  ' "nav": {"dates": the 1Y period dates, "nav": the 1Y period nav}}',
+  ' "nav": {"dates": the 1Y period dates, "nav": the 1Y period nav, "cps": the 1Y period cps}}',
 ].join('\n');
 
 export type IbSyncImport = StatementImport & { snapshots: Snapshot[] };
@@ -221,7 +223,8 @@ export const parseIbSync = (text: string, accountId: string, day: string): IbSyn
     const currency = str(p.currency);
     if (!desc || quantity === null || valueLocal === null || !currency) continue;
     const rate = rates[currency];
-    holdings.push({ accountId, symbol: desc.split(/\s/)[0], name: desc, currency, quantity, costLocal: (num(p.average_price) ?? 0) * quantity, valueLocal, valueNok: rate ? valueLocal * rate : null, day });
+    const conid = num(p.contract_id);
+    holdings.push({ accountId, symbol: desc.split(/\s/)[0], name: desc, currency, quantity, costLocal: (num(p.average_price) ?? 0) * quantity, valueLocal, valueNok: rate ? valueLocal * rate : null, day, ...(conid ? { conid } : {}) });
   }
   const txns: Txn[] = [];
   for (const t of list(raw.trades)) {
@@ -242,12 +245,17 @@ export const parseIbSync = (text: string, accountId: string, day: string): IbSyn
   const nav = raw.nav && typeof raw.nav === 'object' ? (raw.nav as Record<string, unknown>) : {};
   const dates = Array.isArray(nav.dates) ? nav.dates : [];
   const values = Array.isArray(nav.nav) ? nav.nav : [];
+  const cps = Array.isArray(nav.cps) ? nav.cps : [];
   dates.forEach((d, i) => {
     const valueNok = num(values[i]);
-    if (ibDay(str(d)) && valueNok !== null) snapshots.push({ accountId, day: ibDay(str(d)), valueNok });
+    const twr = num(cps[i]);
+    if (ibDay(str(d)) && valueNok !== null) snapshots.push({ accountId, day: ibDay(str(d)), valueNok, ...(twr !== null ? { twr } : {}) });
   });
   const total = num(raw.net_liquidation);
-  if (total !== null && day) snapshots = [...snapshots.filter((s) => s.day !== day), { accountId, day, valueNok: total }];
+  if (total !== null && day) {
+    const twr = snapshots.find((s) => s.day === day)?.twr;
+    snapshots = [...snapshots.filter((s) => s.day !== day), { accountId, day, valueNok: total, ...(twr !== undefined ? { twr } : {}) }];
+  }
   return { account: { id: accountId, name: accountId, baseCurrency, updatedAt: 0, source }, holdings, txns, snapshots };
 };
 
