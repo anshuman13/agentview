@@ -144,7 +144,7 @@ As of 26 Nov 2026 both themes use Claude desktop's neutral greys, sampled from C
 
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
-| `--bg`, `--group-page` | #191919 | #FFFFFF | page and main pane |
+| `--bg` | #191919 | #FFFFFF | page and main pane |
 | `--surface` | #232424 | #FCFCFC | sidebar and chrome |
 | `--group-card` | #202020 | #F7F7F7 | group and Codex cards |
 | `--raised` | #303030 | #FFFFFF | menus, sheets, dialogs |
@@ -266,7 +266,7 @@ Status: built; used in `app/App.tsx`, `app/Unreachable.tsx`, `codex/Codex.tsx`, 
 
 ### Grouped list (iOS inset grouped)
 Overview cards (`.as-group`), the Meetings list and Meetings day groups are
-inset grouped lists: page `--group-page` (grey #F2F2F7 in light, black in dark), card `--group-card`
+inset grouped lists: page `--bg` (#191919 in dark, white in light), card `--group-card`
 (white in light, #1C1C1E in dark), `--shape-lg` radius, no border, rows 44px minimum with a hairline
 inset to the text start. The Codex task lists, Goals, Search, Jobs and Summary (`.ui-group`), the editor Links, the wiki page claims and search hits (`.ui-group`) and the Meetings list (`.as-group` under `.mt-page`) use it. Section labels above cards are Footnote size, `--fg-muted`, sentence case. On desktop (above 900px) every sidebar row (chat rows, repo rows, file tree, Bin) is an inset pill (`--sp-4` margin, `--radius` 8px), and chat rows have no hairlines, like Claude's Recents; the phone chat list keeps its hairlines. Android keeps the grouped card, its `groupCard` fill already matches Claude's list card. A grouped card whose rows sit in wrappers (the Reply queue: `.ov-ask`) draws the inset hairline on the wrapper at the row's text start (52px with a lead, else `--list-pad`), never on the row and never full width.
 
@@ -428,7 +428,7 @@ Colours are Material 3 roles. `NATIVE_COLORS` in TokenGen sets each value for bo
 
 | Role | Token | Dark | Light | Use |
 |---|---|---|---|---|
-| background | `bg`, `groupPage` | #191919 | #FFFFFF | page |
+| background | `bg` | #191919 | #FFFFFF | page |
 | containerLowest | `containerLowest` | #151515 | #FFFFFF | code, diff and output wells |
 | containerLow | `containerLow` | #1E1E1E | #F9F9F9 | sheets |
 | container | `surface` / `groupCard` | #232424 / #202020 | #FCFCFC / #F7F7F7 | grouped cards, nav bar, rail, tool result cards, terminal |

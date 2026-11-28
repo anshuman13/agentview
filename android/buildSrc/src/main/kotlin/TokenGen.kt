@@ -44,7 +44,7 @@ object TokenGen {
     // Material 3 colour roles for the native app, Claude desktop's neutral greys until Claude Android is sampled, applied to each theme's vars before resolve (docs/design-system.md, Phone).
     private val NATIVE_COLORS = mapOf(
         "dark" to mapOf(
-            "bg" to "#191919", "group-page" to "#191919", "container-lowest" to "#151515", "container-low" to "#1E1E1E", "surface" to "#232424",
+            "bg" to "#191919", "container-lowest" to "#151515", "container-low" to "#1E1E1E", "surface" to "#232424",
             "group-card" to "#202020", "raised" to "#303030", "sunken" to "#363636", "hover" to "#343434", "fg" to "#EFEFEF", "fg-strong" to "#F7F7F7",
             "fg-muted" to "#A0A0A0", "fg-faint" to "#9A9A9A", "border-strong" to "#858585", "border" to "#393A3A", "border-card" to "#2B2B2B",
             "accent" to "#7AA7F0", "accent-fill" to "#7AA7F0", "accent-text" to "#7AA7F0", "on-accent" to "#0B2350", "primary-container" to "#1D3B6E",
@@ -56,7 +56,7 @@ object TokenGen {
             "on-info-container" to "#D6E3FF", "personal" to "#E8A3FF",
         ),
         "light" to mapOf(
-            "bg" to "#FFFFFF", "group-page" to "#FFFFFF", "container-lowest" to "#FFFFFF", "container-low" to "#F9F9F9", "surface" to "#FCFCFC",
+            "bg" to "#FFFFFF", "container-lowest" to "#FFFFFF", "container-low" to "#F9F9F9", "surface" to "#FCFCFC",
             "group-card" to "#F7F7F7", "raised" to "#FFFFFF", "sunken" to "#F3F3F3", "hover" to "#EFEFF0", "fg" to "#191919", "fg-strong" to "#0F0F0F",
             "fg-muted" to "#666666", "fg-faint" to "#6B6B6B", "border-strong" to "#767676", "border" to "#E2E2E3", "border-card" to "#EBEBEB",
             "accent" to "#2B59A8", "accent-fill" to "#2F6BD8", "accent-text" to "#2B59A8", "on-accent" to "#FFFFFF", "primary-container" to "#D8E4FF",

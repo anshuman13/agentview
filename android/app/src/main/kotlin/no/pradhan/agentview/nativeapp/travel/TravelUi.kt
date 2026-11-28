@@ -215,7 +215,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
                 IconBtn("add", "New trip", { adding = true })
             }
         }
-        Box(Modifier.fillMaxSize().background(av.groupPage)) {
+        Box(Modifier.fillMaxSize().background(av.bg)) {
             when {
                 data == null && load.error.isNotEmpty() -> EmptyState("Could not load trips", load.error, icon = "briefcase", action = { Button("Retry", reload, size = ButtonSize.Sm) })
                 data == null -> Loading("Loading trips…")
@@ -286,7 +286,7 @@ private fun TripView(hub: Hub, trip: Trip, receipts: List<Receipt>, home: String
                 MenuItem("Delete trip", "trash", { close(); deleting = true }, danger = true)
             }
         }
-        Column(Modifier.fillMaxSize().background(av.groupPage).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().background(av.bg).verticalScroll(rememberScrollState())) {
             CaptureRow(attach)
             Itinerary(trip, onAdd = { addingItem = true }, onOpen = { itemSheet = it })
             Checklist(hub, trip)

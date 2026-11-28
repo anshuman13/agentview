@@ -206,7 +206,7 @@
 .sm-filter select { border: 0; background: transparent; color: var(--fg); font: inherit; text-align: right; cursor: pointer; }
 
 /* Meetings: day groups as iOS inset grouped cards on a grey page in light. */
-.wk:has(.mt-page) { background: var(--group-page); }
+.wk:has(.mt-page) { background: var(--bg); }
 .wk .mt-page .as-group { border: 0; border-radius: var(--shape-lg); background: var(--group-card); overflow: hidden; }
 .wk .mt-page section > .ui-section .ui-section-head { padding: var(--sp-3) var(--sp-8); font-size: var(--type-footnote-size); font-weight: 400; }
 

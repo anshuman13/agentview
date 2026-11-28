@@ -357,7 +357,7 @@ textarea.as-draft-text { width: 100%; padding: 0; border: 0; background: transpa
 .as-edit .as-rel { margin-left: 38px; }
 
 /* Overview: iOS inset grouped lists. Grey page in light, cards 12px with no border, hairlines inset to the text. */
-.as-editor:has(.assistant:not(.tasks, .wide, .locked)) { background: var(--group-page); }
+.as-editor:has(.assistant:not(.tasks, .wide, .locked)) { background: var(--bg); }
 .assistant:not(.tasks) .as-section { padding: 0 var(--sp-8) var(--sp-3); border-bottom: 0; font-size: var(--type-footnote-size); font-weight: 400; line-height: var(--type-footnote-line); }
 .assistant:not(.tasks) .as-section:not(.late, .review, .next, .done, .later) { color: var(--fg-muted); }
 

@@ -149,5 +149,5 @@
 .mt-sec .as-group > .ov-more { margin: var(--sp-3) var(--sp-5); }
 
 @media (max-width: 480px) {
-  .mt-page-list > section > .ui-section { position: sticky; top: 0; z-index: var(--z-raised); background: var(--group-page); }
+  .mt-page-list > section > .ui-section { position: sticky; top: 0; z-index: var(--z-raised); background: var(--bg); }
 }

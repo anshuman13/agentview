@@ -197,7 +197,7 @@ fun CodexScreen(hub: Hub) {
         drawerState = drawerState,
         gesturesEnabled = drawerState.isOpen,
     ) { keep {
-        Box(Modifier.fillMaxSize().background(av.groupPage)) {
+        Box(Modifier.fillMaxSize().background(av.bg)) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
                 CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.animateTo(DrawerValue.Open, tween(Tokens.motionDuration, easing = Tokens.motionEaseIn)) } }
                 if (st.reconnecting) Group { ListRow("Reconnecting to the hub…", syncedAt(st.lastSync, now), muted = true) }
@@ -253,7 +253,7 @@ private val DRAWER_ROWS = listOf(
 @Composable
 private fun ListsDrawer(hub: Hub, st: CodexState, page: String, profile: String?, filterKey: String, go: (String) -> Unit) {
     val claims = remember(st.facts, profile) { proposals(st.facts.filter { matchesProfile(profile, it) }).size }
-    ModalDrawerSheet(Modifier.widthIn(max = 300.dp), drawerContainerColor = av.groupPage) {
+    ModalDrawerSheet(Modifier.widthIn(max = 300.dp), drawerContainerColor = av.bg) {
         Column(Modifier.fillMaxSize().padding(vertical = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
             Text("Codex", style = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal), color = av.fg, modifier = Modifier.padding(horizontal = Tokens.sp10, vertical = Tokens.sp4))
             DRAWER_ROWS.forEach { (id, label, icon) ->

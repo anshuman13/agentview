@@ -70,7 +70,7 @@ fun WorkspaceHeader(hub: Hub, title: String, onBack: (() -> Unit)?, sub: String?
 // A page body on the grouped background.
 @Composable
 fun PageBody(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(av.groupPage)) { content() }
+    Box(Modifier.fillMaxSize().background(av.bg)) { content() }
 }
 
 @Composable
