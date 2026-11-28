@@ -6,7 +6,7 @@ import { Row } from '../ui/Row';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
-import { SERIES_RANGES, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type SeriesRange, type Share } from '../../../shared/finance';
+import { HOLDING_SORTS, SERIES_RANGES, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share } from '../../../shared/finance';
 import { useFinance } from './useFinance';
 import '../styles/features/finance.css';
 
@@ -96,6 +96,53 @@ function ValueChart({ data, now }: { data: FinanceData; now: number }) {
   );
 }
 
+const qty = (n: number) => n.toLocaleString('nb-NO', { maximumFractionDigits: 4 });
+const SORT_LABEL: Record<HoldingSort, string> = { value: 'Value', gain: 'Gain', weight: 'Weight' };
+
+function Holdings({ data }: { data: FinanceData }) {
+  const [sort, setSort] = useState<HoldingSort>('value');
+  const rows = holdingRows(data, sort);
+  const many = data.accounts.length > 1;
+  return (
+    <div>
+      <Section label="Holdings" count={rows.length} action={<span className="fn-ranges">{HOLDING_SORTS.map((s) => <Chip key={s} size="sm" on={s === sort} aria-pressed={s === sort} onClick={() => setSort(s)}>{SORT_LABEL[s]}</Chip>)}</span>} />
+      {rows.length ? (
+        <div className="fn-table-wrap">
+          <table className="fn-table">
+            <thead>
+              <tr>
+                <th>Instrument</th>
+                <th className="num">Quantity</th>
+                <th className="num">Cost</th>
+                <th className="num" aria-sort={sort === 'value' ? 'descending' : undefined}>Value</th>
+                <th className="num" aria-sort={sort === 'gain' ? 'descending' : undefined}>Gain</th>
+                <th className="num" aria-sort={sort === 'weight' ? 'descending' : undefined}>Weight</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={`${r.accountId}:${r.symbol || r.name}`}>
+                  <td className="fn-inst">
+                    <span className="fn-inst-name">{r.name || r.symbol}</span>
+                    <span className="fn-note">{[r.name && r.symbol, many && r.accountId].filter(Boolean).join(' · ')}</span>
+                  </td>
+                  <td className="num fn-num">{qty(r.quantity)}</td>
+                  <td className="num fn-num">{r.costNok === null ? '-' : nok(r.costNok)}</td>
+                  <td className="num fn-num">{r.valueNok === null ? `${qty(r.valueLocal)} ${r.currency}` : nok(r.valueNok)}</td>
+                  <td className={cx('num fn-num', r.gainNok !== null && r.gainNok > 0 && 'fn-up', r.gainNok !== null && r.gainNok < 0 && 'fn-down')}>
+                    {r.gainNok === null ? '-' : <>{r.gainNok > 0 ? '+' : ''}{nok(r.gainNok)}{r.gainPct !== null && <span className="fn-gain-pct"> {r.gainPct > 0 ? '+' : ''}{Math.round(r.gainPct)}%</span>}</>}
+                  </td>
+                  <td className="num fn-num">{r.weight === null ? '-' : pct(r.weight)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <div className="fn-note fn-empty">No holdings</div>}
+    </div>
+  );
+}
+
 export function Finance({ shown }: { shown: boolean }) {
   const { data, error, reload } = useFinance(shown);
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
@@ -107,6 +154,7 @@ export function Finance({ shown }: { shown: boolean }) {
     <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
       <Header data={data} />
       <ValueChart data={data} now={now} />
+      <Holdings data={data} />
       <div>
         <Section label="Accounts" count={data.accounts.length} />
         <div className="ui-group">

@@ -21,3 +21,15 @@
 .fn-line path { fill: none; stroke: var(--accent-fill); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .fn-axis { display: flex; flex-direction: column; justify-content: space-between; color: var(--fg-muted); font-size: var(--type-footnote-size); }
 .fn-empty { padding: var(--sp-4) 0; }
+.fn-table-wrap { overflow-x: auto; }
+.fn-table { width: 100%; border-collapse: collapse; }
+.fn-table :is(th, td) { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); text-align: left; vertical-align: baseline; }
+.fn-table th { color: var(--fg-muted); font-size: var(--type-footnote-size); font-weight: 500; white-space: nowrap; }
+.fn-table th[aria-sort] { color: var(--fg-strong); }
+.fn-table .num { text-align: right; }
+.fn-table :is(th, td):first-child { padding-left: 0; }
+.fn-table :is(th, td):last-child { padding-right: 0; }
+.fn-inst { min-width: 140px; }
+.fn-inst > span { display: block; }
+.fn-inst-name { overflow-wrap: anywhere; }
+.fn-gain-pct { font-size: var(--type-footnote-size); }
