@@ -128,7 +128,10 @@ export function permissionsFor(requested: PermissionProfile, d: Decision, cancel
 // A form with fields cannot be shown yet, so only a link or a bare confirmation is asked.
 export const hasFields = (p: ElicitationParams) => p.mode !== 'url' && Object.keys(p.requestedSchema?.properties ?? {}).length > 0;
 
+// A tool set to approval_mode prompt arrives as an elicitation carrying the call, so the card shows it as that tool.
 export function elicitationAsk(p: ElicitationParams): Ask {
+  const m = p._meta;
+  if (m?.codex_approval_kind === 'mcp_tool_call' && m.tool_name) return { tool: `mcp__${p.serverName}__${m.tool_name}`, input: m.tool_params ?? {}, detail: p.message };
   return { tool: `mcp__${p.serverName}__elicitation`, input: p.mode === 'url' ? { url: p.url ?? '' } : {}, title: `${p.serverName} asks you to ${p.mode === 'url' ? 'open a link' : 'confirm'}`, detail: p.message };
 }
 

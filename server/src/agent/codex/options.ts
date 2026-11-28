@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SOCK } from '../../socket.js';
-import { TOOL_INSTRUCTIONS } from '../tools/index.js';
+import { ASK_TOOLS, TOOL_INSTRUCTIONS } from '../tools/index.js';
 import { preferencesText } from '../tools/wiki.js';
 
 const STDIO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../tools/stdio.ts');
@@ -14,6 +14,10 @@ export const threadParams = (chatId: string, cwd: string) => ({
   config: {
     project_doc_fallback_filenames: ['CLAUDE.md'],
     'tools.update_plan': { enabled: true },
-    'mcp_servers.agentview': { ...agentviewServer(chatId), default_tools_approval_mode: 'approve' },
+    'mcp_servers.agentview': {
+      ...agentviewServer(chatId),
+      default_tools_approval_mode: 'approve',
+      tools: Object.fromEntries(ASK_TOOLS.map((t) => [t, { approval_mode: 'prompt' }])),
+    },
   },
 });

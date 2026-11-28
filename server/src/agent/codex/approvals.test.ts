@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { answersFor, askFor, decisionFor, elicitationFor, hasFields, permissionsAsk, permissionsFor, policyFor, questionsAsk, readOnlyCommand, unwrapShell } from './approvals.js';
+import { answersFor, askFor, decisionFor, elicitationAsk, elicitationFor, hasFields, permissionsAsk, permissionsFor, policyFor, questionsAsk, readOnlyCommand, unwrapShell } from './approvals.js';
 import { planUsage } from './usage.js';
 
 describe('policyFor', () => {
@@ -90,6 +90,12 @@ describe('elicitation', () => {
     expect(hasFields({ serverName: 's', mode: 'form', message: 'm', requestedSchema: { properties: { a: {} } } })).toBe(true);
     expect(hasFields({ serverName: 's', mode: 'form', message: 'm', requestedSchema: { properties: {} } })).toBe(false);
     expect(hasFields({ serverName: 's', mode: 'url', message: 'm', url: 'https://x.test' })).toBe(false);
+  });
+  it('shows a prompted tool call as that tool with its arguments', () => {
+    const p = { serverName: 'agentview', mode: 'form', message: 'Allow the agentview MCP server to run tool "run_code"?', requestedSchema: { properties: {} },
+      _meta: { codex_approval_kind: 'mcp_tool_call', tool_name: 'run_code', tool_params: { code: 'console.log(1)' } } };
+    expect(elicitationAsk(p)).toEqual({ tool: 'mcp__agentview__run_code', input: { code: 'console.log(1)' }, detail: p.message });
+    expect(elicitationAsk({ serverName: 's', mode: 'form', message: 'm' }).tool).toBe('mcp__s__elicitation');
   });
   it('accepts, declines or cancels', () => {
     expect(elicitationFor({ behavior: 'allow', updatedInput: {} }, false).action).toBe('accept');
