@@ -1,0 +1,92 @@
+{
+  "parseAmount": [
+    {"text": "1,234.56", "expected": 1234.56},
+    {"text": "1.234,56", "expected": 1234.56},
+    {"text": "1 234,56", "expected": 1234.56},
+    {"text": "12,5", "expected": 12.5},
+    {"text": "-1,705", "expected": -1705},
+    {"text": "1,234,567", "expected": 1234567},
+    {"text": "-0.38", "expected": -0.38},
+    {"text": "--", "expected": 0},
+    {"text": "", "expected": 0}
+  ],
+  "parseActivityStatement": [
+    {"name": "trades, positions, dividends, tax, fees, deposits", "source": "U1234567_2025.csv", "lines": [
+      "Statement,Header,Field Name,Field Value",
+      "Statement,Data,BrokerName,Interactive Brokers LLC",
+      "Statement,Data,Title,Activity Statement",
+      "Statement,Data,Period,\"January 1, 2025 - December 31, 2025\"",
+      "Account Information,Header,Field Name,Field Value",
+      "Account Information,Data,Name,Test Person",
+      "Account Information,Data,Account,U1234567",
+      "Account Information,Data,Base Currency,NOK",
+      "Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code",
+      "Trades,Data,Order,Stocks,USD,AAPL,\"2025-03-04, 10:15:00\",\"1,000\",170.5,171,\"-170,500\",-1.5,\"170,501.5\",0,500,O",
+      "Trades,Data,Order,Stocks,NOK,EQNR,\"2025-04-01, 09:30:00\",-20,250.25,250,5005,-29,-4800,176,0,C",
+      "Trades,SubTotal,,Stocks,USD,AAPL,,1000,,,-170500,-1.5,170501.5,0,500,",
+      "Trades,Total,,Stocks,USD,,,,,,-170500,-1.5,170501.5,0,500,",
+      "Trades,Data,Order,Forex,NOK,USD.NOK,\"2025-03-04, 10:00:00\",\"20,000\",10.9,,-218000,-20,,,,",
+      "Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code",
+      "Open Positions,Data,Summary,Stocks,USD,AAPL,\"1,000\",1,170.5015,\"170,501.5\",190,\"190,000\",\"19,498.5\",",
+      "Open Positions,Data,Lot,Stocks,USD,AAPL,\"1,000\",1,170.5015,\"170,501.5\",190,\"190,000\",\"19,498.5\",",
+      "Open Positions,Total,,Stocks,USD,,,,,170501.5,,190000,19498.5,",
+      "Dividends,Header,Currency,Date,Description,Amount",
+      "Dividends,Data,USD,2025-05-15,AAPL(US0378331005) Cash Dividend USD 0.25 per Share (Ordinary Dividend),250",
+      "Dividends,Data,Total,,,250",
+      "Dividends,Data,Total in NOK,,,2700",
+      "Withholding Tax,Header,Currency,Date,Description,Amount,Code",
+      "Withholding Tax,Data,USD,2025-05-15,AAPL(US0378331005) Cash Dividend USD 0.25 per Share - US Tax,-37.5,",
+      "Fees,Header,Subtitle,Currency,Date,Description,Amount",
+      "Fees,Data,Other Fees,USD,2025-06-03,Market data fee,-1.5",
+      "Interest,Header,Currency,Date,Description,Amount",
+      "Interest,Data,NOK,2025-06-30,NOK Credit Interest for Jun-2025,12.34",
+      "Deposits & Withdrawals,Header,Currency,Settle Date,Description,Amount",
+      "Deposits & Withdrawals,Data,NOK,2025-01-10,Electronic Fund Transfer,\"50,000\"",
+      "Deposits & Withdrawals,Data,NOK,2025-08-01,Disbursement,-1000",
+      "Deposits & Withdrawals,Data,Total,,,49000",
+      "Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Listing Exch,Multiplier,Type,Code",
+      "Financial Instrument Information,Data,Stocks,AAPL,APPLE INC,265598,US0378331005,NASDAQ,1,COMMON,",
+      "Financial Instrument Information,Data,Stocks,EQNR,EQUINOR ASA,1234,NO0010096985,OSE,1,COMMON,"
+    ], "expected": {
+      "account": {"id": "U1234567", "name": "Test Person", "baseCurrency": "NOK", "updatedAt": 0, "source": "U1234567_2025.csv"},
+      "holdings": [
+        {"accountId": "U1234567", "symbol": "AAPL", "name": "APPLE INC", "currency": "USD", "quantity": 1000, "costLocal": 170501.5, "valueLocal": 190000, "valueNok": null, "day": "2025-12-31"}
+      ],
+      "txns": [
+        {"key": "", "accountId": "U1234567", "date": "2025-03-04", "type": "buy", "symbol": "AAPL", "name": "APPLE INC", "quantity": 1000, "price": 170.5, "amount": -170500, "fee": 1.5, "currency": "USD", "amountNok": null, "source": "U1234567_2025.csv"},
+        {"key": "", "accountId": "U1234567", "date": "2025-04-01", "type": "sell", "symbol": "EQNR", "name": "EQUINOR ASA", "quantity": 20, "price": 250.25, "amount": 5005, "fee": 29, "currency": "NOK", "amountNok": 5005, "source": "U1234567_2025.csv"},
+        {"key": "", "accountId": "U1234567", "date": "2025-03-04", "type": "other", "symbol": "USD.NOK", "name": "USD.NOK", "quantity": 20000, "price": 10.9, "amount": -218000, "fee": 20, "currency": "NOK", "amountNok": -218000, "source": "U1234567_2025.csv"},
+        {"key": "", "accountId": "U1234567", "date": "2025-05-15", "type": "dividend", "symbol": "AAPL", "name": "APPLE INC", "quantity": 0, "price": 0, "amount": 250, "fee": 0, "currency": "USD", "amountNok": null, "source": "U1234567_2025.csv"},
+        {"key": "", "accountId": "U1234567", "date": "2025-05-15", "type": "tax", "symbol": "AAPL", "name": "APPLE INC", "quantity": 0, "price": 0, "amount": -37.5, "fee": 0, "currency": "USD", "amountNok": null, "source": "U1234567_2025.csv"},
+        {"key": "", "accountId": "U1234567", "date": "2025-06-03", "type": "fee", "symbol": "", "name": "Market data fee", "quantity": 0, "price": 0, "amount": -1.5, "fee": 0, "currency": "USD", "amountNok": null, "source": "U1234567_2025.csv"},
+        {"key": "", "accountId": "U1234567", "date": "2025-06-30", "type": "interest", "symbol": "", "name": "NOK Credit Interest for Jun-2025", "quantity": 0, "price": 0, "amount": 12.34, "fee": 0, "currency": "NOK", "amountNok": 12.34, "source": "U1234567_2025.csv"},
+        {"key": "", "accountId": "U1234567", "date": "2025-01-10", "type": "deposit", "symbol": "", "name": "Electronic Fund Transfer", "quantity": 0, "price": 0, "amount": 50000, "fee": 0, "currency": "NOK", "amountNok": 50000, "source": "U1234567_2025.csv"},
+        {"key": "", "accountId": "U1234567", "date": "2025-08-01", "type": "withdrawal", "symbol": "", "name": "Disbursement", "quantity": 0, "price": 0, "amount": -1000, "fee": 0, "currency": "NOK", "amountNok": -1000, "source": "U1234567_2025.csv"}
+      ]
+    }},
+    {"name": "BOM, CRLF, single-day period, no instrument names", "source": "day.csv", "bom": true, "crlf": true, "lines": [
+      "Statement,Header,Field Name,Field Value",
+      "Statement,Data,Title,Activity Statement",
+      "Statement,Data,Period,\"March 5, 2026\"",
+      "Account Information,Header,Field Name,Field Value",
+      "Account Information,Data,Account,U7654321",
+      "Account Information,Data,Base Currency,NOK",
+      "Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code",
+      "Open Positions,Data,Summary,Stocks,NOK,DNB,10,1,200,2000,210.5,2105,105,"
+    ], "expected": {
+      "account": {"id": "U7654321", "name": "U7654321", "baseCurrency": "NOK", "updatedAt": 0, "source": "day.csv"},
+      "holdings": [
+        {"accountId": "U7654321", "symbol": "DNB", "name": "DNB", "currency": "NOK", "quantity": 10, "costLocal": 2000, "valueLocal": 2105, "valueNok": 2105, "day": "2026-03-05"}
+      ],
+      "txns": []
+    }},
+    {"name": "a bank CSV is refused", "source": "bank.csv", "lines": ["Date,Description,Amount", "2025-01-01,Coffee,-45"], "expected": null},
+    {"name": "a different IB report is refused", "source": "trades.csv", "lines": [
+      "Statement,Header,Field Name,Field Value",
+      "Statement,Data,Title,Trade Confirmation",
+      "Account Information,Header,Field Name,Field Value",
+      "Account Information,Data,Account,U1234567"
+    ], "expected": null},
+    {"name": "a PDF read as text is refused", "source": "statement.pdf", "lines": ["%PDF-1.7", "1 0 obj"], "expected": null}
+  ]
+}
