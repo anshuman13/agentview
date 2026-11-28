@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import { Icon } from '../ui/Icon';
+import { nameHueVar } from '../../../shared/nameHue';
 import { IconButton } from '../ui/Button';
 import { ago, pressable } from '../ui/util';
 import { providerMark } from '../../../shared/providers';
@@ -22,7 +24,7 @@ export function RepoRow({ d, active, here, open, icon, creating, toggle, newTree
   const branch = d.repo && !isDefault(d.repo.branch) ? d.repo.branch : '';
   const dirty = d.repo?.dirty ?? 0;
   return (
-    <div className={`row project repo-row ${active ? '' : 'dim'} ${branch ? 'two' : ''} ${here ? 'here' : ''}`} title={dirty ? `${d.cwd}\n${dirty} uncommitted` : d.cwd} {...pressable(() => kids && toggle())}>
+    <div className={`row project repo-row ${active ? '' : 'dim'} ${branch ? 'two' : ''} ${here ? 'here' : ''}`} title={dirty ? `${d.cwd}\n${dirty} uncommitted` : d.cwd} style={{ '--h': nameHueVar(d.name) } as CSSProperties} {...pressable(() => kids && toggle())}>
       <span className="twistie">{kids && <Icon name={open ? 'chevron-down' : 'chevron-right'} small />}</span>
       <Icon name={icon} small />
       <span className="label">

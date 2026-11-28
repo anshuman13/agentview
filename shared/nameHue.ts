@@ -9,3 +9,5 @@ export function nameHueIndex(name: string, n: number = NAME_HUES.length): number
 }
 
 export const nameHue = (name: string): NameHue => NAME_HUES[nameHueIndex(name)];
+
+export const nameHueVar = (name: string): string => `var(--hue-${nameHue(name)})`;

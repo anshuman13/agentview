@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { nameHueVar } from '../../../shared/nameHue';
 import { createPortal } from 'react-dom';
 import { send, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
@@ -31,7 +32,7 @@ const SETUP: Array<{ test: RegExp; icon: string; title: string; text: string; cm
   { test: /no GitHub remote/i, icon: 'github', title: 'No GitHub remote', text: 'Open a chat in a folder whose repository lives on GitHub' },
 ];
 
-const Avatar = ({ login }: { login: string }) => <span className="gh-avatar" title={login}>{initials(login)}</span>;
+const Avatar = ({ login }: { login: string }) => <span className="gh-avatar" title={login} style={{ '--h': nameHueVar(login) } as CSSProperties}>{initials(login)}</span>;
 function PrRow({ pr, onOpen }: { pr: PullRequest; onOpen: () => void }) {
   const chat = useStore((s) => s.live.find((c) => c.pr === pr.number));
   return (

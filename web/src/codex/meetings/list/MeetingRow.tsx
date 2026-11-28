@@ -1,4 +1,5 @@
-import { memo } from 'react';
+import { memo, type CSSProperties } from 'react';
+import { nameHueVar } from '../../../../../shared/nameHue';
 import { type Meeting } from '../../data/wiki/wiki';
 import { meetingBadge, meetingMeta } from '../../data/meetings/meetings';
 import { MenuItem } from '../../../ui/Menu';
@@ -15,7 +16,7 @@ export function Avatars({ people, max = 3 }: { people: string[]; max?: number })
   const more = people.length - max;
   return (
     <span className="mt-avatars" title={people.join(', ')}>
-      {people.slice(0, more > 0 ? max : people.length).map((p) => <span key={p}>{initials(p)}</span>)}
+      {people.slice(0, more > 0 ? max : people.length).map((p) => <span key={p} style={{ '--h': nameHueVar(p) } as CSSProperties}>{initials(p)}</span>)}
       {more > 0 && <span className="more">+{more}</span>}
     </span>
   );

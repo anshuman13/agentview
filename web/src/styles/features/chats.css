@@ -88,7 +88,7 @@
 .sessions.chats .bin .row.project { color: var(--fg-muted); gap: var(--sp-2); }
 
 .sessions.workspace .row.repo-row { padding-left: var(--sp-8); gap: var(--sp-2); font-weight: 400; color: var(--fg); }
-.sessions.workspace .row.repo-row > .icon { flex: none; color: var(--fg-muted); }
+.sessions.workspace .row.repo-row > .icon { flex: none; color: var(--h, var(--fg-muted)); }
 .sessions.workspace .row.repo-row .label { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-left: var(--sp-1); }
 .sessions.workspace .row.repo-row .name { flex: none; overflow: hidden; text-overflow: ellipsis; }
 .sessions.workspace .row.repo-row.dim .name { color: var(--fg-muted); }
