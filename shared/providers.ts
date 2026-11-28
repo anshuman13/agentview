@@ -1,4 +1,4 @@
-import { EFFORT_LABEL, PERMISSION_MODES, type Effort, type Provider } from './protocol.js';
+import { ACCOUNT_LABEL, EFFORT_LABEL, PERMISSION_MODES, type Account, type Effort, type Provider } from './protocol.js';
 import { BUILD_COMMAND } from './build.js';
 
 // What each provider fixes: its name, how its use is billed and the permission modes it offers.
@@ -24,6 +24,8 @@ const CODEX_MODES: ModeOption[] = [
 
 // A chat with no provider runs on Claude.
 export const providerLabel = (p?: Provider) => LABEL[p ?? 'claude'];
+// Whose plan limits a chat runs on: the provider, and for Claude the account.
+export const limitLabel = (p?: Provider, account?: Account) => (p && p !== 'claude' ? LABEL[p] : account ? `Claude ${ACCOUNT_LABEL[account]}` : 'Claude');
 export const billing = (p?: Provider): Billing => BILLING[p ?? 'claude'];
 
 // The mark a row shows before its time for a chat that is not on Claude.

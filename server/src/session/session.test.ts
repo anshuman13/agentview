@@ -225,7 +225,12 @@ describe('AgentSession turns', () => {
     s.sendPrompt('long task');
     limitNotice(handle);
     expect(s.state.session).toMatchObject({ account: 'main', running: false });
-    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: expect.stringContaining('Usage limit reached') });
+    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: expect.stringContaining('Claude Account 1 usage limit reached') });
+    Object.defineProperty(s.driver, 'provider', { value: 'codex' });
+    s.usage.clear();
+    s.sendPrompt('more');
+    limitNotice(handle);
+    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: expect.stringContaining('Codex usage limit reached') });
   });
 
   it('switches account only when idle and logged in', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { burnRate, helperAdvice, helperCount, nextStep, parseBuild, taskBrief, untilAt } from './build';
+import { limitLabel } from './providers';
 
 describe('parseBuild', () => {
   it('reads auto, until and a request or spec path', () => {
@@ -68,6 +69,12 @@ describe('helperAdvice', () => {
     const three = helperAdvice({ pct: 20, resetsAt: at(30), rate: 0.9, weekPct: 20, agents: 3 }, now).helpers;
     expect([one, three]).toEqual([3, 1]);
   });
+
+  it('names whose limits the advice is from', () => {
+    const codex = helperAdvice({ pct: 20, resetsAt: at(30), rate: 0.3, weekPct: 20, agents: 1, label: limitLabel('codex', 'main') }, now).why;
+    const claude = helperAdvice({ pct: 20, resetsAt: null, rate: 0.3, weekPct: 20, agents: 1, label: limitLabel('claude', 'alt') }, now).why;
+    expect([codex, claude]).toEqual(['Codex 5-hour 20%, 30 min to reset, 0.30 pts/min per agent', 'no Claude Account 2 5-hour reset known']);
+  });
 });
 
 describe('helperCount', () => {
@@ -107,5 +114,11 @@ describe('taskBrief', () => {
       '5-hour usage 65%, resets 12:25 (25 min), about 0.6 pts/min per agent, weekly 30%: work alone',
     );
     expect(taskBrief('.claude/specs/x.md', 1, 4, true)).not.toContain('5-hour');
+  });
+
+  it('names the provider of a Codex round and the account of a Claude one', () => {
+    const u = { pct: 20, resetsAt: at(12, 30), perAgent: null, weekPct: null, solo: true };
+    expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('codex', 'main') }, now)).toContain(' Codex 5-hour usage 20%, resets 12:30 (30 min), no helper agents on this provider:');
+    expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('claude', 'main') }, now)).toContain(' Claude Account 1 5-hour usage 20%');
   });
 });

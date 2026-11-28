@@ -1,5 +1,6 @@
 import { ACCOUNT_NAME, type Provider, type UsageAccount, type UsageReport } from '../../../shared/protocol.js';
 import { burnRate, helperAdvice } from '../../../shared/build.js';
+import { limitLabel } from '../../../shared/providers.js';
 import { chatAccount, loggedInAccounts } from '../agent/claude/accounts.js';
 import { codexSignedIn } from '../agent/codex/binary.js';
 import { providerOf } from '../agent/registry.js';
@@ -36,7 +37,8 @@ export function usageKey(o: { chat?: string; provider?: Provider }): UsageKey | 
 export function helperReport(agents: number, key: UsageKey | undefined = loggedInAccounts()[0], now = Date.now()) {
   if (key === 'openrouter') return { helpers: 0, why: 'no helper agents on this provider' };
   const latest = key ? latestSample(key) : null;
-  if (!key || !latest?.fiveHour) return { helpers: 0, why: 'no 5-hour usage known' };
+  const label = key === 'codex' ? limitLabel('codex') : key ? limitLabel('claude', key) : undefined;
+  if (!key || !latest?.fiveHour) return { helpers: 0, why: `no ${label ? `${label} ` : ''}5-hour usage known` };
   const rate = burnRate(samplesSince(key, now - 15 * 60_000));
-  return helperAdvice({ pct: latest.fiveHour.pct, resetsAt: latest.fiveHour.resetsAt, rate, weekPct: latest.week?.pct ?? null, agents }, now);
+  return helperAdvice({ pct: latest.fiveHour.pct, resetsAt: latest.fiveHour.resetsAt, rate, weekPct: latest.week?.pct ?? null, agents, label }, now);
 }

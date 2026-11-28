@@ -275,9 +275,9 @@ describe('routes', () => {
     acct.mockRestore();
     store.closeStore();
     for (const f of ['usage.db', 'usage.db-wal', 'usage.db-shm']) rmSync(path.join(accounts.STATE_DIR, f), { force: true });
-    expect(r.claude).toStartWith('5-hour 20%');
-    expect(r.codex).toStartWith('5-hour 70%');
-    expect(r.byProvider).toStartWith('5-hour 70%');
+    expect(r.claude).toStartWith('Claude Account 2 5-hour 20%');
+    expect(r.codex).toStartWith('Codex 5-hour 70%');
+    expect(r.byProvider).toStartWith('Codex 5-hour 70%');
     expect(r.openrouter.json).toEqual({ helpers: 0, why: 'no helper agents on this provider' });
   });
 

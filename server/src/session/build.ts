@@ -3,6 +3,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { APPROVE, BLOCKED, BUILD_USAGE, FAILED, PAUSED_BY_YOU, WAITING_RESET, buildHelpers, buildSpecPrompt, burnRate, hhmm, moreBrief, nextStep, recapBrief, taskBrief, untilAt, type BuildArgs, type BuildStep, type BuildUsage } from '../../../shared/build.js';
 import type { ChatRun, RoundOutcome } from '../../../shared/protocol.js';
+import { limitLabel } from '../../../shared/providers.js';
 import { specTasks } from '../../../shared/specTasks.js';
 import { errText } from '../../../shared/util.js';
 import { samplesSince } from '../usage/store.js';
@@ -165,19 +166,20 @@ export class BuildLoop {
 
   // The plan's 5-hour numbers, with the burn of the last 15 minutes split over the build chat and the helpers it allowed.
   private usage(run: ChatRun): BuildUsage | null {
-    const { usage, account, capabilities } = this.s.state.session;
+    const { usage, account, capabilities, provider = 'claude' } = this.s.state.session;
     if (!usage?.fiveHour) return null;
-    if (!capabilities?.subagents) return { pct: usage.fiveHour.pct, resetsAt: usage.fiveHour.resetsAt, perAgent: null, weekPct: usage.week?.pct ?? null, solo: true };
+    const label = limitLabel(provider, account);
+    if (!capabilities?.subagents) return { pct: usage.fiveHour.pct, resetsAt: usage.fiveHour.resetsAt, perAgent: null, weekPct: usage.week?.pct ?? null, solo: true, label };
     const now = Date.now();
     // A usage database error must not stall the run.
     let rate: number | null = null;
     try {
-      rate = burnRate(samplesSince(account, now - 15 * 60_000));
+      rate = burnRate(samplesSince(provider === 'claude' ? account : provider, now - 15 * 60_000));
     } catch (err) {
       console.error('build usage:', errText(err));
     }
     const perAgent = rate === null ? null : rate / (1 + (run.helpers ?? 0));
-    return { pct: usage.fiveHour.pct, resetsAt: usage.fiveHour.resetsAt, perAgent, weekPct: usage.week?.pct ?? null };
+    return { pct: usage.fiveHour.pct, resetsAt: usage.fiveHour.resetsAt, perAgent, weekPct: usage.week?.pct ?? null, label };
   }
 
   private send(text: string) {

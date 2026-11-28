@@ -1,5 +1,5 @@
 import type { TurnTokens } from '../../../shared/prices.js';
-import { providerLabel } from '../../../shared/providers.js';
+import { limitLabel, providerLabel } from '../../../shared/providers.js';
 import { clock } from '../../../shared/util.js';
 import type { TurnResult } from '../agent/types.js';
 import type { UserEvent } from './messageQueue.js';
@@ -103,7 +103,7 @@ export class Turn {
     else if (stopped) {
       // Messages typed while the stop was in flight go on in a fresh turn.
       s.waiting.dequeue();
-    } else if (idle && s.usage.reset) s.system(`Usage limit reached, resets at ${clock(s.usage.reset)}`, false, s.usage.reset);
+    } else if (idle && s.usage.reset) s.system(`${limitLabel(s.driver.provider, s.driver.account)} usage limit reached, resets at ${clock(s.usage.reset)}`, false, s.usage.reset);
     // A turn that ends without a result (a local command) must not read the last one's.
     s.usage.clear();
     this.lastResult = '';

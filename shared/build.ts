@@ -61,7 +61,8 @@ export function burnRate(samples: { at: number; fiveHour?: number }[]) {
 
 // The 5-hour pct and reset, the measured points per minute per running agent (null without samples) and the weekly pct.
 // solo: the driver has no subagents, so the round works alone.
-export type BuildUsage = { pct: number; resetsAt: number | null; perAgent: number | null; weekPct: number | null; solo?: boolean };
+// label: whose limits they are (limitLabel).
+export type BuildUsage = { pct: number; resetsAt: number | null; perAgent: number | null; weekPct: number | null; solo?: boolean; label?: string };
 
 // How many helper agents a build round may start (0 to 3): the most for which the 5-hour pct projected to the reset,
 // with the build chat as one agent, stays at or under HELPER_TARGET_PCT. Without a measured rate it tries 1 at the default.
@@ -76,12 +77,13 @@ export function helperCount(o: { pct: number; mins: number | null; perAgent: num
 
 // Helper advice for any chat about to start subagents: the account's measured burn split over the agents running now
 // (the asking chat plus its helpers), sized by helperCount.
-export function helperAdvice(o: { pct: number; resetsAt: number | null; rate: number | null; weekPct: number | null; agents: number }, now = Date.now()) {
+export function helperAdvice(o: { pct: number; resetsAt: number | null; rate: number | null; weekPct: number | null; agents: number; label?: string }, now = Date.now()) {
   const perAgent = o.rate === null ? null : o.rate / Math.max(1, o.agents);
   const mins = o.resetsAt === null ? null : Math.max(0, (o.resetsAt - now) / 60_000);
   const total = helperCount({ pct: o.pct, mins, perAgent, weekPct: o.weekPct });
   const helpers = Math.max(0, total - Math.max(0, o.agents - 1));
-  const why = mins === null ? 'no 5-hour reset known' : `5-hour ${o.pct}%, ${Math.round(mins)} min to reset, ${perAgent === null ? 'no measured rate' : `${perAgent.toFixed(2)} pts/min per agent`}`;
+  const who = o.label ? `${o.label} ` : '';
+  const why = mins === null ? `no ${who}5-hour reset known` : `${who}5-hour ${o.pct}%, ${Math.round(mins)} min to reset, ${perAgent === null ? 'no measured rate' : `${perAgent.toFixed(2)} pts/min per agent`}`;
   return { helpers, perAgent, mins, why };
 }
 
@@ -94,7 +96,7 @@ function usageBrief(u: BuildUsage, now: number) {
   const reset = u.resetsAt === null || mins === null ? '' : `, resets ${hhmm(u.resetsAt)} (${Math.round(mins)} min)`;
   const rate = u.solo ? 'no helper agents on this provider' : u.perAgent === null ? `no measured rate yet, assuming ${DEFAULT_AGENT_RATE} pts/min per agent` : `about ${u.perAgent.toFixed(1)} pts/min per agent`;
   const week = u.weekPct === null ? '' : `, weekly ${u.weekPct}%`;
-  const head = ` 5-hour usage ${u.pct}%${reset}, ${rate}${week}:`;
+  const head = ` ${u.label ? `${u.label} ` : ''}5-hour usage ${u.pct}%${reset}, ${rate}${week}:`;
   const n = buildHelpers(u, now);
   if (!n) return `${head} work alone, without helper agents.`;
   return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree", telling it to do only that task, run the checks and commit, without touching the spec. Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes.`;
