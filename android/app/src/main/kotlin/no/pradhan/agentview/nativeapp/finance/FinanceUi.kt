@@ -1,7 +1,12 @@
 package no.pradhan.agentview.nativeapp.finance
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +89,8 @@ private const val TXN_PAGE = 100
 private val SORT_LABEL = mapOf("value" to "Value", "gain" to "Gain", "weight" to "Weight")
 
 @Composable
+private fun chartColor(i: Int) = listOf(av.chart1, av.chart2, av.chart3, av.chart4, av.chart5, av.chart6)[i % 6]
+@Composable
 private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.ok; else -> av.err }
 
 @Composable
@@ -147,10 +154,14 @@ private fun Header(s: Summary) {
 @Composable
 private fun Shares(label: String, rows: List<Share>) {
     if (rows.size < 2) return
+    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.shapeFull)), horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+        rows.forEachIndexed { i, r -> Box(Modifier.weight(r.share.toFloat().coerceAtLeast(0.005f)).fillMaxHeight().background(chartColor(i))) }
+    }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = Type.label, color = av.fgMuted)
-        rows.forEach { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+        rows.forEachIndexed { i, r ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusXs)).background(chartColor(i)))
                 Text(r.label, style = Type.caption, color = av.fg)
                 Text(nok(r.valueNok), style = Type.caption.merge(tnum), color = av.fgMuted)
                 Text(pct(r.share), style = Type.caption.merge(tnum), color = av.fgMuted)
@@ -205,7 +216,7 @@ private fun ValueChart(data: FinanceData, range: String, now: Long, onRange: (St
                     Text("${shortDay(pts.first().day)} - ${shortDay(pts.last().day)}", Modifier.weight(1f), style = Type.caption, color = av.fgMuted, maxLines = 1)
                 }
                 Text(nok(hi), style = Type.caption.merge(tnum), color = av.fgMuted)
-                val line = av.accent
+                val line = when (lineTone(change)) { "ok" -> av.ok; "err" -> av.err; else -> av.accent }
                 val grid = av.border
                 Canvas(Modifier.fillMaxWidth().height(Tokens.spark).semantics { contentDescription = "Total value in NOK, $range" }) {
                     for (f in listOf(0.05f, 0.5f, 0.95f)) drawLine(grid, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1f)
