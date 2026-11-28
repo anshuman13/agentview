@@ -283,3 +283,52 @@ export const mergeImport = (data: FinanceData, imp: FinanceImport, now: number):
   const accounts = old ? data.accounts.map((a) => (a.id === id ? account : a)) : [...data.accounts, account];
   return { data: { accounts, holdings, txns, snapshots }, added: txns.length - data.txns.length, holdings: imp.holdings.length, skipped };
 };
+
+export type RowKind = 'transactions' | 'holdings';
+
+// Rows the agent tool adds (add_transactions, set_holdings), one import per account with source 'Claude'. Fields: account, date, type, symbol or name,
+// quantity, price, amount, fee, currency, nokRate; holdings take value (or price) and cost instead of type, amount and fee, and date defaults to day.
+// A bad row refuses the whole call with the row number and the field it lacks.
+export const cleanRows = (kind: RowKind, rows: unknown, day: string): { imports: FinanceImport[] } | { error: string } => {
+  if (!Array.isArray(rows) || !rows.length) return { error: 'No rows given' };
+  const byAccount = new Map<string, FinanceImport>();
+  for (const [i, row] of rows.entries()) {
+    const r = row && typeof row === 'object' ? (row as Record<string, unknown>) : {};
+    const bad = (field: string) => ({ error: `Row ${i + 1}: missing or invalid ${field}` });
+    const accountId = str(r.account);
+    if (!accountId) return bad('account');
+    const date = r.date === undefined && kind === 'holdings' ? day : ibDay(str(r.date));
+    if (!date) return bad('date');
+    const symbol = str(r.symbol);
+    const name = str(r.name) || symbol;
+    if (!name) return bad('symbol or name');
+    const currency = str(r.currency).toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) return bad('currency');
+    const opt = (v: unknown) => (v === undefined || v === null || v === '' ? 0 : num(v));
+    const quantity = opt(r.quantity);
+    const price = opt(r.price);
+    if (quantity === null) return bad('quantity');
+    if (price === null) return bad('price');
+    const rate = r.nokRate === undefined || r.nokRate === null || r.nokRate === '' ? (currency === 'NOK' ? 1 : null) : num(r.nokRate);
+    if (rate === null && r.nokRate !== undefined && r.nokRate !== null && r.nokRate !== '') return bad('nokRate');
+    const imp = byAccount.get(accountId) ?? { account: { id: accountId, name: accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'Claude' }, holdings: [], txns: [] };
+    byAccount.set(accountId, imp);
+    if (kind === 'transactions') {
+      const type = str(r.type).toLowerCase() as TxnType;
+      if (!TXN_TYPES.includes(type)) return bad('type');
+      const amount = r.amount === undefined || r.amount === '' ? null : num(r.amount);
+      if (amount === null) return bad('amount');
+      const fee = opt(r.fee);
+      if (fee === null) return bad('fee');
+      imp.txns.push({ key: '', accountId, date, type, symbol, name, quantity: Math.abs(quantity), price, amount, fee: Math.abs(fee), currency, amountNok: rate === null ? null : amount * rate, source: 'Claude' });
+    } else {
+      if (!quantity) return bad('quantity');
+      const valueLocal = r.value === undefined || r.value === '' ? (price ? price * quantity : null) : num(r.value);
+      if (valueLocal === null) return bad('value');
+      const costLocal = opt(r.cost);
+      if (costLocal === null) return bad('cost');
+      imp.holdings.push({ accountId, symbol: symbol || name, name, currency, quantity, costLocal, valueLocal, valueNok: rate === null ? null : valueLocal * rate, day: date });
+    }
+  }
+  return { imports: [...byAccount.values()] };
+};

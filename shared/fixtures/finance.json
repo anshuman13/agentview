@@ -246,5 +246,38 @@
     {"name": "the same sync twice adds nothing and replaces the day's holdings and snapshots", "imports": ["sync:recorded answer shapes in a code fence, malformed rows dropped", "sync:recorded answer shapes in a code fence, malformed rows dropped"], "expected": {"txns": 3, "holdings": 2, "snapshots": 3, "added": 0, "skipped": 3, "account": {"id": "U1234567", "name": "U1234567", "baseCurrency": "NOK", "updatedAt": 1000, "source": "IB sync"}}},
     {"name": "holdings of another day are kept", "imports": ["sync:recorded answer shapes in a code fence, malformed rows dropped", "statement:trades, positions, dividends, tax, fees, deposits"], "expected": {"txns": 12, "holdings": 3, "snapshots": 3, "added": 9, "skipped": 0, "account": {"id": "U1234567", "name": "Test Person", "baseCurrency": "NOK", "updatedAt": 1000, "source": "U1234567_2025.csv"}}},
     {"name": "a statement upload keeps the sync error", "start": {"accounts": [{"id": "U1234567", "name": "U1234567", "baseCurrency": "NOK", "updatedAt": 500, "source": "IB sync", "lastError": {"message": "IB connector not connected", "at": 500}}], "holdings": [], "txns": [], "snapshots": []}, "imports": ["statement:trades, positions, dividends, tax, fees, deposits"], "expected": {"txns": 9, "holdings": 1, "snapshots": 0, "added": 9, "skipped": 0, "account": {"id": "U1234567", "name": "Test Person", "baseCurrency": "NOK", "updatedAt": 1000, "source": "U1234567_2025.csv", "lastError": {"message": "IB connector not connected", "at": 500}}}}
+  ],
+  "cleanRows": [
+    {"name": "transactions for two accounts, NOK and a NOK rate", "kind": "transactions", "day": "2026-11-28", "rows": [
+      {"account": "U1234567", "date": "2024-03-15", "type": "Dividend", "symbol": "EQNR", "amount": "1,250.50", "currency": "nok"},
+      {"account": "U1234567", "date": "20240320", "type": "buy", "symbol": "AAPL", "name": "Apple Inc", "quantity": -10, "price": 170, "amount": -1700, "fee": -1, "currency": "USD", "nokRate": 10.5},
+      {"account": "ASK", "date": "2024-04-01", "type": "fee", "name": "Custody fee", "amount": -50, "currency": "EUR"}
+    ], "expected": {"imports": [
+      {"account": {"id": "U1234567", "name": "U1234567", "baseCurrency": "NOK", "updatedAt": 0, "source": "Claude"}, "holdings": [], "txns": [
+        {"key": "", "accountId": "U1234567", "date": "2024-03-15", "type": "dividend", "symbol": "EQNR", "name": "EQNR", "quantity": 0, "price": 0, "amount": 1250.5, "fee": 0, "currency": "NOK", "amountNok": 1250.5, "source": "Claude"},
+        {"key": "", "accountId": "U1234567", "date": "2024-03-20", "type": "buy", "symbol": "AAPL", "name": "Apple Inc", "quantity": 10, "price": 170, "amount": -1700, "fee": 1, "currency": "USD", "amountNok": -17850, "source": "Claude"}
+      ]},
+      {"account": {"id": "ASK", "name": "ASK", "baseCurrency": "NOK", "updatedAt": 0, "source": "Claude"}, "holdings": [], "txns": [
+        {"key": "", "accountId": "ASK", "date": "2024-04-01", "type": "fee", "symbol": "", "name": "Custody fee", "quantity": 0, "price": 0, "amount": -50, "fee": 0, "currency": "EUR", "amountNok": null, "source": "Claude"}
+      ]}
+    ]}},
+    {"name": "holdings with value, with price only, and the date defaulting to the day", "kind": "holdings", "day": "2026-11-28", "rows": [
+      {"account": "U1234567", "symbol": "AAPL", "quantity": 10, "value": 2000, "cost": 1700, "currency": "USD", "nokRate": "10,5"},
+      {"account": "U1234567", "date": "2026-11-27", "symbol": "EQNR", "name": "Equinor", "quantity": 100, "price": 280, "currency": "NOK"}
+    ], "expected": {"imports": [
+      {"account": {"id": "U1234567", "name": "U1234567", "baseCurrency": "NOK", "updatedAt": 0, "source": "Claude"}, "txns": [], "holdings": [
+        {"accountId": "U1234567", "symbol": "AAPL", "name": "AAPL", "currency": "USD", "quantity": 10, "costLocal": 1700, "valueLocal": 2000, "valueNok": 21000, "day": "2026-11-28"},
+        {"accountId": "U1234567", "symbol": "EQNR", "name": "Equinor", "currency": "NOK", "quantity": 100, "costLocal": 0, "valueLocal": 28000, "valueNok": 28000, "day": "2026-11-27"}
+      ]}
+    ]}},
+    {"name": "no rows", "kind": "transactions", "day": "2026-11-28", "rows": [], "expected": {"error": "No rows given"}},
+    {"name": "a row without an account", "kind": "transactions", "day": "2026-11-28", "rows": [{"date": "2024-01-02", "type": "fee", "name": "Fee", "amount": -1, "currency": "NOK"}], "expected": {"error": "Row 1: missing or invalid account"}},
+    {"name": "a transaction without a date", "kind": "transactions", "day": "2026-11-28", "rows": [{"account": "A", "type": "fee", "name": "Fee", "amount": -1, "currency": "NOK"}], "expected": {"error": "Row 1: missing or invalid date"}},
+    {"name": "an unknown type", "kind": "transactions", "day": "2026-11-28", "rows": [{"account": "A", "date": "2024-01-02", "type": "swap", "name": "X", "amount": 1, "currency": "NOK"}], "expected": {"error": "Row 1: missing or invalid type"}},
+    {"name": "a good row then one without an amount refuses the whole call", "kind": "transactions", "day": "2026-11-28", "rows": [{"account": "A", "date": "2024-01-02", "type": "fee", "name": "Fee", "amount": -1, "currency": "NOK"}, {"account": "A", "date": "2024-01-03", "type": "fee", "name": "Fee", "currency": "NOK"}], "expected": {"error": "Row 2: missing or invalid amount"}},
+    {"name": "a row without symbol or name", "kind": "transactions", "day": "2026-11-28", "rows": [{"account": "A", "date": "2024-01-02", "type": "fee", "amount": -1, "currency": "NOK"}], "expected": {"error": "Row 1: missing or invalid symbol or name"}},
+    {"name": "a row without currency", "kind": "transactions", "day": "2026-11-28", "rows": [{"account": "A", "date": "2024-01-02", "type": "fee", "name": "Fee", "amount": -1}], "expected": {"error": "Row 1: missing or invalid currency"}},
+    {"name": "a holding without quantity", "kind": "holdings", "day": "2026-11-28", "rows": [{"account": "A", "symbol": "X", "value": 10, "currency": "NOK"}], "expected": {"error": "Row 1: missing or invalid quantity"}},
+    {"name": "a holding without value or price", "kind": "holdings", "day": "2026-11-28", "rows": [{"account": "A", "symbol": "X", "quantity": 1, "currency": "NOK"}], "expected": {"error": "Row 1: missing or invalid value"}}
   ]
 }

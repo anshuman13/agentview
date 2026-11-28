@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { emptyFinance, IB_READ_TOOLS, mergeImport, parseActivityStatement, parseAmount, parseIbSync, txnKey, type FinanceImport, type Txn } from './finance';
+import { cleanRows, emptyFinance, IB_READ_TOOLS, mergeImport, parseActivityStatement, parseAmount, parseIbSync, txnKey, type FinanceImport, type Txn } from './finance';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/finance.json', import.meta.url), 'utf8'));
 
@@ -30,6 +30,14 @@ describe('finance', () => {
     expect(txnKey({ ...t, key: 'T-9' })).toBe('T-9');
     expect(txnKey(t)).toMatch(/^h:[0-9a-f]{8}$/);
     expect(txnKey({ ...t, quantity: t.quantity + 1 })).not.toBe(txnKey(t));
+  });
+  for (const c of fx.cleanRows) it(`cleanRows: ${c.name}`, () => expect(cleanRows(c.kind, c.rows, c.day)).toEqual(c.expected));
+  it('cleanRows added twice merges without duplicates', () => {
+    const c = fx.cleanRows[0];
+    let data = emptyFinance();
+    for (let i = 0; i < 2; i++) for (const imp of (cleanRows(c.kind, c.rows, c.day) as { imports: FinanceImport[] }).imports) data = mergeImport(data, imp, 1000).data;
+    expect(data.txns.length).toBe(3);
+    expect(data.accounts.map((a) => a.source)).toEqual(['Claude', 'Claude']);
   });
   it('IB_READ_TOOLS holds only read tools', () => expect(IB_READ_TOOLS.every((t) => /^(get|search)_/.test(t))).toBe(true));
 });
