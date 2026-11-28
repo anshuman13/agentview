@@ -7,18 +7,19 @@ import { readJsonSync, writeJson } from './json.js';
 
 export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.homedir(), '.agentview/settings.json');
 
-// owner: the name in auto-replies. hubUrl: how phones and other Macs reach the hub. deployUrl: the base URL of the deploy
+// owner: the name in auto-replies. hubUrl: how phones and other Macs reach the hub. financeUrl: the mini's server for
+// the Finance page, default the hub's host on port 7777. deployUrl: the base URL of the deploy
 // service; empty turns Deploy off. accountLabels: names for the Claude accounts. roots: the folders holding repos.
 // personalRoot: the folder whose chats use the personal profile and account, also a root; empty means all work.
 // defaultProvider: what a new chat runs on when the client does not pick one. featureUse: whether this Mac counts which features are used. hiddenFeatures: the ids the user hid from the app.
 export type UnattendedLimits = { allowWrite: string[]; allowedDomains: string[] };
 
 // unattended: what a scheduled coding chat may write and fetch, besides its worktree.
-export type Settings = { unattended: UnattendedLimits; owner: string; hubUrl: string; deployUrl: string; accountLabels: Partial<Record<Account, string>>; roots: string[]; personalRoot: string; defaultProvider: Provider; featureUse: boolean; hiddenFeatures: string[] };
+export type Settings = { unattended: UnattendedLimits; owner: string; hubUrl: string; financeUrl: string; deployUrl: string; accountLabels: Partial<Record<Account, string>>; roots: string[]; personalRoot: string; defaultProvider: Provider; featureUse: boolean; hiddenFeatures: string[] };
 
 export const UNATTENDED_DOMAINS = ['registry.npmjs.org', 'pypi.org', 'files.pythonhosted.org'];
 
-export const EMPTY_SETTINGS: Settings = { unattended: { allowWrite: [], allowedDomains: UNATTENDED_DOMAINS }, owner: '', hubUrl: '', deployUrl: '', accountLabels: {}, roots: ['~/workspace'], personalRoot: '', defaultProvider: 'claude', featureUse: false, hiddenFeatures: [] };
+export const EMPTY_SETTINGS: Settings = { unattended: { allowWrite: [], allowedDomains: UNATTENDED_DOMAINS }, owner: '', hubUrl: '', financeUrl: '', deployUrl: '', accountLabels: {}, roots: ['~/workspace'], personalRoot: '', defaultProvider: 'claude', featureUse: false, hiddenFeatures: [] };
 
 // Paths go to the hub Mac relative to the home folder, so they resolve under its own home.
 export const homeRelative = (p: string) => (p === os.homedir() || p.startsWith(`${os.homedir()}/`) ? `~${p.slice(os.homedir().length)}` : p);

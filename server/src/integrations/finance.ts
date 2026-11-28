@@ -2,6 +2,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { jsonFile, BadRequest, readBytes, type Body } from '../json.js';
+import { loadSettings } from '../settings.js';
+import { errText } from '../../../shared/util.js';
+import { HUB } from './assistant.js';
 import { cleanRows, emptyFinance, mergeImport, NOT_STATEMENT, parseActivityStatement, type FinanceData, type FinanceImport, type RowKind } from '../../../shared/finance.js';
 
 const DIR = path.join(os.homedir(), '.agentview', 'finance');
@@ -74,4 +77,29 @@ export async function recordSyncError(accountId: string, message: string, now = 
     const account = { ...(old ?? { id: accountId, name: accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'IB sync' }), lastError: { message, at: now } };
     return { ...d, accounts: old ? d.accounts.map((a) => (a === old ? account : a)) : [...d.accounts, account] };
   });
+}
+
+// The mini's server when this Mac has no hub (the laptop), else '' and the data is kept here.
+export function financeRemote(hub = HUB, financeUrl = loadSettings().financeUrl) {
+  const host = new URL(hub).hostname;
+  if (['localhost', '127.0.0.1', '[::1]'].includes(host)) return '';
+  return (financeUrl || `http://${host}:7777`).replace(/\/+$/, '');
+}
+
+// Passes a finance request through to the mini, body included, and answers with its JSON.
+export async function forwardFinance(remote: string, req: Request, url: URL): Promise<{ status: number; text: string }> {
+  try {
+    const post = req.method !== 'GET';
+    const r = await fetch(`${remote}${url.pathname}${url.search}`, {
+      method: req.method,
+      headers: post ? { 'content-type': req.headers.get('content-type') ?? 'application/octet-stream' } : undefined,
+      body: post ? await req.arrayBuffer() : undefined,
+      signal: AbortSignal.timeout(120_000),
+    });
+    const text = await r.text();
+    const isJson = /\bjson\b/.test(r.headers.get('content-type') ?? '') && text.trim().length > 0;
+    return { status: r.status, text: isJson ? text : JSON.stringify({ error: `Mini not reachable: HTTP ${r.status}` }) };
+  } catch (err) {
+    return { status: 502, text: JSON.stringify({ error: `Mini not reachable: ${errText(err)}` }) };
+  }
 }
