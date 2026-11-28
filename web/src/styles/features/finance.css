@@ -1,0 +1,12 @@
+.fn-page { gap: var(--sp-8); }
+.fn-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fn-head { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4) 0; }
+.fn-head-label, .fn-split-label { color: var(--fg-muted); font-size: var(--type-footnote-size); }
+.fn-total { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.fn-note { color: var(--fg-muted); font-size: var(--type-footnote-size); }
+.fn-split { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-4); max-width: 420px; }
+.fn-share { display: flex; align-items: baseline; gap: var(--sp-4); }
+.fn-share-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fn-pct { width: 3.5em; text-align: right; color: var(--fg-muted); }
+.fn-stale { color: var(--warn); }
+.fn-error { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 0 var(--list-pad) var(--sp-4); color: var(--err); font-size: var(--type-footnote-size); overflow-wrap: anywhere; }

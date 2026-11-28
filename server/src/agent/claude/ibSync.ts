@@ -2,10 +2,10 @@ import os from 'node:os';
 import { query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { stopOnOverage } from './accounts.js';
 import { financeData, recordSyncError, saveImports } from '../../integrations/finance.js';
-import { IB_READ_TOOLS, IB_SYNC_PROMPT, IB_TOOL_PREFIX, parseIbSync } from '../../../../shared/finance.js';
+import { IB_NOT_CONNECTED, IB_READ_TOOLS, IB_SYNC_PROMPT, IB_TOOL_PREFIX, parseIbSync } from '../../../../shared/finance.js';
 
 export const IB_SERVER = 'claude.ai Interactive Brokers (IBKR)';
-export const NOT_CONNECTED = 'IB connector not connected';
+export const NOT_CONNECTED = IB_NOT_CONNECTED;
 // The connector's other tools (orders, alerts, watchlists, screeners, research); the sync may not call any of them.
 const IB_OTHER_TOOLS = [
   'create_alert', 'create_order_instruction', 'create_saved_screener', 'create_watchlist', 'delete_alert', 'delete_order_instruction',
