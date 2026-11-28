@@ -239,5 +239,5 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
 // A failed save also shows in the sheet, since the app's snack sits behind the sheet's window.
 @Composable
 private fun SheetError(text: String?) {
-    if (text != null) Text(text, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = Type.subheadline, color = av.danger)
+    if (text != null) Text(text, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = Type.subheadline, color = av.err)
 }

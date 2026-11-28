@@ -246,8 +246,8 @@ private fun DayPill(label: String, modifier: Modifier) {
 @Composable
 private fun NewLine() {
     Row(Modifier.fillMaxWidth().padding(bottom = Tokens.sp4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        HorizontalDivider(Modifier.weight(1f), color = av.danger, thickness = Tokens.hairline)
-        Text("New", style = Type.label, color = av.danger, fontWeight = FontWeight.SemiBold)
+        HorizontalDivider(Modifier.weight(1f), color = av.err, thickness = Tokens.hairline)
+        Text("New", style = Type.label, color = av.err, fontWeight = FontWeight.SemiBold)
     }
 }
 

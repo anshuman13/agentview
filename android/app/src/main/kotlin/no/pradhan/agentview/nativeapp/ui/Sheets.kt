@@ -155,7 +155,7 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnSc
 
 @Composable
 fun MenuItem(text: String, icon: String, onClick: () -> Unit, danger: Boolean = false, enabled: Boolean = true, checked: Boolean = false) {
-    val color = if (danger) av.danger else av.fg
+    val color = if (danger) av.err else av.fg
     DropdownMenuItem(
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {

@@ -314,7 +314,6 @@
   --on-surface: var(--fg);
   --on-surface-muted: var(--fg-muted);
   --on-surface-faint: var(--fg-faint);
-  --danger: var(--err);
 
   /* Each role names an Apple iOS text style. Desktop keeps the dense sizes (body is 13px); coarse pointers use Apple's (below). */
   --type-large-title-size: var(--fs-large-title);

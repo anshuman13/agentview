@@ -135,7 +135,7 @@ The ring shows on `:focus-visible` only, never on mouse focus. No primitive hard
 | muted | `--on-surface-muted` = `--fg-muted` | secondary text, idle icons |
 | faint | `--on-surface-faint` = `--fg-faint` | placeholders, empty icons |
 | accent | `--accent`, `--accent-text`, `--accent-fill`, `--accent-soft` | interaction only |
-| danger | `--danger` = `--err` | failed, late, destructive |
+| danger | `--err` | failed, late, destructive |
 | ok | `--ok` | done |
 | work | `--work` | Work profile mark |
 | personal | `--personal` | Personal profile mark |
@@ -181,7 +181,7 @@ Old names still work: primary is filled, secondary (default) is gray, quiet is p
 | tinted | `--accent-text` | `--accent` at 15% |
 | gray (default) | `--accent-text` | `--hover` (systemFill) |
 | plain | `--accent-text` | none |
-| danger | `--danger` | `--danger` at 14% |
+| danger | `--err` | `--err` at 14% |
 
 ### IconButton
 `<IconButton icon label size on>`; square, `--radius` 8px, `--fg-muted`, `--fg` on hover over an `--fg` layer at `--state-hover-control` (pressed the same), `.on`
@@ -191,7 +191,7 @@ Glyphs are codicons, except the names in `shared/lineIcons.ts` (add, search, sid
 ### Chip
 `<Chip on late size icon href>`; `.chip.chip-btn`. Filters and quick picks (Material filter chip). With `href` (plus `target`, `rel`) it renders an `<a>` with the same classes, for chips that open a link.
 Height `--size-2xl`, padding `--sp-4`, label type, `--radius` (8px). Quiet: `--fg-muted`, no fill; hover and press lay `--fg` at `--state-hover-control` like IconButton, with no press scale.
-On: `--fg` over neutral `--selected` (Claude segmented tab, 26 Nov 2026; Android `av.selected`, radius 8dp). Accent chips keep `--accent-soft`. Late: `--danger`. Static `.chip` is a read-only tag. 44px hit area at max-width 480px.
+On: `--fg` over neutral `--selected` (Claude segmented tab, 26 Nov 2026; Android `av.selected`, radius 8dp). Accent chips keep `--accent-soft`. Late: `--err`. Static `.chip` is a read-only tag. 44px hit area at max-width 480px.
 
 ### Field
 Fill `--field` (#F3F3F3 light, #2A2A2A dark, Claude desktop settings fields sampled 26 Nov 2026), no border at rest,
@@ -202,7 +202,7 @@ radius and focus border. Android `TextField`: `sunken` fill, 8dp radius, `border
 
 ### Menu
 Elevation 3 on `--raised`, `--shape-lg`, padding `--sp-2`. Items 32px (44px on coarse pointers), padding 0 `--sp-6`, gap
-`--sp-4`, body type, `--radius` 8px. Since 26 Nov 2026 hover, focus and press lay a neutral `--fg` layer at `--state-selected` (Claude #E5E5E5 / #4F4F4F), instant; a danger item uses an `--err` layer at 10% (Claude #FAE7E7 / #523232). Danger item last, in `--danger`. Android `MenuItem` keeps 48dp rows; its ripple is inset `sp2` with `radius` corners.
+`--sp-4`, body type, `--radius` 8px. Since 26 Nov 2026 hover, focus and press lay a neutral `--fg` layer at `--state-selected` (Claude #E5E5E5 / #4F4F4F), instant; a danger item uses an `--err` layer at 10% (Claude #FAE7E7 / #523232). Danger item last, in `--err`. Android `MenuItem` keeps 48dp rows; its ripple is inset `sp2` with `radius` corners.
 `<Menu trigger onClose>` with `<MenuItem icon danger href>` and `<MenuSeparator>` (web/src/ui/Menu.tsx,
 components/menus.css). Arrow keys, Home and End move, typing a letter focuses the next item starting with it (repeats cycle, a multi-letter buffer resets after 700ms), Esc closes and refocuses the trigger, a press
 outside closes. At max-width 480px the Menu is a bottom sheet portaled to the body (`--scrim` backdrop that closes it, 44px items, top radius `--radius-sheet`, `--safe-bottom` padding); the popover stays above 480px. Status: built; every menu uses it. cp-pop stays (it is a listbox), and `.as-menu` is the Lists button at the start of a Codex header (phone width only), not a menu.

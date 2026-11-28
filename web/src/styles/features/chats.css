@@ -130,7 +130,7 @@
 .chat-row.unread .ui-row-title { font-weight: var(--type-headline-weight); color: var(--fg-strong); }
 .chat-row .chat-add { color: var(--diff-add); }
 .chat-row .chat-del { color: var(--diff-del); }
-.chat-row .chat-draft { color: var(--danger); }
+.chat-row .chat-draft { color: var(--err); }
 .chat-row .chat-muted { color: var(--meta-fg); }
 .chat-row .chat-pr { color: inherit; display: inline-flex; align-items: center; gap: var(--sp-2); text-decoration: none; }
 .chat-rename { width: 100%; min-width: 0; }
