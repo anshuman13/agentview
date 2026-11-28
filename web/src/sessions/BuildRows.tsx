@@ -7,7 +7,7 @@ import { buildRows } from '../chat/transcript/buildCardLogic';
 import { showChat } from './openChat';
 import type { BuildsState } from './folders';
 
-// The open builds a chat started, as indented rows under its row; a tap opens the build chat.
+// Every build a chat started, as indented rows under its row; a tap opens the build chat.
 export function BuildRows({ sessionId, members, state }: { sessionId?: string; members?: string[]; state: BuildsState }) {
   const [builds, setBuilds] = useState<SpawnedBuild[]>([]);
   const has = !!sessionId && !!members?.length;

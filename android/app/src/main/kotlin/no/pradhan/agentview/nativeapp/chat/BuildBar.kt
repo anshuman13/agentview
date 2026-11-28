@@ -26,7 +26,7 @@ fun BuildBar(hub: Hub, sessionId: String?, events: List<ChatEvent>) {
     if (sessionId == null) return
     var builds by remember(sessionId) { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
     val started = remember(events) { events.count { it.kind == "tool_use" && it.name == BUILD_TOOL } }
-    val rows = buildRows(builds)
+    val rows = buildRows(openBuilds(builds))
     val open = rows.isNotEmpty()
     val scope = rememberCoroutineScope()
     LaunchedEffect(sessionId, started, open) {

@@ -4,14 +4,14 @@ import { Icon } from '../../ui/Icon';
 import { pressable } from '../../ui/util';
 import { showChat } from '../../sessions/openChat';
 import { fetchSpawnedBuilds } from '../chatApi';
-import { buildRows } from './buildCardLogic';
+import { buildRows, openBuilds } from './buildCardLogic';
 import { BUILD_TOOL } from './steps';
 
 // Pinned under the chat header while a build this chat started is open: spec, task, state and last round; a tap opens the build chat.
 export function BuildBar({ sessionId, events }: { sessionId: string | null; events: ChatEvent[] }) {
   const [builds, setBuilds] = useState<SpawnedBuild[]>([]);
   const started = events.filter((e) => e.kind === 'tool_use' && e.name === BUILD_TOOL).length;
-  const rows = buildRows(builds);
+  const rows = buildRows(openBuilds(builds));
   const open = rows.length > 0;
   useEffect(() => {
     if (!sessionId) return setBuilds([]);
