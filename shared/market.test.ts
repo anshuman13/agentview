@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
-import { emptyMarket, MARKET_TOOL_LISTS, MARKET_TOOLS, TAX_RATE, VIX_SYMBOLS, WATCH_SEED } from './market';
+import { emptyMarket, MARKET_TOOL_LISTS, mergeBars, mergeWatch, MARKET_TOOLS, TAX_RATE, VIX_SYMBOLS, WATCH_SEED } from './market';
+
+const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
 
 describe('market tools', () => {
   const { allowed, disallowed } = MARKET_TOOL_LISTS;
@@ -35,4 +38,13 @@ describe('market constants', () => {
   it('orders the VIX gauges from the short end', () => expect(VIX_SYMBOLS.map((v) => v.symbol)).toEqual(['VIX9D', 'VIX', 'VIX3M', 'VIX6M']));
   it('taxes at 22% times 1.72', () => expect(TAX_RATE).toBeCloseTo(0.3784, 6));
   it('starts empty and never synced', () => expect(emptyMarket()).toEqual({ watchlist: [], quotes: {}, gauges: {}, earnings: {}, options: {}, sync: { lastRun: 0 } }));
+});
+
+describe('merging', () => {
+  for (const c of fx.mergeWatch) it(`mergeWatch: ${c.name}`, () => {
+    const before = JSON.stringify(c.list);
+    expect(mergeWatch(c.list, c.add)).toEqual(c.expected);
+    expect(JSON.stringify(c.list)).toBe(before);
+  });
+  for (const c of fx.mergeBars) it(`mergeBars: ${c.name}`, () => expect(mergeBars(c.old, c.fresh)).toEqual(c.expected));
 });

@@ -42,3 +42,25 @@ export const VIX_SYMBOLS: readonly { symbol: string; label: string; conid: numbe
 
 // Norwegian tax on share gains: 22% grossed up by 1.72.
 export const TAX_RATE = 0.22 * 1.72;
+
+// Adds entries whose symbol is not on the list; an existing entry keeps its fields, except that a holding
+// makes it non-removable and a missing contract id is filled in.
+export function mergeWatch(list: WatchEntry[], add: WatchEntry[]): WatchEntry[] {
+  const out = list.map((e) => ({ ...e }));
+  for (const a of add) {
+    const old = out.find((e) => e.symbol === a.symbol);
+    if (!old) out.push({ ...a });
+    else {
+      if (a.source === 'holding') old.source = 'holding';
+      if (old.conid == null && a.conid != null) Object.assign(old, { conid: a.conid, exchange: a.exchange, secType: a.secType, currency: a.currency });
+    }
+  }
+  return out;
+}
+
+// Daily closes sorted by day, one per day; a fresh close replaces a stored one for the same day.
+export function mergeBars(old: Bar[], fresh: Bar[]): Bar[] {
+  const byDay = new Map(old.map((b) => [b.day, b.close]));
+  for (const b of fresh) byDay.set(b.day, b.close);
+  return [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, close]) => ({ day, close }));
+}

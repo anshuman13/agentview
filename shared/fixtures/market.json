@@ -1,0 +1,35 @@
+{
+  "mergeWatch": [
+    {"name": "adding a symbol already on the list changes nothing",
+      "list": [{"symbol": "NVDA", "name": "NVIDIA CORP", "conid": 4815747, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"}],
+      "add": [{"symbol": "NVDA", "name": "NVIDIA", "conid": 4815747, "exchange": "SMART", "secType": "STK", "currency": "USD", "added": "2026-11-28", "source": "user"}],
+      "expected": [{"symbol": "NVDA", "name": "NVIDIA CORP", "conid": 4815747, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"}]},
+    {"name": "new symbols are appended in order",
+      "list": [{"symbol": "SPY", "name": "", "conid": null, "exchange": "", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"}],
+      "add": [
+        {"symbol": "MU", "name": "MICRON TECHNOLOGY INC", "conid": 9939, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-28", "source": "user"},
+        {"symbol": "EQNR", "name": "EQUINOR ASA", "conid": 13194, "exchange": "OSE", "secType": "STK", "currency": "NOK", "added": "2026-11-28", "source": "holding"}],
+      "expected": [
+        {"symbol": "SPY", "name": "", "conid": null, "exchange": "", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"},
+        {"symbol": "MU", "name": "MICRON TECHNOLOGY INC", "conid": 9939, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-28", "source": "user"},
+        {"symbol": "EQNR", "name": "EQUINOR ASA", "conid": 13194, "exchange": "OSE", "secType": "STK", "currency": "NOK", "added": "2026-11-28", "source": "holding"}]},
+    {"name": "a holding makes a user entry non-removable and fills its contract",
+      "list": [{"symbol": "ASML", "name": "ASML HOLDING NV", "conid": null, "exchange": "", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "user"}],
+      "add": [{"symbol": "ASML", "name": "ASML", "conid": 117902840, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-28", "source": "holding"}],
+      "expected": [{"symbol": "ASML", "name": "ASML HOLDING NV", "conid": 117902840, "exchange": "NASDAQ", "secType": "STK", "currency": "USD", "added": "2026-11-01", "source": "holding"}]}
+  ],
+  "mergeBars": [
+    {"name": "same-day close replaces the stored one",
+      "old": [{"day": "2026-11-26", "close": 100}, {"day": "2026-11-27", "close": 101}],
+      "fresh": [{"day": "2026-11-27", "close": 102.5}],
+      "expected": [{"day": "2026-11-26", "close": 100}, {"day": "2026-11-27", "close": 102.5}]},
+    {"name": "history grows without duplicating days and stays sorted",
+      "old": [{"day": "2026-11-24", "close": 98}, {"day": "2026-11-25", "close": 99}],
+      "fresh": [{"day": "2026-11-27", "close": 101}, {"day": "2026-11-25", "close": 99}, {"day": "2026-11-26", "close": 100}],
+      "expected": [{"day": "2026-11-24", "close": 98}, {"day": "2026-11-25", "close": 99}, {"day": "2026-11-26", "close": 100}, {"day": "2026-11-27", "close": 101}]},
+    {"name": "backfill into an empty history",
+      "old": [],
+      "fresh": [{"day": "2026-11-26", "close": 100}, {"day": "2026-11-25", "close": 99}],
+      "expected": [{"day": "2026-11-25", "close": 99}, {"day": "2026-11-26", "close": 100}]}
+  ]
+}
