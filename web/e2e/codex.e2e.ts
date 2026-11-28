@@ -30,6 +30,16 @@ test('chat and ops pages have no area tile', async ({ page }) => {
   await expect(page.locator('.codex-tile:visible, .ui-empty-icon.tint:visible')).toHaveCount(0);
 });
 
+test('Travel and Finance page heroes show their area tile', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the page hero is hidden on the phone');
+  for (const id of ['travel', 'finance']) {
+    await page.goto(`/?page=${id}`);
+    const tile = page.locator(`.page-${id} .page-hero .codex-tile`);
+    await expect(tile, id).toBeVisible();
+    expect(await tile.evaluate((n) => getComputedStyle(n).backgroundColor), id).not.toBe('rgba(0, 0, 0, 0)');
+  }
+});
+
 test('Lists nav tints area icons only', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the list nav is a drawer on the phone');
   await page.goto('/?view=assistant');
