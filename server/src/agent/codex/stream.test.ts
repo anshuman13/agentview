@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 import type { ChatEvent, ServerMessage } from '../../../../shared/protocol.js';
+import { postCompact, rolloutParts } from './context.js';
 import { historyEvents, planEvents, rolloutPlan, splitDiff } from './events.js';
 import type { ThreadItem } from './protocol.js';
 import { CodexStream } from './stream.js';
@@ -144,6 +145,41 @@ describe('turn/plan/updated', () => {
     const steps = events.slice(before).filter((e) => e.kind === 'tool_use');
     expect(steps.map((e) => e.id)).toEqual(['turn2:plan:0', 'turn2:plan:1']);
     expect(steps[1]).toMatchObject({ name: 'TodoWrite', input: { todos: [{ content: 'Write the code', status: 'completed' }] } });
+  });
+});
+
+describe('CodexStream compaction', () => {
+  const usage = (last: number, total: number) => ({
+    threadId: 't1',
+    turnId: 'turn1',
+    tokenUsage: {
+      total: { totalTokens: total, inputTokens: total, cachedInputTokens: 0, outputTokens: 0, reasoningOutputTokens: 0 },
+      last: { totalTokens: last, inputTokens: last, cachedInputTokens: 0, outputTokens: 0, reasoningOutputTokens: 0 },
+      modelContextWindow: 272000,
+    },
+  });
+
+  it('passes the estimate after the compact and ignores the zero usage that follows', async () => {
+    const parts = rolloutParts(readFileSync(new URL('./fixtures/rollout-compacted.jsonl', import.meta.url), 'utf8').split('\n'));
+    const post = postCompact(parts)!;
+    const compacted: [number, number | null | undefined][] = [];
+    const session: { context?: number | null }[] = [];
+    const stream = new CodexStream(
+      {
+        cwd: '/tmp/proj',
+        state: { session: {} } as never,
+        setSession: (p) => void session.push(p),
+        compacted: (pre, after) => void compacted.push([pre, after]),
+      } as never,
+      async () => post,
+    );
+    stream.handle('thread/tokenUsage/updated', usage(150000, 150000));
+    stream.handle('thread/compacted', { threadId: 't1', turnId: 'turn1' });
+    stream.handle('item/completed', { threadId: 't1', turnId: 'turn1', item: { type: 'contextCompaction', id: 'cc1' } });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(compacted).toEqual([[150000, post]]);
+    stream.handle('thread/tokenUsage/updated', usage(0, 150000));
+    expect(session.at(-1)?.context).toBe(post);
   });
 });
 

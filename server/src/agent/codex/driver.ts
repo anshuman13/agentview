@@ -17,7 +17,7 @@ import type { ApprovalMethod, CodexModel, ElicitationParams, McpServerStatus, Pe
 import { CodexRpc, type RpcHandlers } from './rpc.js';
 import { CodexStream } from './stream.js';
 import { codexTranscript, noteThread } from './threads.js';
-import { codexContextUsage, rolloutParts } from './context.js';
+import { codexContextUsage, postCompact, rolloutParts } from './context.js';
 import { threadEvents } from './transcripts.js';
 import { planUsage } from './usage.js';
 
@@ -73,7 +73,10 @@ export class CodexDriver implements AgentDriver {
     this.dirs = addedDirs(resume);
     this.instructionFiles = codexInstructionFiles(host.cwd);
     this.titled = Boolean(resume) && !fork;
-    this.stream = new CodexStream(host);
+    this.stream = new CodexStream(host, async () => {
+      const parts = await this.rolloutParts();
+      return parts && postCompact(parts);
+    });
   }
 
   get attached() {

@@ -28,7 +28,7 @@ export class CodexStream {
   readonly files = new Map<string, FileUpdateChange[]>();
   private collab: CodexCollab;
 
-  constructor(private host: Sink) {
+  constructor(private host: Sink, private postCompact: () => Promise<number | null> = async () => null) {
     this.text = new LiveText(host);
     this.collab = new CodexCollab(host);
   }
@@ -120,15 +120,19 @@ export class CodexStream {
     this.threadId = threadId;
     if (u.total.totalTokens !== this.total) this.tokens = addUsage(this.tokens, u.last);
     this.total = u.total.totalTokens;
-    this.context = u.last.totalTokens;
+    // Codex reports a last of 0 right after a compaction; the compaction already set the context.
+    if (u.last.totalTokens) this.context = u.last.totalTokens;
     this.host.setSession({ context: this.context || null, contextWindow: u.modelContextWindow });
   }
 
   // The item and the thread notification both announce one compaction.
-  private compacted(turnId: string) {
+  private async compacted(turnId: string) {
     if (this.compactedTurn === turnId) return;
     this.compactedTurn = turnId;
-    this.host.compacted(this.context, null);
+    const pre = this.context;
+    const post = await this.postCompact().catch(() => null);
+    if (post) this.context = post;
+    this.host.compacted(pre, post);
   }
 
   private abs(file: string) {
