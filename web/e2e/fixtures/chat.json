@@ -42,6 +42,8 @@
     { "id": "r3", "kind": "tool_result", "toolUseId": "t3", "text": "export function login() {}", "isError": false, "at": 3500 },
     { "id": "t4", "kind": "tool_use", "name": "Edit", "input": { "file_path": "/repo/src/login.ts", "old_string": "const ttl = 0;\nreturn null;", "new_string": "const ttl = 3600;\nconst user = find(id);\nreturn user;" }, "summary": "src/login.ts", "at": 4000 },
     { "id": "r4", "kind": "tool_result", "toolUseId": "t4", "text": "Updated src/login.ts", "isError": false, "at": 4500 },
+    { "id": "t4b", "kind": "tool_use", "name": "Bash", "input": { "command": "bun test src/login.test.ts --bail 2>&1 | tail -5", "description": "Run login tests" }, "summary": "bun test src/login.test.ts", "at": 4600 },
+    { "id": "r4b", "kind": "tool_result", "toolUseId": "t4b", "text": "3 pass", "isError": false, "at": 4800 },
     { "id": "t5", "kind": "tool_use", "name": "mcp__agentview__set_status", "input": { "text": "Fixing", "done": "Read the code", "next": ["Fix the bug"] }, "summary": "", "at": 5000 },
     { "id": "t6", "kind": "tool_use", "name": "mcp__agentview__set_status", "input": { "text": "Done", "done": "Fix the bug", "next": [] }, "summary": "", "at": 5500 },
     { "id": "a1", "kind": "assistant", "text": "Fixed the session length in `login.ts`:\n\n```ts\nconst ttl = 3600;\nconst user = find(id);\nreturn user;\n```\n\nThe login now keeps the user signed in for an hour.", "streaming": false, "at": 6000 },

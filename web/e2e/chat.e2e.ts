@@ -137,6 +137,38 @@ test('tool calls open beside the chat or as their own screen', async () => {
   await expect(work).toBeHidden();
 });
 
+// The Bash step's command reads the syntax colours on the code background in both themes.
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Bash step command is coloured in ${scheme}`, async () => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const fold = tr().locator('[id="turn-work:u1"] .tr-tools');
+    await fold.scrollIntoViewIfNeeded();
+    await fold.click();
+    const work = page.locator('.page-work').filter({ hasText: 'What Claude did' }).last();
+    const step = work.locator('.tr-step').filter({ hasText: 'login.test.ts' }).first();
+    await step.scrollIntoViewIfNeeded();
+    const colors = (sel: string) => step.locator(sel).first().evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--syn-definition)';
+      n.parentElement!.append(probe);
+      const syn = getComputedStyle(probe).color;
+      probe.remove();
+      return { own: getComputedStyle(n).color, syn, fg: getComputedStyle(document.documentElement).color };
+    });
+    const line = await colors('.tr-cmd .sh-command');
+    expect(line.own).toBe(line.syn);
+    expect(line.own).not.toBe(line.fg);
+    await step.locator('.tr-text').click();
+    const open = await colors('.tr-detail pre .sh-command');
+    expect(open.own).toBe(open.syn);
+    await step.locator('.tr-text').click();
+    await expect(step.locator('.tr-detail')).toBeHidden();
+    if (phone) await work.getByRole('button', { name: 'Back' }).click();
+    else await page.getByRole('button', { name: 'Close tool calls' }).click();
+    await expect(work).toBeHidden();
+  });
+}
+
 test('top-left button toggles the sidebar', async () => {
   if (phone) {
     const chats = page.getByRole('button', { name: 'Chats', exact: true });

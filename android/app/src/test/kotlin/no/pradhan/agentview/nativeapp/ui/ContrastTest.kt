@@ -38,4 +38,11 @@ class ContrastTest {
             )
         }
     }
+
+    @Test fun syntaxMeetsContrastOnCode() {
+        for ((name, c) in listOf("dark" to DarkColors, "light" to LightColors)) {
+            val syn = listOf(c.synKeyword, c.synString, c.synOperator, c.synNumber, c.synComment, c.synType, c.synProperty, c.synDefinition, c.synInvalid)
+            check("$name syn", 4.5, syn.flatMap { t -> listOf(c.bg, c.containerLowest, c.surface).map { t to it } })
+        }
+    }
 }
