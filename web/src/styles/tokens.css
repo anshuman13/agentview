@@ -341,6 +341,7 @@
   --type-reading-size: 15px;
   --type-reading-weight: 400;
   --type-reading-line: 21px;
+  --type-input-size: 16px; /* fields stay at 16px so iOS does not zoom */
   --type-label-size: var(--fs-sm);
   --type-label-weight: 500;
   --type-label-line: var(--lh-tight);

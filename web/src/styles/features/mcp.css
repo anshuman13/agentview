@@ -30,7 +30,7 @@
 @media (hover: none) { .mcp-tr .c-more { opacity: 1; } }
 .mcp-tr .c-more > .ui-menu { white-space: nowrap; }
 .mcp-ico { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: var(--hairline); border-radius: var(--radius-sm); background: var(--raised); color: var(--fg-muted); }
-.mcp-tag { flex: none; padding: 0 5px; border: var(--hairline); border-radius: var(--radius-sm); background: var(--sunken); color: var(--fg-muted); font-size: 10px; line-height: 15px; }
+.mcp-tag { flex: none; padding: 0 5px; border: var(--hairline); border-radius: var(--radius-sm); background: var(--sunken); color: var(--fg-muted); font-size: var(--fs-2xs); line-height: 15px; }
 .mcp-st-ico { display: inline-flex; color: var(--fg-muted); }
 .mcp-st-ico:has(.codicon-check) { color: var(--ok); }
 .mcp-off .c-name .mcp-hit { color: var(--fg-muted); }

@@ -55,7 +55,7 @@
 @media (hover: hover) { button.as-check:hover { color: var(--accent-text); } }
 .tk-row.checked .as-check .codicon.icon { animation: as-pop 260ms var(--ease); }
 @keyframes as-pop { 50% { transform: scale(1.3); } }
-.as-check .codicon.icon { font-size: 20px; }
+.as-check .codicon.icon { font-size: var(--icon-lg); }
 .tk-row.checked .as-check { color: var(--ok); }
 
 .as-scroll.dragging { cursor: grabbing; }
@@ -73,7 +73,7 @@
 .as-wrap-more { position: relative; flex: none; display: inline-flex; }
 .as-wrap-more > .ui-menu { white-space: nowrap; }
 .as-pick input { position: absolute; inset: 0; width: 100%; opacity: 0; pointer-events: none; }
-.as-pick select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.as-pick select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: var(--type-input-size); }
 .as-pick:has(select:focus-visible) > button { outline: 1px solid var(--accent); outline-offset: -1px; }
 .as-input { position: relative; }
 .as-card textarea, .as-mirror { font: inherit; font-size: var(--fs-lg); line-height: var(--line-md); padding: var(--sp-6) var(--sp-7) var(--sp-1); white-space: pre-wrap; overflow-wrap: break-word; }
@@ -167,7 +167,7 @@
   .tasks-head > .icon-btn { width: var(--touch); height: var(--touch); margin: -10px calc(-1 * var(--sp-4)) -10px 0; }
   .as-menu { display: grid; width: var(--touch); height: var(--touch); margin-left: calc(-1 * var(--sp-4)); }
   .as-check { width: var(--touch); height: var(--touch); margin: -6px 0 -6px -6px; }
-  .as-check .codicon.icon { font-size: 22px; }
+  .as-check .codicon.icon { font-size: var(--icon-xl); }
   .as-composer { padding: var(--sp-3) var(--sp-6) var(--sp-6); }
   .as-card textarea, .as-mirror { font-size: var(--fs-2xl); }
   .as-snack { bottom: calc(140px + var(--tabbar-h) + var(--safe-bottom)); }
@@ -259,7 +259,7 @@ textarea.as-draft-text { width: 100%; padding: 0; border: 0; background: transpa
 .as-search input:focus { outline: none; box-shadow: none; }
 /* Floating add, like TickTick: sticks to the bottom right of the task list. */
 .as-fab { display: none; position: sticky; bottom: var(--sp-4); z-index: var(--z-raised); align-self: flex-end; place-items: center; flex: none; width: 56px; height: 56px; margin: auto 0 0; padding: 0; border: 0; border-radius: var(--radius-round); background: var(--accent-fill); color: var(--on-accent); box-shadow: var(--shadow-md); cursor: pointer; }
-.as-fab .codicon { font-size: 24px; }
+.as-fab .codicon { font-size: var(--icon-xl); }
 @media (max-width: 900px) { .as-fab { display: grid; } }
 .as-fab:active { transform: scale(0.94); }
 .as-quick { padding-top: var(--sp-8); gap: var(--sp-3); overflow: visible; }
@@ -269,11 +269,11 @@ textarea.as-draft-text { width: 100%; padding: 0; border: 0; background: transpa
 .as-quick-parsed { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
 .as-quick-bar { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-6) calc(-1 * var(--sp-4)) 0; }
 .as-quick-tool { display: inline-flex; align-items: center; gap: var(--sp-3); height: var(--touch); min-width: var(--touch); justify-content: center; padding: 0 var(--sp-4); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--fg-muted); font: inherit; font-size: var(--type-subheadline-size); cursor: pointer; }
-.as-quick-tool .codicon { font-size: 22px; }
+.as-quick-tool .codicon { font-size: var(--icon-xl); }
 .as-quick-tool.on { color: var(--accent-text); }
 .as-quick-tool .prof-dot { width: 10px; height: 10px; margin: 0; }
 .as-quick-voice .icon-btn { width: var(--touch); height: var(--touch); color: var(--fg-muted); }
-.as-quick-voice .icon-btn .codicon { font-size: 22px; }
+.as-quick-voice .icon-btn .codicon { font-size: var(--icon-xl); }
 .as-quick-voice .icon-btn.on { color: var(--err); }
 .as-quick-send { display: grid; place-items: center; width: 48px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--accent-fill); color: var(--on-accent); cursor: pointer; }
 .as-quick-send:disabled { opacity: 0.4; }
@@ -294,10 +294,10 @@ textarea.as-draft-text { width: 100%; padding: 0; border: 0; background: transpa
 .as-date-head { display: flex; align-items: center; height: var(--touch); margin: 0 calc(-1 * var(--sp-4)); }
 .as-date-head span { flex: 1; text-align: center; font-size: var(--type-headline-size); font-weight: 600; }
 .as-date-head .icon-btn { width: var(--touch); height: var(--touch); color: var(--fg); }
-.as-date-head .icon-btn .codicon { font-size: 22px; }
+.as-date-head .icon-btn .codicon { font-size: var(--icon-xl); }
 .as-date-quick { display: grid; grid-template-columns: repeat(4, 1fr); margin: var(--sp-6) 0 var(--sp-8); }
 .as-date-quick button { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-4) 0; border: 0; background: transparent; color: var(--fg-muted); font: inherit; font-size: var(--type-footnote-size); cursor: pointer; }
-.as-date-quick .codicon { font-size: 26px; color: var(--accent-text); }
+.as-date-quick .codicon { font-size: var(--icon-xl); color: var(--accent-text); }
 .as-date-month { display: flex; align-items: center; gap: var(--sp-2); }
 .as-date-month span { flex: 1; font-size: var(--type-headline-size); font-weight: 600; }
 .as-date-month .icon-btn { width: var(--touch); height: var(--touch); color: var(--fg-muted); }
