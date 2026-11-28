@@ -35,7 +35,7 @@ test('the import parser flags Claude modules and lets neutral state through', ()
   expect(claudeImports(file, text)).toEqual(['http/x.ts: ../agent/claude/accounts.js', 'http/x.ts: ../agent/claude/search.js']);
 });
 
-test.todo('feature code imports nothing provider specific from agent/claude/', () => {
+test('feature code imports nothing provider specific from agent/claude/', () => {
   const bad = FEATURES.flatMap((f) => files(path.join(SRC, f))).flatMap((f) => claudeImports(f, readFileSync(f, 'utf8')));
   expect(bad).toEqual([]);
 });

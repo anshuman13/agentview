@@ -2,6 +2,7 @@ import type { McpServerDef } from '../integrations/mcpClient.js';
 import type { MemoryFile } from './memory.js';
 import type { UnattendedLimits } from '../settings.js';
 import type { TurnTokens } from '../../../shared/prices.js';
+import type { RawUsage, UsageKey } from '../usage/store.js';
 import type { Account, AgentEvent, SavedSession, CacheInfo, Capabilities, ChatEvent, ConnectorGroup, Effort, McpConfigEntry, McpServer, Provider, ServerMessage, ServerState, SessionInfo } from '../../../shared/protocol.js';
 
 export type Decision = { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: unknown[] } | { behavior: 'deny'; message: string };
@@ -145,6 +146,10 @@ export type Transcripts = {
   // Prompts and replies that hold every word, newest first.
   search(words: string[], max: number): Promise<MessageHit[]>;
   firstCommit(id: string): Promise<{ hash: string; subject: string } | null>;
+  // One saved chat, or null when this provider has none by that id.
+  info(id: string): Promise<SavedSession | null>;
+  // Renames a saved chat; false when this provider has none by that id.
+  rename(id: string, title: string): Promise<boolean>;
 };
 
 // The provider's connectors (claude.ai connectors, ChatGPT apps), grouped by account.
@@ -173,11 +178,32 @@ export type McpServers = {
   call(cwd: string, name: string, tool: string, args: Record<string, unknown>): Promise<McpCallResult>;
 };
 
+// The plan usage a provider samples: one key per signed-in account.
+export type UsageSource = {
+  keys(): Promise<UsageKey[]>;
+  // The plan's usage now, or null when the provider reports none.
+  sample(key: UsageKey): Promise<RawUsage | null>;
+};
+
+export type ProviderUsage = UsageSource & {
+  // The key a chat's usage counts against; without a chat, the provider's first.
+  chatKey(sessionId?: string): UsageKey | undefined;
+  // Reads past usage the provider kept before this server recorded it.
+  backfill?(): void;
+};
+
 export type ProviderStrategy = {
   // A picked account is pinned: the chat stays on it at its usage limit.
   driver(cwd: string, resume?: string, fork?: boolean, unattended?: boolean, account?: Account): DriverFactory;
   // Clears a limit mark the provider no longer deserves, so a chat does not start on a wrong one.
   verifyLimits(): Promise<unknown>;
+  // The accounts a chat can be pinned to, signed in on this Mac.
+  accounts(): Account[];
+  // Notes the account a chat runs on, so it reopens there.
+  rememberAccount?(sessionId: string, account: Account): void;
+  usage: ProviderUsage;
+  // The provider's own settings page, when it has one.
+  settings?: { view(): unknown; save(body: Record<string, unknown>): Promise<unknown> };
   transcripts: Transcripts;
   connectors: Connectors | null;
   // The instruction files the Memory list shows for a folder.

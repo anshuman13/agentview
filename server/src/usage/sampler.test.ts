@@ -1,9 +1,11 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
-import type { Account } from '../../../shared/protocol.js';
+import type { UsageKey } from './store.js';
 import { configDir, STATE_DIR } from '../agent/claude/accounts.js';
-import { sampleAll, sampleCodex } from './sampler.js';
+import { codexUsage } from '../agent/codex/usage.js';
+import { provider } from '../agent/registry.js';
+import { sampleAll } from './sampler.js';
 import { closeStore, latestSample, type RawUsage } from './store.js';
 
 const reset = () => {
@@ -36,11 +38,11 @@ const enterprise: RawUsage = {
 
 describe('usage sampler', () => {
   it('saves a Max-style and an Enterprise-style answer, skipping a failing read', async () => {
-    const read = async (a: Account) => {
+    const sample = async (a: UsageKey) => {
       if (a === 'alt') throw new Error('timed out');
       return a === 'main' ? max : enterprise;
     };
-    await sampleAll(read);
+    await sampleAll([{ ...provider('claude').usage, sample }]);
     expect(latestSample('main')).toMatchObject({
       fiveHour: { pct: 30, resetsAt: new Date('2026-11-26T12:00:00Z').getTime() },
       week: { pct: 55, resetsAt: new Date('2026-11-30T08:00:00Z').getTime() },
@@ -56,11 +58,11 @@ describe('usage sampler', () => {
 
   it('does not sample accounts that are not logged in', async () => {
     rmSync(path.join(logins[1], '.claude.json'));
-    const asked: Account[] = [];
-    await sampleAll(async (a) => {
+    const asked: UsageKey[] = [];
+    await sampleAll([{ ...provider('claude').usage, sample: async (a) => {
       asked.push(a);
       return max;
-    });
+    } }]);
     expect(asked).toEqual(['main', 'alt']);
     expect(latestSample('alt2')).toBe(null);
     writeFileSync(path.join(logins[1], '.claude.json'), JSON.stringify({ oauthAccount: {} }));
@@ -68,10 +70,11 @@ describe('usage sampler', () => {
 
   it('saves Codex rate limits under codex, and nothing when signed out', async () => {
     const reply = { rateLimits: { primary: { usedPercent: 12.4, windowDurationMins: 300, resetsAt: 1794260000 }, secondary: { usedPercent: 40, windowDurationMins: 10080, resetsAt: null } } };
-    await sampleCodex(async () => reply.rateLimits);
+    const codex = (limits: typeof reply.rateLimits | null) => [{ keys: async () => ['codex' as const], sample: () => codexUsage(async () => limits) }];
+    await sampleAll(codex(reply.rateLimits));
     expect(latestSample('codex')).toMatchObject({ fiveHour: { pct: 12, resetsAt: 1794260000_000 }, week: { pct: 40, resetsAt: null }, models: [] });
     reset();
-    await sampleCodex(async () => null);
+    await sampleAll(codex(null));
     expect(latestSample('codex')).toBe(null);
   });
 });

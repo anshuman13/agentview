@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { RUN_ID } from '../transcriptText.js';
 import type { SessionMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { WorkflowRun } from './history.js';
 import { clipInput, clipResult, toolUseEvent, type AgentIds } from '../steps.js';
@@ -7,7 +8,6 @@ export type { AgentIds };
 import { type AgentEvent, type AgentUsage, type CacheInfo, type ChatEvent } from '../../../../shared/protocol.js';
 
 const COMPACT_SUMMARY = 'This session is being continued from a previous conversation';
-export const RUN_ID = /Run ID: (wf_[\w-]+)/;
 export const ASYNC_LAUNCH = 'Async agent launched';
 export const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const TRAILER = /\s*agentId: \w+[^\n]*\n<usage>[\s\S]*<\/usage>\s*$/;

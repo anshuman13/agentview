@@ -35,3 +35,24 @@ export async function otherChats(words: string[], stores = transcriptStores().fi
   }
   return [...chats.values()];
 }
+
+// A saved chat from whichever provider has it.
+export async function savedChat(id: string, stores = transcriptStores()) {
+  for (const t of stores) {
+    const s = await t.info(id).catch(() => null);
+    if (s) return s;
+  }
+  return null;
+}
+
+// Renames a saved chat in whichever provider has it; false when none does.
+export async function renameChat(id: string, title: string, stores = transcriptStores()) {
+  for (const t of stores) if (await t.rename(id, title)) return true;
+  return false;
+}
+
+// Past chats of every provider for the chat_search tool, as a text block for the agent.
+export async function searchChats(query: string, cwd: string, self: string | null) {
+  const { searchChats: rank } = await import('./claude/search.js');
+  return rank(query, cwd, self, { others: otherChats });
+}

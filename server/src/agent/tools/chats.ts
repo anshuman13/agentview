@@ -7,7 +7,7 @@ export const chatSearchTool = defineTool({
   schema: { query: z.string() },
   // Loaded on the call: search reaches the provider registry, which would make the tool list import the drivers that import it.
   handler: async ({ query }, { cwd, chatId }) => {
-    const [{ searchChats }, { otherChats }] = await Promise.all([import('../claude/search.js'), import('../allChats.js')]);
-    return searchChats(query, cwd, chatId, { others: otherChats });
+    const { searchChats } = await import('../allChats.js');
+    return searchChats(query, cwd, chatId);
   },
 });

@@ -4,7 +4,7 @@ import { listAll } from '../allChats.js';
 import { provider } from '../registry.js';
 import { configDir, freshAccount, isLimited, stopOnOverage, verifyLimit } from './accounts.js';
 import { listBin } from './bin.js';
-import { readSummaries, saveSummaries, type Summaries } from './summaryStore.js';
+import { readSummaries, saveSummaries, type Summaries } from '../summaryStore.js';
 
 const EVERY = 30 * 60_000;
 const IDLE = 2 * 3600_000;

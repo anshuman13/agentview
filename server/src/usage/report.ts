@@ -1,19 +1,18 @@
 import { ACCOUNT_NAME, type Provider, type UsageAccount, type UsageReport } from '../../../shared/protocol.js';
 import { burnRate, helperAdvice } from '../../../shared/build.js';
 import { limitLabel } from '../../../shared/providers.js';
-import { chatAccount, loggedInAccounts } from '../agent/claude/accounts.js';
-import { codexSignedIn } from '../agent/codex/binary.js';
-import { providerOf } from '../agent/registry.js';
+import { provider, providerIds, providerOf } from '../agent/registry.js';
 import { latestSample, localDays, samplesSince, tokensByDay, type UsageKey } from './store.js';
 
 const WEEK = 7 * 24 * 3600_000;
 
-// Each logged-in Claude account, then Codex when it is signed in.
-export async function usageReport(days = 30, now = Date.now(), codex = codexSignedIn()): Promise<UsageReport> {
+// The keys each provider samples: the logged-in Claude accounts, then Codex when it is signed in.
+export const usageKeys = async () => (await Promise.all(providerIds().map((p) => provider(p).usage.keys().catch(() => [] as UsageKey[])))).flat();
+
+export async function usageReport(days = 30, now = Date.now(), keys: Promise<UsageKey[]> = usageKeys()): Promise<UsageReport> {
   const { list, since } = localDays(days, now);
-  const keys: UsageAccount['account'][] = [...loggedInAccounts(), ...((await codex) ? (['codex'] as const) : [])];
   return {
-    accounts: keys.map((account) => {
+    accounts: (await keys).filter((k): k is UsageAccount['account'] => k !== 'openrouter').map((account) => {
       const byDay = new Map(tokensByDay(account, since).map((d) => [d.day, d]));
       return {
         account,
@@ -28,13 +27,11 @@ export async function usageReport(days = 30, now = Date.now(), codex = codexSign
 
 // The samples a chat's usage is measured by: its provider, and for Claude the account the chat is on.
 export function usageKey(o: { chat?: string; provider?: Provider }): UsageKey | undefined {
-  const p = o.chat ? providerOf(o.chat) : (o.provider ?? 'claude');
-  if (p !== 'claude') return p;
-  return (o.chat && chatAccount(o.chat)) || loggedInAccounts()[0];
+  return provider(o.chat ? providerOf(o.chat) : (o.provider ?? 'claude')).usage.chatKey(o.chat);
 }
 
 // How many more subagents a chat running `agents` agents (itself included) may start now, from the last 15 minutes of burn.
-export function helperReport(agents: number, key: UsageKey | undefined = loggedInAccounts()[0], now = Date.now()) {
+export function helperReport(agents: number, key: UsageKey | undefined = provider('claude').usage.chatKey(), now = Date.now()) {
   if (key === 'openrouter') return { helpers: 0, why: 'no helper agents on this provider' };
   const latest = key ? latestSample(key) : null;
   const label = key === 'codex' ? limitLabel('codex') : key ? limitLabel('claude', key) : undefined;

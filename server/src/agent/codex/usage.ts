@@ -1,6 +1,8 @@
 import type { PlanUsage, UsageWindow } from '../../../../shared/protocol.js';
 import type { TurnTokens } from '../../../../shared/prices.js';
-import type { CallRow } from '../../usage/store.js';
+import type { CallRow, RawUsage } from '../../usage/store.js';
+import { codexSignedIn } from './binary.js';
+import { codexAdmin } from './rpc.js';
 import type { RateLimitWindow, RateLimits, TokenUsageBreakdown } from './protocol.js';
 
 const FIVE_HOURS = 300;
@@ -43,4 +45,20 @@ export function addUsage(sum: TokenUsageBreakdown | null, t: TokenUsageBreakdown
     outputTokens: sum.outputTokens + t.outputTokens,
     reasoningOutputTokens: sum.reasoningOutputTokens + t.reasoningOutputTokens,
   };
+}
+
+async function readLimits(): Promise<RateLimits | null> {
+  if (!(await codexSignedIn())) return null;
+  const rpc = await codexAdmin();
+  return (await rpc.request<{ rateLimits: RateLimits }>('account/rateLimits/read')).rateLimits;
+}
+
+const rateWindow = (w: UsageWindow | null) => (w ? { utilization: w.pct, resets_at: w.resetsAt ? new Date(w.resetsAt).toISOString() : null } : null);
+
+// The plan limits in the shape the samples table reads; null when Codex is signed out.
+export async function codexUsage(read: () => Promise<RateLimits | null> = readLimits): Promise<RawUsage | null> {
+  const limits = await read();
+  if (!limits) return null;
+  const u = planUsage(limits);
+  return { rate_limits: { five_hour: rateWindow(u.fiveHour), seven_day: rateWindow(u.week) } };
 }

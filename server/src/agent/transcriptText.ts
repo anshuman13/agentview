@@ -19,3 +19,6 @@ export function snippetAround(text: string, i: number) {
   const end = start + 160 >= text.length ? text.length : cut > i ? cut : start + 160;
   return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
 }
+
+// The run id a Workflow tool result reports.
+export const RUN_ID = /Run ID: (wf_[\w-]+)/;

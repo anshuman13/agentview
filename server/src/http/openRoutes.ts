@@ -2,23 +2,20 @@ import { readFile } from 'node:fs/promises';
 import { mcpIconRoute } from '../integrations/mcpIcons.js';
 import path from 'node:path';
 import { openInChrome } from '../chrome/chrome.js';
-import { renameRoute } from '../agent/claude/sessions.js';
-import { loggedInAccounts } from '../agent/claude/accounts.js';
 import { isProvider, provider, providerOf, providerOptions } from '../agent/registry.js';
 import { cancelFocus, scheduleFocus } from '../integrations/focus.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { emptyBin, listBin, restoreSession } from '../agent/claude/bin.js';
 import { pinsRoute, removeChat } from '../agent/claude/pins.js';
-import { openRouterView, saveOpenRouter } from '../agent/claude/openrouter.js';
 import { resolvedRoute } from '../agent/claude/resolved.js';
-import { listAll, searchAll } from '../agent/allChats.js';
+import { listAll, renameChat, searchAll } from '../agent/allChats.js';
 import { seenRoute } from '../agent/claude/seen.js';
 import { listSpawned, rowOf } from '../session/spawned.js';
 import { listNests, setNest } from '../session/nested.js';
 import { listSections, setSection } from '../session/sections.js';
 import { groupOf, listLinks, roundOf } from '../session/subChats.js';
 import { pageBefore } from '../session/eventLog.js';
-import { readSummaries } from '../agent/claude/summaryStore.js';
+import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
 import { otherMacs } from './macs.js';
@@ -51,9 +48,11 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'POST /api/sessions/rename': entry(async ({ url, body }) => {
       const id = url.searchParams.get('id');
-      const r = await renameRoute(id, body.title);
-      if (r.status === 200) d.host.notify({ op: 'rename', sessionId: id!, title: body.title.trim() });
-      return r;
+      const title = typeof body.title === 'string' ? body.title.trim() : '';
+      if (!id || !title) return failed(400, 'id and title are required');
+      if (!(await renameChat(id, title))) return failed(404, 'Session not found');
+      d.host.notify({ op: 'rename', sessionId: id, title });
+      return { ok: true };
     }, true),
     'ANY /api/sessions/pins': entry(({ method, url }) => pinsRoute(method, url.searchParams.get('id'))),
     'ANY /api/questions/resolved': entry(({ method, url }) => resolvedRoute(method, url.searchParams.get('key'))),
@@ -173,7 +172,7 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       if (!jobId || !prompt.trim()) return failed(400, 'jobId and prompt are required');
       const account = body.account == null ? undefined : String(body.account);
       if (account !== undefined && !Object.hasOwn(ACCOUNT_LABEL, account)) return failed(400, 'Unknown account');
-      if (account !== undefined && !loggedInAccounts().includes(account as Account)) return failed(400, 'Account not logged in');
+      if (account !== undefined && !provider('claude').accounts().includes(account as Account)) return failed(400, 'Account not logged in');
       const jobProvider = body.provider == null ? undefined : body.provider;
       if (jobProvider !== undefined && !isProvider(jobProvider)) return failed(400, 'Unknown provider');
       if (!isWorkspaceRepo(repo)) return failed(400, 'Not a workspace repo');
@@ -256,8 +255,8 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'POST /api/feature-use': entry(({ body }) => recordRoute(body.id), true),
     'ANY /api/feature-use': entry(async () => ({ on: loadSettings().featureUse, days: await featureUseDays() })),
     'ANY /api/settings': entry(async () => ({ ...publicSettings(), providers: await providerOptions() })),
-    'POST /api/openrouter': entry(({ body }) => saveOpenRouter(body), true),
-    'ANY /api/openrouter': entry(() => openRouterView()),
+    'POST /api/openrouter': entry(({ body }) => provider('openrouter').settings!.save(body), true),
+    'ANY /api/openrouter': entry(() => provider('openrouter').settings!.view()),
     'GET /api/usage': entry(({ url }) => {
       const days = Number(url.searchParams.get('days') ?? 30);
       if (!Number.isInteger(days) || days < 1 || days > 366) return failed(400, 'days must be a whole number from 1 to 366');

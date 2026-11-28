@@ -28,5 +28,18 @@ export const forgetThread = async (id: string) => {
   return had;
 };
 
-export const codexSessions = async (): Promise<SavedSession[]> =>
-  Object.entries(await store.read()).map(([sessionId, t]) => ({ sessionId, title: t.summary, cwd: t.cwd, gitBranch: null, lastModified: t.lastModified, provider: 'codex' }));
+const savedOf = (sessionId: string, t: SavedThread): SavedSession => ({ sessionId, title: t.summary, cwd: t.cwd, gitBranch: null, lastModified: t.lastModified, provider: 'codex' });
+
+export const codexSessions = async (): Promise<SavedSession[]> => Object.entries(await store.read()).map(([id, t]) => savedOf(id, t));
+
+export const codexInfo = async (id: string) => {
+  const t = await codexThread(id);
+  return t ? savedOf(id, t) : null;
+};
+
+export async function renameThread(id: string, title: string) {
+  const t = await codexThread(id);
+  if (!t) return false;
+  await noteThread(id, { ...t, summary: title });
+  return true;
+}

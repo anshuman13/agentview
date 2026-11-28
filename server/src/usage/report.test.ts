@@ -3,7 +3,10 @@ import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { ACCOUNT_NAME, type Account, type UsageReport } from '../../../shared/protocol.js';
 import { configDir, STATE_DIR } from '../agent/claude/accounts.js';
+import { provider } from '../agent/registry.js';
 import { usageReport } from './report.js';
+
+const claudeKeys = () => provider('claude').usage.keys();
 import { closeStore, saveCall, saveSample, type RawUsage } from './store.js';
 
 const reset = () => {
@@ -51,7 +54,7 @@ describe('usage report', () => {
     call('main', now - 40 * DAY, 8);
     call('alt2', now, 16);
 
-    const { accounts } = await usageReport(30, now, false);
+    const { accounts } = await usageReport(30, now, claudeKeys());
     expect(accounts.map((a) => [a.account, a.name])).toEqual([
       ['main', 'Personal'],
       ['alt', 'Work'],
@@ -87,16 +90,16 @@ describe('usage report', () => {
   it('adds a Codex section with its limits and tokens when Codex is signed in', async () => {
     saveSample('codex', max(12, 34), now);
     saveCall({ id: 'codex:t1', at: now, account: 'codex', provider: 'codex', chat: 's2', model: 'gpt-5.5', input: 5, output: 7, cacheWrite: 0, cacheRead: 50 });
-    const signedIn = await usageReport(3, now, true);
+    const signedIn = await usageReport(3, now, claudeKeys().then((k) => [...k, 'codex' as const]));
     const codex = signedIn.accounts.at(-1)!;
     expect([codex.account, codex.name]).toEqual(['codex', 'Codex']);
     expect(codex.latest).toMatchObject({ fiveHour: { pct: 12 }, week: { pct: 34 } });
     expect(codex.days.at(-1)).toEqual({ day: '2026-11-26', input: 5, output: 7, cacheWrite: 0, cacheRead: 50 });
-    expect((await usageReport(3, now, false)).accounts.map((a) => a.account)).not.toContain('codex');
+    expect((await usageReport(3, now, claudeKeys())).accounts.map((a) => a.account)).not.toContain('codex');
   });
 
   it('returns null latest and an empty series for an account without samples', async () => {
-    const { accounts } = await usageReport(7, now, false);
+    const { accounts } = await usageReport(7, now, claudeKeys());
     expect(accounts).toHaveLength(3);
     expect(accounts[0].latest).toBe(null);
     expect(accounts[0].series).toEqual([]);
@@ -107,7 +110,7 @@ describe('usage report', () => {
     const fixture = JSON.parse(readFileSync(new URL('../../../shared/fixtures/usage.json', import.meta.url), 'utf8')) as { report: UsageReport };
     saveSample('main', max(30, 55), now);
     call('main', now, 1);
-    const real = (await usageReport(3, now, false)).accounts[0];
+    const real = (await usageReport(3, now, claudeKeys())).accounts[0];
     const keys = (o: object) => Object.keys(o).sort();
     for (const a of fixture.report.accounts) {
       expect(keys(a)).toEqual(keys(real));

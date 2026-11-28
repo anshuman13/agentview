@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { excerptOf, pickChats, summaryPrompt } from './summaries.js';
-import { mergeSummaries } from './summaryStore.js';
+import { mergeSummaries } from '../summaryStore.js';
 
 const H = 3600_000;
 const NOW = 100 * H;

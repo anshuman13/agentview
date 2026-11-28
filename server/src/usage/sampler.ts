@@ -1,49 +1,27 @@
-import type { Account, UsageWindow } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
-import { liveUsage, loggedInAccounts } from '../agent/claude/accounts.js';
-import { codexSignedIn } from '../agent/codex/binary.js';
-import type { RateLimits } from '../agent/codex/protocol.js';
-import { codexAdmin } from '../agent/codex/rpc.js';
-import { planUsage } from '../agent/codex/usage.js';
-import { backfillOnce } from './backfill.js';
-import { saveSample, type RawUsage } from './store.js';
+import { provider, providerIds } from '../agent/registry.js';
+import type { UsageSource } from '../agent/types.js';
+import { saveSample, type UsageKey } from './store.js';
 
 const EVERY_MS = 5 * 60_000;
 
-// One sample per logged-in account, read one at a time; a failed read is logged and skipped.
-export async function sampleAll(read: (a: Account) => Promise<RawUsage> = (a) => liveUsage(a) as Promise<RawUsage>) {
-  for (const a of loggedInAccounts()) {
-    try {
-      saveSample(a, await read(a));
-    } catch (err) {
-      console.error(`usage sample ${a}:`, errText(err));
+// One sample per signed-in account of each provider, read one at a time; a failed read is logged and skipped.
+export async function sampleAll(sources: UsageSource[] = providerIds().map((p) => provider(p).usage)) {
+  for (const u of sources) {
+    for (const key of await u.keys().catch(() => [] as UsageKey[])) {
+      try {
+        const raw = await u.sample(key);
+        if (raw) saveSample(key, raw);
+      } catch (err) {
+        console.error(`usage sample ${key}:`, errText(err));
+      }
     }
   }
 }
 
-async function readCodexLimits(): Promise<RateLimits | null> {
-  if (!(await codexSignedIn())) return null;
-  const rpc = await codexAdmin();
-  return (await rpc.request<{ rateLimits: RateLimits }>('account/rateLimits/read')).rateLimits;
-}
-
-const rateWindow = (w: UsageWindow | null) => (w ? { utilization: w.pct, resets_at: w.resetsAt ? new Date(w.resetsAt).toISOString() : null } : null);
-
-// Codex plan limits go in the same samples under the key 'codex'; nothing is saved when Codex is signed out.
-export async function sampleCodex(read: () => Promise<RateLimits | null> = readCodexLimits) {
-  try {
-    const limits = await read();
-    if (!limits) return;
-    const u = planUsage(limits);
-    saveSample('codex', { rate_limits: { five_hour: rateWindow(u.fiveHour), seven_day: rateWindow(u.week) } });
-  } catch (err) {
-    console.error('usage sample codex:', errText(err));
-  }
-}
-
 export function startSampler() {
-  backfillOnce();
-  const run = () => void sampleAll().then(() => sampleCodex());
+  for (const p of providerIds()) provider(p).usage.backfill?.();
+  const run = () => void sampleAll();
   run();
   setInterval(run, EVERY_MS).unref();
 }

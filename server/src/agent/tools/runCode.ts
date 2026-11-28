@@ -24,14 +24,14 @@ export const runCodeTool = defineTool({
     'claude.ai connectors and servers that need an OAuth login are not reachable from here; call those tools directly.',
   ].join(' '),
   schema: { code: z.string(), timeout: z.number().int().min(1).max(600).optional().describe('Seconds before the script is stopped, default 120') },
-  async handler({ code, timeout = 120 }, { cwd, unattended }) {
+  async handler({ code, timeout = 120 }, { cwd, unattended, provider: p }) {
     if (unattended) return 'An unattended chat cannot run code.';
-    const { allowedServers } = await import('../claude/mcp.js');
+    const { provider } = await import('../registry.js');
     const dir = await mkdtemp(path.join(os.tmpdir(), 'agentview-code-'));
     const file = path.join(dir, 'main.ts');
     try {
       await writeFile(file, code);
-      const env = { ...process.env, AGENTVIEW_MCP: JSON.stringify(await allowedServers(cwd)) };
+      const env = { ...process.env, AGENTVIEW_MCP: JSON.stringify(await provider(p).mcp.servers(cwd)) };
       const proc = Bun.spawn([process.execPath, RUNNER, file], { cwd, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
       // SIGTERM lets the runner stop the MCP servers it started; a script that ignores it is killed a few seconds later.
       let stopped = false;

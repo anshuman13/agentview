@@ -1,12 +1,16 @@
+import type { Account } from '../../../../shared/protocol.js';
 import type { ProviderStrategy, Transcripts } from '../types.js';
-import { loggedInAccounts, verifyLimit } from './accounts.js';
+import { chatAccount, liveUsage, loggedInAccounts, rememberAccount, verifyLimit } from './accounts.js';
+import { backfillOnce } from './backfill.js';
 import { claudeTranscript } from './chatMentions.js';
 import { claudeDriver } from './driver.js';
 import { allowedServers, claudeMcpCall, configDef, connectorGroups, connectorStatus, mcpConfig, mcpProbe } from './mcp.js';
 import { chatMemory, memoryDirs } from './memory.js';
 import { firstCommit, savedEvents } from './savedChat.js';
 import { searchMessages } from './search.js';
-import { fileTail, listSessions, savedSession } from './sessions.js';
+import { fileTail, listSessions, renameClaude, savedSession, sessionInfo } from './sessions.js';
+import { openRouterView, saveOpenRouter } from './openrouter.js';
+import type { RawUsage } from '../../usage/store.js';
 import { claudeRules, sandboxOf } from './unattended.js';
 import { claudeResume } from '../resume.js';
 import { accountLabels } from '../../settings.js';
@@ -22,6 +26,8 @@ function claudeTranscripts(): Transcripts {
     tail: (id) => fileTail(claudeTranscript(id)),
     search: (words, max) => searchMessages(words.join(' '), undefined, max),
     firstCommit,
+    info: (id) => sessionInfo(id),
+    rename: (id, title) => renameClaude(id, title),
   });
 }
 
@@ -32,6 +38,17 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
       ? (cwd, resume, fork, unattended) => claudeDriver(cwd, { resume, fork, openrouter: true, unattended })
       : (cwd, resume, fork, unattended, account) => claudeDriver(cwd, { resume, fork, unattended, account, pinned: account != null }),
     verifyLimits: openrouter ? () => Promise.resolve() : () => Promise.all(loggedInAccounts().map((a) => verifyLimit(a))),
+    accounts: openrouter ? () => [] : () => loggedInAccounts(),
+    rememberAccount: (id, a) => rememberAccount(id, a),
+    usage: openrouter
+      ? { keys: async () => [], sample: async () => null, chatKey: () => 'openrouter' }
+      : {
+        keys: async () => loggedInAccounts(),
+        sample: (key) => liveUsage(key as Account) as Promise<RawUsage>,
+        chatKey: (id) => (id && chatAccount(id)) || loggedInAccounts()[0],
+        backfill: () => backfillOnce(),
+      },
+    ...(openrouter && { settings: { view: () => openRouterView(), save: (body) => saveOpenRouter(body) } }),
     transcripts: claudeTranscripts(),
     // claude.ai connectors are switched on and signed in on claude.ai, so only the list is served here.
     connectors: openrouter ? null : {

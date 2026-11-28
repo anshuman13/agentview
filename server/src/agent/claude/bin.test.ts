@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { getSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import { BIN_MS } from '../../../../shared/protocol.js';
 import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
 
@@ -38,17 +39,14 @@ afterAll(() => {
   fs.rmSync(home, { recursive: true, force: true });
 });
 
-describe('renameRoute', () => {
-  it('rejects a missing id or an empty title and an unknown session', async () => {
-    expect((await sessions.renameRoute(null, 'x')).status).toBe(400);
-    expect((await sessions.renameRoute(ID, '  ')).status).toBe(400);
-    expect((await sessions.renameRoute(ID, 5)).status).toBe(400);
-    expect((await sessions.renameRoute('33333333-3333-4333-8333-333333333333', 'x')).status).toBe(404);
+describe('renameClaude', () => {
+  it('refuses an unknown session', async () => {
+    expect(await sessions.renameClaude('33333333-3333-4333-8333-333333333333', 'x')).toBe(false);
   });
 
   it('lists the latest title after two renames', async () => {
-    expect((await sessions.renameRoute(ID, 'First')).status).toBe(200);
-    expect((await sessions.renameRoute(ID, 'Second')).status).toBe(200);
+    expect(await sessions.renameClaude(ID, 'First')).toBe(true);
+    expect(await sessions.renameClaude(ID, 'Second')).toBe(true);
     const list = await sessions.listSessions();
     expect(list.find((s) => s.sessionId === ID)?.summary).toBe('Second');
   });
@@ -56,7 +54,7 @@ describe('renameRoute', () => {
 
 describe('removeSession', () => {
   it('moves a chat older than the bin window to the bin when archiving', async () => {
-    expect(Date.now() - (await sessions.getSessionInfo(OLD, { dir: cwd }))!.lastModified).toBeGreaterThan(BIN_MS);
+    expect(Date.now() - (await getSessionInfo(OLD, { dir: cwd }))!.lastModified).toBeGreaterThan(BIN_MS);
     expect(await bin.removeSession(OLD, false, true)).toEqual({ purged: false });
     expect((await bin.listBin()).map((b) => b.sessionId)).toContain(OLD);
   });
@@ -64,6 +62,6 @@ describe('removeSession', () => {
   it('deletes a chat older than the bin window without archive', async () => {
     transcript(OLD, 8);
     expect(await bin.removeSession(OLD, false)).toEqual({ purged: true });
-    expect(await sessions.getSessionInfo(OLD, { dir: cwd })).toBeUndefined();
+    expect(await getSessionInfo(OLD, { dir: cwd })).toBeUndefined();
   });
 });

@@ -4,7 +4,8 @@ import type { SessionMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { AgentHost, History } from '../types.js';
 import { JsonlTail } from './tail.js';
 import { countAll, lastUuid, projectDir, sessionMessages, subagentMessages, workflowAgents, workflowSize, type SubFile, type WorkflowFile, type WorkflowRun } from './history.js';
-import { RUN_ID, endStopped, stoppedRuns, workflowEvents, workflowName, type historyFrom } from './transcript.js';
+import { RUN_ID } from '../transcriptText.js';
+import { endStopped, stoppedRuns, workflowEvents, workflowName, type historyFrom } from './transcript.js';
 
 export type WatchOwner = {
   host: AgentHost;

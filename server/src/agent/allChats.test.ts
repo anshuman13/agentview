@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { listAll, otherChats, searchAll } from './allChats.js';
+import { listAll, otherChats, renameChat, savedChat, searchAll } from './allChats.js';
 import { searchRollouts } from './codex/transcripts.js';
 import type { MessageHit, Transcripts } from './types.js';
 
@@ -40,5 +40,22 @@ describe('otherChats', () => {
     const chats = await otherChats(['zanzibar'], [codex]);
     expect(chats).toEqual([{ sessionId: id, cwd: '/srv/repo', title: 'Fix importer', hits: [hit(id, '2026-11-28T10:00:01Z', 'The zanzibar importer is fixed.')].map((h) => ({ ...h, role: 'assistant' as const })) }]);
     expect(await otherChats(['nowhere'], [codex])).toEqual([]);
+  });
+});
+
+describe('savedChat and renameChat', () => {
+  const owner = (id: string, renamed: string[]) => ({
+    info: async (x: string) => (x === id ? { sessionId: id, title: 'T', cwd: '/r', gitBranch: null, lastModified: 0 } : null),
+    rename: async (x: string, title: string) => x === id && !!renamed.push(title),
+  }) as unknown as Transcripts;
+
+  it('asks each store until one has the chat', async () => {
+    const renamed: string[] = [];
+    const stores = [owner('a', renamed), owner('b', renamed)];
+    expect((await savedChat('b', stores))?.sessionId).toBe('b');
+    expect(await savedChat('c', stores)).toBeNull();
+    expect(await renameChat('b', 'New', stores)).toBe(true);
+    expect(await renameChat('c', 'New', stores)).toBe(false);
+    expect(renamed).toEqual(['New']);
   });
 });

@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import { jsonFile } from '../../json.js';
+import { jsonFile } from '../json.js';
 
 export type Summaries = Record<string, { text: string; at: number }>;
 

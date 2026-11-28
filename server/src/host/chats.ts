@@ -1,10 +1,8 @@
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import type { Account, Provider, ServerMessage } from '../../../shared/protocol.js';
-import { getSessionInfo, savedSession } from '../agent/claude/sessions.js';
-import { rememberAccount } from '../agent/claude/accounts.js';
+import { savedChat } from '../agent/allChats.js';
 import { isProvider, provider, providerOf, providerOptions, rememberProvider, transcriptPath } from '../agent/registry.js';
-import { codexThread } from '../agent/codex/threads.js';
 import { removeChat } from '../agent/claude/pins.js';
 import { AgentSession } from '../session/session.js';
 import { READY, firstSentence } from '../session/runs.js';
@@ -34,7 +32,7 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   const away = () => (viewers(chat) ? null : summaryOf(chat));
   notifyAway(m, away, () => desktopActive(hub.desktopAt));
   if (m.type === 'session' && chat.state.session.sessionId) {
-    rememberAccount(chat.state.session.sessionId, chat.state.session.account);
+    provider(chat.driver.provider).rememberAccount?.(chat.state.session.sessionId, chat.state.session.account);
     rememberProvider(chat.state.session.sessionId, chat.driver.provider);
     linkPendingSpawn(chat.id, chat.state.session.sessionId);
   }
@@ -131,23 +129,20 @@ export async function openSaved(asked: string) {
 }
 
 async function resumeSaved(sessionId: string) {
-  const info = (await codexThread(sessionId)) ?? (await getSessionInfo(sessionId));
+  const info = await savedChat(sessionId);
   if (!info) throw new Error('Session not found');
   if (!info.cwd) throw new Error('This session has no folder recorded, so it cannot be resumed');
   if (!(await isDir(info.cwd))) throw new Error(`Folder no longer exists: ${info.cwd}`);
   const dir = path.resolve(info.cwd);
   if (dir !== PROJECT && !allowedFolder(dir)) throw new Error(`Not a workspace folder: ${info.cwd}`);
-  return createChat(dir, sessionId, (await rootTitle(sessionId)) ?? info.summary);
+  return createChat(dir, sessionId, (await rootTitle(sessionId)) ?? info.title);
 }
 
 // A sub-chat shows its chat's title: the root session's.
 async function rootTitle(sessionId: string) {
   const root = await rootOf(sessionId);
   if (root === sessionId) return null;
-  const codex = await codexThread(root);
-  if (codex) return codex.summary;
-  const info = await getSessionInfo(root);
-  return info ? savedSession(info).title : null;
+  return (await savedChat(root))?.title ?? null;
 }
 
 export async function newChat(cwd: string, from: AgentSession | undefined, fork?: string, choice?: Provider) {

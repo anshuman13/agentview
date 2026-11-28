@@ -5,7 +5,7 @@ import { configDir, loggedInAccounts, profileOf } from './accounts.js';
 import { listBin } from './bin.js';
 import { CLAUDE_DIR } from './history.js';
 import { listSessions } from './sessions.js';
-import { readSummaries, type Summaries } from './summaryStore.js';
+import { readSummaries, type Summaries } from '../summaryStore.js';
 import { homeRelative } from '../../settings.js';
 import { snippetAround } from '../transcriptText.js';
 import type { MessageHit } from '../types.js';

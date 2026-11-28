@@ -4,11 +4,7 @@ import { providerOf } from '../registry.js';
 import { getSessionInfo, listSessions as listAll, renameSession, type ListSessionsOptions, type SDKSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import type { SavedSession } from '../../../../shared/protocol.js';
 import { chatTitle } from '../../../../shared/util.js';
-import { codexThread, noteThread } from '../codex/threads.js';
 import { CLAUDE_DIR, projectDir } from './history.js';
-import { failed } from '../../json.js';
-
-export { getSessionInfo };
 
 const statSig = (file: string) => stat(file).then((s) => `${s.ino}:${s.size}:${s.mtimeMs}`, () => '-');
 
@@ -96,16 +92,14 @@ export function savedSession(x: SDKSessionInfo, summary?: string): SavedSession 
   return { sessionId: x.sessionId, title: x.customTitle ? x.summary : chatTitle(x.summary.startsWith('@') && x.firstPrompt ? x.firstPrompt : x.summary), cwd: x.cwd ?? '', gitBranch: x.gitBranch ?? null, lastModified: x.lastModified, ...(x.createdAt && { createdAt: x.createdAt }), provider: providerOf(x.sessionId), ...(firstPrompt && { firstPrompt }), ...(summary && { summary }) };
 }
 
-export const renameRoute = async (id: string | null, title: unknown): Promise<{ status: number; body: unknown }> => {
-  const text = typeof title === 'string' ? title.trim() : '';
-  if (!id || !text) return failed(400, 'id and title are required');
-  const codex = await codexThread(id);
-  if (codex) {
-    await noteThread(id, { ...codex, summary: text });
-    return { status: 200, body: { ok: true } };
-  }
-  const info = await getSessionInfo(id);
-  if (!info) return failed(404, 'Session not found');
-  await renameSession(id, text, { dir: info.cwd });
-  return { status: 200, body: { ok: true } };
+export const sessionInfo = async (id: string) => {
+  const x = await getSessionInfo(id);
+  return x ? savedSession(x) : null;
 };
+
+export async function renameClaude(id: string, title: string) {
+  const info = await getSessionInfo(id);
+  if (!info) return false;
+  await renameSession(id, title, { dir: info.cwd });
+  return true;
+}

@@ -1,6 +1,6 @@
 import type { ChatEvent, LiveAgent } from '../../../shared/protocol.js';
 import type { Cron, RunningTask } from '../agent/types.js';
-import { RUN_ID } from '../agent/claude/transcript.js';
+import { RUN_ID } from '../agent/transcriptText.js';
 import type { Stopped } from '../session/resume.js';
 import type { AgentSession } from '../session/session.js';
 
