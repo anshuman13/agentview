@@ -29,3 +29,12 @@ test('chat and ops pages have no area tile', async ({ page }) => {
   await expect(page.locator('.page-mcp')).toBeVisible();
   await expect(page.locator('.codex-tile:visible, .ui-empty-icon.tint:visible')).toHaveCount(0);
 });
+
+test('Lists nav tints area icons only', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the list nav is a drawer on the phone');
+  await page.goto('/?view=assistant');
+  const color = (name: string) => page.getByRole('button', { name, exact: true }).first().locator('.icon').evaluate((n) => getComputedStyle(n).color);
+  const fg = await page.getByRole('button', { name: 'Search', exact: true }).first().evaluate((n) => getComputedStyle(n).color);
+  expect(await color('Search')).toBe(fg);
+  for (const name of ['Overview', 'Tasks', 'Meetings', 'Wiki', 'Jobs', 'Goals']) expect(await color(name), name).not.toBe(fg);
+});

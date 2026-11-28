@@ -3,6 +3,7 @@ import { useAssistantStore, useAssistantData, useCodex, useSyncStatus } from './
 import { reviewCount } from './data/wiki/wiki';
 import { atTime } from './data/tasks/engine';
 import { Icon } from '../ui/Icon';
+import { areaVar } from '../../../shared/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, setView, useView, type Filter, type List } from './view';
 import { sharedSplit, useMinute, useSplit } from './tasks/split';
@@ -99,7 +100,7 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
         <Fragment key={l.id}>
           {l.id === 'goals' && <div className="as-nav-label">Planning</div>}
           <button className={list === l.id ? 'active' : ''} aria-current={list === l.id ? 'page' : undefined} onClick={() => { setView({ list: l.id, open: null, anchor: null, person: null, tag: null }); onPick?.(); }}>
-            <Icon name={l.icon} /><span>{l.label}</span>{count[l.id] > 0 && <span className="as-count">{count[l.id]}</span>}
+            <Icon name={l.icon} color={areaVar(l.id) ?? undefined} /><span>{l.label}</span>{count[l.id] > 0 && <span className="as-count">{count[l.id]}</span>}
           </button>
         </Fragment>
       ))}
