@@ -1,0 +1,77 @@
+import os from 'node:os';
+import path from 'node:path';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { jsonFile, BadRequest, readBytes, type Body } from '../json.js';
+import { cleanRows, emptyFinance, mergeImport, NOT_STATEMENT, parseActivityStatement, type FinanceData, type FinanceImport, type RowKind } from '../../../shared/finance.js';
+
+const DIR = path.join(os.homedir(), '.agentview', 'finance');
+const UPLOADS = path.join(DIR, 'uploads');
+const store = jsonFile<FinanceData>(path.join(DIR, 'finance.json'), emptyFinance());
+const MAX_FILE = 20_000_000;
+const TOO_BIG = 'Statements over 20 MB cannot be added';
+
+export type ImportResult = { added: number; holdings: number; skipped: number; message: string };
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const safeName = (name: string) => path.basename(name).replace(/[^\w.-]+/g, '-').slice(-80) || 'statement.csv';
+
+export const financeData = () => store.read();
+
+// Merges the imports in one write and answers with the counts the tool and the upload sheet show.
+export async function saveImports(imports: FinanceImport[], now = Date.now()): Promise<ImportResult> {
+  const r = { added: 0, holdings: 0, skipped: 0 };
+  await store.update((d) => {
+    for (const imp of imports) {
+      const m = mergeImport(d, imp, now);
+      d = m.data;
+      r.added += m.added;
+      r.holdings += m.holdings;
+      r.skipped += m.skipped;
+    }
+    return d;
+  });
+  return { ...r, message: `Added ${r.added} transaction${r.added === 1 ? '' : 's'}, ${r.holdings} holding${r.holdings === 1 ? '' : 's'} (${r.skipped} already there)` };
+}
+
+// Parses an activity statement, keeps the original under uploads/<date>-<name> and merges it. Anything else is refused and not kept.
+export async function importStatement(bytes: Buffer, name: string, now = Date.now()) {
+  const file = `${localDay(now)}-${safeName(name)}`;
+  const imp = parseActivityStatement(bytes.toString('utf8'), file);
+  if (!imp) throw new BadRequest(NOT_STATEMENT);
+  await mkdir(UPLOADS, { recursive: true });
+  await writeFile(path.join(UPLOADS, file), bytes);
+  return saveImports([imp], now);
+}
+
+export async function uploadStatement(req: Body, name: string) {
+  return importStatement(await readBytes(req, MAX_FILE, TOO_BIG), name);
+}
+
+// The tool's import: a statement file path on this Mac or the file text.
+export async function importFile(body: Record<string, unknown>) {
+  if (typeof body.text === 'string' && body.text.trim()) return importStatement(Buffer.from(body.text), String(body.name || 'statement.csv'));
+  const file = typeof body.path === 'string' ? body.path.trim() : '';
+  if (!file) throw new BadRequest('Give a statement path or text');
+  const info = await stat(file).catch(() => null);
+  if (!info?.isFile()) throw new BadRequest(`No file at ${file}`);
+  if (info.size > MAX_FILE) throw new BadRequest(TOO_BIG);
+  return importStatement(await readFile(file), file);
+}
+
+// Rows the agent tool adds; a bad row refuses the whole call.
+export async function addRows(kind: unknown, rows: unknown, now = Date.now()) {
+  if (kind !== 'transactions' && kind !== 'holdings') throw new BadRequest('kind must be transactions or holdings');
+  const clean = cleanRows(kind as RowKind, rows, localDay(now));
+  if ('error' in clean) throw new BadRequest(clean.error);
+  return saveImports(clean.imports, now);
+}
+
+// A failed sync keeps the data and records the error on the account.
+export async function recordSyncError(accountId: string, message: string, now = Date.now()) {
+  await store.update((d) => {
+    const old = d.accounts.find((a) => a.id === accountId);
+    const account = { ...(old ?? { id: accountId, name: accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'IB sync' }), lastError: { message, at: now } };
+    return { ...d, accounts: old ? d.accounts.map((a) => (a === old ? account : a)) : [...d.accounts, account] };
+  });
+}
