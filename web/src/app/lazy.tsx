@@ -37,6 +37,7 @@ export const Terminal = lazy(() => import('../workspace/Terminal').then((m) => (
 export const CodePane = lazy(() => import('../workspace/CodePane').then((m) => ({ default: m.CodePane })));
 export const BrowserPane = lazy(() => import('../workspace/BrowserPane').then((m) => ({ default: m.BrowserPane })));
 export const Deploy = lazy(() => import('../ops/Deploy').then((m) => ({ default: m.Deploy })));
+export const Finance = lazy(() => import('../finance/Finance').then((m) => ({ default: m.Finance })));
 export const Travel = lazy(() => import('../travel/Travel').then((m) => ({ default: m.Travel })));
 export const Usage = lazy(() => import('../ops/Usage').then((m) => ({ default: m.Usage })));
 export const Sketches = lazy(() => import('../workspace/Sketches').then((m) => ({ default: m.Sketches })));

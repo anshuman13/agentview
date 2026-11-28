@@ -1,18 +1,19 @@
 import { Suspense } from 'react';
 import { shownFeature } from '../../../shared/featureUse';
-import { Deploy, Loading, McpPage, Settings, Sketches, Travel, Usage } from './lazy';
+import { Deploy, Finance, Loading, McpPage, Settings, Sketches, Travel, Usage } from './lazy';
 import { appSettings } from './appSettings';
 import { PhoneHeader } from './shell/PhoneHeader';
 import { slotRef } from '../ui/util';
 import { mcpPageCounts } from './shell/counts';
 
-export type Page = 'deploy' | 'mcp' | 'sketches' | 'travel' | 'usage' | 'settings';
+export type Page = 'deploy' | 'mcp' | 'sketches' | 'travel' | 'finance' | 'usage' | 'settings';
 
 export const PAGES: { id: Page; icon: string; title: string }[] = [
   { id: 'deploy', icon: 'rocket', title: 'Deploy' },
   { id: 'mcp', icon: 'plug', title: 'MCP servers' },
   { id: 'sketches', icon: 'paintcan', title: 'Sketches' },
   { id: 'travel', icon: 'briefcase', title: 'Travel' },
+  { id: 'finance', icon: 'graph-line', title: 'Finance' },
   { id: 'usage', icon: 'graph', title: 'Usage' },
   { id: 'settings', icon: 'settings-gear', title: 'Settings' },
 ];
@@ -37,7 +38,7 @@ export function PageView({ page, shown, project, back }: { page: Page; shown: bo
           <h1>{p.title}</h1>
           <div id={`page-${page}-extra`} ref={slotRef(`page-${page}-extra`)} className="page-extra" />
         </header>
-        <div className="page-body"><Suspense fallback={<Loading />}>{page === 'mcp' ? <McpPage /> : page === 'sketches' ? <Sketches shown={shown} /> : page === 'travel' ? <Travel shown={shown} /> : page === 'usage' ? <Usage /> : page === 'settings' ? <Settings /> : <Deploy />}</Suspense></div>
+        <div className="page-body"><Suspense fallback={<Loading />}>{page === 'mcp' ? <McpPage /> : page === 'sketches' ? <Sketches shown={shown} /> : page === 'travel' ? <Travel shown={shown} /> : page === 'finance' ? <Finance shown={shown} /> : page === 'usage' ? <Usage /> : page === 'settings' ? <Settings /> : <Deploy />}</Suspense></div>
       </div>
     </div>
   );
