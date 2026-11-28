@@ -1,0 +1,81 @@
+import os from 'node:os';
+import path from 'node:path';
+import { rm } from 'node:fs/promises';
+import { BadRequest, NotFound, jsonFile, readJson, writeJson } from '../json.js';
+import type { Holding } from '../../../shared/finance.js';
+import { emptyMarket, mergeBars, mergeWatch, WATCH_SEED, type Bar, type MarketData, type ParsedCalls, type WatchEntry } from '../../../shared/market.js';
+
+const DIR = path.join(os.homedir(), '.agentview', 'finance');
+const HISTORY = path.join(DIR, 'history');
+const store = jsonFile<MarketData | null>(path.join(DIR, 'market.json'), null);
+
+export const HELD = 'Held in your portfolio';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const historyFile = (symbol: string) => path.join(HISTORY, `${symbol.replace(/[^\w.-]/g, '_').replace(/^\./, '_')}.json`);
+
+const entry = (symbol: string, day: string, e: Partial<WatchEntry> = {}): WatchEntry =>
+  ({ symbol, name: '', conid: null, exchange: '', secType: 'STK', currency: 'USD', added: day, source: 'user', ...e });
+
+const seed = (now: number): MarketData => ({ ...emptyMarket(), watchlist: WATCH_SEED.map((s) => entry(s, localDay(now))) });
+
+// The first read writes the seed watchlist, so it is seeded once and a later empty list stays empty.
+export const marketData = (now = Date.now()) => store.update((d) => d ?? seed(now));
+const update = (fn: (d: MarketData) => MarketData, now = Date.now()) => store.update((d) => fn(d ?? seed(now))) as Promise<MarketData>;
+
+// Every current holding is on the list as "holding"; a symbol no longer held becomes a removable "user" entry.
+export function syncHoldings(holdings: Holding[], now = Date.now()) {
+  const held = new Set(holdings.map((h) => h.symbol));
+  const add = holdings.map((h) => entry(h.symbol, localDay(now), { name: h.name, conid: h.conid ?? null, currency: h.currency, source: 'holding' }));
+  return update((d) => {
+    const list = d.watchlist.map((e) => (e.source === 'holding' && !held.has(e.symbol) ? { ...e, source: 'user' as const } : e));
+    return { ...d, watchlist: mergeWatch(list, add) };
+  }, now);
+}
+
+// Adds entries (or fills their contract ids); a symbol already on the list keeps its fields.
+export async function addToWatchlist(entries: WatchEntry[], now = Date.now()) {
+  let added: string[] = [];
+  await update((d) => {
+    const have = new Set(d.watchlist.map((e) => e.symbol));
+    added = entries.filter((e) => !have.has(e.symbol)).map((e) => e.symbol);
+    return { ...d, watchlist: mergeWatch(d.watchlist, entries) };
+  }, now);
+  return { added };
+}
+
+// Removes a user entry with its numbers and closes; holdings are refused.
+export async function removeFromWatchlist(symbol: string, now = Date.now()) {
+  await update((m) => {
+    const e = m.watchlist.find((x) => x.symbol === symbol);
+    if (!e) throw new NotFound(`${symbol} is not on the watchlist`);
+    if (e.source === 'holding') throw new BadRequest(HELD);
+    const drop = <T>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== symbol));
+    return { ...m, watchlist: m.watchlist.filter((x) => x.symbol !== symbol), quotes: drop(m.quotes), earnings: drop(m.earnings), options: drop(m.options) };
+  }, now);
+  await rm(historyFile(symbol), { force: true });
+}
+
+export const readHistory = (symbol: string) => readJson<Bar[]>(historyFile(symbol), []);
+
+export async function saveBars(symbol: string, bars: Bar[]) {
+  const merged = mergeBars(await readHistory(symbol), bars);
+  await writeJson(historyFile(symbol), merged);
+  return merged;
+}
+
+// Stores a query's parsed numbers and closes; a symbol the query did not answer keeps its old data.
+export async function saveParsed(p: ParsedCalls, now = Date.now()) {
+  for (const [symbol, bars] of Object.entries(p.bars)) if (bars.length) await saveBars(symbol, bars);
+  return update((d) => ({
+    ...d,
+    quotes: { ...d.quotes, ...p.quotes }, gauges: { ...d.gauges, ...p.gauges },
+    earnings: { ...d.earnings, ...p.earnings }, options: { ...d.options, ...p.options },
+    sync: { lastRun: now },
+  }), now);
+}
+
+// A failed query keeps the data and records the error and its time.
+export const recordMarketError = (message: string, now = Date.now()) =>
+  update((d) => ({ ...d, sync: { ...d.sync, lastError: { message, at: now } } }), now);

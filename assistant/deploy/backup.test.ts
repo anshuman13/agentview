@@ -9,6 +9,9 @@ test('both state tarballs hold finance/', () => {
     mkdirSync(join(state, 'assistant'))
     Bun.spawnSync(['sqlite3', join(state, 'assistant', 'assistant.db'), 'create table t(x)'])
     mkdirSync(join(state, 'finance', 'uploads'), { recursive: true })
+    mkdirSync(join(state, 'finance', 'history'))
+    writeFileSync(join(state, 'finance', 'market.json'), '{}')
+    writeFileSync(join(state, 'finance', 'history', 'NVDA.json'), '[]')
     writeFileSync(join(state, 'finance', 'finance.json'), '{}')
     writeFileSync(join(state, 'finance', 'uploads', '2026-11-28-statement.csv'), 'Statement,Header')
     const run = Bun.spawnSync(['zsh', join(import.meta.dir, 'backup.sh')], {
@@ -26,6 +29,8 @@ test('both state tarballs hold finance/', () => {
       const list = Bun.spawnSync(['tar', '-tzf', tgz]).stdout.toString().split('\n')
       expect(list).toContain('./finance/finance.json')
       expect(list).toContain('./finance/uploads/2026-11-28-statement.csv')
+      expect(list).toContain('./finance/market.json')
+      expect(list).toContain('./finance/history/NVDA.json')
     }
   } finally {
     rmSync(state, { recursive: true })
