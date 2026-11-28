@@ -27,3 +27,13 @@ describe('ship steps', () => {
     expect(out).toContain('PR #6</a>');
   });
 });
+
+describe('bash command colors', () => {
+  it('colors the command and keeps the output plain', () => {
+    const run = { kind: 'tool_use', id: 't3', name: 'Bash', input: { command: 'git log -n 3' }, at: 1 } as never;
+    const out = renderToStaticMarkup(<Detail use={run} result={{ kind: 'tool_result', id: 't3', text: 'abc -n', isError: false, at: 2 } as never} />);
+    expect(out).toContain('<span class="sh-command">git</span>');
+    expect(out).toContain('<span class="sh-flag">-n</span>');
+    expect(out).toContain('<pre class="">abc -n</pre>');
+  });
+});

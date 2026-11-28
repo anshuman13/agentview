@@ -7,6 +7,7 @@ import { CopyPathItems } from '../../workspace/CopyPathItems';
 import { FileIcon } from '../../workspace/FileIcon';
 import { Diff } from '../cards/Pending';
 import { editPairs } from '../../../../shared/edits';
+import { shellTokens } from '../../../../shared/shellTokens';
 import { LinkAction, TranscriptBox } from './Box';
 import { Badge } from '../../ui/Badge';
 import { IconButton } from '../../ui/Button';
@@ -41,7 +42,7 @@ export function Step({ use, result, cwd, settled }: { use: ToolUse; result?: Too
       <span className="tr-text" title={object} role="button" tabIndex={0} aria-expanded={open} onKeyDown={clickOnKey}>{verb && <span className="tr-verb">{verb} </span>}{url ? <a className="tr-obj" href={url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{object}</a> : <span className={`tr-obj ${mono ? 'mono' : ''}`}>{object}</span>}</span>
       {note ? <span className="tr-note">{note}</span> : <span className="tr-dur">{dur}</span>}
       <span className="tr-chev"><Icon name={open ? 'chevron-down' : 'chevron-right'} small /></span>
-      {cmd && !open && <span className="tr-cmd" title={cmd}>$ {cmd.replace(/\s*\n\s*/g, ' ⏎ ')}</span>}
+      {cmd && !open && <span className="tr-cmd" title={cmd}><span className="sh-prompt">$ </span><Shell src={cmd.replace(/\s*\n\s*/g, '\n')} oneLine /></span>}
       {state === 'err' && !open && <span className="tr-err">{firstLine(result!.text) || 'Failed'}</span>}
       {state === 'denied' && !open && <span className="tr-err">Denied</span>}
       {open && <Detail use={use} result={result} />}
@@ -50,11 +51,12 @@ export function Step({ use, result, cwd, settled }: { use: ToolUse; result?: Too
 }
 
 export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
-  const input = typeof use.input.command === 'string' ? use.input.command : JSON.stringify(use.input, null, 2);
+  const command = typeof use.input.command === 'string' ? use.input.command : undefined;
+  const input = command ?? JSON.stringify(use.input, null, 2);
   const pairs = editPairs(use.name, use.input);
   return (
     <div className="tr-detail" onClick={(e) => e.stopPropagation()}>
-      {pairs ? pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} />) : <pre>{input}</pre>}
+      {pairs ? pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} />) : <pre>{command ? <Shell src={command} /> : input}</pre>}
       {result && (
         <div className="tr-out">
           <pre className={result.isError && !denied(result) ? 'err' : ''}>{result.text || '(no output)'}</pre>
@@ -65,6 +67,9 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   );
 }
 
+function Shell({ src, oneLine }: { src: string; oneLine?: boolean }) {
+  return <>{shellTokens(src).map((t, n) => <span key={n} className={`sh-${t.kind}`}>{oneLine ? t.text.replace(/\n/g, ' ⏎ ') : t.text}</span>)}</>;
+}
 
 // "+12 −3" in the diff colours, each part left out when 0.
 export function EditMarks({ count }: { count: EditCount }) {

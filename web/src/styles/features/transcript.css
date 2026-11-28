@@ -79,6 +79,13 @@ a.tr-obj:hover { text-decoration: underline; }
   grid-column: 2 / -1; margin-top: -3px; padding-bottom: var(--sp-1); line-height: 17px;
   font-family: var(--mono); font-size: var(--fs-xs); color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.sh-command { color: var(--syn-definition); }
+.sh-flag { color: var(--syn-property); }
+.sh-string { color: var(--syn-string); }
+.sh-variable { color: var(--syn-type); }
+.sh-number { color: var(--syn-number); }
+:is(.sh-operator, .sh-prompt) { color: var(--syn-operator); }
+.sh-comment { color: var(--syn-comment); font-style: italic; }
 .tr-dur { font-size: var(--fs-xs); color: var(--fg-muted); font-variant-numeric: tabular-nums; padding-right: var(--sp-1); }
 .tr-step > .tr-err {
   grid-column: 2 / -1; font-size: var(--fs-xs); line-height: var(--line-sm); color: var(--err);
