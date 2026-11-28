@@ -68,6 +68,10 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/chat/spawned': (u) => (u.searchParams.get('session') === 's1' ? spawned : []),
   '/api/chat/subchats': () => [],
   '/api/assistant/changes': () => ({ version: 1, changes: [] }),
+  '/api/assistant/autopilot': () => ({
+    config: { enabled: false, dry_run: false, away: { from: '', to: '', backup: '', note: '' }, escalate: [], manager: '', dms: false, min_confidence: 0.8, model: 'sonnet' },
+    mode: 'off', watched: [], covered: [], push: { from: 0, to: 0 }, texts: null, scan: null, cost: null, replies: [],
+  }),
   '/api/sessions/seen': () => ({}),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
