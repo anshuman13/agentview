@@ -1,0 +1,120 @@
+import { useState } from 'react';
+import { SERIES_RANGES, holdingRows, summary, valueSeries, type FinanceData, type SeriesRange } from '../../../shared/finance';
+import { INDEX_SYMBOLS, drawdown, gainBars, portfolioLine, realisedGain, rebased, sectorShares, taxEstimate } from '../../../shared/market';
+import { Chip } from '../ui/Button';
+import { Section } from '../ui/Section';
+import { cx } from '../ui/util';
+import { BarChart, LineChart, ShareBars, chartColor } from './charts';
+import type { MarketPage } from './marketApi';
+import { useStock } from './useMarket';
+
+const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
+const signedNok = (n: number) => `${n > 0 ? '+' : ''}${nok(n)}`;
+const tone = (n: number | null) => cx('fn-num', n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
+const pctText = (n: number | null) => (n === null ? '-' : `${n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })}%`);
+
+export const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+type View = 'value' | 'vs';
+const VIEW_LABEL: Record<View, string> = { value: 'Value', vs: 'vs SPY QQQ' };
+const SOURCE_LABEL = { twr: 'Time-weighted return, deposits excluded', value: 'NOK value, deposits count as gains' };
+
+function Ranges({ range, onRange }: { range: SeriesRange; onRange: (r: SeriesRange) => void }) {
+  return <>{SERIES_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => onRange(r)}>{r}</Chip>)}</>;
+}
+
+function VsIndexes({ data, range, today }: { data: FinanceData; range: SeriesRange; today: string }) {
+  const spy = useStock('SPY');
+  const qqq = useStock('QQQ');
+  const values = valueSeries(data.snapshots, range, today);
+  const line = portfolioLine(data.snapshots, values, range, today);
+  const lines = rebased([{ key: 'Portfolio', points: line.points }, { key: 'SPY', points: spy.data?.bars ?? [] }, { key: 'QQQ', points: qqq.data?.bars ?? [] }], range, today);
+  const missing = INDEX_SYMBOLS.filter((_, i) => !lines[i + 1].points.length);
+  const last = (i: number) => lines[i].points[lines[i].points.length - 1]?.close ?? null;
+  return (
+    <figure className="fn-chart">
+      <figcaption>
+        <span className="fn-note">{SOURCE_LABEL[line.source]}</span>
+        <span className="fn-vs">
+          {lines.map((l, i) => last(i) !== null && <span key={l.key} className={tone(last(i)! - 100)}>{l.key} {last(i)! > 100 ? '+' : ''}{pctText(last(i)! - 100)}</span>)}
+        </span>
+      </figcaption>
+      <LineChart
+        series={lines.map((l, i) => ({ key: l.key, label: l.key, color: chartColor(i), points: l.points.map((p) => ({ day: p.day, value: p.close })) }))}
+        baseline={100}
+        format={(n) => n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })}
+        label={`Portfolio vs SPY and QQQ, rebased to 100, ${range}`}
+      />
+      {missing.length > 0 && <span className="fn-note">No price history for {missing.join(' and ')} yet</span>}
+    </figure>
+  );
+}
+
+export function ValueChart({ data, now }: { data: FinanceData; now: number }) {
+  const [range, setRange] = useState<SeriesRange>('1Y');
+  const [view, setView] = useState<View>('value');
+  const today = localDay(now);
+  const pts = valueSeries(data.snapshots, range, today);
+  const change = pts.length > 1 ? pts[pts.length - 1].valueNok - pts[0].valueNok : 0;
+  const chips = (
+    <span className="fn-ranges">
+      {(['value', 'vs'] as const).map((v) => <Chip key={v} size="sm" on={v === view} aria-pressed={v === view} onClick={() => setView(v)}>{VIEW_LABEL[v]}</Chip>)}
+      <span className="fn-chip-gap" />
+      <Ranges range={range} onRange={setRange} />
+    </span>
+  );
+  return (
+    <div>
+      <Section label="Value" action={chips} />
+      {view === 'vs' ? <VsIndexes data={data} range={range} today={today} /> : (
+        <figure className="fn-chart">
+          {pts.length > 0 && <figcaption><span className={tone(change)}>{signedNok(change)}</span></figcaption>}
+          <LineChart series={[{ key: 'value', color: chartColor(0), points: pts.map((p) => ({ day: p.day, value: p.valueNok })) }]} format={nok} label={`Total value in NOK, ${range}`} />
+        </figure>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, className, note }: { label: string; value: string; className?: string; note?: string }) {
+  return (
+    <span className="fn-stat">
+      <span className="fn-note">{label}</span>
+      <span className={cx('fn-num fn-stat-value', className)}>{value}</span>
+      {note && <span className="fn-note">{note}</span>}
+    </span>
+  );
+}
+
+export function Portfolio({ data, market, now }: { data: FinanceData; market: MarketPage | null; now: number }) {
+  const [range, setRange] = useState<SeriesRange>('1Y');
+  const rows = holdingRows(data);
+  const gains = gainBars(data);
+  const dd = drawdown(valueSeries(data.snapshots, range, localDay(now)));
+  const realised = realisedGain(data.txns);
+  const tax = taxEstimate(rows);
+  const unrealised = tax.gainsNok + tax.lossesNok;
+  const ddDays = dd.peakDay && dd.troughDay ? `${dd.peakDay} to ${dd.troughDay}` : undefined;
+  return (
+    <div className="fn-portfolio">
+      <Section label="Portfolio" />
+      <div className="fn-sub-head"><span className="fn-split-label">Gain per holding</span></div>
+      <BarChart rows={gains.map((g) => ({ key: g.symbol, label: g.symbol || g.name, value: g.gainNok }))} format={nok} label="Gain per holding in NOK" />
+      <div className="fn-allocation">
+        <ShareBars label="Currencies" rows={summary(data).byCurrency} format={nok} min={1} />
+        <ShareBars label="Sectors" rows={sectorShares(data, market ?? {})} format={nok} min={1} />
+      </div>
+      <div className="fn-sub-head"><span className="fn-split-label">Drawdown</span><span className="fn-ranges"><Ranges range={range} onRange={setRange} /></span></div>
+      <div className="fn-stats">
+        <Stat label="From peak" value={pctText(dd.currentPct)} className={tone(dd.currentPct)} />
+        <Stat label={`Largest, ${range}`} value={pctText(dd.maxPct)} className={tone(dd.maxPct)} note={ddDays} />
+      </div>
+      <div className="fn-sub-head"><span className="fn-split-label">Gains</span></div>
+      <div className="fn-stats">
+        <Stat label="Realised" value={signedNok(realised.totalNok)} className={tone(realised.totalNok)} note={realised.skipped ? `${realised.skipped} sells without cost skipped` : 'Sells against average cost'} />
+        <Stat label="Unrealised" value={signedNok(unrealised)} className={tone(unrealised)} note="Current holdings" />
+        <Stat label="Tax estimate" value={nok(tax.taxNok)} note={tax.note} />
+      </div>
+    </div>
+  );
+}

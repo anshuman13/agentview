@@ -10,14 +10,15 @@ import { Row } from '../ui/Row';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
-import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
-import { LineChart, ShareBars, chartColor } from './charts';
+import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
+import { ShareBars } from './charts';
 import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
 import { useFinance } from './useFinance';
 import { useMarket } from './useMarket';
 import { Market } from './Market';
+import { Portfolio, ValueChart } from './Portfolio';
 import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
@@ -75,27 +76,6 @@ function AccountRow({ account: a, share, now }: { account: Account; share?: Shar
           <span>Sync failed {new Date(a.lastError.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: {a.lastError.message}{hint && <>. {hint}</>}</span>
         </div>
       )}
-    </div>
-  );
-}
-
-const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-
-function ValueChart({ data, now }: { data: FinanceData; now: number }) {
-  const [range, setRange] = useState<SeriesRange>('1Y');
-  const pts = valueSeries(data.snapshots, range, localDay(now));
-  const change = pts.length > 1 ? pts[pts.length - 1].valueNok - pts[0].valueNok : 0;
-  return (
-    <div>
-      <Section label="Value" action={<span className="fn-ranges">{SERIES_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>} />
-      <figure className="fn-chart">
-        {pts.length > 0 && (
-          <figcaption>
-            <span className={cx('fn-num', change > 0 && 'fn-up', change < 0 && 'fn-down')}>{change > 0 ? '+' : ''}{nok(change)}</span>
-          </figcaption>
-        )}
-        <LineChart series={[{ key: 'value', color: chartColor(0), points: pts.map((p) => ({ day: p.day, value: p.valueNok })) }]} format={nok} label={`Total value in NOK, ${range}`} />
-      </figure>
     </div>
   );
 }
@@ -306,6 +286,7 @@ export function Finance({ shown }: { shown: boolean }) {
           <Market market={market.data} error={market.error} />
           <ValueChart data={data} now={now} />
           <Holdings data={data} />
+          <Portfolio data={data} market={market.data} now={now} />
           <Transactions data={data} />
           <DividendsFees data={data} />
         </>

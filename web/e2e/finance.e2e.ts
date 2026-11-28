@@ -34,7 +34,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const p = await box(page.locator('.fn-page'));
     expect(p.x).toBeGreaterThanOrEqual(0);
     expect(p.x + p.width).toBeLessThanOrEqual(v.width);
-    for (const sel of ['.fn-account', '.fn-chart', '.fn-error', '.fn-market', '.fn-tenors', '.fn-curve']) await inPage(page.locator(sel).first());
+    for (const sel of ['.fn-account', '.fn-chart', '.fn-error', '.fn-market', '.fn-tenors', '.fn-curve', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-sub-head .fn-ranges']) await inPage(page.locator(sel).first());
     // The VIX tenors sit under the term chart, one per point.
     await expect(page.locator('.fn-tenor')).toHaveCount(4);
     await expect(page.locator('.fn-curve .fn-dot')).toHaveCount(4);
@@ -56,6 +56,9 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(seg).not.toBe('rgba(0, 0, 0, 0)');
       await expect(split.locator('.fn-swatch').first()).toHaveCSS('background-color', seg);
     }
+    // Value chips (view and range) and every portfolio stat stay inside the page.
+    for (const chip of await page.locator('.fn-ranges button').all()) await inPage(chip);
+    for (const stat of await page.locator('.fn-stat').all()) await inPage(stat);
     // The chart axis labels stay beside the plot.
     for (const el of await page.locator('.fn-plot').all()) {
       const plot = await box(el);
