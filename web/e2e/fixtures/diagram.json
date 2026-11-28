@@ -1,0 +1,77 @@
+{
+ "session": {
+  "id": "c3",
+  "sessionId": "s3",
+  "model": "opus",
+  "effort": "high",
+  "cwd": "/repo",
+  "running": false,
+  "permissionMode": "default",
+  "apiKeySource": null,
+  "models": [
+   {
+    "value": "opus",
+    "displayName": "Opus",
+    "description": "Most capable"
+   },
+   {
+    "value": "sonnet",
+    "displayName": "Sonnet",
+    "description": "Fast"
+   }
+  ],
+  "commands": [
+   {
+    "name": "review",
+    "description": "Review the diff"
+   }
+  ],
+  "cache": null,
+  "context": 42000,
+  "contextWindow": 200000,
+  "compacting": false,
+  "stopping": false,
+  "mcp": [],
+  "pr": null,
+  "account": "main",
+  "accounts": [
+   "main"
+  ],
+  "provider": "claude",
+  "capabilities": {
+   "rewind": true,
+   "mcp": true,
+   "mcpEdit": true,
+   "connectors": true,
+   "effort": true,
+   "stopTask": true,
+   "subagents": true
+  }
+ },
+ "status": "",
+ "earlier": 0,
+ "pending": 0,
+ "recentFiles": [],
+ "events": [
+  {
+   "id": "ud",
+   "kind": "user",
+   "text": "Draw the login flow",
+   "at": 0
+  },
+  {
+   "id": "ad",
+   "kind": "assistant",
+   "text": "Here is the login flow:\n\n```mermaid\nflowchart TD\n  A[Open login] --> B[Check password]\n  B --> C[Set cookie]\n  C --> D[Show home]\n```\n\nThis one has a typo:\n\n```mermaid\nflowchart TD\n  A[Open login] -->\n```\n\nAnd the whole chain:\n\n```mermaid\nflowchart LR\n  N1[Step number 1 of the long chain] --> N2[Step number 2 of the long chain] --> N3[Step number 3 of the long chain] --> N4[Step number 4 of the long chain] --> N5[Step number 5 of the long chain] --> N6[Step number 6 of the long chain] --> N7[Step number 7 of the long chain] --> N8[Step number 8 of the long chain] --> N9[Step number 9 of the long chain] --> N10[Step number 10 of the long chain] --> N11[Step number 11 of the long chain] --> N12[Step number 12 of the long chain]\n```\n\nThe end.",
+   "streaming": false,
+   "at": 1000
+  },
+  {
+   "id": "resd",
+   "kind": "result",
+   "text": "",
+   "isError": false,
+   "at": 1500
+  }
+ ]
+}

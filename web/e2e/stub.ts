@@ -1,5 +1,6 @@
 // Stands in for the AgentView server and the hub during the e2e suite: Vite proxies /api here (AV_PORT).
 import chat from './fixtures/chat.json';
+import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
 import finance from './fixtures/finance.json';
 import live from './fixtures/live.json';
@@ -12,10 +13,12 @@ const enc = new TextEncoder();
 // Fixture times are offsets from the first prompt, which the stub places a minute ago.
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
 
-function initMessages() {
+// ?chat=c3 opens a finished chat whose reply has mermaid diagrams (valid, broken, wide).
+function initMessages(id: string | null) {
   const base = Date.now() - 60_000;
+  const state = id === 'c3' ? diagram : chat;
   return [
-    { type: 'init', state: { ...chat, events: shift(chat.events, base) }, boot: 1 },
+    { type: 'init', state: { ...state, events: shift(state.events, base) }, boot: 1 },
     { type: 'live', chats: live.map((c) => ({ ...c, lastActive: Date.now() })) },
     { type: 'runs', runs: [buildRun(base)] },
     { type: 'attention', items: [] },
@@ -32,11 +35,11 @@ const buildRun = (at: number) => ({
 const frame = (m: unknown) => enc.encode(`data: ${JSON.stringify(m)}\n\n`);
 
 // The stream stays open after the init, as the server's does.
-function events() {
+function events(id: string | null) {
   const body = new ReadableStream<Uint8Array>({
     start(c) {
       c.enqueue(enc.encode('retry: 60000\n\n'));
-      for (const m of initMessages()) c.enqueue(frame(m));
+      for (const m of initMessages(id)) c.enqueue(frame(m));
     },
   });
   return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' } });
@@ -93,7 +96,7 @@ Bun.serve({
   idleTimeout: 0,
   fetch(req) {
     const u = new URL(req.url);
-    if (u.pathname === '/api/events') return events();
+    if (u.pathname === '/api/events') return events(u.searchParams.get('chat'));
     if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
     if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
     const get = GET[u.pathname];
