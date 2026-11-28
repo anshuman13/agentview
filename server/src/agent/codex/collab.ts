@@ -1,12 +1,12 @@
 import type { AgentEvent, AgentStatus, ChatEvent } from '../../../../shared/protocol.js';
 import type { AgentHost } from '../types.js';
 import { clipResult, toolUseEvent } from '../steps.js';
-import type { CollabAgentState, CollabItem, Thread } from './protocol.js';
+import type { CollabAgentState, CollabItem, SubAgentItem, Thread } from './protocol.js';
 
 type Sink = Pick<AgentHost, 'pushEvent' | 'emit' | 'agentOf'>;
 
 // A receiver thread: the Agent step it belongs to (null until its spawn is known), the steps that came before that and its running turn.
-type Child = { toolUseId: string | null; early: ChatEvent[]; turnId: string | null };
+type Child = { toolUseId: string | null; early: ChatEvent[]; turnId: string | null; last?: string; activity?: boolean };
 
 const ENDED: Partial<Record<CollabAgentState['status'], AgentStatus>> = { completed: 'done', errored: 'failed', notFound: 'failed', interrupted: 'stopped', shutdown: 'stopped' };
 
@@ -54,8 +54,32 @@ export class CodexCollab {
   step(threadId: string, ev: ChatEvent) {
     const c = this.children.get(threadId);
     if (!c) return;
+    if (ev.kind === 'assistant') c.last = ev.text;
     if (c.toolUseId) this.host.pushEvent({ ...ev, parent: c.toolUseId } as ChatEvent);
     else c.early.push(ev);
+  }
+
+  // Codex 0.172 names a sub-agent by its path and thread, with no prompt; it ends with the turn of its thread.
+  activity(item: SubAgentItem, at: number, senderThreadId?: string) {
+    const c = this.children.get(item.agentThreadId);
+    if (item.kind === 'started' && !c?.toolUseId) {
+      const parent = this.parentOf(senderThreadId);
+      const description = item.agentPath.split('/').filter(Boolean).pop()?.replace(/_/g, ' ') || 'Codex agent';
+      const model = [item.model, item.reasoningEffort].filter(Boolean).join(' ') || null;
+      this.host.pushEvent(toolUseEvent(item.id, 'Agent', { description, ...(item.model && { model: item.model }), ...(item.reasoningEffort && { reasoning_effort: item.reasoningEffort }) }, at, parent));
+      this.host.pushEvent({ id: `${item.id}:agent`, kind: 'agent', toolUseId: item.id, description, subagentType: 'general-purpose', model, background: true, prompt: '', status: 'running', startedAt: at, endedAt: null, progress: null, usage: null, at, ...(parent && { parent }) });
+      this.bind(item.agentThreadId, item.id);
+      this.children.get(item.agentThreadId)!.activity = true;
+    } else if (c?.toolUseId && (item.kind === 'interrupted' || item.kind === 'completed')) {
+      this.end(c.toolUseId, item.kind === 'interrupted' ? 'stopped' : 'done', c.last ?? '', at);
+    }
+  }
+
+  // The end of a 0.172 sub-agent's turn ends its Agent step; older collab agents end from agentsStates.
+  turnEnded(threadId: string, status: string, at: number) {
+    const c = this.children.get(threadId);
+    if (!c?.activity || !c.toolUseId) return;
+    this.end(c.toolUseId, status === 'interrupted' ? 'stopped' : status === 'failed' ? 'failed' : 'done', c.last ?? '', at);
   }
 
   started(item: CollabItem, at: number) {

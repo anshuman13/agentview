@@ -96,6 +96,23 @@ describe('CodexCollab', () => {
     s.stream.handle('item/completed', { threadId: 't1', item: { ...collab('s1', 'spawnAgent', {}, []), status: 'failed' } });
     expect(s.agents()[0]).toMatchObject({ status: 'failed' });
   });
+
+  it('maps a 0.172 subAgentActivity spawn to an Agent step that ends with its thread turn', () => {
+    const s = sink();
+    const item = { type: 'subAgentActivity', id: 'c1', kind: 'started', agentThreadId: 'a2', agentPath: '/root/sleep_and_report' };
+    s.stream.handle('item/started', { threadId: 't1', item });
+    s.stream.handle('item/completed', { threadId: 't1', item });
+    s.stream.handle('turn/started', { threadId: 'a2', turn: { id: 'aturn2', items: [], status: 'inProgress' } });
+    s.stream.handle('item/started', { threadId: 'a2', item: { type: 'commandExecution', id: 'x1', command: 'sleep 90', cwd: '/tmp/proj', status: 'inProgress', aggregatedOutput: null, exitCode: null } });
+    expect(s.events.find((e) => e.id === 'c1')).toMatchObject({ kind: 'tool_use', name: 'Agent', input: { description: 'sleep and report' } });
+    expect(s.events.find((e) => e.id === 'x1')).toMatchObject({ parent: 'c1' });
+    expect(s.stream.runningTurn('c1')).toEqual({ threadId: 'a2', turnId: 'aturn2' });
+    s.stream.handle('turn/completed', { threadId: 'a2', turn: { id: 'aturn2', items: [], status: 'interrupted' } });
+    expect(s.agents()).toHaveLength(1);
+    expect(s.agents()[0]).toMatchObject({ status: 'stopped' });
+    expect(s.events.find((e) => e.id === 'c1:result')).toMatchObject({ stopped: true });
+    expect(s.results).toEqual([]);
+  });
 });
 
 describe('Codex sub-agents on reload', () => {

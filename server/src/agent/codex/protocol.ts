@@ -21,7 +21,11 @@ export type ThreadItem =
   | { type: 'reasoning'; id: string; summary: string[]; content: string[] }
   | { type: 'plan'; id: string; text: string }
   | CollabItem
+  | SubAgentItem
   | { type: 'other'; id: string };
+
+// Codex 0.172's multi-agent tools: a sub-agent's start, a message to it and its end, each naming the sub-agent's thread.
+export type SubAgentItem = { type: 'subAgentActivity'; id: string; kind: 'started' | 'interacted' | 'interrupted' | 'completed'; agentThreadId: string; agentPath: string; model?: string | null; reasoningEffort?: string | null };
 
 // Multi-agent tool calls. receiverThreadIds names the spawned thread once it exists; agentsStates is the last known state of each target.
 export type CollabAgentTool = 'spawnAgent' | 'sendInput' | 'resumeAgent' | 'wait' | 'closeAgent' | 'sendMessage' | 'followupTask' | 'interruptAgent' | 'listAgents';

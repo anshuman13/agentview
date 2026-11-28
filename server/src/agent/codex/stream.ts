@@ -72,7 +72,10 @@ export class CodexStream {
   private child(method: string, p: any) {
     const push = (ev: ChatEvent) => this.collab.step(p.threadId, ev);
     if (method === 'turn/started') this.collab.turn(p.threadId, p.turn?.id ?? null);
-    else if (method === 'turn/completed') this.collab.turn(p.threadId, null);
+    else if (method === 'turn/completed') {
+      this.collab.turn(p.threadId, null);
+      this.collab.turnEnded(p.threadId, p.turn?.status ?? 'completed', Date.now());
+    } else if (method === 'item/started' && p.item.type === 'subAgentActivity') this.collab.activity(p.item, Date.now(), p.threadId);
     else if (method === 'item/started') this.started(p.item, push);
     else if (method === 'item/completed' && p.item.type === 'agentMessage') push({ id: p.item.id, kind: 'assistant', text: p.item.text, streaming: false, at: Date.now() });
     else if (method === 'item/completed' && p.item.type !== 'reasoning' && p.item.type !== 'contextCompaction') this.done(p.item, push);
@@ -80,6 +83,7 @@ export class CodexStream {
 
   private started(item: ThreadItem, push = (ev: ChatEvent) => this.host.pushEvent(ev)) {
     if (item.type === 'collabAgentToolCall') return this.collab.started(item, Date.now());
+    if (item.type === 'subAgentActivity') return this.collab.activity(item, Date.now());
     if (item.type === 'fileChange') {
       this.files.set(item.id, item.changes);
       for (const c of item.changes) this.host.captureEdit(this.abs(c.path));
@@ -96,6 +100,7 @@ export class CodexStream {
 
   private done(item: ThreadItem, push: (ev: ChatEvent) => void) {
     if (item.type === 'collabAgentToolCall') return this.collab.completed(item, Date.now());
+    if (item.type === 'subAgentActivity') return;
     for (const ev of finishedEvents(item, Date.now())) push(ev);
     if (item.type === 'fileChange') this.files.delete(item.id);
     if (item.type === 'fileChange' && item.status === 'completed') for (const c of item.changes) this.host.noteFile(path.relative(this.host.cwd, this.abs(c.path)), 'tool');
