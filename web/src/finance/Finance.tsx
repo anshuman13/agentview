@@ -1,14 +1,19 @@
-import { useState } from 'react';
-import { Button, Chip } from '../ui/Button';
+import { useRef, useState, type ReactNode } from 'react';
+import { showSnack } from '../codex/view';
+import { ask } from '../codex/data/ask/ask';
+import { loadErrorText } from '../../../shared/loadError';
+import { Button, Chip, IconButton } from '../ui/Button';
+import { Menu, MenuItem } from '../ui/Menu';
 import { Icon } from '../ui/Icon';
 import { EmptyState, SearchBox } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
-import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
+import { HOLDING_SORTS, SERIES_RANGES, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, valueSeries, type Account, type FinanceData, type HoldingSort, type SeriesRange, type Share, type TxnFilter } from '../../../shared/finance';
 import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
+import { syncFinance } from './financeApi';
 import { useFinance } from './useFinance';
 import '../styles/features/finance.css';
 
@@ -31,11 +36,32 @@ function Shares({ label, rows }: { label: string; rows: Share[] }) {
   );
 }
 
-function Header({ data }: { data: FinanceData }) {
+function More({ data, syncing, onUpload, onSynced }: { data: FinanceData; syncing: boolean; onUpload: () => void; onSynced: () => void }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const sync = () => {
+    setOpen(false);
+    syncFinance().then((r) => showSnack(r.message), (e) => showSnack(`Sync not started: ${loadErrorText(e instanceof Error ? e.message : String(e))}`)).finally(onSynced);
+  };
+  return (
+    <span className="ov-more fn-more-menu">
+      <IconButton ref={trigger} size="sm" icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      {open && (
+        <Menu trigger={trigger} onClose={() => setOpen(false)}>
+          <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(financeAsk(data, Date.now()), 'personal'); }}>Ask Claude</MenuItem>
+          <MenuItem icon="sync" spin={syncing} disabled={syncing} onClick={sync}>{syncing ? 'Syncing…' : 'Sync now'}</MenuItem>
+          <MenuItem icon="cloud-upload" onClick={() => { setOpen(false); onUpload(); }}>Upload statement</MenuItem>
+        </Menu>
+      )}
+    </span>
+  );
+}
+
+function Header({ data, more }: { data: FinanceData; more: ReactNode }) {
   const s = summary(data);
   return (
     <div className="fn-head">
-      <span className="fn-head-label">Total</span>
+      <span className="fn-head-top"><span className="fn-head-label">Total</span>{more}</span>
       <span className="fn-total fn-num">{nok(s.totalNok)}</span>
       {s.note && <span className="fn-note">{s.note}</span>}
       <Shares label="Accounts" rows={s.byAccount} />
@@ -287,12 +313,13 @@ export function Finance({ shown }: { shown: boolean }) {
   if (!data) return <Skeleton />;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
   const now = Date.now();
+  const more = <More data={data} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => void reload()} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
       {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}
       {data.accounts.length ? (
         <>
-          <Header data={data} />
+          <Header data={data} more={more} />
           <ValueChart data={data} now={now} />
           <Holdings data={data} />
           <Transactions data={data} />
@@ -304,7 +331,7 @@ export function Finance({ shown }: { shown: boolean }) {
             </div>
           </div>
         </>
-      ) : <EmptyState icon="graph-line" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} />}
+      ) : <><span className="fn-head-top fn-head-end">{more}</span><EmptyState icon="graph-line" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} /></>}
       {sheet}
     </div></div></div>
   );
