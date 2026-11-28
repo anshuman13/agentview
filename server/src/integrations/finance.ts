@@ -86,6 +86,15 @@ export function financeRemote(hub = HUB, financeUrl = loadSettings().financeUrl)
   return (financeUrl || `http://${host}:7777`).replace(/\/+$/, '');
 }
 
+// The data for the agent tool: from the store on the mini, through the mini's server on the laptop.
+export async function readFinance(remote = financeRemote()): Promise<FinanceData> {
+  if (!remote) return financeData();
+  const r = await forwardFinance(remote, new Request(`${remote}/api/finance`), new URL(`${remote}/api/finance`));
+  const v = JSON.parse(r.text);
+  if (r.status !== 200 || v.error) throw new Error(v.error ?? `Mini answered HTTP ${r.status}`);
+  return v;
+}
+
 // Passes a finance request through to the mini, body included, and answers with its JSON.
 export async function forwardFinance(remote: string, req: Request, url: URL): Promise<{ status: number; text: string }> {
   try {

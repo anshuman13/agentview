@@ -498,6 +498,23 @@ const nok = (n: number) => `${Math.round(n)} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 const qty = (n: number) => String(Math.round(n * 10_000) / 10_000);
 
+// One holding as a text line: account, instrument, quantity, NOK value with weight, cost and gain.
+export const holdingLine = (r: HoldingRow): string => {
+  const head = `- ${r.accountId} ${r.symbol || r.name}${r.symbol && r.name ? ` ${r.name}` : ''}: ${qty(r.quantity)}`;
+  if (r.valueNok === null) return `${head}, ${qty(r.valueLocal)} ${r.currency} (no NOK value)`;
+  const gain = r.gainNok === null ? '' : `, gain ${nok(r.gainNok)}${r.gainPct === null ? '' : ` (${Math.round(r.gainPct)}%)`}`;
+  return `${head}, ${nok(r.valueNok)} (${pct(r.weight ?? 0)}), ${r.currency}${r.costNok === null ? '' : `, cost ${nok(r.costNok)}`}${gain}`;
+};
+
+// One transaction as a text line: date, account, type, instrument, quantity and price, amount with its NOK value, fee.
+export const txnLine = (t: Txn): string => {
+  const what = [t.symbol, t.name].filter(Boolean).join(' ');
+  const trade = t.quantity ? ` ${qty(t.quantity)}${t.price ? ` @ ${qty(t.price)}` : ''}` : '';
+  const amountNok = t.currency !== 'NOK' && t.amountNok !== null ? ` (${nok(t.amountNok)})` : '';
+  const fee = t.fee ? `, fee ${qty(t.fee)} ${t.currency}` : '';
+  return `- ${t.date} ${t.accountId} ${t.type}${what ? ` ${what}` : ''}${trade}: ${qty(t.amount)} ${t.currency}${amountNok}${fee}`;
+};
+
 // The portfolio as plain text for Claude: total, accounts with last update and errors, currency split, holdings, dividends and fees, transaction range.
 export const financeText = (data: FinanceData, now: number): string => {
   if (!data.accounts.length) return 'No finance data yet.';
@@ -514,12 +531,7 @@ export const financeText = (data: FinanceData, now: number): string => {
   const rows = holdingRows(data);
   if (rows.length) {
     lines.push('Holdings:');
-    for (const r of rows) {
-      const head = `- ${r.accountId} ${r.symbol || r.name}${r.symbol && r.name ? ` ${r.name}` : ''}: ${qty(r.quantity)}`;
-      if (r.valueNok === null) { lines.push(`${head}, ${qty(r.valueLocal)} ${r.currency} (no NOK value)`); continue; }
-      const gain = r.gainNok === null ? '' : `, gain ${nok(r.gainNok)}${r.gainPct === null ? '' : ` (${Math.round(r.gainPct)}%)`}`;
-      lines.push(`${head}, ${nok(r.valueNok)} (${pct(r.weight ?? 0)}), ${r.currency}${r.costNok === null ? '' : `, cost ${nok(r.costNok)}`}${gain}`);
-    }
+    for (const r of rows) lines.push(holdingLine(r));
   }
   const df = dividendsAndFees(data);
   if (df.years.length) {
