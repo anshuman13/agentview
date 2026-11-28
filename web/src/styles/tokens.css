@@ -311,10 +311,6 @@
 
 /* Roles (docs/design-system.md): what components read; aliases of the scales above. */
 :root {
-  --on-surface: var(--fg);
-  --on-surface-muted: var(--fg-muted);
-  --on-surface-faint: var(--fg-faint);
-
   /* Each role names an Apple iOS text style. Desktop keeps the dense sizes (body is 13px); coarse pointers use Apple's (below). */
   --type-large-title-size: var(--fs-large-title);
   --type-large-title-weight: 700;

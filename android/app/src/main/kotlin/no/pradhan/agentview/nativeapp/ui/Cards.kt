@@ -52,7 +52,7 @@ fun Card(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(start = Tokens.sp6, end = if (menu != null) Tokens.sp2 else Tokens.sp6, top = Tokens.sp5, bottom = Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
-                Text(title, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!meta.isNullOrEmpty()) Text(meta, style = Type.meta, color = av.metaFg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 content?.invoke(this)
             }

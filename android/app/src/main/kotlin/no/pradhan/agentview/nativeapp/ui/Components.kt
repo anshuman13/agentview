@@ -260,9 +260,9 @@ fun EmptyState(title: String, hint: String? = null, icon: String? = null, small:
     ) {
         if (icon != null && hue != null) Box(Modifier.padding(bottom = Tokens.sp2).size(if (small) 36.dp else 48.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()), contentAlignment = Alignment.Center) {
             AvIcon(icon, null, if (small) Tokens.iconLg else Tokens.iconXl, tint = hue)
-        } else if (icon != null) AvIcon(icon, null, if (small) Tokens.iconLg else Tokens.iconXl, Modifier.padding(bottom = Tokens.sp2), av.onSurfaceFaint)
-        Text(title, Modifier.widthIn(max = Tokens.emptyHint), style = Type.body, color = av.onSurfaceMuted, textAlign = TextAlign.Center)
-        if (hint != null) Text(hint, Modifier.widthIn(max = Tokens.emptyHint), style = Type.subheadline, color = av.onSurfaceFaint, textAlign = TextAlign.Center)
+        } else if (icon != null) AvIcon(icon, null, if (small) Tokens.iconLg else Tokens.iconXl, Modifier.padding(bottom = Tokens.sp2), av.fgFaint)
+        Text(title, Modifier.widthIn(max = Tokens.emptyHint), style = Type.body, color = av.fgMuted, textAlign = TextAlign.Center)
+        if (hint != null) Text(hint, Modifier.widthIn(max = Tokens.emptyHint), style = Type.subheadline, color = av.fgFaint, textAlign = TextAlign.Center)
         if (action != null) { Spacer(Modifier.height(Tokens.sp4)); action() }
     }
 }

@@ -139,7 +139,7 @@ private fun CaptureTile(label: String, icon: String, onClick: () -> Unit, modifi
         verticalArrangement = Arrangement.spacedBy(Tokens.sp3),
     ) {
         Box(Modifier.size(Tokens.controlMd).clip(CircleShape).background(av.cTravel.tinted()), contentAlignment = Alignment.Center) { AvIcon(icon, null, Tokens.icon, tint = av.cTravel) }
-        Text(label, style = Type.callout, color = av.onSurface, maxLines = 1)
+        Text(label, style = Type.callout, color = av.fg, maxLines = 1)
     }
 }
 

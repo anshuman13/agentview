@@ -131,9 +131,9 @@ The ring shows on `:focus-visible` only, never on mouse focus. No primitive hard
 | --- | --- | --- |
 | surface | `--bg` | page content |
 | surface-raised | `--raised` | menus, sheets, dialogs |
-| on-surface | `--on-surface` = `--fg` | primary text and icons |
-| muted | `--on-surface-muted` = `--fg-muted` | secondary text, idle icons |
-| faint | `--on-surface-faint` = `--fg-faint` | placeholders, empty icons |
+| on-surface | `--fg` | primary text and icons |
+| muted | `--fg-muted` | secondary text, idle icons |
+| faint | `--fg-faint` | placeholders, empty icons |
 | accent | `--accent`, `--accent-text`, `--accent-fill`, `--accent-soft` | interaction only |
 | danger | `--err` | failed, late, destructive |
 | ok | `--ok` | done |
@@ -254,7 +254,7 @@ The visible text is the status word in sentence case, or "N word" with `count` (
 
 ### EmptyState (EuiEmptyPrompt)
 `<EmptyState icon title hint action size>`; `.ui-empty`. Centred and quiet (Claude and Muse empty states): a bare
-`--icon-xl` icon (`--icon-lg` at sm) in `--on-surface-faint`, the title 14 px (`--fs-lg`) in `--on-surface-muted`, an optional hint 13 px (`--fs-md`, subheadline on touch) in `--on-surface-faint`
+`--icon-xl` icon (`--icon-lg` at sm) in `--fg-faint`, the title 14 px (`--fs-lg`) in `--fg-muted`, an optional hint 13 px (`--fs-md`, subheadline on touch) in `--fg-faint`
 (Claude empty panel). md sits near the top, not in the vertical centre: top padding `clamp(48px, 16vh, 160px)` on the web, 96 dp on Android;
 then at most one action (a setup state names what is missing and its action is "Set up with <provider>", which asks the chat on screen). md for a whole view, sm inside a panel or report. The icon stays grey;
 the accent is for the action.

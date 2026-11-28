@@ -31,10 +31,10 @@
 .ov-ask-quote { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
 .ov-ask-step { display: flex; align-items: center; gap: var(--sp-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-ask-wait { color: var(--fg); }
-.ov-ask-ready { color: var(--on-surface); }
+.ov-ask-ready { color: var(--fg); }
 .ov-ask-draft { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ov-ask-draft.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ov-ask-edit { width: 100%; padding: 0; border: 0; background: transparent; color: var(--on-surface); font: inherit; resize: vertical; }
+.ov-ask-edit { width: 100%; padding: 0; border: 0; background: transparent; color: var(--fg); font: inherit; resize: vertical; }
 .ov-ask-history { display: flex; flex-direction: column; }
 .ov-ask-err { color: var(--err); overflow-wrap: anywhere; }
 .ov-actions { display: inline-flex; align-items: center; gap: var(--sp-3); }

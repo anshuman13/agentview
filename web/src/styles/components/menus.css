@@ -6,7 +6,7 @@
 .ui-menu-item {
   --state: 0%;
   display: flex; align-items: center; gap: var(--sp-4); width: 100%; min-height: 32px; padding: 0 var(--sp-6); border: 0; border-radius: var(--radius);
-  color: var(--on-surface); font: inherit; font-size: var(--type-body-size); line-height: var(--type-body-line); text-align: left; text-decoration: none; cursor: pointer;
+  color: var(--fg); font: inherit; font-size: var(--type-body-size); line-height: var(--type-body-line); text-align: left; text-decoration: none; cursor: pointer;
   transition: background var(--dur-hover) var(--ease);
 }
 /* Claude menus: a neutral --fg layer at the selected strength (#E5E5E5 / #4F4F4F), red-tinted on danger items; focus and press look like hover. */

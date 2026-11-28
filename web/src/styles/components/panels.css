@@ -68,18 +68,18 @@
 .ui-panel-sm { padding: var(--sp-2) var(--sp-6); }
 .ui-panel-md { padding: var(--sp-8); }
 .ui-panel-head { display: flex; align-items: center; gap: var(--sp-4); min-height: var(--control-sm); margin-bottom: var(--sp-4); }
-.ui-panel-title { flex: 1; min-width: 0; margin: 0; font-size: var(--type-headline-size); font-weight: var(--type-headline-weight); line-height: var(--type-headline-line); color: var(--on-surface); }
+.ui-panel-title { flex: 1; min-width: 0; margin: 0; font-size: var(--type-headline-size); font-weight: var(--type-headline-weight); line-height: var(--type-headline-line); color: var(--fg); }
 
-.ui-empty { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; color: var(--on-surface-muted); }
+.ui-empty { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; color: var(--fg-muted); }
 .ui-empty-md { padding: clamp(var(--sp-24), 16vh, 160px) var(--sp-8) var(--sp-24); }
 .ui-empty-sm { padding: var(--sp-12) var(--sp-8); align-self: stretch; }
-.ui-empty-icon { display: grid; place-items: center; margin-bottom: var(--sp-2); color: var(--on-surface-faint); }
+.ui-empty-icon { display: grid; place-items: center; margin-bottom: var(--sp-2); color: var(--fg-faint); }
 .ui-empty-icon > .codicon.icon { font-size: var(--icon-xl); }
 .ui-empty-sm .ui-empty-icon > .codicon.icon { font-size: var(--icon-lg); }
 .ui-empty-icon.tint { width: 48px; height: 48px; border-radius: var(--radius); color: var(--h); }
 .ui-empty-sm .ui-empty-icon.tint { width: 36px; height: 36px; }
 .ui-empty-title { max-width: 360px; font-size: var(--fs-lg); line-height: var(--lh-snug); }
-.ui-empty-hint { max-width: 320px; font-size: var(--fs-md); line-height: var(--type-subheadline-line); color: var(--on-surface-faint); }
+.ui-empty-hint { max-width: 320px; font-size: var(--fs-md); line-height: var(--type-subheadline-line); color: var(--fg-faint); }
 .ui-empty > :is(.btn, button):last-child { margin-top: var(--sp-4); }
 @media (pointer: coarse) { .ui-empty-hint { font-size: var(--type-subheadline-size); } }
 /* also the Settings transcript view switch */
