@@ -8,7 +8,7 @@
 .badge:is(.sent, .done) { background: var(--ok); color: var(--bg); }
 .badge:is(.failed, .late) { background: var(--err); color: var(--bg); }
 .badge.skipped { background: var(--hover); color: var(--fg-muted); }
-.badge.new { background: var(--accent-fill); color: var(--bg); }
+.badge.new { background: var(--accent-fill); color: var(--on-accent); }
 .badge.running { background: var(--accent-fill); color: var(--on-accent); }
 .badge.running::before { content: ''; width: 6px; height: 6px; margin-right: 3px; border-radius: var(--radius-round); background: currentColor; }
 
@@ -54,7 +54,7 @@ select.chip.chip-btn { max-width: 14rem; text-overflow: ellipsis; }
 .dot.wait { background: var(--fg-muted); animation: shimmer var(--pulse-fast) var(--ease) infinite; }
 .dot.running { background: var(--accent); animation: pulse-shrink var(--pulse) var(--ease) infinite; }
 .dot.stalled { background: var(--warn); animation: pulse-shrink var(--pulse-slow) var(--ease) infinite; }
-.dot.unread { background: var(--accent-fill); }
+.dot.unread { background: var(--accent); }
 .dot.idle { background: transparent; box-shadow: inset 0 0 0 1px var(--fg-faint); }
 .dot.idle { background: transparent; border: 1.5px solid var(--fg-muted); }
 
