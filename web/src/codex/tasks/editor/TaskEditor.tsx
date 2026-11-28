@@ -15,6 +15,7 @@ import { Fold } from '../../Fold';
 import { caretLine, RelatedStrip, RelatedToTask } from '../../Related';
 import { noteView } from './taskChecklist';
 import { md } from '../../../chat/transcript/md';
+import { mountDiagramsIn } from '../../../chat/transcript/diagramMount';
 import { Draft, Links } from '../TaskDraft';
 import { TaskChecks } from './TaskChecks';
 import { TaskChips } from './TaskChips';
@@ -39,6 +40,8 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
   const view = noteView(text);
   const showArea = editing || !text.trim();
   const html = useMemo(() => (view ? (md.parse(view, { async: false }) as string) : ''), [view]);
+  const notes = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => (notes.current ? mountDiagramsIn(notes.current) : undefined), [html, showArea]);
   const editNotes = () => setEditing(true);
   const estimate = estimateMin(title);
   const spent = Number(row.spent) || 0;
@@ -82,6 +85,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
             {showArea && <textarea ref={textRef} className="as-edit-text" rows={1} value={text} placeholder="Description" aria-label="Description" onChange={(e) => { setText(e.target.value); setTyped(caretLine(e.target)); }} onFocus={(e) => { setEditing(true); reveal(e); }} onBlur={() => { setEditing(false); save(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur(); } }} />}
             {!showArea && view && (
               <div
+                ref={notes}
                 className="as-edit-read md"
                 role="button"
                 tabIndex={0}

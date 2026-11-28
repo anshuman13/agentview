@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { md, renderBlocks, splitBlocks } from './md';
+import { firstLine } from './diagramLogic';
 
 const full = (t: string) => md.parse(t, { async: false }) as string;
 
@@ -32,6 +33,18 @@ describe('Markdown blocks', () => {
     const html = full('![chart](https://x.test/a.png?q=secret)');
     expect(html).not.toContain('<img');
     expect(html).toContain('<a href="https://x.test/a.png?q=secret"');
+  });
+
+  it('emits a diagram placeholder for a closed mermaid block', () => {
+    expect(full('```mermaid\nflowchart LR\nA["x"] --> B<b>\n```')).toBe('<div class="md-diagram" data-src="flowchart LR\nA[&quot;x&quot;] --&gt; B&lt;b&gt;"></div>');
+    expect(full('```mermaid\nflowchart LR\nA --> B')).toContain('<pre><code data-lang="mermaid">');
+  });
+});
+
+describe('diagram logic', () => {
+  it('keeps the first line of an error', () => {
+    expect(firstLine(new Error('Parse error on line 2:\n...A -->\n---^'))).toBe('Parse error on line 2:');
+    expect(firstLine('bad')).toBe('bad');
   });
 });
 

@@ -6,6 +6,7 @@ import { runInTerminal } from './chatApi';
 import { CopyPathMenu, type MenuPoint } from '../workspace/CopyPathItems';
 import { cachedHtml, mdKey, storeHtml } from './transcript/mdCache';
 import { highlightCodeIn } from '../ui/codeHighlight';
+import { mountDiagramsIn } from './transcript/diagramMount';
 import { fadeRanges, nextTails, wrapRanges, type Tail } from './transcript/streamFade';
 
 export { Composer } from './composer/Composer';
@@ -36,6 +37,15 @@ function onCopy(e: MouseEvent<HTMLDivElement>) {
   copyText(code, 'Code copied');
 }
 
+function enhance(el: HTMLElement) {
+  const stopHighlight = highlightCodeIn(el);
+  const sweep = mountDiagramsIn(el);
+  return () => {
+    stopHighlight();
+    sweep();
+  };
+}
+
 const reduceMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 
 const Block = memo(
@@ -43,7 +53,7 @@ const Block = memo(
     const html = m.md.parser([token]);
     const ref = useRef<HTMLDivElement>(null);
     const tails = useRef<{ tails: Tail[]; len: number | null }>({ tails: [], len: fresh ? 0 : null });
-    useLayoutEffect(() => (ref.current ? highlightCodeIn(ref.current) : undefined), [html]);
+    useLayoutEffect(() => (ref.current ? enhance(ref.current) : undefined), [html]);
     useLayoutEffect(() => {
       const el = ref.current;
       if (!el || !fade || reduceMotion?.matches) return;
@@ -85,7 +95,7 @@ export function Markdown({ text, id, files = true, fade, fresh }: { text: string
   const seen = useRef<number | null>(null);
   if (blocks && seen.current === null) seen.current = born.current ? 0 : blocks.length;
   const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => (box.current && !blocks ? highlightCodeIn(box.current) : undefined), [m, files, html, blocks, text]);
+  useLayoutEffect(() => (box.current && !blocks ? enhance(box.current) : undefined), [m, files, html, blocks, text]);
   if (!m) return <div className="md" style={{ whiteSpace: 'pre-wrap' }}>{text}</div>;
   if (!files) return <div ref={box} className="md" onClick={onCopy} dangerouslySetInnerHTML={{ __html: m.mdNoFiles.parse(text, { async: false }) as string }} />;
   let body;
