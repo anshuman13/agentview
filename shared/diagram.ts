@@ -117,3 +117,8 @@ export function diagramEditPrompt(before: string, after: string) {
   ];
   return `I edited the diagram. Change the code to match:\n${lines.map((l) => `- ${l}`).join('\n')}\n\n${block(after)}`;
 }
+
+export function diagramSummary(src: string) {
+  const labels = (parseFlowchart(src)?.nodes ?? []).slice(0, 3).map((n) => n.label.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return labels.length ? labels.join(' → ') : 'Mermaid diagram';
+}

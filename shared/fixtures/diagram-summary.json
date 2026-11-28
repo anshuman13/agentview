@@ -1,0 +1,9 @@
+[
+  { "name": "first three nodes", "src": "flowchart TD\n  A[Parse] --> B(Validate)\n  B --> C{Save}\n  C --> D[Done]", "summary": "Parse → Validate → Save" },
+  { "name": "graph with ids only and labels later", "src": "graph LR\n  A --> B\n  A[Start here]\n  B[\"Quoted  step\"]", "summary": "Start here → Quoted step" },
+  { "name": "chain on one line with edge labels", "src": "flowchart LR\n  A([Begin]) -->|ok| B[[Check]] -- no --> C((Stop))", "summary": "Begin → Check → Stop" },
+  { "name": "skips subgraph and comments", "src": "flowchart TD\n  %% a note\n  subgraph Upload\n  U[Send file] --> V[Verify]\n  end", "summary": "Send file → Verify" },
+  { "name": "sequence diagram", "src": "sequenceDiagram\n  Alice->>Bob: Hi", "summary": "Mermaid diagram" },
+  { "name": "flowchart without nodes", "src": "flowchart TD", "summary": "Mermaid diagram" },
+  { "name": "empty", "src": "", "summary": "Mermaid diagram" }
+]

@@ -39,6 +39,7 @@ import no.pradhan.agentview.nativeapp.app.SeenMark
 import no.pradhan.agentview.nativeapp.app.mergeSeen
 import no.pradhan.agentview.nativeapp.chat.Item
 import no.pradhan.agentview.nativeapp.chat.openAtNew
+import no.pradhan.agentview.nativeapp.chat.diagramSummary
 import no.pradhan.agentview.nativeapp.chat.outputStyleLabel
 import no.pradhan.agentview.nativeapp.chat.outputStyleValue
 import no.pradhan.agentview.nativeapp.chat.duration
@@ -1591,6 +1592,10 @@ class SharedCasesTest {
 
     @Test fun specPrompt() {
         for (c in cases("spec-prompt")) assertEquals(c.str("name"), c.str("expected"), specPrompt(c.str("request")))
+    }
+
+    @Test fun diagramSummary() {
+        for (c in cases("diagram-summary")) assertEquals(c.str("name"), c.str("summary"), diagramSummary(c.str("src")))
     }
 
     @Test fun setupPrompt() {
