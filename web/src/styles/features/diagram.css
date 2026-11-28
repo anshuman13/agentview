@@ -2,3 +2,12 @@
 .md-dia-svg svg { display: block; height: auto; margin: 0 auto; }
 .md-dia .md-copy[aria-pressed="true"] { opacity: 1; background: var(--hover); color: var(--fg); }
 .md-dia-err { margin-top: var(--sp-2); color: var(--err); font-size: var(--fs-sm); }
+.as-sheet.dia-ed { gap: var(--sp-6); }
+@media (min-width: 901px) { .as-sheet.as-dialog.dia-ed { width: min(1100px, calc(100% - 2 * var(--sp-8))); max-height: 86%; } }
+.dia-ed-panes { display: grid; grid-template-columns: 1fr; gap: var(--sp-6); min-height: 0; flex-shrink: 1; overflow: auto; }
+@media (min-width: 901px) { .dia-ed-panes { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.dia-ed-src { min-height: calc(var(--size-row) * 8); max-height: 60vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); font-family: var(--mono); font-size: var(--fs-sm); }
+.dia-ed-src .cm-editor { height: 100%; }
+.dia-ed-src .cm-editor.cm-focused { outline: none; }
+.dia-ed-view { min-width: 0; }
+.dia-ed-foot { display: flex; justify-content: flex-end; gap: var(--sp-4); }

@@ -31,12 +31,9 @@ function renderDiagram(src: string, theme: Theme): Promise<Result> {
   return run.then((r) => (cache.set(key, r), r));
 }
 
-export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) => void }) {
+export function useDiagram(src: string) {
   const theme = useThemeName();
   const [last, setLast] = useState<Result | null>(null);
-  const [source, setSource] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const r = cache.get(diagramKey(src, theme)) ?? last;
   useEffect(() => {
     let live = true;
     void renderDiagram(src, theme).then((x) => live && setLast(x));
@@ -44,8 +41,11 @@ export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) =
       live = false;
     };
   }, [src, theme]);
-  const error = r && 'error' in r ? r.error : null;
-  const svg = r && 'svg' in r && !source ? r.svg : null;
+  return cache.get(diagramKey(src, theme)) ?? last;
+}
+
+export function DiagramSvg({ svg }: { svg: string }) {
+  const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current?.querySelector('svg');
     if (el?.style.maxWidth) {
@@ -53,6 +53,14 @@ export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) =
       el.style.maxWidth = 'none';
     }
   }, [svg]);
+  return <div ref={box} className="md-dia-svg" dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
+export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) => void }) {
+  const r = useDiagram(src);
+  const [source, setSource] = useState(false);
+  const error = r && 'error' in r ? r.error : null;
+  const svg = r && 'svg' in r && !source ? r.svg : null;
   return (
     <div className="md-code md-dia" onClick={(e) => e.stopPropagation()}>
       <div className="md-acts">
@@ -60,21 +68,35 @@ export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) =
         {!error && <button className="md-copy" aria-pressed={source} onClick={() => setSource(!source)}>Source</button>}
         <button className="md-copy" onClick={() => copyText(src, 'Diagram copied')}>Copy</button>
       </div>
-      {svg !== null || !r ? <div ref={box} className="md-dia-svg" dangerouslySetInnerHTML={{ __html: svg ?? '' }} /> : <pre><code>{src}</code></pre>}
+      {svg !== null || !r ? <DiagramSvg svg={svg ?? ''} /> : <pre><code>{src}</code></pre>}
       {error && <div className="md-dia-err">{error}</div>}
     </div>
   );
 }
 
+// The editor brings CodeMirror, so it loads on the first Edit and mounts in its own root.
+export function editDiagram(src: string) {
+  void import('./DiagramEditor').then(({ DiagramEditor }) => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const close = () => queueMicrotask(() => {
+      root.unmount();
+      host.remove();
+    });
+    root.render(<DiagramEditor src={src} onClose={close} />);
+  });
+}
+
 const roots = new WeakMap<Element, Root>();
 
-export function mountDiagrams(el: HTMLElement, onEdit?: (src: string) => void) {
+export function mountDiagrams(el: HTMLElement, edit: boolean) {
   const found = [...el.querySelectorAll<HTMLElement>('.md-diagram')];
   for (const d of found) {
     if (roots.has(d)) continue;
     const root = createRoot(d);
     roots.set(d, root);
-    root.render(<Diagram src={d.dataset.src ?? ''} onEdit={onEdit} />);
+    root.render(<Diagram src={d.dataset.src ?? ''} onEdit={edit ? editDiagram : undefined} />);
   }
   return () => queueMicrotask(() => {
     for (const d of found) {

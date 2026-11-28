@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { md, renderBlocks, splitBlocks } from './md';
-import { firstLine } from './diagramLogic';
+import { diagramEdited, firstLine } from './diagramLogic';
 
 const full = (t: string) => md.parse(t, { async: false }) as string;
 
@@ -45,6 +45,15 @@ describe('diagram logic', () => {
   it('keeps the first line of an error', () => {
     expect(firstLine(new Error('Parse error on line 2:\n...A -->\n---^'))).toBe('Parse error on line 2:');
     expect(firstLine('bad')).toBe('bad');
+  });
+
+  it('allows sending an edit only when the diagram changed', () => {
+    const a = 'flowchart TD\n  A[Parse] --> B[Save]';
+    expect(diagramEdited(a, a + '\n')).toBe(false);
+    expect(diagramEdited(a, 'flowchart TD\n  A[Parse]  -->  B[Save]')).toBe(false);
+    expect(diagramEdited(a, 'flowchart TD\n  A[Parse] --> B[Store]')).toBe(true);
+    expect(diagramEdited('sequenceDiagram\n  A->>B: hi', 'sequenceDiagram\n  A->>B: bye')).toBe(true);
+    expect(diagramEdited(a, '  ')).toBe(false);
   });
 });
 

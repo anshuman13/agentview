@@ -39,7 +39,7 @@ function onCopy(e: MouseEvent<HTMLDivElement>) {
 
 function enhance(el: HTMLElement) {
   const stopHighlight = highlightCodeIn(el);
-  const sweep = mountDiagramsIn(el);
+  const sweep = mountDiagramsIn(el, true);
   return () => {
     stopHighlight();
     sweep();
