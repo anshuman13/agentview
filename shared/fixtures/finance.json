@@ -527,5 +527,40 @@
         "stale": true
       }
     }
-  ]
+  ],
+  "txnViews": {
+    "txns": [
+      {"key": "T1", "accountId": "U1", "date": "2026-03-01", "type": "buy", "symbol": "AAPL", "name": "Apple Inc", "quantity": 10, "price": 100, "amount": -1000, "fee": 2, "currency": "USD", "amountNok": -10000, "source": "test"},
+      {"key": "h:a", "accountId": "U1", "date": "2026-05-15", "type": "dividend", "symbol": "AAPL", "name": "Apple Inc", "quantity": 0, "price": 0, "amount": 50, "fee": 0, "currency": "USD", "amountNok": 500, "source": "test"},
+      {"key": "h:b", "accountId": "U1", "date": "2026-05-15", "type": "tax", "symbol": "AAPL", "name": "Apple Inc", "quantity": 0, "price": 0, "amount": -7.5, "fee": 0, "currency": "USD", "amountNok": -75, "source": "test"},
+      {"key": "h:c", "accountId": "U1", "date": "2025-05-15", "type": "dividend", "symbol": "AAPL", "name": "Apple Inc", "quantity": 0, "price": 0, "amount": 40, "fee": 0, "currency": "USD", "amountNok": null, "source": "test"},
+      {"key": "h:d", "accountId": "U1", "date": "2025-06-01", "type": "dividend", "symbol": "EQNR", "name": "Equinor ASA", "quantity": 0, "price": 0, "amount": 300, "fee": 0, "currency": "NOK", "amountNok": 300, "source": "test"},
+      {"key": "h:e", "accountId": "ASK", "date": "2025-12-31", "type": "interest", "symbol": "", "name": "NOK Credit Interest", "quantity": 0, "price": 0, "amount": 12, "fee": 0, "currency": "NOK", "amountNok": 12, "source": "test"},
+      {"key": "h:f", "accountId": "ASK", "date": "2026-02-01", "type": "fee", "symbol": "", "name": "Market data fee", "quantity": 0, "price": 0, "amount": -10, "fee": 0, "currency": "NOK", "amountNok": -10, "source": "test"},
+      {"key": "h:g", "accountId": "ASK", "date": "2026-01-10", "type": "deposit", "symbol": "", "name": "Transfer", "quantity": 0, "price": 0, "amount": 1000, "fee": 0, "currency": "NOK", "amountNok": 1000, "source": "test"},
+      {"key": "T2", "accountId": "U1", "date": "2026-03-01", "type": "sell", "symbol": "EQNR", "name": "Equinor ASA", "quantity": 10, "price": 260, "amount": 2600, "fee": 29, "currency": "NOK", "amountNok": 2600, "source": "test"},
+      {"key": "h:h", "accountId": "U1", "date": "2026-08-20", "type": "dividend", "symbol": "EQNR", "name": "Equinor ASA", "quantity": 0, "price": 0, "amount": 350, "fee": 0, "currency": "NOK", "amountNok": 350, "source": "test"}
+    ],
+    "filterTxns": [
+      {"name": "no filter, newest first", "filter": {}, "keys": ["h:h", "h:a", "h:b", "T1", "T2", "h:f", "h:g", "h:e", "h:d", "h:c"]},
+      {"name": "account", "filter": {"account": "ASK"}, "keys": ["h:f", "h:g", "h:e"]},
+      {"name": "type", "filter": {"type": "dividend"}, "keys": ["h:h", "h:a", "h:d", "h:c"]},
+      {"name": "text matches name", "filter": {"text": " APPLE "}, "keys": ["h:a", "h:b", "T1", "h:c"]},
+      {"name": "text matches symbol", "filter": {"text": "eq"}, "keys": ["h:h", "T2", "h:d"]},
+      {"name": "date range inclusive", "filter": {"from": "2026-01-10", "to": "2026-03-01"}, "keys": ["T1", "T2", "h:f", "h:g"]},
+      {"name": "all fields", "filter": {"account": "U1", "type": "dividend", "text": "", "from": "2026-01-01"}, "keys": ["h:h", "h:a"]}
+    ],
+    "dividendsAndFees": {
+      "years": [
+        {"year": "2026", "dividendsNok": 850, "taxNok": 75, "feesNok": 59, "interestNok": 0},
+        {"year": "2025", "dividendsNok": 300, "taxNok": 0, "feesNok": 0, "interestNok": 12}
+      ],
+      "byInstrument": [
+        {"symbol": "EQNR", "name": "Equinor ASA", "dividendsNok": 650, "count": 2, "lastDate": "2026-08-20"},
+        {"symbol": "AAPL", "name": "Apple Inc", "dividendsNok": 500, "count": 1, "lastDate": "2026-05-15"}
+      ],
+      "missingNok": 1,
+      "note": "1 row without NOK value"
+    }
+  }
 }

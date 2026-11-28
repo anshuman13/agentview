@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { cleanRows, emptyFinance, HOLDING_SORTS, holdingRows, IB_READ_TOOLS, mergeImport, parseActivityStatement, parseAmount, parseIbSync, staleness, summary, txnKey, type FinanceImport, type Txn } from './finance';
+import { cleanRows, dividendsAndFees, emptyFinance, filterTxns, HOLDING_SORTS, holdingRows, IB_READ_TOOLS, mergeImport, parseActivityStatement, parseAmount, parseIbSync, staleness, summary, txnKey, type FinanceImport, type Txn } from './finance';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/finance.json', import.meta.url), 'utf8'));
 
@@ -47,5 +47,13 @@ describe('finance', () => {
   });
   it('summary of no data', () => expect(summary(emptyFinance())).toEqual({ totalNok: 0, byAccount: [], byCurrency: [], missingNok: 0, note: '' }));
   for (const c of fx.staleness) it(`staleness: ${c.name}`, () => expect(staleness({ updatedAt: c.updatedAt }, c.now)).toEqual(c.expected));
+  const tv = fx.txnViews;
+  for (const c of tv.filterTxns) it(`filterTxns: ${c.name}`, () => expect(filterTxns(tv.txns, c.filter).map((t: Txn) => t.key)).toEqual(c.keys));
+  it('filterTxns leaves its input unsorted', () => {
+    const txns = [...tv.txns];
+    filterTxns(txns);
+    expect(txns).toEqual(tv.txns);
+  });
+  it('dividendsAndFees totals per year and dividends per instrument in NOK', () => expect(dividendsAndFees({ ...emptyFinance(), txns: tv.txns })).toEqual(tv.dividendsAndFees));
   it('IB_READ_TOOLS holds only read tools', () => expect(IB_READ_TOOLS.every((t) => /^(get|search)_/.test(t))).toBe(true));
 });

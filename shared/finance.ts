@@ -416,3 +416,54 @@ export const staleness = (account: Pick<Account, 'updatedAt'>, now: number): { t
   const ago = min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.floor(min / 60)} h ago` : `${Math.floor(min / 1440)} d ago`;
   return { text: `Updated ${ago}`, stale: now - account.updatedAt > STALE_MS };
 };
+
+export type TxnFilter = { account?: string; type?: TxnType | ''; text?: string; from?: string; to?: string };
+
+// Transactions matching every set filter field, newest first. text matches symbol or name, case-insensitive; from and to are inclusive YYYY-MM-DD.
+export const filterTxns = (txns: Txn[], f: TxnFilter = {}): Txn[] => {
+  const text = (f.text ?? '').trim().toLowerCase();
+  return txns
+    .filter((t) => (!f.account || t.accountId === f.account) && (!f.type || t.type === f.type) && (!f.from || t.date >= f.from) && (!f.to || t.date <= f.to))
+    .filter((t) => !text || t.symbol.toLowerCase().includes(text) || t.name.toLowerCase().includes(text))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
+};
+
+// The transaction's NOK per unit of its currency, or null when unknown.
+const nokRate = (t: Txn): number | null => (t.currency === 'NOK' ? 1 : t.amountNok !== null && t.amount ? t.amountNok / t.amount : null);
+
+export type YearTotals = { year: string; dividendsNok: number; taxNok: number; feesNok: number; interestNok: number };
+export type InstrumentDividends = { symbol: string; name: string; dividendsNok: number; count: number; lastDate: string };
+export type DividendsAndFees = { years: YearTotals[]; byInstrument: InstrumentDividends[]; missingNok: number; note: string };
+
+// Per year (newest first): dividends and interest as received, tax and fees (fee rows plus trade commissions) as positive amounts paid.
+// Dividends per instrument, largest first. Rows without a NOK rate are left out and counted in note.
+export const dividendsAndFees = (data: FinanceData): DividendsAndFees => {
+  const years = new Map<string, YearTotals>();
+  const inst = new Map<string, InstrumentDividends>();
+  let missingNok = 0;
+  for (const t of data.txns) {
+    const counts = t.type === 'dividend' || t.type === 'tax' || t.type === 'fee' || t.type === 'interest' || t.fee > 0;
+    if (!counts) continue;
+    const rate = nokRate(t);
+    if (rate === null) { missingNok++; continue; }
+    const year = t.date.slice(0, 4);
+    const y = years.get(year) ?? { year, dividendsNok: 0, taxNok: 0, feesNok: 0, interestNok: 0 };
+    years.set(year, y);
+    const nok = t.amount * rate;
+    if (t.type === 'dividend') {
+      y.dividendsNok += nok;
+      const k = t.symbol || t.name;
+      const d = inst.get(k) ?? { symbol: t.symbol, name: t.name, dividendsNok: 0, count: 0, lastDate: '' };
+      inst.set(k, { ...d, dividendsNok: d.dividendsNok + nok, count: d.count + 1, lastDate: t.date > d.lastDate ? t.date : d.lastDate });
+    } else if (t.type === 'interest') y.interestNok += nok;
+    else if (t.type === 'tax') y.taxNok -= nok;
+    else if (t.type === 'fee') y.feesNok -= nok;
+    y.feesNok += t.fee * rate;
+  }
+  return {
+    years: [...years.values()].sort((a, b) => b.year.localeCompare(a.year)),
+    byInstrument: [...inst.values()].sort((a, b) => b.dividendsNok - a.dividendsNok || a.name.localeCompare(b.name)),
+    missingNok,
+    note: missingNok ? `${missingNok} row${missingNok === 1 ? '' : 's'} without NOK value` : '',
+  };
+};
