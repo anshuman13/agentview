@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
   breakEven, ivNote, contractFor, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
-  hasEarnings, historyText, namedHoldings, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
+  earningsDue, hasEarnings, historyText, namedHoldings, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
@@ -59,6 +59,7 @@ describe('parseToolCalls', () => {
 describe('options', () => {
   for (const c of fx.pickExpiry) it(`pickExpiry: ${c.name}`, () => expect(pickExpiry(c.expirations, c.today)?.date ?? null).toBe(c.expected));
   for (const c of fx.pickStrike) it(`pickStrike: ${c.name}`, () => expect(pickStrike(c.chain, c.last)?.strike ?? null).toBe(c.expected));
+  for (const c of fx.earningsDue) it(`earningsDue: ${c.name}`, () => expect(earningsDue(c.entry, c.stored, c.now)).toBe(c.expected));
   for (const c of fx.ivNote) it(`ivNote: ${c.name}`, () => expect(ivNote({ call: { iv: c.callIv }, put: { iv: c.putIv }, at: c.at })).toBe(c.expected));
   for (const c of fx.breakEven) it(`breakEven: ${c.name}`, () => expect(breakEven(c.kind, c.strike, c.bid, c.ask)).toBe(c.expected));
   for (const c of fx.historyPeriod) it(`historyPeriod: ${c.name}`, () => expect(historyPeriod(c.lastDay, c.today)).toBe(c.expected));

@@ -294,6 +294,17 @@ const NO_EARNINGS = new Set(['SPY', 'QQQ']);
 export const hasEarnings = (e: Pick<WatchEntry, 'symbol' | 'name' | 'secType'>) =>
   e.secType === 'STK' && !NO_EARNINGS.has(e.symbol) && !/\bETF\b/i.test(e.name);
 
+const EARNINGS_EVERY = 7 * 86_400_000;
+const REPORT_DUE = 80 * 86_400_000;
+
+// Whether a sync should search a stock's earnings: on every sync once its newest insight is over 80 days old (a quarterly report
+// is due and IB posts the preview only days before), else weekly; a stock IB has no insights for stays weekly, ETFs never.
+export function earningsDue(e: Pick<WatchEntry, 'symbol' | 'name' | 'secType'>, stored: Pick<Earnings, 'at' | 'checkedAt'> | undefined, now: number) {
+  if (!hasEarnings(e)) return false;
+  if (!stored || now - stored.checkedAt >= EARNINGS_EVERY) return true;
+  return stored.at != null && now - Date.parse(stored.at) > REPORT_DUE;
+}
+
 // One market sync query: quote snapshots (dividend yields in their own calls of 4 stocks, IB leaves contracts empty in bigger ones),
 // daily histories, earnings insights and, once per sync, IB's sector split. The server reads the tool results, so the reply is only "done".
 export function marketPrompt(batch: MarketBatch): string {

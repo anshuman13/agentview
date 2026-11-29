@@ -4793,5 +4793,83 @@
     }
    ]
   }
+ ],
+ "earningsDue": [
+  {
+   "name": "recent recap checked yesterday waits a week",
+   "entry": {
+    "symbol": "NVDA",
+    "name": "NVIDIA CORP",
+    "secType": "STK"
+   },
+   "stored": {
+    "at": "2026-11-17",
+    "checkedAt": 1795869960000
+   },
+   "now": 1795956360000,
+   "expected": false
+  },
+  {
+   "name": "recent recap checked 7 days ago is due",
+   "entry": {
+    "symbol": "NVDA",
+    "name": "NVIDIA CORP",
+    "secType": "STK"
+   },
+   "stored": {
+    "at": "2026-11-17",
+    "checkedAt": 1795351560000
+   },
+   "now": 1795956360000,
+   "expected": true
+  },
+  {
+   "name": "85-day-old recap is checked every sync",
+   "entry": {
+    "symbol": "GOOGL",
+    "name": "ALPHABET INC-CL A",
+    "secType": "STK"
+   },
+   "stored": {
+    "at": "2026-09-05",
+    "checkedAt": 1795869960000
+   },
+   "now": 1795956360000,
+   "expected": true
+  },
+  {
+   "name": "no insights stays weekly",
+   "entry": {
+    "symbol": "ASML",
+    "name": "ASML HOLDING NV",
+    "secType": "STK"
+   },
+   "stored": {
+    "at": null,
+    "checkedAt": 1795869960000
+   },
+   "now": 1795956360000,
+   "expected": false
+  },
+  {
+   "name": "never checked is due",
+   "entry": {
+    "symbol": "NVDA",
+    "name": "NVIDIA CORP",
+    "secType": "STK"
+   },
+   "now": 1795956360000,
+   "expected": true
+  },
+  {
+   "name": "ETF is never checked",
+   "entry": {
+    "symbol": "SPY",
+    "name": "SPDR S&P 500 ETF TRUST",
+    "secType": "STK"
+   },
+   "now": 1795956360000,
+   "expected": false
+  }
  ]
 }

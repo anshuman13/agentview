@@ -8,6 +8,7 @@ import { WATCH_SEED } from '../../../../shared/market.js';
 type Call = { name: string; input: Record<string, unknown>; result: string };
 const prompts: string[] = [];
 let fail = '';
+const recaps: Record<number, string> = {};
 
 // Answers every spelled-out call in the prompt: each searched symbol is a US stock (VIX6M a CBOE index), each snapshot
 // key gets a last price, each history two closes, each earnings search no insights, the allocation two sectors.
@@ -46,7 +47,8 @@ function answer(prompt: string): Call[] {
     } else if (tool === 'get_price_history') {
       result = { time: ['2026-11-26T21:00:00Z', '2026-11-27T21:00:00Z'], close: [99, 100] };
     } else if (tool === 'search_earnings_insights') {
-      result = { insights: [] };
+      const id = (input.contract_ids as number[])[0];
+      result = { insights: recaps[id] ? [{ contract_id: id, type: 'recap', reporting_date: recaps[id], title: 'Recap' }] : [] };
     } else if (tool === 'get_pa_allocation') {
       result = { allocations: { SECTOR: { long_positions: { items: [{ name: 'Technology', weight: 0.7 }, { name: 'Telecomm', weight: 0.3 }] } } } };
     }
@@ -84,6 +86,7 @@ beforeEach(() => {
   fs.rmSync(path.join(home, '.agentview', 'finance'), { recursive: true, force: true });
   prompts.length = 0;
   fail = '';
+  for (const k of Object.keys(recaps)) delete recaps[Number(k)];
 });
 
 describe('syncMarket', () => {
@@ -118,6 +121,17 @@ describe('syncMarket', () => {
     expect(all).not.toContain('search_earnings_insights');
     expect(all.match(/"period":"ONE_WEEK"/g)?.length).toBe(14);
     expect(m.sync.lastRun).toBe(NOW + 86_400_000);
+  });
+
+  it('asks again the next day for a stock whose report is due, not for a fresh one', async () => {
+    recaps[1001] = '2026-09-01';
+    recaps[1002] = '2026-11-12';
+    const first = await sync.syncMarket(NOW);
+    expect(first.earnings.NVDA?.at).toBe('2026-09-01');
+    expect(first.earnings[WATCH_SEED[2]]?.at).toBe('2026-11-12');
+    prompts.length = 0;
+    await sync.syncMarket(NOW + 86_400_000);
+    expect(prompts.join('\n').match(/search_earnings_insights \{"contract_ids":\[(\d+)\]/g)).toEqual(['search_earnings_insights {"contract_ids":[1001]']);
   });
 
   it('keeps the old data and records the error when a query fails', async () => {
