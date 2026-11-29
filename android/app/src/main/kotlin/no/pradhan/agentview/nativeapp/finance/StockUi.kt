@@ -98,7 +98,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit)
                     item(key = "price") { PriceBlock(symbol, stock, data, range, today) { range = it } }
                     item(key = "keys") { KeyBlock(keyNumbers(symbol, stock.quote, rows), stock.entry.currency) }
                     item(key = "earnings") { EarningsBlock(stock.earnings) }
-                    item(key = "options:$symbol") { OptionsBlock(hub, symbol, stock.options) }
+                    item(key = "options:$symbol") { OptionsBlock(hub, symbol, stock.options, optionMarket(stock.entry.currency)) }
                 }
             }
         }
@@ -194,7 +194,7 @@ private val OPTION_ROWS: List<Pair<String, (OptionSide) -> String>> = listOf(
 
 // The ATM call and put near 91 days out, loaded on demand: each refresh is an IB query of up to 2 minutes.
 @Composable
-private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?) {
+private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: String) {
     var snap by remember { mutableStateOf(cached) }
     var busy by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
@@ -221,7 +221,7 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?) {
         else Group {
             Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                 Text("Expiry ${longDay(s.expiry)} · strike ${num(s.strike)} · as of ${asOf(s.at)}", style = Type.caption, color = av.fgMuted)
-                ivNote(s)?.let { Text(it, style = Type.caption, color = av.fgMuted) }
+                ivNote(s, market)?.let { Text(it, style = Type.caption, color = av.fgMuted) }
                 OptionLine("", "Call", "Put", av.fgMuted)
                 OPTION_ROWS.forEach { (label, f) -> OptionLine(label, f(s.call), f(s.put), av.fg) }
             }

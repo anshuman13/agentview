@@ -151,11 +151,24 @@ export function usMarketOpen(at: number): boolean {
   return p.weekday !== 'Sat' && p.weekday !== 'Sun' && min >= 570 && min < 960;
 }
 
-export const IV_CLOSED_NOTE = 'IB gives implied volatility only while the US market is open';
+export type OptionMarket = 'eurex' | 'us';
 
-// Explains a snapshot with no IV on either side that was taken outside the US session.
-export const ivNote = (s: { call: { iv: number | null }; put: { iv: number | null }; at: number }): string | null =>
-  s.call.iv == null && s.put.iv == null && !usMarketOpen(s.at) ? IV_CLOSED_NOTE : null;
+// A EUR listing trades its options on Eurex (NVD on IBIS), everything else on a US exchange.
+export const optionMarket = (entry: { currency: string }): OptionMarket => (entry.currency === 'EUR' ? 'eurex' : 'us');
+
+// Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time; exchange holidays are not counted.
+export function eurexOpen(at: number): boolean {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(at).map((x) => [x.type, x.value]));
+  const min = Number(p.hour) * 60 + Number(p.minute);
+  return p.weekday !== 'Sat' && p.weekday !== 'Sun' && min >= 540 && min < 1050;
+}
+
+export const ivClosedNote = (market: OptionMarket) => `IB gives implied volatility only while the ${market === 'eurex' ? 'Eurex' : 'US'} market is open`;
+
+// Explains a snapshot with no IV on either side that was taken outside its market's session.
+export const ivNote = (s: { call: { iv: number | null }; put: { iv: number | null }; at: number }, market: OptionMarket = 'us'): string | null =>
+  s.call.iv == null && s.put.iv == null && !(market === 'eurex' ? eurexOpen(s.at) : usMarketOpen(s.at)) ? ivClosedNote(market) : null;
 
 function optionSide(kind: 'call' | 'put', strike: number, s: Obj | undefined): OptionSide {
   const ba = s?.['bid-ask'];

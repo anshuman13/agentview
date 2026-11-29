@@ -60,7 +60,7 @@ describe('options', () => {
   for (const c of fx.pickExpiry) it(`pickExpiry: ${c.name}`, () => expect(pickExpiry(c.expirations, c.today)?.date ?? null).toBe(c.expected));
   for (const c of fx.pickStrike) it(`pickStrike: ${c.name}`, () => expect(pickStrike(c.chain, c.last)?.strike ?? null).toBe(c.expected));
   for (const c of fx.earningsDue) it(`earningsDue: ${c.name}`, () => expect(earningsDue(c.entry, c.stored, c.now)).toBe(c.expected));
-  for (const c of fx.ivNote) it(`ivNote: ${c.name}`, () => expect(ivNote({ call: { iv: c.callIv }, put: { iv: c.putIv }, at: c.at })).toBe(c.expected));
+  for (const c of fx.ivNote) it(`ivNote: ${c.name}`, () => expect(ivNote({ call: { iv: c.callIv }, put: { iv: c.putIv }, at: c.at }, c.market)).toBe(c.expected));
   for (const c of fx.breakEven) it(`breakEven: ${c.name}`, () => expect(breakEven(c.kind, c.strike, c.bid, c.ask)).toBe(c.expected));
   for (const c of fx.historyPeriod) it(`historyPeriod: ${c.name}`, () => expect(historyPeriod(c.lastDay, c.today)).toBe(c.expected));
 });

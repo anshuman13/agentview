@@ -109,10 +109,23 @@ fun usMarketOpen(at: Long): Boolean {
     return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && min >= 570 && min < 960
 }
 
-const val IV_CLOSED_NOTE = "IB gives implied volatility only while the US market is open"
+// A EUR listing trades its options on Eurex (NVD on IBIS), everything else on a US exchange.
+fun optionMarket(currency: String): String = if (currency == "EUR") "eurex" else "us"
 
-// Explains a snapshot with no IV on either side that was taken outside the US session.
-fun ivNote(s: OptionSnap): String? = if (s.call.iv == null && s.put.iv == null && !usMarketOpen(s.at)) IV_CLOSED_NOTE else null
+// Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time; exchange holidays are not counted.
+fun eurexOpen(at: Long): Boolean {
+    val t = Instant.ofEpochMilli(at).atZone(ZoneId.of("Europe/Berlin"))
+    val min = t.hour * 60 + t.minute
+    return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && min >= 540 && min < 1050
+}
+
+fun ivClosedNote(market: String) = "IB gives implied volatility only while the ${if (market == "eurex") "Eurex" else "US"} market is open"
+
+// Explains a snapshot with no IV on either side that was taken outside its market's session.
+fun ivNote(s: OptionSnap, market: String = "us"): String? {
+    val open = if (market == "eurex") eurexOpen(s.at) else usMarketOpen(s.at)
+    return if (s.call.iv == null && s.put.iv == null && !open) ivClosedNote(market) else null
+}
 
 private fun rangeFrom(range: String, today: String) = addDays(today, -(STOCK_RANGE_DAYS[range] ?: 365L))
 

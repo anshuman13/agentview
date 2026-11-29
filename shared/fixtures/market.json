@@ -4625,6 +4625,38 @@
    "callIv": 31.2,
    "putIv": null,
    "expected": null
+  },
+  {
+   "name": "Eurex snapshot on a Sunday gets the Eurex note",
+   "market": "eurex",
+   "at": 1795956360000,
+   "callIv": null,
+   "putIv": null,
+   "expected": "IB gives implied volatility only while the Eurex market is open"
+  },
+  {
+   "name": "Eurex is open at 15:29 Frankfurt while New York is not",
+   "market": "eurex",
+   "at": 1796048940000,
+   "callIv": null,
+   "putIv": null,
+   "expected": null
+  },
+  {
+   "name": "Eurex 17:29 Frankfurt is still open",
+   "market": "eurex",
+   "at": 1796056140000,
+   "callIv": null,
+   "putIv": null,
+   "expected": null
+  },
+  {
+   "name": "Eurex closes at 17:30 Frankfurt",
+   "market": "eurex",
+   "at": 1796056200000,
+   "callIv": null,
+   "putIv": null,
+   "expected": "IB gives implied volatility only while the Eurex market is open"
   }
  ],
  "namedHoldings": [

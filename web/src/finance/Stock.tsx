@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { holdingRows, type FinanceData } from '../../../shared/finance';
-import { STOCK_RANGES, ivNote, keyNumbers, priceSeries, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionSnap, type StockRange } from '../../../shared/market';
+import { STOCK_RANGES, ivNote, keyNumbers, optionMarket, priceSeries, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
 import { Button, Chip, IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -50,7 +50,7 @@ const OPTION_ROWS: [string, (s: OptionSide) => string][] = [
 ];
 
 // The ATM call and put near 91 days out, loaded on demand: each refresh is an IB query of up to 2 minutes.
-function OptionsBlock({ symbol, cached }: { symbol: string; cached: OptionSnap | null }) {
+function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: OptionSnap | null; market: OptionMarket }) {
   const [snap, setSnap] = useState(cached);
   const [state, setState] = useState<{ busy: boolean; done: boolean; error: string | null }>({ busy: false, done: false, error: null });
   const refresh = async () => {
@@ -71,7 +71,7 @@ function OptionsBlock({ symbol, cached }: { symbol: string; cached: OptionSnap |
       {snap ? (
         <>
           <div className="fn-note">Expiry {longDay(snap.expiry)} · strike {num(snap.strike)} · as of {asOf(snap.at)}</div>
-          {ivNote(snap) && <div className="fn-note">{ivNote(snap)}</div>}
+          {ivNote(snap, market) && <div className="fn-note">{ivNote(snap, market)}</div>}
           <div className="fn-table-wrap">
             <table className="fn-table">
               <thead><tr><th /><th className="num">Call</th><th className="num">Put</th></tr></thead>
@@ -150,7 +150,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
         </div>
       </div>
       <EarningsBlock earnings={earnings} />
-      <OptionsBlock key={symbol} symbol={symbol} cached={stock.data.options} />
+      <OptionsBlock key={symbol} symbol={symbol} cached={stock.data.options} market={optionMarket(stock.data.entry)} />
     </div>
   );
 }
