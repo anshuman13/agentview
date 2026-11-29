@@ -1,0 +1,15 @@
+{
+  "instrumentKey": [
+    { "name": "a US stock keeps its symbol", "args": ["NVDA", "NASDAQ", "STK", "USD"], "expected": "NVDA" },
+    { "name": "a US ETF keeps its symbol", "args": ["EWZ", "ARCA", "STK", "USD"], "expected": "EWZ" },
+    { "name": "a US share class keeps its space", "args": ["BRK B", "NYSE", "STK", "USD"], "expected": "BRK B" },
+    { "name": "a Norwegian stock gets its exchange", "args": ["EQNR", "OSE", "STK", "NOK"], "expected": "EQNR.OSE" },
+    { "name": "a Japanese stock gets its exchange", "args": ["7203", "TSEJ", "STK", "JPY"], "expected": "7203.TSEJ" },
+    { "name": "a dotted class symbol keeps its dot", "args": ["NOVO.B", "CPH", "STK", "DKK"], "expected": "NOVO.B.CPH" },
+    { "name": "a EUR listing of a US name gets its exchange", "args": ["NVD", "IBIS", "STK", "EUR"], "expected": "NVD.IBIS" },
+    { "name": "a European index gets its exchange", "args": ["DAX", "EUREX", "IND", "EUR"], "expected": "DAX.EUREX" },
+    { "name": "a US index gets its exchange", "args": ["SPX", "CBOE", "IND", "USD"], "expected": "SPX.CBOE" },
+    { "name": "an FX pair gets its exchange", "args": ["USD.NOK", "IDEALPRO", "CASH", "NOK"], "expected": "USD.NOK.IDEALPRO" },
+    { "name": "crypto in USD gets its exchange", "args": ["BTC", "PAXOS", "CRYPTO", "USD"], "expected": "BTC.PAXOS" }
+  ]
+}

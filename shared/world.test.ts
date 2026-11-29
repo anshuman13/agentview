@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { instrumentKey, MACRO, PROXY_ETFS, REGIONS, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE } from './world';
+
+const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
+
+describe('instrumentKey', () => {
+  for (const c of fx.instrumentKey) it(c.name, () => expect(instrumentKey(...(c.args as [string, string, string, string]))).toBe(c.expected));
+});
+
+describe('world universe', () => {
+  const keys = WORLD_UNIVERSE.map((e) => e.key);
+
+  it('has one entry per key and conid', () => {
+    expect(new Set(keys).size).toBe(keys.length);
+    const conids = WORLD_UNIVERSE.flatMap((e) => (e.conid == null ? [] : [e.conid]));
+    expect(new Set(conids).size).toBe(conids.length);
+  });
+
+  it('makes every key with instrumentKey', () => {
+    for (const e of WORLD_UNIVERSE) expect(e.key).toBe(instrumentKey(e.symbol, e.exchange, e.secType, e.currency));
+  });
+
+  it('points every proxy at a proxy ETF', () => {
+    const etfs = new Set(PROXY_ETFS.map((e) => e.key));
+    for (const e of WORLD_INDEXES) if (e.proxy) expect(etfs.has(e.proxy)).toBe(true);
+    for (const e of PROXY_ETFS) expect(WORLD_INDEXES.some((i) => i.proxy === e.key)).toBe(true);
+  });
+
+  it('gives an index without a contract a proxy', () => {
+    for (const e of WORLD_INDEXES.filter((i) => i.kind === 'index' && i.conid == null)) expect(e.proxy).toBeTruthy();
+  });
+
+  it('lists the indexes by section', () => {
+    const by = (s: string) => WORLD_INDEXES.filter((e) => e.section === s).map((e) => e.name);
+    expect(by('US')).toEqual(['S&P 500', 'Nasdaq 100', 'Dow Jones', 'Russell 2000']);
+    expect(by('Europe')).toEqual(['Stoxx 600', 'DAX', 'CAC 40', 'FTSE 100']);
+    expect(by('Nordics')).toEqual(['OBX', 'OSEBX', 'OMXS30', 'OMXC25', 'OMXH25']);
+    expect(by('Asia')).toEqual(['Nikkei 225', 'Hang Seng', 'CSI 300', 'KOSPI 200', 'Taiex', 'Nifty 50']);
+    expect(by('Other')).toEqual(['Bovespa', 'MSCI World', 'MSCI ACWI']);
+  });
+
+  it('has 40 companies, each with shares and a source date', () => {
+    expect(WORLD_COMPANIES).toHaveLength(40);
+    for (const e of WORLD_COMPANIES) {
+      expect(e.kind).toBe('stock');
+      expect(e.shares).toBeGreaterThan(0);
+      expect(e.sharesAsOf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it('quotes non-US stocks on SMART and indexes on their own exchange', () => {
+    expect(WORLD_COMPANIES.find((e) => e.key === 'EQNR.OSE')?.quote).toBe('SMART');
+    expect(WORLD_INDEXES.find((e) => e.key === 'N225.OSE.JPN')?.quote).toBe('OSE.JPN');
+    expect(MACRO.find((e) => e.symbol === 'EUR.USD')?.quote).toBe('IDEALPRO');
+  });
+
+  it('has the macro strip and the 11 sector ETFs', () => {
+    expect(MACRO.map((e) => e.name)).toEqual(['USD/NOK', 'EUR/NOK', 'EUR/USD', 'US 10Y yield', 'Brent', 'Gold', 'Bitcoin', 'VIX']);
+    expect(MACRO.find((e) => e.symbol === 'TNX')?.scale).toBe(0.1);
+    expect(SECTOR_ETFS.map((e) => e.key)).toEqual(['XLK', 'XLF', 'XLV', 'XLE', 'XLI', 'XLY', 'XLP', 'XLU', 'XLB', 'XLRE', 'XLC']);
+  });
+
+  it('places every entry in a sync region with trading venues', () => {
+    const ids = new Set(REGIONS.map((r) => r.id));
+    for (const e of WORLD_UNIVERSE) expect(ids.has(e.region)).toBe(true);
+    for (const r of REGIONS) expect(r.venues.length).toBeGreaterThan(0);
+  });
+});

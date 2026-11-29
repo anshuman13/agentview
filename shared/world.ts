@@ -1,0 +1,188 @@
+// The world markets universe: indexes by region, the biggest companies, macro and US sector ETFs.
+// Contract ids and exchanges come from the recording in fixtures/ib-connector.json (29 Nov 2026); a null conid is resolved by search.
+import { EUREX_HOLIDAYS, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS } from './market';
+
+export type WorldKind = 'index' | 'stock' | 'etf' | 'fx' | 'rate' | 'commodity' | 'crypto';
+export type RegionId = 'asia' | 'europe' | 'americas';
+export type Section = 'US' | 'Europe' | 'Nordics' | 'Asia' | 'Other';
+
+export type WorldEntry = {
+  key: string;
+  name: string;
+  region: RegionId;
+  country: string;
+  kind: WorldKind;
+  symbol: string;
+  secType: string;
+  // Listing exchange (part of the key); `quote` is where IB gives prices and history for it.
+  exchange: string;
+  quote: string;
+  currency: string;
+  conid: number | null;
+  proxy?: string;
+  section?: Section;
+  // Multiply IB's price by this to show it (TNX is quoted as yield x10).
+  scale?: number;
+  shares?: number;
+  sharesAsOf?: string;
+};
+
+export type Venue = { name: string; zone: string; holidays: Set<string> };
+// A sync region runs `delay` minutes after `close` (minutes past midnight in `zone`) on any day one of its venues trades.
+export type Region = { id: RegionId; name: string; zone: string; close: number; delay: number; venues: Venue[]; earlyCloses?: Set<string>; earlyClose?: number };
+
+export const REGIONS: readonly Region[] = [
+  { id: 'asia', name: 'Asia', zone: 'Asia/Kolkata', close: 930, delay: 30, venues: [
+    { name: 'JPX', zone: 'Asia/Tokyo', holidays: JPX_HOLIDAYS },
+    { name: 'HKEX', zone: 'Asia/Hong_Kong', holidays: HKEX_HOLIDAYS },
+  ] },
+  { id: 'europe', name: 'Europe and Nordics', zone: 'Europe/Berlin', close: 1050, delay: 30, venues: [
+    { name: 'Eurex', zone: 'Europe/Berlin', holidays: EUREX_HOLIDAYS },
+    { name: 'Oslo Børs', zone: 'Europe/Oslo', holidays: OSLO_HOLIDAYS },
+  ] },
+  { id: 'americas', name: 'Americas', zone: 'America/New_York', close: 960, delay: 30, earlyCloses: NYSE_EARLY_CLOSES, earlyClose: 780, venues: [
+    { name: 'NYSE', zone: 'America/New_York', holidays: NYSE_HOLIDAYS },
+  ] },
+];
+
+// A US stock or ETF keeps its symbol (one history file with the watchlist); everything else is SYMBOL.EXCHANGE.
+export const instrumentKey = (symbol: string, exchange: string, secType: string, currency: string): string =>
+  secType === 'STK' && currency === 'USD' ? symbol : `${symbol}.${exchange}`;
+
+type Row = Omit<WorldEntry, 'key' | 'quote'> & { quote?: string };
+const entry = (r: Row): WorldEntry => ({
+  ...r,
+  key: instrumentKey(r.symbol, r.exchange, r.secType, r.currency),
+  quote: r.quote ?? (r.secType === 'IND' ? r.exchange : 'SMART'),
+});
+
+const index = (section: Section, region: RegionId, country: string, name: string, symbol: string, exchange: string, currency: string, conid: number | null, proxy?: string) =>
+  entry({ name, region, country, kind: 'index', symbol, secType: 'IND', exchange, currency, conid, proxy, section });
+const etf = (region: RegionId, country: string, name: string, symbol: string, exchange: string, currency: string, conid: number | null, section?: Section) =>
+  entry({ name, region, country, kind: 'etf', symbol, secType: 'STK', exchange, currency, conid, section });
+
+export const WORLD_INDEXES: readonly WorldEntry[] = [
+  index('US', 'americas', 'US', 'S&P 500', 'SPX', 'CBOE', 'USD', 416904),
+  index('US', 'americas', 'US', 'Nasdaq 100', 'NDX', 'NASDAQ', 'USD', 416843),
+  index('US', 'americas', 'US', 'Dow Jones', 'INDU', 'CME', 'USD', 1935181),
+  index('US', 'americas', 'US', 'Russell 2000', 'RUT', 'RUSSELL', 'USD', 416888),
+  index('Europe', 'europe', 'EU', 'Stoxx 600', 'SXXP', 'STOXX', 'EUR', null, 'EXSA.IBIS'),
+  index('Europe', 'europe', 'DE', 'DAX', 'DAX', 'EUREX', 'EUR', 825711, 'EWG'),
+  index('Europe', 'europe', 'FR', 'CAC 40', 'CAC40', 'MONEP', 'EUR', 946200, 'EWQ'),
+  index('Europe', 'europe', 'GB', 'FTSE 100', 'UKX', 'FTSE', 'GBP', null, 'EWU'),
+  index('Nordics', 'europe', 'NO', 'OBX', 'OBX', 'OSE', 'NOK', 11055503, 'ENOR'),
+  index('Nordics', 'europe', 'NO', 'OSEBX', 'OSEBX', 'OSE', 'NOK', 424450933, 'ENOR'),
+  index('Nordics', 'europe', 'SE', 'OMXS30', 'OMXS30', 'OMS', 'SEK', 1328293, 'EWD'),
+  index('Nordics', 'europe', 'DK', 'OMXC25', 'OMXC25', 'OMXC', 'DKK', null, 'EDEN'),
+  index('Nordics', 'europe', 'FI', 'OMXH25', 'OMXH25', 'OMXH', 'EUR', null, 'EFNL'),
+  index('Asia', 'asia', 'JP', 'Nikkei 225', 'N225', 'OSE.JPN', 'JPY', 14087999, 'EWJ'),
+  index('Asia', 'asia', 'HK', 'Hang Seng', 'HSI', 'HKFE', 'HKD', 1328298, 'EWH'),
+  index('Asia', 'asia', 'CN', 'CSI 300', 'CSI300', 'SSE', 'CNH', null, 'ASHR'),
+  index('Asia', 'asia', 'KR', 'KOSPI 200', 'K200', 'KSE', 'KRW', 17370939, 'EWY'),
+  index('Asia', 'asia', 'TW', 'Taiex', 'TAIEX', 'TWSE', 'TWD', null, 'EWT'),
+  index('Asia', 'asia', 'IN', 'Nifty 50', 'NIFTY50', 'NSE', 'INR', 51497778, 'INDA'),
+  index('Other', 'americas', 'BR', 'Bovespa', 'IBOV', 'BOVESPA', 'BRL', null, 'EWZ'),
+  etf('americas', 'World', 'MSCI World', 'URTH', 'ARCA', 'USD', 100223106, 'Other'),
+  etf('americas', 'World', 'MSCI ACWI', 'ACWI', 'NASDAQ', 'USD', null, 'Other'),
+];
+
+// ETFs quoted in place of an index IB has no data for, keyed by the index's `proxy`.
+export const PROXY_ETFS: readonly WorldEntry[] = [
+  etf('europe', 'EU', 'iShares STOXX Europe 600', 'EXSA', 'IBIS', 'EUR', null),
+  etf('americas', 'DE', 'iShares MSCI Germany', 'EWG', 'ARCA', 'USD', null),
+  etf('americas', 'FR', 'iShares MSCI France', 'EWQ', 'ARCA', 'USD', null),
+  etf('americas', 'GB', 'iShares MSCI United Kingdom', 'EWU', 'ARCA', 'USD', null),
+  etf('americas', 'NO', 'iShares MSCI Norway', 'ENOR', 'BATS', 'USD', null),
+  etf('americas', 'SE', 'iShares MSCI Sweden', 'EWD', 'ARCA', 'USD', 2586593),
+  etf('americas', 'DK', 'iShares MSCI Denmark', 'EDEN', 'BATS', 'USD', 101484814),
+  etf('americas', 'FI', 'iShares MSCI Finland', 'EFNL', 'BATS', 'USD', 101484816),
+  etf('americas', 'JP', 'iShares MSCI Japan', 'EWJ', 'ARCA', 'USD', 253190534),
+  etf('americas', 'HK', 'iShares MSCI Hong Kong', 'EWH', 'ARCA', 'USD', 2586543),
+  etf('americas', 'CN', 'Xtrackers Harvest CSI 300', 'ASHR', 'ARCA', 'USD', 137868087),
+  etf('americas', 'KR', 'iShares MSCI South Korea', 'EWY', 'ARCA', 'USD', 10753248),
+  etf('americas', 'TW', 'iShares MSCI Taiwan', 'EWT', 'ARCA', 'USD', 253190576),
+  etf('americas', 'IN', 'iShares MSCI India', 'INDA', 'BATS', 'USD', 101484826),
+  etf('americas', 'BR', 'iShares MSCI Brazil', 'EWZ', 'ARCA', 'USD', 10753244),
+];
+
+// Shares outstanding (all classes, in the quoted line's units) from company filings, approximate, for heatmap sizing only.
+export const SHARES_AS_OF = '2025-12-31';
+const stock = (region: RegionId, country: string, name: string, symbol: string, exchange: string, currency: string, conid: number | null, shares: number) =>
+  entry({ name, region, country, kind: 'stock', symbol, secType: 'STK', exchange, currency, conid, shares, sharesAsOf: SHARES_AS_OF });
+const B = 1e9;
+
+export const WORLD_COMPANIES: readonly WorldEntry[] = [
+  stock('americas', 'US', 'Apple', 'AAPL', 'NASDAQ', 'USD', 265598, 14.8 * B),
+  stock('americas', 'US', 'Microsoft', 'MSFT', 'NASDAQ', 'USD', 272093, 7.43 * B),
+  stock('americas', 'US', 'Nvidia', 'NVDA', 'NASDAQ', 'USD', 4815747, 24.3 * B),
+  stock('americas', 'US', 'Alphabet', 'GOOGL', 'NASDAQ', 'USD', 208813719, 12.1 * B),
+  stock('americas', 'US', 'Amazon', 'AMZN', 'NASDAQ', 'USD', 3691937, 10.7 * B),
+  stock('americas', 'US', 'Meta', 'META', 'NASDAQ', 'USD', 107113386, 2.52 * B),
+  stock('americas', 'US', 'Broadcom', 'AVGO', 'NASDAQ', 'USD', 313130367, 4.72 * B),
+  stock('americas', 'US', 'Tesla', 'TSLA', 'NASDAQ', 'USD', 76792991, 3.22 * B),
+  stock('americas', 'US', 'Berkshire Hathaway', 'BRK B', 'NYSE', 'USD', null, 2.16 * B),
+  stock('americas', 'US', 'JPMorgan Chase', 'JPM', 'NYSE', 'USD', 1520593, 2.75 * B),
+  stock('americas', 'US', 'Eli Lilly', 'LLY', 'NYSE', 'USD', 9160, 0.897 * B),
+  stock('americas', 'US', 'Visa', 'V', 'NYSE', 'USD', 49462172, 1.94 * B),
+  stock('americas', 'US', 'Walmart', 'WMT', 'NASDAQ', 'USD', 13824, 7.97 * B),
+  stock('americas', 'US', 'Exxon Mobil', 'XOM', 'NYSE', 'USD', 895178251, 4.3 * B),
+  stock('americas', 'US', 'Oracle', 'ORCL', 'NYSE', 'USD', 272800, 2.84 * B),
+  stock('americas', 'US', 'Mastercard', 'MA', 'NYSE', 'USD', 38685693, 0.904 * B),
+  stock('americas', 'US', 'Costco', 'COST', 'NASDAQ', 'USD', 272997, 0.443 * B),
+  stock('europe', 'NL', 'ASML', 'ASML', 'AEB', 'EUR', 117589399, 0.393 * B),
+  stock('europe', 'DE', 'SAP', 'SAP', 'IBIS', 'EUR', 14204, 1.17 * B),
+  stock('europe', 'FR', 'LVMH', 'MC', 'SBF', 'EUR', 29612150, 0.497 * B),
+  stock('europe', 'CH', 'Nestlé', 'NESN', 'EBS', 'CHF', 52238348, 2.58 * B),
+  stock('europe', 'CH', 'Roche', 'ROP', 'EBS', 'CHF', 864274091, 0.863 * B),
+  stock('europe', 'GB', 'AstraZeneca', 'AZN', 'LSE', 'GBP', 909330, 1.55 * B),
+  stock('europe', 'GB', 'Shell', 'SHEL', 'LSE', 'GBP', 542125742, 5.9 * B),
+  stock('europe', 'DE', 'Siemens', 'SIE', 'IBIS', 'EUR', 14217, 0.79 * B),
+  stock('europe', 'FR', 'TotalEnergies', 'TTE', 'SBF', 'EUR', 29612193, 2.2 * B),
+  stock('europe', 'DK', 'Novo Nordisk', 'NOVO.B', 'CPH', 'DKK', 652806383, 4.44 * B),
+  stock('europe', 'NO', 'Equinor', 'EQNR', 'OSE', 'NOK', 12492456, 2.56 * B),
+  stock('europe', 'NO', 'DNB', 'DNB', 'OSE', 'NOK', 500567119, 1.48 * B),
+  stock('europe', 'SE', 'Atlas Copco', 'ATCO.A', 'SFB', 'SEK', 560782598, 4.87 * B),
+  stock('europe', 'SE', 'Investor', 'INVE.B', 'SFB', 'SEK', 489524872, 3.06 * B),
+  stock('asia', 'TW', 'TSMC', '2330', 'TWSE', 'TWD', 37928709, 25.9 * B),
+  stock('asia', 'KR', 'Samsung Electronics', '005930', 'KRX', 'KRW', 17382528, 5.92 * B),
+  stock('asia', 'JP', 'Toyota', '7203', 'TSEJ', 'JPY', 13905804, 13.0 * B),
+  stock('asia', 'HK', 'Tencent', '700', 'SEHK', 'HKD', 152791428, 9.1 * B),
+  stock('asia', 'HK', 'Alibaba', '9988', 'SEHK', 'HKD', 391638829, 19.1 * B),
+  stock('asia', 'JP', 'Sony', '6758', 'TSEJ', 'JPY', 13905705, 6.0 * B),
+  stock('asia', 'IN', 'Reliance Industries', 'RELIANCE', 'NSE', 'INR', 44652000, 13.5 * B),
+  stock('asia', 'SA', 'Saudi Aramco', '2222', 'TADAWUL', 'SAR', 708373937, 242 * B),
+  stock('asia', 'CN', 'Kweichow Moutai', '600519', 'SEHKNTL', 'CNH', 165302790, 1.256 * B),
+];
+
+const macro = (kind: WorldKind, name: string, symbol: string, secType: string, exchange: string, quote: string, currency: string, conid: number | null, scale?: number) =>
+  entry({ name, region: 'americas', country: 'World', kind, symbol, secType, exchange, quote, currency, conid, ...(scale ? { scale } : {}) });
+
+// Brent has no fixed contract: the front month is found with search_futures and rolled (conid null here).
+export const MACRO: readonly WorldEntry[] = [
+  macro('fx', 'USD/NOK', 'USD.NOK', 'CASH', 'IDEALPRO', 'IDEALPRO', 'NOK', 37971206),
+  macro('fx', 'EUR/NOK', 'EUR.NOK', 'CASH', 'IDEALPRO', 'IDEALPRO', 'NOK', 39453434),
+  macro('fx', 'EUR/USD', 'EUR.USD', 'CASH', 'IDEALPRO', 'IDEALPRO', 'USD', 12087792),
+  macro('rate', 'US 10Y yield', 'TNX', 'IND', 'CBOE', 'CBOE', 'USD', 416921, 0.1),
+  macro('commodity', 'Brent', 'COIL', 'FUT', 'IPE', 'IPE', 'USD', null),
+  macro('commodity', 'Gold', 'XAUUSD', 'CMDTY', 'SMART', 'SMART', 'USD', 69067924),
+  macro('crypto', 'Bitcoin', 'BTC', 'CRYPTO', 'PAXOS', 'PAXOS', 'USD', 479624278),
+  macro('index', 'VIX', 'VIX', 'IND', 'CBOE', 'CBOE', 'USD', 13455763),
+];
+
+const sector = (name: string, symbol: string, conid: number) => etf('americas', 'US', name, symbol, 'ARCA', 'USD', conid);
+
+export const SECTOR_ETFS: readonly WorldEntry[] = [
+  sector('Technology', 'XLK', 4215230),
+  sector('Financials', 'XLF', 4215220),
+  sector('Health care', 'XLV', 4215205),
+  sector('Energy', 'XLE', 4215217),
+  sector('Industrials', 'XLI', 4215227),
+  sector('Consumer discretionary', 'XLY', 4215215),
+  sector('Consumer staples', 'XLP', 4215210),
+  sector('Utilities', 'XLU', 4215235),
+  sector('Materials', 'XLB', 4215200),
+  sector('Real estate', 'XLRE', 209048377),
+  sector('Communication services', 'XLC', 322317077),
+];
+
+export const WORLD_UNIVERSE: readonly WorldEntry[] = [...WORLD_INDEXES, ...PROXY_ETFS, ...WORLD_COMPANIES, ...MACRO, ...SECTOR_ETFS];
