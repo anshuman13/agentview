@@ -24,12 +24,13 @@ import { Market } from './Market';
 import { Portfolio, ValueChart } from './Portfolio';
 import { WatchlistScreen, WatchlistSection } from './Watchlist';
 import { StockScreen } from './Stock';
+import { setPortfolioShown, usePortfolioShown } from './usePortfolioShown';
 import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
-function More({ data, syncing, onUpload, onSynced }: { data: FinanceData; syncing: boolean; onUpload: () => void; onSynced: () => void }) {
+function More({ data, mine, syncing, onUpload, onSynced }: { data: FinanceData; mine: boolean; syncing: boolean; onUpload: () => void; onSynced: () => void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const sync = () => {
@@ -41,7 +42,7 @@ function More({ data, syncing, onUpload, onSynced }: { data: FinanceData; syncin
       <IconButton ref={trigger} size="sm" icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
-          <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(financeAsk(data, Date.now()), 'personal'); }}>Ask Claude</MenuItem>
+          <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(financeAsk(data, Date.now(), !mine), 'personal'); }}>Ask Claude</MenuItem>
           <MenuItem icon="sync" spin={syncing} disabled={syncing} onClick={sync}>{syncing ? 'Syncing…' : 'Sync now'}</MenuItem>
           <MenuItem icon="cloud-upload" onClick={() => { setOpen(false); onUpload(); }}>Upload statement</MenuItem>
         </Menu>
@@ -63,7 +64,7 @@ function Header({ data, more }: { data: FinanceData; more: ReactNode }) {
   );
 }
 
-function AccountRow({ account: a, share, now }: { account: Account; share?: Share; now: number }) {
+function AccountRow({ account: a, share, mine, now }: { account: Account; share?: Share; mine: boolean; now: number }) {
   const st = staleness(a, now);
   const hint = a.lastError && syncErrorHint(a.lastError.message);
   return (
@@ -73,7 +74,7 @@ function AccountRow({ account: a, share, now }: { account: Account; share?: Shar
         leading={<Icon name="graph-line" />}
         title={a.name === a.id ? a.id : `${a.name} · ${a.id}`}
         meta={<><span className={cx(st.stale && 'fn-stale')} title={a.updatedAt ? new Date(a.updatedAt).toLocaleString() : undefined}>{st.text}</span> · {a.source}</>}
-        state={<span className="fn-num">{share ? nok(share.valueNok) : 'No holdings'}</span>}
+        state={mine ? <span className="fn-num">{share ? nok(share.valueNok) : 'No holdings'}</span> : undefined}
       />
       {a.lastError && (
         <div className="fn-error" role="alert">
@@ -81,6 +82,15 @@ function AccountRow({ account: a, share, now }: { account: Account; share?: Shar
           <span>Sync failed {new Date(a.lastError.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: {a.lastError.message}{hint && <>. {hint}</>}</span>
         </div>
       )}
+    </div>
+  );
+}
+
+// Stands in for the personal sections while the portfolio is hidden on this device.
+function PortfolioHidden() {
+  return (
+    <div className="ui-group">
+      <Row plain leading={<Icon name="eye-closed" />} title="Portfolio hidden" state={<Button size="sm" onClick={() => setPortfolioShown(true)}>Show</Button>} />
     </div>
   );
 }
@@ -270,6 +280,7 @@ function DividendsFees({ data }: { data: FinanceData }) {
 export function Finance({ shown }: { shown: boolean }) {
   const { data: raw, error, reload } = useFinance(shown);
   const market = useMarket(shown);
+  const mine = usePortfolioShown();
   const [upload, setUpload] = useState<File[] | null>(null);
   const [watch, setWatch] = useState(false);
   const [symbol, setSymbol] = useState<string | null>(null);
@@ -292,31 +303,35 @@ export function Finance({ shown }: { shown: boolean }) {
     <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
       {watch && <Back close={() => setWatch(false)} />}
       {symbol && <Back close={() => setSymbol(null)} />}
-      {symbol ? <StockScreen key={symbol} symbol={symbol} data={data} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} />
-        : <WatchlistScreen market={market.data} onBack={() => setWatch(false)} onChanged={() => void market.reload()} onOpen={setSymbol} />}
+      {symbol ? <StockScreen key={symbol} symbol={symbol} data={data} mine={mine} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} />
+        : <WatchlistScreen market={market.data} mine={mine} onBack={() => setWatch(false)} onChanged={() => void market.reload()} onOpen={setSymbol} />}
     </div></div></div>
   );
   if (screen) return <>{screen}{sheet}</>;
-  const more = <More data={data} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
+  const more = <More data={data} mine={mine} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
       {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}
       {data.accounts.length ? (
         <>
-          <Header data={data} more={more} />
+          {mine ? <Header data={data} more={more} /> : <span className="fn-head-top fn-head-end">{more}</span>}
           <div>
             <Section label="Accounts" count={data.accounts.length} />
             <div className="ui-group">
-              {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} now={now} />)}
+              {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} mine={mine} now={now} />)}
             </div>
           </div>
           <Market market={market.data} error={market.error} />
-          <ValueChart data={data} now={now} />
-          <Holdings data={data} onOpen={setSymbol} />
-          <Portfolio data={data} market={market.data} now={now} onUpload={() => setUpload([])} />
-          <WatchlistSection market={market.data} onShowAll={() => setWatch(true)} onOpen={setSymbol} />
-          <Transactions data={data} />
-          <DividendsFees data={data} />
+          {mine ? (
+            <>
+              <ValueChart data={data} now={now} />
+              <Holdings data={data} onOpen={setSymbol} />
+              <Portfolio data={data} market={market.data} now={now} onUpload={() => setUpload([])} />
+            </>
+          ) : <PortfolioHidden />}
+          <WatchlistSection market={market.data} mine={mine} onShowAll={() => setWatch(true)} onOpen={setSymbol} />
+          {mine && <Transactions data={data} />}
+          {mine && <DividendsFees data={data} />}
         </>
       ) : <><span className="fn-head-top fn-head-end">{more}</span><EmptyState icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} /></>}
       {sheet}

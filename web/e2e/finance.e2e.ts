@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 
 // Finance page layout against the stub's /api/finance: two accounts, one with a failed sync, weekly values and a holding without a NOK value,
 // plus the stub's market (seven watchlist symbols), stock pages and search hits.
@@ -7,8 +7,15 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 
+// The portfolio starts hidden on a new browser; these shots show it.
+async function shownPage(browser: Browser, use: BrowserContextOptions) {
+  const p = await browser.newPage(use);
+  await p.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
+  return p;
+}
+
 test.beforeAll(async ({ browser }, info) => {
-  page = await browser.newPage(info.project.use);
+  page = await shownPage(browser, info.project.use);
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/?page=finance');
   await expect(page.locator('.fn-total')).toBeVisible();
@@ -107,7 +114,7 @@ async function inColumn(p: Page, sels: string[]) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`the watchlist screen fits in ${scheme}`, async ({ browser }, info) => {
-    const p = await browser.newPage(info.project.use);
+    const p = await shownPage(browser, info.project.use);
     await p.emulateMedia({ colorScheme: scheme });
     await p.goto('/?page=finance&view=watchlist');
     await expect(p.locator('.fn-watch-screen .fn-watch tbody tr')).toHaveCount(7);
@@ -135,7 +142,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 
   test(`the stock page fits in ${scheme}`, async ({ browser }, info) => {
-    const p = await browser.newPage(info.project.use);
+    const p = await shownPage(browser, info.project.use);
     await p.emulateMedia({ colorScheme: scheme });
     await p.goto('/?page=finance&symbol=AAPL');
     await expect(p.locator('.fn-stock .fn-plot')).toBeVisible();

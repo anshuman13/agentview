@@ -25,8 +25,8 @@ function QuotesAsOf({ market }: { market: MarketPage }) {
 
 const HEAD: Record<WatchSort, string> = { symbol: 'Symbol', price: 'Price', day: 'Day', ytd: 'YTD', fromHigh: 'From high' };
 
-function WatchTable({ market, rows, sort, onSort, onRemove, onOpen }: {
-  market: MarketPage; rows: WatchRow[]; sort?: WatchSort; onSort?: (s: WatchSort) => void; onRemove?: (r: WatchRow) => void; onOpen: (symbol: string) => void;
+function WatchTable({ market, rows, mine, sort, onSort, onRemove, onOpen }: {
+  market: MarketPage; rows: WatchRow[]; mine: boolean; sort?: WatchSort; onSort?: (s: WatchSort) => void; onRemove?: (r: WatchRow) => void; onOpen: (symbol: string) => void;
 }) {
   const today = localDay(Date.now());
   const head = (s: WatchSort) => (
@@ -63,14 +63,14 @@ function WatchTable({ market, rows, sort, onSort, onRemove, onOpen }: {
                 <td className="num"><Sparkline closes={sp.closes} up={sp.up} /></td>
                 {onRemove && (
                   <td className="num">
-                    <IconButton
+                    {(mine || r.source !== 'holding') && <IconButton
                       size="sm"
                       icon="trash"
                       label={r.source === 'holding' ? 'Held in your portfolio' : `Remove ${r.symbol}`}
                       title={r.source === 'holding' ? 'Held in your portfolio' : undefined}
                       disabled={r.source === 'holding'}
                       onClick={() => onRemove(r)}
-                    />
+                    />}
                   </td>
                 )}
               </tr>
@@ -83,14 +83,14 @@ function WatchTable({ market, rows, sort, onSort, onRemove, onOpen }: {
 }
 
 // The Finance page's Watchlist section: the first rows by symbol and Show all.
-export function WatchlistSection({ market, onShowAll, onOpen }: { market: MarketPage | null; onShowAll: () => void; onOpen: (symbol: string) => void }) {
+export function WatchlistSection({ market, mine, onShowAll, onOpen }: { market: MarketPage | null; mine: boolean; onShowAll: () => void; onOpen: (symbol: string) => void }) {
   if (!market?.watchlist.length) return null;
   const rows = watchRows(market, 'symbol');
   return (
     <div>
       <Section label="Watchlist" count={rows.length} action={<Button size="sm" onClick={onShowAll}>Show all</Button>} />
       <QuotesAsOf market={market} />
-      <WatchTable market={market} rows={rows.slice(0, TOP)} onOpen={onOpen} />
+      <WatchTable market={market} rows={rows.slice(0, TOP)} mine={mine} onOpen={onOpen} />
     </div>
   );
 }
@@ -156,7 +156,7 @@ export function AddSymbolSheet({ held, onClose, onAdded }: { held: string[]; onC
 }
 
 // The full Watchlist screen, sorted by a column header, with remove on rows you added.
-export function WatchlistScreen({ market, onBack, onChanged, onOpen }: { market: MarketPage | null; onBack: () => void; onChanged: () => void; onOpen: (symbol: string) => void }) {
+export function WatchlistScreen({ market, mine, onBack, onChanged, onOpen }: { market: MarketPage | null; mine: boolean; onBack: () => void; onChanged: () => void; onOpen: (symbol: string) => void }) {
   const [sort, setSort] = useState<WatchSort>('symbol');
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -179,7 +179,7 @@ export function WatchlistScreen({ market, onBack, onChanged, onOpen }: { market:
       {adding && market && <AddSymbolSheet held={market.watchlist.map((w) => w.symbol)} onClose={() => setAdding(false)} onAdded={onChanged} />}
       {market && <QuotesAsOf market={market} />}
       {market ? (
-        rows.length ? <WatchTable market={market} rows={rows} sort={sort} onSort={setSort} onRemove={remove} onOpen={onOpen} /> : <div className="fn-note fn-empty">No symbols on the watchlist</div>
+        rows.length ? <WatchTable market={market} rows={rows} mine={mine} sort={sort} onSort={setSort} onRemove={remove} onOpen={onOpen} /> : <div className="fn-note fn-empty">No symbols on the watchlist</div>
       ) : <div className="fn-note fn-empty">Loading watchlist</div>}
     </div>
   );

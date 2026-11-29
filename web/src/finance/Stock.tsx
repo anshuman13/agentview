@@ -87,10 +87,11 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
 }
 
 // One symbol's page: price chart with my trades, key numbers, earnings, options and Ask Claude.
-export function StockScreen({ symbol, data, onBack, onUpload }: { symbol: string; data: FinanceData; onBack: () => void; onUpload: () => void }) {
+export function StockScreen({ symbol, data, mine, onBack, onUpload }: { symbol: string; data: FinanceData; mine: boolean; onBack: () => void; onUpload: () => void }) {
   const [range, setRange] = useState<StockRange>('1Y');
   const stock = useStock(symbol);
   const today = localDay(Date.now());
+  const held = mine ? holdingRows(data) : [];
   const top = (
     <span className="fn-head-top fn-watch-top">
       <IconButton size="sm" icon="arrow-left" label="Back" onClick={onBack} />
@@ -99,7 +100,7 @@ export function StockScreen({ symbol, data, onBack, onUpload }: { symbol: string
       {stock.data && (
         <Button size="sm" variant="quiet" icon="sparkle" className="fn-stock-ask" onClick={() => {
           const d = stock.data!;
-          ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, holdingRows(data), d.options), data.txns, d.earnings, d.options), 'personal');
+          ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, held, d.options), mine ? data.txns : [], d.earnings, d.options, !mine), 'personal');
         }}>Ask Claude</Button>
       )}
     </span>
@@ -109,11 +110,11 @@ export function StockScreen({ symbol, data, onBack, onUpload }: { symbol: string
   const { entry, quote, bars, earnings } = stock.data;
   const cur = entry.currency ? ` ${entry.currency}` : '';
   const series = priceSeries(chartCloses(bars, quote, entry), range, today);
-  const markers = tradeMarkers(data.txns, symbol, range, today).map((m) => ({
+  const markers = !mine ? [] : tradeMarkers(data.txns, symbol, range, today).map((m) => ({
     day: m.day, kind: m.kind, label: `${m.kind === 'buy' ? 'Buy' : 'Sell'} ${qty(m.quantity)} at ${num(m.price)}${cur}, ${longDay(m.day)}`,
   }));
-  const k = keyNumbers(symbol, quote, holdingRows(data), stock.data.options);
-  const gap = tradeGap(data, symbol);
+  const k = keyNumbers(symbol, quote, held, stock.data.options);
+  const gap = mine && tradeGap(data, symbol);
   const range52 = k.high52 !== null && k.low52 !== null ? `${num(k.low52)} - ${num(k.high52)}` : '-';
   return (
     <div className="fn-stock">
