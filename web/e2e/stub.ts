@@ -6,6 +6,7 @@ import finance from './fixtures/finance.json';
 import live from './fixtures/live.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
+import { quoteSession } from '../../shared/market';
 
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 const enc = new TextEncoder();
@@ -83,6 +84,13 @@ const lastSunday = () => {
   d.setUTCDate(d.getUTCDate() - (d.getUTCDay() || 7));
   return d.setUTCHours(13, 46, 0, 0);
 };
+// The last trading day at 22:30 UTC, after the New York close.
+const afterClose = () => {
+  const d = new Date();
+  d.setUTCHours(22, 30, 0, 0);
+  while (d.getTime() > Date.now() || quoteSession({ at: d.getTime() }, { currency: 'USD' }) !== 'after hours') d.setUTCDate(d.getUTCDate() - 1);
+  return d.getTime();
+};
 const quoteOf = (w: (typeof WATCH)[number], at: number) => ({
   symbol: w.symbol, last: w.last, at, dayAbs: w.dayAbs, dayPct: w.dayPct, ytdPct: w.ytdPct,
   high52: Math.round(w.last * 112) / 100, low52: Math.round(w.last * 74) / 100, divYield: w.symbol === 'NVDA' ? null : 0.6, hv: 24.5, iv: w.symbol === 'ASML' ? null : 27.1,
@@ -102,7 +110,7 @@ function marketPage() {
 }
 
 // Any watchlist symbol: 2 years of closes, an earnings preview and an options snapshot.
-// NVO has an earnings check with no IB insights; ASML has no quote IV, so its Sunday options snapshot gives the IV.
+// NVO has an earnings check with no IB insights; ASML has no quote IV, so its Sunday options snapshot gives the IV; AAPL's quote is after hours.
 function stockPage(u: URL) {
   const w = WATCH.find((x) => x.symbol === u.searchParams.get('symbol')?.toUpperCase());
   if (!w) return null;
@@ -110,7 +118,7 @@ function stockPage(u: URL) {
   const closed = w.symbol === 'ASML';
   const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: closed ? 28.4 : 27.1, delta, theta: -0.05, breakEven });
   return {
-    entry: entry(w), quote: quoteOf(w, at), bars: closes(w.last, 730),
+    entry: entry(w), quote: quoteOf(w, w.symbol === 'AAPL' ? afterClose() : at), bars: closes(w.last, 730),
     earnings: w.symbol === 'NVO' ? { symbol: w.symbol, nextDate: null, kind: null, summary: '', at: null, checkedAt: at } : { symbol: w.symbol, nextDate: ymd(Date.now() + 40 * 86_400_000), kind: 'preview', summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`, at: ymd(at), checkedAt: at },
     options: { symbol: w.symbol, expiry: ymd(Date.now() + 91 * 86_400_000), strike: Math.round(w.last / 5) * 5, call: side(12.1, 0.52, w.last + 12.3), put: side(10.4, -0.48, w.last - 10.6), at: closed ? lastSunday() : at },
   };

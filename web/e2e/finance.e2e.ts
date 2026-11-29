@@ -139,6 +139,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(p.locator('.fn-options tbody tr')).toHaveCount(6);
     await expect(p.locator('.fn-options thead')).toContainText('Put');
     await expect(p.locator('.fn-insight')).toContainText('Preview');
+    await expect(p.locator('.fn-stock')).toContainText('after hours');
     for (const el of await p.locator('.fn-stock .fn-plot').all()) {
       const b = await box(el);
       expect(b.x + b.width).toBeLessThanOrEqual(p.viewportSize()!.width);
