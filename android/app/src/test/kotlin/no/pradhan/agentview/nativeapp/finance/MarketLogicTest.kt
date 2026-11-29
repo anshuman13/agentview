@@ -38,7 +38,7 @@ class MarketLogicTest {
         assertEquals(name(c), (c["expected"] as? JsonPrimitive)?.contentOrNull, ivNote(snap, (c["market"] as? JsonPrimitive)?.contentOrNull ?: "us"))
     }
 
-    @Test fun holidayListsReachMoreThan60DaysPastToday() = listOf(NYSE_HOLIDAYS, EUREX_HOLIDAYS).forEach { days ->
+    @Test fun holidayListsReachMoreThan60DaysPastToday() = listOf(NYSE_HOLIDAYS, EUREX_HOLIDAYS, NYSE_EARLY_CLOSES).forEach { days ->
         val last = days.maxOf { it.take(4).toInt() }
         assertTrue("add ${last + 1} exchange holidays", java.time.LocalDate.now().plusDays(60).year <= last)
     }

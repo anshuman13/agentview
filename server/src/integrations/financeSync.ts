@@ -2,7 +2,7 @@ import { syncIb } from '../agent/claude/ibSync.js';
 import { backfill, refreshOptions, syncMarket } from '../agent/claude/marketSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account, Holding } from '../../../shared/finance.js';
-import { eurexOpen, optionMarket, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
+import { eurexOpen, optionMarket, usEarlyClose, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
 import { financeData, financeRemote } from './finance.js';
 import { addUserSymbol, marketData } from './market.js';
 
@@ -65,7 +65,8 @@ export async function marketTick(sync: () => Promise<unknown> = syncMarket, now 
 }
 
 // Local hour on weekdays from which a held stock's options are refreshed, inside its option market's session, so IB fills IV.
-const OPTIONS_HOUR: Record<OptionMarket, number> = { us: 21, eurex: 16 };
+// On NYSE half days (close 13:00 New York, 19:00 Oslo) the US refresh moves to 18:00.
+const optionsHour = (m: OptionMarket, now: number) => (m === 'eurex' ? 16 : usEarlyClose(now) ? 18 : 21);
 
 // Held stocks whose options are due: once a day while their market is open, unless today's snapshot already has an IV.
 export function optionsDue(holdings: Holding[], market: MarketData, now: number): WatchEntry[] {
@@ -73,7 +74,7 @@ export function optionsDue(holdings: Holding[], market: MarketData, now: number)
   return market.watchlist.filter((e) => {
     if (e.secType !== 'STK' || !holdings.some((h) => (h.conid && h.conid === e.conid) || h.symbol === e.symbol)) return false;
     const m = optionMarket(e);
-    if (now < new Date(now).setHours(OPTIONS_HOUR[m], 0, 0, 0) || !(m === 'eurex' ? eurexOpen(now) : usMarketOpen(now))) return false;
+    if (now < new Date(now).setHours(optionsHour(m, now), 0, 0, 0) || !(m === 'eurex' ? eurexOpen(now) : usMarketOpen(now))) return false;
     const s = market.options[e.symbol];
     return optionsTried.get(e.symbol) !== day && !(s && localDay(s.at) === day && (s.call.iv != null || s.put.iv != null));
   });

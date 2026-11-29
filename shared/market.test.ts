@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
-  breakEven, EUREX_HOLIDAYS, ivNote, NYSE_HOLIDAYS, contractFor, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
+  breakEven, EUREX_HOLIDAYS, ivNote, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, contractFor, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
   earningsDue, hasEarnings, historyText, namedHoldings, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, stockText, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
@@ -61,7 +61,7 @@ describe('options', () => {
   for (const c of fx.pickStrike) it(`pickStrike: ${c.name}`, () => expect(pickStrike(c.chain, c.last)?.strike ?? null).toBe(c.expected));
   for (const c of fx.earningsDue) it(`earningsDue: ${c.name}`, () => expect(earningsDue(c.entry, c.stored, c.now)).toBe(c.expected));
   for (const c of fx.ivNote) it(`ivNote: ${c.name}`, () => expect(ivNote({ call: { iv: c.callIv }, put: { iv: c.putIv }, at: c.at }, c.market)).toBe(c.expected));
-  for (const [list, days] of [['NYSE', NYSE_HOLIDAYS], ['Eurex', EUREX_HOLIDAYS]] as const) {
+  for (const [list, days] of [['NYSE', NYSE_HOLIDAYS], ['Eurex', EUREX_HOLIDAYS], ['NYSE early close', NYSE_EARLY_CLOSES]] as const) {
     it(`${list} holidays reach more than 60 days past today`, () => {
       const last = Math.max(...[...days].map((d) => Number(d.slice(0, 4))));
       expect(Date.now() + 60 * 86_400_000).toBeLessThan(Date.UTC(last + 1, 0, 1));

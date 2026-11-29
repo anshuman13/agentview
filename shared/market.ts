@@ -153,15 +153,25 @@ export const EUREX_HOLIDAYS = new Set([
   '2027-01-01', '2027-03-26', '2027-03-29', '2027-12-24', '2027-12-31',
 ]);
 
-function sessionOpen(at: number, timeZone: string, holidays: Set<string>, open: number, close: number): boolean {
+// NYSE half days, closing at 13:00 New York time.
+export const NYSE_EARLY_CLOSES = new Set(['2026-11-27', '2026-12-24', '2027-11-26']);
+
+function zoneTime(at: number, timeZone: string) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(at).map((x) => [x.type, x.value]));
-  const min = Number(p.hour) * 60 + Number(p.minute);
-  return p.weekday !== 'Sat' && p.weekday !== 'Sun' && !holidays.has(`${p.year}-${p.month}-${p.day}`) && min >= open && min < close;
+  return { weekday: p.weekday, day: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
 }
 
-// US regular session, Mon-Fri 9:30-16:00 New York time, NYSE holidays closed.
-export const usMarketOpen = (at: number): boolean => sessionOpen(at, 'America/New_York', NYSE_HOLIDAYS, 570, 960);
+function sessionOpen(at: number, timeZone: string, holidays: Set<string>, open: number, close: number, earlyCloses = new Set<string>()): boolean {
+  const t = zoneTime(at, timeZone);
+  const end = earlyCloses.has(t.day) ? 780 : close;
+  return t.weekday !== 'Sat' && t.weekday !== 'Sun' && !holidays.has(t.day) && t.min >= open && t.min < end;
+}
+
+// US regular session, Mon-Fri 9:30-16:00 New York time (13:00 on half days), NYSE holidays closed.
+export const usMarketOpen = (at: number): boolean => sessionOpen(at, 'America/New_York', NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES);
+
+export const usEarlyClose = (at: number): boolean => NYSE_EARLY_CLOSES.has(zoneTime(at, 'America/New_York').day);
 
 export type OptionMarket = 'eurex' | 'us';
 

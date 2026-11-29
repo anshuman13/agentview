@@ -5083,6 +5083,20 @@
    "putIv": null,
    "market": "eurex",
    "expected": "IB gives implied volatility only while the Eurex market is open"
+  },
+  {
+   "name": "Early close 24 Dec 2026 12:59 New York, US open",
+   "at": 1798135140000,
+   "callIv": null,
+   "putIv": null,
+   "expected": null
+  },
+  {
+   "name": "Early close 24 Dec 2026 13:00 New York, US closed",
+   "at": 1798135200000,
+   "callIv": null,
+   "putIv": null,
+   "expected": "IB gives implied volatility only while the US market is open"
   }
  ],
  "namedHoldings": [

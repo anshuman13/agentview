@@ -114,14 +114,19 @@ val EUREX_HOLIDAYS = setOf(
     "2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31",
 )
 
-private fun sessionOpen(at: Long, zone: String, holidays: Set<String>, open: Int, close: Int): Boolean {
+// NYSE half days, closing at 13:00 New York time.
+val NYSE_EARLY_CLOSES = setOf("2026-11-27", "2026-12-24", "2027-11-26")
+
+private fun sessionOpen(at: Long, zone: String, holidays: Set<String>, open: Int, close: Int, earlyCloses: Set<String> = emptySet()): Boolean {
     val t = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone))
     val min = t.hour * 60 + t.minute
-    return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && t.toLocalDate().toString() !in holidays && min >= open && min < close
+    val day = t.toLocalDate().toString()
+    val end = if (day in earlyCloses) 780 else close
+    return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && day !in holidays && min >= open && min < end
 }
 
-// US regular session, Mon-Fri 9:30-16:00 New York time, NYSE holidays closed.
-fun usMarketOpen(at: Long): Boolean = sessionOpen(at, "America/New_York", NYSE_HOLIDAYS, 570, 960)
+// US regular session, Mon-Fri 9:30-16:00 New York time (13:00 on half days), NYSE holidays closed.
+fun usMarketOpen(at: Long): Boolean = sessionOpen(at, "America/New_York", NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES)
 
 // A EUR listing trades its options on Eurex (NVD on IBIS), everything else on a US exchange.
 fun optionMarket(currency: String): String = if (currency == "EUR") "eurex" else "us"

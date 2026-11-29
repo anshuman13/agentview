@@ -167,4 +167,19 @@ describe('options tick', () => {
     setSystemTime();
     expect(asked).toEqual([]);
   });
+
+  it('moves the US refresh to 18:00 on a NYSE half day', async () => {
+    market = { ...emptyMarket(), watchlist: [entry('GOOGL', 5, 'USD')] };
+    holdings = [held('GOOGL', 5)];
+    const run = async (h: number) => {
+      setSystemTime(new Date(2026, 11, 24, h).getTime());
+      const asked: string[] = [];
+      await optionsTick(async (s) => { asked.push(s); });
+      setSystemTime();
+      return asked;
+    };
+    expect(await run(17)).toEqual([]);
+    expect(await run(21)).toEqual([]);
+    expect(await run(18)).toEqual(['GOOGL']);
+  });
 });
