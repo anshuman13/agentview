@@ -75,6 +75,12 @@ describe('marketDue', () => {
     expect(marketDue(synced(0), at(7, 23))).toBe(false);
     expect(marketDue(synced(0), at(8, 23))).toBe(false);
   });
+
+  it('runs when only one market traded and skips days both were closed', () => {
+    expect(marketDue(synced(0), at(26, 22, 30))).toBe(true);
+    expect(marketDue(synced(0), new Date(2026, 11, 25, 22, 30).getTime())).toBe(false);
+    expect(marketDue(synced(0), at(20, 22, 30))).toBe(true);
+  });
 });
 
 describe('market tick', () => {

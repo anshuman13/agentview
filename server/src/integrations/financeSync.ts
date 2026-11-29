@@ -2,7 +2,7 @@ import { syncIb } from '../agent/claude/ibSync.js';
 import { backfill, refreshOptions, syncMarket, syncQuotes } from '../agent/claude/marketSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account, Holding } from '../../../shared/finance.js';
-import { eurexOpen, optionMarket, usEarlyClose, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
+import { eurexOpen, optionMarket, tradingDay, usEarlyClose, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
 import { financeData, financeRemote } from './finance.js';
 import { addUserSymbol, marketData } from './market.js';
 
@@ -45,11 +45,10 @@ export function dailyDue(accounts: Account[], now: number) {
   return !accounts.some((a) => (a.source === 'IB sync' && a.updatedAt >= seven) || (a.lastError?.at ?? 0) >= seven);
 }
 
-// The market sync is due on weekdays from 22:30 local (after the US close) until a market sync has run or failed since then.
+// The market sync is due from 22:30 local (after the US close) on days New York or Frankfurt traded, until a market sync has run or failed since then.
 export function marketDue(market: MarketData, now: number) {
-  const day = new Date(now).getDay();
   const start = new Date(now).setHours(22, 30, 0, 0);
-  if (day === 0 || day === 6 || now < start || lastMarket === localDay(now)) return false;
+  if (!tradingDay(new Date(now).setHours(12, 0, 0, 0)) || now < start || lastMarket === localDay(now)) return false;
   return market.sync.lastRun < start && (market.sync.lastError?.at ?? 0) < start;
 }
 

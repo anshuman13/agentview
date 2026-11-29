@@ -177,6 +177,15 @@ const sessionOpen = (at: number, timeZone: string, holidays: Set<string>, open: 
 // US regular session, Mon-Fri 9:30-16:00 New York time (13:00 on half days), NYSE holidays closed.
 export const usMarketOpen = (at: number): boolean => sessionOpen(at, 'America/New_York', NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES);
 
+const tradingDate = (at: number, timeZone: string, holidays: Set<string>): boolean => {
+  const t = zoneTime(at, timeZone);
+  return t.weekday !== 'Sat' && t.weekday !== 'Sun' && !holidays.has(t.day);
+};
+
+// Whether New York or Frankfurt has a session on the day `at` falls in.
+export const tradingDay = (at: number): boolean =>
+  tradingDate(at, 'America/New_York', NYSE_HOLIDAYS) || tradingDate(at, 'Europe/Berlin', EUREX_HOLIDAYS);
+
 export const usEarlyClose = (at: number): boolean => NYSE_EARLY_CLOSES.has(zoneTime(at, 'America/New_York').day);
 
 export type OptionMarket = 'eurex' | 'us';
