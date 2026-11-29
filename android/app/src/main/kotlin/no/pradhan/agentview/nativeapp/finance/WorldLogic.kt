@@ -58,7 +58,9 @@ data class WorldRow(
 data class WorldSection(val rows: List<WorldRow> = emptyList(), val asOf: Long? = null, val error: String? = null, val name: String? = null, val sharesAsOf: String? = null, val notSized: Int = 0)
 
 @Serializable
-data class WorldView(val macro: WorldSection = WorldSection(), val regions: List<WorldSection> = emptyList(), val companies: WorldSection = WorldSection(), val sectors: WorldSection = WorldSection())
+data class WorldView(val macro: WorldSection = WorldSection(), val regions: List<WorldSection> = emptyList(), val companies: WorldSection = WorldSection(), val sectors: WorldSection = WorldSection(), val syncing: Boolean = false)
+
+fun parseWorld(body: String): WorldView = no.pradhan.agentview.nativeapp.net.protocolJson.decodeFromString(WorldView.serializer(), body)
 
 data class WorldMeta(val secType: String, val kind: String, val region: String, val scale: Double)
 

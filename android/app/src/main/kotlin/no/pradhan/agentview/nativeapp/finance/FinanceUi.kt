@@ -84,6 +84,7 @@ private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n >
 fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad("finance") { parseFinance(hub.api.get("/api/finance")) }
     val (marketLoad, reloadMarket) = rememberLoad("finance-market") { parseMarket(hub.api.get("/api/finance/market")) }
+    val (worldLoad, reloadWorld) = rememberLoad("finance-world") { parseWorld(hub.api.get("/api/finance/world")) }
     val data = remember(load.data, marketLoad.data) { load.data?.let { d -> marketLoad.data?.let { namedHoldings(d, it.watchlist) } ?: d } }
     var range by rememberSaveable { mutableStateOf("1Y") }
     var view by rememberSaveable { mutableStateOf("value") }
@@ -98,12 +99,15 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val upload = rememberStatementUpload(hub, reload)
     LaunchedEffect(data) { if (data?.syncing == true) { delay(2500); reload() } }
     LaunchedEffect(marketLoad.data) { if (marketLoad.data?.syncing == true) { delay(2500); reloadMarket() } }
+    LaunchedEffect(worldLoad.data) { if (worldLoad.data?.syncing == true) { delay(2500); reloadWorld() } }
     val sync = {
         if (hub.readOnly) hub.notice.value = READ_ONLY_SENT
         else scope.launch {
-            hub.notice.value = runCatching { messageOf(hub.api.post("/api/finance/sync", "{}")) }.getOrElse { it.message ?: "Sync failed" }
+            val path = if (fview == "markets") "/api/finance/sync?view=markets" else "/api/finance/sync"
+            hub.notice.value = runCatching { messageOf(hub.api.post(path, "{}")) }.getOrElse { it.message ?: "Sync failed" }
             reload()
             reloadMarket()
+            reloadWorld()
         }
     }
     val mine by hub.portfolio.shown.collectAsState()
@@ -113,9 +117,10 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
             IconBtn(if (mine) "eye-closed" else "eye", eye, { hub.portfolio.set(!mine) })
-            IconBtn("refresh", "Refresh", { reload(); reloadMarket() })
+            IconBtn("refresh", "Refresh", { reload(); reloadMarket(); reloadWorld() })
             MoreButton { close ->
-                if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) MenuItem("Ask Claude", "sparkle", { close(); hub.askCodex(financeAsk(data, System.currentTimeMillis(), !mine), "personal") })
+                val world = worldLoad.data
+                if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) MenuItem("Ask Claude", "sparkle", { close(); hub.askCodex(if (mine || world == null) financeAsk(data, System.currentTimeMillis(), !mine) else marketsAsk(world), "personal") })
                 MenuItem(eye, if (mine) "eye-closed" else "eye", { close(); hub.portfolio.set(!mine) })
                 MenuItem(if (data?.syncing == true) "Syncing…" else "Sync now", "sync", { close(); sync() }, enabled = data?.syncing != true)
                 MenuItem("Upload statement", "cloud-upload", { close(); upload() })
@@ -147,6 +152,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                         }
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {
+                        markets(worldLoad.data, worldLoad.error, open)
                         item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
                     }
                 }

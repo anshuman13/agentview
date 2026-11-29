@@ -87,4 +87,13 @@ class WorldLogicTest {
         val m = dec(MarketData.serializer(), c["market"])
         assertEquals(name(c), dec(rows, c["expected"]), watchMoverRows(m.watchlist, m.quotes))
     }
+
+    @Test fun parseWorldReadsTheRoutePayload() {
+        val w = parseWorld("""{"syncing":true,"macro":{"rows":[{"key":"TNX.CBOE","name":"US 10Y yield","kind":"rate","status":"ok","last":4.21,"changes":{"day":-0.5},"spark":{"closes":[4.1,4.21],"up":true}}],"asOf":1},"regions":[{"name":"US","rows":[{"key":"SPX.CBOE","status":"unavailable","reason":"IB has no contract","spark":{"closes":[],"up":null}}],"error":"boom"}],"companies":{"rows":[]},"sectors":{"rows":[]}}""")
+        assertEquals(true, w.syncing)
+        assertEquals(4.21, w.macro.rows[0].last)
+        assertEquals("US", w.regions[0].name)
+        assertEquals("IB has no contract", w.regions[0].rows[0].reason)
+        assertEquals("boom", w.regions[0].error)
+    }
 }
