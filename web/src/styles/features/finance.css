@@ -33,6 +33,7 @@
 .fn-legend-item, .fn-end-label, .fn-readout-row { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .fn-end-label { position: absolute; right: 0; transform: translateY(-120%); color: var(--fg-muted); font-size: var(--type-caption-size); pointer-events: none; }
 .fn-end-label.start { right: auto; left: 0; }
+.fn-end-label.below { transform: translateY(50%); }
 .fn-line path.prev { stroke-width: 1.5; stroke-dasharray: 4 3; }
 .fn-curve { height: 96px; }
 .fn-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--bg); box-sizing: content-box; transform: translate(-50%, -50%); }

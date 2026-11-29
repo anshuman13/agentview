@@ -313,7 +313,7 @@ fun CurveChart(points: List<CurvePoint>, lines: List<CurveLine>, format: (Double
             lines.forEachIndexed { col, l ->
                 val at = if (col == 0) points.size - 1 else 0
                 val v = points.getOrNull(at)?.values?.getOrNull(col) ?: return@forEachIndexed
-                Row(Modifier.align(if (col == 0) Alignment.TopEnd else Alignment.TopStart).offset(y = h * y(v) - Tokens.sp8).background(ring.copy(alpha = 0.85f), RoundedCornerShape(Tokens.radiusSm)).padding(horizontal = Tokens.sp1),
+                Row(Modifier.align(if (col == 0) Alignment.TopEnd else Alignment.TopStart).offset(y = h * y(v) + if (y(v) < 0.3f) Tokens.sp3 else -Tokens.sp8).background(ring.copy(alpha = 0.85f), RoundedCornerShape(Tokens.radiusSm)).padding(horizontal = Tokens.sp1),
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp1), verticalAlignment = Alignment.CenterVertically) {
                     Swatch(l.color); Text(l.label, style = Type.caption, color = av.fg)
                 }

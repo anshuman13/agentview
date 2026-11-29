@@ -180,7 +180,7 @@ export function CurveChart({ points, lines, format, label }: { points: CurvePoin
           </svg>
           {lines.map((l, col) => {
             const at = col === 0 ? points.length - 1 : 0, v = points[at]?.values[col];
-            return v == null ? null : <span key={l.label} className={cx('fn-end-label', col > 0 && 'start')} style={{ top: `${y(v)}%` }}><span className="fn-swatch" style={{ background: l.color }} />{l.label}</span>;
+            return v == null ? null : <span key={l.label} className={cx('fn-end-label', col > 0 && 'start', y(v) < 30 && 'below')} style={{ top: `${y(v)}%` }}><span className="fn-swatch" style={{ background: l.color }} />{l.label}</span>;
           })}
           {points.map((p, i) => p.values[0] === null ? null : <span key={p.label} className="fn-dot" style={{ left: `${x(i)}%`, top: `${y(p.values[0])}%`, background: lines[0].color }} title={`${p.label}: ${format(p.values[0])}`} />)}
         </div>
