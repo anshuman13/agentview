@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance';
-import { STOCK_RANGES, chartCloses, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
+import { STOCK_RANGES, chartCloses, type Bar, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
 import { Button, Chip, IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -8,6 +8,7 @@ import { Section } from '../ui/Section';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { refreshOptions } from './marketApi';
+import { weeklyPoints } from '../../../shared/world';
 import { localDay, Stat, TradeGapNote } from './Portfolio';
 import { useStock } from './useMarket';
 
@@ -24,6 +25,34 @@ const asOf = (t: number) => {
   return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
 };
 const time = (t: number) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const SCALE_PREF = 'av.finance.scale';
+const readLog = () => {
+  try { return localStorage.getItem(SCALE_PREF) === 'log'; } catch { return false; }
+};
+const WEEKLY_RANGES: StockRange[] = ['5Y', '10Y'];
+
+// Price range chips and the Linear / Log toggle (remembered per device); ranges over 2Y draw weekly points.
+export function usePriceScale() {
+  const [range, setRange] = useState<StockRange>('1Y');
+  const [log, setLogState] = useState(readLog);
+  const setLog = (v: boolean) => {
+    setLogState(v);
+    try { localStorage.setItem(SCALE_PREF, v ? 'log' : 'linear'); } catch {}
+  };
+  const controls = (
+    <span className="fn-ranges">
+      {STOCK_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}
+      <span className="view-seg fn-scale" role="radiogroup" aria-label="Price scale">
+        {([false, true] as const).map((v) => (
+          <button key={String(v)} type="button" role="radio" aria-checked={log === v} className={log === v ? 'on' : ''} onClick={() => setLog(v)}>{v ? 'Log' : 'Linear'}</button>
+        ))}
+      </span>
+    </span>
+  );
+  const points = (pts: Bar[]) => (WEEKLY_RANGES.includes(range) ? weeklyPoints(pts) : pts);
+  return { range, log, controls, points };
+}
 
 function EarningsBlock({ earnings }: { earnings: Earnings | null }) {
   return (
@@ -88,7 +117,7 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
 
 // One symbol's page: price chart with my trades, key numbers, earnings, options and Ask Claude.
 export function StockScreen({ symbol, data, mine, onBack, onUpload }: { symbol: string; data: FinanceData; mine: boolean; onBack: () => void; onUpload: () => void }) {
-  const [range, setRange] = useState<StockRange>('1Y');
+  const { range, log, controls, points } = usePriceScale();
   const stock = useStock(symbol);
   const today = localDay(Date.now());
   const held = mine ? holdingRows(data) : [];
@@ -120,7 +149,7 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload }: { symbol: 
     <div className="fn-stock">
       {top}
       <div>
-        <Section label="Price" action={<span className="fn-ranges">{STOCK_RANGES.slice(0, 4).map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>} />
+        <Section label="Price" action={controls} />
         <figure className="fn-chart">
           {series.changeAbs !== null && (
             <figcaption>
@@ -129,8 +158,8 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload }: { symbol: 
             </figcaption>
           )}
           {bars.length ? (
-            <LineChart series={[{ key: symbol, color: chartColor(0), points: series.points.map((p) => ({ day: p.day, value: p.close })) }]} markers={markers} format={num} label={`${symbol} closes, ${range}`} />
-          ) : <div className="fn-note fn-empty"><Icon name="loading" spin /> Loading 2 years of prices</div>}
+            <LineChart series={[{ key: symbol, color: chartColor(0), points: points(series.points).map((p) => ({ day: p.day, value: p.close })) }]} markers={markers} log={log} format={num} label={`${symbol} closes, ${range}${log ? ', log scale' : ''}`} />
+          ) : <div className="fn-note fn-empty"><Icon name="loading" spin /> Loading prices</div>}
           {gap && <TradeGapNote day={gap} onUpload={onUpload} />}
         </figure>
       </div>

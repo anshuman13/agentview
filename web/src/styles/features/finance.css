@@ -17,7 +17,7 @@
 .fn-pct { width: 3.5em; text-align: right; color: var(--fg-muted); }
 .fn-stale { color: var(--warn); }
 .fn-error { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 0 var(--list-pad) var(--sp-4); color: var(--err); font-size: var(--type-footnote-size); overflow-wrap: anywhere; }
-.fn-ranges { display: flex; gap: var(--sp-2); }
+.fn-ranges { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-2); }
 .fn-chart { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .fn-chart figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
 .fn-up { color: var(--gain); }

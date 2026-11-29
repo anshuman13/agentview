@@ -12,14 +12,17 @@ export type ChartMarker = { day: string; kind: 'buy' | 'sell'; label?: string };
 const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
 const shortDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
-export function linePlot(series: LineSeries[], baseline?: number) {
+// On log, equal vertical distances are equal percentage moves; a series with a value at or below zero stays linear.
+export function linePlot(series: LineSeries[], baseline?: number, log = false) {
   const pts = series.flatMap((s) => s.points);
   const days = [...new Set(pts.map((p) => p.day))].sort();
   const values = pts.map((p) => p.value).concat(baseline === undefined ? [] : [baseline]);
-  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const f = log && lo > 0 ? Math.log : (v: number) => v;
+  const flo = f(lo), span = f(hi) - flo || 1;
   const t0 = days.length ? dayMs(days[0]) : 0, tSpan = days.length > 1 ? dayMs(days[days.length - 1]) - t0 : 0;
   const x = (day: string) => (tSpan ? ((dayMs(day) - t0) / tSpan) * 100 : 50);
-  const y = (v: number) => 95 - ((v - lo) / span) * 90;
+  const y = (v: number) => 95 - ((f(v) - flo) / span) * 90;
   return { days, lo, hi, x, y };
 }
 
@@ -59,10 +62,10 @@ function Triangle({ kind }: { kind: ChartMarker['kind'] }) {
   );
 }
 
-export function LineChart({ series, markers = [], baseline, format, label }: { series: LineSeries[]; markers?: ChartMarker[]; baseline?: number; format: (n: number) => string; label: string }) {
+export function LineChart({ series, markers = [], baseline, log = false, format, label }: { series: LineSeries[]; markers?: ChartMarker[]; baseline?: number; log?: boolean; format: (n: number) => string; label: string }) {
   const [hover, setHover] = useState<string | null>(null);
   const shown = series.filter((s) => s.points.length);
-  const { days, lo, hi, x, y } = linePlot(shown, baseline);
+  const { days, lo, hi, x, y } = linePlot(shown, baseline, log);
   if (!days.length) return <div className="fn-note fn-empty">No values in this range</div>;
   const named = shown.filter((s) => s.label);
   const legend = named.length > 3;

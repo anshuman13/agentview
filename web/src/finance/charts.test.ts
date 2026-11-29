@@ -16,6 +16,19 @@ describe('charts', () => {
     expect(p.lo).toBe(0);
   });
 
+  it('puts equal percentage moves at equal heights on log', () => {
+    const p = linePlot([{ key: 'a', color: '', points: [{ day: '2026-01-01', value: 10 }, { day: '2026-01-02', value: 100 }, { day: '2026-01-03', value: 1000 }] }], undefined, true);
+    expect(p.y(10)).toBe(95);
+    expect(p.y(100)).toBeCloseTo(50, 9);
+    expect(p.y(1000)).toBeCloseTo(5, 9);
+    expect([p.lo, p.hi]).toEqual([10, 1000]);
+  });
+
+  it('stays linear on log when a value is not positive', () => {
+    const p = linePlot([{ key: 'a', color: '', points: [{ day: '2026-01-01', value: 0 }, { day: '2026-01-02', value: 10 }, { day: '2026-01-03', value: 20 }] }], undefined, true);
+    expect(p.y(10)).toBe(50);
+  });
+
   it('reads the value on or before a day', () => {
     expect(valueOn(pts, '2025-12-31')).toBeNull();
     expect(valueOn(pts, '2026-01-15')).toBe(20);
