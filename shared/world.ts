@@ -411,6 +411,7 @@ const NONE: Changes = { day: null, m1: null, ytd: null, y1: null, y5: null, y10:
 
 // One row: an unavailable entry has no numbers; an index without its own data shows its proxy ETF, labelled. The quote's
 // day is in the region's zone, and a quote older than the region's last synced day is marked stale (shown with its date).
+// Without a quote the newest stored close stands in, stale with its day.
 export function worldRow(e: WorldEntry, world: WorldState, closes: Record<string, Bar[]>, now: number): WorldRow {
   const region = REGION_BY_ID.get(e.region)!;
   const today = zoneTime(now, region.zone).day;
@@ -428,19 +429,21 @@ export function worldRow(e: WorldEntry, world: WorldState, closes: Record<string
   const q = world.quotes[key];
   const prior = q?.priorClose ?? (q?.last != null && q.change != null ? q.last - q.change : null);
   const dayPct = q?.change != null && prior ? round((q.change / prior) * 100, 2) : null;
-  const day = q ? zoneTime(q.at, region.zone).day : null;
+  const top = q ? undefined : (closes[key] ?? []).filter((b) => b.day <= today).at(-1);
+  const raw = q?.last ?? top?.close ?? null;
+  const day = q ? zoneTime(q.at, region.zone).day : top?.day ?? null;
   const synced = world.regions[e.region]?.synced;
   const spark = sparkline(closes[key] ?? [], today);
   const pence = e.currency === 'GBP' && e.exchange === 'LSE' ? 100 : 1;
   const rate = usdRate(world.quotes, e.currency);
   return {
     ...base, status: 'ok', reason: null,
-    last: q?.last != null ? round(q.last * scale, 6) : null,
+    last: raw != null ? round(raw * scale, 6) : null,
     dayAbs: q?.change != null ? round(q.change * scale, 6) : null,
     changes: changes(closes[key] ?? [], q ? { last: q.last, dayPct, day } : null, today),
-    day, stale: !!(day && synced && day < synced), at: q?.at ?? null,
+    day, stale: !!top || !!(day && synced && day < synced), at: q?.at ?? null,
     spark: { ...spark, closes: spark.closes.map((c) => round(c * scale, 6)) },
-    cap: e.shares && q?.last != null && rate != null && !proxy ? Math.round((e.shares * q.last * rate) / pence) : null,
+    cap: e.shares && raw != null && rate != null && !proxy ? Math.round((e.shares * raw * rate) / pence) : null,
   };
 }
 
