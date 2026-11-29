@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { backfillQueue, changes, instrumentKey, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, type WorldAsk } from './world';
+import { backfillQueue, changes, instrumentKey, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, worldView, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -117,4 +117,23 @@ describe('changes', () => {
 
 describe('weeklyPoints', () => {
   for (const c of fx.weeklyPoints) it(c.name, () => expect(weeklyPoints(c.bars)).toEqual(c.expected));
+});
+
+describe('worldView', () => {
+  const c = fx.worldView;
+  const view = worldView(c.world, c.closes, Date.parse(c.now));
+  const rows = [view.macro, ...view.regions, view.companies, view.sectors].flatMap((s) => s.rows);
+  for (const r of c.rows) it(r.name, () => expect(rows.find((x) => x.key === r.key)).toMatchObject(r.expected));
+
+  it('orders the index sections and carries as of, errors and the sizing note', () => {
+    const s = c.sections;
+    expect(view.regions.map((r) => r.name)).toEqual(s.regions);
+    expect(view.macro.asOf).toBe(s.macroAsOf);
+    expect(view.macro.error).toBe(s.macroError);
+    expect(view.regions.find((r) => r.name === 'Asia')?.error).toBe(s.asiaError);
+    expect(view.companies.error).toBe(s.companiesError);
+    expect(view.companies.notSized).toBe(s.notSized);
+    expect(view.companies.sharesAsOf).toBe(s.sharesAsOf);
+    expect(view.companies.rows).toHaveLength(40);
+  });
 });

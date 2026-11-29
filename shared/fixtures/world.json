@@ -129,5 +129,35 @@
     {"name": "a Sunday close belongs to the week before", "bars": [{"day": "2026-11-27", "close": 1}, {"day": "2026-11-29", "close": 2}, {"day": "2026-11-30", "close": 3}], "expected": [{"day": "2026-11-29", "close": 2}, {"day": "2026-11-30", "close": 3}]},
     {"name": "weekly bars pass through", "bars": [{"day": "2016-11-25", "close": 1}, {"day": "2016-12-02", "close": 2}, {"day": "2016-12-09", "close": 3}], "expected": [{"day": "2016-11-25", "close": 1}, {"day": "2016-12-02", "close": 2}, {"day": "2016-12-09", "close": 3}]},
     {"name": "no bars", "bars": [], "expected": []}
-  ]
+  ],
+  "worldView": {
+    "now": "2026-11-27T21:00:00Z",
+    "world": {
+      "resolved": {"SXXP.STOXX": {"status": "unavailable", "reason": "IB has no contract"}, "OMXC25.OMXC": {"status": "ok", "conid": 101484814, "exchange": "SMART", "via": "EDEN"}},
+      "quotes": {
+        "DAX.EUREX": {"last": 24000, "change": 240, "priorClose": 23760, "at": 1795708800000},
+        "EDEN": {"last": 120, "change": -1.2, "priorClose": null, "at": 1795809600000},
+        "TNX.CBOE": {"last": 42.5, "change": 0.5, "priorClose": 42, "at": 1795811400000},
+        "USD.NOK.IDEALPRO": {"last": 10, "change": 0, "priorClose": 10, "at": 1795809600000},
+        "GBP.USD.IDEALPRO": {"last": 1.25, "change": 0, "priorClose": 1.25, "at": 1795809600000},
+        "EQNR.OSE": {"last": 250, "change": 5, "priorClose": 245, "at": 1795793400000},
+        "AZN.LSE": {"last": 11000, "change": -110, "priorClose": 11110, "at": 1795793400000}
+      },
+      "historyFrom": {}, "opened": [],
+      "regions": {"europe": {"synced": "2026-11-27"}, "asia": {"tryDay": "2026-11-27", "tries": 1, "error": "Sign in to IB"}}
+    },
+    "closes": {"EDEN": [{"day": "2026-10-27", "close": 110}, {"day": "2026-11-26", "close": 121.2}], "TNX.CBOE": [{"day": "2026-11-25", "close": 41}, {"day": "2026-11-26", "close": 42}]},
+    "rows": [
+      {"name": "unavailable entry has no numbers", "key": "SXXP.STOXX", "expected": {"status": "unavailable", "reason": "IB has no contract", "via": null, "last": null, "dayAbs": null, "day": null, "cap": null, "spark": {"closes": [], "up": null}, "changes": {"day": null, "m1": null, "ytd": null, "y1": null, "y5": null, "y10": null}}},
+      {"name": "index through its proxy ETF is labelled and uses the ETF's quote and closes", "key": "OMXC25.OMXC", "expected": {"status": "ok", "via": "via EDEN (ETF)", "currency": "USD", "last": 120, "dayAbs": -1.2, "day": "2026-11-27", "stale": false, "cap": null, "spark": {"closes": [110, 121.2], "up": true}, "changes": {"day": -0.99, "m1": 9.09, "ytd": null, "y1": null, "y5": null, "y10": null}}},
+      {"name": "quote older than the region's sync keeps its date and is stale", "key": "DAX.EUREX", "expected": {"status": "ok", "via": null, "last": 24000, "day": "2026-11-26", "stale": true, "changes": {"day": 1.01, "m1": null, "ytd": null, "y1": null, "y5": null, "y10": null}}},
+      {"name": "TNX is scaled to a yield in percent", "key": "TNX.CBOE", "expected": {"last": 4.25, "dayAbs": 0.05, "stale": false, "spark": {"closes": [4.1, 4.2], "up": true}}},
+      {"name": "market cap from shares and the USD.NOK rate", "key": "EQNR.OSE", "expected": {"cap": 64000000000, "last": 250, "changes": {"day": 2.04, "m1": null, "ytd": null, "y1": null, "y5": null, "y10": null}}},
+      {"name": "market cap of a London line quoted in pence", "key": "AZN.LSE", "expected": {"cap": 213125000000, "last": 11000}},
+      {"name": "no quote gives no market cap", "key": "AAPL", "expected": {"status": "ok", "cap": null, "last": null}},
+      {"name": "unresolved entry without a known contract is pending", "key": "BRK B", "expected": {"status": "pending", "last": null}},
+      {"name": "Brent carries the rolled label", "key": "COIL.IPE", "expected": {"status": "pending", "label": "front month, rolled"}}
+    ],
+    "sections": {"regions": ["US", "Europe", "Nordics", "Asia", "Other"], "macroAsOf": 1795811400000, "macroError": null, "asiaError": "Sign in to IB", "companiesError": "Sign in to IB", "notSized": 38, "sharesAsOf": "2025-12-31"}
+  }
 }

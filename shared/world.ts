@@ -1,6 +1,6 @@
 // The world markets universe: indexes by region, the biggest companies, macro and US sector ETFs.
 // Contract ids and exchanges come from the recording in fixtures/ib-connector.json (29 Nov 2026); a null conid is resolved by search.
-import { addDays, type Bar, EUREX_HOLIDAYS, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, zoneTime } from './market';
+import { addDays, type Bar, EUREX_HOLIDAYS, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, type Sparkline, sparkline, zoneTime } from './market';
 
 export type WorldKind = 'index' | 'stock' | 'etf' | 'fx' | 'rate' | 'commodity' | 'crypto';
 export type RegionId = 'asia' | 'europe' | 'americas';
@@ -266,8 +266,11 @@ export function regionDue(region: Region, now: number, state: RegionState = {}):
 // What world.json keeps per entry that the backfill needs: how each universe key resolved, the first stored day of
 // each backfilled history (set once, however short), the opened instruments and the region sync states.
 export type Opened = { key: string; conid: number; secType: string; quote: string; at: number };
+// The latest snapshot per key: IB's last, change and prior close, and when it was taken.
+export type WorldQuote = { last: number | null; change: number | null; priorClose: number | null; at: number };
 export type WorldState = {
   resolved: Record<string, Resolved>;
+  quotes: Record<string, WorldQuote>;
   historyFrom: Record<string, string>;
   opened: Opened[];
   regions: Partial<Record<RegionId, RegionState>>;
@@ -368,4 +371,91 @@ const weekOf = (day: string) => addDays(day, -((new Date(`${day}T00:00:00Z`).get
 export function weeklyPoints(bars: Bar[]): Bar[] {
   const rows = [...bars].sort((a, b) => a.day.localeCompare(b.day));
   return rows.filter((b, i) => i === rows.length - 1 || weekOf(rows[i + 1].day) !== weekOf(b.day));
+}
+
+export type RowStatus = 'ok' | 'unavailable' | 'pending';
+export type WorldRow = {
+  key: string; name: string; symbol: string; kind: WorldKind; country: string; currency: string;
+  status: RowStatus; reason: string | null; via: string | null; label: string | null;
+  last: number | null; dayAbs: number | null; changes: Changes; day: string | null; stale: boolean; at: number | null;
+  spark: Sparkline; cap: number | null;
+};
+export type WorldSection = { rows: WorldRow[]; asOf: number | null; error: string | null };
+export type WorldView = {
+  macro: WorldSection;
+  regions: (WorldSection & { name: Section })[];
+  companies: WorldSection & { sharesAsOf: string; notSized: number };
+  sectors: WorldSection;
+};
+
+const SECTIONS: Section[] = ['US', 'Europe', 'Nordics', 'Asia', 'Other'];
+const BY_KEY = new Map(WORLD_UNIVERSE.map((e) => [e.key, e]));
+const REGION_BY_ID = new Map(REGIONS.map((r) => [r.id, r]));
+const round = (n: number, d: number) => Math.round(n * 10 ** d) / 10 ** d;
+
+export const fxKey = (base: string, quote: string) => instrumentKey(`${base}.${quote}`, 'IDEALPRO', 'CASH', quote);
+
+// USD per unit of `currency` from the stored FX quotes (XXX.USD, else 1 / USD.XXX).
+function usdRate(quotes: Record<string, WorldQuote>, currency: string): number | null {
+  if (currency === 'USD') return 1;
+  const direct = quotes[fxKey(currency, 'USD')]?.last;
+  if (direct) return direct;
+  const inverse = quotes[fxKey('USD', currency)]?.last;
+  return inverse ? 1 / inverse : null;
+}
+
+const NONE: Changes = { day: null, m1: null, ytd: null, y1: null, y5: null, y10: null };
+
+// One row: an unavailable entry has no numbers; an index without its own data shows its proxy ETF, labelled. The quote's
+// day is in the region's zone, and a quote older than the region's last synced day is marked stale (shown with its date).
+function worldRow(e: WorldEntry, world: WorldState, closes: Record<string, Bar[]>, now: number): WorldRow {
+  const region = REGION_BY_ID.get(e.region)!;
+  const today = zoneTime(now, region.zone).day;
+  const r = world.resolved[e.key] ?? (e.conid ? { status: 'ok', conid: e.conid, exchange: e.quote } as Resolved : undefined);
+  const proxy = r?.status === 'ok' && r.via ? BY_KEY.get(r.via) : undefined;
+  const base = {
+    key: e.key, name: e.name, symbol: e.symbol, kind: e.kind, country: e.country, currency: proxy?.currency ?? e.currency,
+    via: proxy ? `via ${proxy.symbol} (ETF)` : null, label: e.symbol === 'COIL' && e.secType === 'FUT' ? ROLLED_LABEL : null,
+  };
+  const empty = { last: null, dayAbs: null, changes: NONE, day: null, stale: false, at: null, spark: { closes: [], up: null }, cap: null };
+  if (!r) return { ...base, status: 'pending', reason: null, ...empty };
+  if (r.status === 'unavailable') return { ...base, status: 'unavailable', reason: r.reason, ...empty };
+  const key = proxy?.key ?? e.key;
+  const scale = e.scale ?? 1;
+  const q = world.quotes[key];
+  const prior = q?.priorClose ?? (q?.last != null && q.change != null ? q.last - q.change : null);
+  const dayPct = q?.change != null && prior ? round((q.change / prior) * 100, 2) : null;
+  const day = q ? zoneTime(q.at, region.zone).day : null;
+  const synced = world.regions[e.region]?.synced;
+  const spark = sparkline(closes[key] ?? [], today);
+  const pence = e.currency === 'GBP' && e.exchange === 'LSE' ? 100 : 1;
+  const rate = usdRate(world.quotes, e.currency);
+  return {
+    ...base, status: 'ok', reason: null,
+    last: q?.last != null ? round(q.last * scale, 6) : null,
+    dayAbs: q?.change != null ? round(q.change * scale, 6) : null,
+    changes: changes(closes[key] ?? [], q ? { last: q.last, dayPct, day } : null, today),
+    day, stale: !!(day && synced && day < synced), at: q?.at ?? null,
+    spark: { ...spark, closes: spark.closes.map((c) => round(c * scale, 6)) },
+    cap: e.shares && q?.last != null && rate != null && !proxy ? Math.round((e.shares * q.last * rate) / pence) : null,
+  };
+}
+
+function section(entries: readonly WorldEntry[], world: WorldState, closes: Record<string, Bar[]>, now: number): WorldSection {
+  const rows = entries.map((e) => worldRow(e, world, closes, now));
+  const ats = rows.map((r) => r.at).filter((a): a is number => a != null);
+  const error = [...new Set(entries.map((e) => e.region))].map((id) => world.regions[id]?.error).find((x) => x) ?? null;
+  return { rows, asOf: ats.length ? Math.max(...ats) : null, error };
+}
+
+// The Markets payload: macro strip, indexes by section, the biggest companies with market cap in USD, and the sector ETFs.
+// `closes` holds the stored history per key (a proxied index reads its ETF's key).
+export function worldView(world: WorldState, closes: Record<string, Bar[]>, now: number): WorldView {
+  const companies = section(WORLD_COMPANIES, world, closes, now);
+  return {
+    macro: section(MACRO, world, closes, now),
+    regions: SECTIONS.map((name) => ({ name, ...section(WORLD_INDEXES.filter((e) => e.section === name), world, closes, now) })),
+    companies: { ...companies, sharesAsOf: SHARES_AS_OF, notSized: companies.rows.filter((r) => r.cap == null).length },
+    sectors: section(SECTOR_ETFS, world, closes, now),
+  };
 }
