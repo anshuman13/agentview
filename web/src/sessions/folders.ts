@@ -84,6 +84,22 @@ export const invalidateWorkspace = () => {
 
 const listeners = new Set<(k: WorkspaceKey, x: unknown) => void>();
 
+function load(k: WorkspaceKey, now = Date.now()) {
+  fetchedAt[k] = now;
+  const from = cachedFor;
+  get(WORKSPACE_URL[k]).then((x) => {
+    if (from !== cachedFor) return;
+    if (!x) return void (fetchedAt[k] = 0);
+    (cached as Record<WorkspaceKey, unknown>)[k] = x;
+    listeners.forEach((on) => on(k, x));
+  });
+}
+
+const BUILD_RETRY = 3000;
+// An open build chat whose session is not in the saved list yet, so its row cannot fold under the chat that started it.
+export const unlistedBuild = (live: LiveChat[], saved: { sessionId: string }[]) =>
+  live.some((c) => c.spawnedBy && c.sessionId && !saved.some((s) => s.sessionId === c.sessionId));
+
 export function useWorkspace(key: unknown) {
   const [repos, setRepos] = useState(cached.repos);
   const [trees, setTrees] = useState(cached.trees);
@@ -104,17 +120,17 @@ export function useWorkspace(key: unknown) {
     setRepos(cached.repos);
     setChats(cached.chats);
     setTrees(cached.trees);
-    for (const k of staleKeys(fetchedAt, now)) {
-      fetchedAt[k] = now;
-      const from = cachedFor;
-      get(WORKSPACE_URL[k]).then((x) => {
-        if (from !== cachedFor) return;
-        if (!x) return void (fetchedAt[k] = 0);
-        (cached as Record<WorkspaceKey, unknown>)[k] = x;
-        listeners.forEach((on) => on(k, x));
-      });
-    }
+    for (const k of staleKeys(fetchedAt, now)) load(k, now);
   }, [key]);
+  // A build chat that just started: the saved list is read again until it holds the chat.
+  const unlisted = useStore((x) => unlistedBuild(x.live, chats));
+  useEffect(() => {
+    if (!unlisted) return;
+    const again = () => { if (Date.now() - fetchedAt.chats >= BUILD_RETRY) load('chats'); };
+    again();
+    const every = setInterval(again, BUILD_RETRY);
+    return () => clearInterval(every);
+  }, [unlisted]);
   const grouped = useMemo(() => {
     setRoots(chats);
     return groupChats(chats);

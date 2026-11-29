@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
-import { buildFolders, buildsState, type Folder, type RepoGroup, chatFinder, CHAT_MENU_KEYS, chatMenuItems, chatWindowUrl, chatState, doneChats, findHere, groupByRepo, groupChats, rowsById, groupByKind, groupGlance, holdOrder, newChatGroups, orderGroups, renameTitle, segmentOf, since, staleKeys, unreadCount, waitingChats } from './folders';
+import { buildFolders, buildsState, unlistedBuild, type Folder, type RepoGroup, chatFinder, CHAT_MENU_KEYS, chatMenuItems, chatWindowUrl, chatState, doneChats, findHere, groupByRepo, groupChats, rowsById, groupByKind, groupGlance, holdOrder, newChatGroups, orderGroups, renameTitle, segmentOf, since, staleKeys, unreadCount, waitingChats } from './folders';
 import { RepoRow } from './RepoRow';
 import type { LiveChat, Repo, SavedSession, Worktree } from '../../../shared/protocol';
 import { WORKSPACE } from '../../../shared/workspace';
@@ -235,6 +235,9 @@ describe('builds', () => {
     expect(buildsState([live('b1', { pending: 1 })], saved[0].buildMembers)).toBe('needs');
     expect(buildsState([live('b', { running: true })], saved[0].buildMembers)).toBe('running');
     expect(buildsState([live('x', { pending: 1 })], saved[0].buildMembers)).toBe(null);
+    expect(unlistedBuild([live('new', { spawnedBy: 'p' })], [{ sessionId: 'p' }])).toBe(true);
+    expect(unlistedBuild([live('new', { spawnedBy: 'p' })], [{ sessionId: 'new' }])).toBe(false);
+    expect(unlistedBuild([live('new')], [])).toBe(false);
     expect(chatState({ saved: saved[0], builds: 'needs' }, {})).toBe('needs');
     expect(chatState({ live: live('p'), saved: saved[0], builds: 'running' }, {})).toBe('running');
     expect(chatState({ saved: saved[0] }, { p: 5, b1: 40 })).toBe(null);

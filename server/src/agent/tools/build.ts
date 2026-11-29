@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { z } from 'zod';
 import { isSpecPath } from '../../../../shared/specTasks.js';
+import { errText } from '../../../../shared/util.js';
 import { defineTool } from './tool.js';
 
 export const BUILD_RULES = [
@@ -26,6 +27,10 @@ export const buildTool = defineTool({
     const what = rel || request?.replace(/\s+/g, ' ').trim();
     if (!what) return 'Give a request or a spec.';
     const line = ['/build', auto && 'auto', until && `until ${until}`, what].filter(Boolean).join(' ');
-    return `Build started in a new chat (${await host.startBuild(dir, line, chatId)}): ${line}`;
+    try {
+      return `Build started in a new chat (${await host.startBuild(dir, line, chatId)}): ${line}`;
+    } catch (err) {
+      return `Build not started: ${errText(err)}`;
+    }
   },
 });

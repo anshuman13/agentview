@@ -22,6 +22,9 @@ describe('start_build', () => {
     await callTool('start_build', { spec: 'notes.txt' }, host);
     expect(lines).toEqual(['/build .claude/specs/x.md']);
   });
+  it('says so when the build was not started', async () => {
+    expect(await callTool('start_build', { request: 'x' }, ctx(async () => { throw new Error('weekly usage is 96%, and builds stop at 95%'); }))).toBe('Build not started: weekly usage is 96%, and builds stop at 95%');
+  });
   it('needs something to build', async () => {
     expect(await callTool('start_build', {}, ctx(async () => 'n'))).toBe('Give a request or a spec.');
   });

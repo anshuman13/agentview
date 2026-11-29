@@ -13,7 +13,8 @@ import { hasWork } from '../workspace/git.js';
 import { runWorktree } from '../workspace/review.js';
 import { removeRunWorktree } from '../workspace/worktrees.js';
 import { errText } from '../../../shared/util.js';
-import { parseBuild } from '../../../shared/build.js';
+import { BUILD_CAP_PCT, parseBuild } from '../../../shared/build.js';
+import { latestSample } from '../usage/store.js';
 import { loadSettings } from '../settings.js';
 import { desktopActive } from '../presence.js';
 import { notifyAway } from '../integrations/notify.js';
@@ -196,7 +197,16 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
   const args = parseBuild(line);
   if (!args || args === 'usage') throw new Error('Give a request or a spec');
   const chat = await newChat(cwd, undefined, undefined, from ? bySession(from)?.driver.provider : undefined);
-  if (from) pendingSpawns.set(chat.id, from);
+  // A spec build over the weekly cap would end before its first task, so it is not started.
+  const week = args.spec ? latestSample(chat.driver.provider === 'claude' ? chat.driver.account : chat.driver.provider)?.week?.pct : undefined;
+  if (week != null && week >= BUILD_CAP_PCT) {
+    closeChat(chat);
+    throw new Error(`weekly usage is ${week}%, and builds stop at ${BUILD_CAP_PCT}%`);
+  }
+  if (from) {
+    pendingSpawns.set(chat.id, from);
+    chat.spawnedBy = from;
+  }
   chat.build.start(line, args);
   return chat.id;
 }

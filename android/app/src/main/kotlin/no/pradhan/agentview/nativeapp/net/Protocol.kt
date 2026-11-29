@@ -108,6 +108,7 @@ data class LiveChat(
     val failed: Boolean = false,
     val sessionId: String? = null,
     val firstSession: String? = null,
+    val spawnedBy: String? = null,
     val stalled: Boolean = false,
     val model: String? = null,
     val edits: Edits? = null,

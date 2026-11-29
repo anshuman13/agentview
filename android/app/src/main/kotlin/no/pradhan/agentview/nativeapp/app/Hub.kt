@@ -80,11 +80,13 @@ import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.mutedIds
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
+import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
 import no.pradhan.agentview.nativeapp.sessions.state
 import no.pradhan.agentview.nativeapp.workspace.appendPrompt
 
 const val DEFAULT_ORIGIN = "http://localhost:7777"
 const val WORKSPACE_MIN_AGE_MS = 30_000L
+const val BUILD_RETRY_MS = 3_000L
 private const val CHAT_KEY = "chat"
 private const val FLUSH_RETRY_MS = 15_000L
 
@@ -382,6 +384,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         }
         if (m is ServerMessage.Live) {
             liveLoaded.value = true
+            // A build chat that just started: the saved list is read again until it holds the chat.
+            if (unlistedBuild(m.chats, workspace.value.saved) && System.currentTimeMillis() - workspaceAt >= BUILD_RETRY_MS) refreshWorkspace(force = true)
             if (outbox.items.value.isNotEmpty() && System.currentTimeMillis() - flushFailedAt > FLUSH_RETRY_MS) flushOutbox()
         }
     }

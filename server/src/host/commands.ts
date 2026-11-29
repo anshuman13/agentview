@@ -96,6 +96,7 @@ export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown
     case 'tries_keep':
       return keepTry(msg.run, Number(msg.n));
     case 'interrupt':
+      console.log(`stop from a client: chat ${chat.id}`);
       return void chat.interrupt();
     case 'rewind':
       return chat.rewind(String(msg.id));

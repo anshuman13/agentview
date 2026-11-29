@@ -562,7 +562,8 @@ takes effect after the current task. A message from you in a blocked or failed b
 build chat with no activity for 8 minutes (`BUILD_STALL_MS`; other chats 15) is stopped and told to retry the step with a
 2-minute limit on anything that can hang, and a push says so; a second stall in a row pauses it as "Needs you: the task
 stalled twice". Task briefs ask for that time limit too. Build all on a spec's Tasks header, Start as Build on the New chat sheet and the
-MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one.
+MCP tool `start_build` (any chat; it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
+spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
 minutes of usage samples, split over the build chat and the helpers the last brief allowed), and `helperCount` allows
 0 to 3 helpers so the projected pct at the reset stays near 90%: the agent then takes that many independent open tasks
@@ -628,7 +629,8 @@ the parent's title and opens the parent's latest sub-chat, the count label adds 
 · 1 build"), and the row's last activity, unread dot, running state and Needs you include the builds (`buildMembers`),
 so a build that waits for you lifts its parent's row into Needs you. Archive and Restore move the builds too, and
 archiving a build chat (from its own row or header) also archives the chat that started it and its other builds. A build
-whose parent is not listed shows on its own. Under the row, each of those builds, finished ones too, shows as
+whose parent is not listed shows on its own. A build chat that just started carries `spawnedBy` in the live list, and
+while its session is not in the saved list the list is read again every 3 s (`unlistedBuild`), so it folds within seconds. Under the row, each of those builds, finished ones too, shows as
 an indented child row (title, "Task n of N" and the last round line, and its state: Running, Paused, Needs you, Done), read
 from `/api/chat/spawned` when the row loads, when the builds' state changes and every 30 s (`buildRows` in
 `buildCardLogic.ts` and `BuildCardLogic.kt`, `shared/fixtures/build-rows.json`); a tap opens the build chat.

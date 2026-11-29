@@ -40,6 +40,11 @@ fun buildRows(saved: List<SavedSession>): Map<String, String> = saved.flatMap { 
 // A chat between sessions (build task, /clear) has no saved current session yet: its first session places it.
 fun Map<String, String>.buildOf(c: LiveChat) = c.sessionId?.let { this[it] } ?: c.firstSession?.let { this[it] }
 
+// web unlistedBuild: an open build chat whose session is not in the saved list yet, so its row cannot fold under the chat that started it.
+fun unlistedBuild(live: List<LiveChat>, saved: List<SavedSession>) = live.any { c ->
+    c.spawnedBy != null && c.sessionId != null && saved.none { it.sessionId == c.sessionId || c.sessionId in it.members.orEmpty() || c.sessionId in it.buildMembers.orEmpty() }
+}
+
 // Needs you or Running when an open build chat of the row is.
 fun buildsState(live: List<LiveChat>, ids: List<String>?): ChatState? {
     if (ids.isNullOrEmpty()) return null

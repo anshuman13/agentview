@@ -71,6 +71,7 @@ export function summary(chat: AgentSession, { stalled, run, refresh }: SummaryIn
     id: chat.id,
     sessionId: s.session.sessionId,
     ...(chat.firstSession && chat.firstSession !== s.session.sessionId && { firstSession: chat.firstSession }),
+    ...(chat.spawnedBy && { spawnedBy: chat.spawnedBy }),
     cwd: chat.cwd,
     title: chat.title || (firstPrompt ? chatTitle(firstPrompt.text) : 'New chat'),
     running: s.session.running,

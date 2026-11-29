@@ -297,6 +297,8 @@ export type LiveChat = {
   sessionId: string | null;
   // The chat's first session when it has moved on (/clear, build tasks), so lists can place it before the new one is saved.
   firstSession?: string;
+  // The session of the chat that started this build chat, so lists can fold it before its own session is saved.
+  spawnedBy?: string;
   cwd: string;
   title: string;
   running: boolean;
