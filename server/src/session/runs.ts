@@ -3,9 +3,9 @@ import { readJsonSync, writeJsonSync } from '../json.js';
 import { roundOf } from '../../../shared/edits.js';
 import { addTokens, type TurnTokens } from '../../../shared/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../shared/protocol.js';
-import { APPROVE, BLOCKED, FAILED, STALLED } from '../../../shared/build.js';
+import { APPROVE, BLOCKED, FAILED, REPEATED, STALLED } from '../../../shared/build.js';
 
-const ANSWERED = [BLOCKED, FAILED, STALLED];
+const ANSWERED = [BLOCKED, FAILED, STALLED, REPEATED];
 
 export const WAITING = 'waiting for your approval';
 export const READY = 'Ready for review';
@@ -37,7 +37,7 @@ const allReported = (run: ChatRun) => openTries(run).every((t) => run.rounds.som
 
 // A blocked or question round, or a pause for approval, until a later round or a message from the user.
 const mark = (r: ChatRun) => {
-  r.needsYou = r.state !== 'done' && (Boolean(r.asked) || r.review === 'pending' || (r.state === 'paused' && (r.why === WAITING || r.why === APPROVE || r.why === BLOCKED || r.why === FAILED)));
+  r.needsYou = r.state !== 'done' && (Boolean(r.asked) || r.review === 'pending' || (r.state === 'paused' && (r.why === WAITING || r.why === APPROVE || r.why === BLOCKED || r.why === FAILED || r.why === REPEATED)));
 };
 
 // All runs of the host. Active ones and the latest ended ones are saved to file, each with its last rounds.

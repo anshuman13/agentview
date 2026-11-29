@@ -127,6 +127,9 @@ export const BLOCKED = 'Needs you: a task is blocked';
 export const APPROVE = 'Approve the spec: Build all';
 export const FAILED = 'The last turn failed';
 export const STALLED = 'Needs you: the task stalled twice';
+// A task sent this many times in a row with its box still unticked pauses the run.
+export const MAX_SENDS = 3;
+export const REPEATED = `Needs you: a task was sent ${MAX_SENDS} times and is not done`;
 export const STALL_RETRY = 'Your last step showed no activity for 8 minutes and was stopped. Retry it with a time limit of 2 minutes or less on anything that can hang, or say the task is blocked and why.';
 export const WAITING_RESET = 'Waiting for the 5-hour reset';
 

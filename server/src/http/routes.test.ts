@@ -81,6 +81,19 @@ describe('routes', () => {
     expect([url.searchParams.get('session'), id, found]).toEqual(['kid', 'c2', true]);
   });
 
+  it('does not delete one build while it is running', async () => {
+    mocks.groupOf.mockResolvedValue(['b', 'b2']);
+    mocks.removeChat.mockClear();
+    const closeByUser = vi.fn();
+    const deps = (state: string) => ({ bySession: (id: string) => (id === 'b2' ? 'chat' : undefined), closeByUser, runs: () => [{ kind: 'build', state, chatId: 'chat' }] }) as unknown as Partial<RouteDeps>;
+    const r = await call('DELETE', '/api/sessions?id=b&archive&only', undefined, deps('running'));
+    expect(r.code).toBe(409);
+    expect(r.json).toEqual({ error: 'This build is running. Stop it first.' });
+    expect(closeByUser).not.toHaveBeenCalled();
+    expect(mocks.removeChat).not.toHaveBeenCalled();
+    mocks.removeChat.mockResolvedValue({ purged: false });
+    expect((await call('DELETE', '/api/sessions?id=b&archive&only', undefined, deps('paused'))).json).toEqual({ purged: false });
+  });
   it('archives and restores every session of a sub-chat group', async () => {
     mocks.groupOf.mockResolvedValue(['root', 'kid']);
     mocks.removeChat.mockResolvedValue({ purged: false });

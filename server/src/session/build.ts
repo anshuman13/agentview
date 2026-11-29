@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { APPROVE, BLOCKED, BUILD_USAGE, FAILED, PAUSED_BY_YOU, STALLED, STALL_RETRY, WAITING_RESET, buildHelpers, buildSpecPrompt, burnRate, hhmm, moreBrief, nextStep, recapBrief, taskBrief, untilAt, type BuildArgs, type BuildStep, type BuildUsage } from '../../../shared/build.js';
+import { APPROVE, BLOCKED, BUILD_USAGE, FAILED, MAX_SENDS, PAUSED_BY_YOU, REPEATED, STALLED, STALL_RETRY, WAITING_RESET, buildHelpers, buildSpecPrompt, burnRate, hhmm, moreBrief, nextStep, recapBrief, taskBrief, untilAt, type BuildArgs, type BuildStep, type BuildUsage } from '../../../shared/build.js';
 import type { ChatRun, RoundOutcome } from '../../../shared/protocol.js';
 import { limitLabel } from '../../../shared/providers.js';
 import { specTasks } from '../../../shared/specTasks.js';
@@ -18,6 +18,8 @@ export class BuildLoop {
   private stalls = 0;
   // The session the pending /clear was sent from.
   private clearFrom: string | null = null;
+  // The task last sent and how many times in a row, until you resume.
+  private sent = { n: 0, times: 0 };
 
   constructor(private s: AgentSession) {}
 
@@ -143,6 +145,7 @@ export class BuildLoop {
   private resume() {
     const run = this.run;
     if (!run) return;
+    this.sent = { n: 0, times: 0 };
     this.s.runs.update(run.id, { state: 'running', why: '', pausing: false, nextAt: null, ...(run.phase === 'spec' && { phase: 'task' }) });
     if (!this.s.state.session.running) void this.advance(null);
   }
@@ -184,6 +187,8 @@ export class BuildLoop {
     if (run.phase === 'more') return this.send(moreBrief(run.spec, run.until ?? Date.now()));
     const tasks = specTasks(await readFile(this.abs(run.spec), 'utf8').catch(() => ''));
     const n = tasks.filter((t) => t.done).length + 1;
+    this.sent = { n, times: this.sent.n === n ? this.sent.times + 1 : 1 };
+    if (this.sent.times > MAX_SENDS) return this.s.runs.update(run.id, { state: 'paused', why: REPEATED });
     const usage = this.usage(run);
     this.s.runs.update(run.id, { helpers: buildHelpers(usage) });
     this.send(taskBrief(run.spec, n, tasks.length, Boolean(run.auto), usage));

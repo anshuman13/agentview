@@ -117,6 +117,40 @@ test('a turn that ends before the clear ran does not send the task again', async
   expect(enqueue).toHaveBeenCalledTimes(2);
 });
 
+test('a task sent 3 times with its box unticked pauses the run', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-repeat-');
+  await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n');
+  const { loop, run, s } = fake(null);
+  const enqueue = vi.fn();
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => {} });
+  Object.assign(run, { spec: 'x.md', auto: false });
+  const tick = () => new Promise((r) => setImmediate(r));
+  let id = 0;
+  // A round: the task turn ends unfinished, then the clear ends in a new session.
+  const round = async () => {
+    await loop.record('progress', false);
+    s.state.session.sessionId = `s${++id}`;
+    await loop.record('progress', false);
+    await tick();
+  };
+  for (let i = 0; i < 3; i++) await round();
+  expect(run.state).toBe('running');
+  expect(enqueue.mock.calls.filter((c) => c[0].includes('Build run, task 1 of 1'))).toHaveLength(3);
+  await round();
+  expect(run.state).toBe('paused');
+  expect(run.why).toBe('Needs you: a task was sent 3 times and is not done');
+  expect(enqueue.mock.calls.filter((c) => c[0].includes('Build run, task 1 of 1'))).toHaveLength(3);
+  // Resume starts the count again.
+  loop.control('resume');
+  await tick();
+  await new Promise((r) => setTimeout(r, 20));
+  s.state.session.sessionId = 'again';
+  await loop.record('progress', false);
+  await tick();
+  expect(enqueue.mock.calls.filter((c) => c[0].includes('Build run, task 1 of 1'))).toHaveLength(4);
+});
+
 describe('build round usage', () => {
   test('a driver without subagents works alone and ignores the burn samples', () => {
     vi.useFakeTimers({ now: T0 });

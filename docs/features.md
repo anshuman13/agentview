@@ -556,7 +556,7 @@ stopped it or the chat is open. A pending approval marks the run paused until th
 a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief;
 the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)
 that makes the change, runs the checks, commits without pushing, ticks the box and adds to `<slug>.notes.md`. Without
-auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; with auto a blocked task becomes `[~]`
+auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; a task sent 3 times in a row with its box still unticked pauses the run for you until Resume (`MAX_SENDS`); with auto a blocked task becomes `[~]`
 and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
 searches find nothing. It ends with a recap at the stop time, at 95% weekly usage or when the tasks are done; Pause
 takes effect after the current task. A message from you in a blocked or failed build sets it Running at once. A running
@@ -635,7 +635,7 @@ it folds by that link at once, before it has a saved session (`buildOfLive`); wh
 an indented child row (title, "Task n of N" and the last round line, and its state: Paused or Needs you as a word, Running, Done and Stopped as an icon), read
 from `/api/chat/spawned` when the row loads, when the builds' state changes and every 30 s (`buildRows` in
 `buildCardLogic.ts` and `BuildCardLogic.kt`, `shared/fixtures/build-rows.json`); a tap opens the build chat. The row's More menu has
-Delete build, which moves that build and its sub-chats to the bin and leaves the chat that started it (`DELETE /api/sessions?id=&archive&only`);
+Delete build, which moves that build and its sub-chats to the bin and leaves the chat that started it (`DELETE /api/sessions?id=&archive&only`), refused with 409 while that build's run is running);
 a build in the bin is left out of `/api/chat/spawned`.
 
 Opening the row resumes the latest sub-chat; `?session=` and `/api/events?session=` take any id of the group, and the

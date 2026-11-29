@@ -41,7 +41,11 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const results = [];
       // only: one build of a row, with its sub-chats, and not the chat that started it.
       const row = url.searchParams.get('id') ?? '';
-      for (const id of await (url.searchParams.has('only') ? groupOf(row) : rowOf(row))) {
+      const ids = await (url.searchParams.has('only') ? groupOf(row) : rowOf(row));
+      // Deleting one build never ends a build that is still running.
+      const chats = ids.map((id) => d.bySession(id)).filter(Boolean);
+      if (url.searchParams.has('only') && d.runs().some((r) => r.kind === 'build' && r.state === 'running' && chats.includes(r.chatId))) return failed(409, 'This build is running. Stop it first.');
+      for (const id of ids) {
         const opened = d.bySession(id);
         if (opened) await d.closeByUser(opened);
         results.push(await removeChat(id, url.searchParams.has('purge'), url.searchParams.has('archive')));
