@@ -40,4 +40,9 @@ describe('spawn links', () => {
     expect(await spawned.rowOf('b2')).toEqual(['p', 'p2', 'b', 'b2', 'c', 'd']);
     expect(await spawned.rowOf('q')).toEqual(['q']);
   });
+
+  it('links a build started from a build chat to the chat that started that one', async () => {
+    await spawned.linkSpawned('g', 'b2', 8);
+    expect((await spawned.listSpawned()).g.parent).toBe('p');
+  });
 });

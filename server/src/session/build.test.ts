@@ -21,6 +21,14 @@ function fake(reset: number | null) {
 
 afterEach(() => vi.useRealTimers());
 
+test('a failed spec turn with no spec waits for you', async () => {
+  const { loop, run } = fake(null);
+  Object.assign(run, { phase: 'spec', startedAt: Date.now() + 60_000 });
+  await loop.record('progress', true);
+  expect(run.state).toBe('paused');
+  expect(run.why).toBe('The last turn failed');
+});
+
 describe('build at the 5-hour limit', () => {
   test('pauses until a minute after the reset, then resumes', async () => {
     vi.useFakeTimers({ now: T0 });

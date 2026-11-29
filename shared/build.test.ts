@@ -36,7 +36,7 @@ describe('nextStep', () => {
     expect(nextStep({ ...base, until: 500 })).toEqual({ kind: 'recap', why: expect.stringContaining('reached') });
     expect(nextStep({ ...base, open: 0 })).toEqual({ kind: 'recap', why: 'all tasks done' });
   });
-  it('recaps at the weekly cap', () => expect(nextStep({ ...base, weekPct: 60 }).kind).toBe('recap'));
+  it('recaps at the weekly cap', () => expect(nextStep({ ...base, weekPct: 95 }).kind).toBe('recap'));
 });
 
 describe('burnRate', () => {
@@ -88,7 +88,7 @@ describe('helperCount', () => {
   });
 
   it('starts none at the weekly cap or without a reset time', () => {
-    expect(helperCount({ pct: 10, mins: 60, perAgent: 0.1, weekPct: 60 })).toBe(0);
+    expect(helperCount({ pct: 10, mins: 60, perAgent: 0.1, weekPct: 95 })).toBe(0);
     expect(helperCount({ pct: 10, mins: null, perAgent: 0.1, weekPct: 20 })).toBe(0);
   });
 

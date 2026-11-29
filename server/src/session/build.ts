@@ -86,7 +86,7 @@ export class BuildLoop {
       runs.update(run.id, { state: 'paused', why: `${WAITING_RESET} at ${hhmm(reset)}`, nextAt: reset + 60_000, pausing: false });
       return this.armWait();
     }
-    if (run.phase === 'spec') return this.specWritten(run);
+    if (run.phase === 'spec') return this.specWritten(run, failed);
     // A message from you answers a blocked task or a failed turn, and the run goes on.
     if (run.state === 'paused' && (run.why === BLOCKED || run.why === FAILED)) runs.update(run.id, { state: 'running', why: '' });
     if (run.state !== 'running') return;
@@ -142,8 +142,10 @@ export class BuildLoop {
     if (!this.s.state.session.running) void this.advance(null);
   }
 
-  private async specWritten(run: ChatRun) {
+  private async specWritten(run: ChatRun, failed: boolean) {
     const spec = await this.newestSpec(run.startedAt);
+    // A failed or stopped spec turn waits for your next message, which writes the spec.
+    if (!spec && failed) return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
     if (!spec) return this.s.runs.end(run.id, 'no spec was written');
     this.s.runs.update(run.id, { spec });
     if (!run.auto) return this.s.runs.update(run.id, { state: 'paused', why: APPROVE });

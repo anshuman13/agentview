@@ -555,9 +555,9 @@ stopped it or the chat is open. A pending approval marks the run paused until th
 `/build [auto] [until HH:MM] <request or spec path>` is a build run in its own chat (`shared/build.ts`, `session/build.ts`):
 a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief)
 that makes the change, runs the checks, commits without pushing, ticks the box and adds to `<slug>.notes.md`. Without
-auto the run pauses for "Build all" after the spec and for you on a blocked task; with auto a blocked task becomes `[~]`
+auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; with auto a blocked task becomes `[~]`
 and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
-searches find nothing. It ends with a recap at the stop time, at 60% weekly usage or when the tasks are done; Pause
+searches find nothing. It ends with a recap at the stop time, at 95% weekly usage or when the tasks are done; Pause
 takes effect after the current task. A message from you in a blocked or failed build sets it Running at once. A running
 build chat with no activity for 8 minutes (`BUILD_STALL_MS`; other chats 15) is stopped and told to retry the step with a
 2-minute limit on anything that can hang, and a push says so; a second stall in a row pauses it as "Needs you: the task
@@ -566,12 +566,12 @@ MCP tool `start_build` (any chat; it opens a new chat in the project, linked und
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
 minutes of usage samples, split over the build chat and the helpers the last brief allowed), and `helperCount` allows
 0 to 3 helpers so the projected pct at the reset stays near 90%: the agent then takes that many independent open tasks
-at once, one Agent subagent per task in its own worktree, and cherry-picks their commits; none at 60% weekly usage.
+at once, one Agent subagent per task in its own worktree, and cherry-picks their commits; none at 95% weekly usage.
 
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to
-`~/.agentview/spawned.json` (`server/src/session/spawned.ts`); a session gets one parent at most, and builds started any
-other way record nothing. `/api/sessions` returns it as `spawnedBy` on the build chat's root. In the calling chat's
+`~/.agentview/spawned.json` (`server/src/session/spawned.ts`); a session gets one parent at most, a build started
+from a build chat gets the parent of that build chat, and builds started any other way record nothing. `/api/sessions` returns it as `spawnedBy` on the build chat's root. In the calling chat's
 transcript the tool call shows as a build card (`BuildCard.tsx`, `BuildCard.kt`, text from `buildCardLogic.ts` /
 `BuildCardLogic.kt` on `shared/fixtures/build-card.json`): the spec name, the state (Writing spec, Waiting for approval,
 Running, Paused, Needs you, Done, Stopped), "Task n of N", the last round and Open, from `GET /api/chat/spawned`,
@@ -628,8 +628,8 @@ the parent's title and opens the parent's latest sub-chat, the count label adds 
 · 1 build"), and the row's last activity, unread dot, running state and Needs you include the builds (`buildMembers`),
 so a build that waits for you lifts its parent's row into Needs you. Archive and Restore move the builds too, and
 archiving a build chat (from its own row or header) also archives the chat that started it and its other builds. A build
-whose parent is not listed shows on its own. Under the row, each of those builds that is not done or stopped shows as
-an indented child row (title, "Task n of N" and the last round line, and its state: Running, Paused, Needs you), read
+whose parent is not listed shows on its own. Under the row, each of those builds, finished ones too, shows as
+an indented child row (title, "Task n of N" and the last round line, and its state: Running, Paused, Needs you, Done), read
 from `/api/chat/spawned` when the row loads, when the builds' state changes and every 30 s (`buildRows` in
 `buildCardLogic.ts` and `BuildCardLogic.kt`, `shared/fixtures/build-rows.json`); a tap opens the build chat.
 

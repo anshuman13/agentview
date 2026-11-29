@@ -11,8 +11,14 @@ const store = jsonFile<Spawned>(path.join(os.homedir(), '.agentview', 'spawned.j
 export const listSpawned = () => store.read();
 
 // Records that child was started by parent. A child never gets a second parent and never links to itself.
-export const linkSpawned = (child: string, parent: string, at = Date.now()) =>
-  store.update((links) => (links[child] || child === parent ? links : { ...links, [child]: { parent, kind: 'build', at } }));
+// A build started from a build chat belongs to the chat that started that one, so rows stay one level deep.
+export async function linkSpawned(child: string, parent: string, at = Date.now()) {
+  const mine = await groupOf(parent);
+  return store.update((links) => {
+    const top = mine.map((m) => links[m]?.parent).find(Boolean) ?? parent;
+    return links[child] || child === top ? links : { ...links, [child]: { parent: top, kind: 'build', at } };
+  });
+}
 
 // Chats parent started, oldest first.
 export const spawnedOf = async (parent: string) =>
