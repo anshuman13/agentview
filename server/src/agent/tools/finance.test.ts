@@ -168,7 +168,7 @@ describe('finance tool', () => {
   it('gives one stock with its earnings recap and options', async () => {
     expect(await run({ action: 'stock', symbol: 'nvda' })).toBe([
       'NVDA NVIDIA (STK on NASDAQ, USD, holding)',
-      'Quote at 1970-01-01T00:00Z: last 180.00 (day +2.00, +1.12%), YTD +34.20%, 52-week high 200.00 (-10.00%), implied volatility 48.11% (from options).',
+      'Quote at 1970-01-01T00:00Z (after hours): last 180.00 (day +2.00, +1.12%), YTD +34.20%, 52-week high 200.00 (-10.00%), implied volatility 48.11% (from options).',
       'Not held.',
       'Latest earnings recap 2026-11-19: Revenue up 62%.',
       'Next report: 2027-02-25.',

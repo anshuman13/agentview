@@ -117,13 +117,17 @@ val EUREX_HOLIDAYS = setOf(
 // NYSE half days, closing at 13:00 New York time.
 val NYSE_EARLY_CLOSES = setOf("2026-11-27", "2026-12-24", "2027-11-26")
 
-private fun sessionOpen(at: Long, zone: String, holidays: Set<String>, open: Int, close: Int, earlyCloses: Set<String> = emptySet()): Boolean {
+// Where a time falls in a market's day: "open", "after hours" after the close on a trading day, else "closed".
+private fun sessionState(at: Long, zone: String, holidays: Set<String>, open: Int, close: Int, earlyCloses: Set<String> = emptySet()): String {
     val t = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone))
     val min = t.hour * 60 + t.minute
     val day = t.toLocalDate().toString()
-    val end = if (day in earlyCloses) 780 else close
-    return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && day !in holidays && min >= open && min < end
+    if (t.dayOfWeek == DayOfWeek.SATURDAY || t.dayOfWeek == DayOfWeek.SUNDAY || day in holidays || min < open) return "closed"
+    return if (min < (if (day in earlyCloses) 780 else close)) "open" else "after hours"
 }
+
+private fun sessionOpen(at: Long, zone: String, holidays: Set<String>, open: Int, close: Int, earlyCloses: Set<String> = emptySet()): Boolean =
+    sessionState(at, zone, holidays, open, close, earlyCloses) == "open"
 
 // US regular session, Mon-Fri 9:30-16:00 New York time (13:00 on half days), NYSE holidays closed.
 fun usMarketOpen(at: Long): Boolean = sessionOpen(at, "America/New_York", NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES)
@@ -133,6 +137,11 @@ fun optionMarket(currency: String): String = if (currency == "EUR") "eurex" else
 
 // Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time, Eurex holidays closed.
 fun eurexOpen(at: Long): Boolean = sessionOpen(at, "Europe/Berlin", EUREX_HOLIDAYS, 540, 1050)
+
+// The session a quote's time falls in, by the listing's market, so a price after the close can be marked.
+fun quoteSession(at: Long, currency: String): String =
+    if (optionMarket(currency) == "eurex") sessionState(at, "Europe/Berlin", EUREX_HOLIDAYS, 540, 1050)
+    else sessionState(at, "America/New_York", NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES)
 
 fun ivClosedNote(market: String) = "IB gives implied volatility only while the ${if (market == "eurex") "Eurex" else "US"} market is open"
 

@@ -148,7 +148,7 @@ private fun KeyBlock(k: KeyNumbers, currency: String) {
         Group {
             Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp5)) {
                 StatRow {
-                    Stat("Last", k.last?.let { "${num(it)}$cur" } ?: "-", Modifier.weight(1f), note = k.at?.let(::time) ?: "")
+                    Stat("Last", k.last?.let { "${num(it)}$cur" } ?: "-", Modifier.weight(1f), note = k.at?.let { time(it) + if (quoteSession(it, currency) == "after hours") ", after hours" else "" } ?: "")
                     Stat("Day", k.dayAbs?.let(::sign) ?: "-", Modifier.weight(1f), tone(k.dayAbs), k.dayPct?.let { pct(it) } ?: "")
                 }
                 StatRow {

@@ -33,6 +33,10 @@ class MarketLogicTest {
     private val txnList = ListSerializer(Txn.serializer())
     private val bars = ListSerializer(Bar.serializer())
 
+    @Test fun quoteSessionMatchesTheSharedCases() = cases("quoteSession").forEach { c ->
+        assertEquals(name(c), c["expected"]!!.jsonPrimitive.content, quoteSession(c["at"]!!.jsonPrimitive.long, c["currency"]!!.jsonPrimitive.content))
+    }
+
     @Test fun ivNoteMatchesTheSharedCases() = cases("ivNote").forEach { c ->
         val snap = OptionSnap(call = OptionSide(iv = num(c["callIv"])), put = OptionSide(iv = num(c["putIv"])), at = c["at"]!!.jsonPrimitive.long)
         assertEquals(name(c), (c["expected"] as? JsonPrimitive)?.contentOrNull, ivNote(snap, (c["market"] as? JsonPrimitive)?.contentOrNull ?: "us"))

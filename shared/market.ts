@@ -162,11 +162,17 @@ function zoneTime(at: number, timeZone: string) {
   return { weekday: p.weekday, day: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
 }
 
-function sessionOpen(at: number, timeZone: string, holidays: Set<string>, open: number, close: number, earlyCloses = new Set<string>()): boolean {
+export type QuoteSession = 'open' | 'after hours' | 'closed';
+
+// Where a time falls in a market's day: in the session, after the close on a trading day, or outside any trading day or before the open.
+function sessionState(at: number, timeZone: string, holidays: Set<string>, open: number, close: number, earlyCloses = new Set<string>()): QuoteSession {
   const t = zoneTime(at, timeZone);
-  const end = earlyCloses.has(t.day) ? 780 : close;
-  return t.weekday !== 'Sat' && t.weekday !== 'Sun' && !holidays.has(t.day) && t.min >= open && t.min < end;
+  if (t.weekday === 'Sat' || t.weekday === 'Sun' || holidays.has(t.day) || t.min < open) return 'closed';
+  return t.min < (earlyCloses.has(t.day) ? 780 : close) ? 'open' : 'after hours';
 }
+
+const sessionOpen = (at: number, timeZone: string, holidays: Set<string>, open: number, close: number, earlyCloses = new Set<string>()): boolean =>
+  sessionState(at, timeZone, holidays, open, close, earlyCloses) === 'open';
 
 // US regular session, Mon-Fri 9:30-16:00 New York time (13:00 on half days), NYSE holidays closed.
 export const usMarketOpen = (at: number): boolean => sessionOpen(at, 'America/New_York', NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES);
@@ -180,6 +186,12 @@ export const optionMarket = (entry: { currency: string }): OptionMarket => (entr
 
 // Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time, Eurex holidays closed.
 export const eurexOpen = (at: number): boolean => sessionOpen(at, 'Europe/Berlin', EUREX_HOLIDAYS, 540, 1050);
+
+// The session a quote's time falls in, by the listing's market, so a price after the close can be marked.
+export const quoteSession = (quote: { at: number }, entry: { currency: string }): QuoteSession =>
+  optionMarket(entry) === 'eurex'
+    ? sessionState(quote.at, 'Europe/Berlin', EUREX_HOLIDAYS, 540, 1050)
+    : sessionState(quote.at, 'America/New_York', NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES);
 
 export const ivClosedNote = (market: OptionMarket) => `IB gives implied volatility only while the ${market === 'eurex' ? 'Eurex' : 'US'} market is open`;
 
@@ -752,7 +764,8 @@ export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'> & { currency
 export function stockText(entry: WatchEntry, k: KeyNumbers, earnings: Earnings | null, options: OptionSnap | null): string {
   const lines = [`${entry.symbol}${entry.name ? ` ${entry.name}` : ''} (${entry.secType} on ${entry.exchange}, ${entry.currency}, ${entry.source})`];
   const nums = quoteNumbers(k);
-  lines.push(nums.length ? `Quote${k.at ? ` at ${iso(k.at)}` : ''}: ${nums.join(', ')}.` : 'No quote yet.');
+  const after = k.at && quoteSession({ at: k.at }, entry) === 'after hours' ? ' (after hours)' : '';
+  lines.push(nums.length ? `Quote${k.at ? ` at ${iso(k.at)}${after}` : ''}: ${nums.join(', ')}.` : 'No quote yet.');
   lines.push(k.position ? `Position: ${positionParts(k.position)}.` : 'Not held.');
   if (!hasEarnings(entry)) lines.push('No earnings: an ETF.');
   else if (earnings?.summary) {

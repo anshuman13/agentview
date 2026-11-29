@@ -5408,7 +5408,7 @@
     },
     "at": 1795618800000
    },
-   "expected": "NVDA NVIDIA CORP (STK on NASDAQ, USD, holding)\nQuote at 2026-11-27T21:00Z: last 181.50 (day +1.20, +0.67%), YTD +34.10%, 52-week high 212.19 (-14.46%), 52-week low 86.62 (+109.54%), dividend yield 0.02%, historical volatility 45.10%, implied volatility 48.25%.\nPosition: 30 shares, value 55000.00 NOK, gain -1250.50 NOK (-2.22%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-25T15:00Z, expiry 2027-01-15, strike 180.00: call bid 12.10, ask 12.40, IV 48.31%, delta 0.523, theta -0.081, break-even 192.25; put bid 10.50, ask 10.80, IV 47.90%, delta -0.477, theta -0.070, break-even 169.35."
+   "expected": "NVDA NVIDIA CORP (STK on NASDAQ, USD, holding)\nQuote at 2026-11-27T21:00Z (after hours): last 181.50 (day +1.20, +0.67%), YTD +34.10%, 52-week high 212.19 (-14.46%), 52-week low 86.62 (+109.54%), dividend yield 0.02%, historical volatility 45.10%, implied volatility 48.25%.\nPosition: 30 shares, value 55000.00 NOK, gain -1250.50 NOK (-2.22%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-25T15:00Z, expiry 2027-01-15, strike 180.00: call bid 12.10, ask 12.40, IV 48.31%, delta 0.523, theta -0.081, break-even 192.25; put bid 10.50, ask 10.80, IV 47.90%, delta -0.477, theta -0.070, break-even 169.35."
   },
   {
    "name": "Eurex NVD on a Sunday",
@@ -5473,7 +5473,7 @@
     },
     "at": 1795355160000
    },
-   "expected": "NVD NVIDIA CORP (STK on IBIS, EUR, holding)\nQuote at 2026-11-27T16:30Z: last 136.92 (day -1.10, -0.80%), YTD +30.20%, 52-week high 180.00 (-23.93%), 52-week low 80.00 (+71.15%), dividend yield 0.35%, historical volatility 78.51%.\nPosition: 12 shares, value 18500.00 NOK, gain +2100.40 NOK (+12.81%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-22T13:46Z, expiry 2027-02-19, strike 136.00: call bid n/a, ask n/a, IV n/a, delta 0.550, theta -0.041, break-even n/a; put bid n/a, ask n/a, IV n/a, delta -0.450, theta -0.038, break-even n/a. IB gives implied volatility only while the Eurex market is open."
+   "expected": "NVD NVIDIA CORP (STK on IBIS, EUR, holding)\nQuote at 2026-11-27T16:30Z (after hours): last 136.92 (day -1.10, -0.80%), YTD +30.20%, 52-week high 180.00 (-23.93%), 52-week low 80.00 (+71.15%), dividend yield 0.35%, historical volatility 78.51%.\nPosition: 12 shares, value 18500.00 NOK, gain +2100.40 NOK (+12.81%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-22T13:46Z, expiry 2027-02-19, strike 136.00: call bid n/a, ask n/a, IV n/a, delta 0.550, theta -0.041, break-even n/a; put bid n/a, ask n/a, IV n/a, delta -0.450, theta -0.038, break-even n/a. IB gives implied volatility only while the Eurex market is open."
   },
   {
    "name": "ETF",
@@ -5505,7 +5505,7 @@
    },
    "earnings": null,
    "options": null,
-   "expected": "SPY SPDR S&P 500 ETF TRUST (STK on ARCA, USD, user)\nQuote at 2026-11-27T21:00Z: last 600.00 (day -6.00, -0.99%), YTD +14.30%, 52-week high 610.00 (-1.64%), 52-week low 480.00 (+25.00%), dividend yield 1.20%.\nNot held.\nNo earnings: an ETF.\nNo options snapshot."
+   "expected": "SPY SPDR S&P 500 ETF TRUST (STK on ARCA, USD, user)\nQuote at 2026-11-27T21:00Z (after hours): last 600.00 (day -6.00, -0.99%), YTD +14.30%, 52-week high 610.00 (-1.64%), 52-week low 480.00 (+25.00%), dividend yield 1.20%.\nNot held.\nNo earnings: an ETF.\nNo options snapshot."
   },
   {
    "name": "checked without insights",
@@ -5641,7 +5641,39 @@
     },
     "at": 1795355160000
    },
-   "expected": "NVD NVIDIA CORP (STK on IBIS, EUR, holding)\nQuote at 2026-11-27T16:30Z: last 136.92 (day -1.10, -0.80%), YTD +30.20%, 52-week high 180.00 (-23.93%), 52-week low 80.00 (+71.15%), dividend yield 0.35%, historical volatility 78.51%, implied volatility 49.68% (from options).\nPosition: 12 shares, value 18500.00 NOK, gain +2100.40 NOK (+12.81%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-22T13:46Z, expiry 2027-02-19, strike 136.00: call bid n/a, ask n/a, IV n/a, delta 0.550, theta -0.041, break-even n/a; put bid n/a, ask n/a, IV n/a, delta -0.450, theta -0.038, break-even n/a. IB gives implied volatility only while the Eurex market is open."
+   "expected": "NVD NVIDIA CORP (STK on IBIS, EUR, holding)\nQuote at 2026-11-27T16:30Z (after hours): last 136.92 (day -1.10, -0.80%), YTD +30.20%, 52-week high 180.00 (-23.93%), 52-week low 80.00 (+71.15%), dividend yield 0.35%, historical volatility 78.51%, implied volatility 49.68% (from options).\nPosition: 12 shares, value 18500.00 NOK, gain +2100.40 NOK (+12.81%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-22T13:46Z, expiry 2027-02-19, strike 136.00: call bid n/a, ask n/a, IV n/a, delta 0.550, theta -0.041, break-even n/a; put bid n/a, ask n/a, IV n/a, delta -0.450, theta -0.038, break-even n/a. IB gives implied volatility only while the Eurex market is open."
+  }
+ ],
+ "quoteSession": [
+  {
+   "name": "US quote in the session",
+   "at": 1795618800000,
+   "currency": "USD",
+   "expected": "open"
+  },
+  {
+   "name": "US quote at 22:59 Oslo on the 27 Nov half day",
+   "at": 1795816740000,
+   "currency": "USD",
+   "expected": "after hours"
+  },
+  {
+   "name": "US quote at 13:00 New York on the half day",
+   "at": 1795802400000,
+   "currency": "USD",
+   "expected": "after hours"
+  },
+  {
+   "name": "NVD on IBIS at 17:45 Frankfurt",
+   "at": 1795797900000,
+   "currency": "EUR",
+   "expected": "after hours"
+  },
+  {
+   "name": "Saturday quote time",
+   "at": 1795867200000,
+   "currency": "USD",
+   "expected": "closed"
   }
  ]
 }

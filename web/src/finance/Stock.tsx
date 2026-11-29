@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { holdingRows, type FinanceData } from '../../../shared/finance';
-import { STOCK_RANGES, ivNote, keyNumbers, optionMarket, priceSeries, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
+import { STOCK_RANGES, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
 import { Button, Chip, IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -134,7 +134,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
       <div>
         <Section label="Key numbers" />
         <div className="fn-stats">
-          <Stat label="Last" value={k.last === null ? '-' : `${num(k.last)}${cur}`} note={k.at ? time(k.at) : undefined} />
+          <Stat label="Last" value={k.last === null ? '-' : `${num(k.last)}${cur}`} note={k.at ? time(k.at) + (quoteSession({ at: k.at }, entry) === 'after hours' ? ', after hours' : '') : undefined} />
           <Stat label="Day" value={k.dayAbs === null ? '-' : sign(k.dayAbs)} className={tone(k.dayAbs)} note={k.dayPct === null ? undefined : pct(k.dayPct)} />
           <Stat label="YTD" value={pct(k.ytdPct)} className={tone(k.ytdPct)} />
           <Stat label="52-week range" value={range52} note={k.fromHighPct === null ? undefined : `${pct(k.fromHighPct)} from high, ${pct(k.fromLowPct)} from low`} />
