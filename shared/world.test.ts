@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { backfillQueue, changes, heatStep, instrumentKey, marketsAsk, movers, portfolioShown, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, worldText, worldView, type WorldAsk } from './world';
+import { backfillQueue, changes, heatStep, instrumentKey, marketsAsk, movers, portfolioShown, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, watchMoverRows, weeklyPoints, worldBatches, worldText, worldView, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -146,6 +146,16 @@ describe('movers', () => {
   for (const c of fx.movers) it(c.name, () => {
     const m = movers({ companies: { rows: c.companies } } as never, c.n, c.watchlist);
     expect({ gainers: m.gainers.map((r) => r.key), losers: m.losers.map((r) => r.key) }).toEqual(c.expected);
+  });
+});
+
+describe('watchMoverRows', () => {
+  it('keeps watchlist stocks with a day change and drops the universe ETFs', () => {
+    const e = (symbol: string, secType = 'STK') => ({ symbol, name: symbol, conid: 1, exchange: 'SMART', secType, currency: 'USD', added: '2026-01-01', source: 'user' as const });
+    const q = (symbol: string, dayPct: number | null) => ({ symbol, last: 10, at: 1, dayAbs: 0.1, dayPct, ytdPct: 2, high52: null, low52: null, divYield: null, hv: null, iv: null });
+    const rows = watchMoverRows({ watchlist: [e('ZZZ'), e('XLK'), e('VIX', 'IND'), e('NEW')], quotes: { ZZZ: q('ZZZ', 6), XLK: q('XLK', 9) } });
+    expect(rows.map((r) => [r.key, r.status, r.changes.day])).toEqual([['ZZZ', 'ok', 6], ['NEW', 'pending', null]]);
+    expect(movers({ companies: { rows: [] } } as never, 5, rows).gainers.map((r) => r.key)).toEqual(['ZZZ']);
   });
 });
 

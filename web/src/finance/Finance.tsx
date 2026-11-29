@@ -15,7 +15,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
 import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
 import { namedHoldings } from '../../../shared/market';
-import { marketsAsk } from '../../../shared/world';
+import { marketsAsk, watchMoverRows } from '../../../shared/world';
 import { ShareBars } from './charts';
 import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
@@ -355,7 +355,7 @@ export function Finance({ shown }: { shown: boolean }) {
         <span className="fn-head-top"><span className="fn-title">Finance</span>{more}</span>
         <ViewControl view={view} onView={setView} />
       </div>
-      {view === 'markets' ? <><Markets world={world.data} error={world.error} onOpen={setSymbol} /><Market market={market.data} error={market.error} /></>
+      {view === 'markets' ? <><Markets world={world.data} error={world.error} watchlist={market.data ? watchMoverRows(market.data) : []} onOpen={setSymbol} /><Market market={market.data} error={market.error} /></>
         : view === 'watchlist' ? <WatchlistScreen market={market.data} mine={mine} onChanged={() => void market.reload()} onOpen={setSymbol} />
         : portfolio}
       {sheet}

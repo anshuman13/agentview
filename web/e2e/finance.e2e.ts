@@ -150,6 +150,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(p.locator('.fn-heat-ticks > span')).toHaveCount(5);
     await expect(p.locator('.fn-tile').first()).toBeVisible();
     await expect(p.locator('.fn-heat').getByText(/not sized/)).toBeVisible();
+    // Movers list 5 gainers and 5 losers; the 11 sector bars switch range with the chips.
+    await expect(p.locator('.fn-movers-col')).toHaveCount(2);
+    await expect(p.locator('.fn-movers-col').first().locator('tr')).toHaveCount(5);
+    await expect(p.locator('.fn-sector')).toHaveCount(11);
+    await p.getByRole('radio', { name: '1M' }).click();
+    await expect(p.getByRole('radio', { name: '1M' })).toBeChecked();
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await p.getByRole('radio', { name: 'Table' }).click();
     await expect(p.locator('.fn-companies tbody tr')).toHaveCount(40);

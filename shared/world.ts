@@ -1,7 +1,7 @@
 // The world markets universe: indexes by region, the biggest companies, macro and US sector ETFs.
 // Contract ids and exchanges come from the recording in fixtures/ib-connector.json (29 Nov 2026); a null conid is resolved by search.
 import { MARKETS_ASK } from './finance';
-import { addDays, type Bar, EUREX_HOLIDAYS, fix2, iso, signed, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, type Sparkline, sparkline, zoneTime } from './market';
+import { addDays, type Bar, type Quote, type WatchEntry, EUREX_HOLIDAYS, fix2, iso, signed, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, type Sparkline, sparkline, zoneTime } from './market';
 
 export type WorldKind = 'index' | 'stock' | 'etf' | 'fx' | 'rate' | 'commodity' | 'crypto';
 export type RegionId = 'asia' | 'europe' | 'americas';
@@ -481,6 +481,19 @@ export function movers(view: Pick<WorldView, 'companies'>, n: number, watchlist:
   });
   const by = (sign: number) => rows.filter((r) => sign * r.changes.day! > 0).sort((a, b) => sign * (b.changes.day! - a.changes.day!)).slice(0, n);
   return { gainers: by(1), losers: by(-1) };
+}
+
+// Watchlist stocks as Movers rows: STK entries with a day %, without the universe's ETFs.
+export function watchMoverRows(market: { watchlist: WatchEntry[]; quotes: Record<string, Quote> }): WorldRow[] {
+  return market.watchlist.filter((e) => e.secType === 'STK' && BY_KEY.get(e.symbol)?.kind !== 'etf').map((e) => {
+    const q = market.quotes[e.symbol];
+    return {
+      key: e.symbol, name: e.name, symbol: e.symbol, kind: 'stock', country: '', currency: e.currency,
+      status: q?.dayPct != null ? 'ok' : 'pending', reason: null, via: null, label: null,
+      last: q?.last ?? null, dayAbs: q?.dayAbs ?? null, changes: { ...NONE, day: q?.dayPct ?? null, ytd: q?.ytdPct ?? null },
+      day: null, stale: false, at: q?.at ?? null, spark: { closes: [], up: null }, cap: null,
+    };
+  });
 }
 
 export type SectorRange = 'day' | 'm1' | 'ytd';

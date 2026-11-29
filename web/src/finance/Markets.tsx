@@ -1,6 +1,6 @@
 import { syncErrorHint } from '../../../shared/finance';
 import { useState } from 'react';
-import { heatStep, type WorldRow, type WorldSection, type WorldView } from '../../../shared/world';
+import { heatStep, movers, sectorRows, type SectorRange, type WorldRow, type WorldSection, type WorldView } from '../../../shared/world';
 import { Icon } from '../ui/Icon';
 import { Section } from '../ui/Section';
 import { cx } from '../ui/util';
@@ -205,13 +205,79 @@ export function CompaniesSection({ section, onOpen }: { section: WorldView['comp
   );
 }
 
-export function Markets({ world, error, onOpen }: { world: WorldPage | null; error: string | null; onOpen: (key: string) => void }) {
+function MoverList({ label, rows, onOpen }: { label: string; rows: WorldRow[]; onOpen: (key: string) => void }) {
+  return (
+    <div className="fn-movers-col">
+      <span className="fn-note">{label}</span>
+      {rows.length ? (
+        <table className="fn-table fn-indexes">
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key}>
+                <td className="fn-inst"><button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)} title={r.name}>{r.symbol}</button></td>
+                <td className="num fn-num">{r.last === null ? '-' : num(r.last)} <span className="fn-note">{r.currency}</span></td>
+                <td className={cx('num', tone(r.changes.day))}>{pctText(r.changes.day)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <span className="fn-note">None</span>}
+    </div>
+  );
+}
+
+export function MoversSection({ section, watchlist, onOpen }: { section: WorldView['companies']; watchlist: WorldRow[]; onOpen: (key: string) => void }) {
+  const m = movers({ companies: section }, 5, watchlist);
+  return (
+    <div>
+      <Head label="Movers" section={section} />
+      <div className="fn-movers">
+        <MoverList label="Top gainers" rows={m.gainers} onOpen={onOpen} />
+        <MoverList label="Top losers" rows={m.losers} onOpen={onOpen} />
+      </div>
+    </div>
+  );
+}
+
+const SECTOR_RANGES: [SectorRange, string][] = [['day', 'Day'], ['m1', '1M'], ['ytd', 'YTD']];
+
+export function SectorsSection({ section, onOpen }: { section: WorldSection; onOpen: (key: string) => void }) {
+  const [range, setRange] = useState<SectorRange>('day');
+  const rows = sectorRows({ sectors: section }, range);
+  const max = Math.max(...rows.map((r) => Math.abs(r.value ?? 0)), 0.01);
+  return (
+    <div>
+      <Head label="US sectors" section={section} />
+      <div className="view-seg fn-heat-views" role="radiogroup" aria-label="Sector change range">
+        {SECTOR_RANGES.map(([v, label]) => <button key={v} type="button" role="radio" aria-checked={range === v} className={range === v ? 'on' : ''} onClick={() => setRange(v)}>{label}</button>)}
+      </div>
+      <div className="fn-sectors">
+        {rows.map((r) => {
+          const w = r.value === null ? 0 : (Math.abs(r.value) / max) * 50;
+          return (
+            <button key={r.key} type="button" className="fn-sector" onClick={() => onOpen(r.key)} title={`${r.name} (${r.symbol})`}>
+              <span className="fn-sector-name">{r.name}</span>
+              <span className="fn-sector-track">
+                {r.value !== null && <span className={cx('fn-sector-bar', r.value < 0 ? 'fn-sector-loss' : 'fn-sector-gain')} style={r.value < 0 ? { right: '50%', width: `${w}%` } : { left: '50%', width: `${w}%` }} />}
+              </span>
+              <span className={cx('num', tone(r.value))}>{pctText(r.value)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function Markets({ world, error, watchlist = [], onOpen }: { world: WorldPage | null; error: string | null; watchlist?: WorldRow[]; onOpen: (key: string) => void }) {
   if (!world) return error ? <div><Section label="Markets" /><div className="fn-error" role="alert"><Icon name="error" /><span>Could not load markets: {error}</span></div></div> : null;
   return (
     <>
       <MacroStrip section={world.macro} onOpen={onOpen} />
       {world.regions.map((r) => <RegionSection key={r.name} name={r.name} section={r} onOpen={onOpen} />)}
       <CompaniesSection section={world.companies} onOpen={onOpen} />
+      <MoversSection section={world.companies} watchlist={watchlist} onOpen={onOpen} />
+      <SectorsSection section={world.sectors} onOpen={onOpen} />
     </>
   );
 }

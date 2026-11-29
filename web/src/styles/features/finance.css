@@ -147,3 +147,15 @@
 .fn-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .fn-tile-sym { font-weight: 600; white-space: nowrap; }
 .fn-tile-pct { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fn-movers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-4); }
+.fn-movers-col { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.fn-sectors { display: flex; flex-direction: column; gap: 2px; }
+.fn-sector { all: unset; display: grid; grid-template-columns: minmax(96px, 180px) 1fr 72px; align-items: center; gap: var(--sp-2); padding: 3px var(--sp-2); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--type-footnote-size); }
+.fn-sector:hover { background: var(--hover); }
+.fn-sector:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fn-sector .num { text-align: right; }
+.fn-sector-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fn-sector-track { position: relative; height: 12px; background: linear-gradient(var(--border), var(--border)) 50% 0 / 1px 100% no-repeat; }
+.fn-sector-bar { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
+.fn-sector-gain { background: var(--heat-gain-2); }
+.fn-sector-loss { background: var(--heat-loss-2); }
