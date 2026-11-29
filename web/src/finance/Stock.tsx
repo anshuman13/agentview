@@ -25,15 +25,13 @@ function EarningsBlock({ earnings }: { earnings: Earnings | null }) {
   return (
     <div className="fn-earnings">
       <Section label="Earnings" />
-      <div className="fn-stats">
-        <Stat label="Next date" value={earnings?.nextDate ? longDay(earnings.nextDate) : '-'} />
-      </div>
+      {earnings?.nextDate && <div className="fn-stats"><Stat label="Next date" value={longDay(earnings.nextDate)} /></div>}
       {earnings?.summary ? (
         <div className="fn-insight">
           <span className="fn-note">{[earnings.kind === 'recap' ? 'Recap' : earnings.kind === 'preview' ? 'Preview' : 'Insight', earnings.at && longDay(earnings.at)].filter(Boolean).join(' · ')}</span>
           <p>{earnings.summary}</p>
         </div>
-      ) : <div className="fn-note">No earnings insight</div>}
+      ) : <div className="fn-note">{earnings ? 'IB has no earnings insights for this company' : 'No earnings insight'}</div>}
     </div>
   );
 }

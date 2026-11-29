@@ -171,12 +171,12 @@ private fun EarningsBlock(e: Earnings?) {
         SectionHeader("Earnings")
         Group {
             Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                Stat("Next date", e?.nextDate?.takeIf { it.isNotEmpty() }?.let(::longDay) ?: "-")
+                e?.nextDate?.takeIf { it.isNotEmpty() }?.let { Stat("Next date", longDay(it)) }
                 if (e != null && e.summary.isNotEmpty()) {
                     val kind = when (e.kind) { "recap" -> "Recap"; "preview" -> "Preview"; else -> "Insight" }
                     Text(listOfNotNull(kind, e.at?.takeIf { it.isNotEmpty() }?.let(::longDay)).joinToString(" · "), style = Type.caption, color = av.fgMuted)
                     Text(e.summary, style = Type.body, color = av.fg)
-                } else Text("No earnings insight", style = Type.caption, color = av.fgMuted)
+                } else Text(if (e != null) "IB has no earnings insights for this company" else "No earnings insight", style = Type.caption, color = av.fgMuted)
             }
         }
     }
