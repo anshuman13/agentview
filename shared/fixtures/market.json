@@ -5338,6 +5338,34 @@
    "expected": false
   },
   {
+   "name": "130-day-old recap (a missed quarter) waits a week",
+   "stored": {
+    "at": "2026-07-22",
+    "checkedAt": 1795869960000
+   },
+   "expected": false,
+   "entry": {
+    "symbol": "GOOGL",
+    "name": "ALPHABET INC-CL A",
+    "secType": "STK"
+   },
+   "now": 1795956360000
+  },
+  {
+   "name": "165-day-old recap is due again in the next quarter",
+   "stored": {
+    "at": "2026-06-17",
+    "checkedAt": 1795869960000
+   },
+   "expected": true,
+   "entry": {
+    "symbol": "GOOGL",
+    "name": "ALPHABET INC-CL A",
+    "secType": "STK"
+   },
+   "now": 1795956360000
+  },
+  {
    "name": "no insights stays weekly",
    "entry": {
     "symbol": "ASML",

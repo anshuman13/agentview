@@ -134,6 +134,14 @@ describe('syncMarket', () => {
     expect(prompts.join('\n').match(/search_earnings_insights \{"contract_ids":\[(\d+)\]/g)).toEqual(['search_earnings_insights {"contract_ids":[1001]']);
   });
 
+  it('does not ask again the next day for a 130-day-old recap whose report IB never posted', async () => {
+    recaps[1001] = '2026-07-21';
+    await sync.syncMarket(NOW);
+    prompts.length = 0;
+    await sync.syncMarket(NOW + 86_400_000);
+    expect(prompts.join('\n')).not.toContain('search_earnings_insights');
+  });
+
   it('keeps the old data and records the error when a query fails', async () => {
     await sync.syncMarket(NOW);
     fail = 'IB connector not connected';

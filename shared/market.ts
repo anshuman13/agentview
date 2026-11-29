@@ -337,14 +337,16 @@ export const hasEarnings = (e: Pick<WatchEntry, 'symbol' | 'name' | 'secType'>) 
   e.secType === 'STK' && !NO_EARNINGS.has(e.symbol) && !/\bETF\b/i.test(e.name);
 
 const EARNINGS_EVERY = 7 * 86_400_000;
+const QUARTER = 91 * 86_400_000;
 const REPORT_DUE = 70 * 86_400_000;
 
-// Whether a sync should search a stock's earnings: on every sync once its newest insight is over 70 days old (a quarterly report
-// is due, short quarters run about 78 days, and IB posts the preview only days before), else weekly; a stock IB has no insights for stays weekly, ETFs never.
+// Whether a sync should search a stock's earnings: on every sync from day 70 to 91 of each quarter since its newest insight (a
+// quarterly report is due, short quarters run about 78 days, and IB posts the preview only days before; a report IB never posted
+// leaves the next quarter's window, not every sync), else weekly; a stock IB has no insights for stays weekly, ETFs never.
 export function earningsDue(e: Pick<WatchEntry, 'symbol' | 'name' | 'secType'>, stored: Pick<Earnings, 'at' | 'checkedAt'> | undefined, now: number) {
   if (!hasEarnings(e)) return false;
   if (!stored || now - stored.checkedAt >= EARNINGS_EVERY) return true;
-  return stored.at != null && now - Date.parse(stored.at) > REPORT_DUE;
+  return stored.at != null && (now - Date.parse(stored.at)) % QUARTER > REPORT_DUE;
 }
 
 // One market sync query: quote snapshots (dividend yields in their own calls of 4 stocks, IB leaves contracts empty in bigger ones),
