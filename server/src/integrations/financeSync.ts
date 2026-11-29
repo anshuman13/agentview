@@ -15,7 +15,9 @@ let running: Promise<unknown> | null = null;
 let lastStart = 0;
 let lastDaily = '';
 let lastMarket = '';
-const optionsTried = new Map<string, string>();
+const optionsTried = new Map<string, { day: string; count: number; last: number }>();
+const OPTION_TRIES = 3;
+const OPTION_RETRY_MS = 30 * 60_000;
 export const syncing = () => running !== null;
 
 const localDay = (ms: number) => new Date(ms).toDateString();
@@ -68,7 +70,7 @@ export async function marketTick(sync: () => Promise<unknown> = syncMarket, now 
 // On NYSE half days (close 13:00 New York, 19:00 Oslo) the US refresh moves to 18:00.
 const optionsHour = (m: OptionMarket, now: number) => (m === 'eurex' ? 16 : usEarlyClose(now) ? 18 : 21);
 
-// Held stocks whose options are due: once a day while their market is open, unless today's snapshot already has an IV.
+// Held stocks whose options are due while their market is open and today's snapshot has no IV: up to 3 tries a day, 30 minutes apart.
 export function optionsDue(holdings: Holding[], market: MarketData, now: number): WatchEntry[] {
   const day = localDay(now);
   return market.watchlist.filter((e) => {
@@ -76,14 +78,20 @@ export function optionsDue(holdings: Holding[], market: MarketData, now: number)
     const m = optionMarket(e);
     if (now < new Date(now).setHours(optionsHour(m, now), 0, 0, 0) || !(m === 'eurex' ? eurexOpen(now) : usMarketOpen(now))) return false;
     const s = market.options[e.symbol];
-    return optionsTried.get(e.symbol) !== day && !(s && localDay(s.at) === day && (s.call.iv != null || s.put.iv != null));
+    if (s && localDay(s.at) === day && (s.call.iv != null || s.put.iv != null)) return false;
+    const t = optionsTried.get(e.symbol);
+    return !t || t.day !== day || (t.count < OPTION_TRIES && now - t.last >= OPTION_RETRY_MS);
   });
 }
 
 export async function optionsTick(refresh: (symbol: string) => Promise<unknown> = refreshOptions, now = Date.now()) {
   if (running) return [];
   const due = optionsDue((await financeData()).holdings, await marketData(now) as MarketData, now);
-  for (const e of due) optionsTried.set(e.symbol, localDay(now));
+  const day = localDay(now);
+  for (const e of due) {
+    const t = optionsTried.get(e.symbol);
+    optionsTried.set(e.symbol, { day, count: t?.day === day ? t.count + 1 : 1, last: now });
+  }
   for (const e of due) await refresh(e.symbol).catch((err) => console.error(`options ${e.symbol}:`, errText(err)));
   return due.map((e) => e.symbol);
 }

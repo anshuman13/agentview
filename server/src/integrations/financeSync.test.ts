@@ -168,6 +168,39 @@ describe('options tick', () => {
     expect(asked).toEqual([]);
   });
 
+  it('retries a refresh without IV every 30 minutes, at most 3 times a day, until the close', async () => {
+    market = { ...emptyMarket(), watchlist: [entry('MU', 2, 'USD'), entry('ECO', 6, 'EUR')] };
+    holdings = [held('MU', 2), held('ECO', 6)];
+    setSystemTime(at(10, 21));
+    expect(await optionsTick(async () => { throw new Error('not connected'); })).toEqual(['MU']);
+    setSystemTime();
+    expect(await tick(21, 10, 10)).toEqual([]);
+    expect(await tick(21, 30, 10)).toEqual(['MU']);
+    expect(await tick(22, 0, 10)).toEqual([]);
+    expect(await tick(21, 0, 11)).toEqual(['MU']);
+    market.options = { MU: { symbol: 'MU', expiry: '2026-12-18', strike: 100, call: side(null), put: side(0.4), at: at(11, 21, 1) } };
+    expect(await tick(21, 30, 11)).toEqual([]);
+    expect(await tick(16, 0, 12)).toEqual(['ECO']);
+    expect(await tick(16, 30, 12)).toEqual(['ECO']);
+    expect(await tick(17, 0, 12)).toEqual(['ECO']);
+    expect(await tick(17, 29, 12)).toEqual([]);
+  });
+
+  it('stops half-day US retries at the 19:00 close', async () => {
+    market = { ...emptyMarket(), watchlist: [entry('MU', 2, 'USD')] };
+    holdings = [held('MU', 2)];
+    const run = async (h: number, m = 0) => {
+      setSystemTime(new Date(2026, 10, 27, h, m).getTime());
+      const asked: string[] = [];
+      await optionsTick(async (s) => { asked.push(s); });
+      setSystemTime();
+      return asked;
+    };
+    expect(await run(18)).toEqual(['MU']);
+    expect(await run(18, 30)).toEqual(['MU']);
+    expect(await run(19)).toEqual([]);
+  });
+
   it('moves the US refresh to 18:00 on a NYSE half day', async () => {
     market = { ...emptyMarket(), watchlist: [entry('GOOGL', 5, 'USD')] };
     holdings = [held('GOOGL', 5)];
