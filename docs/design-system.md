@@ -422,6 +422,21 @@ Axes and labels (no chart junk):
 - One quiet axis: min and max value labels in Caption `--fg-muted`, start and end dates under the plot. No gridlines beyond one `--chart-grid` baseline (zero for gain bars, the range start for rebased lines). No chart borders, fills under lines, shadows or 3D.
 - At most 3 series: label each directly at its line end with its name, no legend. More than 3: a legend row of swatch and name above the plot, in series order.
 - Never a number on every point; the hover or tap readout carries values.
+- Log axis: a Linear / Log toggle (remembered per device) on price charts only, never on gain bars, rebased lines or anything that crosses zero. On Log, equal vertical distances are equal percentage moves; the min and max labels stay actual prices, and the toggle's state is always visible so a reader knows which scale they see. Use it for long ranges (5Y, 10Y) where a linear axis flattens the early years.
+
+Heat scale (heatmap tiles, 29 Nov 2026):
+- Seven diverging steps for `heatStep(dayPct)` -3..3 (cut at ±0.25, ±1, ±2%): `--heat-loss-3`, `--heat-loss-2`, `--heat-loss-1`, `--heat-0`, `--heat-gain-1`, `--heat-gain-2`, `--heat-gain-3` (Android `heatLoss3` ... `heatGain3`). Tile text is `--heat-ink` (`heatInk`) on every step.
+- Two hues and a grey midpoint: gains teal (OKLCH hue 185), losses red-orange (hue 35), neutral grey. The hues are not `--gain` / `--loss` green and red: those two collapse for deuteranopes at equal lightness, which is all a diverging scale has.
+- Light: `#f5967e` `#e77b60` `#da6042` (loss 1..3), `#dedede`, `#47c3b5` `#00aea0` `#00998b` (gain 1..3), ink `#191919`. Dark: `#883724` `#a14731` `#ba573e`, `#333333`, `#005d54` `#007067` `#04857a`, ink `#ffffff`. Larger moves sit further from the surface: darker in light, brighter in dark.
+- `validate_palette.js --ordinal` passes for each arm in both themes (light on `#f7f7f7`, dark on `#202020`): one hue, monotone lightness, adjacent gaps at least 0.06, step 1 at least 2:1 against the surface. Same-size gain/loss pairs pass the categorical CVD check (worst 8.2 dark, 8.6 light) and normal vision (worst 18.6). Ink meets 4.5:1 on every step (worst 4.5 dark gain 3, 4.8 light loss 3).
+- Colour is never the only signal: a legend row (-2%, -1%, 0, +1%, +2%) sits above the heatmap, and every tile carries its signed day % as text or in its readout.
+
+Treemap (heatmap of companies):
+- Squarified layout (`treemap(tiles, w, h)`), tiles sized by market cap in USD, biggest first from the top left. A tile without a size is left out and counted in a "N not sized" line under it; the table view lists every row.
+- 2px `--bg` gap between tiles, no borders, radius 4px on the outer corners only.
+- Labels in `--heat-ink`, centred: symbol and signed day % when the tile is at least 56x36px, the symbol alone down to 32x20px, nothing below (the tile still opens on hover or tap). Never truncate a symbol; drop the label instead.
+- On web, hover shows a readout (name, last price, signed day %); on Android the tile's content description carries the same. A click or tap opens the detail page.
+- A Heatmap / Table toggle sits above, remembered per device; the table is the accessible view with the same numbers.
 
 Interaction:
 - Web: a crosshair with a readout (date, each series' value) on hover over a line; a per-bar readout on hover over a bar. The hit target is the full plot height, not the 2px line.

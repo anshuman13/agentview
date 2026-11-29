@@ -30,6 +30,8 @@
        themes, for series, bars and allocation swatches in that order, never
        cycled past six. --gain and --loss colour gains and losses (text and
        marks, always with a sign); --chart-grid is baselines and gridlines.
+       --heat-loss-3..1, --heat-0, --heat-gain-1..3 are the heatmap's
+       diverging scale (heatStep -3..3), with --heat-ink as tile text.
      - Content: diffs, syntax and the terminal's ANSI colours read the hues.
      Add a colour only by giving it one of these roles.
   Components use only these names; one-off geometry (tree indents, fixed
@@ -215,6 +217,14 @@
   --chart-4: #c98500;
   --chart-5: #d55181;
   --chart-6: #9085e9;
+  --heat-loss-3: #ba573e;
+  --heat-loss-2: #a14731;
+  --heat-loss-1: #883724;
+  --heat-0: #333333;
+  --heat-gain-1: #005d54;
+  --heat-gain-2: #007067;
+  --heat-gain-3: #04857a;
+  --heat-ink: #ffffff;
   --modified: var(--hue-amber);
   --diff-add: #32d74b;
   --diff-del: var(--err);
@@ -283,6 +293,14 @@
   --chart-4: #eda100;
   --chart-5: #e87ba4;
   --chart-6: #6250d6;
+  --heat-loss-3: #da6042;
+  --heat-loss-2: #e77b60;
+  --heat-loss-1: #f5967e;
+  --heat-0: #dedede;
+  --heat-gain-1: #47c3b5;
+  --heat-gain-2: #00aea0;
+  --heat-gain-3: #00998b;
+  --heat-ink: #191919;
   --modified: var(--hue-amber);
   --diff-add: #006c10;
   --diff-del: var(--err);
