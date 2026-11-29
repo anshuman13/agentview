@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { instrumentKey, MACRO, PROXY_ETFS, REGIONS, resolveWorld, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE } from './world';
+import { instrumentKey, MACRO, PROXY_ETFS, REGIONS, resolveWorld, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldBatches, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -73,5 +73,27 @@ describe('resolveWorld', () => {
   for (const c of fx.resolveWorld) it(c.name, () => {
     const e = byKey.get(c.key)!;
     expect(resolveWorld(c.rows, e, e.proxy ? byKey.get(e.proxy) : undefined)).toEqual(c.expected);
+  });
+});
+
+describe('worldBatches', () => {
+  for (const c of fx.worldBatches) it(c.name, () => expect(worldBatches(c.asks, c.kind)).toEqual(c.expected));
+
+  const asks: WorldAsk[] = WORLD_UNIVERSE.map((e, i) => ({ conid: e.conid ?? 1000 + i, secType: e.secType, quote: e.quote, period: 'ONE_MONTH' }));
+  const histories = (q: { tool: string }[]) => q.filter((c) => c.tool === 'get_price_history').length;
+
+  it('keeps every snapshot call within 100 data points and asks each entry once', () => {
+    const calls = worldBatches(asks, 'quotes').flat();
+    for (const c of calls) expect((c.input.contract_id_exs as string[]).length * (c.input.market_data_names as string[]).length).toBeLessThanOrEqual(100);
+    expect(calls.flatMap((c) => c.input.contract_id_exs as string[])).toHaveLength(asks.length);
+  });
+
+  it('keeps every query within 10 history calls or 4 backfills', () => {
+    const topups = worldBatches(asks, 'topup');
+    for (const q of topups) expect(histories(q)).toBeLessThanOrEqual(10);
+    expect(topups.flat()).toHaveLength(asks.length);
+    const backfills = worldBatches(asks, 'backfill');
+    for (const q of backfills) expect(new Set(q.map((c) => c.input.contract_id)).size).toBeLessThanOrEqual(4);
+    expect(backfills.flat()).toHaveLength(asks.length * 2);
   });
 });

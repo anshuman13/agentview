@@ -213,3 +213,35 @@ export function resolveWorld(rows: ContractRow[], e: WorldEntry, proxy?: WorldEn
   }
   return { status: 'unavailable', reason: 'IB has no contract' };
 }
+
+export const WORLD_FIELDS = ['last', 'change', 'prior_close'];
+export type WorldAsk = { conid: number; secType: string; quote: string; period?: string | null };
+export type WorldCall = { tool: 'get_price_snapshot' | 'get_price_history'; input: Record<string, unknown> };
+export type BatchKind = 'quotes' | 'topup' | 'backfill';
+
+// Connector limits from the recording: 100 data points per snapshot call, 30 calls a minute; per query at most
+// 10 snapshot or top-up calls, or 4 backfilled instruments (daily TWO_YEARS plus every weekly bar, step_count max 1000).
+const SNAPSHOT_POINTS = 100;
+const QUERY_CALLS = 10;
+const BACKFILLS = 4;
+const WEEKLY_BARS = 530;
+
+const chunk = <T>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+const history = (a: WorldAsk, rest: Record<string, unknown>): WorldCall =>
+  ({ tool: 'get_price_history', input: { contract_id: a.conid, security_type: a.secType, exchange: a.quote, outside_rth: false, ...rest } });
+
+// The queries for a set of resolved entries, each a list of calls within the limits: quote snapshots, top-ups of the
+// missing days (entries with a period) or full backfills.
+export function worldBatches(asks: WorldAsk[], kind: BatchKind): WorldCall[][] {
+  if (kind === 'quotes') {
+    const per = Math.floor(SNAPSHOT_POINTS / WORLD_FIELDS.length / 10) * 10;
+    const calls = chunk(asks.map((a) => `${a.conid}@${a.quote}`), per)
+      .map((ids): WorldCall => ({ tool: 'get_price_snapshot', input: { contract_id_exs: ids, market_data_names: WORLD_FIELDS } }));
+    return chunk(calls, QUERY_CALLS);
+  }
+  if (kind === 'topup') return chunk(asks.filter((a) => a.period).map((a) => history(a, { step: 'ONE_DAY', period: a.period })), QUERY_CALLS);
+  return chunk(asks, BACKFILLS).map((g) => g.flatMap((a) => [
+    history(a, { step: 'ONE_DAY', period: 'TWO_YEARS' }),
+    history(a, { step: 'ONE_WEEK', step_count: WEEKLY_BARS }),
+  ]));
+}
