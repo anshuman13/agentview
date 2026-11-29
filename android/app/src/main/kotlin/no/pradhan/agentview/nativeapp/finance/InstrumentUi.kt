@@ -129,7 +129,7 @@ private fun InstrumentPrice(hub: Hub, page: InstrumentPage) {
             Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                 series.changeAbs?.let { c -> Text("${sign(c)}${series.changePct?.let { " ${pct(it)}" } ?: ""}", style = Type.callout.merge(tnum), color = tone(c)) }
                 if (series.points.isEmpty()) {
-                    if (page.loading) Loading("Loading history") else Text("No closes stored yet", style = Type.caption, color = av.fgMuted)
+                    if (page.loading) Loading("Loading history…") else Text("No closes stored yet", style = Type.caption, color = av.fgMuted)
                 } else LineChart(
                     listOf(ChartSeries(page.key, color = chartColor(0), points = scalePoints(range, series.points).map { ChartPoint(it.day, it.close) })),
                     value, "$title closes, $range${if (log) ", log scale" else ""}", log = log,
