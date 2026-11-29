@@ -88,7 +88,7 @@ describe('resolveUniverse', () => {
   it('searches only entries without a contract id, falls back to the proxy, rolls Brent and finds the FX pairs', async () => {
     const w = await sync.resolveUniverse(NOW);
     const all = prompts.join('\n');
-    expect(all).toContain('search_contracts {"query":"BRK.B"}');
+    expect(all).toContain('search_contracts {"query":"ACWI"}');
     expect(all).toContain('search_contracts {"query":"EXSA"}');
     expect(all).toContain('search_contracts {"query":"USD.JPY"}');
     expect(all).not.toContain('{"query":"SAP"}');
@@ -97,7 +97,7 @@ describe('resolveUniverse', () => {
     expect(Object.keys(w.resolved).length).toBeGreaterThanOrEqual(WORLD_UNIVERSE.length);
     expect(w.resolved['SAP.IBIS']).toEqual({ status: 'ok', conid: 14204, exchange: 'IBIS' });
     expect(w.resolved['SXXP.STOXX']).toMatchObject({ status: 'ok', exchange: 'IBIS', via: 'EXSA.IBIS' });
-    expect(w.resolved['BRK B']).toMatchObject({ status: 'ok', exchange: 'NYSE' });
+    expect(w.resolved['ACWI']).toMatchObject({ status: 'ok', exchange: 'NASDAQ' });
     expect(w.resolved['COIL.IPE']).toEqual({ status: 'ok', conid: 361002960, exchange: 'IPE' });
     expect(w.resolved['USD.JPY.IDEALPRO']).toMatchObject({ status: 'ok', exchange: 'IDEALPRO' });
     expect(w.resolved['USD.SAR.IDEALPRO']).toEqual({ status: 'unavailable', reason: 'IB has no contract' });

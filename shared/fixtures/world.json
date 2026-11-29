@@ -155,7 +155,7 @@
       {"name": "market cap from shares and the USD.NOK rate", "key": "EQNR.OSE", "expected": {"cap": 64000000000, "last": 250, "changes": {"day": 2.04, "m1": null, "ytd": null, "y1": null, "y5": null, "y10": null}}},
       {"name": "market cap of a London line quoted in pence", "key": "AZN.LSE", "expected": {"cap": 213125000000, "last": 11000}},
       {"name": "no quote gives no market cap", "key": "AAPL", "expected": {"status": "ok", "cap": null, "last": null}},
-      {"name": "unresolved entry without a known contract is pending", "key": "BRK B", "expected": {"status": "pending", "last": null}},
+      {"name": "unresolved entry without a known contract is pending", "key": "ACWI", "expected": {"status": "pending", "last": null}},
       {"name": "Brent carries the rolled label", "key": "COIL.IPE", "expected": {"status": "pending", "label": "front month, rolled"}}
     ],
     "sections": {"regions": ["US", "Europe", "Nordics", "Asia", "Other"], "macroAsOf": 1795811400000, "macroError": null, "asiaError": "Sign in to IB", "companiesError": "Sign in to IB", "notSized": 38, "sharesAsOf": "2025-12-31"}

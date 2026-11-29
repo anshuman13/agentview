@@ -121,7 +121,7 @@ export const WORLD_COMPANIES: readonly WorldEntry[] = [
   stock('americas', 'US', 'Meta', 'META', 'NASDAQ', 'USD', 107113386, 2.52 * B),
   stock('americas', 'US', 'Broadcom', 'AVGO', 'NASDAQ', 'USD', 313130367, 4.72 * B),
   stock('americas', 'US', 'Tesla', 'TSLA', 'NASDAQ', 'USD', 76792991, 3.22 * B),
-  stock('americas', 'US', 'Berkshire Hathaway', 'BRK B', 'NYSE', 'USD', null, 2.16 * B),
+  stock('americas', 'US', 'Berkshire Hathaway', 'BRK B', 'NYSE', 'USD', 72063691, 2.16 * B),
   stock('americas', 'US', 'JPMorgan Chase', 'JPM', 'NYSE', 'USD', 1520593, 2.75 * B),
   stock('americas', 'US', 'Eli Lilly', 'LLY', 'NYSE', 'USD', 9160, 0.897 * B),
   stock('americas', 'US', 'Visa', 'V', 'NYSE', 'USD', 49462172, 1.94 * B),
@@ -203,6 +203,8 @@ function matchRow(rows: ContractRow[], e: WorldEntry): ContractRow | undefined {
 }
 
 // Resolves an entry from the search rows for it and its proxy: its own contract, else the proxy ETF's, else unavailable.
+export const NO_CONTRACT = 'IB has no contract';
+
 export function resolveWorld(rows: ContractRow[], e: WorldEntry, proxy?: WorldEntry): Resolved {
   if (e.conid != null) return { status: 'ok', conid: e.conid, exchange: e.exchange };
   const own = matchRow(rows, e);
@@ -212,7 +214,7 @@ export function resolveWorld(rows: ContractRow[], e: WorldEntry, proxy?: WorldEn
     const p = matchRow(rows, proxy);
     if (p) return { status: 'ok', conid: p.underlying_contract_id!, exchange: p.exchange ?? proxy.exchange, via: proxy.key };
   }
-  return { status: 'unavailable', reason: 'IB has no contract' };
+  return { status: 'unavailable', reason: NO_CONTRACT };
 }
 
 export const WORLD_FIELDS = ['last', 'change', 'prior_close'];

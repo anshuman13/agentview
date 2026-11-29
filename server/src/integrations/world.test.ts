@@ -42,6 +42,14 @@ describe('world store', () => {
     expect((await world.toResolve(NOW + 7 * DAY)).map((e) => e.key)).toEqual(['SXXP.STOXX']);
   });
 
+  it('re-resolves a stored no-contract entry once the universe has its contract id', async () => {
+    const found = Object.fromEntries(WORLD_UNIVERSE.map((e) => [e.key, { status: 'ok' as const, conid: 1, exchange: e.exchange }]));
+    await world.saveResolved({ ...found, 'SPX.CBOE': { status: 'unavailable', reason: 'IB has no contract' } }, NOW);
+    expect((await world.toResolve(NOW + DAY)).map((e) => e.key)).toEqual(['SPX.CBOE']);
+    await world.saveResolved({ 'SPX.CBOE': { status: 'unavailable', reason: 'IB returns no prices (market data subscription?)' } }, NOW);
+    expect(await world.toResolve(NOW + DAY)).toEqual([]);
+  });
+
   it('keeps old quotes on an empty sync and marks a key without prices or history unavailable after 3', async () => {
     await world.saveResolved({ XLK: { status: 'ok', conid: 4215230, exchange: 'ARCA' }, 'EQNR.OSE': { status: 'ok', conid: 12492456, exchange: 'OSE' } }, NOW);
     await world.saveWorldBars('EQNR.OSE', [{ day: '2026-11-27', close: 280 }]);

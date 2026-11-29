@@ -3,7 +3,7 @@ import path from 'node:path';
 import { jsonFile, NotFound } from '../json.js';
 import { readHistory, saveBars, stockView } from './market.js';
 import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../shared/market.js';
-import { REGIONS, WORLD_UNIVERSE, worldRow, worldView, type Opened, type RegionId, type RegionState, type Resolved, type WorldQuote, type WorldState } from '../../../shared/world.js';
+import { NO_CONTRACT, REGIONS, WORLD_UNIVERSE, worldRow, worldView, type Opened, type RegionId, type RegionState, type Resolved, type WorldQuote, type WorldState } from '../../../shared/world.js';
 
 // world.json: the shared WorldState plus the store's bookkeeping: when each key was resolved, how many syncs in a row
 // gave it no price, and the last error outside a region sync (resolve, backfill, open).
@@ -28,11 +28,13 @@ const regionDay = (id: RegionId, now: number) => zoneTime(now, REGIONS.find((r) 
 
 export const worldData = async (): Promise<WorldFile> => ({ ...empty(), ...(await store.read()) });
 
-// Universe keys to resolve: never resolved, or unavailable and last tried a week or more ago.
+// Universe keys to resolve: never resolved, unavailable and last tried a week or more ago, or stored without a
+// contract that the universe now has a contract id for.
 export async function toResolve(now = Date.now()) {
   const w = await worldData();
   return WORLD_UNIVERSE.filter((e) => {
     const r = w.resolved[e.key];
+    if (r?.status === 'unavailable' && e.conid != null && r.reason === NO_CONTRACT) return true;
     return !r || (r.status === 'unavailable' && now - (w.resolvedAt[e.key] ?? 0) >= RERESOLVE);
   });
 }
