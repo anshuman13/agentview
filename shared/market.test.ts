@@ -115,7 +115,10 @@ describe('portfolio series', () => {
 
 describe('market section', () => {
   for (const c of fx.vixTerm) it(`vixTerm: ${c.name}`, () => expect(vixTerm(c.gauges, c.history)).toEqual(c.expected));
-  for (const c of fx.stockAsk) it(`stockAsk: ${c.name}`, () => expect(stockAsk(c.entry, c.keyNumbers, c.txns, c.earnings, c.options)).toBe(c.expected));
+  for (const c of fx.stockAsk) it(`stockAsk: ${c.name}`, () => expect(stockAsk(c.entry, c.keyNumbers, c.txns, c.earnings, c.options, c.hidden)).toBe(c.expected));
+  it('a hidden stockAsk has no position, trade or NOK value', () => {
+    for (const c of fx.stockAsk.filter((x: { hidden?: boolean }) => x.hidden)) expect(c.expected).not.toMatch(/My position|My trades|I do not hold|NOK/);
+  });
   for (const c of fx.stockText) it(`stockText: ${c.name}`, () => expect(stockText(c.entry, c.keyNumbers, c.earnings, c.options)).toBe(c.expected));
 });
 

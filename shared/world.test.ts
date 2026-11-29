@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { backfillQueue, changes, heatStep, instrumentKey, movers, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, worldView, type WorldAsk } from './world';
+import { backfillQueue, changes, heatStep, instrumentKey, marketsAsk, movers, portfolioShown, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, worldView, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -161,5 +161,16 @@ describe('treemap', () => {
     expect(rects).toHaveLength(40);
     expect(Math.abs(rects.reduce((a, r) => a + r.w * r.h, 0) - 400000)).toBeLessThan(400);
     for (const r of rects) expect(r.x + r.w).toBeLessThanOrEqual(800.01), expect(r.y + r.h).toBeLessThanOrEqual(500.01);
+  });
+});
+
+describe('portfolioShown', () => {
+  for (const c of fx.portfolioShown) it(c.name, () => expect(portfolioShown(c.pref)).toBe(c.expected));
+});
+
+describe('marketsAsk', () => {
+  for (const c of fx.marketsAsk) it(c.name, () => expect(marketsAsk(c.view)).toBe(c.expected));
+  it('has nothing personal', () => {
+    for (const c of fx.marketsAsk) expect(c.expected).not.toMatch(/NOK|shares|My position|My trades/);
   });
 });

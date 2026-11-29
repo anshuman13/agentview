@@ -123,3 +123,23 @@ fun treemap(tiles: List<Tile>, width: Double, height: Double): List<Rect> {
     }
     return out
 }
+
+// The per-device portfolio switch, the same as web's portfolioShown: only "shown" shows it.
+const val PORTFOLIO_PREF = "av.finance.portfolio"
+fun portfolioShown(pref: String?): Boolean = pref == "shown"
+
+// The Markets Ask Claude prompt, the same text as web's marketsAsk.
+fun marketsAsk(view: WorldView?): String {
+    val lines = MARKETS_ASK.toMutableList()
+    if (view == null) return lines.joinToString("\n")
+    val sections = listOf("Macro" to view.macro) + view.regions.map { "Indexes ${it.name}" to it } + listOf("Biggest companies" to view.companies, "US sectors" to view.sectors)
+    for ((title, s) in sections) {
+        val rows = s.rows.filter { it.status == "ok" && it.last != null }
+        if (rows.isEmpty()) continue
+        lines += listOf("", "$title:")
+        rows.forEach { r ->
+            lines += "- ${r.name}: ${fix2(r.last!!)}" + (r.changes.day?.let { ", day ${signed(it)}%" } ?: "") + (r.changes.ytd?.let { ", YTD ${signed(it)}%" } ?: "")
+        }
+    }
+    return lines.joinToString("\n")
+}

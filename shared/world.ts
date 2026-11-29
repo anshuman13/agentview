@@ -1,6 +1,7 @@
 // The world markets universe: indexes by region, the biggest companies, macro and US sector ETFs.
 // Contract ids and exchanges come from the recording in fixtures/ib-connector.json (29 Nov 2026); a null conid is resolved by search.
-import { addDays, type Bar, EUREX_HOLIDAYS, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, type Sparkline, sparkline, zoneTime } from './market';
+import { MARKETS_ASK } from './finance';
+import { addDays, type Bar, EUREX_HOLIDAYS, fix2, signed, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, type Sparkline, sparkline, zoneTime } from './market';
 
 export type WorldKind = 'index' | 'stock' | 'etf' | 'fx' | 'rate' | 'commodity' | 'crypto';
 export type RegionId = 'asia' | 'europe' | 'americas';
@@ -524,4 +525,23 @@ export function treemap(tiles: Tile[], width: number, height: number): Rect[] {
     i = j;
   }
   return out;
+}
+
+// The per-device portfolio switch: only the stored value "shown" shows it; anything else, or nothing, hides it.
+export const PORTFOLIO_PREF = 'av.finance.portfolio';
+export const portfolioShown = (pref: string | null | undefined): boolean => pref === 'shown';
+
+const askLine = (r: WorldRow) =>
+  `- ${r.name}: ${fix2(r.last!)}` + (r.changes.day !== null ? `, day ${signed(r.changes.day)}%` : '') + (r.changes.ytd !== null ? `, YTD ${signed(r.changes.ytd)}%` : '');
+
+// The Markets Ask Claude prompt: MARKETS_ASK with the priced rows of each section appended, nothing personal.
+export function marketsAsk(view: WorldView | null): string {
+  const lines = [...MARKETS_ASK];
+  if (!view) return lines.join('\n');
+  const sections: [string, WorldSection][] = [['Macro', view.macro], ...view.regions.map((r): [string, WorldSection] => [`Indexes ${r.name}`, r]), ['Biggest companies', view.companies], ['US sectors', view.sectors]];
+  for (const [title, s] of sections) {
+    const rows = s.rows.filter((r) => r.status === 'ok' && r.last !== null);
+    if (rows.length) lines.push('', `${title}:`, ...rows.map(askLine));
+  }
+  return lines.join('\n');
 }

@@ -124,7 +124,7 @@ class FinanceLogicTest {
     @Test fun financeAskMatchesWeb() {
         fx["financeAsk"]!!.jsonArray.forEach { c ->
             val o = c.jsonObject
-            assertEquals(str(o["name"]), str(o["expected"]), financeAsk(data(o["data"]!!), o["now"]!!.jsonPrimitive.long))
+            assertEquals(str(o["name"]), str(o["expected"]), financeAsk(data(o["data"]!!), o["now"]!!.jsonPrimitive.long, o["hidden"]?.jsonPrimitive?.boolean ?: false))
         }
         assertEquals("No finance data yet.", financeText(FinanceData(), 0))
     }

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -136,7 +137,7 @@ class MarketLogicTest {
         val text = stockAsk(
             str(entry["symbol"]), entry["name"]?.jsonPrimitive?.content ?: "", dec(KeyNumbers.serializer(), c["keyNumbers"]),
             dec(txnList, c["txns"]), dec(Earnings.serializer().nullable, c["earnings"]),
-            dec(OptionSnap.serializer().nullable, c["options"] ?: JsonNull), entry["currency"]?.jsonPrimitive?.content ?: "",
+            dec(OptionSnap.serializer().nullable, c["options"] ?: JsonNull), entry["currency"]?.jsonPrimitive?.content ?: "", c["hidden"]?.jsonPrimitive?.boolean ?: false,
         )
         assertEquals(name(c), str(c["expected"]), text)
     }

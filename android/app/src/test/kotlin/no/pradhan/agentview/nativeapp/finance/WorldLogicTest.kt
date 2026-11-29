@@ -10,6 +10,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
@@ -55,5 +57,13 @@ class WorldLogicTest {
     @Test fun treemapMatchesTheSharedCases() = cases("treemap").forEach { c ->
         val got = treemap(dec(ListSerializer(Tile.serializer()), c["tiles"]), c["width"]!!.jsonPrimitive.double, c["height"]!!.jsonPrimitive.double)
         assertEquals(name(c), dec(ListSerializer(Rect.serializer()), c["expected"]), got)
+    }
+
+    @Test fun portfolioShownMatchesTheSharedCases() = cases("portfolioShown").forEach { c ->
+        assertEquals(name(c), c["expected"]!!.jsonPrimitive.boolean, portfolioShown(c["pref"]!!.jsonPrimitive.contentOrNull))
+    }
+
+    @Test fun marketsAskMatchesTheSharedCases() = cases("marketsAsk").forEach { c ->
+        assertEquals(name(c), c["expected"]!!.jsonPrimitive.content, marketsAsk(dec(WorldView.serializer().nullable, c["view"])))
     }
 }

@@ -61,7 +61,12 @@ describe('finance', () => {
   for (const c of vs.cases) it(`valueSeries: ${c.name}`, () => expect(valueSeries(vs.snapshots, c.range, vs.today)).toEqual(c.points));
   it('valueSeries of no snapshots', () => expect(valueSeries([], '1M', vs.today)).toEqual([]));
   for (const c of fx.lineTone) it(`lineTone: ${c.change}`, () => expect(lineTone(c.change)).toBe(c.expected));
-  for (const c of fx.financeAsk) it(`financeAsk: ${c.name}`, () => expect(financeAsk(c.data, c.now)).toBe(c.expected));
+  for (const c of fx.financeAsk) it(`financeAsk: ${c.name}`, () => expect(financeAsk(c.data, c.now, c.hidden)).toBe(c.expected));
+  it('a hidden financeAsk has no holdings, NOK value or trade', () => {
+    const c = fx.financeAsk.find((x: { hidden?: boolean }) => x.hidden);
+    expect(c.data.holdings.length).toBeGreaterThan(0);
+    expect(c.expected).not.toMatch(/NOK|Holdings|Transactions|U1234567/);
+  });
   it('financeAsk ends with financeText and leaves orders to the user', () => {
     const c = fx.financeAsk[0];
     expect(c.expected.endsWith(`\n\n${financeText(c.data, c.now)}`)).toBe(true);

@@ -272,8 +272,18 @@ fun financeText(data: FinanceData, now: Long): String {
     return lines.joinToString("\n")
 }
 
-// The Ask Claude prompt, the same text as web's financeAsk.
-fun financeAsk(data: FinanceData, now: Long): String = listOf(
+// The Ask Claude prompt with the portfolio hidden, the same text as web's MARKETS_ASK.
+val MARKETS_ASK = listOf(
+    "Give me a short read of world markets today. Check with mcp__agentview__finance (action markets), the IB connector's research tools and web search rather than guess.",
+    "1. What moved: the regions, indexes and biggest companies with the largest moves, and why.",
+    "2. Macro: what rates, oil, gold, bitcoin, the dollar and VIX say about risk.",
+    "3. What to watch next: earnings, central banks and data due this week.",
+    "Leave my portfolio out: do not look up or mention my holdings, values or trades.",
+    "Do not place, draft or change any order, alert or watchlist.",
+)
+
+// The Ask Claude prompt, the same text as web's financeAsk; hidden, the markets prompt.
+fun financeAsk(data: FinanceData, now: Long, hidden: Boolean = false): String = if (hidden) MARKETS_ASK.joinToString("\n") else listOf(
     "Research my portfolio and give me a short, practical read. Check with the IB connector's research tools and web search rather than guess, and use mcp__agentview__finance for my holdings and transactions.",
     "1. Concentration: the largest positions and accounts, and how much of the total the top five hold.",
     "2. Currency exposure: the split per currency and what it means for an investor who spends NOK.",

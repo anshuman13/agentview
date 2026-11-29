@@ -478,8 +478,8 @@ fun vixTerm(gauges: Map<String, Gauge>, history: Map<String, List<Bar>>): VixTer
 }
 
 // Number.toFixed(2): the exact binary value rounded half away from zero.
-private fun fix2(n: Double) = BigDecimal(n).setScale(2, RoundingMode.HALF_UP).toPlainString()
-private fun signed(n: Double) = (if (n >= 0) "+" else "") + fix2(n)
+internal fun fix2(n: Double) = BigDecimal(n).setScale(2, RoundingMode.HALF_UP).toPlainString()
+internal fun signed(n: Double) = (if (n >= 0) "+" else "") + fix2(n)
 private fun fix3(n: Double) = BigDecimal(n).setScale(3, RoundingMode.HALF_UP).toPlainString()
 private val ISO_MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm").withZone(ZoneOffset.UTC)
 private fun price(n: Double?) = n?.let { fix2(it) } ?: "n/a"
@@ -496,8 +496,8 @@ fun optionsLine(o: OptionSnap, market: String): String {
 }
 private fun whole(n: Double): String = if (n == Math.floor(n) && Math.abs(n) < 1e15) n.toLong().toString() else round2(n).let { r -> if (r == Math.floor(r)) r.toLong().toString() else r.toString() }
 
-// The Ask Claude prompt for a stock page, the same text as web's stockAsk.
-fun stockAsk(symbol: String, name: String, k: KeyNumbers, txns: List<Txn>, earnings: Earnings?, options: OptionSnap? = null, currency: String = ""): String {
+// The Ask Claude prompt for a stock page, the same text as web's stockAsk; hidden leaves out the position and trades.
+fun stockAsk(symbol: String, name: String, k: KeyNumbers, txns: List<Txn>, earnings: Earnings?, options: OptionSnap? = null, currency: String = "", hidden: Boolean = false): String {
     val title = if (name.isNotEmpty()) "$symbol ($name)" else symbol
     val nums = mutableListOf<String>()
     k.last?.let { nums += "last ${fix2(it)}" + if (k.dayAbs != null && k.dayPct != null) " (day ${signed(k.dayAbs)}, ${signed(k.dayPct)}%)" else "" }
@@ -509,13 +509,13 @@ fun stockAsk(symbol: String, name: String, k: KeyNumbers, txns: List<Txn>, earni
     k.iv?.let { nums += "implied volatility ${fix2(it)}%" + if (k.ivFromOptions) " (from options)" else "" }
     val lines = mutableListOf("Tell me about $title.", if (nums.isNotEmpty()) "Numbers: ${nums.joinToString(", ")}." else "No quote yet.")
     val p = k.position
-    if (p != null) {
+    if (!hidden && p != null) {
         val parts = mutableListOf("${whole(p.quantity)} shares")
         p.valueNok?.let { parts += "value ${fix2(it)} NOK" }
         p.gainNok?.let { parts += "gain ${signed(it)} NOK" + (p.gainPct?.let { g -> " (${signed(g)}%)" } ?: "") }
         lines += "My position: ${parts.joinToString(", ")}."
-    } else lines += "I do not hold it."
-    val trades = txns.filter { (it.type == "buy" || it.type == "sell") && it.symbol == symbol }.sortedBy { it.date }
+    } else if (!hidden) lines += "I do not hold it."
+    val trades = if (hidden) emptyList() else txns.filter { (it.type == "buy" || it.type == "sell") && it.symbol == symbol }.sortedBy { it.date }
     if (trades.isNotEmpty()) lines += "My trades: ${trades.joinToString("; ") { "${it.date} ${it.type} ${whole(Math.abs(it.quantity))} at ${fix2(it.price)} ${it.currency}" }}."
     if (earnings != null && (!earnings.nextDate.isNullOrEmpty() || earnings.summary.isNotEmpty())) {
         val e = mutableListOf<String>()

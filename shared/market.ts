@@ -747,8 +747,8 @@ export function vixTerm(gauges: Record<string, Gauge>, history: Record<string, B
   return { points, stress, at: times.length ? Math.max(...times) : null };
 }
 
-const fix2 = (n: number) => n.toFixed(2);
-const signed = (n: number) => (n >= 0 ? '+' : '') + fix2(n);
+export const fix2 = (n: number) => n.toFixed(2);
+export const signed = (n: number) => (n >= 0 ? '+' : '') + fix2(n);
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : String(round2(n)));
 
 const fix3 = (n: number) => n.toFixed(3);
@@ -787,14 +787,14 @@ export function optionsLine(o: OptionSnap, market: OptionMarket): string {
   return `Options as of ${iso(o.at)}, expiry ${o.expiry}, strike ${fix2(o.strike)}: call ${side(o.call)}; put ${side(o.put)}.` + (note ? ` ${note}.` : '');
 }
 
-// The Ask Claude prompt for a stock page: its numbers, my trades in it (oldest first), the earnings insight and the options snapshot.
+// The Ask Claude prompt for a stock page: its numbers, my position and trades in it (oldest first, left out when hidden), the earnings insight and the options snapshot.
 // The Android app builds the same text.
-export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'> & { currency?: string }, k: KeyNumbers, txns: Txn[], earnings: Earnings | null, options: OptionSnap | null = null): string {
+export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'> & { currency?: string }, k: KeyNumbers, txns: Txn[], earnings: Earnings | null, options: OptionSnap | null = null, hidden = false): string {
   const title = entry.name ? `${entry.symbol} (${entry.name})` : entry.symbol;
   const nums = quoteNumbers(k);
   const lines = [`Tell me about ${title}.`, nums.length ? `Numbers: ${nums.join(', ')}.` : 'No quote yet.'];
-  lines.push(k.position ? `My position: ${positionParts(k.position)}.` : 'I do not hold it.');
-  const trades = txns
+  if (!hidden) lines.push(k.position ? `My position: ${positionParts(k.position)}.` : 'I do not hold it.');
+  const trades = hidden ? [] : txns
     .filter((t) => (t.type === 'buy' || t.type === 'sell') && t.symbol === entry.symbol)
     .sort((a, b) => a.date.localeCompare(b.date));
   if (trades.length) lines.push(`My trades: ${trades.map((t) => `${t.date} ${t.type} ${qty(Math.abs(t.quantity))} at ${fix2(t.price)} ${t.currency}`).join('; ')}.`);
