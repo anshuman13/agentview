@@ -180,6 +180,7 @@ data class KeyNumbers(
     val divYield: Double? = null,
     val hv: Double? = null,
     val iv: Double? = null,
+    val ivFromOptions: Boolean = false,
     val position: Position? = null,
 )
 
@@ -187,15 +188,18 @@ private fun sumOrNull(xs: List<Double?>): Double? = if (xs.any { it == null }) n
 private fun distance(last: Double?, ref: Double?) = if (last == null || ref == null || ref == 0.0) null else round2((last - ref) / ref * 100)
 
 // The stock page's numbers: the quote with the distance from the 52-week high and low in percent,
-// and my position summed over every account holding the symbol (null when not held).
-fun keyNumbers(symbol: String, q: Quote?, rows: List<HoldingRow>): KeyNumbers {
+// and my position summed over every account holding the symbol (null when not held). Without a quote IV
+// (IB gives none for some listings, such as NVD) it is the mean of the stored options snapshot's call and put IV.
+fun keyNumbers(symbol: String, q: Quote?, rows: List<HoldingRow>, options: OptionSnap? = null): KeyNumbers {
     val held = rows.filter { it.symbol == symbol }
     val valueNok = sumOrNull(held.map { it.valueNok })
     val gainNok = sumOrNull(held.map { it.gainNok })
     val costNok = sumOrNull(held.map { it.costNok })
+    val sideIvs = if (options?.symbol == symbol) listOfNotNull(options.call.iv, options.put.iv) else emptyList()
+    val ivFromOptions = q?.iv == null && sideIvs.isNotEmpty()
     return KeyNumbers(
         q?.last, q?.at, q?.dayAbs, q?.dayPct, q?.ytdPct, q?.high52, q?.low52, distance(q?.last, q?.high52), distance(q?.last, q?.low52),
-        q?.divYield, q?.hv, q?.iv,
+        q?.divYield, q?.hv, if (ivFromOptions) round2(sideIvs.sum() / sideIvs.size) else q?.iv, ivFromOptions,
         if (held.isEmpty()) null else Position(
             held.fold(0.0) { a, r -> a + r.quantity }, valueNok, gainNok,
             if (gainNok == null || costNok == null || costNok == 0.0) null else round2(gainNok / Math.abs(costNok) * 100),
@@ -454,7 +458,7 @@ fun stockAsk(symbol: String, name: String, k: KeyNumbers, txns: List<Txn>, earni
     k.low52?.let { nums += "52-week low ${fix2(it)}" + (k.fromLowPct?.let { p -> " (${signed(p)}%)" } ?: "") }
     k.divYield?.let { nums += "dividend yield ${fix2(it)}%" }
     k.hv?.let { nums += "historical volatility ${fix2(it)}%" }
-    k.iv?.let { nums += "implied volatility ${fix2(it)}%" }
+    k.iv?.let { nums += "implied volatility ${fix2(it)}%" + if (k.ivFromOptions) " (from options)" else "" }
     val lines = mutableListOf("Tell me about $title.", if (nums.isNotEmpty()) "Numbers: ${nums.joinToString(", ")}." else "No quote yet.")
     val p = k.position
     if (p != null) {

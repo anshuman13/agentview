@@ -99,7 +99,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
       {stock.data && (
         <Button size="sm" variant="quiet" icon="sparkle" className="fn-stock-ask" onClick={() => {
           const d = stock.data!;
-          ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, holdingRows(data)), data.txns, d.earnings, d.options), 'personal');
+          ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, holdingRows(data), d.options), data.txns, d.earnings, d.options), 'personal');
         }}>Ask Claude</Button>
       )}
     </span>
@@ -112,7 +112,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
   const markers = tradeMarkers(data.txns, symbol, range, today).map((m) => ({
     day: m.day, kind: m.kind, label: `${m.kind === 'buy' ? 'Buy' : 'Sell'} ${qty(m.quantity)} at ${num(m.price)}${cur}, ${longDay(m.day)}`,
   }));
-  const k = keyNumbers(symbol, quote, holdingRows(data));
+  const k = keyNumbers(symbol, quote, holdingRows(data), stock.data.options);
   const range52 = k.high52 !== null && k.low52 !== null ? `${num(k.low52)} - ${num(k.high52)}` : '-';
   return (
     <div className="fn-stock">
@@ -139,7 +139,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
           <Stat label="YTD" value={pct(k.ytdPct)} className={tone(k.ytdPct)} />
           <Stat label="52-week range" value={range52} note={k.fromHighPct === null ? undefined : `${pct(k.fromHighPct)} from high, ${pct(k.fromLowPct)} from low`} />
           <Stat label="Dividend yield" value={plainPct(k.divYield)} />
-          <Stat label="Volatility" value={`${plainPct(k.hv)} / ${plainPct(k.iv)}`} note="Historical 30 days / implied" />
+          <Stat label="Volatility" value={`${plainPct(k.hv)} / ${plainPct(k.iv)}`} note={k.ivFromOptions ? "Historical 30 days / implied from options" : "Historical 30 days / implied"} />
           {k.position && (
             <Stat
               label="My position"

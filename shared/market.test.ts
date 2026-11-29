@@ -90,7 +90,7 @@ describe('market prompts', () => {
 describe('stock page', () => {
   for (const c of fx.priceSeries) it(`priceSeries: ${c.name}`, () => expect(priceSeries(c.bars, c.range, c.today)).toEqual(c.expected));
   for (const c of fx.tradeMarkers) it(`tradeMarkers: ${c.name}`, () => expect(tradeMarkers(c.txns, c.symbol, c.range, c.today)).toEqual(c.expected));
-  for (const c of fx.keyNumbers) it(`keyNumbers: ${c.name}`, () => expect(keyNumbers(c.symbol, c.quote, c.rows)).toEqual(c.expected));
+  for (const c of fx.keyNumbers) it(`keyNumbers: ${c.name}`, () => expect(keyNumbers(c.symbol, c.quote, c.rows, c.options ?? null)).toEqual(c.expected));
 });
 
 describe('watchlist', () => {

@@ -14,7 +14,7 @@ const MAX_TXNS = 200;
 // The stock action's text; on the laptop both reads go through the mini.
 export async function stockReply(symbol: string, remote?: string) {
   const [s, data] = await Promise.all([readStock(symbol, remote), readFinance(remote).catch(() => null)]);
-  return stockText(s.entry, keyNumbers(symbol, s.quote, data ? holdingRows(data) : []), s.earnings, s.options);
+  return stockText(s.entry, keyNumbers(symbol, s.quote, data ? holdingRows(data) : [], s.options), s.earnings, s.options);
 }
 
 export const financeTool = defineTool({

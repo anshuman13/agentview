@@ -2210,6 +2210,7 @@
     "divYield": 0.02,
     "hv": 41.3,
     "iv": 45.1,
+    "ivFromOptions": false,
     "position": {
      "quantity": 8,
      "valueNok": 14400,
@@ -2262,6 +2263,7 @@
     "divYield": 0.02,
     "hv": 41.3,
     "iv": 45.1,
+    "ivFromOptions": false,
     "position": null
    }
   },
@@ -2309,6 +2311,7 @@
     "divYield": 0.02,
     "hv": 41.3,
     "iv": 45.1,
+    "ivFromOptions": false,
     "position": {
      "quantity": 5,
      "valueNok": null,
@@ -2335,6 +2338,287 @@
     "divYield": null,
     "hv": null,
     "iv": null,
+    "ivFromOptions": false,
+    "position": null
+   }
+  },
+  {
+   "name": "no quote IV takes the mean of the options snapshot's call and put IV",
+   "symbol": "NVDA",
+   "quote": {
+    "symbol": "NVDA",
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": null
+   },
+   "rows": [
+    {
+     "accountId": "U1",
+     "symbol": "MU",
+     "name": "MICRON",
+     "currency": "USD",
+     "quantity": 4,
+     "valueLocal": 0,
+     "costNok": 4000,
+     "valueNok": 5000,
+     "gainNok": 1000,
+     "gainPct": 25,
+     "weight": null
+    }
+   ],
+   "options": {
+    "symbol": "NVDA",
+    "expiry": "2027-02-19",
+    "strike": 100,
+    "call": {
+     "bid": 5,
+     "ask": 5.4,
+     "iv": 48.2,
+     "delta": 0.52,
+     "theta": -0.04,
+     "breakEven": 105.2
+    },
+    "put": {
+     "bid": 4.8,
+     "ask": 5.2,
+     "iv": 51.15,
+     "delta": -0.48,
+     "theta": -0.03,
+     "breakEven": 95
+    },
+    "at": 1764000000000
+   },
+   "expected": {
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "fromHighPct": -10,
+    "fromLowPct": 50,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 49.68,
+    "ivFromOptions": true,
+    "position": null
+   }
+  },
+  {
+   "name": "a quote IV wins over the options snapshot",
+   "symbol": "NVDA",
+   "quote": {
+    "symbol": "NVDA",
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 45.1
+   },
+   "rows": [
+    {
+     "accountId": "U1",
+     "symbol": "MU",
+     "name": "MICRON",
+     "currency": "USD",
+     "quantity": 4,
+     "valueLocal": 0,
+     "costNok": 4000,
+     "valueNok": 5000,
+     "gainNok": 1000,
+     "gainPct": 25,
+     "weight": null
+    }
+   ],
+   "options": {
+    "symbol": "NVDA",
+    "expiry": "2027-02-19",
+    "strike": 100,
+    "call": {
+     "bid": 5,
+     "ask": 5.4,
+     "iv": 48.2,
+     "delta": 0.52,
+     "theta": -0.04,
+     "breakEven": 105.2
+    },
+    "put": {
+     "bid": 4.8,
+     "ask": 5.2,
+     "iv": 51.15,
+     "delta": -0.48,
+     "theta": -0.03,
+     "breakEven": 95
+    },
+    "at": 1764000000000
+   },
+   "expected": {
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "fromHighPct": -10,
+    "fromLowPct": 50,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 45.1,
+    "ivFromOptions": false,
+    "position": null
+   }
+  },
+  {
+   "name": "only one side with IV gives that side's IV",
+   "symbol": "NVDA",
+   "quote": {
+    "symbol": "NVDA",
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": null
+   },
+   "rows": [
+    {
+     "accountId": "U1",
+     "symbol": "MU",
+     "name": "MICRON",
+     "currency": "USD",
+     "quantity": 4,
+     "valueLocal": 0,
+     "costNok": 4000,
+     "valueNok": 5000,
+     "gainNok": 1000,
+     "gainPct": 25,
+     "weight": null
+    }
+   ],
+   "options": {
+    "symbol": "NVDA",
+    "expiry": "2027-02-19",
+    "strike": 100,
+    "call": {
+     "bid": 5,
+     "ask": 5.4,
+     "iv": null,
+     "delta": 0.52,
+     "theta": -0.04,
+     "breakEven": 105.2
+    },
+    "put": {
+     "bid": 4.8,
+     "ask": 5.2,
+     "iv": 51.15,
+     "delta": -0.48,
+     "theta": -0.03,
+     "breakEven": 95
+    },
+    "at": 1764000000000
+   },
+   "expected": {
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "fromHighPct": -10,
+    "fromLowPct": 50,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": 51.15,
+    "ivFromOptions": true,
+    "position": null
+   }
+  },
+  {
+   "name": "a snapshot without IV leaves IV empty",
+   "symbol": "NVDA",
+   "quote": {
+    "symbol": "NVDA",
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": null
+   },
+   "rows": [
+    {
+     "accountId": "U1",
+     "symbol": "MU",
+     "name": "MICRON",
+     "currency": "USD",
+     "quantity": 4,
+     "valueLocal": 0,
+     "costNok": 4000,
+     "valueNok": 5000,
+     "gainNok": 1000,
+     "gainPct": 25,
+     "weight": null
+    }
+   ],
+   "options": {
+    "symbol": "NVDA",
+    "expiry": "2027-02-19",
+    "strike": 100,
+    "call": {
+     "bid": 5,
+     "ask": 5.4,
+     "iv": null,
+     "delta": 0.52,
+     "theta": -0.04,
+     "breakEven": 105.2
+    },
+    "put": {
+     "bid": 4.8,
+     "ask": 5.2,
+     "iv": null,
+     "delta": -0.48,
+     "theta": -0.03,
+     "breakEven": 95
+    },
+    "at": 1764000000000
+   },
+   "expected": {
+    "last": 180,
+    "at": 1764280800000,
+    "dayAbs": -2.5,
+    "dayPct": -1.37,
+    "ytdPct": 34.2,
+    "high52": 200,
+    "low52": 120,
+    "fromHighPct": -10,
+    "fromLowPct": 50,
+    "divYield": 0.02,
+    "hv": 41.3,
+    "iv": null,
+    "ivFromOptions": false,
     "position": null
    }
   }
@@ -4293,6 +4577,7 @@
     "divYield": 0.02,
     "hv": 45.1,
     "iv": 48.25,
+    "ivFromOptions": false,
     "position": {
      "quantity": 30,
      "valueNok": 55000,
@@ -4391,6 +4676,7 @@
     "divYield": null,
     "hv": null,
     "iv": null,
+    "ivFromOptions": false,
     "position": null
    },
    "txns": [],
@@ -4417,6 +4703,7 @@
     "divYield": null,
     "hv": null,
     "iv": null,
+    "ivFromOptions": false,
     "position": null
    },
    "txns": [],
@@ -4465,6 +4752,7 @@
     "divYield": 0.02,
     "hv": 45.1,
     "iv": 48.25,
+    "ivFromOptions": false,
     "position": {
      "quantity": 30,
      "valueNok": 55000,
@@ -5068,6 +5356,7 @@
     "divYield": 0.02,
     "hv": 45.1,
     "iv": 48.25,
+    "ivFromOptions": false,
     "position": {
      "quantity": 30,
      "valueNok": 55000,
@@ -5132,6 +5421,7 @@
     "divYield": 0.35,
     "hv": 78.51,
     "iv": null,
+    "ivFromOptions": false,
     "position": {
      "quantity": 12,
      "valueNok": 18500,
@@ -5196,6 +5486,7 @@
     "divYield": 1.2,
     "hv": null,
     "iv": null,
+    "ivFromOptions": false,
     "position": null
    },
    "earnings": null,
@@ -5227,6 +5518,7 @@
     "divYield": null,
     "hv": null,
     "iv": null,
+    "ivFromOptions": false,
     "position": null
    },
    "earnings": {
@@ -5265,11 +5557,77 @@
     "divYield": null,
     "hv": null,
     "iv": null,
+    "ivFromOptions": false,
     "position": null
    },
    "earnings": null,
    "options": null,
    "expected": "TSLA (STK on NASDAQ, USD, user)\nNo quote yet.\nNot held.\nEarnings not checked yet.\nNo options snapshot."
+  },
+  {
+   "name": "an IV from the options snapshot says so",
+   "entry": {
+    "symbol": "NVD",
+    "name": "NVIDIA CORP",
+    "conid": 1,
+    "exchange": "IBIS",
+    "secType": "STK",
+    "currency": "EUR",
+    "added": "2026-11-01",
+    "source": "holding"
+   },
+   "keyNumbers": {
+    "last": 136.92000000000002,
+    "at": 1795797000000,
+    "dayAbs": -1.1,
+    "dayPct": -0.8,
+    "ytdPct": 30.2,
+    "high52": 180,
+    "low52": 80,
+    "fromHighPct": -23.93,
+    "fromLowPct": 71.15,
+    "divYield": 0.35,
+    "hv": 78.51,
+    "iv": 49.68,
+    "ivFromOptions": true,
+    "position": {
+     "quantity": 12,
+     "valueNok": 18500,
+     "gainNok": 2100.4,
+     "gainPct": 12.81
+    }
+   },
+   "earnings": {
+    "symbol": "NVD",
+    "nextDate": "2027-02-25",
+    "kind": "recap",
+    "summary": "Revenue up 62%. Guidance raised",
+    "at": "2026-11-19",
+    "checkedAt": 1
+   },
+   "options": {
+    "symbol": "NVD",
+    "expiry": "2027-02-19",
+    "strike": 136,
+    "call": {
+     "bid": null,
+     "ask": null,
+     "iv": null,
+     "delta": 0.55,
+     "theta": -0.041,
+     "breakEven": null
+    },
+    "put": {
+     "bid": null,
+     "ask": null,
+     "iv": null,
+     "delta": -0.45,
+     "theta": -0.038,
+     "breakEven": null
+    },
+    "at": 1795355160000
+   },
+   "expected": "NVD NVIDIA CORP (STK on IBIS, EUR, holding)\nQuote at 2026-11-27T16:30Z: last 136.92 (day -1.10, -0.80%), YTD +30.20%, 52-week high 180.00 (-23.93%), 52-week low 80.00 (+71.15%), dividend yield 0.35%, historical volatility 78.51%, implied volatility 49.68% (from options).\nPosition: 12 shares, value 18500.00 NOK, gain +2100.40 NOK (+12.81%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-22T13:46Z, expiry 2027-02-19, strike 136.00: call bid n/a, ask n/a, IV n/a, delta 0.550, theta -0.041, break-even n/a; put bid n/a, ask n/a, IV n/a, delta -0.450, theta -0.038, break-even n/a. IB gives implied volatility only while the Eurex market is open."
   }
  ]
 }

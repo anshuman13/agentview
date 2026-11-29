@@ -168,7 +168,7 @@ describe('finance tool', () => {
   it('gives one stock with its earnings recap and options', async () => {
     expect(await run({ action: 'stock', symbol: 'nvda' })).toBe([
       'NVDA NVIDIA (STK on NASDAQ, USD, holding)',
-      'Quote at 1970-01-01T00:00Z: last 180.00 (day +2.00, +1.12%), YTD +34.20%, 52-week high 200.00 (-10.00%).',
+      'Quote at 1970-01-01T00:00Z: last 180.00 (day +2.00, +1.12%), YTD +34.20%, 52-week high 200.00 (-10.00%), implied volatility 48.11% (from options).',
       'Not held.',
       'Latest earnings recap 2026-11-19: Revenue up 62%.',
       'Next report: 2027-02-25.',
@@ -216,7 +216,7 @@ describe('finance tool', () => {
       await expect(readStock('TSLA', remote)).rejects.toThrow('TSLA is not on the watchlist');
       expect(seen).toEqual(['/api/finance/market', '/api/finance/stock?symbol=NVDA', '/api/finance/stock?symbol=TSLA']);
       const text = await stockReply('NVDA', remote);
-      expect(text).toContain('No quote yet.\nNot held.\nEarnings not checked yet.\nOptions as of 2026-11-25T15:00Z');
+      expect(text).toContain('Quote: implied volatility 48.11% (from options).\nNot held.\nEarnings not checked yet.\nOptions as of 2026-11-25T15:00Z');
       expect(seen.slice(3).sort()).toEqual(['/api/finance', '/api/finance/stock?symbol=NVDA']);
     } finally {
       mini.stop(true);

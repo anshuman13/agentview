@@ -62,7 +62,7 @@ class MarketLogicTest {
                 num(o["costNok"]), num(o["valueNok"]), num(o["gainNok"]), num(o["gainPct"]), num(o["weight"]),
             )
         }
-        assertEquals(name(c), dec(KeyNumbers.serializer(), c["expected"]), keyNumbers(str(c["symbol"]), dec(Quote.serializer().nullable, c["quote"]), rows))
+        assertEquals(name(c), dec(KeyNumbers.serializer(), c["expected"]), keyNumbers(str(c["symbol"]), dec(Quote.serializer().nullable, c["quote"]), rows, dec(OptionSnap.serializer().nullable, c["options"])))
     }
 
     @Test fun watchRowsMatchTheSharedCases() {

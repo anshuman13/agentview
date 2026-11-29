@@ -448,23 +448,27 @@ export type Position = { quantity: number; valueNok: number | null; gainNok: num
 export type KeyNumbers = {
   last: number | null; at: number | null; dayAbs: number | null; dayPct: number | null; ytdPct: number | null;
   high52: number | null; low52: number | null; fromHighPct: number | null; fromLowPct: number | null;
-  divYield: number | null; hv: number | null; iv: number | null; position: Position | null;
+  divYield: number | null; hv: number | null; iv: number | null; ivFromOptions: boolean; position: Position | null;
 };
 
 const sumOrNull = (xs: (number | null)[]) => (xs.some((x) => x === null) ? null : (xs as number[]).reduce((a, b) => a + b, 0));
 const distance = (last: number | null, ref: number | null) => (last == null || !ref ? null : round2(((last - ref) / ref) * 100));
 
 // The stock page's numbers: the quote with the distance from the 52-week high and low in percent,
-// and my position summed over every account holding the symbol (null when not held).
-export function keyNumbers(symbol: string, q: Quote | null, rows: HoldingRow[]): KeyNumbers {
+// and my position summed over every account holding the symbol (null when not held). Without a quote IV
+// (IB gives none for some listings, such as NVD) it is the mean of the stored options snapshot's call and put IV.
+export function keyNumbers(symbol: string, q: Quote | null, rows: HoldingRow[], options: OptionSnap | null = null): KeyNumbers {
   const held = rows.filter((r) => r.symbol === symbol);
   const valueNok = sumOrNull(held.map((r) => r.valueNok));
   const gainNok = sumOrNull(held.map((r) => r.gainNok));
   const costNok = sumOrNull(held.map((r) => r.costNok));
+  const sideIvs = options?.symbol === symbol ? [options.call.iv, options.put.iv].filter((x): x is number => x !== null) : [];
+  const ivFromOptions = q?.iv == null && sideIvs.length > 0;
   return {
     last: q?.last ?? null, at: q?.at ?? null, dayAbs: q?.dayAbs ?? null, dayPct: q?.dayPct ?? null, ytdPct: q?.ytdPct ?? null,
     high52: q?.high52 ?? null, low52: q?.low52 ?? null, fromHighPct: distance(q?.last ?? null, q?.high52 ?? null), fromLowPct: distance(q?.last ?? null, q?.low52 ?? null),
-    divYield: q?.divYield ?? null, hv: q?.hv ?? null, iv: q?.iv ?? null,
+    divYield: q?.divYield ?? null, hv: q?.hv ?? null,
+    iv: ivFromOptions ? round2(sideIvs.reduce((a, b) => a + b, 0) / sideIvs.length) : q?.iv ?? null, ivFromOptions,
     position: held.length
       ? { quantity: held.reduce((a, r) => a + r.quantity, 0), valueNok, gainNok, gainPct: gainNok === null || !costNok ? null : round2((gainNok / Math.abs(costNok)) * 100) }
       : null,
@@ -688,7 +692,7 @@ function quoteNumbers(k: KeyNumbers): string[] {
   if (k.low52 !== null) nums.push(`52-week low ${fix2(k.low52)}` + (k.fromLowPct !== null ? ` (${signed(k.fromLowPct)}%)` : ''));
   if (k.divYield !== null) nums.push(`dividend yield ${fix2(k.divYield)}%`);
   if (k.hv !== null) nums.push(`historical volatility ${fix2(k.hv)}%`);
-  if (k.iv !== null) nums.push(`implied volatility ${fix2(k.iv)}%`);
+  if (k.iv !== null) nums.push(`implied volatility ${fix2(k.iv)}%${k.ivFromOptions ? ' (from options)' : ''}`);
   return nums;
 }
 

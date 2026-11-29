@@ -85,7 +85,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit)
             subtitle = stock?.entry?.name?.takeIf { it.isNotEmpty() && it != symbol }?.let { name -> { Text(name, maxLines = 1) } },
         ) {
             if (stock != null && !hub.readOnly) IconBtn("sparkle", "Ask Claude", {
-                hub.askCodex(stockAsk(symbol, stock.entry.name, keyNumbers(symbol, stock.quote, rows), data.txns, stock.earnings, stock.options, stock.entry.currency), "personal")
+                hub.askCodex(stockAsk(symbol, stock.entry.name, keyNumbers(symbol, stock.quote, rows, stock.options), data.txns, stock.earnings, stock.options, stock.entry.currency), "personal")
             })
         }
         PageBody {
@@ -96,7 +96,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit)
                 else {
                     val today = localDay(System.currentTimeMillis())
                     item(key = "price") { PriceBlock(symbol, stock, data, range, today) { range = it } }
-                    item(key = "keys") { KeyBlock(keyNumbers(symbol, stock.quote, rows), stock.entry.currency) }
+                    item(key = "keys") { KeyBlock(keyNumbers(symbol, stock.quote, rows, stock.options), stock.entry.currency) }
                     item(key = "earnings") { EarningsBlock(stock.earnings) }
                     item(key = "options:$symbol") { OptionsBlock(hub, symbol, stock.options, optionMarket(stock.entry.currency)) }
                 }
@@ -156,7 +156,7 @@ private fun KeyBlock(k: KeyNumbers, currency: String) {
                     Stat("Dividend yield", plainPct(k.divYield), Modifier.weight(1f))
                 }
                 Stat("52-week range", range52, note = k.fromHighPct?.let { "${pct(it)} from high, ${pct(k.fromLowPct)} from low" } ?: "")
-                Stat("Volatility", "${plainPct(k.hv)} / ${plainPct(k.iv)}", note = "Historical 30 days / implied")
+                Stat("Volatility", "${plainPct(k.hv)} / ${plainPct(k.iv)}", note = if (k.ivFromOptions) "Historical 30 days / implied from options" else "Historical 30 days / implied")
                 k.position?.let { p ->
                     val gain = p.gainNok?.let { g -> "${if (g > 0) "+" else ""}${nok(g)}${p.gainPct?.let { " (${pct(it)})" } ?: ""}" }
                     Stat("My position", p.valueNok?.let(::nok) ?: qty(p.quantity), note = listOfNotNull("${qty(p.quantity)} shares", gain).joinToString(", "))
