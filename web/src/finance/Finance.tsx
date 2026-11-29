@@ -13,6 +13,7 @@ import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
 import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
+import { namedHoldings } from '../../../shared/market';
 import { ShareBars } from './charts';
 import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
@@ -267,7 +268,7 @@ function DividendsFees({ data }: { data: FinanceData }) {
 }
 
 export function Finance({ shown }: { shown: boolean }) {
-  const { data, error, reload } = useFinance(shown);
+  const { data: raw, error, reload } = useFinance(shown);
   const market = useMarket(shown);
   const [upload, setUpload] = useState<File[] | null>(null);
   const [watch, setWatch] = useState(false);
@@ -279,10 +280,11 @@ export function Finance({ shown }: { shown: boolean }) {
     setWatch(link.watch);
     setSymbol(link.symbol);
   }, [link]);
-  const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!data && !upload });
+  const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!raw && !upload });
   const sheet = upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />;
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
-  if (!data) return <Skeleton />;
+  if (!raw) return <Skeleton />;
+  const data = market.data ? namedHoldings(raw, market.data.watchlist) : raw;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
   const now = Date.now();
   // Back from a stock page returns to the watchlist screen when it was opened there.

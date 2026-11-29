@@ -532,6 +532,17 @@ export function drawdown(series: SeriesPoint[]): Drawdown {
   return { currentPct: round2(current) || 0, maxPct: round2(max.pct) || 0, peakDay: max.peakDay, troughDay: max.troughDay };
 }
 
+// Holdings named by their watchlist entry (matched by conid, else symbol), since IB positions carry raw names like "NVD @IBIS"; unmatched keep theirs.
+export function namedHoldings<T extends FinanceData>(data: T, watchlist: WatchEntry[]): T {
+  const byConid = new Map(watchlist.filter((e) => e.conid !== null && e.name).map((e) => [e.conid, e.name]));
+  const bySymbol = new Map(watchlist.filter((e) => e.name).map((e) => [e.symbol, e.name]));
+  const holdings = data.holdings.map((h) => {
+    const name = (h.conid ? byConid.get(h.conid) : undefined) ?? bySymbol.get(h.symbol);
+    return name ? { ...h, name } : h;
+  });
+  return { ...data, holdings };
+}
+
 export type GainBar = { symbol: string; name: string; gainNok: number };
 
 // NOK gain per instrument summed over accounts, highest first (ties by symbol); holdings without a known gain are left out.

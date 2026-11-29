@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { readFinance, writeFinance } from '../../integrations/finance.js';
 import { readMarket, readStock } from '../../integrations/market.js';
-import { historyText, marketText, watchRows, watchText, WATCH_SORTS } from '../../../../shared/market.js';
+import { historyText, marketText, namedHoldings, watchRows, watchText, WATCH_SORTS } from '../../../../shared/market.js';
 import { filterTxns, financeText, holdingLine, holdingRows, TXN_TYPES, txnLine } from '../../../../shared/finance.js';
 import { errText } from '../../../../shared/util.js';
 import { defineTool } from './tool.js';
@@ -54,7 +54,8 @@ export const financeTool = defineTool({
     }
     let data;
     try {
-      data = await readFinance();
+      const [raw, market] = await Promise.all([readFinance(), readMarket().catch(() => null)]);
+      data = namedHoldings(raw, market?.watchlist ?? []);
     } catch (err) {
       return errText(err);
     }

@@ -4547,5 +4547,172 @@
    "putIv": null,
    "expected": null
   }
+ ],
+ "namedHoldings": [
+  {
+   "name": "symbol match, conid match, conid wins over symbol, no match and empty watchlist name keep the raw name",
+   "holdings": [
+    {
+     "accountId": "U1",
+     "symbol": "GOOGL",
+     "name": "GOOGL",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29"
+    },
+    {
+     "accountId": "U1",
+     "symbol": "NVD",
+     "name": "NVD @IBIS",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29",
+     "conid": 13104788
+    },
+    {
+     "accountId": "U1",
+     "symbol": "XYZ",
+     "name": "XYZ @SMART",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29",
+     "conid": 4815747
+    },
+    {
+     "accountId": "U1",
+     "symbol": "ECO",
+     "name": "ECO",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29"
+    },
+    {
+     "accountId": "U1",
+     "symbol": "BLANK",
+     "name": "BLANK RAW",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29",
+     "conid": 5
+    }
+   ],
+   "watchlist": [
+    {
+     "symbol": "GOOGL",
+     "name": "ALPHABET INC-CL A",
+     "conid": 208813719,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "holding"
+    },
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "conid": 4815747,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "holding"
+    },
+    {
+     "symbol": "NVD",
+     "name": "NVIDIA CORP (IBIS)",
+     "conid": 13104788,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "holding"
+    },
+    {
+     "symbol": "BLANK",
+     "name": "",
+     "conid": 5,
+     "exchange": "NASDAQ",
+     "secType": "STK",
+     "currency": "USD",
+     "added": "2026-11-01",
+     "source": "holding"
+    }
+   ],
+   "expected": [
+    {
+     "accountId": "U1",
+     "symbol": "GOOGL",
+     "name": "ALPHABET INC-CL A",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29"
+    },
+    {
+     "accountId": "U1",
+     "symbol": "NVD",
+     "name": "NVIDIA CORP (IBIS)",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29",
+     "conid": 13104788
+    },
+    {
+     "accountId": "U1",
+     "symbol": "XYZ",
+     "name": "NVIDIA CORP",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29",
+     "conid": 4815747
+    },
+    {
+     "accountId": "U1",
+     "symbol": "ECO",
+     "name": "ECO",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29"
+    },
+    {
+     "accountId": "U1",
+     "symbol": "BLANK",
+     "name": "BLANK RAW",
+     "currency": "USD",
+     "quantity": 1,
+     "costLocal": 1,
+     "valueLocal": 2,
+     "valueNok": 20,
+     "day": "2026-11-29",
+     "conid": 5
+    }
+   ]
+  }
  ]
 }

@@ -85,6 +85,11 @@ class MarketLogicTest {
         assertEquals(name(c), dec(Drawdown.serializer(), c["expected"]), drawdown(series))
     }
 
+    @Test fun namedHoldingsMatchTheSharedCases() = cases("namedHoldings").forEach { c ->
+        val data = FinanceData(holdings = list(Holding.serializer(), c["holdings"]))
+        assertEquals(name(c), list(Holding.serializer(), c["expected"]), namedHoldings(data, list(WatchEntry.serializer(), c["watchlist"])).holdings)
+    }
+
     @Test fun gainBarsMatchTheSharedCases() = cases("gainBars").forEach { c ->
         assertEquals(name(c), list(GainBar.serializer(), c["expected"]), gainBars(dec(FinanceData.serializer(), c["data"])))
     }

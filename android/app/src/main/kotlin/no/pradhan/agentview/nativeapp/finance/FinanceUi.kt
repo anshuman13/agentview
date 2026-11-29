@@ -83,7 +83,7 @@ private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n >
 fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad("finance") { parseFinance(hub.api.get("/api/finance")) }
     val (marketLoad, reloadMarket) = rememberLoad("finance-market") { parseMarket(hub.api.get("/api/finance/market")) }
-    val data = load.data
+    val data = remember(load.data, marketLoad.data) { load.data?.let { d -> marketLoad.data?.let { namedHoldings(d, it.watchlist) } ?: d } }
     var range by rememberSaveable { mutableStateOf("1Y") }
     var view by rememberSaveable { mutableStateOf("value") }
     var sort by rememberSaveable { mutableStateOf("value") }

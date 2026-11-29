@@ -31,6 +31,7 @@ data class Holding(
     val valueLocal: Double = 0.0,
     val valueNok: Double? = null,
     val day: String = "",
+    val conid: Long? = null,
 )
 
 @Serializable

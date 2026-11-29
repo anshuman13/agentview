@@ -293,6 +293,13 @@ fun drawdown(series: List<SeriesPoint>): Drawdown {
     return Drawdown(round2(current) + 0.0, round2(maxPct) + 0.0, peakDay, troughDay)
 }
 
+// Holdings named by their watchlist entry (matched by conid, else symbol), since IB positions carry raw names like "NVD @IBIS"; unmatched keep theirs.
+fun namedHoldings(data: FinanceData, watchlist: List<WatchEntry>): FinanceData {
+    val byConid = watchlist.filter { it.conid != null && it.name.isNotEmpty() }.associate { it.conid to it.name }
+    val bySymbol = watchlist.filter { it.name.isNotEmpty() }.associate { it.symbol to it.name }
+    return data.copy(holdings = data.holdings.map { h -> (h.conid?.let { byConid[it] } ?: bySymbol[h.symbol])?.let { h.copy(name = it) } ?: h })
+}
+
 @Serializable
 data class GainBar(val symbol: String, val name: String, val gainNok: Double)
 

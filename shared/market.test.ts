@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
   breakEven, ivNote, contractFor, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
-  hasEarnings, historyText, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
+  hasEarnings, historyText, namedHoldings, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
@@ -96,6 +96,7 @@ describe('portfolio series', () => {
   for (const c of fx.rebased) it(`rebased: ${c.name}`, () => expect(rebased(c.series, c.range, c.today)).toEqual(c.expected));
   for (const c of fx.portfolioLine) it(`portfolioLine: ${c.name}`, () => expect(portfolioLine(c.snapshots, c.values, c.range, c.today)).toEqual(c.expected));
   for (const c of fx.drawdown) it(`drawdown: ${c.name}`, () => expect(drawdown(c.series)).toEqual(c.expected));
+  for (const c of fx.namedHoldings) it(`namedHoldings: ${c.name}`, () => expect(namedHoldings({ accounts: [], holdings: c.holdings, txns: [], snapshots: [] }, c.watchlist).holdings).toEqual(c.expected));
   for (const c of fx.gainBars) it(`gainBars: ${c.name}`, () => expect(gainBars(c.data)).toEqual(c.expected));
   for (const c of fx.sectorShares) it(`sectorShares: ${c.name}`, () => expect(sectorShares(c.data, c.market)).toEqual(c.expected));
   for (const c of fx.realisedGain) it(`realisedGain: ${c.name}`, () => expect(realisedGain(c.txns)).toEqual(c.expected));
