@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
 
 // Finance page layout against the stub's /api/finance: two accounts, one with a failed sync, weekly values and a holding without a NOK value,
-// plus the stub's market (seven watchlist symbols), stock pages and search hits.
+// plus the stub's market (seven watchlist symbols), Markets, stock and instrument pages, search hits and the opened list.
 
 test.describe.configure({ mode: 'serial' });
 
@@ -177,6 +177,58 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(p.locator('.fn-stock')).toBeVisible();
     await p.locator('.fn-stock').getByRole('button', { name: 'Back' }).click();
     await expect(p.getByRole('radio', { name: 'Watchlist' })).toBeChecked();
+    await p.close();
+  });
+
+  test(`a hidden portfolio shows no values in ${scheme}`, async ({ browser }, info) => {
+    const p = await browser.newPage(info.project.use);
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.goto('/?page=finance&view=portfolio');
+    await expect(p.getByText('Portfolio hidden')).toBeVisible();
+    for (const sel of ['.fn-total', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-table-wrap']) await expect(p.locator(sel), sel).toHaveCount(0);
+    await inColumn(p, ['.fn-views', '.fn-head-top']);
+    await p.locator('.fn-head-top').getByRole('button', { name: 'Show portfolio' }).click();
+    await expect(p.locator('.fn-total')).toBeVisible();
+    await expect(p.getByText('Portfolio hidden')).toHaveCount(0);
+    await p.close();
+  });
+
+  test(`an index page on Log 10Y fits in ${scheme}`, async ({ browser }, info) => {
+    const p = await shownPage(browser, info.project.use);
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.goto('/?page=finance&symbol=SPX.CBOE');
+    await expect(p.locator('.fn-stock .fn-plot')).toBeVisible();
+    await p.locator('.fn-stock .fn-ranges').getByRole('button', { name: '10Y' }).click();
+    await p.locator('.fn-scale').getByRole('radio', { name: 'Log' }).click();
+    await expect(p.getByRole('img', { name: 'SPX closes, 10Y, log scale' })).toBeAttached();
+    await expect(p.locator('.fn-stock')).toContainText('History from');
+    await expect(p.locator('.fn-stock .fn-stat')).toHaveCount(8);
+    await expect(p.locator('.fn-tenors')).toHaveCount(0);
+    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges button', '.fn-scale', '.fn-stock .fn-chart', '.fn-stock .fn-plot', '.fn-stock .fn-stat']);
+    await p.close();
+  });
+
+  test(`a searched stock opens with Add to watchlist in ${scheme}`, async ({ browser }, info) => {
+    const p = await shownPage(browser, info.project.use);
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.goto('/?page=finance');
+    await p.locator('.fn-head-top').getByRole('button', { name: 'Search' }).click();
+    // The last opened instruments sit under the box until a search runs.
+    await expect(p.locator('.fn-opened')).toContainText('ROG.EBS');
+    await p.locator('.fn-search input').fill('amd');
+    await p.locator('.fn-search input').press('Enter');
+    await expect(p.locator('.fn-hits')).toContainText('Advanced Micro Devices Inc');
+    await expect(p.locator('.fn-opened')).toHaveCount(0);
+    const v = p.viewportSize()!;
+    for (const el of await p.locator('.fn-hits > *').all()) {
+      const b = await box(el);
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(v.width);
+    }
+    await p.locator('.fn-hits').getByText('Advanced Micro Devices Inc').click();
+    await expect(p.locator('.fn-stock .fn-plot')).toBeVisible();
+    await expect(p.locator('.fn-stock').getByRole('button', { name: 'Add to watchlist' })).toBeVisible();
+    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges button', '.fn-stock .fn-chart', '.fn-stock .fn-stat']);
     await p.close();
   });
 

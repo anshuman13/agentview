@@ -73,10 +73,13 @@ const WATCH = [
   { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust', source: 'user', last: 598.2, dayAbs: -3.4, dayPct: -0.56, ytdPct: 18.4 },
   { symbol: 'QQQ', name: 'Invesco QQQ Trust', source: 'user', last: 512.7, dayAbs: 2.1, dayPct: 0.41, ytdPct: 21.9 },
 ] as const;
+// A searched stock that is not on the watchlist: its page offers Add to watchlist.
+const SEARCHED = { symbol: 'AMD', name: 'Advanced Micro Devices Inc', source: 'user', last: 162.3, dayAbs: 1.1, dayPct: 0.68, ytdPct: 5.2 } as const;
+type Watch = (typeof WATCH)[number] | typeof SEARCHED;
 
 // ASML is the EUR listing (Eurex options); holdings take the watchlist's IB-style names.
-const entry = (w: (typeof WATCH)[number]) => ({
-  symbol: w.symbol, name: w.name, conid: 1000 + WATCH.indexOf(w), exchange: w.symbol === 'ASML' ? 'AEB' : 'NASDAQ', secType: 'STK',
+const entry = (w: Watch) => ({
+  symbol: w.symbol, name: w.name, conid: w === SEARCHED ? 4391 : 1000 + (WATCH as readonly Watch[]).indexOf(w), exchange: w.symbol === 'ASML' ? 'AEB' : 'NASDAQ', secType: 'STK',
   currency: w.symbol === 'ASML' ? 'EUR' : 'USD', added: '2026-01-05', source: w.source,
 });
 // Last Sunday 13:46 UTC: both US and Eurex sessions are closed.
@@ -92,7 +95,7 @@ const afterClose = () => {
   while (d.getTime() > Date.now() || quoteSession({ at: d.getTime() }, { currency: 'USD' }) !== 'after hours') d.setUTCDate(d.getUTCDate() - 1);
   return d.getTime();
 };
-const quoteOf = (w: (typeof WATCH)[number], at: number) => ({
+const quoteOf = (w: Watch, at: number) => ({
   symbol: w.symbol, last: w.last, at, dayAbs: w.dayAbs, dayPct: w.dayPct, ytdPct: w.ytdPct,
   high52: Math.round(w.last * 112) / 100, low52: Math.round(w.last * 74) / 100, divYield: w.symbol === 'NVDA' ? null : 0.6, hv: 24.5, iv: w.symbol === 'ASML' ? null : 27.1,
 });
@@ -110,10 +113,10 @@ function marketPage() {
   };
 }
 
-// Any watchlist symbol: 2 years of closes, an earnings preview and an options snapshot.
+// Any watchlist symbol or the searched AMD: 2 years of closes, an earnings preview and an options snapshot.
 // NVO has an earnings check with no IB insights; ASML has no quote IV, so its Sunday options snapshot gives the IV; AAPL's quote is after hours.
-function stockPage(u: URL) {
-  const w = WATCH.find((x) => x.symbol === u.searchParams.get('symbol')?.toUpperCase());
+function stockPage(symbol: string | null) {
+  const w = [...WATCH, SEARCHED].find((x) => x.symbol === symbol?.toUpperCase());
   if (!w) return null;
   const at = Date.now() - 3_600_000;
   const closed = w.symbol === 'ASML';
@@ -122,6 +125,7 @@ function stockPage(u: URL) {
     entry: entry(w), quote: quoteOf(w, w.symbol === 'AAPL' ? afterClose() : at), bars: closes(w.last, 730),
     earnings: w.symbol === 'NVO' ? { symbol: w.symbol, nextDate: null, kind: null, summary: '', at: null, checkedAt: at } : { symbol: w.symbol, nextDate: ymd(Date.now() + 40 * 86_400_000), kind: 'preview', summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`, at: ymd(at), checkedAt: at },
     options: { symbol: w.symbol, expiry: ymd(Date.now() + 91 * 86_400_000), strike: Math.round(w.last / 5) * 5, call: side(12.1, 0.52, w.last + 12.3), put: side(10.4, -0.48, w.last - 10.6), at: closed ? lastSunday() : at },
+    watched: w !== SEARCHED,
   };
 }
 
@@ -142,13 +146,21 @@ const worldPage = () => {
   return { ...worldView(world, hist, Date.now()), syncing: false };
 };
 
-// A tracked non-stock key's instrument page from the same data.
+// Two opened instruments: the searched AMD and Roche on SIX.
+const opened = () => [
+  { key: 'AMD', conid: 4391, secType: 'STK', quote: 'SMART', at: Date.now() - 600_000, name: SEARCHED.name, exchange: 'NASDAQ', currency: 'USD' },
+  { key: 'ROG.EBS', conid: 38_709_539, secType: 'STK', quote: 'EBS', at: Date.now() - 86_400_000, name: 'Roche Holding AG', exchange: 'EBS', currency: 'CHF' },
+];
+
+// A tracked key's instrument page from the same data; the opened AMD gets its stock page.
 function instrumentPage(u: URL) {
-  const e = WORLD_UNIVERSE.find((x) => x.key === u.searchParams.get('key'));
+  const key = u.searchParams.get('key');
+  if (key === 'AMD') return { key, row: null, opened: opened()[0], quote: null, bars: [], historyFrom: null, status: 'ok', reason: null, loading: false, stock: stockPage(key) };
+  const e = WORLD_UNIVERSE.find((x) => x.key === key);
   if (!e) return null;
   const { world, hist } = worldData();
   const row = worldRow(e, world, hist, Date.now());
-  return { key: e.key, row, opened: null, quote: world.quotes[e.key] ?? null, bars: hist[e.key] ?? [], historyFrom: null, status: row.status, reason: row.reason, loading: false, stock: null };
+  return { key: e.key, row, opened: null, quote: world.quotes[e.key] ?? null, bars: hist[e.key] ?? [], historyFrom: e.key === 'SPX.CBOE' ? hist[e.key][0].day : null, status: row.status, reason: row.reason, loading: false, stock: null };
 }
 
 const searchHits = [
@@ -192,6 +204,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/finance/market': marketPage,
   '/api/finance/world': worldPage,
   '/api/finance/search': () => searchHits,
+  '/api/finance/opened': opened,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
 
@@ -204,12 +217,13 @@ Bun.serve({
     if (u.pathname === '/api/events') return events(u.searchParams.get('chat'));
     if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
     if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
+    if (u.pathname === '/api/finance/open') return json({ key: 'AMD' });
     if (u.pathname === '/api/finance/instrument') {
       const inst = instrumentPage(u);
       return inst ? json(inst) : json({ error: 'Not on Markets or opened' }, 404);
     }
     if (u.pathname === '/api/finance/stock') {
-      const stock = stockPage(u);
+      const stock = stockPage(u.searchParams.get('symbol'));
       return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
     }
     const get = GET[u.pathname];
