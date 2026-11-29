@@ -62,8 +62,9 @@ describe('finance forward', () => {
     const base = `http://127.0.0.1:${mini.port}`;
     seen.length = 0;
     expect((await call(base, 'GET', '/api/finance/market')).json.from).toBe('mini');
+    expect((await call(base, 'GET', '/api/finance/world')).json.from).toBe('mini');
     expect((await call(base, 'DELETE', '/api/finance/watchlist?symbol=TSM')).status).toBe(200);
-    expect(seen.map((s) => `${s.method} ${s.path}`)).toEqual(['GET /api/finance/market', 'DELETE /api/finance/watchlist?symbol=TSM']);
+    expect(seen.map((s) => `${s.method} ${s.path}`)).toEqual(['GET /api/finance/market', 'GET /api/finance/world', 'DELETE /api/finance/watchlist?symbol=TSM']);
     expect(fs.existsSync(path.join(home, '.agentview', 'finance'))).toBe(false);
   });
 

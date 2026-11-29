@@ -266,7 +266,7 @@ export function regionDue(region: Region, now: number, state: RegionState = {}):
 
 // What world.json keeps per entry that the backfill needs: how each universe key resolved, the first stored day of
 // each backfilled history (set once, however short), the opened instruments and the region sync states.
-export type Opened = { key: string; conid: number; secType: string; quote: string; at: number };
+export type Opened = { key: string; conid: number; secType: string; quote: string; at: number; name?: string; exchange?: string; currency?: string };
 // The latest snapshot per key: IB's last, change and prior close, and when it was taken.
 export type WorldQuote = { last: number | null; change: number | null; priorClose: number | null; at: number };
 export type WorldState = {
@@ -409,7 +409,7 @@ const NONE: Changes = { day: null, m1: null, ytd: null, y1: null, y5: null, y10:
 
 // One row: an unavailable entry has no numbers; an index without its own data shows its proxy ETF, labelled. The quote's
 // day is in the region's zone, and a quote older than the region's last synced day is marked stale (shown with its date).
-function worldRow(e: WorldEntry, world: WorldState, closes: Record<string, Bar[]>, now: number): WorldRow {
+export function worldRow(e: WorldEntry, world: WorldState, closes: Record<string, Bar[]>, now: number): WorldRow {
   const region = REGION_BY_ID.get(e.region)!;
   const today = zoneTime(now, region.zone).day;
   const r = world.resolved[e.key] ?? (e.conid ? { status: 'ok', conid: e.conid, exchange: e.quote } as Resolved : undefined);

@@ -1,13 +1,14 @@
 import { syncIb } from '../agent/claude/ibSync.js';
 import { backfill, refreshOptions, syncMarket, syncQuotes } from '../agent/claude/marketSync.js';
-import { backfillTick, resolveUniverse, syncRegion } from '../agent/claude/worldSync.js';
+import { backfillTick, openInstrument, resolveUniverse, syncRegion } from '../agent/claude/worldSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account, Holding } from '../../../shared/finance.js';
 import { eurexOpen, optionMarket, tradingDay, usEarlyClose, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
-import { REGIONS, regionDue, type Region } from '../../../shared/world.js';
+import { instrumentKey, REGIONS, regionDue, type Region } from '../../../shared/world.js';
 import { financeData, financeRemote } from './finance.js';
+import { BadRequest } from '../json.js';
 import { addUserSymbol, marketData } from './market.js';
-import { worldData } from './world.js';
+import { addOpened, worldData } from './world.js';
 
 export { refreshOptions, searchSymbols } from '../agent/claude/marketSync.js';
 
@@ -157,4 +158,28 @@ export async function addSymbol(body: Record<string, unknown>) {
   const { added } = await addUserSymbol(body);
   for (const s of added) void backfill(s).catch(() => {});
   return { added };
+}
+
+const US_EXCHANGES = new Set(['NYSE', 'NASDAQ', 'ARCA', 'AMEX', 'BATS', 'IEX', 'CBOE', 'PINK']);
+const opening = new Set<string>();
+export const loadingHistory = (key: string) => opening.has(key);
+
+// Opens a search hit: registers it at once and quotes and backfills it in the background, so the page can show
+// "Loading history". A hit without a currency is USD when it is listed in the US.
+export async function openHit(body: Record<string, unknown>) {
+  const str = (k: string) => (typeof body[k] === 'string' ? (body[k] as string).trim() : '');
+  const symbol = str('symbol').toUpperCase();
+  const conid = Number(body.conid);
+  if (!symbol || !Number.isInteger(conid) || conid <= 0) throw new BadRequest('symbol and conid are required');
+  const exchange = str('exchange').toUpperCase();
+  const secType = str('secType').toUpperCase() || 'STK';
+  const currency = str('currency').toUpperCase() || (str('country') === 'US' || US_EXCHANGES.has(exchange) ? 'USD' : '');
+  const key = instrumentKey(symbol, exchange, secType, currency);
+  const quote = secType === 'STK' || secType === 'CMDTY' ? 'SMART' : exchange;
+  await addOpened({ key, conid, secType, quote, name: str('name'), exchange, currency });
+  if (!opening.has(key)) {
+    opening.add(key);
+    void openInstrument({ symbol, conid, exchange, secType, currency }).catch(logged(`open ${key}`)).finally(() => opening.delete(key));
+  }
+  return { key };
 }

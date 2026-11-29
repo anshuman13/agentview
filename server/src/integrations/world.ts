@@ -1,9 +1,9 @@
 import os from 'node:os';
 import path from 'node:path';
-import { jsonFile } from '../json.js';
-import { readHistory, saveBars } from './market.js';
-import { zoneTime, type Bar } from '../../../shared/market.js';
-import { REGIONS, WORLD_UNIVERSE, worldView, type Opened, type RegionId, type RegionState, type Resolved, type WorldQuote, type WorldState } from '../../../shared/world.js';
+import { jsonFile, NotFound } from '../json.js';
+import { readHistory, saveBars, stockView } from './market.js';
+import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../shared/market.js';
+import { REGIONS, WORLD_UNIVERSE, worldRow, worldView, type Opened, type RegionId, type RegionState, type Resolved, type WorldQuote, type WorldState } from '../../../shared/world.js';
 
 // world.json: the shared WorldState plus the store's bookkeeping: when each key was resolved, how many syncs in a row
 // gave it no price, and the last error outside a region sync (resolve, backfill, open).
@@ -97,7 +97,7 @@ export const recordWorldError = (message: string | null, now = Date.now()) =>
 
 // Registers an opened instrument, or moves it to the top when it was opened before.
 export const addOpened = (o: Omit<Opened, 'at'>, now = Date.now()) =>
-  update((w) => ({ ...w, opened: [{ ...o, at: now }, ...w.opened.filter((x) => x.key !== o.key)] }));
+  update((w) => ({ ...w, opened: [{ ...w.opened.find((x) => x.key === o.key), ...o, at: now }, ...w.opened.filter((x) => x.key !== o.key)] }));
 
 export async function openedList(n = OPENED_SHOWN) {
   return [...(await worldData()).opened].sort((a, b) => b.at - a.at).slice(0, n);
@@ -109,4 +109,49 @@ export async function worldPayload(now = Date.now()) {
   const closes: Record<string, Bar[]> = {};
   for (const e of WORLD_UNIVERSE) closes[e.key] = await readHistory(e.key);
   return worldView(w, closes, now);
+}
+
+const BY_KEY = new Map(WORLD_UNIVERSE.map((e) => [e.key, e]));
+
+// One instrument page: a tracked key's Markets row, or an opened key's stored quote, with every stored close (a proxied
+// index reads its ETF's history). An opened key with no quote and no closes yet is pending.
+export async function instrumentView(key: string, now = Date.now()) {
+  const w = await worldData();
+  const e = BY_KEY.get(key);
+  const opened = w.opened.find((x) => x.key === key) ?? null;
+  if (!e && !opened) throw new NotFound(`${key} is not on Markets or opened`);
+  const r = w.resolved[key];
+  const k = (r?.status === 'ok' && r.via) || key;
+  const bars = await readHistory(k);
+  const row = e ? worldRow(e, w, { [k]: bars }, now) : null;
+  const quote = w.quotes[k] ?? null;
+  return {
+    key, row, opened, quote, bars, historyFrom: w.historyFrom[k] ?? null,
+    status: row?.status ?? (quote || bars.length ? 'ok' : 'pending'), reason: row?.reason ?? null,
+  };
+}
+
+// The stock page for a watchlist symbol, or for a tracked or opened stock that is not on the watchlist.
+export async function stockFor(symbol: string, now = Date.now()) {
+  try {
+    return { ...(await stockView(symbol, now)), watched: true };
+  } catch (err) {
+    if (!(err instanceof NotFound)) throw err;
+  }
+  const w = await worldData();
+  const e = BY_KEY.get(symbol);
+  const o = w.opened.find((x) => x.key === symbol);
+  if ((e ?? o)?.secType !== 'STK') throw new NotFound(`${symbol} is not on the watchlist or Markets`);
+  const r = w.resolved[symbol];
+  const entry: WatchEntry = {
+    symbol, name: e?.name ?? o?.name ?? '', conid: (r?.status === 'ok' ? r.conid : null) ?? e?.conid ?? o?.conid ?? null,
+    exchange: e?.exchange ?? o?.exchange ?? '', secType: 'STK', currency: e?.currency ?? o?.currency ?? '', added: '', source: 'user',
+  };
+  const q = w.quotes[symbol];
+  const prior = q?.priorClose ?? (q?.last != null && q.change != null ? q.last - q.change : null);
+  const quote: Quote | null = q ? {
+    symbol, last: q.last, at: q.at, dayAbs: q.change, dayPct: q.change != null && prior ? Math.round((q.change / prior) * 10_000) / 100 : null,
+    ytdPct: null, high52: null, low52: null, divYield: null, hv: null, iv: null,
+  } : null;
+  return { entry, quote, bars: await readHistory(symbol), earnings: null, options: null, watched: false };
 }

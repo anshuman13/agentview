@@ -16,11 +16,12 @@ vi.mock('./market.js', () => ({ marketData: async () => market, addUserSymbol: a
 let regions: Partial<Record<RegionId, RegionState>> = {};
 let hold: Promise<void> | null = null;
 const world: string[] = [];
-vi.mock('./world.js', () => ({ worldData: async () => ({ regions }) }));
+vi.mock('./world.js', () => ({ worldData: async () => ({ regions }), addOpened: async () => undefined }));
 vi.mock('../agent/claude/worldSync.js', () => ({
   resolveUniverse: async () => { world.push('resolve'); },
   syncRegion: async (r: { id: string }) => { world.push(r.id); await hold; },
   backfillTick: async () => { world.push('backfill'); },
+  openInstrument: async () => ({ key: '' }),
 }));
 const { dailyDue, dailyTick, marketDue, marketTick, optionsTick, quoteTick, startSync, syncAll, syncing, syncMarkets, worldTick } = await import('./financeSync.js');
 
