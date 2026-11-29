@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance';
-import { STOCK_RANGES, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
+import { STOCK_RANGES, chartCloses, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
 import { Button, Chip, IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -108,7 +108,7 @@ export function StockScreen({ symbol, data, onBack, onUpload }: { symbol: string
   if (!stock.data) return <div className="fn-stock">{top}<div className="fn-note fn-empty">Loading {symbol}</div></div>;
   const { entry, quote, bars, earnings } = stock.data;
   const cur = entry.currency ? ` ${entry.currency}` : '';
-  const series = priceSeries(bars, range, today);
+  const series = priceSeries(chartCloses(bars, quote, entry), range, today);
   const markers = tradeMarkers(data.txns, symbol, range, today).map((m) => ({
     day: m.day, kind: m.kind, label: `${m.kind === 'buy' ? 'Buy' : 'Sell'} ${qty(m.quantity)} at ${num(m.price)}${cur}, ${longDay(m.day)}`,
   }));

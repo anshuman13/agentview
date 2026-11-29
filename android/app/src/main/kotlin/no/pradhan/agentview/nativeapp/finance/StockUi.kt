@@ -109,7 +109,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit)
 @Composable
 private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, range: String, today: String, onRange: (String) -> Unit) {
     val cur = if (stock.entry.currency.isNotEmpty()) " ${stock.entry.currency}" else ""
-    val series = remember(stock.bars, range, today) { priceSeries(stock.bars, range, today) }
+    val series = remember(stock.bars, stock.quote, range, today) { priceSeries(chartCloses(stock.bars, stock.quote, stock.entry.currency), range, today) }
     val markers = remember(data.txns, symbol, range, today) {
         tradeMarkers(data.txns, symbol, range, today).map { m ->
             ChartMarker(m.day, m.kind, "${if (m.kind == "buy") "Buy" else "Sell"} ${qty(m.quantity)} at ${num(m.price)}$cur, ${longDay(m.day)}")

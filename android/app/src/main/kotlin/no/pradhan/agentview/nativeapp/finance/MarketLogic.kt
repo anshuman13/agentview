@@ -174,6 +174,15 @@ fun priceSeries(bars: List<Bar>, range: String, today: String): PriceSeries {
     return PriceSeries(points, round2(last - first), if (first != 0.0) round2((last - first) / first * 100) else null)
 }
 
+// The stored closes plus the quote as a last point when it is from a trading day after the newest close, by the listing's market.
+fun chartCloses(rows: List<Bar>, quote: Quote?, currency: String): List<Bar> {
+    val last = quote?.last ?: return rows
+    if (quote.at <= 0 || quoteSession(quote.at, currency) == "closed") return rows
+    val zone = if (optionMarket(currency) == "eurex") "Europe/Berlin" else "America/New_York"
+    val day = Instant.ofEpochMilli(quote.at).atZone(ZoneId.of(zone)).toLocalDate().toString()
+    return if (rows.any { it.day >= day }) rows else rows + Bar(day, last)
+}
+
 @Serializable
 data class TradeMarker(val day: String, val kind: String, val quantity: Double, val price: Double, val accountId: String)
 

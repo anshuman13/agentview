@@ -480,6 +480,13 @@ export function priceSeries(bars: Bar[], range: StockRange, today: string): Pric
   return { points, changeAbs: round2(last - first), changePct: first ? round2(((last - first) / first) * 100) : null };
 }
 
+// The stored closes plus the quote as a last point when it is from a trading day after the newest close, by the listing's market.
+export function chartCloses(rows: Bar[], quote: { last: number | null; at: number } | null, entry: { currency: string }): Bar[] {
+  if (quote?.last == null || !quote.at || quoteSession(quote, entry) === 'closed') return rows;
+  const day = zoneTime(quote.at, optionMarket(entry) === 'eurex' ? 'Europe/Berlin' : 'America/New_York').day;
+  return rows.some((b) => b.day >= day) ? rows : [...rows, { day, close: quote.last }];
+}
+
 export type TradeMarker = { day: string; kind: 'buy' | 'sell'; quantity: number; price: number; accountId: string };
 
 // My buys and sells of the symbol inside the range, oldest first; quantity is always positive.
