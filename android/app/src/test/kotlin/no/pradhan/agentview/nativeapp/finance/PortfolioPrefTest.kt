@@ -19,4 +19,14 @@ class PortfolioPrefTest {
         kv.map[PORTFOLIO_PREF] = "yes"
         assertFalse(PortfolioPref(kv).shown.value)
     }
+
+    @Test fun companiesViewStartsHeatmapAndRemembersTable() {
+        val kv = FakeKv()
+        assertEquals("heatmap", CompaniesPref(kv).view.value)
+        CompaniesPref(kv).set("table")
+        assertEquals("table", kv.map[COMPANIES_PREF])
+        assertEquals("table", CompaniesPref(kv).view.value)
+        CompaniesPref(kv).apply { set("heatmap"); assertEquals("heatmap", view.value) }
+        assertNull(kv.map[COMPANIES_PREF])
+    }
 }

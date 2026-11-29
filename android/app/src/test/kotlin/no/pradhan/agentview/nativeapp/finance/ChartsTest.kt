@@ -38,4 +38,24 @@ class ChartsTest {
         assertEquals("2026-01-11", nearestDay(listOf("2026-01-01", "2026-01-11", "2026-01-21"), 0.4f))
         assertNull(nearestDay(emptyList(), 0.5f))
     }
+
+    @Test fun labelsATileBySizeAndNeverCutsTheText() {
+        assertEquals("full", tileLabel(60.0, 40.0, "AAPL", "+1,20%"))
+        assertEquals("symbol", tileLabel(60.0, 30.0, "AAPL", "+1,20%"))
+        assertEquals("symbol", tileLabel(40.0, 20.0, "AAPL", "+1,20%"))
+        assertEquals("none", tileLabel(31.0, 40.0, "V", "+1,20%"))
+        assertEquals("none", tileLabel(40.0, 40.0, "600519", "+1,20%"))
+    }
+
+    @Test fun laysHeatTilesOut2ApartAndFlushBiggestFirstWithoutUnsized() {
+        fun tile(key: String, value: Double) = HeatTile(key, value, key, "+1,00%", 1, key)
+        val rects = heatLayout(listOf(tile("B", 1.0), tile("A", 3.0), tile("C", 0.0)), 400.0, 200.0)
+        assertEquals(listOf("A", "B"), rects.map { it.key })
+        val (a, b) = rects
+        assertEquals(listOf(0.0, 0.0, 200.0), listOf(a.x, a.y, a.h))
+        assertEquals(2.0, b.x - (a.x + a.w), 0.01)
+        assertEquals(400.0, b.x + b.w, 0.01)
+        assertEquals(3.0, a.w / b.w, 0.05)
+        assertEquals("full", a.label)
+    }
 }

@@ -111,6 +111,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
         }
     }
     val mine by hub.portfolio.shown.collectAsState()
+    val companiesView by hub.companiesView.view.collectAsState()
     val eye = if (mine) "Hide portfolio" else "Show portfolio"
     val open = { s: String -> symbol = s }
     symbol?.let { s -> if (data != null) return StockScreen(hub, s, data, mine) { symbol = null } }
@@ -152,7 +153,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                         }
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {
-                        markets(worldLoad.data, worldLoad.error, open)
+                        markets(worldLoad.data, worldLoad.error, companiesView, hub.companiesView::set, open)
                         item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
                     }
                 }

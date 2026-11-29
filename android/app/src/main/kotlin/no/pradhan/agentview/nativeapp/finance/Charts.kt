@@ -1,7 +1,9 @@
 package no.pradhan.agentview.nativeapp.finance
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
@@ -334,6 +336,85 @@ fun CurveChart(points: List<CurvePoint>, lines: List<CurveLine>, format: (Double
         Text(format(lo), style = Type.caption.merge(tnum), color = av.fgMuted)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             points.forEach { Text(it.label, style = Type.caption, color = av.fgMuted) }
+        }
+    }
+}
+
+data class HeatTile(val key: String, val value: Double, val symbol: String, val pct: String, val step: Int, val title: String)
+data class HeatRect(val key: String, val x: Double, val y: Double, val w: Double, val h: Double, val tile: HeatTile, val label: String)
+
+private const val GAP = 2.0
+private fun textWidth(t: String) = t.length * 7.0 + 8
+
+// Symbol and day % from 56x36 dp, the symbol alone from 32x20 dp, nothing below or when the text would not fit whole.
+fun tileLabel(w: Double, h: Double, symbol: String, pct: String): String = when {
+    w >= 56 && h >= 36 && w >= textWidth(symbol) && w >= textWidth(pct) -> "full"
+    w >= 32 && h >= 20 && w >= textWidth(symbol) -> "symbol"
+    else -> "none"
+}
+
+// Lays the tiles out one gap larger than the box and trims a gap off each tile's right and bottom, so tiles sit GAP apart and flush with the box.
+fun heatLayout(tiles: List<HeatTile>, width: Double, height: Double): List<HeatRect> {
+    val by = tiles.associateBy { it.key }
+    return treemap(tiles.map { Tile(it.key, it.value) }, width + GAP, height + GAP).map { r ->
+        val tile = by.getValue(r.key)
+        val w = maxOf(0.0, r.w - GAP)
+        val h = maxOf(0.0, r.h - GAP)
+        HeatRect(r.key, r.x, r.y, w, h, tile, tileLabel(w, h, tile.symbol, tile.pct))
+    }
+}
+
+@Composable
+fun heatColor(step: Int) = when (step) {
+    -3 -> av.heatLoss3; -2 -> av.heatLoss2; -1 -> av.heatLoss1
+    1 -> av.heatGain1; 2 -> av.heatGain2; 3 -> av.heatGain3
+    else -> av.heat0
+}
+
+// Tiles sized by value and coloured by heat step; a tap opens the tile, a long press shows its title under the map.
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Treemap(tiles: List<HeatTile>, label: String, onOpen: (String) -> Unit) {
+    var readout by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().semantics { contentDescription = label }) {
+            val width = maxWidth.value.toDouble()
+            val height = (width * 0.55).coerceIn(260.0, 440.0)
+            val rects = remember(tiles, width) { heatLayout(tiles, width, height) }
+            Box(Modifier.fillMaxWidth().height(height.dp)) {
+                rects.forEach { r ->
+                    Box(
+                        Modifier.offset(r.x.dp, r.y.dp).size(r.w.dp, r.h.dp).clip(RoundedCornerShape(Tokens.radiusSm)).background(heatColor(r.tile.step))
+                            .combinedClickable(onClickLabel = r.tile.title, onLongClick = { readout = r.tile.title }) { onOpen(r.key) }
+                            .semantics { contentDescription = r.tile.title },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (r.label != "none") Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(r.tile.symbol, style = Type.caption, color = av.heatInk, maxLines = 1)
+                            if (r.label == "full") Text(r.tile.pct, style = Type.caption.merge(tnum), color = av.heatInk, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        readout?.let { Text(it, style = Type.caption.merge(tnum), color = av.fg) }
+    }
+}
+
+private val LEGEND = listOf(1.0 to "-2%", 2.0 to "-1%", 3.5 to "0", 5.0 to "+1%", 6.0 to "+2%")
+
+// The seven heat steps as one bar with the -2% to +2% ticks under it.
+@Composable
+fun HeatLegend() {
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = "Day change colours: -2% to +2%" }, verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+        Row(Modifier.fillMaxWidth().height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusSm))) {
+            (-3..3).forEach { s -> Box(Modifier.weight(1f).fillMaxHeight().background(heatColor(s))) }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val w = maxWidth
+            LEGEND.forEach { (at, text) ->
+                Text(text, Modifier.offset(x = w * (at / 7).toFloat() - Tokens.sp3), style = Type.caption.merge(tnum), color = av.fgMuted, maxLines = 1)
+            }
         }
     }
 }
