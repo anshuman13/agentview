@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { backfillQueue, changes, heatStep, instrumentKey, marketsAsk, movers, portfolioShown, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, worldView, type WorldAsk } from './world';
+import { backfillQueue, changes, heatStep, instrumentKey, marketsAsk, movers, portfolioShown, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, worldText, worldView, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -172,5 +172,14 @@ describe('marketsAsk', () => {
   for (const c of fx.marketsAsk) it(c.name, () => expect(marketsAsk(c.view)).toBe(c.expected));
   it('has nothing personal', () => {
     for (const c of fx.marketsAsk) expect(c.expected).not.toMatch(/NOK|shares|My position|My trades/);
+  });
+});
+
+describe('worldText', () => {
+  for (const c of fx.worldText) it(c.name, () => expect(worldText(c.view)).toBe(c.expected));
+  it('names unavailable entries and shows no personal numbers', () => {
+    const text = fx.worldText[0].expected;
+    expect(text).toContain('Dow Jones: No data from IB (IB has no contract)');
+    expect(text).not.toMatch(/NOK|My position|My trades/);
   });
 });

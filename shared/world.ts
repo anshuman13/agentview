@@ -1,7 +1,7 @@
 // The world markets universe: indexes by region, the biggest companies, macro and US sector ETFs.
 // Contract ids and exchanges come from the recording in fixtures/ib-connector.json (29 Nov 2026); a null conid is resolved by search.
 import { MARKETS_ASK } from './finance';
-import { addDays, type Bar, EUREX_HOLIDAYS, fix2, signed, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, type Sparkline, sparkline, zoneTime } from './market';
+import { addDays, type Bar, EUREX_HOLIDAYS, fix2, iso, signed, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, type Sparkline, sparkline, zoneTime } from './market';
 
 export type WorldKind = 'index' | 'stock' | 'etf' | 'fx' | 'rate' | 'commodity' | 'crypto';
 export type RegionId = 'asia' | 'europe' | 'americas';
@@ -543,5 +543,40 @@ export function marketsAsk(view: WorldView | null): string {
     const rows = s.rows.filter((r) => r.status === 'ok' && r.last !== null);
     if (rows.length) lines.push('', `${title}:`, ...rows.map(askLine));
   }
+  return lines.join('\n');
+}
+
+const capText = (usd: number) => (usd >= 1e12 ? `$${fix2(usd / 1e12)}T` : `$${Math.round(usd / 1e9)}B`);
+
+function textLine(r: WorldRow, cap = false): string {
+  const name = r.name + (r.via ? ` (${r.via})` : '') + (r.label ? ` (${r.label})` : '');
+  if (r.status === 'unavailable') return `- ${name}: No data from IB${r.reason ? ` (${r.reason})` : ''}`;
+  if (r.status === 'pending' || r.last === null) return `- ${name}: not synced yet`;
+  const c = r.changes;
+  const nums: [string, number | null][] = [['day', c.day], ['1M', c.m1], ['YTD', c.ytd], ['1Y', c.y1]];
+  const parts = [fix2(r.last), ...nums.filter(([, v]) => v !== null).map(([l, v]) => `${l} ${signed(v!)}%`)];
+  if (cap && r.cap !== null) parts.push(`cap ${capText(r.cap)}`);
+  if (r.stale && r.day) parts.push(`quote from ${r.day}`);
+  return `- ${name}: ${parts.join(', ')}`;
+}
+
+const sectionHead = (title: string, s: WorldSection, extra = '') =>
+  `${title} (${s.asOf !== null ? `as of ${iso(s.asOf)}` : 'not synced yet'}${extra}${s.error ? `; last sync failed: ${s.error}` : ''}):`;
+
+const sectionLines = (title: string, s: WorldSection, cap = false, extra = '') =>
+  [sectionHead(title, s, extra), ...(s.rows.length ? s.rows.map((r) => textLine(r, cap)) : ['- none'])];
+
+// The Markets page as plain text for Claude: macro, index regions, biggest companies by market cap, movers and sectors, unavailable entries named.
+export function worldText(view: WorldView): string {
+  const lines = sectionLines('Macro', view.macro);
+  for (const r of view.regions) if (r.rows.length) lines.push('', ...sectionLines(`Indexes ${r.name}`, r));
+  const c = view.companies;
+  const byCap = { ...c, rows: [...c.rows].sort((a, b) => (b.cap ?? -1) - (a.cap ?? -1)) };
+  const sized = `; shares as of ${c.sharesAsOf}${c.notSized ? `, ${c.notSized} not sized` : ''}`;
+  lines.push('', ...sectionLines('Biggest companies by market cap', byCap, true, sized));
+  const m = movers(view, 5);
+  const mover = (r: WorldRow) => `${r.name} ${signed(r.changes.day!)}%`;
+  if (m.gainers.length || m.losers.length) lines.push('', 'Movers (day):', `- Gainers: ${m.gainers.map(mover).join(', ') || 'none'}`, `- Losers: ${m.losers.map(mover).join(', ') || 'none'}`);
+  lines.push('', ...sectionLines('US sectors', view.sectors));
   return lines.join('\n');
 }

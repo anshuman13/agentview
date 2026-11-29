@@ -752,7 +752,7 @@ export const signed = (n: number) => (n >= 0 ? '+' : '') + fix2(n);
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : String(round2(n)));
 
 const fix3 = (n: number) => n.toFixed(3);
-const iso = (ms: number) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
+export const iso = (ms: number) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
 const price = (n: number | null) => (n === null ? 'n/a' : fix2(n));
 
 function quoteNumbers(k: KeyNumbers): string[] {
