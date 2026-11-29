@@ -23,12 +23,23 @@ export const groupChats = (chats: SavedSession[]): ChatSession[] =>
 // The row id of each listed build session, so an open build chat folds into the row of the chat that started it.
 export const buildRows = (chats: ChatSession[]) => new Map(chats.flatMap((c) => (c.buildMembers ?? []).map((id) => [id, c.sessionId] as const)));
 
+export const ownIds = (s: ChatSession) => s.members ?? [s.sessionId];
+
+// The row an open build chat folds into: by its saved session, else by the chat that started it (spawnedBy) while it has none.
+export function buildOfLive(chats: ChatSession[]) {
+  const builds = buildRows(chats);
+  const rows = new Map(chats.flatMap((c) => ownIds(c).map((id) => [id, c.sessionId] as const)));
+  return (c: LiveChat) => builds.get(c.sessionId ?? '') ?? builds.get(c.firstSession ?? '') ?? (c.spawnedBy ? (rows.get(c.spawnedBy) ?? builds.get(c.spawnedBy)) : undefined);
+}
+
 export type BuildsState = 'needs' | 'running' | null;
 
 // Needs you or Running when an open build chat of the row is.
-export function buildsState(live: LiveChat[], ids: string[] | undefined): BuildsState {
-  if (!ids?.length) return null;
-  const mine = live.filter((c) => [c.sessionId, c.firstSession].some((x) => x && ids.includes(x)));
+// own: the row's sessions, which place a build chat that just started and has no saved session yet.
+export function buildsState(live: LiveChat[], ids: string[] | undefined, own: string[] = []): BuildsState {
+  if (!ids?.length && !live.some((c) => c.spawnedBy)) return null;
+  const all = [...(ids ?? []), ...own];
+  const mine = live.filter((c) => [c.sessionId, c.firstSession].some((x) => x && ids?.includes(x)) || (!!c.spawnedBy && all.includes(c.spawnedBy)));
   return mine.some((c) => c.pending) ? 'needs' : mine.some((c) => c.running && !c.stalled) ? 'running' : null;
 }
 
@@ -369,8 +380,7 @@ export function groupByRepo(live: LiveChat[], chats: ChatSession[], folders: Fol
   const lookup = rootLookup(chats);
   // A chat between sessions (build task, /clear) has no saved current session yet: its first session places it.
   const root = <T extends string | null | undefined>(id: T, first?: string): T => { const r = lookup(id); return (r && r !== id) || !first ? r : (lookup(first) as T); };
-  const builds = buildRows(chats);
-  const buildOf = (c: LiveChat) => builds.get(c.sessionId ?? '') ?? builds.get(c.firstSession ?? '');
+  const buildOf = buildOfLive(chats);
   const folded = live.filter((c) => buildOf(c));
   const shown = new Set<string>();
   for (const c of [...live].sort(byUrgency)) {
@@ -451,7 +461,7 @@ export function groupGlance(g: RepoGroup, seen: Record<string, number>, live: Li
     else if (state === 'done') n.unread++;
   };
   for (const c of g.open) count(chatState({ live: c }, seen));
-  for (const s of g.recent) count(chatState({ saved: s, builds: buildsState(live, s.buildMembers) }, seen));
+  for (const s of g.recent) count(chatState({ saved: s, builds: buildsState(live, s.buildMembers, ownIds(s)) }, seen));
   return { ...n, last: g.last };
 }
 

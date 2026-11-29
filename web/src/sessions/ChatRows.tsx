@@ -10,7 +10,7 @@ import { providerMark, shortModel } from '../../../shared/providers';
 import { save } from '../ui/util';
 import { RenameInput } from './RenameInput';
 import { ChatPr } from '../ops/pulls';
-import { archiveChat, buildsState, CHAT_MENU_KEYS, chatMenuItems, nestChat, sectionChat, savedChats, chatSwipe, chatLine, chatBranch, chatState, closeChat, openChatWindow, renameChat, repoName, removeRequest, restoreChat, rootLookup, rowsById, since, type ChatSession, type ChatState, type Folder } from './folders';
+import { archiveChat, buildsState, ownIds, CHAT_MENU_KEYS, chatMenuItems, nestChat, sectionChat, savedChats, chatSwipe, chatLine, chatBranch, chatState, closeChat, openChatWindow, renameChat, repoName, removeRequest, restoreChat, rootLookup, rowsById, since, type ChatSession, type ChatState, type Folder } from './folders';
 import { askLine } from './runLogic';
 import { Swipe } from '../codex/gestures/Swipe';
 import { copyText, showSnack } from '../codex/view';
@@ -211,7 +211,7 @@ const draftMeta = (draft: string) => <><span className="chat-draft">Draft:</span
 
 export function SavedRow({ s, repo, branch, opening, pinned, actions, onOpen, onPin, nested }: { s: ChatSession; repo?: string; branch?: string; opening: boolean; pinned: boolean; actions: Actions; onOpen: () => void; onPin: Pin; nested?: ChatSession[] }) {
   const seen = useStore((x) => x.seen);
-  const builds = useStore((x) => buildsState(x.live, s.buildMembers));
+  const builds = useStore((x) => buildsState(x.live, s.buildMembers, ownIds(s)));
   const draft = draftLine(readDraft(s.sessionId));
   return <><ChatRow sessionId={s.sessionId} title={s.title} cwd={s.cwd} lastModified={s.lastModified} opening={opening} meta={draft ? draftMeta(draft) : s.summary ? metaLine(since(s.lastModified), s.subs, s.summary) : metaLine(repo, chatBranch(s.gitBranch, branch), s.subs, providerMark(s.provider), since(s.lastModified))} state={chatState({ saved: s, builds }, seen)} pinned={pinned} actions={actions} onOpen={onOpen} onPin={onPin} nestedIn={s.nestedIn} section={s.section} /><BuildRows sessionId={s.sessionId} members={s.buildMembers} state={builds} /><NestedRows chats={nested} /></>;
 }
@@ -226,7 +226,7 @@ export function WaitingRows({ rows, chats, folders, viewing, ask, pins, setPin, 
 export function LiveRow({ c, saved, repo, branch, selected, pinned, actions, ask, onPin, onBeside, nested }: { c: LiveChat; saved?: ChatSession; repo?: string; branch?: string; selected: boolean; pinned?: boolean; actions: Actions; ask: (r: ConfirmRequest) => void; onPin?: Pin; onBeside?: () => void; nested?: ChatSession[] }) {
   const events = useStore((s) => (s.session.id === c.id ? s.events : null));
   const seen = useStore((s) => s.seen);
-  const builds = useStore((s) => buildsState(s.live, saved?.buildMembers));
+  const builds = useStore((s) => buildsState(s.live, saved?.buildMembers, saved ? ownIds(saved) : []));
   const line = chatLine(c, events);
   const shownCwd = useStore((s) => s.session.cwd);
   const when = c.pending ? metaLine(c.ask, since(c.lastActive)) : c.stalled ? 'No activity for 15 min' : c.running ? line.text || 'Working' : metaLine(since(Math.max(c.lastActive, saved?.lastModified ?? 0)), askLine(c.run));

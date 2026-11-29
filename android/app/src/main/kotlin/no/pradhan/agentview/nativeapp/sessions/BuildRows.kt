@@ -28,11 +28,11 @@ import no.pradhan.agentview.nativeapp.ui.av
 // web BuildRows.tsx: the open builds a chat started, as indented rows under its row; a tap opens the build chat.
 @Composable
 fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatState?, onOpen: () -> Unit) {
-    if (sessionId == null || members.isNullOrEmpty()) return
+    if (sessionId == null || (members.isNullOrEmpty() && state == null)) return
     var builds by remember(sessionId) { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
     val scope = rememberCoroutineScope()
     var removed by remember(sessionId) { mutableStateOf(0) }
-    LaunchedEffect(sessionId, state, removed) {
+    LaunchedEffect(sessionId, state, removed, members?.size) {
         while (true) {
             runCatching { hub.api.spawnedBuilds(sessionId) }.onSuccess { builds = it }
             delay(30_000)
@@ -44,6 +44,7 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
             leading = { AvIcon("tools", null, Tokens.iconSm) },
             state = {
                 if (b.needs) Badge(b.status, BadgeTone.Waiting)
+                else if (b.status == "Done" || b.status == "Stopped") AvIcon(if (b.status == "Done") "check" else "debug-stop", b.status, Tokens.iconSm, tint = av.fgMuted)
                 else { if (b.status == "Running") AvIcon("sync", null, Tokens.iconSm, Modifier.padding(end = Tokens.sp1), tint = av.fgMuted); RowLabel(b.status) }
             },
             modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth + Tokens.sp8),

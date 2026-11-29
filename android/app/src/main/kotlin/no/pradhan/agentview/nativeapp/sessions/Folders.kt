@@ -40,15 +40,26 @@ fun buildRows(saved: List<SavedSession>): Map<String, String> = saved.flatMap { 
 // A chat between sessions (build task, /clear) has no saved current session yet: its first session places it.
 fun Map<String, String>.buildOf(c: LiveChat) = c.sessionId?.let { this[it] } ?: c.firstSession?.let { this[it] }
 
+fun SavedSession.ownIds() = members ?: listOf(sessionId)
+
+// web buildOfLive: the row an open build chat folds into, by its saved session, else by the chat that started it while it has none.
+fun buildOfLive(saved: List<SavedSession>): (LiveChat) -> String? {
+    val builds = buildRows(saved)
+    val rows = saved.flatMap { s -> s.ownIds().map { it to s.sessionId } }.toMap()
+    return { c -> builds.buildOf(c) ?: c.spawnedBy?.let { rows[it] ?: builds[it] } }
+}
+
 // web unlistedBuild: an open build chat whose session is not in the saved list yet, so its row cannot fold under the chat that started it.
 fun unlistedBuild(live: List<LiveChat>, saved: List<SavedSession>) = live.any { c ->
     c.spawnedBy != null && c.sessionId != null && saved.none { it.sessionId == c.sessionId || c.sessionId in it.members.orEmpty() || c.sessionId in it.buildMembers.orEmpty() }
 }
 
 // Needs you or Running when an open build chat of the row is.
-fun buildsState(live: List<LiveChat>, ids: List<String>?): ChatState? {
-    if (ids.isNullOrEmpty()) return null
-    val mine = live.filter { it.sessionId in ids || it.firstSession in ids }
+// own: the row's sessions, which place a build chat that just started and has no saved session yet.
+fun buildsState(live: List<LiveChat>, ids: List<String>?, own: List<String> = emptyList()): ChatState? {
+    if (ids.isNullOrEmpty() && live.none { it.spawnedBy != null }) return null
+    val all = ids.orEmpty() + own
+    val mine = live.filter { (ids != null && (it.sessionId in ids || it.firstSession in ids)) || (it.spawnedBy != null && it.spawnedBy in all) }
     return if (mine.any { it.pending > 0 }) ChatState.Needs else if (mine.any { it.running && !it.stalled }) ChatState.Running else null
 }
 
@@ -268,8 +279,8 @@ fun groupByRepo(live: List<LiveChat>, ws: Workspace, filter: String = "", held: 
         g.last = maxOf(g.last, last)
         return g
     }
-    val builds = buildRows(ws.saved)
-    val (folded, open) = live.partition { builds.buildOf(it) != null }
+    val buildOf = buildOfLive(ws.saved)
+    val (folded, open) = live.partition { buildOf(it) != null }
     val shown = mutableSetOf<String>()
     for (c in open.sortedWith(byUrgency)) {
         val id = saved.rowId(c)
@@ -281,7 +292,7 @@ fun groupByRepo(live: List<LiveChat>, ws: Workspace, filter: String = "", held: 
     val ids = open.mapNotNull { saved.rowId(it) }.toSet() + nestedRows(ws.saved).values.flatten().map { it.sessionId }
     for (s in ws.saved) if (s.sessionId !in ids) add(s.cwd, s.title, s.sessionId, s.lastModified)?.recent?.add(s)
     for (c in folded) {
-        val id = builds.buildOf(c)!!
+        val id = buildOf(c)!!
         val g = m.values.firstOrNull { g -> g.recent.any { it.sessionId == id } || g.open.any { saved.rowId(it.sessionId) == id } }
         if (g != null && c.pending > 0) g.waiting++
     }
@@ -325,7 +336,7 @@ enum class StatusFilter(val label: String) {
 
 fun ChatItem.state(saved: Map<String, SavedSession>, seen: Map<String, Long>, live: List<LiveChat> = emptyList()): ChatState? {
     val s = this.live?.sessionId?.let { saved[it] } ?: this.saved
-    return chatState(this.live, s, seen, buildsState(live, s?.buildMembers))
+    return chatState(this.live, s, seen, buildsState(live, s?.buildMembers, s?.ownIds().orEmpty()))
 }
 
 fun ChatItem.stalled() = live?.stalled == true
@@ -418,7 +429,7 @@ fun groupGlance(g: RepoGroup, seen: Map<String, Long>, live: List<LiveChat> = em
         }
     }
     g.open.forEach { count(chatState(it, null, seen)) }
-    g.recent.forEach { count(chatState(null, it, seen, buildsState(live, it.buildMembers))) }
+    g.recent.forEach { count(chatState(null, it, seen, buildsState(live, it.buildMembers, it.ownIds()))) }
     return Glance(running, needs, unread)
 }
 

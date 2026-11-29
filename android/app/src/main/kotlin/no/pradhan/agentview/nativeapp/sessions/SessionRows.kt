@@ -212,7 +212,7 @@ class ChatRows(
     fun LiveRow(c: LiveChat, repo: String? = null) {
         val s = c.sessionId?.let { saved[it] }
         val branch = chatBranch(s?.gitBranch, repoBranch(c.cwd))
-        val builds = buildsState(live, s?.buildMembers)
+        val builds = buildsState(live, s?.buildMembers, s?.ownIds().orEmpty())
         val state = chatState(c, s, seen, builds)
         val id = saved.rowId(c.sessionId)
         // Claude.app's hover card on a waiting row, as a sheet: a tap on the ask line answers it without opening the chat.
@@ -265,7 +265,7 @@ class ChatRows(
     @Composable
     fun SavedRow(s: SavedSession, repo: String? = null) {
         val branch = chatBranch(s.gitBranch, repoBranch(s.cwd))
-        val builds = buildsState(live, s.buildMembers)
+        val builds = buildsState(live, s.buildMembers, s.ownIds())
         Column { ChatRow(
             title = (if (opening.value == s.sessionId) "Opening… " else "") + s.title.ifBlank { "Untitled" },
             meta = draftSnippet(hub.draftOfSession(s.sessionId))?.let { draftMeta(it) }

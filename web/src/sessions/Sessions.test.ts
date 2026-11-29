@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
-import { buildFolders, buildsState, unlistedBuild, type Folder, type RepoGroup, chatFinder, CHAT_MENU_KEYS, chatMenuItems, chatWindowUrl, chatState, doneChats, findHere, groupByRepo, groupChats, rowsById, groupByKind, groupGlance, holdOrder, newChatGroups, orderGroups, renameTitle, segmentOf, since, staleKeys, unreadCount, waitingChats } from './folders';
+import { buildFolders, buildOfLive, buildsState, ownIds, unlistedBuild, type Folder, type RepoGroup, chatFinder, CHAT_MENU_KEYS, chatMenuItems, chatWindowUrl, chatState, doneChats, findHere, groupByRepo, groupChats, rowsById, groupByKind, groupGlance, holdOrder, newChatGroups, orderGroups, renameTitle, segmentOf, since, staleKeys, unreadCount, waitingChats } from './folders';
 import { RepoRow } from './RepoRow';
 import type { LiveChat, Repo, SavedSession, Worktree } from '../../../shared/protocol';
 import { WORKSPACE } from '../../../shared/workspace';
@@ -238,6 +238,16 @@ describe('builds', () => {
     expect(unlistedBuild([live('new', { spawnedBy: 'p' })], [{ sessionId: 'p' }])).toBe(true);
     expect(unlistedBuild([live('new', { spawnedBy: 'p' })], [{ sessionId: 'new' }])).toBe(false);
     expect(unlistedBuild([live('new')], [])).toBe(false);
+    // A build chat with no saved session yet folds into the row of the chat that started it, also from a build of that row.
+    const rows = [{ sessionId: 'p2', members: ['p1', 'p2'], buildMembers: ['b1'] }] as never;
+    const of = buildOfLive(rows);
+    expect(of(live('new', { spawnedBy: 'p1' }))).toBe('p2');
+    expect(of(live('new', { spawnedBy: 'b1' }))).toBe('p2');
+    expect(of(live('new', { spawnedBy: 'other' }))).toBeUndefined();
+    expect(of(live('new'))).toBeUndefined();
+    expect(ownIds(rows[0])).toEqual(['p1', 'p2']);
+    expect(buildsState([live('new', { spawnedBy: 'p1', running: true })], undefined, ['p1', 'p2'])).toBe('running');
+    expect(buildsState([live('new', { spawnedBy: 'x', running: true })], undefined, ['p1'])).toBeNull();
     expect(chatState({ saved: saved[0], builds: 'needs' }, {})).toBe('needs');
     expect(chatState({ live: live('p'), saved: saved[0], builds: 'running' }, {})).toBe('running');
     expect(chatState({ saved: saved[0] }, { p: 5, b1: 40 })).toBe(null);
