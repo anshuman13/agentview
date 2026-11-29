@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.finance
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -15,14 +17,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
@@ -42,7 +51,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 
-// Markets view (web/src/finance/Markets.tsx): the macro strip, then one section per index region with day, 1M, YTD, 1Y and a 3-month sparkline.
+// Markets view (web/src/finance/Markets.tsx): the macro strip, one section per index region with day, 1M, YTD, 1Y and a 3-month sparkline, biggest companies, movers and US sectors.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun fmt(n: Double, d: Int) = NumberFormat.getNumberInstance(NB).apply { minimumFractionDigits = d; maximumFractionDigits = d }.format(n)
@@ -59,12 +68,79 @@ private val PRICE_W = 76.dp
 @Composable
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
-fun LazyListScope.markets(world: WorldView?, error: String, companiesView: String, onCompaniesView: (String) -> Unit, onOpen: (String) -> Unit) {
+fun LazyListScope.markets(world: WorldView?, error: String, companiesView: String, onCompaniesView: (String) -> Unit, watchlist: List<WorldRow>, onOpen: (String) -> Unit) {
     item(key = "world-error") { ErrorHint(error.takeIf { it.isNotEmpty() }?.let { "Could not load markets: $it" } ?: "") }
     if (world == null) { if (error.isEmpty()) item(key = "world-loading") { Loading("Loading markets…") }; return }
     item(key = "macro") { MacroStrip(world.macro, onOpen) }
     world.regions.filter { it.rows.isNotEmpty() }.forEach { s -> region(s, onOpen) }
     if (world.companies.rows.isNotEmpty()) companies(world.companies, companiesView, onCompaniesView, onOpen)
+    moversSection(world, watchlist, onOpen)
+    if (world.sectors.rows.isNotEmpty()) item(key = "sectors") { Sectors(world, onOpen) }
+}
+
+// Movers: top 5 gainers and losers by day % among the biggest companies and watchlist stocks.
+private fun LazyListScope.moversSection(world: WorldView, watchlist: List<WorldRow>, onOpen: (String) -> Unit) {
+    val m = movers(world, 5, watchlist)
+    item(key = "movers-h") { Head("Movers", world.companies) }
+    listOf("gainers" to ("Top gainers" to m.gainers), "losers" to ("Top losers" to m.losers)).forEach { (id, p) ->
+        val (label, rows) = p
+        item(key = "movers-$id") { Column {
+            Text(label, style = Type.label, color = av.fgMuted, modifier = Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4, bottom = Tokens.sp2))
+            if (rows.isEmpty()) Text("None", style = Type.caption, color = av.fgMuted, modifier = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2))
+        } }
+        lazyGroup(rows, { "mover:$id:${it.key}" }) { r -> MoverRow(r, onOpen) }
+    }
+}
+
+@Composable
+private fun MoverRow(r: WorldRow, onOpen: (String) -> Unit) = ListRow(
+    r.symbol, r.name, fitState = true,
+    state = {
+        Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
+            Text("${lastText(r)} ${r.currency}", style = Type.subheadline.merge(tnum), color = av.fg)
+            Text(pctText(r.changes.day), style = Type.caption.merge(tnum), color = tone(r.changes.day))
+        }
+    },
+    onClick = { onOpen(r.key) },
+)
+
+private val SECTOR_RANGES = listOf("day" to "Day", "m1" to "1M", "ytd" to "YTD")
+private val SECTOR_NAME_W = 120.dp
+private val BAR_H = 10.dp
+
+// US sectors: signed bars from a centre line, scaled to the largest change in the chosen range; a row opens the ETF.
+@Composable
+private fun Sectors(world: WorldView, onOpen: (String) -> Unit) {
+    var range by rememberSaveable { mutableStateOf("day") }
+    val rows = sectorRows(world, range)
+    val max = maxOf(rows.maxOfOrNull { Math.abs(it.value ?: 0.0) } ?: 0.0, 0.01)
+    val gain = av.gain
+    val loss = av.loss
+    val axis = av.border
+    Column {
+        Head("US sectors", world.sectors)
+        Row(Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+            SECTOR_RANGES.forEach { (v, label) -> Chip(label, { range = v }, on = range == v) }
+        }
+        rows.forEach { r ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(r.key) }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp3)
+                    .semantics(mergeDescendants = true) { contentDescription = "${r.name} (${r.symbol}) ${pctText(r.value)}" },
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(r.name, style = Type.caption, color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(SECTOR_NAME_W))
+                Canvas(Modifier.weight(1f).height(BAR_H)) {
+                    val mid = size.width / 2
+                    drawLine(axis, Offset(mid, 0f), Offset(mid, size.height), strokeWidth = 1f)
+                    r.value?.let { v ->
+                        val w = (Math.abs(v) / max * mid).toFloat()
+                        drawRect(if (v < 0) loss else gain, topLeft = Offset(if (v < 0) mid - w else mid, 0f), size = Size(w, size.height))
+                    }
+                }
+                Text(pctText(r.value), style = Type.caption.merge(tnum), color = tone(r.value), modifier = Modifier.widthIn(min = 56.dp), textAlign = TextAlign.End)
+            }
+        }
+    }
 }
 
 private fun capText(n: Double?) = when {

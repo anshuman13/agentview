@@ -85,6 +85,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad("finance") { parseFinance(hub.api.get("/api/finance")) }
     val (marketLoad, reloadMarket) = rememberLoad("finance-market") { parseMarket(hub.api.get("/api/finance/market")) }
     val (worldLoad, reloadWorld) = rememberLoad("finance-world") { parseWorld(hub.api.get("/api/finance/world")) }
+    val watchRows = remember(marketLoad.data) { marketLoad.data?.let { watchMoverRows(it.watchlist, it.quotes) } ?: emptyList() }
     val data = remember(load.data, marketLoad.data) { load.data?.let { d -> marketLoad.data?.let { namedHoldings(d, it.watchlist) } ?: d } }
     var range by rememberSaveable { mutableStateOf("1Y") }
     var view by rememberSaveable { mutableStateOf("value") }
@@ -153,7 +154,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                         }
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {
-                        markets(worldLoad.data, worldLoad.error, companiesView, hub.companiesView::set, open)
+                        markets(worldLoad.data, worldLoad.error, companiesView, hub.companiesView::set, watchRows, open)
                         item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
                     }
                 }
