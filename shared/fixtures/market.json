@@ -823,6 +823,85 @@
    }
   },
   {
+   "name": "live refresh: the underlying in the same snapshot gives its quote and picks the strike nearest its last",
+   "now": 1795900000000,
+   "conids": {
+    "4815747": "NVDA"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_option_data",
+     "input": {
+      "expiration_id": "4815747@SMART/OPT/SMART/20270219/NVDA/1",
+      "min_strike": 134,
+      "max_strike": 165
+     },
+     "result": "{\"currency\":\"USD\",\"exchange\":\"SMART\",\"contracts\":[{\"strike\":\"145\",\"call_contract_id_ex\":\"897191628@SMART\",\"call_contract_id\":897191628,\"call_description\":\"NVDA FEB 19 '27 145 Call\",\"put_contract_id_ex\":\"897193372@SMART\",\"put_contract_id\":897193372,\"put_description\":\"NVDA FEB 19 '27 145 Put\"},{\"strike\":\"150\",\"call_contract_id_ex\":\"897191640@SMART\",\"call_contract_id\":897191640,\"call_description\":\"NVDA FEB 19 '27 150 Call\",\"put_contract_id_ex\":\"897193414@SMART\",\"put_contract_id\":897193414,\"put_description\":\"NVDA FEB 19 '27 150 Put\"},{\"strike\":\"155\",\"call_contract_id_ex\":\"897191662@SMART\",\"call_contract_id\":897191662,\"call_description\":\"NVDA FEB 19 '27 155 Call\",\"put_contract_id_ex\":\"897193444@SMART\",\"put_contract_id\":897193444,\"put_description\":\"NVDA FEB 19 '27 155 Put\"}]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id_exs": [
+       "897191640@SMART",
+       "897193414@SMART",
+       "4815747@SMART"
+      ],
+      "market_data_names": [
+       "bid_ask",
+       "option_midpoint_iv",
+       "option_greeks",
+       "last"
+      ]
+     },
+     "result": "{\"4815747@SMART\":{\"last\":{\"price\":149.8,\"ts\":1795816799,\"halted\":false,\"is_close\":false},\"option-midpoint-iv\":{\"dailyIv\":-1.0,\"annualIv\":-15.874507866387544,\"isValid\":false},\"option-greeks\":{},\"bid-ask\":{\"bid\":149.8,\"bid_size\":10800.0,\"ask\":149.81,\"ask_size\":100.0}},\"897191640@SMART\":{\"last\":{\"price\":17.0,\"ts\":1795802813,\"halted\":false,\"is_close\":false},\"option-midpoint-iv\":{\"dailyIv\":-1.0,\"annualIv\":-15.874507866387544,\"isValid\":false},\"option-greeks\":{\"delta\":0.5736021785007945,\"gamma\":0.00958344029918484,\"theta\":-0.1051882523180474,\"vega\":0.28248310854479186,\"option_price\":17.26719016290603},\"bid-ask\":{\"bid\":17.0,\"bid_size\":1.0,\"ask\":17.35,\"ask_size\":20.0}},\"897193414@SMART\":{\"last\":{\"price\":15.530000000000001,\"ts\":1795802357,\"halted\":false,\"is_close\":false},\"option-midpoint-iv\":{\"dailyIv\":-1.0,\"annualIv\":-15.874507866387544,\"isValid\":false},\"option-greeks\":{\"delta\":-0.43170879677398877,\"gamma\":0.00976339960152948,\"theta\":-0.08773518271155467,\"vega\":0.2825223294280992,\"option_price\":15.419960202121208},\"bid-ask\":{\"bid\":15.3,\"bid_size\":34.0,\"ask\":16.25,\"ask_size\":33.0}}}"
+    }
+   ],
+   "expected": {
+    "quotes": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": 149.8,
+      "at": 1795816799000,
+      "dayAbs": null,
+      "dayPct": null,
+      "ytdPct": null,
+      "high52": null,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    },
+    "gauges": {},
+    "bars": {},
+    "earnings": {},
+    "options": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "expiry": "2027-02-19",
+      "strike": 150,
+      "at": 1795900000000,
+      "call": {
+       "bid": 17,
+       "ask": 17.35,
+       "iv": null,
+       "delta": 0.5736021785007945,
+       "theta": -0.1051882523180474,
+       "breakEven": 167.175
+      },
+      "put": {
+       "bid": 15.3,
+       "ask": 16.25,
+       "iv": null,
+       "delta": -0.43170879677398877,
+       "theta": -0.08773518271155467,
+       "breakEven": 134.225
+      }
+     }
+    }
+   }
+  },
+  {
    "name": "sector allocation gives IB's sector weights, empty and zero rows dropped",
    "now": 1795900000000,
    "conids": {},
