@@ -143,6 +143,20 @@ export function breakEven(kind: 'call' | 'put', strike: number, bid: number | nu
   return Math.round((kind === 'call' ? strike + mid : strike - mid) * 1e6) / 1e6;
 }
 
+// US regular session, Mon-Fri 9:30-16:00 New York time; exchange holidays are not counted.
+export function usMarketOpen(at: number): boolean {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(at).map((x) => [x.type, x.value]));
+  const min = Number(p.hour) * 60 + Number(p.minute);
+  return p.weekday !== 'Sat' && p.weekday !== 'Sun' && min >= 570 && min < 960;
+}
+
+export const IV_CLOSED_NOTE = 'IB gives implied volatility only while the US market is open';
+
+// Explains a snapshot with no IV on either side that was taken outside the US session.
+export const ivNote = (s: { call: { iv: number | null }; put: { iv: number | null }; at: number }): string | null =>
+  s.call.iv == null && s.put.iv == null && !usMarketOpen(s.at) ? IV_CLOSED_NOTE : null;
+
 function optionSide(kind: 'call' | 'put', strike: number, s: Obj | undefined): OptionSide {
   const ba = s?.['bid-ask'];
   const g = s?.['option-greeks'];

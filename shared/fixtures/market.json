@@ -4381,5 +4381,49 @@
    "bars": [],
    "expected": "No closes for ECO."
   }
+ ],
+ "ivNote": [
+  {
+   "name": "Sunday snapshot without IV gets the note",
+   "at": 1795956360000,
+   "callIv": null,
+   "putIv": null,
+   "expected": "IB gives implied volatility only while the US market is open"
+  },
+  {
+   "name": "weekday before the 9:30 New York open",
+   "at": 1796048940000,
+   "callIv": null,
+   "putIv": null,
+   "expected": "IB gives implied volatility only while the US market is open"
+  },
+  {
+   "name": "weekday in the session gives none",
+   "at": 1796049000000,
+   "callIv": null,
+   "putIv": null,
+   "expected": null
+  },
+  {
+   "name": "16:00 New York is closed",
+   "at": 1796072400000,
+   "callIv": null,
+   "putIv": null,
+   "expected": "IB gives implied volatility only while the US market is open"
+  },
+  {
+   "name": "summer time opens at 13:30 UTC",
+   "at": 1782913500000,
+   "callIv": null,
+   "putIv": null,
+   "expected": null
+  },
+  {
+   "name": "one IV present gives none",
+   "at": 1795956360000,
+   "callIv": 31.2,
+   "putIv": null,
+   "expected": null
+  }
  ]
 }

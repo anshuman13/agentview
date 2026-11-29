@@ -10,10 +10,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -28,6 +31,11 @@ class MarketLogicTest {
     private fun name(c: JsonObject) = str(c["name"])
     private val txnList = ListSerializer(Txn.serializer())
     private val bars = ListSerializer(Bar.serializer())
+
+    @Test fun ivNoteMatchesTheSharedCases() = cases("ivNote").forEach { c ->
+        val snap = OptionSnap(call = OptionSide(iv = num(c["callIv"])), put = OptionSide(iv = num(c["putIv"])), at = c["at"]!!.jsonPrimitive.long)
+        assertEquals(name(c), (c["expected"] as? JsonPrimitive)?.contentOrNull, ivNote(snap))
+    }
 
     @Test fun breakEvenMatchesTheSharedCases() = cases("breakEven").forEach { c ->
         assertEquals(name(c), num(c["expected"]), breakEven(str(c["kind"]), num(c["strike"])!!, num(c["bid"]), num(c["ask"])))

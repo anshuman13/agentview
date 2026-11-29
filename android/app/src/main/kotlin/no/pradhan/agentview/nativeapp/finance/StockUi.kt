@@ -61,6 +61,7 @@ private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.
 private fun qty(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = 4 }.format(n)
 private val LONG_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private fun longDay(day: String) = runCatching { LocalDate.parse(day).format(LONG_DAY) }.getOrDefault(day)
+private fun asOf(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ENGLISH))
 private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 
 @Serializable
@@ -219,7 +220,8 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?) {
         if (s == null) Hint(if (done) "No options" else if (busy) "Loading options from IB" else "Refresh loads the ATM call and put about 3 months out")
         else Group {
             Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                Text("Expiry ${longDay(s.expiry)} · strike ${num(s.strike)} · ${time(s.at)}", style = Type.caption, color = av.fgMuted)
+                Text("Expiry ${longDay(s.expiry)} · strike ${num(s.strike)} · as of ${asOf(s.at)}", style = Type.caption, color = av.fgMuted)
+                ivNote(s)?.let { Text(it, style = Type.caption, color = av.fgMuted) }
                 OptionLine("", "Call", "Put", av.fgMuted)
                 OPTION_ROWS.forEach { (label, f) -> OptionLine(label, f(s.call), f(s.put), av.fg) }
             }

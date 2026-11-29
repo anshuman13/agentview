@@ -2,7 +2,10 @@ package no.pradhan.agentview.nativeapp.finance
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
@@ -99,6 +102,18 @@ fun breakEven(kind: String, strike: Double, bid: Double?, ask: Double?): Double?
 
 val STOCK_RANGES = listOf("1M", "6M", "1Y", "2Y")
 private val STOCK_RANGE_DAYS = mapOf("1M" to 30L, "6M" to 182L, "1Y" to 365L, "2Y" to 730L)
+// US regular session, Mon-Fri 9:30-16:00 New York time; exchange holidays are not counted.
+fun usMarketOpen(at: Long): Boolean {
+    val t = Instant.ofEpochMilli(at).atZone(ZoneId.of("America/New_York"))
+    val min = t.hour * 60 + t.minute
+    return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && min >= 570 && min < 960
+}
+
+const val IV_CLOSED_NOTE = "IB gives implied volatility only while the US market is open"
+
+// Explains a snapshot with no IV on either side that was taken outside the US session.
+fun ivNote(s: OptionSnap): String? = if (s.call.iv == null && s.put.iv == null && !usMarketOpen(s.at)) IV_CLOSED_NOTE else null
+
 private fun rangeFrom(range: String, today: String) = addDays(today, -(STOCK_RANGE_DAYS[range] ?: 365L))
 
 @Serializable

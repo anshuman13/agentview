@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { holdingRows, type FinanceData } from '../../../shared/finance';
-import { STOCK_RANGES, keyNumbers, priceSeries, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionSnap, type StockRange } from '../../../shared/market';
+import { STOCK_RANGES, ivNote, keyNumbers, priceSeries, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
 import { Button, Chip, IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -19,6 +19,10 @@ const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const qty = (n: number) => n.toLocaleString('nb-NO', { maximumFractionDigits: 4 });
 const tone = (n: number | null) => cx(n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
 const longDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+const asOf = (t: number) => {
+  const d = new Date(t);
+  return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+};
 const time = (t: number) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 function EarningsBlock({ earnings }: { earnings: Earnings | null }) {
@@ -66,7 +70,8 @@ function OptionsBlock({ symbol, cached }: { symbol: string; cached: OptionSnap |
       {state.error && <div className="fn-note fn-bad" role="alert">{state.error}</div>}
       {snap ? (
         <>
-          <div className="fn-note">Expiry {longDay(snap.expiry)} · strike {num(snap.strike)} · {time(snap.at)}</div>
+          <div className="fn-note">Expiry {longDay(snap.expiry)} · strike {num(snap.strike)} · as of {asOf(snap.at)}</div>
+          {ivNote(snap) && <div className="fn-note">{ivNote(snap)}</div>}
           <div className="fn-table-wrap">
             <table className="fn-table">
               <thead><tr><th /><th className="num">Call</th><th className="num">Put</th></tr></thead>
