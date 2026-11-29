@@ -742,6 +742,48 @@
    }
   },
   {
+   "name": "an older row first: the newest recap wins over the older fetched insight",
+   "now": 1795900000000,
+   "conids": {
+    "208813719": "GOOGL"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__search_earnings_insights",
+     "input": {
+      "contract_ids": [
+       208813719
+      ],
+      "size": 4
+     },
+     "result": "{\"insights\": [{\"id\": \"old\", \"type\": \"recap\", \"contract_id\": 208813719, \"title\": \"Cloud beats\", \"reporting_date\": \"2026-07-22T20:03:00Z\"}, {\"id\": \"new\", \"type\": \"recap\", \"contract_id\": 208813719, \"title\": \"Search grows\", \"reporting_date\": \"2026-10-28T20:03:00Z\"}, {\"id\": \"pre\", \"type\": \"preview\", \"contract_id\": 208813719, \"title\": \"Cloud in focus\", \"reporting_date\": \"2026-10-28T20:03:00Z\"}]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_earnings_insight",
+     "input": {
+      "id": "old"
+     },
+     "result": "{\"id\": \"old\", \"type\": \"recap\", \"contract_id\": 208813719, \"title\": \"Cloud beats\", \"key_metrics\": \"Revenue $96B\", \"reporting_date\": \"2026-07-22T20:03:00Z\"}"
+    }
+   ],
+   "expected": {
+    "quotes": {},
+    "gauges": {},
+    "bars": {},
+    "earnings": {
+     "GOOGL": {
+      "symbol": "GOOGL",
+      "nextDate": null,
+      "kind": "recap",
+      "summary": "Search grows",
+      "at": "2026-10-28",
+      "checkedAt": 1795900000000
+     }
+    },
+    "options": {}
+   }
+  },
+  {
    "name": "option chain and snapshot give the priced strike with break-evens; invalid iv is missing",
    "now": 1795900000000,
    "conids": {
