@@ -86,6 +86,17 @@ fun linePlot(series: List<ChartSeries>, baseline: Double? = null): LinePlot {
     return LinePlot(pts.map { it.day }.distinct().sorted(), values.minOrNull() ?: 0.0, values.maxOrNull() ?: 0.0)
 }
 
+// Moves label positions apart so neighbours are at least gap apart, keeping each within 0..max and the input order.
+fun spreadLabels(ys: List<Float>, gap: Float, max: Float): List<Float> {
+    val order = ys.indices.sortedBy { ys[it] }
+    val p = order.map { ys[it] }.toMutableList()
+    for (k in 1 until p.size) p[k] = maxOf(p[k], p[k - 1] + gap)
+    for (k in p.indices.reversed()) p[k] = maxOf(0f, minOf(p[k], if (k < p.size - 1) p[k + 1] - gap else max))
+    val out = ys.toMutableList()
+    order.forEachIndexed { k, i -> out[i] = p[k] }
+    return out
+}
+
 fun valueOn(points: List<ChartPoint>, day: String): Double? {
     var v: Double? = null
     for (p in points) { if (p.day > day) break; v = p.value }
@@ -174,8 +185,9 @@ fun LineChart(series: List<ChartSeries>, format: (Double) -> String, label: Stri
                     triangle(plot.x(m.day) * size.width, plot.y(v) * size.height, MARKER.toPx() / 2, m.kind == "buy", markerFill, ring, RING.toPx())
                 }
             }
-            if (!legend) named.forEach { s ->
-                val y = h * plot.y(s.points.last().value)
+            val labelY = spreadLabels(named.map { plot.y(it.points.last().value) }, 0.14f, 1f)
+            if (!legend) named.forEachIndexed { i, s ->
+                val y = h * labelY[i]
                 Row(Modifier.align(Alignment.TopEnd).offset(y = y - Tokens.sp6).background(ring.copy(alpha = 0.85f), RoundedCornerShape(Tokens.radiusSm)).padding(horizontal = Tokens.sp1),
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp1), verticalAlignment = Alignment.CenterVertically) {
                     Swatch(s.color); Text(s.label, style = Type.caption, color = av.fg)

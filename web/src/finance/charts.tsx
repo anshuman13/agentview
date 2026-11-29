@@ -22,6 +22,17 @@ export function linePlot(series: LineSeries[], baseline?: number) {
   return { days, lo, hi, x, y };
 }
 
+// Moves label positions apart so neighbours are at least gap apart, keeping each within 0..max and the input order.
+export function spreadLabels(ys: number[], gap: number, max: number): number[] {
+  const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);
+  const p = order.map((i) => ys[i]);
+  for (let k = 1; k < p.length; k++) p[k] = Math.max(p[k], p[k - 1] + gap);
+  for (let k = p.length - 1; k >= 0; k--) p[k] = Math.max(0, Math.min(p[k], k < p.length - 1 ? p[k + 1] - gap : max));
+  const out = [...ys];
+  order.forEach((i, k) => (out[i] = p[k]));
+  return out;
+}
+
 export function valueOn(points: LinePoint[], day: string): number | null {
   let v: number | null = null;
   for (const p of points) { if (p.day > day) break; v = p.value; }
@@ -55,6 +66,7 @@ export function LineChart({ series, markers = [], baseline, format, label }: { s
   const named = shown.filter((s) => s.label);
   const legend = named.length > 3;
   const first = shown[0].points;
+  const labelY = spreadLabels(named.map((s) => y(s.points[s.points.length - 1].value)), 13, 100);
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     setHover(nearestDay(days, Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width || 1)))));
@@ -81,8 +93,8 @@ export function LineChart({ series, markers = [], baseline, format, label }: { s
               </span>
             );
           })}
-          {!legend && named.map((s) => (
-            <span key={s.key} className="fn-end-label" style={{ top: `${y(s.points[s.points.length - 1].value)}%` }}>
+          {!legend && named.map((s, i) => (
+            <span key={s.key} className="fn-end-label" style={{ top: `${labelY[i]}%` }}>
               <span className="fn-swatch" style={{ background: s.color }} />{s.label}
             </span>
           ))}

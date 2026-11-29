@@ -31,14 +31,14 @@
 .fn-dates { display: flex; justify-content: space-between; font-size: var(--type-caption-size); }
 .fn-legend { display: flex; flex-wrap: wrap; gap: var(--sp-4); color: var(--fg-muted); font-size: var(--type-caption-size); }
 .fn-legend-item, .fn-end-label, .fn-readout-row { display: inline-flex; align-items: center; gap: var(--sp-2); }
-.fn-end-label { position: absolute; right: 0; transform: translateY(-120%); color: var(--fg-muted); font-size: var(--type-caption-size); pointer-events: none; }
+.fn-end-label { position: absolute; right: 0; transform: translateY(-120%); padding: 0 var(--sp-1); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--bg) 85%, transparent); color: var(--fg-muted); font-size: var(--type-caption-size); pointer-events: none; }
 .fn-end-label.start { right: auto; left: 0; }
 .fn-end-label.below { transform: translateY(50%); }
 .fn-line path.prev { stroke-width: 1.5; stroke-dasharray: 4 3; }
 .fn-curve { height: 96px; }
 .fn-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--bg); box-sizing: content-box; transform: translate(-50%, -50%); }
 .fn-market { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-8); align-items: start; }
-@media (max-width: 720px) { .fn-market { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 720px) { .fn-market { grid-template-columns: minmax(0, 1fr); } }
 .fn-stress { color: var(--warn); font-size: var(--type-footnote-size); }
 .fn-tenors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); margin-right: calc(3.5em + var(--sp-3)); }
 .fn-tenor { display: flex; flex-direction: column; align-items: center; font-size: var(--type-footnote-size); }
@@ -96,7 +96,7 @@
 .fn-portfolio > .fn-split, .fn-allocation .fn-split { margin-top: 0; }
 .fn-sub-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
 .fn-allocation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-8); }
-@media (max-width: 720px) { .fn-allocation { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 720px) { .fn-allocation { grid-template-columns: minmax(0, 1fr); } }
 .fn-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-4); }
 .fn-stat { display: flex; flex-direction: column; gap: var(--sp-1); }
 .fn-stat-value { font-size: var(--type-title-size); font-weight: 600; }

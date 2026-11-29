@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { linePlot, nearestDay, valueOn } from './charts';
+import { linePlot, nearestDay, spreadLabels, valueOn } from './charts';
 
 const pts = [{ day: '2026-01-01', value: 10 }, { day: '2026-01-11', value: 20 }, { day: '2026-01-21', value: 15 }];
 
@@ -19,6 +19,12 @@ describe('charts', () => {
   it('reads the value on or before a day', () => {
     expect(valueOn(pts, '2025-12-31')).toBeNull();
     expect(valueOn(pts, '2026-01-15')).toBe(20);
+  });
+
+  it('spreads end labels apart within the plot, in input order', () => {
+    expect(spreadLabels([60, 55, 58], 13, 100)).toEqual([81, 55, 68]);
+    expect(spreadLabels([98, 95], 13, 100)).toEqual([100, 87]);
+    expect(spreadLabels([10, 50], 13, 100)).toEqual([10, 50]);
   });
 
   it('picks the nearest day to a plot fraction', () => {

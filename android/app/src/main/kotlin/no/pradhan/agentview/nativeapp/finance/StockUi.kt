@@ -187,8 +187,8 @@ private val OPTION_ROWS: List<Pair<String, (OptionSide) -> String>> = listOf(
     "Bid" to { s -> s.bid?.let(::num) ?: "-" },
     "Ask" to { s -> s.ask?.let(::num) ?: "-" },
     "Implied volatility" to { s -> plainPct(s.iv) },
-    "Delta" to { s -> s.delta?.let { "%.2f".format(Locale.ROOT, it) } ?: "-" },
-    "Theta" to { s -> s.theta?.let { "%.2f".format(Locale.ROOT, it) } ?: "-" },
+    "Delta" to { s -> s.delta?.let(::num) ?: "-" },
+    "Theta" to { s -> s.theta?.let(::num) ?: "-" },
     "Break-even" to { s -> s.breakEven?.let(::num) ?: "-" },
 )
 

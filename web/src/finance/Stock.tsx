@@ -44,8 +44,8 @@ const OPTION_ROWS: [string, (s: OptionSide) => string][] = [
   ['Bid', (s) => (s.bid === null ? '-' : num(s.bid))],
   ['Ask', (s) => (s.ask === null ? '-' : num(s.ask))],
   ['Implied volatility', (s) => plainPct(s.iv)],
-  ['Delta', (s) => (s.delta === null ? '-' : s.delta.toFixed(2))],
-  ['Theta', (s) => (s.theta === null ? '-' : s.theta.toFixed(2))],
+  ['Delta', (s) => (s.delta === null ? '-' : num(s.delta))],
+  ['Theta', (s) => (s.theta === null ? '-' : num(s.theta))],
   ['Break-even', (s) => (s.breakEven === null ? '-' : num(s.breakEven))],
 ];
 

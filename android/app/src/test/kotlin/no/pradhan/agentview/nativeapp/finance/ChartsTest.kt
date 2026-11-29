@@ -21,6 +21,14 @@ class ChartsTest {
         assertEquals(0.0, linePlot(listOf(ChartSeries("a", color = Color.Black, points = pts)), 0.0).lo, 0.0)
     }
 
+    @Test fun spreadsEndLabelsApartWithinThePlotInInputOrder() {
+        listOf(listOf(0.81f, 0.55f, 0.68f) to spreadLabels(listOf(0.60f, 0.55f, 0.58f), 0.13f, 1f),
+            listOf(1f, 0.87f) to spreadLabels(listOf(0.98f, 0.95f), 0.13f, 1f),
+            listOf(0.1f, 0.5f) to spreadLabels(listOf(0.1f, 0.5f), 0.13f, 1f)).forEach { (want, got) ->
+            want.zip(got).forEach { (a, b) -> assertEquals(a, b, 1e-5f) }
+        }
+    }
+
     @Test fun readsTheValueOnOrBeforeADay() {
         assertNull(valueOn(pts, "2025-12-31"))
         assertEquals(20.0, valueOn(pts, "2026-01-15")!!, 0.0)
