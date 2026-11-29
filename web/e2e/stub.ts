@@ -85,7 +85,7 @@ const lastSunday = () => {
 };
 const quoteOf = (w: (typeof WATCH)[number], at: number) => ({
   symbol: w.symbol, last: w.last, at, dayAbs: w.dayAbs, dayPct: w.dayPct, ytdPct: w.ytdPct,
-  high52: Math.round(w.last * 112) / 100, low52: Math.round(w.last * 74) / 100, divYield: w.symbol === 'NVDA' ? null : 0.6, hv: 24.5, iv: 27.1,
+  high52: Math.round(w.last * 112) / 100, low52: Math.round(w.last * 74) / 100, divYield: w.symbol === 'NVDA' ? null : 0.6, hv: 24.5, iv: w.symbol === 'ASML' ? null : 27.1,
 });
 
 // Gauges and quotes an hour old, seven watchlist symbols (two holdings, one without a quote change) with 3 months of closes.
@@ -102,13 +102,13 @@ function marketPage() {
 }
 
 // Any watchlist symbol: 2 years of closes, an earnings preview and an options snapshot.
-// NVO has an earnings check with no IB insights; ASML's options are a Sunday snapshot without IV.
+// NVO has an earnings check with no IB insights; ASML has no quote IV, so its Sunday options snapshot gives the IV.
 function stockPage(u: URL) {
   const w = WATCH.find((x) => x.symbol === u.searchParams.get('symbol')?.toUpperCase());
   if (!w) return null;
   const at = Date.now() - 3_600_000;
   const closed = w.symbol === 'ASML';
-  const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: closed ? null : 27.1, delta, theta: -0.05, breakEven });
+  const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: closed ? 28.4 : 27.1, delta, theta: -0.05, breakEven });
   return {
     entry: entry(w), quote: quoteOf(w, at), bars: closes(w.last, 730),
     earnings: w.symbol === 'NVO' ? { symbol: w.symbol, nextDate: null, kind: null, summary: '', at: null, checkedAt: at } : { symbol: w.symbol, nextDate: ymd(Date.now() + 40 * 86_400_000), kind: 'preview', summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`, at: ymd(at), checkedAt: at },
