@@ -105,14 +105,18 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             reloadMarket()
         }
     }
+    val mine by hub.portfolio.shown.collectAsState()
+    val eye = if (mine) "Hide portfolio" else "Show portfolio"
     val open = { s: String -> symbol = s }
-    symbol?.let { s -> if (data != null) return StockScreen(hub, s, data) { symbol = null } }
-    if (watch) return WatchlistScreen(hub, marketLoad.data, marketLoad.error, { watch = false }, reloadMarket, open)
+    symbol?.let { s -> if (data != null) return StockScreen(hub, s, data, mine) { symbol = null } }
+    if (watch) return WatchlistScreen(hub, marketLoad.data, marketLoad.error, mine, { watch = false }, reloadMarket, open)
     Column(Modifier.fillMaxSize()) {
         PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
+            IconBtn(if (mine) "eye-closed" else "eye", eye, { hub.portfolio.set(!mine) })
             IconBtn("refresh", "Refresh", { reload(); reloadMarket() })
             MoreButton { close ->
-                if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) MenuItem("Ask Claude", "sparkle", { close(); hub.askCodex(financeAsk(data, System.currentTimeMillis()), "personal") })
+                if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) MenuItem("Ask Claude", "sparkle", { close(); hub.askCodex(financeAsk(data, System.currentTimeMillis(), !mine), "personal") })
+                MenuItem(eye, if (mine) "eye-closed" else "eye", { close(); hub.portfolio.set(!mine) })
                 MenuItem(if (data?.syncing == true) "Syncing…" else "Sync now", "sync", { close(); sync() }, enabled = data?.syncing != true)
                 MenuItem("Upload statement", "cloud-upload", { close(); upload() })
             }
@@ -125,15 +129,19 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                 else {
                     val now = System.currentTimeMillis()
                     val s = summary(data)
-                    item(key = "head") { Header(s) }
-                    accounts(data, s, now)
+                    if (mine) item(key = "head") { Header(s) }
+                    accounts(data, s, mine, now)
                     item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
-                    item(key = "value") { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
-                    holdings(data, sort, open) { sort = it }
-                    item(key = "portfolio") { Portfolio(data, marketLoad.data, now) }
+                    if (mine) {
+                        item(key = "value") { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
+                        holdings(data, sort, open) { sort = it }
+                        item(key = "portfolio") { Portfolio(data, marketLoad.data, now) }
+                    } else item(key = "hidden") { PortfolioHidden { hub.portfolio.set(true) } }
                     watchlistSection(marketLoad.data, open) { watch = true }
-                    transactions(data, filter, limit, { filter = it; limit = TXN_PAGE }, { limit += TXN_PAGE })
-                    dividendsFees(data)
+                    if (mine) {
+                        transactions(data, filter, limit, { filter = it; limit = TXN_PAGE }, { limit += TXN_PAGE })
+                        dividendsFees(data)
+                    }
                 }
             }
         }
@@ -151,7 +159,15 @@ private fun Header(s: Summary) {
     }
 }
 
-private fun LazyListScope.accounts(data: FinanceData, s: Summary, now: Long) {
+// Stands in for the personal sections while the portfolio is hidden on this device.
+@Composable
+private fun PortfolioHidden(onShow: () -> Unit) {
+    Group {
+        ListRow("Portfolio hidden", leading = { AvIcon("eye-closed", null) }, state = { Button("Show", onShow, size = ButtonSize.Sm) }, fitState = true)
+    }
+}
+
+private fun LazyListScope.accounts(data: FinanceData, s: Summary, mine: Boolean, now: Long) {
     val shares = s.byAccount.associateBy { it.key }
     item(key = "accounts-h") { SectionHeader("Accounts", data.accounts.size.toString()) }
     lazyGroup(data.accounts, { "account:${it.id}" }, lead = true) { a ->
@@ -165,7 +181,7 @@ private fun LazyListScope.accounts(data: FinanceData, s: Summary, now: Long) {
         ListRow(
             accountName(a), meta,
             leading = { AvIcon("graph-line", null) },
-            state = { Text(shares[a.id]?.let { nok(it.valueNok) } ?: "No holdings", style = Type.subheadline.merge(tnum), color = av.fg) },
+            state = if (mine) { { Text(shares[a.id]?.let { nok(it.valueNok) } ?: "No holdings", style = Type.subheadline.merge(tnum), color = av.fg) } } else null,
             fitState = true,
             below = a.lastError?.let { e ->
                 {

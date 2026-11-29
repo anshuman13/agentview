@@ -108,6 +108,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val outbox = Outbox(PrefsKeyValue(prefs))
 
+    val portfolio = no.pradhan.agentview.nativeapp.finance.PortfolioPref(PrefsKeyValue(prefs))
+
     private val titles = ChatTitles(PrefsKeyValue(prefs))
 
     internal var flushing: Job? = null

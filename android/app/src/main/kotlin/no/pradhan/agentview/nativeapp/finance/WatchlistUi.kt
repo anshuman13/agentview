@@ -118,7 +118,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.watchlistSection(market: Mark
 
 // The full Watchlist screen: sort chips, remove on symbols you added, Add symbol in the header.
 @Composable
-fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, onBack: () -> Unit, onChanged: () -> Unit, onOpen: (String) -> Unit) {
+fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, mine: Boolean, onBack: () -> Unit, onChanged: () -> Unit, onOpen: (String) -> Unit) {
     BackHandler(onBack = onBack)
     var sort by rememberSaveable { mutableStateOf("symbol") }
     var adding by remember { mutableStateOf(false) }
@@ -154,7 +154,7 @@ fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, onBack: () -> 
                         }
                     }
                     if (rows.isEmpty()) item(key = "none") { Hint("No symbols on the watchlist") }
-                    else lazyGroup(rows, { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, onOpen, remove) }
+                    else lazyGroup(rows, { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, onOpen, remove.takeIf { mine || r.source != "holding" }) }
                 }
             }
         }

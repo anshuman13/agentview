@@ -72,21 +72,22 @@ private data class OptionsReply(val options: OptionSnap? = null)
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
 @Composable
-fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit) {
+fun StockScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val (load, reload) = rememberLoad("stock", symbol) { parseStock(hub.api.get("/api/finance/stock?symbol=${enc(symbol)}")) }
     var range by rememberSaveable { mutableStateOf("1Y") }
     val stock = load.data
     // A fresh watchlist symbol has no bars until its backfill is done.
     LaunchedEffect(stock) { if (stock != null && stock.bars.isEmpty()) { delay(5000); reload() } }
-    val rows = remember(data) { holdingRows(data) }
+    val rows = remember(data, mine) { if (mine) holdingRows(data) else emptyList() }
+    val txns = if (mine) data.txns else emptyList()
     Column(Modifier.fillMaxSize()) {
         PageHeader(
             symbol, onBack,
             subtitle = stock?.entry?.name?.takeIf { it.isNotEmpty() && it != symbol }?.let { name -> { Text(name, maxLines = 1) } },
         ) {
             if (stock != null && !hub.readOnly) IconBtn("sparkle", "Ask Claude", {
-                hub.askCodex(stockAsk(symbol, stock.entry.name, keyNumbers(symbol, stock.quote, rows, stock.options), data.txns, stock.earnings, stock.options, stock.entry.currency), "personal")
+                hub.askCodex(stockAsk(symbol, stock.entry.name, keyNumbers(symbol, stock.quote, rows, stock.options), txns, stock.earnings, stock.options, stock.entry.currency, !mine), "personal")
             })
         }
         PageBody {
@@ -96,7 +97,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit)
                 if (stock == null) { if (load.error.isEmpty()) item { Loading("Loading $symbol…") } }
                 else {
                     val today = localDay(System.currentTimeMillis())
-                    item(key = "price") { PriceBlock(symbol, stock, data, range, today) { range = it } }
+                    item(key = "price") { PriceBlock(symbol, stock, data, mine, range, today) { range = it } }
                     item(key = "keys") { KeyBlock(keyNumbers(symbol, stock.quote, rows, stock.options), stock.entry.currency) }
                     item(key = "earnings") { EarningsBlock(stock.earnings) }
                     item(key = "options:$symbol") { OptionsBlock(hub, symbol, stock.options, optionMarket(stock.entry.currency)) }
@@ -107,11 +108,11 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit)
 }
 
 @Composable
-private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, range: String, today: String, onRange: (String) -> Unit) {
+private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, mine: Boolean, range: String, today: String, onRange: (String) -> Unit) {
     val cur = if (stock.entry.currency.isNotEmpty()) " ${stock.entry.currency}" else ""
     val series = remember(stock.bars, stock.quote, range, today) { priceSeries(chartCloses(stock.bars, stock.quote, stock.entry.currency), range, today) }
-    val markers = remember(data.txns, symbol, range, today) {
-        tradeMarkers(data.txns, symbol, range, today).map { m ->
+    val markers = remember(data.txns, mine, symbol, range, today) {
+        if (!mine) emptyList() else tradeMarkers(data.txns, symbol, range, today).map { m ->
             ChartMarker(m.day, m.kind, "${if (m.kind == "buy") "Buy" else "Sell"} ${qty(m.quantity)} at ${num(m.price)}$cur, ${longDay(m.day)}")
         }
     }
@@ -130,7 +131,7 @@ private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, rang
                     listOf(ChartSeries(symbol, color = chartColor(0), points = series.points.map { ChartPoint(it.day, it.close) })),
                     ::num, "$symbol closes, $range", markers,
                 )
-                tradeGap(data, symbol)?.let { Text(tradeGapNote(it), style = Type.caption, color = av.fgMuted) }
+                if (mine) tradeGap(data, symbol)?.let { Text(tradeGapNote(it), style = Type.caption, color = av.fgMuted) }
             }
         }
     }
