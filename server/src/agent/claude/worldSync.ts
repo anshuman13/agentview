@@ -13,6 +13,8 @@ const SEARCHES = 20;
 const RERESOLVE = 7 * 86_400_000;
 const PROXIES = new Map(PROXY_ETFS.map((e) => [e.key, e]));
 const BRENT = MACRO.find((e) => e.secType === 'FUT')!;
+// Brent's front month is looked up again daily, so it rolls to the next contract on its roll day.
+const BRENT_CHECK = 20 * 3_600_000;
 
 type Call = { tool: string; input: Record<string, unknown> };
 type Obj = Record<string, any>;
@@ -65,7 +67,9 @@ async function resolveBrent(rows: Obj[], today: string, timing: Timing): Promise
 export async function resolveUniverse(now = Date.now(), timing: Timing = TIMING) {
   try {
     const w = await worldData();
-    const entries = await toResolve(now);
+    const todo = await toResolve(now);
+    const rolls = !todo.includes(BRENT) && now - (w.resolvedAt[BRENT.key] ?? 0) >= BRENT_CHECK;
+    const entries = rolls ? [...todo, BRENT] : todo;
     const fx = CAP_FX.filter((p) => {
       const r = w.resolved[p.key];
       return !r || (r.status === 'unavailable' && now - (w.resolvedAt[p.key] ?? 0) >= RERESOLVE);

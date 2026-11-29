@@ -102,6 +102,8 @@ describe('resolveUniverse', () => {
     prompts.length = 0;
     await sync.resolveUniverse(NOW + 1000);
     expect(prompts).toEqual([]);
+    await sync.resolveUniverse(NOW + 86_400_000);
+    expect(prompts.join('\n').match(/^- \w+ .*$/gm)).toEqual(['- search_contracts {"query":"COIL"}', '- search_futures {"underlying_contract_id":30865593}']);
   });
 
   it('records the error and keeps the resolved entries when the query fails', async () => {
