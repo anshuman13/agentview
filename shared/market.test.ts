@@ -14,7 +14,7 @@ describe('market tools', () => {
 
   it('allows exactly the read-only market tools', () => {
     const wanted = ['search_contracts', 'get_price_snapshot', 'get_price_history', 'get_option_parameters', 'get_option_data', 'get_earnings_insight',
-      'search_earnings_insights', 'get_company_themes', 'get_company_connections', ...IB_TOOLS.filter((t) => /^get_(pa|account)_/.test(t))];
+      'search_earnings_insights', 'search_futures', 'get_company_themes', 'get_company_connections', ...IB_TOOLS.filter((t) => /^get_(pa|account)_/.test(t))];
     expect(allowed.every((t) => t.startsWith(IB_TOOL_PREFIX))).toBe(true);
     expect(names(allowed)).toEqual([...wanted].sort());
     expect(names(allowed)).toEqual([...MARKET_TOOLS].sort());
