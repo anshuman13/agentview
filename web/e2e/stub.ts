@@ -7,6 +7,7 @@ import live from './fixtures/live.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
 import { quoteSession } from '../../shared/market';
+import { MACRO, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, worldView, type WorldState } from '../../shared/world';
 
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 const enc = new TextEncoder();
@@ -124,6 +125,18 @@ function stockPage(u: URL) {
   };
 }
 
+// Markets an hour old: every entry with a conid quoted with 3 months of closes, OMXC25 unavailable, the rest pending.
+function worldPage() {
+  const at = Date.now() - 3_600_000;
+  const priced = [...MACRO, ...WORLD_INDEXES, ...WORLD_COMPANIES, ...SECTOR_ETFS].filter((e) => e.conid);
+  const macro: Record<string, number> = { 'USD.NOK': 10.21, 'EUR.NOK': 11.6, 'EUR.USD': 1.08, TNX: 42.1, XAUUSD: 2650, BTC: 96_400, VIX: 18.1 };
+  const last = (i: number) => macro[priced[i].symbol] ?? 1000 + i * 137;
+  const quotes = Object.fromEntries(priced.map((e, i) => [e.key, { last: last(i), change: ((i % 5) - 2) * last(i) * 0.004, priorClose: null, at }]));
+  const world: WorldState = { resolved: { 'OMXC25.OMXC': { status: 'unavailable', reason: 'IB has no contract' } }, quotes, historyFrom: {}, opened: [], regions: {} };
+  const hist = Object.fromEntries(priced.map((e, i) => [e.key, closes(last(i), 400)]));
+  return { ...worldView(world, hist, Date.now()), syncing: false };
+}
+
 const searchHits = [
   { symbol: 'AMD', name: 'Advanced Micro Devices Inc', conid: 4391, exchange: 'NASDAQ', secType: 'STK' },
   { symbol: 'NVDA', name: 'NVIDIA Corp', conid: 1002, exchange: 'NASDAQ', secType: 'STK' },
@@ -163,6 +176,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/gh/prs': () => [{ number: 6, title: 'Test PR', author: 'me', branch: 'fix-login', draft: true, review: '', checks: 'failure', updatedAt: '', url: 'https://github.com/o/r/pull/6', sha: '', additions: 3, deletions: 2, mine: true, reviewRequested: false }],
   '/api/finance': financePage,
   '/api/finance/market': marketPage,
+  '/api/finance/world': worldPage,
   '/api/finance/search': () => searchHits,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };

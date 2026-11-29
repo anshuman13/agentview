@@ -141,7 +141,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.emulateMedia({ colorScheme: scheme });
     await p.goto('/?page=finance');
     await expect(p.getByRole('radio', { name: 'Markets' })).toBeChecked();
-    await inColumn(p, ['.fn-views', '.fn-market', '.fn-tenors', '.fn-curve']);
+    await inColumn(p, ['.fn-views', '.fn-macro', '.fn-table-wrap', '.fn-market', '.fn-tenors', '.fn-curve']);
+    // The macro strip has its 8 tiles; an index IB has no contract for shows as unavailable without numbers.
+    await expect(p.locator('.fn-macro-tile')).toHaveCount(8);
+    await expect(p.locator('.fn-indexes').getByText('No data from IB')).toHaveCount(1);
+    await expect(p.locator('.fn-indexes .fn-spark path').first()).toBeAttached();
     // The VIX tenors sit under the term chart, one per point.
     await expect(p.locator('.fn-tenor')).toHaveCount(4);
     await expect(p.locator('.fn-curve .fn-dot')).toHaveCount(4);

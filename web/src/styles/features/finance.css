@@ -126,3 +126,11 @@
 .fn-options { display: flex; flex-direction: column; gap: var(--sp-4); }
 .fn-options .fn-table { max-width: 32rem; }
 .fn-asof { padding: 0 var(--sp-4) var(--sp-2); }
+.fn-macro { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-2); }
+.fn-macro-tile { all: unset; display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; font-size: var(--type-footnote-size); min-width: 0; }
+.fn-macro-tile:hover { background: var(--hover); }
+.fn-macro-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fn-macro-last { font-size: var(--type-callout-size); font-weight: 600; color: var(--fg-strong); }
+.fn-macro-tag { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fn-indexes td { vertical-align: middle; }
+.fn-indexes td.fn-note { white-space: normal; }

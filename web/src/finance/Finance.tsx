@@ -15,6 +15,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { cx } from '../ui/util';
 import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
 import { namedHoldings } from '../../../shared/market';
+import { marketsAsk } from '../../../shared/world';
 import { ShareBars } from './charts';
 import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
@@ -22,6 +23,9 @@ import { syncFinance } from './financeApi';
 import { useFinance } from './useFinance';
 import { useMarket } from './useMarket';
 import { Market } from './Market';
+import { Markets } from './Markets';
+import { useWorld } from './useWorld';
+import type { WorldPage } from './worldApi';
 import { Portfolio, ValueChart } from './Portfolio';
 import { WatchlistScreen } from './Watchlist';
 import { StockScreen } from './Stock';
@@ -31,7 +35,7 @@ import '../styles/features/finance.css';
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
-function More({ data, mine, syncing, onUpload, onSynced }: { data: FinanceData; mine: boolean; syncing: boolean; onUpload: () => void; onSynced: () => void }) {
+function More({ data, world, mine, syncing, onUpload, onSynced }: { data: FinanceData; world: WorldPage | null; mine: boolean; syncing: boolean; onUpload: () => void; onSynced: () => void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const sync = () => {
@@ -45,7 +49,7 @@ function More({ data, mine, syncing, onUpload, onSynced }: { data: FinanceData; 
       <IconButton ref={trigger} size="sm" icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
-          <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(financeAsk(data, Date.now(), !mine), 'personal'); }}>Ask Claude</MenuItem>
+          <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(mine || !world ? financeAsk(data, Date.now(), !mine) : marketsAsk(world), 'personal'); }}>Ask Claude</MenuItem>
           <MenuItem icon="sync" spin={syncing} disabled={syncing} onClick={sync}>{syncing ? 'Syncing…' : 'Sync now'}</MenuItem>
           <MenuItem icon="cloud-upload" onClick={() => { setOpen(false); onUpload(); }}>Upload statement</MenuItem>
           <MenuItem icon={mine ? 'eye-closed' : 'eye'} onClick={() => { setOpen(false); setPortfolioShown(!mine); }}>{eye}</MenuItem>
@@ -298,6 +302,7 @@ export function Finance({ shown }: { shown: boolean }) {
   const [upload, setUpload] = useState<File[] | null>(null);
   const [view, setView] = useState<FinanceView>('markets');
   const [symbol, setSymbol] = useState<string | null>(null);
+  const world = useWorld(shown && view === 'markets' && !symbol);
   const link = useStore((s) => s.ui.finance);
   useEffect(() => {
     if (!link) return;
@@ -322,7 +327,7 @@ export function Finance({ shown }: { shown: boolean }) {
       {sheet}
     </>
   );
-  const more = <More data={data} mine={mine} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
+  const more = <More data={data} world={world.data} mine={mine} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
   const portfolio = data.accounts.length ? (
     <>
       {mine && <Header data={data} />}
@@ -350,7 +355,7 @@ export function Finance({ shown }: { shown: boolean }) {
         <span className="fn-head-top"><span className="fn-title">Finance</span>{more}</span>
         <ViewControl view={view} onView={setView} />
       </div>
-      {view === 'markets' ? <Market market={market.data} error={market.error} />
+      {view === 'markets' ? <><Markets world={world.data} error={world.error} onOpen={setSymbol} /><Market market={market.data} error={market.error} /></>
         : view === 'watchlist' ? <WatchlistScreen market={market.data} mine={mine} onChanged={() => void market.reload()} onOpen={setSymbol} />
         : portfolio}
       {sheet}
