@@ -186,3 +186,30 @@ export const SECTOR_ETFS: readonly WorldEntry[] = [
 ];
 
 export const WORLD_UNIVERSE: readonly WorldEntry[] = [...WORLD_INDEXES, ...PROXY_ETFS, ...WORLD_COMPANIES, ...MACRO, ...SECTOR_ETFS];
+
+// One row of a search_contracts result.
+export type ContractRow = { underlying_contract_id?: number; exchange?: string; symbol?: string; description?: string; country_code?: string; sections?: { security_type?: string }[] };
+export type Resolved = { status: 'ok'; conid: number; exchange: string; via?: string } | { status: 'unavailable'; reason: string };
+
+const norm = (s: string) => s.toUpperCase().replace(/ /g, '.');
+
+// The row for an entry: exact symbol and security type, on its exchange, else in its country (US for a US-listed line).
+function matchRow(rows: ContractRow[], e: WorldEntry): ContractRow | undefined {
+  const hits = rows.filter((r) => r.underlying_contract_id != null && r.symbol != null && norm(r.symbol) === norm(e.symbol)
+    && (r.sections ?? []).some((s) => s.security_type === e.secType));
+  const country = e.secType === 'STK' && e.currency === 'USD' ? 'US' : e.country;
+  return hits.find((r) => r.exchange === e.exchange) ?? hits.find((r) => r.country_code === country);
+}
+
+// Resolves an entry from the search rows for it and its proxy: its own contract, else the proxy ETF's, else unavailable.
+export function resolveWorld(rows: ContractRow[], e: WorldEntry, proxy?: WorldEntry): Resolved {
+  if (e.conid != null) return { status: 'ok', conid: e.conid, exchange: e.exchange };
+  const own = matchRow(rows, e);
+  if (own) return { status: 'ok', conid: own.underlying_contract_id!, exchange: own.exchange ?? e.exchange };
+  if (proxy) {
+    if (proxy.conid != null) return { status: 'ok', conid: proxy.conid, exchange: proxy.exchange, via: proxy.key };
+    const p = matchRow(rows, proxy);
+    if (p) return { status: 'ok', conid: p.underlying_contract_id!, exchange: p.exchange ?? proxy.exchange, via: proxy.key };
+  }
+  return { status: 'unavailable', reason: 'IB has no contract' };
+}

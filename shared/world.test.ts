@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { instrumentKey, MACRO, PROXY_ETFS, REGIONS, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE } from './world';
+import { instrumentKey, MACRO, PROXY_ETFS, REGIONS, resolveWorld, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -65,5 +65,13 @@ describe('world universe', () => {
     const ids = new Set(REGIONS.map((r) => r.id));
     for (const e of WORLD_UNIVERSE) expect(ids.has(e.region)).toBe(true);
     for (const r of REGIONS) expect(r.venues.length).toBeGreaterThan(0);
+  });
+});
+
+describe('resolveWorld', () => {
+  const byKey = new Map(WORLD_UNIVERSE.map((e) => [e.key, e]));
+  for (const c of fx.resolveWorld) it(c.name, () => {
+    const e = byKey.get(c.key)!;
+    expect(resolveWorld(c.rows, e, e.proxy ? byKey.get(e.proxy) : undefined)).toEqual(c.expected);
   });
 });
