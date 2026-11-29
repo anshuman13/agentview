@@ -13,12 +13,14 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.app.archiveBuild
 import no.pradhan.agentview.nativeapp.chat.buildRows
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.RowLabel
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
@@ -29,7 +31,8 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
     if (sessionId == null || members.isNullOrEmpty()) return
     var builds by remember(sessionId) { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(sessionId, state) {
+    var removed by remember(sessionId) { mutableStateOf(0) }
+    LaunchedEffect(sessionId, state, removed) {
         while (true) {
             runCatching { hub.api.spawnedBuilds(sessionId) }.onSuccess { builds = it }
             delay(30_000)
@@ -44,6 +47,7 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
                 else { if (b.status == "Running") AvIcon("sync", null, Tokens.iconSm, Modifier.padding(end = Tokens.sp1), tint = av.fgMuted); RowLabel(b.status) }
             },
             modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth + Tokens.sp8),
+            menu = if (hub.readOnly) null else { close -> MenuItem("Delete build", "trash", { close(); hub.archiveBuild(b.sessionId) { removed++ } }) },
             onClick = {
                 val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
                 if (chat != null) { hub.open(chat); onOpen() } else scope.launch { if (hub.openSaved(b.sessionId)) onOpen() }

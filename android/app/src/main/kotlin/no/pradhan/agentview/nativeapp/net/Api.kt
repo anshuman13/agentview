@@ -91,6 +91,9 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
 
     suspend fun archive(sessionId: String) { call(url("/api/sessions?id=${enc(sessionId)}&archive").delete()) }
 
+    // One build of a row, with its sub-chats, and not the chat that started it.
+    suspend fun archiveBuild(sessionId: String) { call(url("/api/sessions?id=${enc(sessionId)}&archive&only").delete()) }
+
     suspend fun deleteChat(sessionId: String) { call(url("/api/sessions?id=${enc(sessionId)}&purge").delete()) }
 
     suspend fun restore(sessionId: String) { call(url("/api/sessions/restore?id=${enc(sessionId)}").post("".toRequestBody())) }

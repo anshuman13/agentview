@@ -633,7 +633,9 @@ whose parent is not listed shows on its own. A build chat that just started carr
 while its session is not in the saved list the list is read again every 3 s (`unlistedBuild`), so it folds within seconds. Under the row, each of those builds, finished ones too, shows as
 an indented child row (title, "Task n of N" and the last round line, and its state: Running, Paused, Needs you, Done), read
 from `/api/chat/spawned` when the row loads, when the builds' state changes and every 30 s (`buildRows` in
-`buildCardLogic.ts` and `BuildCardLogic.kt`, `shared/fixtures/build-rows.json`); a tap opens the build chat.
+`buildCardLogic.ts` and `BuildCardLogic.kt`, `shared/fixtures/build-rows.json`); a tap opens the build chat. The row's More menu has
+Delete build, which moves that build and its sub-chats to the bin and leaves the chat that started it (`DELETE /api/sessions?id=&archive&only`);
+a build in the bin is left out of `/api/chat/spawned`.
 
 Opening the row resumes the latest sub-chat; `?session=` and `/api/events?session=` take any id of the group, and the
 header shows the root's title. Above the live transcript the earlier sub-chats show oldest first as collapsed rows

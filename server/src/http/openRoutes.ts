@@ -39,7 +39,9 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'ANY /api/runs': entry(() => d.runs()),
     'DELETE /api/sessions': entry(async ({ url }) => {
       const results = [];
-      for (const id of await rowOf(url.searchParams.get('id') ?? '')) {
+      // only: one build of a row, with its sub-chats, and not the chat that started it.
+      const row = url.searchParams.get('id') ?? '';
+      for (const id of await (url.searchParams.has('only') ? groupOf(row) : rowOf(row))) {
         const opened = d.bySession(id);
         if (opened) await d.closeByUser(opened);
         results.push(await removeChat(id, url.searchParams.has('purge'), url.searchParams.has('archive')));
@@ -107,9 +109,10 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     // The builds a chat started, for the build card: each with its run state, ticked tasks of its spec and last round.
     'ANY /api/chat/spawned': entry(async ({ url }) => {
       const ids = await groupOf(url.searchParams.get('session') ?? '');
-      const [spawned, list] = await Promise.all([listSpawned(), listAll()]);
+      const [spawned, list, bin] = await Promise.all([listSpawned(), listAll(), listBin()]);
       const byId = new Map(list.map((x) => [x.sessionId, x]));
-      const children = Object.entries(spawned).filter(([, l]) => ids.includes(l.parent)).sort(([, a], [, b]) => a.at - b.at).map(([child]) => child);
+      const binned = new Set(bin.map((b) => b.sessionId));
+      const children = Object.entries(spawned).filter(([child, l]) => ids.includes(l.parent) && !binned.has(child)).sort(([, a], [, b]) => a.at - b.at).map(([child]) => child);
       return Promise.all(children.map(async (sessionId): Promise<SpawnedBuild> => {
         const members = await groupOf(sessionId);
         const run = d.runs().filter((r) => r.kind === 'build' && members.includes(r.sessionId)).at(-1);

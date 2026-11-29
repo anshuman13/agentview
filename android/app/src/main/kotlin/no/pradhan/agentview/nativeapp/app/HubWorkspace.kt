@@ -123,6 +123,13 @@ fun Hub.section(sessionId: String, name: String) = write("Could not move the cha
     workspace.value = workspace.value.let { w -> w.copy(saved = w.saved.map { if (it.sessionId == sessionId) it.copy(section = name.ifEmpty { null }) else it }) }
 }
 
+fun Hub.archiveBuild(sessionId: String, done: () -> Unit) = write("Could not delete the build. It is still in the list.") {
+    api.archiveBuild(sessionId)
+    done()
+    refreshWorkspace(force = true)
+    loadBin()
+}
+
 fun Hub.archive(sessionId: String) = write("Could not archive the chat. It is still in the list.") {
     val row = workspace.value.saved.firstOrNull { it.sessionId == sessionId }
     val pinned = sessionId in workspace.value.pins
