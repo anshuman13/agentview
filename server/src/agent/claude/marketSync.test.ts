@@ -123,12 +123,12 @@ describe('syncMarket', () => {
     expect(m.sync.lastRun).toBe(NOW + 86_400_000);
   });
 
-  it('asks again the next day for a stock whose report is due, not for a fresh one', async () => {
-    recaps[1001] = '2026-09-01';
-    recaps[1002] = '2026-11-12';
+  it('asks again the next day for a stock whose recap is over 70 days old, not for a 65-day-old one', async () => {
+    recaps[1001] = '2026-09-14';
+    recaps[1002] = '2026-09-24';
     const first = await sync.syncMarket(NOW);
-    expect(first.earnings.NVDA?.at).toBe('2026-09-01');
-    expect(first.earnings[WATCH_SEED[2]]?.at).toBe('2026-11-12');
+    expect(first.earnings.NVDA?.at).toBe('2026-09-14');
+    expect(first.earnings[WATCH_SEED[2]]?.at).toBe('2026-09-24');
     prompts.length = 0;
     await sync.syncMarket(NOW + 86_400_000);
     expect(prompts.join('\n').match(/search_earnings_insights \{"contract_ids":\[(\d+)\]/g)).toEqual(['search_earnings_insights {"contract_ids":[1001]']);
