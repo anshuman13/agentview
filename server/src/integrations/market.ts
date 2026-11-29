@@ -4,7 +4,7 @@ import { rm } from 'node:fs/promises';
 import { BadRequest, NotFound, jsonFile, readJson, writeJson } from '../json.js';
 import type { Holding } from '../../../shared/finance.js';
 import { financeRemote, readMini } from './finance.js';
-import { emptyMarket, mergeBars, mergeWatch, WATCH_SEED, type Bar, type MarketData, type ParsedCalls, type WatchEntry } from '../../../shared/market.js';
+import { emptyMarket, mergeBars, mergeWatch, WATCH_SEED, type Bar, type MarketData, type ParsedCalls, type Quote, type WatchEntry } from '../../../shared/market.js';
 
 const DIR = path.join(os.homedir(), '.agentview', 'finance');
 const HISTORY = path.join(DIR, 'history');
@@ -77,11 +77,15 @@ export async function saveBars(symbol: string, bars: Bar[]) {
 
 // Stores a query's parsed numbers and closes; a symbol the query did not answer keeps its old data. A run of the
 // market sync also marks the sync time and clears its error; a backfill or options refresh does not.
+// IB leaves a random few contracts empty in each dividend batch, so a missing yield keeps the last one.
+const keepYields = (old: Record<string, Quote>, fresh: Record<string, Quote>) =>
+  Object.fromEntries(Object.entries(fresh).map(([s, q]) => [s, { ...q, divYield: q.divYield ?? old[s]?.divYield ?? null }]));
+
 export async function saveParsed(p: ParsedCalls, now = Date.now(), run = true) {
   for (const [symbol, bars] of Object.entries(p.bars)) if (bars.length) await saveBars(symbol, bars);
   return update((d) => ({
     ...d,
-    quotes: { ...d.quotes, ...p.quotes }, gauges: { ...d.gauges, ...p.gauges },
+    quotes: { ...d.quotes, ...keepYields(d.quotes, p.quotes) }, gauges: { ...d.gauges, ...p.gauges },
     earnings: { ...d.earnings, ...p.earnings }, options: { ...d.options, ...p.options }, ...(p.sectors ? { sectors: p.sectors } : {}),
     sync: run ? { lastRun: now } : d.sync,
   }), now);

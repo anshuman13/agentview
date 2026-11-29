@@ -438,6 +438,64 @@
    }
   },
   {
+   "name": "live dividend batch: IB leaves some contracts empty, so their yield is missing",
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id_exs": [
+       "208813719@SMART",
+       "4815747@SMART",
+       "13455763@CBOE"
+      ],
+      "market_data_names": [
+       "dividend_yield"
+      ]
+     },
+     "result": "{\"208813719@SMART\":{\"dividend-yield\":{\"yield_pct\":0.32}},\"13455763@CBOE\":{},\"4815747@SMART\":{}}"
+    }
+   ],
+   "conids": {
+    "4815747": "NVDA",
+    "208813719": "GOOGL"
+   },
+   "now": 1795816799000,
+   "expected": {
+    "quotes": {
+     "GOOGL": {
+      "symbol": "GOOGL",
+      "last": null,
+      "at": 1795816799000,
+      "dayAbs": null,
+      "dayPct": null,
+      "ytdPct": null,
+      "high52": null,
+      "low52": null,
+      "divYield": 0.32,
+      "hv": null,
+      "iv": null
+     },
+     "NVDA": {
+      "symbol": "NVDA",
+      "last": null,
+      "at": 1795816799000,
+      "dayAbs": null,
+      "dayPct": null,
+      "ytdPct": null,
+      "high52": null,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    },
+    "gauges": {},
+    "bars": {},
+    "earnings": {},
+    "options": {}
+   }
+  },
+  {
    "name": "history bars use the UTC day of each bar, stock and index",
    "calls": [
     {

@@ -86,6 +86,13 @@ describe('market store', () => {
     expect(fs.existsSync(path.join(dir(), 'history', 'MU.json'))).toBe(false);
   });
 
+  it('keeps the last dividend yield when a later snapshot leaves it empty', async () => {
+    const quote = { symbol: 'GOOGL', last: 300, at: NOW, dayAbs: null, dayPct: null, ytdPct: null, high52: null, low52: null, divYield: 0.32, hv: null, iv: null };
+    await market.saveParsed(parsed({ quotes: { GOOGL: quote } }), NOW);
+    await market.saveParsed(parsed({ quotes: { GOOGL: { ...quote, last: 310, divYield: null } } }), NOW + 1);
+    expect((await market.marketData()).quotes.GOOGL).toMatchObject({ last: 310, divYield: 0.32 });
+  });
+
   it('keeps history file names inside the history folder', async () => {
     await market.saveBars('../BRK B', [{ day: '2026-11-28', close: 1 }]);
     expect(fs.readdirSync(path.join(dir(), 'history'))).toEqual(['_._BRK_B.json']);
