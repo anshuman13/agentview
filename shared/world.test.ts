@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { instrumentKey, MACRO, PROXY_ETFS, REGIONS, resolveWorld, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldBatches, type WorldAsk } from './world';
+import { instrumentKey, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldBatches, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -96,4 +96,9 @@ describe('worldBatches', () => {
     for (const q of backfills) expect(new Set(q.map((c) => c.input.contract_id)).size).toBeLessThanOrEqual(4);
     expect(backfills.flat()).toHaveLength(asks.length * 2);
   });
+});
+
+describe('regionDue', () => {
+  const byId = new Map(REGIONS.map((r) => [r.id, r]));
+  for (const c of fx.regionDue) it(c.name, () => expect(regionDue(byId.get(c.region)!, Date.parse(c.now), c.state)).toBe(c.expected));
 });

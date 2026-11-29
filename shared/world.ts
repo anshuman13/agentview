@@ -1,6 +1,6 @@
 // The world markets universe: indexes by region, the biggest companies, macro and US sector ETFs.
 // Contract ids and exchanges come from the recording in fixtures/ib-connector.json (29 Nov 2026); a null conid is resolved by search.
-import { EUREX_HOLIDAYS, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS } from './market';
+import { EUREX_HOLIDAYS, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, zoneTime } from './market';
 
 export type WorldKind = 'index' | 'stock' | 'etf' | 'fx' | 'rate' | 'commodity' | 'crypto';
 export type RegionId = 'asia' | 'europe' | 'americas';
@@ -244,4 +244,21 @@ export function worldBatches(asks: WorldAsk[], kind: BatchKind): WorldCall[][] {
     history(a, { step: 'ONE_DAY', period: 'TWO_YEARS' }),
     history(a, { step: 'ONE_WEEK', step_count: WEEKLY_BARS }),
   ]));
+}
+
+// A region's sync state in world.json: the region day it last synced, and the failed tries on `tryDay`.
+export type RegionState = { synced?: string; tryDay?: string; tries?: number; lastTry?: number; error?: string };
+
+const RETRIES = 2;
+const RETRY_GAP = 30 * 60_000;
+
+// Whether a region should sync now: `delay` minutes past its close (early close counted) on a day one of its venues
+// trades, not yet synced that day, and fewer than 1 + RETRIES tries that day, the last one at least 30 minutes ago.
+export function regionDue(region: Region, now: number, state: RegionState = {}): boolean {
+  const t = zoneTime(now, region.zone);
+  if (t.weekday === 'Sat' || t.weekday === 'Sun' || region.venues.every((v) => v.holidays.has(t.day))) return false;
+  const close = region.earlyCloses?.has(t.day) ? region.earlyClose ?? region.close : region.close;
+  if (t.min < close + region.delay || state.synced === t.day) return false;
+  if (state.tryDay !== t.day) return true;
+  return (state.tries ?? 0) <= RETRIES && now - (state.lastTry ?? 0) >= RETRY_GAP;
 }
