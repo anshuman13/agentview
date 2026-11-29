@@ -1092,6 +1092,85 @@
     },
     "options": {}
    }
+  },
+  {
+   "name": "a Eurex chain for an IBIS stock outside trading hours: empty bid-ask, greeks only, no underlying last",
+   "now": 1795913211413,
+   "conids": {
+    "13104788": "NVD"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_option_data",
+     "input": {
+      "expiration_id": "13104788@EUREX/OPT/EUREX/20270219/NVDX/1",
+      "min_strike": 123,
+      "max_strike": 151
+     },
+     "result": "{\"currency\":\"EUR\",\"exchange\":\"EUREX\",\"contracts\":[{\"strike\":\"134\",\"call_contract_id_ex\":\"948536459@EUREX\",\"call_contract_id\":948536459,\"call_description\":\"NVD (NVDX) FEB 19 '27 134 Call @EUREX\",\"put_contract_id_ex\":\"948536867@EUREX\",\"put_contract_id\":948536867,\"put_description\":\"NVD (NVDX) FEB 19 '27 134 Put @EUREX\"},{\"strike\":\"136\",\"call_contract_id_ex\":\"948536462@EUREX\",\"call_contract_id\":948536462,\"call_description\":\"NVD (NVDX) FEB 19 '27 136 Call @EUREX\",\"put_contract_id_ex\":\"948536870@EUREX\",\"put_contract_id\":948536870,\"put_description\":\"NVD (NVDX) FEB 19 '27 136 Put @EUREX\"},{\"strike\":\"138\",\"call_contract_id_ex\":\"948536464@EUREX\",\"call_contract_id\":948536464,\"call_description\":\"NVD (NVDX) FEB 19 '27 138 Call @EUREX\",\"put_contract_id_ex\":\"948536873@EUREX\",\"put_contract_id\":948536873,\"put_description\":\"NVD (NVDX) FEB 19 '27 138 Put @EUREX\"}]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__get_price_snapshot",
+     "input": {
+      "contract_id_exs": [
+       "948536462@EUREX",
+       "948536870@EUREX",
+       "13104788@SMART"
+      ],
+      "market_data_names": [
+       "bid_ask",
+       "option_midpoint_iv",
+       "option_greeks",
+       "last"
+      ]
+     },
+     "result": "{\"13104788@SMART\":{\"option-midpoint-iv\":{\"dailyIv\":-1,\"annualIv\":-15.874507866387544,\"isValid\":false},\"option-greeks\":{}},\"948536462@EUREX\":{\"last\":{\"price\":13.66,\"is_close\":true},\"option-midpoint-iv\":{\"dailyIv\":-1,\"annualIv\":-15.874507866387544,\"isValid\":false},\"option-greeks\":{\"delta\":0.559683427184322,\"theta\":-0.08421196123872576},\"bid-ask\":{}},\"948536870@EUREX\":{\"last\":{\"price\":12.71,\"is_close\":true},\"option-midpoint-iv\":{\"dailyIv\":-1,\"annualIv\":-15.874507866387544,\"isValid\":false},\"option-greeks\":{\"delta\":-0.44302113480975924,\"theta\":-0.07530363528372419},\"bid-ask\":{}}}"
+    }
+   ],
+   "expected": {
+    "quotes": {
+     "NVD": {
+      "symbol": "NVD",
+      "last": null,
+      "at": 1795913211413,
+      "dayAbs": null,
+      "dayPct": null,
+      "ytdPct": null,
+      "high52": null,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    },
+    "gauges": {},
+    "bars": {},
+    "earnings": {},
+    "options": {
+     "NVD": {
+      "symbol": "NVD",
+      "expiry": "2027-02-19",
+      "strike": 136,
+      "at": 1795913211413,
+      "call": {
+       "bid": null,
+       "ask": null,
+       "iv": null,
+       "delta": 0.559683427184322,
+       "theta": -0.08421196123872576,
+       "breakEven": null
+      },
+      "put": {
+       "bid": null,
+       "ask": null,
+       "iv": null,
+       "delta": -0.44302113480975924,
+       "theta": -0.07530363528372419,
+       "breakEven": null
+      }
+     }
+    }
+   }
   }
  ],
  "pickExpiry": [
