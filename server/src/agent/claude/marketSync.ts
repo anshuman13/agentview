@@ -3,7 +3,7 @@ import { BadRequest, NotFound } from '../../json.js';
 import { financeData } from '../../integrations/finance.js';
 import { addToWatchlist, marketData, readHistory, recordMarketError, saveIndexConids, saveParsed, syncHoldings } from '../../integrations/market.js';
 import {
-  contractEx, contractFor, earningsDue, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, rowContract, searchPrompt,
+  contractEx, contractFor, earningsDue, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, quotePrompt, rowContract, searchPrompt,
   searchRows, VIX_SYMBOLS, type HistoryAsk, type MarketBatch, type MarketData, type WatchEntry,
 } from '../../../../shared/market.js';
 
@@ -55,24 +55,41 @@ function batches(m: MarketData, contracts: Contract[], lastDays: (string | null)
   }));
 }
 
+const contractsOf = (m: MarketData): Contract[] => [
+  ...m.watchlist.flatMap((e) => (e.conid == null ? [] : [{ symbol: e.symbol, conid: e.conid, secType: e.secType, exchange: e.exchange }])),
+  ...VIX_SYMBOLS.flatMap((v) => {
+    const conid = v.conid ?? m.indexConids?.[v.symbol];
+    return conid == null ? [] : [{ symbol: v.symbol, conid, secType: 'IND', exchange: 'CBOE' }];
+  }),
+];
+
 // Quotes and gauges, history top-ups since the last stored close, earnings weekly (every sync when a report is due) and the sector split once, in queries that each fit
 // in 2 minutes. A failed query keeps the old data, records the error and stops the run.
 export function syncMarket(now = Date.now(), timing: Timing = TIMING) {
   return recorded(now, async () => {
     await syncHoldings((await financeData()).holdings, now);
     const m = await resolveContracts(await marketData(now) as MarketData, now, timing);
-    const contracts: Contract[] = [
-      ...m.watchlist.flatMap((e) => (e.conid == null ? [] : [{ symbol: e.symbol, conid: e.conid, secType: e.secType, exchange: e.exchange }])),
-      ...VIX_SYMBOLS.flatMap((v) => {
-        const conid = v.conid ?? m.indexConids?.[v.symbol];
-        return conid == null ? [] : [{ symbol: v.symbol, conid, secType: 'IND', exchange: 'CBOE' }];
-      }),
-    ];
+    const contracts = contractsOf(m);
     const conids = Object.fromEntries(contracts.map((c) => [c.conid, c.symbol]));
     const lastDays = await Promise.all(contracts.map(async (c) => (await readHistory(c.symbol)).at(-1)?.day ?? null));
     for (const b of batches(m, contracts, lastDays, now)) {
       const { calls } = await runIbQuery(marketPrompt(b), MODEL, timing);
       await saveParsed(parseToolCalls(calls, conids, now), now);
+    }
+    return await marketData(now) as MarketData;
+  });
+}
+
+// Quotes and gauges only, one snapshot call per batch, for a refresh during the trading day; history, earnings, options and sectors stay.
+export function syncQuotes(now = Date.now(), timing: Timing = TIMING) {
+  return recorded(now, async () => {
+    const contracts = contractsOf(await marketData(now) as MarketData);
+    const conids = Object.fromEntries(contracts.map((c) => [c.conid, c.symbol]));
+    const snapshots = contracts.map((c) => contractEx(c.conid, c.secType, c.exchange));
+    for (let i = 0; i < snapshots.length; i += SNAPSHOTS) {
+      const { calls } = await runIbQuery(quotePrompt(snapshots.slice(i, i + SNAPSHOTS)), MODEL, timing);
+      const { quotes, gauges } = parseToolCalls(calls, conids, now);
+      await saveParsed({ quotes, gauges, bars: {}, earnings: {}, options: {} }, now, false);
     }
     return await marketData(now) as MarketData;
   });

@@ -152,6 +152,23 @@ describe('syncMarket', () => {
   });
 });
 
+describe('syncQuotes', () => {
+  it('refreshes quotes and gauges in one snapshot call and keeps history, earnings, yields and the sync time', async () => {
+    recaps[1001] = '2026-09-14';
+    await sync.syncMarket(NOW);
+    prompts.length = 0;
+    const m = await sync.syncQuotes(NOW + 18 * 3_600_000);
+    expect(prompts.length).toBe(1);
+    expect(prompts[0].match(/get_price_snapshot/g)?.length).toBe(1);
+    expect(prompts[0]).not.toMatch(/dividend_yield|get_price_history|search_earnings_insights|get_pa_allocation/);
+    expect(m.quotes.NVDA).toMatchObject({ last: 100, divYield: 2 });
+    expect(Object.keys(m.gauges).sort()).toEqual(['VIX', 'VIX3M', 'VIX6M', 'VIX9D']);
+    expect(m.earnings.NVDA?.at).toBe('2026-09-14');
+    expect(m.sync.lastRun).toBe(NOW);
+    expect(await market.readHistory('NVDA')).toEqual([{ day: '2026-11-26', close: 99 }, { day: '2026-11-27', close: 100 }]);
+  });
+});
+
 describe('backfill', () => {
   it('resolves a new symbol and saves its quote, 2-year closes and earnings without marking a sync run', async () => {
     await market.marketData(NOW);

@@ -373,6 +373,10 @@ export function marketPrompt(batch: MarketBatch): string {
   return lines.join('\n');
 }
 
+// A quote-only refresh: one snapshot call with the quote fields, no dividends, history or earnings.
+export const quotePrompt = (snapshots: string[]) =>
+  [READ_ONLY, call('get_price_snapshot', { contract_id_exs: snapshots, market_data_names: QUOTE_FIELDS }), DONE].join('\n');
+
 export function searchPrompt(q: string | string[]): string {
   return [READ_ONLY, ...[q].flat().map((x) => call('search_contracts', { query: x.trim() })), DONE].join('\n');
 }

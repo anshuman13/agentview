@@ -9,10 +9,10 @@ let market: MarketData = emptyMarket();
 const order: string[] = [];
 let ibFails = false;
 vi.mock('../agent/claude/ibSync.js', () => ({ syncIb: async () => { order.push('ib'); if (ibFails) throw new Error('down'); } }));
-vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); }, backfill: async () => undefined, searchSymbols: async () => [], refreshOptions: async () => null }));
+vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); }, syncQuotes: async () => undefined, backfill: async () => undefined, searchSymbols: async () => [], refreshOptions: async () => null }));
 vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts, holdings }), financeRemote: () => '' }));
 vi.mock('./market.js', () => ({ marketData: async () => market, addUserSymbol: async () => ({ added: [] }) }));
-const { dailyDue, dailyTick, marketDue, marketTick, optionsTick, startSync, syncAll, syncing } = await import('./financeSync.js');
+const { dailyDue, dailyTick, marketDue, marketTick, optionsTick, quoteTick, startSync, syncAll, syncing } = await import('./financeSync.js');
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 10, day, h, m).getTime();
 const account = (source: string, updatedAt: number, errorAt?: number): Account =>
@@ -113,6 +113,38 @@ const entry = (symbol: string, conid: number, currency: string, secType = 'STK')
 const held = (symbol: string, conid?: number): Holding =>
   ({ accountId: 'U1', symbol, name: symbol, currency: 'USD', quantity: 1, costLocal: 1, valueLocal: 1, valueNok: 1, day: '2026-11-01', ...(conid ? { conid } : {}) });
 const side = (iv: number | null): OptionSide => ({ bid: null, ask: null, iv, delta: null, theta: null, breakEven: null });
+
+describe('quote tick', () => {
+  beforeAll(() => { process.env.TZ = 'Europe/Oslo'; });
+  afterAll(() => { process.env.TZ = 'UTC'; });
+  const tick = async (time: number) => {
+    setSystemTime(time);
+    let runs = 0;
+    const started = quoteTick(async () => { runs++; });
+    await waitFor(() => expect(syncing()).toBe(false));
+    setSystemTime();
+    return started && runs === 1;
+  };
+
+  it('refreshes quotes once on a trading weekday from 17:00', async () => {
+    expect(await tick(at(23, 16, 59))).toBe(false);
+    expect(await tick(at(23, 17, 0))).toBe(true);
+    expect(await tick(at(23, 17, 5))).toBe(false);
+    expect(await tick(at(28, 17, 0))).toBe(false);
+    expect(await tick(new Date(2026, 11, 25, 17, 0).getTime())).toBe(false);
+  });
+
+  it('is skipped while another sync runs', async () => {
+    let finish = () => {};
+    startSync(() => new Promise<void>((r) => { finish = r; }), at(24, 16, 50));
+    setSystemTime(at(24, 17, 0));
+    expect(quoteTick(async () => {})).toBe(false);
+    setSystemTime();
+    finish();
+    await waitFor(() => expect(syncing()).toBe(false));
+    expect(await tick(at(24, 17, 5))).toBe(true);
+  });
+});
 
 describe('options tick', () => {
   // The mini runs on Oslo time. 2026-11-02 is a Monday; 21:00 Oslo is 15:00 in New York, 16:00 Oslo is 16:00 in Frankfurt.

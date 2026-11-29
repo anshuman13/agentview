@@ -1,5 +1,5 @@
 import { syncIb } from '../agent/claude/ibSync.js';
-import { backfill, refreshOptions, syncMarket } from '../agent/claude/marketSync.js';
+import { backfill, refreshOptions, syncMarket, syncQuotes } from '../agent/claude/marketSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account, Holding } from '../../../shared/finance.js';
 import { eurexOpen, optionMarket, usEarlyClose, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
@@ -15,6 +15,7 @@ let running: Promise<unknown> | null = null;
 let lastStart = 0;
 let lastDaily = '';
 let lastMarket = '';
+let lastQuotes = '';
 const optionsTried = new Map<string, { day: string; count: number; last: number }>();
 const OPTION_TRIES = 3;
 const OPTION_RETRY_MS = 30 * 60_000;
@@ -52,6 +53,13 @@ export function marketDue(market: MarketData, now: number) {
   return market.sync.lastRun < start && (market.sync.lastError?.at ?? 0) < start;
 }
 
+// The quote-only refresh is due once a day on weekdays from 17:00 local while New York or Frankfurt is open (holidays and early closes counted).
+export function quotesDue(now: number) {
+  const day = new Date(now).getDay();
+  if (day === 0 || day === 6 || now < new Date(now).setHours(17, 0, 0, 0) || lastQuotes === localDay(now)) return false;
+  return usMarketOpen(now) || eurexOpen(now);
+}
+
 export async function dailyTick(sync: () => Promise<unknown> = syncIb, now = Date.now()) {
   if (!dailyDue((await financeData()).accounts, now)) return false;
   const started = startSync(sync, now).message === 'Syncing';
@@ -64,6 +72,14 @@ export async function marketTick(sync: () => Promise<unknown> = syncMarket, now 
   const started = startSync(sync, now).message === 'Syncing';
   if (started) lastMarket = localDay(now);
   return started;
+}
+
+// Skipped while another sync runs; it does not count as a sync for the 10-minute gap.
+export function quoteTick(sync: () => Promise<unknown> = syncQuotes, now = Date.now()) {
+  if (running || !quotesDue(now)) return false;
+  lastQuotes = localDay(now);
+  running = sync().catch((err) => console.error('quote sync:', errText(err))).finally(() => { running = null; });
+  return true;
 }
 
 // Local hour on weekdays from which a held stock's options are refreshed, inside its option market's session, so IB fills IV.
@@ -102,6 +118,7 @@ export function startFinanceSync() {
   const tick = async () => {
     await dailyTick().catch((err) => console.error('finance sync:', errText(err)));
     await marketTick().catch((err) => console.error('market sync:', errText(err)));
+    quoteTick();
     await optionsTick().catch((err) => console.error('options refresh:', errText(err)));
   };
   setTimeout(tick, 60_000).unref();

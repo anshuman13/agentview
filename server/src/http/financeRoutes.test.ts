@@ -16,7 +16,7 @@ const syncMarket = vi.fn(async () => undefined);
 const backfill = vi.fn(async (_s: string) => undefined);
 const searchSymbols = vi.fn(async (q: string) => (q ? [{ symbol: 'TSM', conid: 6223250, exchange: 'NYSE', secType: 'STK', name: 'TAIWAN SEMI' }] : []));
 const refreshOptions = vi.fn(async (_s: string) => null);
-vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket, backfill, searchSymbols, refreshOptions }));
+vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket, backfill, searchSymbols, refreshOptions, syncQuotes: async () => undefined }));
 
 let home: string;
 let dispatch: (req: Request, url: URL, ip: string) => Promise<Response>;
