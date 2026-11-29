@@ -63,6 +63,14 @@ describe('market store', () => {
     await expect(market.removeFromWatchlist('NOPE')).rejects.toThrow('NOPE is not on the watchlist');
   });
 
+  it('keeps a holding\'s looked-up name and exchange when the holdings are seeded again', async () => {
+    await market.syncHoldings([holding('NVD', 13104788)], NOW);
+    expect((await market.marketData()).watchlist.find((e) => e.symbol === 'NVD')).toMatchObject({ name: 'NVD Inc', exchange: '' });
+    await market.addToWatchlist([{ ...user('NVD', 13104788), name: 'NVIDIA CORP', exchange: 'IBIS', source: 'holding' }], NOW);
+    await market.syncHoldings([holding('NVD', 13104788)], NOW);
+    expect((await market.marketData()).watchlist.find((e) => e.symbol === 'NVD')).toMatchObject({ name: 'NVIDIA CORP', exchange: 'IBIS', conid: 13104788, source: 'holding' });
+  });
+
   it('stores parsed numbers and closes, and removing a symbol drops them', async () => {
     const quote = { symbol: 'MU', last: 100, at: NOW, dayAbs: 1, dayPct: 1, ytdPct: 5, high52: 120, low52: 60, divYield: null, hv: 40, iv: 45 };
     await market.saveParsed(parsed({ quotes: { MU: quote }, bars: { MU: [{ day: '2026-11-26', close: 98 }, { day: '2026-11-27', close: 99 }] } }), NOW);

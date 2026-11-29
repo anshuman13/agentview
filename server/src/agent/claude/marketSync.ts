@@ -3,7 +3,7 @@ import { BadRequest, NotFound } from '../../json.js';
 import { financeData } from '../../integrations/finance.js';
 import { addToWatchlist, marketData, readHistory, recordMarketError, saveIndexConids, saveParsed, syncHoldings } from '../../integrations/market.js';
 import {
-  contractEx, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, rowContract, searchPrompt,
+  contractEx, contractFor, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, rowContract, searchPrompt,
   searchRows, VIX_SYMBOLS, type HistoryAsk, type MarketBatch, type MarketData, type WatchEntry,
 } from '../../../../shared/market.js';
 
@@ -20,15 +20,16 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const chunk = <T>(list: T[], n: number, i: number) => list.slice(i * n, (i + 1) * n);
 
-// Watchlist entries and VIX indexes without a contract id are looked up with search_contracts.
+// Watchlist entries without a contract id or exchange (holdings carry IB's raw position name) and VIX indexes without
+// a contract id are looked up with search_contracts; a holding keeps its contract id.
 async function resolveContracts(m: MarketData, now: number, timing: Timing): Promise<MarketData> {
-  const entries = m.watchlist.filter((e) => e.conid == null);
+  const entries = m.watchlist.filter((e) => e.conid == null || !e.exchange);
   const indexes = VIX_SYMBOLS.filter((v) => v.conid == null && m.indexConids?.[v.symbol] == null).map((v) => v.symbol);
   if (!entries.length && !indexes.length) return m;
   const rows = searchRows((await runIbQuery(searchPrompt([...entries.map((e) => e.symbol), ...indexes]), MODEL, timing)).calls);
   const found = entries.flatMap((e) => {
-    const c = pickContract(rows[e.symbol.toUpperCase()] ?? [], e.symbol);
-    return c ? [{ ...e, ...c, name: e.name || c.name }] : [];
+    const c = contractFor(rows[e.symbol.toUpperCase()] ?? [], e.symbol, e.conid);
+    return c ? [{ ...e, ...c, name: e.conid == null ? e.name || c.name : c.name || e.name }] : [];
   });
   if (found.length) await addToWatchlist(found, now);
   const ids = Object.fromEntries(indexes.flatMap((s) => {

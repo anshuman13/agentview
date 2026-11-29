@@ -146,6 +146,55 @@
      "source": "holding"
     }
    ]
+  },
+  {
+   "name": "a looked-up exchange and name replace a holding's raw ones and a later holding seed keeps them",
+   "list": [
+    {
+     "symbol": "NVD",
+     "name": "NVD @IBIS",
+     "conid": 13104788,
+     "exchange": "",
+     "secType": "STK",
+     "currency": "EUR",
+     "added": "2026-11-01",
+     "source": "holding"
+    }
+   ],
+   "add": [
+    {
+     "symbol": "NVD",
+     "name": "NVIDIA CORP",
+     "conid": 13104788,
+     "exchange": "IBIS",
+     "secType": "STK",
+     "currency": "EUR",
+     "added": "2026-11-28",
+     "source": "holding"
+    },
+    {
+     "symbol": "NVD",
+     "name": "NVD @IBIS",
+     "conid": 13104788,
+     "exchange": "",
+     "secType": "STK",
+     "currency": "EUR",
+     "added": "2026-11-29",
+     "source": "holding"
+    }
+   ],
+   "expected": [
+    {
+     "symbol": "NVD",
+     "name": "NVIDIA CORP",
+     "conid": 13104788,
+     "exchange": "IBIS",
+     "secType": "STK",
+     "currency": "EUR",
+     "added": "2026-11-01",
+     "source": "holding"
+    }
+   ]
   }
  ],
  "mergeBars": [

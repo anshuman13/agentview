@@ -69,6 +69,10 @@
     "input": {"query": "VIX9D"},
     "result": {"results": [{"underlying_contract_id": 322592334, "exchange": "CBOE", "symbol": "VIX9D", "description": "CBOE S&P 500 Short Term Volatility Index", "country_code": "US", "sections": [{"security_type": "IND"}]}], "totals": [{"security_type": "IND", "count": 1}]}
   },
+  "search_contracts_holding": {
+    "input": {"query": "NVD"},
+    "result": {"results": [{"underlying_contract_id": 13104788, "exchange": "IBIS", "symbol": "NVD", "description": "NVIDIA CORP", "country_code": "DE", "sections": [{"security_type": "STK"}, {"security_type": "BAG"}, {"security_type": "IOPT"}, {"security_type": "OPT"}]}, {"underlying_contract_id": 739052934, "exchange": "NASDAQ", "symbol": "NVD", "description": "GRANITESH 2XSHT NVDA ETF-USD", "country_code": "US", "sections": [{"security_type": "STK"}, {"security_type": "BAG"}, {"security_type": "OPT"}]}, {"underlying_contract_id": 4815747, "exchange": "NASDAQ", "symbol": "NVDA", "description": "NVIDIA CORP", "country_code": "US", "sections": [{"security_type": "STK"}, {"security_type": "BAG"}, {"security_type": "CFD"}, {"security_type": "IOPT"}, {"security_type": "OPT"}, {"security_type": "WAR"}]}], "totals": [{"security_type": "STK", "count": 53}]}
+  },
   "search_contracts_ambiguous": {
     "input": {"query": "ECO"},
     "_trimmed": "Real answer has about 10 rows. The first row is not a stock: pick the row whose symbol matches exactly, sections include STK and country_code is US.",

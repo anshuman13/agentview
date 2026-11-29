@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
-  breakEven, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
+  breakEven, contractFor, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
   hasEarnings, historyText, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
@@ -128,4 +128,9 @@ describe('pickContract', () => {
     expect(pickContract(rows.ECO, 'ECO')).toEqual({ conid: 670780648, exchange: 'NYSE', secType: 'STK', name: 'OKEANIS ECO TANKERS CORP' }));
   it('takes an index when there is no stock', () => expect(pickContract(rows.VIX9D, 'VIX9D')).toMatchObject({ conid: 322592334, exchange: 'CBOE', secType: 'IND' }));
   it('answers null without an exact symbol', () => expect(pickContract(rows.ECO, 'ECOX')).toBeNull());
+  const held = searchRows([call('search_contracts_holding')]).NVD;
+  it('takes a holding\'s own listing by its contract id', () =>
+    expect(contractFor(held, 'NVD', 13104788)).toEqual({ conid: 13104788, exchange: 'IBIS', secType: 'STK', name: 'NVIDIA CORP' }));
+  it('answers null when no row has the holding\'s contract id', () => expect(contractFor(held, 'NVD', 1)).toBeNull());
+  it('picks by symbol without a contract id', () => expect(contractFor(held, 'NVD', null)?.conid).toBe(739052934));
 });

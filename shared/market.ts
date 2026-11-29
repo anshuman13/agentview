@@ -49,7 +49,7 @@ export const VIX_SYMBOLS: readonly { symbol: string; label: string; conid: numbe
 export const TAX_RATE = 0.22 * 1.72;
 
 // Adds entries whose symbol is not on the list; an existing entry keeps its fields, except that a holding
-// makes it non-removable and a missing contract id is filled in.
+// makes it non-removable, a missing contract id is filled in and a looked-up exchange and name replace a holding's raw ones.
 export function mergeWatch(list: WatchEntry[], add: WatchEntry[]): WatchEntry[] {
   const out = list.map((e) => ({ ...e }));
   for (const a of add) {
@@ -58,6 +58,7 @@ export function mergeWatch(list: WatchEntry[], add: WatchEntry[]): WatchEntry[] 
     else {
       if (a.source === 'holding') old.source = 'holding';
       if (old.conid == null && a.conid != null) Object.assign(old, { conid: a.conid, exchange: a.exchange, secType: a.secType, currency: a.currency, name: old.name || a.name });
+      else if (old.conid === a.conid && !old.exchange && a.exchange) Object.assign(old, { exchange: a.exchange, name: a.name || old.name });
     }
   }
   return out;
@@ -321,6 +322,15 @@ export function pickContract(rows: SearchRow[], symbol: string): Contract | null
   const exact = rows.filter((r) => r.symbol?.toUpperCase() === symbol.toUpperCase() && num(r.underlying_contract_id) != null);
   const has = (r: SearchRow, t: string) => !!r.sections?.some((x) => x.security_type === t);
   const r = exact.find((x) => has(x, 'STK') && x.country_code === 'US') ?? exact.find((x) => has(x, 'STK')) ?? exact.find((x) => has(x, 'IND')) ?? exact[0];
+  if (!r) return null;
+  const { symbol: _, ...c } = rowContract(r);
+  return c;
+}
+
+// The row with a known contract id (a holding's listing), else the best row for the symbol.
+export function contractFor(rows: SearchRow[], symbol: string, conid: number | null): Contract | null {
+  if (conid == null) return pickContract(rows, symbol);
+  const r = rows.find((x) => x.underlying_contract_id === conid);
   if (!r) return null;
   const { symbol: _, ...c } = rowContract(r);
   return c;
