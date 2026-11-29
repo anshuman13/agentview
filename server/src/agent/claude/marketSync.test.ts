@@ -10,7 +10,7 @@ const prompts: string[] = [];
 let fail = '';
 
 // Answers every spelled-out call in the prompt: each searched symbol is a US stock (VIX6M a CBOE index), each snapshot
-// key gets a last price, each history two closes, each earnings search no insights.
+// key gets a last price, each history two closes, each earnings search no insights, the allocation two sectors.
 const optionCalls = (conid: number): Call[] => [
   {
     name: 'mcp__claude_ai_Interactive_Brokers_IBKR__get_option_data',
@@ -47,6 +47,8 @@ function answer(prompt: string): Call[] {
       result = { time: ['2026-11-26T21:00:00Z', '2026-11-27T21:00:00Z'], close: [99, 100] };
     } else if (tool === 'search_earnings_insights') {
       result = { insights: [] };
+    } else if (tool === 'get_pa_allocation') {
+      result = { allocations: { SECTOR: { long_positions: { items: [{ name: 'Technology', weight: 0.7 }, { name: 'Telecomm', weight: 0.3 }] } } } };
     }
     return [{ name, input, result: JSON.stringify(result) }];
   });
@@ -101,6 +103,9 @@ describe('syncMarket', () => {
     expect(runs.length).toBe(4);
     expect(runs.join('\n').match(/"period":"TWO_YEARS"/g)?.length).toBe(14);
     expect(runs.join('\n')).toContain('"exchange":"CBOE"');
+    expect(runs.join('\n').match(/get_pa_allocation \{"type":"SECTOR"\}/g)?.length).toBe(1);
+    expect(m.sectors).toEqual({ items: [{ name: 'Technology', weight: 0.7 }, { name: 'Telecomm', weight: 0.3 }], at: NOW });
+    expect((await market.marketView(NOW)).sectors?.items.length).toBe(2);
   });
 
   it('tops up from the last close, skips earnings checked this week and searches nothing new', async () => {

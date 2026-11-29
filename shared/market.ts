@@ -266,7 +266,7 @@ export const contractEx = (conid: number, secType: string, exchange: string) => 
 
 export const QUOTE_FIELDS = ['last', 'change', 'year_to_date_change', 'misc_statistics', 'historical_vol', 'implied_vol_underlying'];
 export type HistoryAsk = { conid: number; secType: string; exchange: string; period: string };
-export type MarketBatch = { snapshots: string[]; histories: HistoryAsk[]; earnings: number[] };
+export type MarketBatch = { snapshots: string[]; histories: HistoryAsk[]; earnings: number[]; sectors?: boolean };
 
 const READ_ONLY = 'Use the Interactive Brokers tools. Only read; never place, draft or change an order, alert or watchlist.';
 const DONE = 'Make no other calls. When the calls are done, answer with the single word done.';
@@ -280,7 +280,7 @@ export const hasEarnings = (e: Pick<WatchEntry, 'symbol' | 'name' | 'secType'>) 
   e.secType === 'STK' && !NO_EARNINGS.has(e.symbol) && !/\bETF\b/i.test(e.name);
 
 // One market sync query: quote snapshots (dividend yield in its own call, IB drops it from the big batch),
-// daily histories and earnings insights. The server reads the tool results, so the reply is only "done".
+// daily histories, earnings insights and, once per sync, IB's sector split. The server reads the tool results, so the reply is only "done".
 export function marketPrompt(batch: MarketBatch): string {
   const lines = [READ_ONLY, 'Make exactly these calls with exactly these inputs, several at once where you can:'];
   if (batch.snapshots.length) {
@@ -294,6 +294,7 @@ export function marketPrompt(batch: MarketBatch): string {
   }
   // One search per company: the page size counts across all ids, so one company could fill a shared page.
   for (const id of batch.earnings) lines.push(call('search_earnings_insights', { contract_ids: [id], size: EARNINGS_ROWS }));
+  if (batch.sectors) lines.push(call('get_pa_allocation', { type: 'SECTOR' }));
   if (batch.earnings.length) lines.push('Then, for each search that returned insights, call get_earnings_insight with the id of its first (newest) insight.');
   lines.push(DONE);
   return lines.join('\n');

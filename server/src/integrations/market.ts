@@ -82,7 +82,7 @@ export async function saveParsed(p: ParsedCalls, now = Date.now(), run = true) {
   return update((d) => ({
     ...d,
     quotes: { ...d.quotes, ...p.quotes }, gauges: { ...d.gauges, ...p.gauges },
-    earnings: { ...d.earnings, ...p.earnings }, options: { ...d.options, ...p.options },
+    earnings: { ...d.earnings, ...p.earnings }, options: { ...d.options, ...p.options }, ...(p.sectors ? { sectors: p.sectors } : {}),
     sync: run ? { lastRun: now } : d.sync,
   }), now);
 }

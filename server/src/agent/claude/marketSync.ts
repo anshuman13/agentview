@@ -51,10 +51,12 @@ function batches(m: MarketData, contracts: Contract[], lastDays: (string | null)
     .filter((e) => e.conid != null && hasEarnings(e) && !(now - (m.earnings[e.symbol]?.checkedAt ?? 0) < EARNINGS_EVERY))
     .map((e) => e.conid!);
   const n = Math.max(Math.ceil(snapshots.length / SNAPSHOTS), Math.ceil(histories.length / HISTORIES), Math.ceil(earnings.length / EARNINGS));
-  return Array.from({ length: n }, (_, i) => ({ snapshots: chunk(snapshots, SNAPSHOTS, i), histories: chunk(histories, HISTORIES, i), earnings: chunk(earnings, EARNINGS, i) }));
+  return Array.from({ length: Math.max(n, 1) }, (_, i) => ({
+    snapshots: chunk(snapshots, SNAPSHOTS, i), histories: chunk(histories, HISTORIES, i), earnings: chunk(earnings, EARNINGS, i), sectors: i === 0,
+  }));
 }
 
-// Quotes and gauges, history top-ups since the last stored close and earnings at most weekly, in queries that each fit
+// Quotes and gauges, history top-ups since the last stored close, earnings at most weekly and the sector split once, in queries that each fit
 // in 2 minutes. A failed query keeps the old data, records the error and stops the run.
 export function syncMarket(now = Date.now(), timing: Timing = TIMING) {
   return recorded(now, async () => {
