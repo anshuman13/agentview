@@ -63,8 +63,8 @@ function closes(base: number, days: number) {
 }
 
 const WATCH = [
-  { symbol: 'AAPL', name: 'Apple Inc', source: 'holding', last: 231.4, dayAbs: 1.9, dayPct: 0.83, ytdPct: 12.1 },
-  { symbol: 'MSFT', name: 'Microsoft Corporation', source: 'holding', last: 418.6, dayAbs: -2.2, dayPct: -0.52, ytdPct: 9.4 },
+  { symbol: 'AAPL', name: 'APPLE INC', source: 'holding', last: 231.4, dayAbs: 1.9, dayPct: 0.83, ytdPct: 12.1 },
+  { symbol: 'MSFT', name: 'MICROSOFT CORP', source: 'holding', last: 418.6, dayAbs: -2.2, dayPct: -0.52, ytdPct: 9.4 },
   { symbol: 'NVDA', name: 'NVIDIA Corp', source: 'user', last: 141.2, dayAbs: 3.8, dayPct: 2.77, ytdPct: 48.3 },
   { symbol: 'ASML', name: 'ASML Holding NV', source: 'user', last: 702.5, dayAbs: -9.1, dayPct: -1.28, ytdPct: -4.6 },
   { symbol: 'NVO', name: 'Novo Nordisk A/S', source: 'user', last: 68.9, dayAbs: null, dayPct: null, ytdPct: null },
@@ -72,7 +72,17 @@ const WATCH = [
   { symbol: 'QQQ', name: 'Invesco QQQ Trust', source: 'user', last: 512.7, dayAbs: 2.1, dayPct: 0.41, ytdPct: 21.9 },
 ] as const;
 
-const entry = (w: (typeof WATCH)[number]) => ({ symbol: w.symbol, name: w.name, conid: 1000 + WATCH.indexOf(w), exchange: 'NASDAQ', secType: 'STK', currency: 'USD', added: '2026-01-05', source: w.source });
+// ASML is the EUR listing (Eurex options); holdings take the watchlist's IB-style names.
+const entry = (w: (typeof WATCH)[number]) => ({
+  symbol: w.symbol, name: w.name, conid: 1000 + WATCH.indexOf(w), exchange: w.symbol === 'ASML' ? 'AEB' : 'NASDAQ', secType: 'STK',
+  currency: w.symbol === 'ASML' ? 'EUR' : 'USD', added: '2026-01-05', source: w.source,
+});
+// Last Sunday 13:46 UTC: both US and Eurex sessions are closed.
+const lastSunday = () => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() || 7));
+  return d.setUTCHours(13, 46, 0, 0);
+};
 const quoteOf = (w: (typeof WATCH)[number], at: number) => ({
   symbol: w.symbol, last: w.last, at, dayAbs: w.dayAbs, dayPct: w.dayPct, ytdPct: w.ytdPct,
   high52: Math.round(w.last * 112) / 100, low52: Math.round(w.last * 74) / 100, divYield: w.symbol === 'NVDA' ? null : 0.6, hv: 24.5, iv: 27.1,
@@ -92,15 +102,17 @@ function marketPage() {
 }
 
 // Any watchlist symbol: 2 years of closes, an earnings preview and an options snapshot.
+// NVO has an earnings check with no IB insights; ASML's options are a Sunday snapshot without IV.
 function stockPage(u: URL) {
   const w = WATCH.find((x) => x.symbol === u.searchParams.get('symbol')?.toUpperCase());
   if (!w) return null;
   const at = Date.now() - 3_600_000;
-  const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: 27.1, delta, theta: -0.05, breakEven });
+  const closed = w.symbol === 'ASML';
+  const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: closed ? null : 27.1, delta, theta: -0.05, breakEven });
   return {
     entry: entry(w), quote: quoteOf(w, at), bars: closes(w.last, 730),
-    earnings: { symbol: w.symbol, nextDate: ymd(Date.now() + 40 * 86_400_000), kind: 'preview', summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`, at: ymd(at), checkedAt: at },
-    options: { symbol: w.symbol, expiry: ymd(Date.now() + 91 * 86_400_000), strike: Math.round(w.last / 5) * 5, call: side(12.1, 0.52, w.last + 12.3), put: side(10.4, -0.48, w.last - 10.6), at },
+    earnings: w.symbol === 'NVO' ? { symbol: w.symbol, nextDate: null, kind: null, summary: '', at: null, checkedAt: at } : { symbol: w.symbol, nextDate: ymd(Date.now() + 40 * 86_400_000), kind: 'preview', summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`, at: ymd(at), checkedAt: at },
+    options: { symbol: w.symbol, expiry: ymd(Date.now() + 91 * 86_400_000), strike: Math.round(w.last / 5) * 5, call: side(12.1, 0.52, w.last + 12.3), put: side(10.4, -0.48, w.last - 10.6), at: closed ? lastSunday() : at },
   };
 }
 
