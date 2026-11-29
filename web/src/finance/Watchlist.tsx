@@ -3,13 +3,11 @@ import { WATCH_SORTS, quotesAsOf, sparkline, watchRows, type WatchRow, type Watc
 import { showSnack } from '../codex/view';
 import { loadErrorText } from '../../../shared/loadError';
 import { Button, IconButton } from '../ui/Button';
-import { Icon } from '../ui/Icon';
-import { Row } from '../ui/Row';
 import { Section } from '../ui/Section';
-import { Sheet } from '../ui/Sheet';
 import { cx } from '../ui/util';
 import { Sparkline } from './charts';
-import { addWatch, removeWatch, searchMarket, type MarketPage, type SearchHit } from './marketApi';
+import { removeWatch, type MarketPage } from './marketApi';
+import { AddSymbolSheet } from './SearchSheet';
 import { localDay } from './Portfolio';
 
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -78,66 +76,6 @@ function WatchTable({ market, rows, mine, sort, onSort, onRemove, onOpen }: {
         </tbody>
       </table>
     </div>
-  );
-}
-
-const errText = (e: unknown) => loadErrorText(e instanceof Error ? e.message : String(e));
-
-// Searches IB contracts on the mini (Enter, up to 2 minutes) and adds a tapped match, which starts its backfill.
-export function AddSymbolSheet({ held, onClose, onAdded }: { held: string[]; onClose: () => void; onAdded: () => void }) {
-  const [text, setText] = useState('');
-  const [hits, setHits] = useState<SearchHit[] | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [adding, setAdding] = useState<string | null>(null);
-  const search = () => {
-    const q = text.trim();
-    if (!q || searching) return;
-    setSearching(true);
-    setError(null);
-    searchMarket(q).then(setHits, (e) => { setHits(null); setError(errText(e)); }).finally(() => setSearching(false));
-  };
-  const add = (h: SearchHit) => {
-    if (adding) return;
-    setAdding(h.symbol);
-    addWatch(h).then(
-      (r) => { showSnack(r.added.length ? `Added ${h.symbol}, loading 2 years of prices` : `${h.symbol} is already on the watchlist`); onAdded(); onClose(); },
-      (e) => showSnack(`Could not add ${h.symbol}: ${errText(e)}`),
-    ).finally(() => setAdding(null));
-  };
-  return (
-    <Sheet label="Add symbol" onClose={onClose} className="ui-motion">
-      <h2 className="fn-sheet-title">Add symbol</h2>
-      <form className="fn-search" onSubmit={(e) => { e.preventDefault(); search(); }}>
-        <label className="page-search">
-          <Icon name="search" small />
-          <input autoFocus type="search" enterKeyHint="search" value={text} placeholder="Symbol or company" aria-label="Symbol or company" onChange={(e) => setText(e.target.value)} />
-        </label>
-        <Button size="sm" type="submit" disabled={!text.trim() || searching}>{searching ? 'Searching…' : 'Search'}</Button>
-      </form>
-      <div className="fn-hits" aria-live="polite">
-        {searching ? <div className="fn-note"><Icon name="loading" spin /> Searching IB, this can take a minute</div>
-          : error ? <div className="fn-note fn-bad">{error}</div>
-          : hits && !hits.length ? <div className="fn-note">No matches</div>
-          : hits?.map((h) => {
-            const on = held.includes(h.symbol);
-            return (
-              <Row
-                key={h.conid}
-                lines={1}
-                title={<><span className="fn-inst-name">{h.symbol}</span> {h.name}</>}
-                meta={[h.exchange, h.secType].filter(Boolean).join(' · ')}
-                state={on ? 'On watchlist' : adding === h.symbol ? 'Adding…' : undefined}
-                disabled={on || !!adding}
-                onClick={() => add(h)}
-              />
-            );
-          })}
-      </div>
-      <div className="fn-actions">
-        <Button size="sm" onClick={onClose}>Close</Button>
-      </div>
-    </Sheet>
   );
 }
 

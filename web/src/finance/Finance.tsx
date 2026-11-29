@@ -28,13 +28,14 @@ import type { WorldPage } from './worldApi';
 import { Portfolio, ValueChart } from './Portfolio';
 import { WatchlistScreen } from './Watchlist';
 import { DetailScreen } from './Instrument';
+import { SearchSheet } from './SearchSheet';
 import { setPortfolioShown, usePortfolioShown } from './usePortfolioShown';
 import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
-function More({ data, world, mine, syncing, onUpload, onSynced }: { data: FinanceData; world: WorldPage | null; mine: boolean; syncing: boolean; onUpload: () => void; onSynced: () => void }) {
+function More({ data, world, mine, syncing, onSearch, onUpload, onSynced }: { data: FinanceData; world: WorldPage | null; mine: boolean; syncing: boolean; onSearch: () => void; onUpload: () => void; onSynced: () => void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const sync = () => {
@@ -44,6 +45,7 @@ function More({ data, world, mine, syncing, onUpload, onSynced }: { data: Financ
   const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (
     <span className="ov-more fn-more-menu">
+      <IconButton size="sm" icon="search" label="Search" onClick={onSearch} />
       <IconButton size="sm" icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
       <IconButton ref={trigger} size="sm" icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
@@ -301,6 +303,7 @@ export function Finance({ shown }: { shown: boolean }) {
   const [upload, setUpload] = useState<File[] | null>(null);
   const [view, setView] = useState<FinanceView>('markets');
   const [symbol, setSymbol] = useState<string | null>(null);
+  const [search, setSearch] = useState(false);
   const world = useWorld(shown && view === 'markets' && !symbol);
   const link = useStore((s) => s.ui.finance);
   useEffect(() => {
@@ -310,7 +313,10 @@ export function Finance({ shown }: { shown: boolean }) {
     setSymbol(link.symbol);
   }, [link]);
   const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!raw && !upload });
-  const sheet = upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />;
+  const sheet = <>
+    {upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />}
+    {search && <SearchSheet onClose={() => setSearch(false)} onOpen={setSymbol} />}
+  </>;
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
   if (!raw) return <Skeleton />;
   const data = market.data ? namedHoldings(raw, market.data.watchlist) : raw;
@@ -321,12 +327,12 @@ export function Finance({ shown }: { shown: boolean }) {
     <>
       <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
         <Back close={() => setSymbol(null)} />
-        <DetailScreen key={symbol} symbol={symbol} data={data} mine={mine} market={market.data} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} />
+        <DetailScreen key={symbol} symbol={symbol} data={data} mine={mine} market={market.data} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} onWatched={() => void market.reload()} />
       </div></div></div>
       {sheet}
     </>
   );
-  const more = <More data={data} world={world.data} mine={mine} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
+  const more = <More data={data} world={world.data} mine={mine} syncing={data.syncing} onSearch={() => setSearch(true)} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
   const portfolio = data.accounts.length ? (
     <>
       {mine && <Header data={data} />}

@@ -108,7 +108,7 @@
 .fn-open:hover { text-decoration: underline; }
 .fn-sort:focus-visible, .fn-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .fn-watch td { vertical-align: middle; }
-.fn-watch-top { justify-content: flex-start; gap: var(--sp-2); }
+.fn-watch-top { justify-content: flex-start; flex-wrap: wrap; gap: var(--sp-2); }
 .fn-watch-add { margin-left: auto; }
 .fn-search { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-4) var(--sp-8) 0; }
 .fn-search .page-search { flex: 1; max-width: none; margin: 0; }
@@ -157,3 +157,5 @@
 .fn-sector-bar { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
 .fn-sector-gain { background: var(--heat-gain-2); }
 .fn-sector-loss { background: var(--heat-loss-2); }
+.fn-opened { display: flex; flex-direction: column; }
+.fn-opened > .ui-section { padding: 0 var(--sp-4); }

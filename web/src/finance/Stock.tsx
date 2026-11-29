@@ -7,7 +7,9 @@ import { Icon } from '../ui/Icon';
 import { Section } from '../ui/Section';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
-import { refreshOptions } from './marketApi';
+import { addWatch, refreshOptions } from './marketApi';
+import { showSnack } from '../codex/view';
+import { loadErrorText } from '../../../shared/loadError';
 import { weeklyPoints } from '../../../shared/world';
 import { localDay, Stat, TradeGapNote } from './Portfolio';
 import { useStock } from './useMarket';
@@ -116,9 +118,22 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
 }
 
 // One symbol's page: price chart with my trades, key numbers, earnings, options and Ask Claude.
-export function StockScreen({ symbol, data, mine, onBack, onUpload }: { symbol: string; data: FinanceData; mine: boolean; onBack: () => void; onUpload: () => void }) {
+export function StockScreen({ symbol, data, mine, onBack, onUpload, onWatched }: {
+  symbol: string; data: FinanceData; mine: boolean; onBack: () => void; onUpload: () => void; onWatched?: () => void;
+}) {
   const { range, log, controls, points } = usePriceScale();
   const stock = useStock(symbol);
+  const [watching, setWatching] = useState(false);
+  // A tracked or opened stock keeps its stored closes when it goes on the watchlist.
+  const watch = () => {
+    const e = stock.data?.entry;
+    if (!e?.conid || watching) return;
+    setWatching(true);
+    addWatch({ symbol: e.symbol, conid: e.conid, exchange: e.exchange, secType: e.secType, name: e.name, currency: e.currency || undefined }).then(
+      () => { showSnack(`Added ${e.symbol} to the watchlist`); void stock.reload(); onWatched?.(); },
+      (err) => showSnack(`Could not add ${e.symbol}: ${loadErrorText(err instanceof Error ? err.message : String(err))}`),
+    ).finally(() => setWatching(false));
+  };
   const today = localDay(Date.now());
   const held = mine ? holdingRows(data) : [];
   const top = (
@@ -131,6 +146,9 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload }: { symbol: 
           const d = stock.data!;
           ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, held, d.options), mine ? data.txns : [], d.earnings, d.options, !mine), 'personal');
         }}>Ask Claude</Button>
+      )}
+      {stock.data?.watched === false && (
+        <Button size="sm" icon="add" disabled={!stock.data.entry.conid || watching} onClick={watch}>{watching ? 'Adding…' : 'Add to watchlist'}</Button>
       )}
     </span>
   );

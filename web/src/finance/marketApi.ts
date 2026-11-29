@@ -2,7 +2,7 @@ import { apiUrl, fetchJson } from '../app/api';
 import type { Bar, Contract, Earnings, MarketData, OptionSnap, Quote, WatchEntry } from '../../../shared/market';
 
 export type MarketPage = MarketData & { closes: Record<string, Bar[]>; syncing: boolean };
-export type StockPage = { entry: WatchEntry; quote: Quote | null; bars: Bar[]; earnings: Earnings | null; options: OptionSnap | null };
+export type StockPage = { entry: WatchEntry; quote: Quote | null; bars: Bar[]; earnings: Earnings | null; options: OptionSnap | null; watched?: boolean };
 export type SearchHit = Contract & { symbol: string };
 
 // Search and options run an IB query on the mini, which may take up to 2 minutes.

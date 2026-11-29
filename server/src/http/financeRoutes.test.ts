@@ -152,6 +152,10 @@ describe('finance routes', () => {
     const after = (await call('GET', '/api/finance/instrument?key=ROG.EBS')).json;
     expect([after.status, after.bars.length, after.historyFrom]).toEqual(['ok', 2, '2026-11-26']);
     expect((await call('GET', '/api/finance/stock?symbol=rog.ebs')).json).toMatchObject({ entry: { symbol: 'ROG.EBS', currency: 'CHF', exchange: 'EBS' }, quote: null, watched: false });
+    const watch = JSON.stringify({ symbol: 'ROG.EBS', conid: 262798, exchange: 'EBS', secType: 'STK', name: 'ROCHE HOLDING', currency: 'CHF' });
+    expect((await call('POST', '/api/finance/watchlist', watch)).json).toEqual({ added: ['ROG.EBS'] });
+    expect(backfill.mock.calls).not.toContainEqual(['ROG.EBS']);
+    expect((await call('GET', '/api/finance/stock?symbol=ROG.EBS')).json).toMatchObject({ bars: [{}, {}], watched: true });
 
     const us = JSON.stringify({ symbol: 'TSM', conid: 6223250, exchange: 'NYSE', secType: 'STK', name: 'TAIWAN SEMI' });
     expect((await call('POST', '/api/finance/open', us)).json).toEqual({ key: 'TSM' });

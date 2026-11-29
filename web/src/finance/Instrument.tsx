@@ -85,11 +85,13 @@ function InstrumentScreen({ page, market, onBack }: { page: InstrumentPage; mark
 }
 
 // The detail page for a Finance key: tracked and opened stocks and ETFs and watchlist symbols get the stock page, the rest the instrument page.
-export function DetailScreen({ symbol, data, mine, market, onBack, onUpload }: { symbol: string; data: FinanceData; mine: boolean; market: MarketPage | null; onBack: () => void; onUpload: () => void }) {
+export function DetailScreen({ symbol, data, mine, market, onBack, onUpload, onWatched }: {
+  symbol: string; data: FinanceData; mine: boolean; market: MarketPage | null; onBack: () => void; onUpload: () => void; onWatched: () => void;
+}) {
   const kind = detailPage(symbol, market?.watchlist.map((w) => w.symbol) ?? []);
   const inst = useInstrument(kind === 'stock' ? null : symbol);
   const stock = kind === 'stock' || (kind === null && !!inst.error) || !!inst.data?.stock;
-  if (stock) return <StockScreen symbol={symbol} data={data} mine={mine} onBack={onBack} onUpload={onUpload} />;
+  if (stock) return <StockScreen symbol={symbol} data={data} mine={mine} onBack={onBack} onUpload={onUpload} onWatched={onWatched} />;
   if (inst.error) return (
     <div className="fn-stock">
       <Top title={symbol} onBack={onBack} />

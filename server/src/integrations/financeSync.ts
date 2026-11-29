@@ -7,7 +7,7 @@ import { eurexOpen, optionMarket, tradingDay, usEarlyClose, usMarketOpen, type M
 import { instrumentKey, REGIONS, regionDue, type Region, type WorldView } from '../../../shared/world.js';
 import { financeData, financeRemote, postMini, readMini } from './finance.js';
 import { BadRequest } from '../json.js';
-import { addUserSymbol, marketData } from './market.js';
+import { addUserSymbol, marketData, readHistory } from './market.js';
 import { addOpened, instrumentView, keyForConid, worldData, worldPayload } from './world.js';
 
 export { refreshOptions, searchSymbols } from '../agent/claude/marketSync.js';
@@ -153,10 +153,11 @@ export function startFinanceSync() {
   setInterval(tick, TICK_MS).unref();
 }
 
-// Adds a symbol picked in the search sheet; a new one starts its 2-year backfill, which records its own failure.
+// Adds a symbol picked in the search sheet; a new one without stored closes (an opened stock has them) starts its
+// 2-year backfill, which records its own failure.
 export async function addSymbol(body: Record<string, unknown>) {
   const { added } = await addUserSymbol(body);
-  for (const s of added) void backfill(s).catch(() => {});
+  for (const s of added) if (!(await readHistory(s)).length) void backfill(s).catch(() => {});
   return { added };
 }
 
