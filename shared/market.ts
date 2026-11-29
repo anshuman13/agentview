@@ -669,10 +669,11 @@ const fix2 = (n: number) => n.toFixed(2);
 const signed = (n: number) => (n >= 0 ? '+' : '') + fix2(n);
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : String(round2(n)));
 
-// The Ask Claude prompt for a stock page: its numbers, my trades in it (oldest first) and the earnings insight.
-// The Android app builds the same text.
-export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'>, k: KeyNumbers, txns: Txn[], earnings: Earnings | null): string {
-  const title = entry.name ? `${entry.symbol} (${entry.name})` : entry.symbol;
+const fix3 = (n: number) => n.toFixed(3);
+const iso = (ms: number) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
+const price = (n: number | null) => (n === null ? 'n/a' : fix2(n));
+
+function quoteNumbers(k: KeyNumbers): string[] {
   const nums: string[] = [];
   if (k.last !== null) nums.push(`last ${fix2(k.last)}` + (k.dayAbs !== null && k.dayPct !== null ? ` (day ${signed(k.dayAbs)}, ${signed(k.dayPct)}%)` : ''));
   if (k.ytdPct !== null) nums.push(`YTD ${signed(k.ytdPct)}%`);
@@ -681,14 +682,36 @@ export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'>, k: KeyNumbe
   if (k.divYield !== null) nums.push(`dividend yield ${fix2(k.divYield)}%`);
   if (k.hv !== null) nums.push(`historical volatility ${fix2(k.hv)}%`);
   if (k.iv !== null) nums.push(`implied volatility ${fix2(k.iv)}%`);
+  return nums;
+}
+
+function positionParts(p: Position): string {
+  const parts = [`${qty(p.quantity)} shares`];
+  if (p.valueNok !== null) parts.push(`value ${fix2(p.valueNok)} NOK`);
+  if (p.gainNok !== null) parts.push(`gain ${signed(p.gainNok)} NOK` + (p.gainPct !== null ? ` (${signed(p.gainPct)}%)` : ''));
+  return parts.join(', ');
+}
+
+const sentence = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
+
+// The stored options snapshot in one line: expiry, strike, both sides and the IV note, with the snapshot time in UTC.
+// The Android app builds the same text.
+export function optionsLine(o: OptionSnap, market: OptionMarket): string {
+  const side = (s: OptionSide) => [
+    `bid ${price(s.bid)}`, `ask ${price(s.ask)}`, `IV ${s.iv === null ? 'n/a' : `${fix2(s.iv)}%`}`,
+    `delta ${s.delta === null ? 'n/a' : fix3(s.delta)}`, `theta ${s.theta === null ? 'n/a' : fix3(s.theta)}`, `break-even ${price(s.breakEven)}`,
+  ].join(', ');
+  const note = ivNote(o, market);
+  return `Options as of ${iso(o.at)}, expiry ${o.expiry}, strike ${fix2(o.strike)}: call ${side(o.call)}; put ${side(o.put)}.` + (note ? ` ${note}.` : '');
+}
+
+// The Ask Claude prompt for a stock page: its numbers, my trades in it (oldest first), the earnings insight and the options snapshot.
+// The Android app builds the same text.
+export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'> & { currency?: string }, k: KeyNumbers, txns: Txn[], earnings: Earnings | null, options: OptionSnap | null = null): string {
+  const title = entry.name ? `${entry.symbol} (${entry.name})` : entry.symbol;
+  const nums = quoteNumbers(k);
   const lines = [`Tell me about ${title}.`, nums.length ? `Numbers: ${nums.join(', ')}.` : 'No quote yet.'];
-  const p = k.position;
-  if (p) {
-    const parts = [`${qty(p.quantity)} shares`];
-    if (p.valueNok !== null) parts.push(`value ${fix2(p.valueNok)} NOK`);
-    if (p.gainNok !== null) parts.push(`gain ${signed(p.gainNok)} NOK` + (p.gainPct !== null ? ` (${signed(p.gainPct)}%)` : ''));
-    lines.push(`My position: ${parts.join(', ')}.`);
-  } else lines.push('I do not hold it.');
+  lines.push(k.position ? `My position: ${positionParts(k.position)}.` : 'I do not hold it.');
   const trades = txns
     .filter((t) => (t.type === 'buy' || t.type === 'sell') && t.symbol === entry.symbol)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -697,15 +720,29 @@ export function stockAsk(entry: Pick<WatchEntry, 'symbol' | 'name'>, k: KeyNumbe
     const e: string[] = [];
     if (earnings.nextDate) e.push(`next report ${earnings.nextDate}`);
     if (earnings.summary) e.push(`latest ${earnings.kind ?? 'insight'}${earnings.at ? ` ${earnings.at}` : ''}: ${earnings.summary}`);
-    const text = `Earnings: ${e.join('; ')}`;
-    lines.push(/[.!?]$/.test(text) ? text : `${text}.`);
+    lines.push(sentence(`Earnings: ${e.join('; ')}`));
   } else lines.push('No earnings insight.');
+  if (options) lines.push(optionsLine(options, optionMarket({ currency: entry.currency ?? '' })));
   lines.push('What matters for this stock now, and what should I watch?');
   return lines.join('\n');
 }
 
-const iso = (ms: number) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
-const price = (n: number | null) => (n === null ? 'n/a' : fix2(n));
+// The finance tool's stock action: name and listing, key numbers, my position, the newest earnings insight and the options snapshot (UTC).
+export function stockText(entry: WatchEntry, k: KeyNumbers, earnings: Earnings | null, options: OptionSnap | null): string {
+  const lines = [`${entry.symbol}${entry.name ? ` ${entry.name}` : ''} (${entry.secType} on ${entry.exchange}, ${entry.currency}, ${entry.source})`];
+  const nums = quoteNumbers(k);
+  lines.push(nums.length ? `Quote${k.at ? ` at ${iso(k.at)}` : ''}: ${nums.join(', ')}.` : 'No quote yet.');
+  lines.push(k.position ? `Position: ${positionParts(k.position)}.` : 'Not held.');
+  if (!hasEarnings(entry)) lines.push('No earnings: an ETF.');
+  else if (earnings?.summary) {
+    lines.push(sentence(`Latest earnings ${earnings.kind ?? 'insight'}${earnings.at ? ` ${earnings.at}` : ''}: ${earnings.summary}`));
+    if (earnings.nextDate) lines.push(`Next report: ${earnings.nextDate}.`);
+  } else if (earnings) lines.push(`IB has no earnings insights for this company${earnings.nextDate ? `; next report ${earnings.nextDate}` : ''}.`);
+  else lines.push('Earnings not checked yet.');
+  lines.push(options ? optionsLine(options, optionMarket(entry)) : 'No options snapshot.');
+  return lines.join('\n');
+}
+
 const quoteLine = (q: Pick<Quote, 'last' | 'dayAbs' | 'dayPct' | 'ytdPct'> | null | undefined) => {
   if (!q || q.last === null) return 'no quote';
   const parts = [fix2(q.last)];

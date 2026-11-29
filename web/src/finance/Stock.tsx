@@ -99,7 +99,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
       {stock.data && (
         <Button size="sm" variant="quiet" icon="sparkle" className="fn-stock-ask" onClick={() => {
           const d = stock.data!;
-          ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, holdingRows(data)), data.txns, d.earnings), 'personal');
+          ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, holdingRows(data)), data.txns, d.earnings, d.options), 'personal');
         }}>Ask Claude</Button>
       )}
     </span>

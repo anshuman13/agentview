@@ -117,6 +117,7 @@ class MarketLogicTest {
         val text = stockAsk(
             str(entry["symbol"]), entry["name"]?.jsonPrimitive?.content ?: "", dec(KeyNumbers.serializer(), c["keyNumbers"]),
             dec(txnList, c["txns"]), dec(Earnings.serializer().nullable, c["earnings"]),
+            dec(OptionSnap.serializer().nullable, c["options"] ?: JsonNull), entry["currency"]?.jsonPrimitive?.content ?: "",
         )
         assertEquals(name(c), str(c["expected"]), text)
     }

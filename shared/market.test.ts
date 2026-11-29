@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
   breakEven, ivNote, contractFor, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
-  earningsDue, hasEarnings, historyText, namedHoldings, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
+  earningsDue, hasEarnings, historyText, namedHoldings, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, stockText, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
@@ -106,7 +106,8 @@ describe('portfolio series', () => {
 
 describe('market section', () => {
   for (const c of fx.vixTerm) it(`vixTerm: ${c.name}`, () => expect(vixTerm(c.gauges, c.history)).toEqual(c.expected));
-  for (const c of fx.stockAsk) it(`stockAsk: ${c.name}`, () => expect(stockAsk(c.entry, c.keyNumbers, c.txns, c.earnings)).toBe(c.expected));
+  for (const c of fx.stockAsk) it(`stockAsk: ${c.name}`, () => expect(stockAsk(c.entry, c.keyNumbers, c.txns, c.earnings, c.options)).toBe(c.expected));
+  for (const c of fx.stockText) it(`stockText: ${c.name}`, () => expect(stockText(c.entry, c.keyNumbers, c.earnings, c.options)).toBe(c.expected));
 });
 
 describe('finance tool text', () => {

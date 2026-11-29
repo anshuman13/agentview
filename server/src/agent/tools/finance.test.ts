@@ -7,6 +7,7 @@ import type { FinanceData } from '../../../../shared/finance.js';
 
 let home: string;
 let financeTool: typeof import('./finance.js').financeTool;
+let stockReply: typeof import('./finance.js').stockReply;
 let readFinance: typeof import('../../integrations/finance.js').readFinance;
 let writeFinance: typeof import('../../integrations/finance.js').writeFinance;
 let readMarket: typeof import('../../integrations/market.js').readMarket;
@@ -40,7 +41,14 @@ const market = {
   watchlist: [watch('NVDA', 'NVIDIA', 'holding'), watch('SPY', 'SPDR S&P 500'), watch('QQQ', '')],
   quotes: { NVDA: quote('NVDA', 180, 2, 1.12, 34.2, 200), SPY: quote('SPY', 600, -6, -0.99, 14.3, 610), QQQ: quote('QQQ', 520, 1, 0.19, 20, 520) },
   gauges: { VIX9D: gauge('VIX9D', 21), VIX: gauge('VIX', 19), VIX3M: gauge('VIX3M', 20), VIX6M: gauge('VIX6M', 21.5) },
-  earnings: {}, options: {}, sync: { lastRun: Date.UTC(2026, 10, 27, 21, 30) },
+  earnings: { NVDA: { symbol: 'NVDA', nextDate: '2027-02-25', kind: 'recap', summary: 'Revenue up 62%.', at: '2026-11-19', checkedAt: 1 } },
+  options: {
+    NVDA: {
+      symbol: 'NVDA', expiry: '2027-01-15', strike: 180, at: Date.UTC(2026, 10, 25, 15),
+      call: { bid: 12.1, ask: 12.4, iv: 48.31, delta: 0.52, theta: -0.08, breakEven: 192.25 }, put: { bid: 10.5, ask: 10.8, iv: 47.9, delta: -0.48, theta: -0.07, breakEven: 169.35 },
+    },
+  },
+  sync: { lastRun: Date.UTC(2026, 10, 27, 21, 30) },
 };
 const nvdaBars = [{ day: '2026-11-25', close: 178 }, { day: '2026-11-26', close: 179.25 }, { day: '2026-11-27', close: 180.5 }];
 
@@ -52,7 +60,7 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(home, '.agentview', 'finance', 'market.json'), JSON.stringify(market));
   fs.mkdirSync(path.join(home, '.agentview', 'finance', 'history'));
   fs.writeFileSync(path.join(home, '.agentview', 'finance', 'history', 'NVDA.json'), JSON.stringify(nvdaBars));
-  ({ financeTool } = await import('./finance.js'));
+  ({ financeTool, stockReply } = await import('./finance.js'));
   ({ readFinance, writeFinance } = await import('../../integrations/finance.js'));
   ({ readMarket, readStock } = await import('../../integrations/market.js'));
 });
@@ -157,6 +165,20 @@ describe('finance tool', () => {
     expect((await run({ action: 'watchlist' })).split('\n')[1]).toStartWith('- NVDA');
   });
 
+  it('gives one stock with its earnings recap and options', async () => {
+    expect(await run({ action: 'stock', symbol: 'nvda' })).toBe([
+      'NVDA NVIDIA (STK on NASDAQ, USD, holding)',
+      'Quote at 1970-01-01T00:00Z: last 180.00 (day +2.00, +1.12%), YTD +34.20%, 52-week high 200.00 (-10.00%).',
+      'Not held.',
+      'Latest earnings recap 2026-11-19: Revenue up 62%.',
+      'Next report: 2027-02-25.',
+      'Options as of 2026-11-25T15:00Z, expiry 2027-01-15, strike 180.00: call bid 12.10, ask 12.40, IV 48.31%, delta 0.520, theta -0.080, break-even 192.25; put bid 10.50, ask 10.80, IV 47.90%, delta -0.480, theta -0.070, break-even 169.35.',
+    ].join('\n'));
+    expect((await run({ action: 'stock', symbol: 'SPY' })).split('\n').slice(3)).toEqual(['No earnings: an ETF.', 'No options snapshot.']);
+    expect(await run({ action: 'stock', symbol: 'TSLA' })).toBe('TSLA is not on the watchlist');
+    expect(await run({ action: 'stock' })).toBe('Give a symbol');
+  });
+
   it('gives daily closes for a watchlist symbol', async () => {
     expect(await run({ action: 'history', symbol: 'nvda', from: '2026-11-26' })).toBe('NVDA: 2 daily closes, 2026-11-26 to 2026-11-27:\n2026-11-26 179.25\n2026-11-27 180.50');
     expect(await run({ action: 'history', symbol: 'SPY' })).toBe('No closes for SPY.');
@@ -182,7 +204,8 @@ describe('finance tool', () => {
         const u = new URL(req.url);
         seen.push(u.pathname + u.search);
         if (u.pathname === '/api/finance/market') return Response.json({ ...market, closes: {}, syncing: false });
-        if (u.searchParams.get('symbol') === 'NVDA') return Response.json({ entry: market.watchlist[0], quote: null, bars: nvdaBars, earnings: null, options: null });
+        if (u.pathname === '/api/finance') return Response.json({ ...data, syncing: false });
+        if (u.searchParams.get('symbol') === 'NVDA') return Response.json({ entry: market.watchlist[0], quote: null, bars: nvdaBars, earnings: null, options: market.options.NVDA });
         return Response.json({ error: 'TSLA is not on the watchlist' }, { status: 404 });
       },
     });
@@ -192,6 +215,9 @@ describe('finance tool', () => {
       expect((await readStock('NVDA', remote)).bars).toEqual(nvdaBars);
       await expect(readStock('TSLA', remote)).rejects.toThrow('TSLA is not on the watchlist');
       expect(seen).toEqual(['/api/finance/market', '/api/finance/stock?symbol=NVDA', '/api/finance/stock?symbol=TSLA']);
+      const text = await stockReply('NVDA', remote);
+      expect(text).toContain('No quote yet.\nNot held.\nEarnings not checked yet.\nOptions as of 2026-11-25T15:00Z');
+      expect(seen.slice(3).sort()).toEqual(['/api/finance', '/api/finance/stock?symbol=NVDA']);
     } finally {
       mini.stop(true);
     }

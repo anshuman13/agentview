@@ -6,6 +6,8 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
@@ -418,10 +420,24 @@ fun vixTerm(gauges: Map<String, Gauge>, history: Map<String, List<Bar>>): VixTer
 // Number.toFixed(2): the exact binary value rounded half away from zero.
 private fun fix2(n: Double) = BigDecimal(n).setScale(2, RoundingMode.HALF_UP).toPlainString()
 private fun signed(n: Double) = (if (n >= 0) "+" else "") + fix2(n)
+private fun fix3(n: Double) = BigDecimal(n).setScale(3, RoundingMode.HALF_UP).toPlainString()
+private val ISO_MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm").withZone(ZoneOffset.UTC)
+private fun price(n: Double?) = n?.let { fix2(it) } ?: "n/a"
+
+// The stored options snapshot in one line, the same text as web's optionsLine.
+fun optionsLine(o: OptionSnap, market: String): String {
+    fun side(s: OptionSide) = listOf(
+        "bid ${price(s.bid)}", "ask ${price(s.ask)}", "IV ${s.iv?.let { "${fix2(it)}%" } ?: "n/a"}",
+        "delta ${s.delta?.let { fix3(it) } ?: "n/a"}", "theta ${s.theta?.let { fix3(it) } ?: "n/a"}", "break-even ${price(s.breakEven)}",
+    ).joinToString(", ")
+    val note = ivNote(o, market)
+    return "Options as of ${ISO_MINUTE.format(Instant.ofEpochMilli(o.at))}Z, expiry ${o.expiry}, strike ${fix2(o.strike)}: call ${side(o.call)}; put ${side(o.put)}." +
+        (note?.let { " $it." } ?: "")
+}
 private fun whole(n: Double): String = if (n == Math.floor(n) && Math.abs(n) < 1e15) n.toLong().toString() else round2(n).let { r -> if (r == Math.floor(r)) r.toLong().toString() else r.toString() }
 
 // The Ask Claude prompt for a stock page, the same text as web's stockAsk.
-fun stockAsk(symbol: String, name: String, k: KeyNumbers, txns: List<Txn>, earnings: Earnings?): String {
+fun stockAsk(symbol: String, name: String, k: KeyNumbers, txns: List<Txn>, earnings: Earnings?, options: OptionSnap? = null, currency: String = ""): String {
     val title = if (name.isNotEmpty()) "$symbol ($name)" else symbol
     val nums = mutableListOf<String>()
     k.last?.let { nums += "last ${fix2(it)}" + if (k.dayAbs != null && k.dayPct != null) " (day ${signed(k.dayAbs)}, ${signed(k.dayPct)}%)" else "" }
@@ -448,6 +464,7 @@ fun stockAsk(symbol: String, name: String, k: KeyNumbers, txns: List<Txn>, earni
         val text = "Earnings: ${e.joinToString("; ")}"
         lines += if (text.last() in ".!?") text else "$text."
     } else lines += "No earnings insight."
+    if (options != null) lines += optionsLine(options, optionMarket(currency))
     lines += "What matters for this stock now, and what should I watch?"
     return lines.joinToString("\n")
 }

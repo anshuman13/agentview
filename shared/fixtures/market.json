@@ -4396,6 +4396,114 @@
    "txns": [],
    "earnings": null,
    "expected": "Tell me about ECO.\nNo quote yet.\nI do not hold it.\nNo earnings insight.\nWhat matters for this stock now, and what should I watch?"
+  },
+  {
+   "name": "Eurex options snapshot without IV",
+   "entry": {
+    "symbol": "NVD",
+    "name": "NVIDIA CORP",
+    "currency": "EUR"
+   },
+   "keyNumbers": {
+    "last": null,
+    "at": null,
+    "dayAbs": null,
+    "dayPct": null,
+    "ytdPct": null,
+    "high52": null,
+    "low52": null,
+    "fromHighPct": null,
+    "fromLowPct": null,
+    "divYield": null,
+    "hv": null,
+    "iv": null,
+    "position": null
+   },
+   "txns": [],
+   "earnings": null,
+   "options": {
+    "symbol": "NVD",
+    "expiry": "2027-02-19",
+    "strike": 136,
+    "call": {
+     "bid": null,
+     "ask": null,
+     "iv": null,
+     "delta": 0.55,
+     "theta": -0.041,
+     "breakEven": null
+    },
+    "put": {
+     "bid": null,
+     "ask": null,
+     "iv": null,
+     "delta": -0.45,
+     "theta": -0.038,
+     "breakEven": null
+    },
+    "at": 1795355160000
+   },
+   "expected": "Tell me about NVD (NVIDIA CORP).\nNo quote yet.\nI do not hold it.\nNo earnings insight.\nOptions as of 2026-11-22T13:46Z, expiry 2027-02-19, strike 136.00: call bid n/a, ask n/a, IV n/a, delta 0.550, theta -0.041, break-even n/a; put bid n/a, ask n/a, IV n/a, delta -0.450, theta -0.038, break-even n/a. IB gives implied volatility only while the Eurex market is open.\nWhat matters for this stock now, and what should I watch?"
+  },
+  {
+   "name": "US options snapshot",
+   "entry": {
+    "symbol": "NVDA",
+    "name": "NVIDIA CORP",
+    "currency": "USD"
+   },
+   "keyNumbers": {
+    "last": 181.5,
+    "at": 1000,
+    "dayAbs": 1.2,
+    "dayPct": 0.67,
+    "ytdPct": 34.1,
+    "high52": 212.19,
+    "low52": 86.62,
+    "fromHighPct": -14.46,
+    "fromLowPct": 109.54,
+    "divYield": 0.02,
+    "hv": 45.1,
+    "iv": 48.25,
+    "position": {
+     "quantity": 30,
+     "valueNok": 55000,
+     "gainNok": -1250.5,
+     "gainPct": -2.22
+    }
+   },
+   "txns": [],
+   "earnings": {
+    "symbol": "NVDA",
+    "nextDate": "2027-02-25",
+    "kind": "recap",
+    "summary": "Revenue up 62%. Guidance raised.",
+    "at": "2026-11-19",
+    "checkedAt": 1
+   },
+   "options": {
+    "symbol": "NVDA",
+    "expiry": "2027-01-15",
+    "strike": 180,
+    "call": {
+     "bid": 12.1,
+     "ask": 12.4,
+     "iv": 48.31,
+     "delta": 0.5234,
+     "theta": -0.0812,
+     "breakEven": 192.25
+    },
+    "put": {
+     "bid": 10.5,
+     "ask": 10.8,
+     "iv": 47.9,
+     "delta": -0.4766,
+     "theta": -0.0705,
+     "breakEven": 169.35
+    },
+    "at": 1795618800000
+   },
+   "expected": "Tell me about NVDA (NVIDIA CORP).\nNumbers: last 181.50 (day +1.20, +0.67%), YTD +34.10%, 52-week high 212.19 (-14.46%), 52-week low 86.62 (+109.54%), dividend yield 0.02%, historical volatility 45.10%, implied volatility 48.25%.\nMy position: 30 shares, value 55000.00 NOK, gain -1250.50 NOK (-2.22%).\nEarnings: next report 2027-02-25; latest recap 2026-11-19: Revenue up 62%. Guidance raised.\nOptions as of 2026-11-25T15:00Z, expiry 2027-01-15, strike 180.00: call bid 12.10, ask 12.40, IV 48.31%, delta 0.523, theta -0.081, break-even 192.25; put bid 10.50, ask 10.80, IV 47.90%, delta -0.477, theta -0.070, break-even 169.35.\nWhat matters for this stock now, and what should I watch?"
   }
  ],
  "marketText": [
@@ -4902,6 +5010,236 @@
    },
    "now": 1795956360000,
    "expected": false
+  }
+ ],
+ "stockText": [
+  {
+   "name": "US stock with options",
+   "entry": {
+    "symbol": "NVDA",
+    "name": "NVIDIA CORP",
+    "conid": 1,
+    "exchange": "NASDAQ",
+    "secType": "STK",
+    "currency": "USD",
+    "added": "2026-11-01",
+    "source": "holding"
+   },
+   "keyNumbers": {
+    "last": 181.5,
+    "at": 1795813200000,
+    "dayAbs": 1.2,
+    "dayPct": 0.67,
+    "ytdPct": 34.1,
+    "high52": 212.19,
+    "low52": 86.62,
+    "fromHighPct": -14.46,
+    "fromLowPct": 109.54,
+    "divYield": 0.02,
+    "hv": 45.1,
+    "iv": 48.25,
+    "position": {
+     "quantity": 30,
+     "valueNok": 55000,
+     "gainNok": -1250.5,
+     "gainPct": -2.22
+    }
+   },
+   "earnings": {
+    "symbol": "NVDA",
+    "nextDate": "2027-02-25",
+    "kind": "recap",
+    "summary": "Revenue up 62%. Guidance raised.",
+    "at": "2026-11-19",
+    "checkedAt": 1
+   },
+   "options": {
+    "symbol": "NVDA",
+    "expiry": "2027-01-15",
+    "strike": 180,
+    "call": {
+     "bid": 12.1,
+     "ask": 12.4,
+     "iv": 48.31,
+     "delta": 0.5234,
+     "theta": -0.0812,
+     "breakEven": 192.25
+    },
+    "put": {
+     "bid": 10.5,
+     "ask": 10.8,
+     "iv": 47.9,
+     "delta": -0.4766,
+     "theta": -0.0705,
+     "breakEven": 169.35
+    },
+    "at": 1795618800000
+   },
+   "expected": "NVDA NVIDIA CORP (STK on NASDAQ, USD, holding)\nQuote at 2026-11-27T21:00Z: last 181.50 (day +1.20, +0.67%), YTD +34.10%, 52-week high 212.19 (-14.46%), 52-week low 86.62 (+109.54%), dividend yield 0.02%, historical volatility 45.10%, implied volatility 48.25%.\nPosition: 30 shares, value 55000.00 NOK, gain -1250.50 NOK (-2.22%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-25T15:00Z, expiry 2027-01-15, strike 180.00: call bid 12.10, ask 12.40, IV 48.31%, delta 0.523, theta -0.081, break-even 192.25; put bid 10.50, ask 10.80, IV 47.90%, delta -0.477, theta -0.070, break-even 169.35."
+  },
+  {
+   "name": "Eurex NVD on a Sunday",
+   "entry": {
+    "symbol": "NVD",
+    "name": "NVIDIA CORP",
+    "conid": 1,
+    "exchange": "IBIS",
+    "secType": "STK",
+    "currency": "EUR",
+    "added": "2026-11-01",
+    "source": "holding"
+   },
+   "keyNumbers": {
+    "last": 136.92000000000002,
+    "at": 1795797000000,
+    "dayAbs": -1.1,
+    "dayPct": -0.8,
+    "ytdPct": 30.2,
+    "high52": 180,
+    "low52": 80,
+    "fromHighPct": -23.93,
+    "fromLowPct": 71.15,
+    "divYield": 0.35,
+    "hv": 78.51,
+    "iv": null,
+    "position": {
+     "quantity": 12,
+     "valueNok": 18500,
+     "gainNok": 2100.4,
+     "gainPct": 12.81
+    }
+   },
+   "earnings": {
+    "symbol": "NVD",
+    "nextDate": "2027-02-25",
+    "kind": "recap",
+    "summary": "Revenue up 62%. Guidance raised",
+    "at": "2026-11-19",
+    "checkedAt": 1
+   },
+   "options": {
+    "symbol": "NVD",
+    "expiry": "2027-02-19",
+    "strike": 136,
+    "call": {
+     "bid": null,
+     "ask": null,
+     "iv": null,
+     "delta": 0.55,
+     "theta": -0.041,
+     "breakEven": null
+    },
+    "put": {
+     "bid": null,
+     "ask": null,
+     "iv": null,
+     "delta": -0.45,
+     "theta": -0.038,
+     "breakEven": null
+    },
+    "at": 1795355160000
+   },
+   "expected": "NVD NVIDIA CORP (STK on IBIS, EUR, holding)\nQuote at 2026-11-27T16:30Z: last 136.92 (day -1.10, -0.80%), YTD +30.20%, 52-week high 180.00 (-23.93%), 52-week low 80.00 (+71.15%), dividend yield 0.35%, historical volatility 78.51%.\nPosition: 12 shares, value 18500.00 NOK, gain +2100.40 NOK (+12.81%).\nLatest earnings recap 2026-11-19: Revenue up 62%. Guidance raised.\nNext report: 2027-02-25.\nOptions as of 2026-11-22T13:46Z, expiry 2027-02-19, strike 136.00: call bid n/a, ask n/a, IV n/a, delta 0.550, theta -0.041, break-even n/a; put bid n/a, ask n/a, IV n/a, delta -0.450, theta -0.038, break-even n/a. IB gives implied volatility only while the Eurex market is open."
+  },
+  {
+   "name": "ETF",
+   "entry": {
+    "symbol": "SPY",
+    "name": "SPDR S&P 500 ETF TRUST",
+    "conid": 1,
+    "exchange": "ARCA",
+    "secType": "STK",
+    "currency": "USD",
+    "added": "2026-11-01",
+    "source": "user"
+   },
+   "keyNumbers": {
+    "last": 600,
+    "at": 1795813200000,
+    "dayAbs": -6,
+    "dayPct": -0.99,
+    "ytdPct": 14.3,
+    "high52": 610,
+    "low52": 480,
+    "fromHighPct": -1.64,
+    "fromLowPct": 25,
+    "divYield": 1.2,
+    "hv": null,
+    "iv": null,
+    "position": null
+   },
+   "earnings": null,
+   "options": null,
+   "expected": "SPY SPDR S&P 500 ETF TRUST (STK on ARCA, USD, user)\nQuote at 2026-11-27T21:00Z: last 600.00 (day -6.00, -0.99%), YTD +14.30%, 52-week high 610.00 (-1.64%), 52-week low 480.00 (+25.00%), dividend yield 1.20%.\nNot held.\nNo earnings: an ETF.\nNo options snapshot."
+  },
+  {
+   "name": "checked without insights",
+   "entry": {
+    "symbol": "NVO",
+    "name": "NOVO NORDISK A/S-B",
+    "conid": 1,
+    "exchange": "CSE",
+    "secType": "STK",
+    "currency": "DKK",
+    "added": "2026-11-01",
+    "source": "user"
+   },
+   "keyNumbers": {
+    "last": null,
+    "at": null,
+    "dayAbs": null,
+    "dayPct": null,
+    "ytdPct": null,
+    "high52": null,
+    "low52": null,
+    "fromHighPct": null,
+    "fromLowPct": null,
+    "divYield": null,
+    "hv": null,
+    "iv": null,
+    "position": null
+   },
+   "earnings": {
+    "symbol": "NVO",
+    "nextDate": null,
+    "kind": null,
+    "summary": "",
+    "at": null,
+    "checkedAt": 5
+   },
+   "options": null,
+   "expected": "NVO NOVO NORDISK A/S-B (STK on CSE, DKK, user)\nNo quote yet.\nNot held.\nIB has no earnings insights for this company.\nNo options snapshot."
+  },
+  {
+   "name": "unknown symbol, nothing synced yet",
+   "entry": {
+    "symbol": "TSLA",
+    "name": "",
+    "conid": 1,
+    "exchange": "NASDAQ",
+    "secType": "STK",
+    "currency": "USD",
+    "added": "2026-11-01",
+    "source": "user"
+   },
+   "keyNumbers": {
+    "last": null,
+    "at": null,
+    "dayAbs": null,
+    "dayPct": null,
+    "ytdPct": null,
+    "high52": null,
+    "low52": null,
+    "fromHighPct": null,
+    "fromLowPct": null,
+    "divYield": null,
+    "hv": null,
+    "iv": null,
+    "position": null
+   },
+   "earnings": null,
+   "options": null,
+   "expected": "TSLA (STK on NASDAQ, USD, user)\nNo quote yet.\nNot held.\nEarnings not checked yet.\nNo options snapshot."
   }
  ]
 }

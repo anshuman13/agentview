@@ -85,7 +85,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit)
             subtitle = stock?.entry?.name?.takeIf { it.isNotEmpty() && it != symbol }?.let { name -> { Text(name, maxLines = 1) } },
         ) {
             if (stock != null && !hub.readOnly) IconBtn("sparkle", "Ask Claude", {
-                hub.askCodex(stockAsk(symbol, stock.entry.name, keyNumbers(symbol, stock.quote, rows), data.txns, stock.earnings), "personal")
+                hub.askCodex(stockAsk(symbol, stock.entry.name, keyNumbers(symbol, stock.quote, rows), data.txns, stock.earnings, stock.options, stock.entry.currency), "personal")
             })
         }
         PageBody {
