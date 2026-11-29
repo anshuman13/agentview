@@ -16,6 +16,7 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -65,5 +66,25 @@ class WorldLogicTest {
 
     @Test fun marketsAskMatchesTheSharedCases() = cases("marketsAsk").forEach { c ->
         assertEquals(name(c), c["expected"]!!.jsonPrimitive.content, marketsAsk(dec(WorldView.serializer().nullable, c["view"])))
+    }
+
+    @Test fun universeMatchesTheSharedList() {
+        val want = fx["universe"]!!.jsonArray.map { r -> r.jsonArray.map { it.jsonPrimitive.content }.let { it[0] to WorldMeta(it[1], it[2], it[3], it[4].toDouble()) } }
+        assertEquals(want, WORLD_META.toList())
+    }
+
+    @Test fun detailPageMatchesTheSharedCases() = cases("detailPage").forEach { c ->
+        val got = detailPage(c["key"]!!.jsonPrimitive.content, dec(ListSerializer(String.serializer()), c["watchlist"]))
+        assertEquals(name(c), c["expected"]!!.jsonPrimitive.contentOrNull, got)
+    }
+
+    @Test fun instrumentNumbersMatchTheSharedCases() = cases("instrumentNumbers").forEach { c ->
+        val got = instrumentNumbers(dec(InstrumentInput.serializer(), c["input"]), c["now"]!!.jsonPrimitive.long)
+        assertEquals(name(c), dec(InstrumentNumbers.serializer(), c["expected"]), got)
+    }
+
+    @Test fun watchMoverRowsMatchTheSharedCases() = cases("watchMoverRows").forEach { c ->
+        val m = dec(MarketData.serializer(), c["market"])
+        assertEquals(name(c), dec(rows, c["expected"]), watchMoverRows(m.watchlist, m.quotes))
     }
 }

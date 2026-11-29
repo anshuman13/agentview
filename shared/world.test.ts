@@ -150,13 +150,7 @@ describe('movers', () => {
 });
 
 describe('watchMoverRows', () => {
-  it('keeps watchlist stocks with a day change and drops the universe ETFs', () => {
-    const e = (symbol: string, secType = 'STK') => ({ symbol, name: symbol, conid: 1, exchange: 'SMART', secType, currency: 'USD', added: '2026-01-01', source: 'user' as const });
-    const q = (symbol: string, dayPct: number | null) => ({ symbol, last: 10, at: 1, dayAbs: 0.1, dayPct, ytdPct: 2, high52: null, low52: null, divYield: null, hv: null, iv: null });
-    const rows = watchMoverRows({ watchlist: [e('ZZZ'), e('XLK'), e('VIX', 'IND'), e('NEW')], quotes: { ZZZ: q('ZZZ', 6), XLK: q('XLK', 9) } });
-    expect(rows.map((r) => [r.key, r.status, r.changes.day])).toEqual([['ZZZ', 'ok', 6], ['NEW', 'pending', null]]);
-    expect(movers({ companies: { rows: [] } } as never, 5, rows).gainers.map((r) => r.key)).toEqual(['ZZZ']);
-  });
+  for (const c of fx.watchMoverRows) it(c.name, () => expect(watchMoverRows(c.market)).toEqual(c.expected));
 });
 
 describe('sectorRows', () => {
@@ -194,37 +188,15 @@ describe('worldText', () => {
   });
 });
 
+describe('universe', () => {
+  it('matches the key, secType, kind, region and scale list Android keeps', () =>
+    expect(WORLD_UNIVERSE.map((e) => [e.key, e.secType, e.kind, e.region, e.scale ?? 1])).toEqual(fx.universe));
+});
+
 describe('detailPage', () => {
-  it('sends stocks and ETFs to the stock page and other tracked keys to the instrument page', () => {
-    expect(detailPage('XLK', [])).toBe('stock');
-    expect(detailPage('VIX.CBOE', [])).toBe('instrument');
-    expect(detailPage('USD.NOK.IDEALPRO', [])).toBe('instrument');
-    expect(detailPage('MU', ['MU'])).toBe('stock');
-    expect(detailPage('ZZZ.SEHK', ['MU'])).toBe(null);
-  });
+  for (const c of fx.detailPage) it(c.name, () => expect(detailPage(c.key, c.watchlist)).toBe(c.expected));
 });
 
 describe('instrumentNumbers', () => {
-  const now = Date.parse('2026-11-27T21:00:00Z');
-  const bars = [{ day: '2025-11-28', close: 40 }, { day: '2026-06-01', close: 50 }, { day: '2026-10-27', close: 44 }, { day: '2026-11-26', close: 42 }];
-  const quote = { last: 42.1, change: 0.1, priorClose: 42, at: now };
-
-  it('scales TNX to a yield and takes the 52-week range from the closes and the quote', () => {
-    const n = instrumentNumbers({ key: 'TNX.CBOE', row: null, quote, bars, historyFrom: null }, now);
-    expect(n.last).toBe(4.21);
-    expect(n.dayAbs).toBe(0.01);
-    expect(n.bars[1].close).toBe(5);
-    expect(n.high52).toBe(5);
-    expect(n.low52).toBe(4);
-    expect(n.fromHighPct).toBe(-15.8);
-    expect(n.changes.day).toBe(0.24);
-    expect(n.changes.m1).toBe(-4.32);
-    expect(n.changes.y5).toBe(null);
-  });
-
-  it('shows where history starts only when IB has less than 10 years', () => {
-    const at = (historyFrom: string) => instrumentNumbers({ key: 'X.SEHK', row: null, quote: null, bars, historyFrom }, now).historyFrom;
-    expect(at('2019-03-04')).toBe('2019-03-04');
-    expect(at('2016-11-01')).toBe(null);
-  });
+  for (const c of fx.instrumentNumbers) it(c.name, () => expect(instrumentNumbers(c.input, c.now)).toEqual(c.expected));
 });

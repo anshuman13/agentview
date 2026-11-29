@@ -1,6 +1,8 @@
 package no.pradhan.agentview.nativeapp.finance
 
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.serialization.Serializable
 
 // shared/world.ts: the view logic of the Markets page, tested on shared/fixtures/world.json.
@@ -58,6 +60,84 @@ data class WorldSection(val rows: List<WorldRow> = emptyList(), val asOf: Long? 
 @Serializable
 data class WorldView(val macro: WorldSection = WorldSection(), val regions: List<WorldSection> = emptyList(), val companies: WorldSection = WorldSection(), val sectors: WorldSection = WorldSection())
 
+data class WorldMeta(val secType: String, val kind: String, val region: String, val scale: Double)
+
+// Key, secType, kind, region and scale of every tracked entry in shared/world.ts WORLD_UNIVERSE (the shared fixture guards the copy).
+val WORLD_META: Map<String, WorldMeta> = listOf(
+    "SPX.CBOE|IND|index|americas|1", "NDX.NASDAQ|IND|index|americas|1", "INDU.CME|IND|index|americas|1", "RUT.RUSSELL|IND|index|americas|1",
+    "SXXP.STOXX|IND|index|europe|1", "DAX.EUREX|IND|index|europe|1", "CAC40.MONEP|IND|index|europe|1", "UKX.FTSE|IND|index|europe|1",
+    "OBX.OSE|IND|index|europe|1", "OSEBX.OSE|IND|index|europe|1", "OMXS30.OMS|IND|index|europe|1", "OMXC25.OMXC|IND|index|europe|1",
+    "OMXH25.OMXH|IND|index|europe|1", "N225.OSE.JPN|IND|index|asia|1", "HSI.HKFE|IND|index|asia|1", "CSI300.SSE|IND|index|asia|1",
+    "K200.KSE|IND|index|asia|1", "TAIEX.TWSE|IND|index|asia|1", "NIFTY50.NSE|IND|index|asia|1", "IBOV.BOVESPA|IND|index|americas|1",
+    "URTH|STK|etf|americas|1", "ACWI|STK|etf|americas|1", "EXSA.IBIS|STK|etf|europe|1", "EWG|STK|etf|americas|1", "EWQ|STK|etf|americas|1",
+    "EWU|STK|etf|americas|1", "ENOR|STK|etf|americas|1", "EWD|STK|etf|americas|1", "EDEN|STK|etf|americas|1", "EFNL|STK|etf|americas|1",
+    "EWJ|STK|etf|americas|1", "EWH|STK|etf|americas|1", "ASHR|STK|etf|americas|1", "EWY|STK|etf|americas|1", "EWT|STK|etf|americas|1",
+    "INDA|STK|etf|americas|1", "EWZ|STK|etf|americas|1", "AAPL|STK|stock|americas|1", "MSFT|STK|stock|americas|1",
+    "NVDA|STK|stock|americas|1", "GOOGL|STK|stock|americas|1", "AMZN|STK|stock|americas|1", "META|STK|stock|americas|1",
+    "AVGO|STK|stock|americas|1", "TSLA|STK|stock|americas|1", "BRK B|STK|stock|americas|1", "JPM|STK|stock|americas|1",
+    "LLY|STK|stock|americas|1", "V|STK|stock|americas|1", "WMT|STK|stock|americas|1", "XOM|STK|stock|americas|1",
+    "ORCL|STK|stock|americas|1", "MA|STK|stock|americas|1", "COST|STK|stock|americas|1", "ASML.AEB|STK|stock|europe|1",
+    "SAP.IBIS|STK|stock|europe|1", "MC.SBF|STK|stock|europe|1", "NESN.EBS|STK|stock|europe|1", "ROP.EBS|STK|stock|europe|1",
+    "AZN.LSE|STK|stock|europe|1", "SHEL.LSE|STK|stock|europe|1", "SIE.IBIS|STK|stock|europe|1", "TTE.SBF|STK|stock|europe|1",
+    "NOVO.B.CPH|STK|stock|europe|1", "EQNR.OSE|STK|stock|europe|1", "DNB.OSE|STK|stock|europe|1", "ATCO.A.SFB|STK|stock|europe|1",
+    "INVE.B.SFB|STK|stock|europe|1", "2330.TWSE|STK|stock|asia|1", "005930.KRX|STK|stock|asia|1", "7203.TSEJ|STK|stock|asia|1",
+    "700.SEHK|STK|stock|asia|1", "9988.SEHK|STK|stock|asia|1", "6758.TSEJ|STK|stock|asia|1", "RELIANCE.NSE|STK|stock|asia|1",
+    "2222.TADAWUL|STK|stock|asia|1", "600519.SEHKNTL|STK|stock|asia|1", "USD.NOK.IDEALPRO|CASH|fx|americas|1",
+    "EUR.NOK.IDEALPRO|CASH|fx|americas|1", "EUR.USD.IDEALPRO|CASH|fx|americas|1", "TNX.CBOE|IND|rate|americas|0.1",
+    "COIL.IPE|FUT|commodity|americas|1", "XAUUSD.SMART|CMDTY|commodity|americas|1", "BTC.PAXOS|CRYPTO|crypto|americas|1",
+    "VIX.CBOE|IND|index|americas|1", "XLK|STK|etf|americas|1", "XLF|STK|etf|americas|1", "XLV|STK|etf|americas|1", "XLE|STK|etf|americas|1",
+    "XLI|STK|etf|americas|1", "XLY|STK|etf|americas|1", "XLP|STK|etf|americas|1", "XLU|STK|etf|americas|1", "XLB|STK|etf|americas|1",
+    "XLRE|STK|etf|americas|1", "XLC|STK|etf|americas|1",
+).associate { line -> line.split("|").let { it[0] to WorldMeta(it[1], it[2], it[3], it[4].toDouble()) } }
+
+private val REGION_ZONES = mapOf("asia" to "Asia/Kolkata", "europe" to "Europe/Berlin", "americas" to "America/New_York")
+private fun dayIn(at: Long, zone: String) = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).toLocalDate().toString()
+private fun r6(n: Double) = Math.round(n * 1e6) / 1e6
+
+// Which detail page a key opens: "stock" for tracked stocks, ETFs and watchlist symbols, "instrument" for other tracked
+// keys, null when only the server knows (an opened instrument).
+fun detailPage(key: String, watchlist: List<String>): String? {
+    WORLD_META[key]?.let { return if (it.secType == "STK") "stock" else "instrument" }
+    return if (key in watchlist) "stock" else null
+}
+
+@Serializable
+data class WorldQuote(val last: Double? = null, val change: Double? = null, val priorClose: Double? = null, val at: Long = 0)
+
+@Serializable
+data class InstrumentInput(val key: String, val row: WorldRow? = null, val quote: WorldQuote? = null, val bars: List<Bar> = emptyList(), val historyFrom: String? = null)
+
+@Serializable
+data class InstrumentNumbers(
+    val last: Double?, val at: Long?, val dayAbs: Double?, val changes: Changes, val bars: List<Bar>,
+    val high52: Double?, val low52: Double?, val fromHighPct: Double?, val fromLowPct: Double?, val historyFrom: String?,
+)
+
+// The instrument page's numbers: closes in display units (TNX as a yield), day to 10Y change, the 52-week range from the
+// closes and the latest price, and the first stored day when IB has less than 10 years. An opened instrument counts days in New York.
+fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers {
+    val meta = WORLD_META[p.key]
+    val scale = meta?.scale ?: 1.0
+    val zone = REGION_ZONES.getValue(meta?.region ?: "americas")
+    val today = dayIn(now, zone)
+    val bars = if (scale == 1.0) p.bars else p.bars.map { Bar(it.day, r6(it.close * scale)) }
+    val q = p.quote
+    val last = if (p.row != null) p.row.last else q?.last?.let { r6(it * scale) }
+    val dayAbs = if (p.row != null) p.row.dayAbs else q?.change?.let { r6(it * scale) }
+    val prior = q?.priorClose ?: if (q?.last != null && q.change != null) q.last - q.change else null
+    val ch = if (p.row?.status == "ok") p.row.changes else changes(bars, q?.let {
+        ChangeQuote(last, if (it.change != null && prior != null && prior != 0.0) Math.round(it.change / prior * 10000) / 100.0 else null, dayIn(it.at, zone))
+    }, today)
+    val year = bars.filter { it.day > plusDays(today, -365) }.map { it.close } + listOfNotNull(last)
+    val high52 = year.maxOrNull()
+    val low52 = year.minOrNull()
+    fun from(ref: Double?) = if (last != null && ref != null && ref != 0.0) Math.round((last - ref) / ref * 10000) / 100.0 else null
+    return InstrumentNumbers(
+        last, p.row?.at ?: q?.at, dayAbs, ch, bars, high52, low52, from(high52), from(low52),
+        p.historyFrom?.takeIf { it > plusDays(today, -3652) },
+    )
+}
+
 // Heat colour step for a day change: 0 within ±0.25%, ±1 below 1%, ±2 below 2%, ±3 from 2%.
 fun heatStep(dayPct: Double?): Int {
     if (dayPct == null) return 0
@@ -74,6 +154,17 @@ fun movers(view: WorldView, n: Int, watchlist: List<WorldRow> = emptyList()): Mo
     fun by(sign: Int) = rows.filter { sign * it.changes.day!! > 0 }.sortedByDescending { sign * it.changes.day!! }.take(n)
     return Movers(by(1), by(-1))
 }
+
+// Watchlist stocks as Movers rows: STK entries with a day %, without the universe's ETFs.
+fun watchMoverRows(watchlist: List<WatchEntry>, quotes: Map<String, Quote>): List<WorldRow> =
+    watchlist.filter { it.secType == "STK" && WORLD_META[it.symbol]?.kind != "etf" }.map { e ->
+        val q = quotes[e.symbol]
+        WorldRow(
+            key = e.symbol, name = e.name, symbol = e.symbol, kind = "stock", currency = e.currency,
+            status = if (q?.dayPct != null) "ok" else "pending", last = q?.last, dayAbs = q?.dayAbs,
+            changes = Changes(day = q?.dayPct, ytd = q?.ytdPct), at = q?.at,
+        )
+    }
 
 @Serializable
 data class SectorBar(val key: String, val symbol: String, val name: String, val value: Double?)
