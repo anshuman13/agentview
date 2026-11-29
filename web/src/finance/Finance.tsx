@@ -292,11 +292,11 @@ export function Finance({ shown }: { shown: boolean }) {
     <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
       {watch && <Back close={() => setWatch(false)} />}
       {symbol && <Back close={() => setSymbol(null)} />}
-      {symbol ? <StockScreen key={symbol} symbol={symbol} data={data} onBack={() => setSymbol(null)} />
+      {symbol ? <StockScreen key={symbol} symbol={symbol} data={data} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} />
         : <WatchlistScreen market={market.data} onBack={() => setWatch(false)} onChanged={() => void market.reload()} onOpen={setSymbol} />}
     </div></div></div>
   );
-  if (screen) return screen;
+  if (screen) return <>{screen}{sheet}</>;
   const more = <More data={data} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
@@ -313,7 +313,7 @@ export function Finance({ shown }: { shown: boolean }) {
           <Market market={market.data} error={market.error} />
           <ValueChart data={data} now={now} />
           <Holdings data={data} onOpen={setSymbol} />
-          <Portfolio data={data} market={market.data} now={now} />
+          <Portfolio data={data} market={market.data} now={now} onUpload={() => setUpload([])} />
           <WatchlistSection market={market.data} onShowAll={() => setWatch(true)} onOpen={setSymbol} />
           <Transactions data={data} />
           <DividendsFees data={data} />

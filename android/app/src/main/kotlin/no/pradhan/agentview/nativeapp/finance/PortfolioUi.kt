@@ -128,6 +128,7 @@ fun Portfolio(data: FinanceData, market: MarketData?, now: Long) {
     val sectors = remember(data, market) { sectorShares(data, market ?: MarketData()) }
     val dd = remember(data.snapshots, range, today) { drawdown(valueSeries(data.snapshots, range, today)) }
     val realised = remember(data.txns) { realisedGain(data.txns) }
+    val gap = remember(data) { holdingRows(data).firstNotNullOfOrNull { tradeGap(data, it.symbol) } }
     val tax = remember(data) { taxEstimate(holdingRows(data).map { it.gainNok }) }
     val unrealised = tax.gainsNok + tax.lossesNok
     Column {
@@ -147,7 +148,7 @@ fun Portfolio(data: FinanceData, market: MarketData?, now: Long) {
                 SubHead("Gains")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
                     Stat("Realised", signedNok(realised.totalNok), Modifier.weight(1f), tone(realised.totalNok),
-                        if (realised.skipped > 0) "${realised.skipped} sells without cost skipped" else "Sells against average cost")
+                        when { gap != null -> tradeGapNote(gap); realised.skipped > 0 -> "${realised.skipped} sells without cost skipped"; else -> "Sells against average cost" })
                     Stat("Unrealised", signedNok(unrealised), Modifier.weight(1f), tone(unrealised), "Current holdings")
                 }
                 Stat("Tax estimate", nok(tax.taxNok), note = tax.note)

@@ -62,6 +62,8 @@ for (const scheme of ['light', 'dark'] as const) {
     // Value chips (view and range) and every portfolio stat stay inside the page.
     for (const chip of await page.locator('.fn-ranges button').all()) await inPage(chip);
     for (const stat of await page.locator('.fn-stat').all()) await inPage(stat);
+    // MSFT and others are held without a synced buy, so Realised says the older trades are missing.
+    await expect(page.locator('.fn-portfolio .fn-gap')).toContainText('are not in the IB sync');
     // The chart axis labels stay beside the plot.
     for (const el of await page.locator('.fn-plot').all()) {
       const plot = await box(el);
@@ -140,10 +142,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(p.locator('.fn-options thead')).toContainText('Put');
     await expect(p.locator('.fn-insight')).toContainText('Preview');
     await expect(p.locator('.fn-stock')).toContainText('after hours');
+    await expect(p.locator('.fn-stock .fn-gap')).toHaveCount(0);
     for (const el of await p.locator('.fn-stock .fn-plot').all()) {
       const b = await box(el);
       expect(b.x + b.width).toBeLessThanOrEqual(p.viewportSize()!.width);
     }
+    // MSFT is held with no buy in the transactions: the chart says trades before the first synced one are missing.
+    await p.goto('/?page=finance&symbol=MSFT');
+    const gap = p.locator('.fn-stock .fn-chart .fn-gap');
+    await expect(gap).toContainText('are not in the IB sync');
+    const g = await box(gap);
+    expect(g.x + g.width).toBeLessThanOrEqual(p.viewportSize()!.width);
     await p.close();
   });
 }

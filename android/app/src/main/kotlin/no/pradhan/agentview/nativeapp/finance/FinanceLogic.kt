@@ -73,6 +73,14 @@ private fun currentHoldings(data: FinanceData): List<Holding> {
     return data.holdings.filter { last[it.accountId] == it.day }
 }
 
+// For a held symbol with no buy in the transactions: the earliest synced transaction date (the holding's day when there are none).
+// Null when not held or a buy is there. Mirrors tradeGap in shared/finance.ts.
+fun tradeGap(data: FinanceData, symbol: String): String? {
+    val held = currentHoldings(data).find { it.symbol == symbol && it.quantity != 0.0 } ?: return null
+    if (data.txns.any { it.type == "buy" && it.symbol == symbol }) return null
+    return data.txns.minOfOrNull { it.date } ?: held.day
+}
+
 @Serializable
 data class Share(val key: String, val label: String, val valueNok: Double, val share: Double)
 data class Summary(val totalNok: Double, val byAccount: List<Share>, val byCurrency: List<Share>, val missingNok: Int, val note: String)

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { SERIES_RANGES, holdingRows, summary, valueSeries, type FinanceData, type SeriesRange } from '../../../shared/finance';
+import { useState, type ReactNode } from 'react';
+import { SERIES_RANGES, holdingRows, summary, tradeGap, valueSeries, type FinanceData, type SeriesRange } from '../../../shared/finance';
 import { INDEX_SYMBOLS, drawdown, gainBars, portfolioLine, realisedGain, rebased, sectorShares, taxEstimate } from '../../../shared/market';
 import { Chip } from '../ui/Button';
 import { Section } from '../ui/Section';
@@ -76,7 +76,18 @@ export function ValueChart({ data, now }: { data: FinanceData; now: number }) {
   );
 }
 
-export function Stat({ label, value, className, note }: { label: string; value: string; className?: string; note?: string }) {
+// Held stocks whose buys are older than the IB sync reaches: say so and offer the statement upload.
+export function TradeGapNote({ day, onUpload }: { day: string; onUpload: () => void }) {
+  const date = new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  return (
+    <span className="fn-note fn-gap">
+      Trades before {date} are not in the IB sync.{' '}
+      <button type="button" className="fn-gap-upload" onClick={onUpload}>Upload an IB activity statement to add them</button>
+    </span>
+  );
+}
+
+export function Stat({ label, value, className, note }: { label: string; value: string; className?: string; note?: ReactNode }) {
   return (
     <span className="fn-stat">
       <span className="fn-note">{label}</span>
@@ -86,12 +97,13 @@ export function Stat({ label, value, className, note }: { label: string; value: 
   );
 }
 
-export function Portfolio({ data, market, now }: { data: FinanceData; market: MarketPage | null; now: number }) {
+export function Portfolio({ data, market, now, onUpload }: { data: FinanceData; market: MarketPage | null; now: number; onUpload: () => void }) {
   const [range, setRange] = useState<SeriesRange>('1Y');
   const rows = holdingRows(data);
   const gains = gainBars(data);
   const dd = drawdown(valueSeries(data.snapshots, range, localDay(now)));
   const realised = realisedGain(data.txns);
+  const gap = rows.map((r) => tradeGap(data, r.symbol)).find((d) => d !== null);
   const tax = taxEstimate(rows);
   const unrealised = tax.gainsNok + tax.lossesNok;
   const ddDays = dd.peakDay && dd.troughDay ? `${dd.peakDay} to ${dd.troughDay}` : undefined;
@@ -111,7 +123,7 @@ export function Portfolio({ data, market, now }: { data: FinanceData; market: Ma
       </div>
       <div className="fn-sub-head"><span className="fn-split-label">Gains</span></div>
       <div className="fn-stats">
-        <Stat label="Realised" value={signedNok(realised.totalNok)} className={tone(realised.totalNok)} note={realised.skipped ? `${realised.skipped} sells without cost skipped` : 'Sells against average cost'} />
+        <Stat label="Realised" value={signedNok(realised.totalNok)} className={tone(realised.totalNok)} note={gap ? <TradeGapNote day={gap} onUpload={onUpload} /> : realised.skipped ? `${realised.skipped} sells without cost skipped` : 'Sells against average cost'} />
         <Stat label="Unrealised" value={signedNok(unrealised)} className={tone(unrealised)} note="Current holdings" />
         <Stat label="Tax estimate" value={nok(tax.taxNok)} note={tax.note} />
       </div>

@@ -61,6 +61,7 @@ private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.
 private fun qty(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = 4 }.format(n)
 private val LONG_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private fun longDay(day: String) = runCatching { LocalDate.parse(day).format(LONG_DAY) }.getOrDefault(day)
+internal fun tradeGapNote(day: String) = "Trades before ${longDay(day)} are not in the IB sync. Upload an IB activity statement to add them"
 private fun asOf(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ENGLISH))
 private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 
@@ -129,6 +130,7 @@ private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, rang
                     listOf(ChartSeries(symbol, color = chartColor(0), points = series.points.map { ChartPoint(it.day, it.close) })),
                     ::num, "$symbol closes, $range", markers,
                 )
+                tradeGap(data, symbol)?.let { Text(tradeGapNote(it), style = Type.caption, color = av.fgMuted) }
             }
         }
     }

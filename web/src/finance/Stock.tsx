@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { holdingRows, type FinanceData } from '../../../shared/finance';
+import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance';
 import { STOCK_RANGES, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
 import { Button, Chip, IconButton } from '../ui/Button';
@@ -8,7 +8,7 @@ import { Section } from '../ui/Section';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { refreshOptions } from './marketApi';
-import { localDay, Stat } from './Portfolio';
+import { localDay, Stat, TradeGapNote } from './Portfolio';
 import { useStock } from './useMarket';
 
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -87,7 +87,7 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
 }
 
 // One symbol's page: price chart with my trades, key numbers, earnings, options and Ask Claude.
-export function StockScreen({ symbol, data, onBack }: { symbol: string; data: FinanceData; onBack: () => void }) {
+export function StockScreen({ symbol, data, onBack, onUpload }: { symbol: string; data: FinanceData; onBack: () => void; onUpload: () => void }) {
   const [range, setRange] = useState<StockRange>('1Y');
   const stock = useStock(symbol);
   const today = localDay(Date.now());
@@ -113,6 +113,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
     day: m.day, kind: m.kind, label: `${m.kind === 'buy' ? 'Buy' : 'Sell'} ${qty(m.quantity)} at ${num(m.price)}${cur}, ${longDay(m.day)}`,
   }));
   const k = keyNumbers(symbol, quote, holdingRows(data), stock.data.options);
+  const gap = tradeGap(data, symbol);
   const range52 = k.high52 !== null && k.low52 !== null ? `${num(k.low52)} - ${num(k.high52)}` : '-';
   return (
     <div className="fn-stock">
@@ -129,6 +130,7 @@ export function StockScreen({ symbol, data, onBack }: { symbol: string; data: Fi
           {bars.length ? (
             <LineChart series={[{ key: symbol, color: chartColor(0), points: series.points.map((p) => ({ day: p.day, value: p.close })) }]} markers={markers} format={num} label={`${symbol} closes, ${range}`} />
           ) : <div className="fn-note fn-empty"><Icon name="loading" spin /> Loading 2 years of prices</div>}
+          {gap && <TradeGapNote day={gap} onUpload={onUpload} />}
         </figure>
       </div>
       <div>

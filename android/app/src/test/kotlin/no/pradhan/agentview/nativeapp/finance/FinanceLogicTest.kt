@@ -57,6 +57,16 @@ class FinanceLogicTest {
         }
     }
 
+    @Test fun tradeGapMatchesTheSharedCases() {
+        val g = fx["tradeGap"]!!.jsonObject
+        val d = data(g["data"]!!)
+        g["cases"]!!.jsonArray.forEach { c ->
+            val o = c.jsonObject
+            assertEquals(str(o["name"]), o["expected"].let { if (it is JsonNull) null else str(it) }, tradeGap(d, str(o["symbol"])))
+        }
+        assertEquals(str(g["noTxns"]!!.jsonObject["expected"]), tradeGap(d.copy(txns = emptyList()), str(g["noTxns"]!!.jsonObject["symbol"])))
+    }
+
     @Test fun stalenessMatchesTheSharedCases() {
         fx["staleness"]!!.jsonArray.forEach { c ->
             val o = c.jsonObject

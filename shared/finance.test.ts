@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { cleanRows, dividendsAndFees, emptyFinance, financeAsk, financeText, filterTxns, HOLDING_SORTS, holdingRows, IB_READ_TOOLS, lineTone, mergeImport, parseActivityStatement, parseAmount, parseIbSync, staleness, summary, syncErrorHint, txnKey, valueSeries, type FinanceImport, type Txn } from './finance';
+import { cleanRows, dividendsAndFees, emptyFinance, financeAsk, financeText, filterTxns, HOLDING_SORTS, holdingRows, IB_READ_TOOLS, lineTone, mergeImport, parseActivityStatement, parseAmount, parseIbSync, staleness, summary, syncErrorHint, tradeGap, txnKey, valueSeries, type FinanceImport, type Txn } from './finance';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/finance.json', import.meta.url), 'utf8'));
 
@@ -46,6 +46,8 @@ describe('finance', () => {
     for (const r of holdingRows(fx.views.data)) expect({ ...r, gainPct: round(r.gainPct) }).toEqual(fx.views.holdingRows.rows[r.symbol]);
   });
   it('summary of no data', () => expect(summary(emptyFinance())).toEqual({ totalNok: 0, byAccount: [], byCurrency: [], missingNok: 0, note: '' }));
+  for (const c of fx.tradeGap.cases) it(`tradeGap: ${c.name}`, () => expect(tradeGap(fx.tradeGap.data, c.symbol)).toBe(c.expected));
+  it('tradeGap without transactions uses the holding day', () => expect(tradeGap({ ...fx.tradeGap.data, txns: [] }, fx.tradeGap.noTxns.symbol)).toBe(fx.tradeGap.noTxns.expected));
   for (const c of fx.staleness) it(`staleness: ${c.name}`, () => expect(staleness({ updatedAt: c.updatedAt }, c.now)).toEqual(c.expected));
   const tv = fx.txnViews;
   for (const c of tv.filterTxns) it(`filterTxns: ${c.name}`, () => expect(filterTxns(tv.txns, c.filter).map((t: Txn) => t.key)).toEqual(c.keys));

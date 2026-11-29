@@ -366,6 +366,14 @@ const currentHoldings = (data: FinanceData): Holding[] => {
   return data.holdings.filter((h) => last.get(h.accountId) === h.day);
 };
 
+// For a held symbol with no buy in the transactions: the earliest synced transaction date (the holding's day when there are none),
+// since the IB sync reaches back only about 13 months and older buys are missing. Null when not held or a buy is there.
+export const tradeGap = (data: FinanceData, symbol: string): string | null => {
+  const held = currentHoldings(data).find((h) => h.symbol === symbol && h.quantity);
+  if (!held || data.txns.some((t) => t.type === 'buy' && t.symbol === symbol)) return null;
+  return data.txns.reduce((min, t) => (t.date < min ? t.date : min), data.txns[0]?.date ?? held.day);
+};
+
 export type Share = { key: string; label: string; valueNok: number; share: number };
 export type Summary = { totalNok: number; byAccount: Share[]; byCurrency: Share[]; missingNok: number; note: string };
 

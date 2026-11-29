@@ -592,5 +592,26 @@
     {"change": 0.01, "expected": "ok"},
     {"change": -300, "expected": "err"},
     {"change": 0, "expected": "accent"}
-  ]
+  ],
+  "tradeGap": {
+    "data": {"accounts": [], "snapshots": [],
+      "holdings": [
+        {"accountId": "U1", "symbol": "NVD", "name": "NVD Inc", "currency": "USD", "quantity": 10, "costLocal": 1000, "valueLocal": 1200, "valueNok": 12000, "day": "2026-11-28"},
+        {"accountId": "U1", "symbol": "AAPL", "name": "AAPL Inc", "currency": "USD", "quantity": 10, "costLocal": 1000, "valueLocal": 1200, "valueNok": 12000, "day": "2026-11-28"},
+        {"accountId": "U1", "symbol": "SOLD", "name": "SOLD Inc", "currency": "USD", "quantity": 0, "costLocal": 1000, "valueLocal": 1200, "valueNok": 12000, "day": "2026-11-28"}
+      ],
+      "txns": [
+        {"key": "a", "accountId": "U1", "date": "2025-11-03", "type": "other", "symbol": "USD.NOK", "name": "USD.NOK", "quantity": 1, "price": 10, "amount": -10, "fee": 0, "currency": "USD", "amountNok": -100, "source": "test"},
+        {"key": "b", "accountId": "U1", "date": "2025-10-28", "type": "other", "symbol": "USD.NOK", "name": "USD.NOK", "quantity": 1, "price": 10, "amount": -10, "fee": 0, "currency": "USD", "amountNok": -100, "source": "test"},
+        {"key": "c", "accountId": "U1", "date": "2026-02-01", "type": "buy", "symbol": "AAPL", "name": "AAPL", "quantity": 1, "price": 10, "amount": -10, "fee": 0, "currency": "USD", "amountNok": -100, "source": "test"}
+      ]
+    },
+    "cases": [
+      {"name": "held without buys", "symbol": "NVD", "expected": "2025-10-28"},
+      {"name": "held with buys", "symbol": "AAPL", "expected": null},
+      {"name": "not held", "symbol": "MSFT", "expected": null},
+      {"name": "zero quantity", "symbol": "SOLD", "expected": null}
+    ],
+    "noTxns": {"symbol": "NVD", "expected": "2026-11-28"}
+  }
 }
