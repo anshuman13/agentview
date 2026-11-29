@@ -74,18 +74,21 @@ private fun epochDay(day: String) = runCatching { LocalDate.parse(day).toEpochDa
 fun chartColor(i: Int) = listOf(av.chart1, av.chart2, av.chart3, av.chart4, av.chart5, av.chart6).getOrElse(i) { av.fgMuted }
 
 // Plot geometry as fractions of the plot (x 0..1 by time, y 0.05..0.95 with the high at the top), the same as web's linePlot.
-class LinePlot(val days: List<String>, val lo: Double, val hi: Double) {
+// On log, equal vertical distances are equal percentage moves; a series with a value at or below zero stays linear.
+class LinePlot(val days: List<String>, val lo: Double, val hi: Double, log: Boolean = false) {
     private val t0 = days.firstOrNull()?.let(::epochDay) ?: 0L
     private val tSpan = if (days.size > 1) epochDay(days.last()) - t0 else 0L
-    private val span = if (hi - lo == 0.0) 1.0 else hi - lo
+    private val f: (Double) -> Double = if (log && lo > 0) { v -> kotlin.math.ln(v) } else { v -> v }
+    private val flo = f(lo)
+    private val span = (f(hi) - flo).let { if (it == 0.0) 1.0 else it }
     fun x(day: String): Float = if (tSpan == 0L) 0.5f else ((epochDay(day) - t0).toFloat() / tSpan)
-    fun y(v: Double): Float = (0.95 - (v - lo) / span * 0.9).toFloat()
+    fun y(v: Double): Float = (0.95 - (f(v) - flo) / span * 0.9).toFloat()
 }
 
-fun linePlot(series: List<ChartSeries>, baseline: Double? = null): LinePlot {
+fun linePlot(series: List<ChartSeries>, baseline: Double? = null, log: Boolean = false): LinePlot {
     val pts = series.flatMap { it.points }
     val values = pts.map { it.value } + listOfNotNull(baseline)
-    return LinePlot(pts.map { it.day }.distinct().sorted(), values.minOrNull() ?: 0.0, values.maxOrNull() ?: 0.0)
+    return LinePlot(pts.map { it.day }.distinct().sorted(), values.minOrNull() ?: 0.0, values.maxOrNull() ?: 0.0, log)
 }
 
 // Moves label positions apart so neighbours are at least gap apart, keeping each within 0..max and the input order.
@@ -146,9 +149,9 @@ private fun EmptyChart(text: String) = Text(text, Modifier.padding(vertical = To
 // A line chart over time: one quiet baseline, min/max labels, start/end dates, direct end labels for up to 3 labelled
 // series (else a legend row), buy/sell triangles on the first series and a readout while a finger is on the plot.
 @Composable
-fun LineChart(series: List<ChartSeries>, format: (Double) -> String, label: String, markers: List<ChartMarker> = emptyList(), baseline: Double? = null) {
+fun LineChart(series: List<ChartSeries>, format: (Double) -> String, label: String, markers: List<ChartMarker> = emptyList(), baseline: Double? = null, log: Boolean = false) {
     val shown = series.filter { it.points.isNotEmpty() }
-    val plot = remember(shown, baseline) { linePlot(shown, baseline) }
+    val plot = remember(shown, baseline, log) { linePlot(shown, baseline, log) }
     if (plot.days.isEmpty()) { EmptyChart("No values in this range"); return }
     val named = shown.filter { it.label.isNotEmpty() }
     val legend = named.size > 3

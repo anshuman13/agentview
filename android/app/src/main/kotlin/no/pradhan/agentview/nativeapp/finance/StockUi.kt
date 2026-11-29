@@ -1,7 +1,13 @@
 package no.pradhan.agentview.nativeapp.finance
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,6 +82,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBa
     BackHandler(onBack = onBack)
     val (load, reload) = rememberLoad("stock", symbol) { parseStock(hub.api.get("/api/finance/stock?symbol=${enc(symbol)}")) }
     var range by rememberSaveable { mutableStateOf("1Y") }
+    val log by hub.priceScale.log.collectAsState()
     val stock = load.data
     // A fresh watchlist symbol has no bars until its backfill is done.
     LaunchedEffect(stock) { if (stock != null && stock.bars.isEmpty()) { delay(5000); reload() } }
@@ -97,7 +104,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBa
                 if (stock == null) { if (load.error.isEmpty()) item { Loading("Loading $symbol…") } }
                 else {
                     val today = localDay(System.currentTimeMillis())
-                    item(key = "price") { PriceBlock(symbol, stock, data, mine, range, today) { range = it } }
+                    item(key = "price") { PriceBlock(symbol, stock, data, mine, range, log, today, { range = it }, hub.priceScale::set) }
                     item(key = "keys") { KeyBlock(keyNumbers(symbol, stock.quote, rows, stock.options), stock.entry.currency) }
                     item(key = "earnings") { EarningsBlock(stock.earnings) }
                     item(key = "options:$symbol") { OptionsBlock(hub, symbol, stock.options, optionMarket(stock.entry.currency)) }
@@ -108,7 +115,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBa
 }
 
 @Composable
-private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, mine: Boolean, range: String, today: String, onRange: (String) -> Unit) {
+private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, mine: Boolean, range: String, log: Boolean, today: String, onRange: (String) -> Unit, onLog: (Boolean) -> Unit) {
     val cur = if (stock.entry.currency.isNotEmpty()) " ${stock.entry.currency}" else ""
     val series = remember(stock.bars, stock.quote, range, today) { priceSeries(chartCloses(stock.bars, stock.quote, stock.entry.currency), range, today) }
     val markers = remember(data.txns, mine, symbol, range, today) {
@@ -117,7 +124,8 @@ private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, mine
         }
     }
     Column {
-        SectionHeader("Price", action = { STOCK_RANGES.take(4).forEach { r -> Chip(r, { onRange(r) }, on = r == range) } })
+        SectionHeader("Price")
+        PriceControls(range, log, onRange, onLog)
         Group {
             Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                 series.changeAbs?.let { c ->
@@ -128,12 +136,28 @@ private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, mine
                 }
                 if (stock.bars.isEmpty()) Loading("Loading 2 years of prices…")
                 else LineChart(
-                    listOf(ChartSeries(symbol, color = chartColor(0), points = series.points.map { ChartPoint(it.day, it.close) })),
-                    ::num, "$symbol closes, $range", markers,
+                    listOf(ChartSeries(symbol, color = chartColor(0), points = scalePoints(range, series.points).map { ChartPoint(it.day, it.close) })),
+                    ::num, "$symbol closes, $range${if (log) ", log scale" else ""}", markers, log = log,
                 )
                 if (mine) tradeGap(data, symbol)?.let { Text(tradeGapNote(it), style = Type.caption, color = av.fgMuted) }
             }
         }
+    }
+}
+
+private val WEEKLY_RANGES = setOf("5Y", "10Y")
+
+// Weekly points on the ranges over 2Y, so the chart stays under about 550 points.
+internal fun scalePoints(range: String, bars: List<Bar>) = if (range in WEEKLY_RANGES) weeklyPoints(bars) else bars
+
+// The six range chips and the Linear / Log toggle above a price chart (web's usePriceScale controls).
+@Composable
+internal fun PriceControls(range: String, log: Boolean, onRange: (String) -> Unit, onLog: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3), verticalAlignment = Alignment.CenterVertically) {
+        STOCK_RANGES.forEach { r -> Chip(r, { onRange(r) }, on = r == range) }
+        Spacer(Modifier.width(Tokens.sp3))
+        Chip("Linear", { onLog(false) }, on = !log)
+        Chip("Log", { onLog(true) }, on = log)
     }
 }
 

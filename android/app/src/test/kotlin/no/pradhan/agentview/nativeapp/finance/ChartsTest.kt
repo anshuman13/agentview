@@ -21,6 +21,19 @@ class ChartsTest {
         assertEquals(0.0, linePlot(listOf(ChartSeries("a", color = Color.Black, points = pts)), 0.0).lo, 0.0)
     }
 
+    @Test fun putsEqualPercentageMovesAtEqualHeightsOnLog() {
+        val p = linePlot(listOf(ChartSeries("a", color = Color.Black, points = listOf(ChartPoint("2026-01-01", 10.0), ChartPoint("2026-01-02", 100.0), ChartPoint("2026-01-03", 1000.0)))), log = true)
+        assertEquals(0.95f, p.y(10.0), 1e-6f)
+        assertEquals(0.5f, p.y(100.0), 1e-6f)
+        assertEquals(0.05f, p.y(1000.0), 1e-6f)
+        assertEquals(listOf(10.0, 1000.0), listOf(p.lo, p.hi))
+    }
+
+    @Test fun staysLinearOnLogWhenAValueIsNotPositive() {
+        val p = linePlot(listOf(ChartSeries("a", color = Color.Black, points = listOf(ChartPoint("2026-01-01", 0.0), ChartPoint("2026-01-02", 10.0), ChartPoint("2026-01-03", 20.0)))), log = true)
+        assertEquals(0.5f, p.y(10.0), 1e-6f)
+    }
+
     @Test fun spreadsEndLabelsApartWithinThePlotInInputOrder() {
         listOf(listOf(0.81f, 0.55f, 0.68f) to spreadLabels(listOf(0.60f, 0.55f, 0.58f), 0.13f, 1f),
             listOf(1f, 0.87f) to spreadLabels(listOf(0.98f, 0.95f), 0.13f, 1f),

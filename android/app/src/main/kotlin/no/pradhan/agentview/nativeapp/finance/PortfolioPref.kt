@@ -15,6 +15,19 @@ class PortfolioPref(private val kv: KeyValue) {
     }
 }
 
+// The per-device Linear / Log price scale (web's av.finance.scale), linear unless "log" was picked.
+const val SCALE_PREF = "av.finance.scale"
+
+class ScalePref(private val kv: KeyValue) {
+    private val state = MutableStateFlow(kv.get(SCALE_PREF) == "log")
+    val log: StateFlow<Boolean> = state
+
+    fun set(on: Boolean) {
+        kv.put(SCALE_PREF, if (on) "log" else null)
+        state.value = on
+    }
+}
+
 // The per-device Heatmap / Table choice for Biggest companies (web's av.finance.companies), heatmap unless "table" was picked.
 const val COMPANIES_PREF = "av.finance.companies"
 

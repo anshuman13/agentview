@@ -110,6 +110,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val portfolio = no.pradhan.agentview.nativeapp.finance.PortfolioPref(PrefsKeyValue(prefs))
     val companiesView = no.pradhan.agentview.nativeapp.finance.CompaniesPref(PrefsKeyValue(prefs))
+    val priceScale = no.pradhan.agentview.nativeapp.finance.ScalePref(PrefsKeyValue(prefs))
 
     private val titles = ChatTitles(PrefsKeyValue(prefs))
 

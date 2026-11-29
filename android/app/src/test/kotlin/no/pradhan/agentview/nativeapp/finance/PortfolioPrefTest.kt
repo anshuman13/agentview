@@ -20,6 +20,16 @@ class PortfolioPrefTest {
         assertFalse(PortfolioPref(kv).shown.value)
     }
 
+    @Test fun priceScaleStartsLinearAndRemembersLog() {
+        val kv = FakeKv()
+        assertFalse(ScalePref(kv).log.value)
+        ScalePref(kv).set(true)
+        assertEquals("log", kv.map[SCALE_PREF])
+        assertTrue(ScalePref(kv).log.value)
+        ScalePref(kv).apply { set(false); assertFalse(log.value) }
+        assertNull(kv.map[SCALE_PREF])
+    }
+
     @Test fun companiesViewStartsHeatmapAndRemembersTable() {
         val kv = FakeKv()
         assertEquals("heatmap", CompaniesPref(kv).view.value)
