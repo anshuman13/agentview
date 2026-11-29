@@ -16,6 +16,8 @@ export class BuildLoop {
   private waitTimer: NodeJS.Timeout | null = null;
   private stopped = false;
   private stalls = 0;
+  // The session the pending /clear was sent from.
+  private clearFrom: string | null = null;
 
   constructor(private s: AgentSession) {}
 
@@ -69,6 +71,9 @@ export class BuildLoop {
     const { runs } = this.s;
     runs.update(run.id, { sessionId: this.s.state.session.sessionId ?? run.sessionId });
     if (run.clearing) {
+      // A turn that ended before the /clear ran (a helper reporting back) is not the clear: the run keeps waiting for it.
+      if (this.clearFrom && this.s.state.session.sessionId === this.clearFrom) return;
+      this.clearFrom = null;
       runs.update(run.id, { clearing: false });
       return this.sendStep(run);
     }
@@ -170,6 +175,7 @@ export class BuildLoop {
     }
     // Each task and each search for more starts from a fresh context.
     runs.update(run.id, { phase: step.kind, clearing: true });
+    this.clearFrom = this.s.state.session.sessionId;
     this.s.enqueue('/clear');
   }
 

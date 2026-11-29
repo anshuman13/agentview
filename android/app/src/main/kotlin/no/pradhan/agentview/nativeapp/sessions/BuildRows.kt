@@ -44,8 +44,7 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
             leading = { AvIcon("tools", null, Tokens.iconSm) },
             state = {
                 if (b.needs) Badge(b.status, BadgeTone.Waiting)
-                else if (b.status == "Done" || b.status == "Stopped") AvIcon(if (b.status == "Done") "check" else "debug-stop", b.status, Tokens.iconSm, tint = av.fgMuted)
-                else { if (b.status == "Running") AvIcon("sync", null, Tokens.iconSm, Modifier.padding(end = Tokens.sp1), tint = av.fgMuted); RowLabel(b.status) }
+                else BUILD_STATE_ICON[b.status]?.let { AvIcon(it, b.status, Tokens.iconSm, tint = av.fgMuted) } ?: RowLabel(b.status)
             },
             modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth + Tokens.sp8),
             menu = if (hub.readOnly) null else { close -> MenuItem("Delete build", "trash", { close(); hub.archiveBuild(b.sessionId) { removed++ } }) },
@@ -56,3 +55,6 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
         )
     }
 }
+
+// These states show as an icon; the word is its label.
+private val BUILD_STATE_ICON = mapOf("Running" to "sync", "Done" to "check", "Stopped" to "debug-stop")

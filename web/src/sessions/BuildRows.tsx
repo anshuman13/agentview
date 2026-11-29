@@ -11,8 +11,8 @@ import { removeRequest } from './folders';
 import type { BuildsState } from './folders';
 
 // Every build a chat started, as indented rows under its row; a tap opens the build chat.
-// A finished build shows its state as an icon; the word is its label.
-const ENDED: Record<string, string> = { Done: 'check', Stopped: 'debug-stop' };
+// These states show as an icon; the word is its label.
+const STATE_ICON: Record<string, string> = { Running: 'sync', Done: 'check', Stopped: 'debug-stop' };
 
 export function BuildRows({ sessionId, members, state }: { sessionId?: string; members?: string[]; state: BuildsState }) {
   const [builds, setBuilds] = useState<SpawnedBuild[]>([]);
@@ -34,9 +34,9 @@ export function BuildRows({ sessionId, members, state }: { sessionId?: string; m
       {rows.map((b) => (
         <div key={b.sessionId} className="chat-row chat-build">
           <Row lines={1} data-chat-row title={b.title} meta={b.meta || undefined} leading={<Icon name="tools" small />}
-            state={ENDED[b.status]
-              ? <span className="chat-run" role="img" aria-label={b.status} title={b.status}><Icon name={ENDED[b.status]} small /></span>
-              : <span className={`chat-run ${b.needs ? 'warn' : ''}`}>{b.status === 'Running' && <Icon name="sync" small />}{b.status}</span>}
+            state={STATE_ICON[b.status]
+              ? <span className="chat-run" role="img" aria-label={b.status} title={b.status}><Icon name={STATE_ICON[b.status]} small /></span>
+              : <span className={`chat-run ${b.needs ? 'warn' : ''}`}>{b.status}</span>}
             onClick={() => showChat(b.chatId ? { chatId: b.chatId, sessionId: b.sessionId } : { sessionId: b.sessionId })}
             menu={<MenuItem icon="trash" onClick={() => void removeRequest(b.sessionId, '&archive&only', () => reload.current(), notice)()}>Delete build</MenuItem>} />
         </div>

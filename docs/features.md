@@ -553,7 +553,8 @@ counts as progress. A run that ends pushes "Tries ended in <repo>" or "Job ended
 stopped it or the chat is open. A pending approval marks the run paused until the answer.
 
 `/build [auto] [until HH:MM] <request or spec path>` is a build run in its own chat (`shared/build.ts`, `session/build.ts`):
-a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief)
+a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief;
+the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)
 that makes the change, runs the checks, commits without pushing, ticks the box and adds to `<slug>.notes.md`. Without
 auto the run pauses for "Build all" after the spec and for you on a blocked task or a failed spec turn; with auto a blocked task becomes `[~]`
 and the run goes on. With until it asks for 1 to 3 more tasks for the goal when the list runs out, until that time or two
@@ -614,7 +615,7 @@ first session of the chain). The host records the link when the session id chang
 linked by a scan on start and when the listing changes (`subChatScan.ts`, matching in `linkOlder` in `shared/subChats.ts`):
 a session whose transcript starts with `/clear` links to the session in the same cwd, branch and account whose last entry
 is the latest one at most 2 minutes before it; a build run in `runs.json` settles a tie, and anything still ambiguous
-stays unlinked. `/api/sessions` (up to 1000) returns `parentId`, `via` and `startedAt`, and search hits carry `parentId`.
+stays unlinked. The first session of a build chat started from another chat (a key of `spawned.json`) is never linked this way. `/api/sessions` (up to 1000) returns `parentId`, `via` and `startedAt`, and search hits carry `parentId`.
 
 Every list shows one row per chat: Sessions (Pinned, Needs you, repo groups, Recent), Open chats, the sidebar count,
 ⇧⌘] / ⌥⇧↓ and the phone Sessions list group by root with `groupSessions` (`shared/subChats.ts`, mirrored in
@@ -631,7 +632,7 @@ so a build that waits for you lifts its parent's row into Needs you. Archive and
 archiving a build chat (from its own row or header) also archives the chat that started it and its other builds. A build
 whose parent is not listed shows on its own. A build chat that just started carries `spawnedBy` in the live list, and
 it folds by that link at once, before it has a saved session (`buildOfLive`); while its session is not in the saved list the list is read again every 3 s (`unlistedBuild`). Under the row, each of those builds, finished ones too, shows as
-an indented child row (title, "Task n of N" and the last round line, and its state: Running, Paused or Needs you as a word, Done as a check icon and Stopped as a stop icon), read
+an indented child row (title, "Task n of N" and the last round line, and its state: Paused or Needs you as a word, Running, Done and Stopped as an icon), read
 from `/api/chat/spawned` when the row loads, when the builds' state changes and every 30 s (`buildRows` in
 `buildCardLogic.ts` and `BuildCardLogic.kt`, `shared/fixtures/build-rows.json`); a tap opens the build chat. The row's More menu has
 Delete build, which moves that build and its sub-chats to the bin and leaves the chat that started it (`DELETE /api/sessions?id=&archive&only`);

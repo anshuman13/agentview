@@ -4,6 +4,7 @@ import { open, readFile, stat } from 'node:fs/promises';
 import { linkOlder, SUB_GAP_MS, type ScanRun, type ScanSession, type SubLinks } from '../../../../shared/subChats.js';
 import { readJson } from '../../json.js';
 import { linkSubChats, listLinks } from '../../session/subChats.js';
+import { listSpawned } from '../../session/spawned.js';
 import { projectDir } from './history.js';
 import { provider } from '../registry.js';
 
@@ -99,12 +100,12 @@ export async function scanPass(list: Listed[]) {
     const h = headInfo(await readHead(x.cwd!, x.sessionId));
     if (h.done) heads.set(x.sessionId, h);
   }));
-  const [links, runs] = await Promise.all([listLinks(), readJson<ScanRun[]>(RUNS, [])]);
+  const [links, runs, spawned] = await Promise.all([listLinks(), readJson<ScanRun[]>(RUNS, []), listSpawned()]);
   const input = scanInput(list, heads);
   await Promise.all(maybeParents(input, links, heads).map(async (s) => {
     s.clearedAt = matchSent(await sentOf(s), s, input);
   }));
-  const found = linkOlder(input, links, Array.isArray(runs) ? runs : []);
+  const found = linkOlder(input, links, Array.isArray(runs) ? runs : [], Object.keys(spawned));
   const add = Object.entries(found).map(([child, l]) => ({ child, ...l }));
   if (add.length) await linkSubChats(add);
   return add.length;

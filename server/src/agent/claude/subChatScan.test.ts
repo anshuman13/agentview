@@ -38,6 +38,8 @@ describe('scanInput', () => {
     const input = scanInput(list, heads);
     expect(input[2]).toEqual({ sessionId: 'sub', cwd: '/r', branch: 'main', account: 'acc-1', lastAt: at + 60_000, clearAt: at });
     expect(linkOlder(input, {})).toEqual({ sub: { parent: 'root', via: 'clear', at } });
+    // The first session of a build chat starts with /clear too and stays a chat of its own.
+    expect(linkOlder(input, {}, [], ['sub'])).toEqual({});
   });
 });
 

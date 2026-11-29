@@ -93,8 +93,9 @@ export type ScanRun = { sessionId: string; cwd: string; kind: string; startedAt:
 // Links each session that starts with /clear (clearAt) to the session in the same cwd, branch and account whose last
 // entry is at most 2 minutes before the /clear, or to the one session that queued that /clear (clearedAt, within 5
 // seconds), even when it was resumed later. A session already followed by a /clear is used up. When several are left,
-// a build run of that chat and cwd settles it; otherwise nothing is linked.
-export function linkOlder(sessions: ScanSession[], links: SubLinks, runs: ScanRun[] = []): SubLinks {
+// a build run of that chat and cwd settles it; otherwise nothing is linked. starts: sessions that begin a chat of their
+// own (a build chat's first session starts with /clear too), which are never linked.
+export function linkOlder(sessions: ScanSession[], links: SubLinks, runs: ScanRun[] = [], starts: string[] = []): SubLinks {
   const out: SubLinks = {};
   const all: SubLinks = { ...links };
   const used = new Set<string>();
@@ -109,7 +110,7 @@ export function linkOlder(sessions: ScanSession[], links: SubLinks, runs: ScanRu
     used.add(r);
     for (const m of ordered.slice(0, -1)) used.add(m.sessionId);
   }
-  const clears = sessions.filter((s) => s.clearAt != null && !links[s.sessionId]).sort((a, b) => a.clearAt! - b.clearAt!);
+  const clears = sessions.filter((s) => s.clearAt != null && !links[s.sessionId] && !starts.includes(s.sessionId)).sort((a, b) => a.clearAt! - b.clearAt!);
   for (const c of clears) {
     const at = c.clearAt!;
     const same = sessions.filter((s) => s.sessionId !== c.sessionId && !used.has(s.sessionId) && s.cwd === c.cwd && s.branch === c.branch && s.account === c.account);

@@ -140,7 +140,9 @@
   .chat-row .ui-row-wrap { padding-right: 0; }
   .chat-row .ui-row-wrap > .icon-btn { position: absolute; right: var(--list-pad); top: 50%; translate: 0 -50%; opacity: 0; }
   .chat-row .ui-row:not([aria-current='true']):hover { --state: 0%; }
-  .chat-row .ui-row-wrap:is(:hover, :focus-within):has(> .icon-btn) > .ui-row, .chat-row .ui-row-wrap:has(> .icon-btn[aria-expanded='true']) > .ui-row { padding-right: calc(var(--list-pad) + var(--size-lg)); }
+  /* The More button takes the place of the state, or fades the end of the text: nothing in the row moves on hover. */
+  .chat-row .ui-row-wrap:is(:hover, :focus-within, :has(> .icon-btn[aria-expanded='true'])):has(> .icon-btn) > .ui-row > .ui-row-state { visibility: hidden; }
+  .chat-row .ui-row-wrap:is(:hover, :focus-within, :has(> .icon-btn[aria-expanded='true'])):has(> .icon-btn) > .ui-row:not(:has(> .ui-row-state:not(:empty))) > .ui-row-body { mask-image: linear-gradient(to left, transparent var(--size-lg), #000 calc(var(--size-lg) + var(--sp-8))); }
   .chat-row .ui-row-wrap:is(:hover, :focus-within) > .icon-btn, .chat-row .ui-row-wrap > .icon-btn[aria-expanded='true'] { opacity: 1; }
 }
 

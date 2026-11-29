@@ -89,6 +89,34 @@ describe('build at the 5-hour limit', () => {
   });
 });
 
+test('a turn that ends before the clear ran does not send the task again', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-clear-');
+  await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n- [ ] 2. Two\n');
+  const { loop, run, s } = fake(null);
+  const enqueue = vi.fn();
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => {} });
+  Object.assign(run, { spec: 'x.md', auto: false });
+  const tick = () => new Promise((r) => setImmediate(r));
+  await loop.record('done', false);
+  expect(run.clearing).toBe(true);
+  expect(enqueue.mock.calls.map((c) => c[0])).toEqual(['/clear']);
+  // A helper reports back in the old session before the clear runs.
+  await loop.record('progress', false);
+  await tick();
+  expect(run.clearing).toBe(true);
+  expect(enqueue).toHaveBeenCalledTimes(1);
+  s.state.session.sessionId = 's2';
+  await loop.record('progress', false);
+  await tick();
+  expect(run.clearing).toBe(false);
+  expect(enqueue.mock.calls[1][0]).toContain('Build run, task 1 of 2');
+  await loop.record('question', false);
+  await tick();
+  expect(run.state).toBe('paused');
+  expect(enqueue).toHaveBeenCalledTimes(2);
+});
+
 describe('build round usage', () => {
   test('a driver without subagents works alone and ignores the burn samples', () => {
     vi.useFakeTimers({ now: T0 });

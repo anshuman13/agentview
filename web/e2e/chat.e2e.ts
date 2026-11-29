@@ -214,7 +214,7 @@ test('session list rows stay one line each with the chat branch only', async () 
   await expect(page.locator('.chats')).not.toContainText('worktree-agent');
   await expect(page.locator('.chats')).not.toContainText('HEAD');
   await expect(page.locator('.chats .chat-row .dot.idle').first()).toBeVisible();
-  await expect(page.locator('.chats .chat-build .chat-run').filter({ hasText: 'Running' }).locator('.codicon, svg, i').first()).toBeVisible();
+  await expect(page.locator('.chats .chat-build .chat-run[aria-label="Running"]').locator('.codicon, svg, i').first()).toBeVisible();
 });
 
 test('the activity bar menu lists each view on one line inside the menu', async () => {
