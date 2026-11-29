@@ -44,7 +44,7 @@ private val SOURCE_LABEL = mapOf("twr" to "Time-weighted return, deposits exclud
 fun localDay(now: Long): String = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toString()
 
 @Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.ok; else -> av.err }
+private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
 @Composable
 fun ValueChart(hub: Hub, data: FinanceData, range: String, view: String, now: Long, onRange: (String) -> Unit, onView: (String) -> Unit) {

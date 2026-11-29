@@ -2,7 +2,7 @@ import { useState, type PointerEvent } from 'react';
 import type { Share } from '../../../shared/finance';
 import { cx } from '../ui/util';
 
-export const chartColor = (i: number) => `var(--chart-${(i % 6) + 1})`;
+export const chartColor = (i: number) => (i < 6 ? `var(--chart-${i + 1})` : 'var(--fg-muted)');
 
 export type LinePoint = { day: string; value: number };
 export type LineSeries = { key: string; label?: string; color: string; points: LinePoint[] };

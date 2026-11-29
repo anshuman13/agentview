@@ -67,7 +67,7 @@ private fun time(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault(
 private data class OptionsReply(val options: OptionSnap? = null)
 
 @Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.ok; else -> av.err }
+private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
 @Composable
 fun StockScreen(hub: Hub, symbol: String, data: FinanceData, onBack: () -> Unit) {

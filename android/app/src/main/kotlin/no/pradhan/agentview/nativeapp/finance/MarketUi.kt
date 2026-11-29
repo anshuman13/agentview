@@ -32,7 +32,7 @@ private fun sign(n: Double) = "${if (n > 0) "+" else ""}${num(n)}"
 private fun whenText(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 
 @Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.ok; else -> av.err }
+private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
 @Composable
 private fun ErrorLine(text: String) {

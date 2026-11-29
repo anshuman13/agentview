@@ -406,19 +406,20 @@ Form:
 - One y-axis. Two measures of different scale are two charts or rebased to a common base (portfolio vs SPY and QQQ is indexed to 100 at the range start).
 
 Colour:
-- Series take `--chart-1..6` (Android `chart1..6`) in token order, by entity, never by rank: portfolio `--chart-1` (blue), SPY `--chart-2` (amber), QQQ `--chart-3` (teal), then violet, orange, sky. A filter that drops a series does not repaint the rest. A 7th series folds into "Other".
-- Gain and loss are `--ok` and `--err`, and always carry a sign or a word as well (`+1 240 kr`, `-3.2%`, "Loss"). Gains and losses sit on either side of one zero baseline.
+- Series take `--chart-1..6` (Android `chart1..6`) in token order, by entity, never by rank: portfolio `--chart-1` (blue), SPY `--chart-2` (orange), QQQ `--chart-3` (aqua), then yellow, magenta, violet; holdings, currencies and sectors in share bars take the same order. A filter that drops a series does not repaint the rest. The palette never cycles: a 7th row gets `--fg-muted` (`chartColor`), so long lists should fold into "Other".
+- Gain and loss are `--gain` and `--loss` (Android `gain`, `loss`), not the status `--ok`/`--err`: numbers, gain bars and sparklines. Both reach 4.5:1 as text (light `#1a7f37`/`#cf222e`, dark `#3fb950`/`#f47067`) and always carry a sign or a word as well (`+1 240 kr`, `-3.2%`, "Loss"), since red and green alone fail for colour-blind readers. Gains and losses sit on either side of one zero baseline.
+- Baselines and gridlines are `--chart-grid`; the crosshair and the "Prev close" line are `--fg-muted`. Stale account data and the VIX stress note use `--warn`, always as text.
 - Text is `--fg` or `--fg-muted`, never a series colour; a coloured line, dot or swatch beside it carries identity.
 - Both themes come from tokens only; no hex in chart code. Each theme has its own hue steps.
-- `validate_palette.js` (29 Nov 2026): CVD separation passes in both themes (worst adjacent dark violet/teal 10.2, light teal/amber 13.9) and every hue is at least 3:1 on `--bg`. The dark hues sit above the skill's lightness band and light teal is low chroma, so the skill reports a soft FAIL there; series are always direct-labelled or listed, so identity never rests on colour alone.
+- `validate_palette.js` (29 Nov 2026) passes every check for the six series in both themes: dark on `#202020` worst adjacent CVD 8.4 (yellow/aqua), normal vision 19.3, all at least 3:1; light on `#f7f7f7` CVD 9.1, normal vision 19.6. Light orange, aqua, yellow and magenta sit under 3:1 on the light surface, so every series is direct-labelled or listed with its value (the relief rule). The first three (portfolio, SPY, QQQ) also pass all-pairs, as one line chart shows them together.
 
 Marks:
 - Lines 2px, round joins; markers at least 8px with a 2px `--bg` ring. Bars 4px rounded at the data end, square at the baseline, 2px gap between bars and between share segments.
 - Trade markers: an up triangle for a buy, a down triangle for a sell, in `--fg` with the `--bg` ring.
-- Sparklines are 1.5px, no axis or labels, coloured `--ok` or `--err` by the period's direction (`sparkline().up`), neutral `--fg-muted` when unknown.
+- Sparklines are 1.5px, no axis or labels, coloured `--gain` or `--loss` by the period's direction (`sparkline().up`), neutral `--fg-muted` when unknown.
 
 Axes and labels (no chart junk):
-- One quiet axis: min and max value labels in Caption `--fg-muted`, start and end dates under the plot. No gridlines beyond one `--border` baseline (zero for gain bars, the range start for rebased lines). No chart borders, fills under lines, shadows or 3D.
+- One quiet axis: min and max value labels in Caption `--fg-muted`, start and end dates under the plot. No gridlines beyond one `--chart-grid` baseline (zero for gain bars, the range start for rebased lines). No chart borders, fills under lines, shadows or 3D.
 - At most 3 series: label each directly at its line end with its name, no legend. More than 3: a legend row of swatch and name above the plot, in series order.
 - Never a number on every point; the hover or tap readout carries values.
 

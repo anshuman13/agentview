@@ -50,6 +50,15 @@ class AvColors(
     val ok: Color,
     val warn: Color,
     val err: Color,
+    val gain: Color,
+    val loss: Color,
+    val chartGrid: Color,
+    val chart1: Color,
+    val chart2: Color,
+    val chart3: Color,
+    val chart4: Color,
+    val chart5: Color,
+    val chart6: Color,
     val modified: Color,
     val diffAdd: Color,
     val diffDel: Color,
@@ -82,12 +91,6 @@ class AvColors(
     val cJobSoft: Color,
     val cTravelSoft: Color,
     val cFinanceSoft: Color,
-    val chart1: Color,
-    val chart2: Color,
-    val chart3: Color,
-    val chart4: Color,
-    val chart5: Color,
-    val chart6: Color,
     val focus: Color,
     val diffAddSoft: Color,
     val diffDelSoft: Color,
@@ -154,6 +157,15 @@ val DarkColors = AvColors(
     ok = Color(0xFF3FB950),
     warn = Color(0xFFE49C06),
     err = Color(0xFFF87F7F),
+    gain = Color(0xFF3FB950),
+    loss = Color(0xFFF47067),
+    chartGrid = Color(0xFF3A3A3A),
+    chart1 = Color(0xFF3987E5),
+    chart2 = Color(0xFFD95926),
+    chart3 = Color(0xFF199E70),
+    chart4 = Color(0xFFC98500),
+    chart5 = Color(0xFFD55181),
+    chart6 = Color(0xFF9085E9),
     modified = Color(0xFFE0B94D),
     diffAdd = Color(0xFF32D74B),
     diffDel = Color(0xFFF87F7F),
@@ -186,12 +198,6 @@ val DarkColors = AvColors(
     cJobSoft = Color(0x2443C9BD),
     cTravelSoft = Color(0x2464D2FF),
     cFinanceSoft = Color(0x2422C55E),
-    chart1 = Color(0xFF7BA3E6),
-    chart2 = Color(0xFFE0B94D),
-    chart3 = Color(0xFF43C9BD),
-    chart4 = Color(0xFFC19AFF),
-    chart5 = Color(0xFFFF9D5C),
-    chart6 = Color(0xFF64D2FF),
     focus = Color(0xFF257DE0),
     diffAddSoft = Color(0x2432D74B),
     diffDelSoft = Color(0x24F87F7F),
@@ -258,6 +264,15 @@ val LightColors = AvColors(
     ok = Color(0xFF0A7218),
     warn = Color(0xFF855703),
     err = Color(0xFFA42629),
+    gain = Color(0xFF1A7F37),
+    loss = Color(0xFFCF222E),
+    chartGrid = Color(0xFFDCDCDC),
+    chart1 = Color(0xFF2A78D6),
+    chart2 = Color(0xFFEB6834),
+    chart3 = Color(0xFF1BAF7A),
+    chart4 = Color(0xFFEDA100),
+    chart5 = Color(0xFFE87BA4),
+    chart6 = Color(0xFF6250D6),
     modified = Color(0xFF766100),
     diffAdd = Color(0xFF006C10),
     diffDel = Color(0xFFA42629),
@@ -290,12 +305,6 @@ val LightColors = AvColors(
     cJobSoft = Color(0x24006A7B),
     cTravelSoft = Color(0x24006796),
     cFinanceSoft = Color(0x2400703A),
-    chart1 = Color(0xFF285092),
-    chart2 = Color(0xFF766100),
-    chart3 = Color(0xFF006A7B),
-    chart4 = Color(0xFF7633E4),
-    chart5 = Color(0xFFB42F00),
-    chart6 = Color(0xFF006796),
     focus = Color(0xFF257DE0),
     diffAddSoft = Color(0x24006C10),
     diffDelSoft = Color(0x24A42629),
@@ -354,14 +363,14 @@ object Tokens {
     val fsFootnote = 12.sp
     val fsCaption = 12.sp
     val fsCaption2 = 11.sp
-    val fs2xs = 12.sp
+    val fs2xs = 11.sp
     val codeFs = 13.dp
     val fsXs = 12.sp
     val fsSm = 12.sp
-    val fsMd = 16.sp
-    val fsLg = 16.sp
-    val fsXl = 15.sp
-    val fs2xl = 15.sp
+    val fsMd = 14.sp
+    val fsLg = 15.sp
+    val fsXl = 16.sp
+    val fs2xl = 16.sp
     val fs3xl = 18.sp
     val fs4xl = 22.sp
     val fs5xl = 26.sp

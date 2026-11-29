@@ -69,7 +69,7 @@ private val PRICE_W = 84.dp
 data class SearchHit(val symbol: String, val conid: Long, val exchange: String = "", val secType: String = "", val name: String = "", val currency: String = "")
 
 @Composable
-private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.ok; else -> av.err }
+private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
 @Composable
 private fun WatchItem(market: MarketData, r: WatchRow, today: String, onOpen: (String) -> Unit, onRemove: ((WatchRow) -> Unit)?) {

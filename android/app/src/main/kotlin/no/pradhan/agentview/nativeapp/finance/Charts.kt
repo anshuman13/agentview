@@ -69,7 +69,7 @@ private fun chartDay(day: String) = runCatching { LocalDate.parse(day).format(CH
 private fun epochDay(day: String) = runCatching { LocalDate.parse(day).toEpochDay() }.getOrDefault(0L)
 
 @Composable
-fun chartColor(i: Int) = listOf(av.chart1, av.chart2, av.chart3, av.chart4, av.chart5, av.chart6)[i % 6]
+fun chartColor(i: Int) = listOf(av.chart1, av.chart2, av.chart3, av.chart4, av.chart5, av.chart6).getOrElse(i) { av.fgMuted }
 
 // Plot geometry as fractions of the plot (x 0..1 by time, y 0.05..0.95 with the high at the top), the same as web's linePlot.
 class LinePlot(val days: List<String>, val lo: Double, val hi: Double) {
@@ -140,7 +140,7 @@ fun LineChart(series: List<ChartSeries>, format: (Double) -> String, label: Stri
     val named = shown.filter { it.label.isNotEmpty() }
     val legend = named.size > 3
     var touch by remember { mutableStateOf<String?>(null) }
-    val base = av.border
+    val base = av.chartGrid
     val cross = av.fgMuted
     val markerFill = av.fg
     val ring = av.bg
@@ -216,9 +216,9 @@ fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String) {
     val hi = maxOf(0.0, rows.maxOf { it.value })
     val span = if (hi - lo == 0.0) 1.0 else hi - lo
     val zero = (-lo / span).toFloat()
-    val ok = av.ok
-    val err = av.err
-    val base = av.border
+    val ok = av.gain
+    val err = av.loss
+    val base = av.chartGrid
     Column(Modifier.semantics { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         rows.forEach { r ->
             val text = "${if (r.value > 0) "+" else ""}${format(r.value)}"
@@ -272,7 +272,7 @@ fun ShareBars(label: String, rows: List<Share>, format: (Double) -> String, min:
 // A small trend line with no axis, ok or err by the period's direction, muted when unknown.
 @Composable
 fun SparkChart(spark: Sparkline, modifier: Modifier = Modifier) {
-    val color = when (spark.up) { true -> av.ok; false -> av.err; null -> av.fgMuted }
+    val color = when (spark.up) { true -> av.gain; false -> av.loss; null -> av.fgMuted }
     Canvas(modifier.size(SPARK_W, SPARK_H)) {
         val c = spark.closes
         if (c.size < 2) return@Canvas
@@ -292,7 +292,7 @@ fun CurveChart(points: List<CurvePoint>, lines: List<CurveLine>, format: (Double
     val span = if (hi - lo == 0.0) 1.0 else hi - lo
     fun x(i: Int) = if (points.size > 1) i.toFloat() / (points.size - 1) else 0.5f
     fun y(v: Double) = (0.95 - (v - lo) / span * 0.9).toFloat()
-    val base = av.border
+    val base = av.chartGrid
     val ring = av.bg
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         Text(format(hi), style = Type.caption.merge(tnum), color = av.fgMuted)

@@ -25,8 +25,11 @@
      - Area: --c-task blue, --c-meeting violet, --c-knowledge brown, --c-job
        (--agent), --c-travel sky, --c-finance green, each with a -soft wash at
        --tint. Only on Codex area tiles and marks, never bare text.
-     - Charts: --chart-1..6 (blue, amber, teal, violet, orange, sky) for
-       series, bars and allocation swatches, in that order.
+     - Charts: --chart-1..6 (blue, orange, aqua, yellow, magenta, violet),
+       the dataviz skill's palette, validated for colour blindness in both
+       themes, for series, bars and allocation swatches in that order, never
+       cycled past six. --gain and --loss colour gains and losses (text and
+       marks, always with a sign); --chart-grid is baselines and gridlines.
      - Content: diffs, syntax and the terminal's ANSI colours read the hues.
      Add a colour only by giving it one of these roles.
   Components use only these names; one-off geometry (tree indents, fixed
@@ -203,6 +206,15 @@
   --ok: #3fb950;
   --warn: #e49c06;
   --err: #f87f7f;
+  --gain: #3fb950;
+  --loss: #f47067;
+  --chart-grid: #3a3a3a;
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #9085e9;
   --modified: var(--hue-amber);
   --diff-add: #32d74b;
   --diff-del: var(--err);
@@ -262,6 +274,15 @@
   --ok: #0a7218;
   --warn: #855703;
   --err: #a42629;
+  --gain: #1a7f37;
+  --loss: #cf222e;
+  --chart-grid: #dcdcdc;
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #6250d6;
   --modified: var(--hue-amber);
   --diff-add: #006c10;
   --diff-del: var(--err);
@@ -299,12 +320,6 @@
   --c-job-soft: color-mix(in srgb, var(--c-job) var(--tint), transparent);
   --c-travel-soft: color-mix(in srgb, var(--c-travel) var(--tint), transparent);
   --c-finance-soft: color-mix(in srgb, var(--c-finance) var(--tint), transparent);
-  --chart-1: var(--hue-blue);
-  --chart-2: var(--hue-amber);
-  --chart-3: var(--hue-teal);
-  --chart-4: var(--hue-violet);
-  --chart-5: var(--hue-orange);
-  --chart-6: var(--hue-sky);
 }
 
 /* Roles (docs/design-system.md): what components read; aliases of the scales above. */

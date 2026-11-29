@@ -77,7 +77,7 @@ private const val TXN_PAGE = 100
 private val SORT_LABEL = mapOf("value" to "Value", "gain" to "Gain", "weight" to "Weight")
 
 @Composable
-private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.ok; else -> av.err }
+private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
 @Composable
 fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
