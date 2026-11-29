@@ -262,3 +262,37 @@ export function regionDue(region: Region, now: number, state: RegionState = {}):
   if (state.tryDay !== t.day) return true;
   return (state.tries ?? 0) <= RETRIES && now - (state.lastTry ?? 0) >= RETRY_GAP;
 }
+
+// What world.json keeps per entry that the backfill needs: how each universe key resolved, the first stored day of
+// each backfilled history (set once, however short), the opened instruments and the region sync states.
+export type Opened = { key: string; conid: number; secType: string; quote: string; at: number };
+export type WorldState = {
+  resolved: Record<string, Resolved>;
+  historyFrom: Record<string, string>;
+  opened: Opened[];
+  regions: Partial<Record<RegionId, RegionState>>;
+};
+export type QueueItem = WorldAsk & { key: string };
+
+const SYNC_MARGIN = 15 * 60_000;
+
+// The instruments still to backfill, opened ones first (newest first), then the universe in order. An entry with a
+// `historyFrom` is done, also when IB had less than 10 years; unresolved and unavailable entries wait. Empty within
+// 15 minutes before a region sync, so the backfill never delays one. An index shown through a proxy ETF uses the ETF's
+// own history, so only the ETF is queued.
+export function backfillQueue(world: WorldState, now: number): QueueItem[] {
+  if (REGIONS.some((r) => regionDue(r, now + SYNC_MARGIN, world.regions[r.id]))) return [];
+  const seen = new Set<string>();
+  const out: QueueItem[] = [];
+  const add = (item: QueueItem) => {
+    if (seen.has(item.key) || world.historyFrom[item.key]) return;
+    seen.add(item.key);
+    out.push(item);
+  };
+  for (const o of [...world.opened].sort((a, b) => b.at - a.at)) add({ key: o.key, conid: o.conid, secType: o.secType, quote: o.quote });
+  for (const e of WORLD_UNIVERSE) {
+    const r = world.resolved[e.key];
+    if (r?.status === 'ok' && !r.via) add({ key: e.key, conid: r.conid, secType: e.secType, quote: e.quote });
+  }
+  return out;
+}

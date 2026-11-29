@@ -57,5 +57,41 @@
     {"name": "a failed try retries after 30 minutes", "region": "europe", "now": "2026-11-30T17:30:00Z", "expected": true, "state": {"tryDay": "2026-11-30", "tries": 1, "lastTry": 1796058000000}},
     {"name": "three failed tries stop for the day", "region": "europe", "now": "2026-11-30T19:00:00Z", "expected": false, "state": {"tryDay": "2026-11-30", "tries": 3, "lastTry": 1796061600000}},
     {"name": "failed tries from yesterday do not count", "region": "europe", "now": "2026-11-30T17:00:00Z", "expected": true, "state": {"tryDay": "2026-11-27", "tries": 3, "lastTry": 1796061600000}}
+  ],
+  "backfillQueue": [
+    {"name": "a new resolved entry is queued on its quote exchange", "now": "2026-11-29T12:00:00Z",
+     "world": {"resolved": {"EQNR.OSE": {"status": "ok", "conid": 12492456, "exchange": "OSE"}}, "historyFrom": {}, "opened": [], "regions": {}},
+     "expected": [{"key": "EQNR.OSE", "conid": 12492456, "secType": "STK", "quote": "SMART"}]},
+    {"name": "a done entry is not queued", "now": "2026-11-29T12:00:00Z",
+     "world": {"resolved": {"SPX.CBOE": {"status": "ok", "conid": 416904, "exchange": "CBOE"}}, "historyFrom": {"SPX.CBOE": "2016-11-29"}, "opened": [], "regions": {}},
+     "expected": []},
+    {"name": "a short history is not retried", "now": "2026-11-29T12:00:00Z",
+     "world": {"resolved": {"EQNR.OSE": {"status": "ok", "conid": 12492456, "exchange": "OSE"}}, "historyFrom": {"EQNR.OSE": "2019-03-01"}, "opened": [], "regions": {}},
+     "expected": []},
+    {"name": "opened entries come first, newest first, and once", "now": "2026-11-29T12:00:00Z",
+     "world": {"resolved": {"SPX.CBOE": {"status": "ok", "conid": 416904, "exchange": "CBOE"}},
+       "historyFrom": {"PLTR": "2020-09-30"},
+       "opened": [
+         {"key": "SPX.CBOE", "conid": 416904, "secType": "IND", "quote": "CBOE", "at": 1},
+         {"key": "PLTR", "conid": 444857009, "secType": "STK", "quote": "SMART", "at": 3},
+         {"key": "SONY", "conid": 13905, "secType": "STK", "quote": "SMART", "at": 2}
+       ], "regions": {}},
+     "expected": [
+       {"key": "SONY", "conid": 13905, "secType": "STK", "quote": "SMART"},
+       {"key": "SPX.CBOE", "conid": 416904, "secType": "IND", "quote": "CBOE"}
+     ]},
+    {"name": "unavailable and proxied entries are not queued, the proxy ETF is", "now": "2026-11-29T12:00:00Z",
+     "world": {"resolved": {
+       "INDU.CME": {"status": "unavailable", "reason": "IB has no contract"},
+       "OSEBX.OSE": {"status": "ok", "conid": 101, "exchange": "BATS", "via": "ENOR"},
+       "ENOR": {"status": "ok", "conid": 101, "exchange": "BATS"}
+     }, "historyFrom": {}, "opened": [], "regions": {}},
+     "expected": [{"key": "ENOR", "conid": 101, "secType": "STK", "quote": "SMART"}]},
+    {"name": "nothing within 15 minutes before a region sync", "now": "2026-11-30T16:50:00Z",
+     "world": {"resolved": {"EQNR.OSE": {"status": "ok", "conid": 12492456, "exchange": "OSE"}}, "historyFrom": {}, "opened": [], "regions": {"asia": {"synced": "2026-11-30"}}},
+     "expected": []},
+    {"name": "a region already synced does not hold the backfill", "now": "2026-11-30T16:50:00Z",
+     "world": {"resolved": {"EQNR.OSE": {"status": "ok", "conid": 12492456, "exchange": "OSE"}}, "historyFrom": {}, "opened": [], "regions": {"asia": {"synced": "2026-11-30"}, "europe": {"synced": "2026-11-30"}}},
+     "expected": [{"key": "EQNR.OSE", "conid": 12492456, "secType": "STK", "quote": "SMART"}]}
   ]
 }
