@@ -1,8 +1,8 @@
 import { syncIb } from '../agent/claude/ibSync.js';
-import { backfill, syncMarket } from '../agent/claude/marketSync.js';
+import { backfill, refreshOptions, syncMarket } from '../agent/claude/marketSync.js';
 import { errText } from '../../../shared/util.js';
-import type { Account } from '../../../shared/finance.js';
-import type { MarketData } from '../../../shared/market.js';
+import type { Account, Holding } from '../../../shared/finance.js';
+import { eurexOpen, optionMarket, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
 import { financeData, financeRemote } from './finance.js';
 import { addUserSymbol, marketData } from './market.js';
 
@@ -15,6 +15,7 @@ let running: Promise<unknown> | null = null;
 let lastStart = 0;
 let lastDaily = '';
 let lastMarket = '';
+const optionsTried = new Map<string, string>();
 export const syncing = () => running !== null;
 
 const localDay = (ms: number) => new Date(ms).toDateString();
@@ -63,12 +64,36 @@ export async function marketTick(sync: () => Promise<unknown> = syncMarket, now 
   return started;
 }
 
+// Local hour on weekdays from which a held stock's options are refreshed, inside its option market's session, so IB fills IV.
+const OPTIONS_HOUR: Record<OptionMarket, number> = { us: 21, eurex: 16 };
+
+// Held stocks whose options are due: once a day while their market is open, unless today's snapshot already has an IV.
+export function optionsDue(holdings: Holding[], market: MarketData, now: number): WatchEntry[] {
+  const day = localDay(now);
+  return market.watchlist.filter((e) => {
+    if (e.secType !== 'STK' || !holdings.some((h) => (h.conid && h.conid === e.conid) || h.symbol === e.symbol)) return false;
+    const m = optionMarket(e);
+    if (now < new Date(now).setHours(OPTIONS_HOUR[m], 0, 0, 0) || !(m === 'eurex' ? eurexOpen(now) : usMarketOpen(now))) return false;
+    const s = market.options[e.symbol];
+    return optionsTried.get(e.symbol) !== day && !(s && localDay(s.at) === day && (s.call.iv != null || s.put.iv != null));
+  });
+}
+
+export async function optionsTick(refresh: (symbol: string) => Promise<unknown> = refreshOptions, now = Date.now()) {
+  if (running) return [];
+  const due = optionsDue((await financeData()).holdings, await marketData(now) as MarketData, now);
+  for (const e of due) optionsTried.set(e.symbol, localDay(now));
+  for (const e of due) await refresh(e.symbol).catch((err) => console.error(`options ${e.symbol}:`, errText(err)));
+  return due.map((e) => e.symbol);
+}
+
 // Only on the mini, where the finance data lives.
 export function startFinanceSync() {
   if (financeRemote()) return;
   const tick = async () => {
     await dailyTick().catch((err) => console.error('finance sync:', errText(err)));
     await marketTick().catch((err) => console.error('market sync:', errText(err)));
+    await optionsTick().catch((err) => console.error('options refresh:', errText(err)));
   };
   setTimeout(tick, 60_000).unref();
   setInterval(tick, TICK_MS).unref();

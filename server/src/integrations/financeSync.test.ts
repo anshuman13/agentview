@@ -1,17 +1,18 @@
-import { describe, expect, it, vi } from 'bun:test';
-import type { Account } from '../../../shared/finance.js';
-import { emptyMarket, type MarketData } from '../../../shared/market.js';
-import { waitFor } from '../../../testing.js';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
+import type { Account, Holding } from '../../../shared/finance.js';
+import { emptyMarket, type MarketData, type OptionSide, type WatchEntry } from '../../../shared/market.js';
+import { setSystemTime, waitFor } from '../../../testing.js';
 
 let accounts: Account[] = [];
+let holdings: Holding[] = [];
 let market: MarketData = emptyMarket();
 const order: string[] = [];
 let ibFails = false;
 vi.mock('../agent/claude/ibSync.js', () => ({ syncIb: async () => { order.push('ib'); if (ibFails) throw new Error('down'); } }));
 vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); }, backfill: async () => undefined, searchSymbols: async () => [], refreshOptions: async () => null }));
-vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts }), financeRemote: () => '' }));
+vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts, holdings }), financeRemote: () => '' }));
 vi.mock('./market.js', () => ({ marketData: async () => market, addUserSymbol: async () => ({ added: [] }) }));
-const { dailyDue, dailyTick, marketDue, marketTick, startSync, syncAll, syncing } = await import('./financeSync.js');
+const { dailyDue, dailyTick, marketDue, marketTick, optionsTick, startSync, syncAll, syncing } = await import('./financeSync.js');
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 10, day, h, m).getTime();
 const account = (source: string, updatedAt: number, errorAt?: number): Account =>
@@ -104,5 +105,52 @@ describe('syncAll', () => {
     await syncAll();
     ibFails = false;
     expect(order).toEqual(['ib', 'market', 'ib', 'market']);
+  });
+});
+
+const entry = (symbol: string, conid: number, currency: string, secType = 'STK'): WatchEntry =>
+  ({ symbol, name: symbol, conid, exchange: currency === 'EUR' ? 'IBIS' : 'NASDAQ', secType, currency, added: '2026-11-01', source: 'holding' });
+const held = (symbol: string, conid?: number): Holding =>
+  ({ accountId: 'U1', symbol, name: symbol, currency: 'USD', quantity: 1, costLocal: 1, valueLocal: 1, valueNok: 1, day: '2026-11-01', ...(conid ? { conid } : {}) });
+const side = (iv: number | null): OptionSide => ({ bid: null, ask: null, iv, delta: null, theta: null, breakEven: null });
+
+describe('options tick', () => {
+  // The mini runs on Oslo time. 2026-11-02 is a Monday; 21:00 Oslo is 15:00 in New York, 16:00 Oslo is 16:00 in Frankfurt.
+  beforeAll(() => { process.env.TZ = 'Europe/Oslo'; });
+  afterAll(() => { process.env.TZ = 'UTC'; });
+  const tick = async (h: number, m = 0, day = 2) => {
+    setSystemTime(at(day, h, m));
+    const asked: string[] = [];
+    await optionsTick(async (s) => { asked.push(s); });
+    setSystemTime();
+    return asked;
+  };
+
+  it('refreshes a held US stock once from 21:00 while New York is open', async () => {
+    market = { ...emptyMarket(), watchlist: [entry('NVDA', 1, 'USD'), entry('MU', 2, 'USD'), entry('SPY', 3, 'USD', 'ETF')] };
+    holdings = [held('NVIDIA CORP', 1), held('SPY')];
+    expect(await tick(20, 55)).toEqual([]);
+    expect(await tick(21, 0)).toEqual(['NVDA']);
+    expect(await tick(21, 5)).toEqual([]);
+    expect(await tick(22, 5, 3)).toEqual([]);
+  });
+
+  it('refreshes a held Eurex stock from 16:00 until Frankfurt closes', async () => {
+    market = { ...emptyMarket(), watchlist: [entry('NVD', 4, 'EUR')] };
+    holdings = [held('NVD', 4)];
+    expect(await tick(15, 55, 4)).toEqual([]);
+    expect(await tick(17, 35, 5)).toEqual([]);
+    expect(await tick(16, 0, 6)).toEqual(['NVD']);
+  });
+
+  it('skips weekends and a day whose snapshot already has an IV', async () => {
+    market = { ...emptyMarket(), watchlist: [entry('GOOGL', 5, 'USD')] };
+    holdings = [held('GOOGL', 5)];
+    expect(await tick(21, 0, 7)).toEqual([]);
+    expect(await tick(21, 0, 8)).toEqual([]);
+    market.options = { GOOGL: { symbol: 'GOOGL', expiry: '2026-12-18', strike: 300, call: side(0.31), put: side(null), at: at(9, 15, 40) } };
+    expect(await tick(21, 0, 9)).toEqual([]);
+    market.options.GOOGL!.at = at(6, 21);
+    expect(await tick(21, 0, 9)).toEqual(['GOOGL']);
   });
 });
