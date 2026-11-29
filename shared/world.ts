@@ -459,3 +459,69 @@ export function worldView(world: WorldState, closes: Record<string, Bar[]>, now:
     sectors: section(SECTOR_ETFS, world, closes, now),
   };
 }
+
+// Heat colour step for a day change: 0 within ±0.25%, ±1 below 1%, ±2 below 2%, ±3 from 2%.
+export function heatStep(dayPct: number | null): number {
+  if (dayPct == null) return 0;
+  const a = Math.abs(dayPct);
+  const step = a < 0.25 ? 0 : a < 1 ? 1 : a < 2 ? 2 : 3;
+  return dayPct < 0 && step ? -step : step;
+}
+
+export type Movers = { gainers: WorldRow[]; losers: WorldRow[] };
+
+// Top gainers and losers by day % among the biggest companies plus watchlist stocks, from each listing's latest session.
+export function movers(view: Pick<WorldView, 'companies'>, n: number, watchlist: WorldRow[] = []): Movers {
+  const seen = new Set<string>();
+  const rows = [...view.companies.rows, ...watchlist].filter((r) => {
+    if (seen.has(r.key) || r.kind !== 'stock' || r.status !== 'ok' || r.stale || r.changes.day == null) return false;
+    seen.add(r.key);
+    return true;
+  });
+  const by = (sign: number) => rows.filter((r) => sign * r.changes.day! > 0).sort((a, b) => sign * (b.changes.day! - a.changes.day!)).slice(0, n);
+  return { gainers: by(1), losers: by(-1) };
+}
+
+export type SectorRange = 'day' | 'm1' | 'ytd';
+export type SectorBar = { key: string; symbol: string; name: string; value: number | null };
+
+// The sector ETFs as signed bars for one range, biggest gain first, entries without a number last.
+export function sectorRows(view: Pick<WorldView, 'sectors'>, range: SectorRange): SectorBar[] {
+  const rows = view.sectors.rows.filter((r) => r.status === 'ok').map((r) => ({ key: r.key, symbol: r.symbol, name: r.name, value: r.changes[range] }));
+  return rows.sort((a, b) => (a.value == null ? (b.value == null ? 0 : 1) : b.value == null ? -1 : b.value - a.value));
+}
+
+export type Tile = { key: string; value: number };
+export type Rect = { key: string; x: number; y: number; w: number; h: number };
+
+function worst(row: number[], side: number): number {
+  const s = row.reduce((a, b) => a + b, 0);
+  return Math.max((side * side * Math.max(...row)) / (s * s), (s * s) / (side * side * Math.min(...row)));
+}
+
+// Squarified treemap: tiles with a positive value, biggest first, laid out in rows along the shorter side.
+export function treemap(tiles: Tile[], width: number, height: number): Rect[] {
+  const items = tiles.filter((t) => t.value > 0).sort((a, b) => b.value - a.value);
+  const total = items.reduce((a, t) => a + t.value, 0);
+  if (!total || width <= 0 || height <= 0) return [];
+  const areas = items.map((t) => (t.value * width * height) / total);
+  const out: Rect[] = [];
+  let x = 0, y = 0, w = width, h = height, i = 0;
+  while (i < items.length) {
+    const side = Math.min(w, h);
+    const row = [areas[i]];
+    let j = i + 1;
+    while (j < items.length && worst([...row, areas[j]], side) <= worst(row, side)) row.push(areas[j++]);
+    const thick = row.reduce((a, b) => a + b, 0) / side;
+    let at = w >= h ? y : x;
+    row.forEach((area, k) => {
+      const len = area / thick;
+      const key = items[i + k].key;
+      out.push(w >= h ? { key, x: round(x, 2), y: round(at, 2), w: round(thick, 2), h: round(len, 2) } : { key, x: round(at, 2), y: round(y, 2), w: round(len, 2), h: round(thick, 2) });
+      at += len;
+    });
+    if (w >= h) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+    i = j;
+  }
+  return out;
+}

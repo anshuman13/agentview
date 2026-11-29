@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { backfillQueue, changes, instrumentKey, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, worldView, type WorldAsk } from './world';
+import { backfillQueue, changes, heatStep, instrumentKey, movers, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, weeklyPoints, worldBatches, worldView, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -135,5 +135,31 @@ describe('worldView', () => {
     expect(view.companies.notSized).toBe(s.notSized);
     expect(view.companies.sharesAsOf).toBe(s.sharesAsOf);
     expect(view.companies.rows).toHaveLength(40);
+  });
+});
+
+describe('heatStep', () => {
+  for (const c of fx.heatStep) it(c.name, () => expect(heatStep(c.dayPct)).toBe(c.expected));
+});
+
+describe('movers', () => {
+  for (const c of fx.movers) it(c.name, () => {
+    const m = movers({ companies: { rows: c.companies } } as never, c.n, c.watchlist);
+    expect({ gainers: m.gainers.map((r) => r.key), losers: m.losers.map((r) => r.key) }).toEqual(c.expected);
+  });
+});
+
+describe('sectorRows', () => {
+  for (const c of fx.sectorRows) it(c.name, () => expect(sectorRows({ sectors: { rows: c.sectors } } as never, c.range)).toEqual(c.expected));
+});
+
+describe('treemap', () => {
+  for (const c of fx.treemap) it(c.name, () => expect(treemap(c.tiles, c.width, c.height)).toEqual(c.expected));
+
+  it('fills the box with areas in proportion to the values', () => {
+    const rects = treemap(WORLD_COMPANIES.map((e, i) => ({ key: e.key, value: 40 - i + (e.shares ?? 0) / 1e9 })), 800, 500);
+    expect(rects).toHaveLength(40);
+    expect(Math.abs(rects.reduce((a, r) => a + r.w * r.h, 0) - 400000)).toBeLessThan(400);
+    for (const r of rects) expect(r.x + r.w).toBeLessThanOrEqual(800.01), expect(r.y + r.h).toBeLessThanOrEqual(500.01);
   });
 });

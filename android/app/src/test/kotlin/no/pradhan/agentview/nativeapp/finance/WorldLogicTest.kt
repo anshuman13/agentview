@@ -4,11 +4,15 @@ import java.io.File
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
@@ -27,5 +31,29 @@ class WorldLogicTest {
 
     @Test fun weeklyPointsMatchTheSharedCases() = cases("weeklyPoints").forEach { c ->
         assertEquals(c["name"]!!.jsonPrimitive.content, dec(bars, c["expected"]), weeklyPoints(dec(bars, c["bars"])))
+    }
+
+    private val rows = ListSerializer(WorldRow.serializer())
+    private fun name(c: Map<String, JsonElement>) = c["name"]!!.jsonPrimitive.content
+
+    @Test fun heatStepMatchesTheSharedCases() = cases("heatStep").forEach { c ->
+        assertEquals(name(c), c["expected"]!!.jsonPrimitive.int, heatStep(c["dayPct"]!!.jsonPrimitive.doubleOrNull))
+    }
+
+    @Test fun moversMatchTheSharedCases() = cases("movers").forEach { c ->
+        val m = movers(WorldView(companies = WorldSection(dec(rows, c["companies"]))), c["n"]!!.jsonPrimitive.int, dec(rows, c["watchlist"]))
+        val want = c["expected"]!!.jsonObject
+        assertEquals(name(c), dec(ListSerializer(String.serializer()), want["gainers"]), m.gainers.map { it.key })
+        assertEquals(name(c), dec(ListSerializer(String.serializer()), want["losers"]), m.losers.map { it.key })
+    }
+
+    @Test fun sectorRowsMatchTheSharedCases() = cases("sectorRows").forEach { c ->
+        val got = sectorRows(WorldView(sectors = WorldSection(dec(rows, c["sectors"]))), c["range"]!!.jsonPrimitive.content)
+        assertEquals(name(c), dec(ListSerializer(SectorBar.serializer()), c["expected"]), got)
+    }
+
+    @Test fun treemapMatchesTheSharedCases() = cases("treemap").forEach { c ->
+        val got = treemap(dec(ListSerializer(Tile.serializer()), c["tiles"]), c["width"]!!.jsonPrimitive.double, c["height"]!!.jsonPrimitive.double)
+        assertEquals(name(c), dec(ListSerializer(Rect.serializer()), c["expected"]), got)
     }
 }

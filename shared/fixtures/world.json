@@ -159,5 +159,36 @@
       {"name": "Brent carries the rolled label", "key": "COIL.IPE", "expected": {"status": "pending", "label": "front month, rolled"}}
     ],
     "sections": {"regions": ["US", "Europe", "Nordics", "Asia", "Other"], "macroAsOf": 1795811400000, "macroError": null, "asiaError": "Sign in to IB", "companiesError": "Sign in to IB", "notSized": 38, "sharesAsOf": "2025-12-31"}
-  }
+  },
+  "heatStep": [
+    {"name":"no day change is neutral","dayPct":null,"expected":0},
+    {"name":"flat is neutral","dayPct":0,"expected":0},
+    {"name":"just under 0.25% is neutral","dayPct":0.24,"expected":0},
+    {"name":"just over -0.25% is neutral","dayPct":-0.24,"expected":0},
+    {"name":"0.25% is the first gain step","dayPct":0.25,"expected":1},
+    {"name":"-0.25% is the first loss step","dayPct":-0.25,"expected":-1},
+    {"name":"under 1% stays on the first step","dayPct":0.99,"expected":1},
+    {"name":"1% is the second gain step","dayPct":1,"expected":2},
+    {"name":"-1.5% is the second loss step","dayPct":-1.5,"expected":-2},
+    {"name":"2% is the top gain step","dayPct":2,"expected":3},
+    {"name":"a big loss is the top loss step","dayPct":-7.3,"expected":-3}
+  ],
+  "movers": [
+    {"name":"top gainers and losers by day % with ties in list order","n":2,"companies":[{"key":"A","kind":"stock","status":"ok","stale":false,"changes":{"day":3}},{"key":"B","kind":"stock","status":"ok","stale":false,"changes":{"day":-1}},{"key":"C","kind":"stock","status":"ok","stale":false,"changes":{"day":5}},{"key":"D","kind":"stock","status":"ok","stale":false,"changes":{"day":-4}},{"key":"E","kind":"stock","status":"ok","stale":false,"changes":{"day":3}},{"key":"F","kind":"stock","status":"ok","stale":false,"changes":{"day":0}}],"watchlist":[],"expected":{"gainers":["C","A"],"losers":["D","B"]}},
+    {"name":"stale quotes, missing numbers, ETFs, indexes and unavailable rows are left out","n":5,"companies":[{"key":"A","kind":"stock","status":"ok","stale":true,"changes":{"day":9}},{"key":"B","kind":"stock","status":"ok","stale":false,"changes":{"day":null}},{"key":"C","kind":"stock","status":"ok","stale":false,"changes":{"day":1.5}},{"key":"D","kind":"stock","status":"unavailable","stale":false,"changes":{"day":-2}}],"watchlist":[{"key":"SPY","kind":"etf","status":"ok","stale":false,"changes":{"day":4}},{"key":"SPX.CBOE","kind":"index","status":"ok","stale":false,"changes":{"day":2}},{"key":"EQNR.OSE","kind":"stock","status":"ok","stale":false,"changes":{"day":-0.5}}],"expected":{"gainers":["C"],"losers":["EQNR.OSE"]}},
+    {"name":"a watchlist stock that is also a big company counts once","n":5,"companies":[{"key":"NVDA","kind":"stock","status":"ok","stale":false,"changes":{"day":2}}],"watchlist":[{"key":"NVDA","kind":"stock","status":"ok","stale":false,"changes":{"day":2}},{"key":"TSLA","kind":"stock","status":"ok","stale":false,"changes":{"day":6}}],"expected":{"gainers":["TSLA","NVDA"],"losers":[]}},
+    {"name":"fewer movers than asked returns what there is","n":5,"companies":[{"key":"A","kind":"stock","status":"ok","stale":false,"changes":{"day":1}}],"watchlist":[],"expected":{"gainers":["A"],"losers":[]}}
+  ],
+  "sectorRows": [
+    {"name":"sorted by day, biggest gain first, unavailable left out","range":"day","sectors":[{"key":"XLK","symbol":"XLK","name":"XLK fund","kind":"etf","status":"ok","stale":false,"changes":{"day":1.2,"m1":-3,"ytd":20}},{"key":"XLE","symbol":"XLE","name":"XLE fund","kind":"etf","status":"ok","stale":false,"changes":{"day":-0.8,"m1":4,"ytd":null}},{"key":"XLU","symbol":"XLU","name":"XLU fund","kind":"etf","status":"ok","stale":false,"changes":{"day":0.1,"m1":1,"ytd":5}},{"key":"XLRE","symbol":"XLRE","name":"XLRE fund","kind":"etf","status":"unavailable","stale":false,"changes":{"day":2,"m1":null,"ytd":null}}],"expected":[{"key":"XLK","symbol":"XLK","name":"XLK fund","value":1.2},{"key":"XLU","symbol":"XLU","name":"XLU fund","value":0.1},{"key":"XLE","symbol":"XLE","name":"XLE fund","value":-0.8}]},
+    {"name":"sorted by m1, biggest gain first, unavailable left out","range":"m1","sectors":[{"key":"XLK","symbol":"XLK","name":"XLK fund","kind":"etf","status":"ok","stale":false,"changes":{"day":1.2,"m1":-3,"ytd":20}},{"key":"XLE","symbol":"XLE","name":"XLE fund","kind":"etf","status":"ok","stale":false,"changes":{"day":-0.8,"m1":4,"ytd":null}},{"key":"XLU","symbol":"XLU","name":"XLU fund","kind":"etf","status":"ok","stale":false,"changes":{"day":0.1,"m1":1,"ytd":5}},{"key":"XLRE","symbol":"XLRE","name":"XLRE fund","kind":"etf","status":"unavailable","stale":false,"changes":{"day":2,"m1":null,"ytd":null}}],"expected":[{"key":"XLE","symbol":"XLE","name":"XLE fund","value":4},{"key":"XLU","symbol":"XLU","name":"XLU fund","value":1},{"key":"XLK","symbol":"XLK","name":"XLK fund","value":-3}]},
+    {"name":"sorted by ytd, biggest gain first, unavailable left out, missing last","range":"ytd","sectors":[{"key":"XLK","symbol":"XLK","name":"XLK fund","kind":"etf","status":"ok","stale":false,"changes":{"day":1.2,"m1":-3,"ytd":20}},{"key":"XLE","symbol":"XLE","name":"XLE fund","kind":"etf","status":"ok","stale":false,"changes":{"day":-0.8,"m1":4,"ytd":null}},{"key":"XLU","symbol":"XLU","name":"XLU fund","kind":"etf","status":"ok","stale":false,"changes":{"day":0.1,"m1":1,"ytd":5}},{"key":"XLRE","symbol":"XLRE","name":"XLRE fund","kind":"etf","status":"unavailable","stale":false,"changes":{"day":2,"m1":null,"ytd":null}}],"expected":[{"key":"XLK","symbol":"XLK","name":"XLK fund","value":20},{"key":"XLU","symbol":"XLU","name":"XLU fund","value":5},{"key":"XLE","symbol":"XLE","name":"XLE fund","value":null}]}
+  ],
+  "treemap": [
+    {"name":"the classic squarified example in a 6 by 4 box","width":6,"height":4,"tiles":[{"key":"t0","value":6},{"key":"t1","value":6},{"key":"t2","value":4},{"key":"t3","value":3},{"key":"t4","value":2},{"key":"t5","value":2},{"key":"t6","value":1}],"expected":[{"key":"t0","x":0,"y":0,"w":3,"h":2},{"key":"t1","x":0,"y":2,"w":3,"h":2},{"key":"t2","x":3,"y":0,"w":1.71,"h":2.33},{"key":"t3","x":4.71,"y":0,"w":1.29,"h":2.33},{"key":"t4","x":3,"y":2.33,"w":1.2,"h":1.67},{"key":"t5","x":4.2,"y":2.33,"w":1.2,"h":1.67},{"key":"t6","x":5.4,"y":2.33,"w":0.6,"h":1.67}]},
+    {"name":"tiles come out biggest first whatever the given order","width":300,"height":200,"tiles":[{"key":"small","value":1},{"key":"big","value":10},{"key":"mid","value":4}],"expected":[{"key":"big","x":0,"y":0,"w":200,"h":200},{"key":"mid","x":200,"y":0,"w":100,"h":160},{"key":"small","x":200,"y":160,"w":100,"h":40}]},
+    {"name":"a tall box lays rows across the top","width":100,"height":300,"tiles":[{"key":"a","value":2},{"key":"b","value":1},{"key":"c","value":1}],"expected":[{"key":"a","x":0,"y":0,"w":100,"h":150},{"key":"b","x":0,"y":150,"w":100,"h":75},{"key":"c","x":0,"y":225,"w":100,"h":75}]},
+    {"name":"zero and negative values get no tile","width":100,"height":100,"tiles":[{"key":"a","value":3},{"key":"zero","value":0},{"key":"neg","value":-1},{"key":"b","value":1}],"expected":[{"key":"a","x":0,"y":0,"w":75,"h":100},{"key":"b","x":75,"y":0,"w":25,"h":100}]},
+    {"name":"nothing to draw gives no tiles","width":100,"height":100,"tiles":[{"key":"zero","value":0}],"expected":[]}
+  ]
 }
