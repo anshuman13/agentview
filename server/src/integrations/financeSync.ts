@@ -1,14 +1,14 @@
 import { syncIb } from '../agent/claude/ibSync.js';
-import { backfill, refreshOptions, syncMarket, syncQuotes } from '../agent/claude/marketSync.js';
+import { backfill, refreshOptions, searchSymbols, syncMarket, syncQuotes } from '../agent/claude/marketSync.js';
 import { backfillTick, openInstrument, resolveUniverse, syncRegion } from '../agent/claude/worldSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account, Holding } from '../../../shared/finance.js';
 import { eurexOpen, optionMarket, tradingDay, usEarlyClose, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
-import { instrumentKey, REGIONS, regionDue, type Region } from '../../../shared/world.js';
-import { financeData, financeRemote } from './finance.js';
+import { instrumentKey, REGIONS, regionDue, type Region, type WorldView } from '../../../shared/world.js';
+import { financeData, financeRemote, postMini, readMini } from './finance.js';
 import { BadRequest } from '../json.js';
 import { addUserSymbol, marketData } from './market.js';
-import { addOpened, worldData } from './world.js';
+import { addOpened, instrumentView, keyForConid, worldData, worldPayload } from './world.js';
 
 export { refreshOptions, searchSymbols } from '../agent/claude/marketSync.js';
 
@@ -165,11 +165,14 @@ const opening = new Set<string>();
 export const loadingHistory = (key: string) => opening.has(key);
 
 // Opens a search hit: registers it at once and quotes and backfills it in the background, so the page can show
-// "Loading history". A hit without a currency is USD when it is listed in the US.
-export async function openHit(body: Record<string, unknown>) {
+// "Loading history". A hit without a currency is USD when it is listed in the US. With wait (the agent tool) a known
+// conid answers its key at once and a new one is opened before the answer.
+export async function openHit(body: Record<string, unknown>, wait = false) {
   const str = (k: string) => (typeof body[k] === 'string' ? (body[k] as string).trim() : '');
   const symbol = str('symbol').toUpperCase();
   const conid = Number(body.conid);
+  const known = wait && Number.isInteger(conid) ? await keyForConid(conid) : null;
+  if (known) return { key: known };
   if (!symbol || !Number.isInteger(conid) || conid <= 0) throw new BadRequest('symbol and conid are required');
   const exchange = str('exchange').toUpperCase();
   const secType = str('secType').toUpperCase() || 'STK';
@@ -177,9 +180,22 @@ export async function openHit(body: Record<string, unknown>) {
   const key = instrumentKey(symbol, exchange, secType, currency);
   const quote = secType === 'STK' || secType === 'CMDTY' ? 'SMART' : exchange;
   await addOpened({ key, conid, secType, quote, name: str('name'), exchange, currency });
+  if (wait) {
+    await openInstrument({ symbol, conid, exchange, secType, currency });
+    return { key };
+  }
   if (!opening.has(key)) {
     opening.add(key);
     void openInstrument({ symbol, conid, exchange, secType, currency }).catch(logged(`open ${key}`)).finally(() => opening.delete(key));
   }
   return { key };
 }
+
+// The agent tool's Markets reads and opens: here on the mini, through the mini's routes on the laptop.
+export const readWorld = (remote = financeRemote()): Promise<WorldView> => (remote ? readMini(remote, '/api/finance/world') : worldPayload());
+export const readSearch = (q: string, remote = financeRemote()): ReturnType<typeof searchSymbols> =>
+  remote ? readMini(remote, `/api/finance/search?q=${encodeURIComponent(q)}`) : searchSymbols(q);
+export const readInstrument = (key: string, remote = financeRemote()): ReturnType<typeof instrumentView> =>
+  remote ? readMini(remote, `/api/finance/instrument?key=${encodeURIComponent(key)}`) : instrumentView(key);
+export const openNow = (body: Record<string, unknown>, remote = financeRemote()): Promise<{ key: string }> =>
+  remote ? postMini(remote, '/api/finance/open?wait=1', body) : openHit(body, true);

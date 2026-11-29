@@ -11,12 +11,12 @@ const order: string[] = [];
 let ibFails = false;
 vi.mock('../agent/claude/ibSync.js', () => ({ syncIb: async () => { order.push('ib'); if (ibFails) throw new Error('down'); } }));
 vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); }, syncQuotes: async () => undefined, backfill: async () => undefined, searchSymbols: async () => [], refreshOptions: async () => null }));
-vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts, holdings }), financeRemote: () => '' }));
+vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts, holdings }), financeRemote: () => '', readMini: async () => null, postMini: async () => null }));
 vi.mock('./market.js', () => ({ marketData: async () => market, addUserSymbol: async () => ({ added: [] }) }));
 let regions: Partial<Record<RegionId, RegionState>> = {};
 let hold: Promise<void> | null = null;
 const world: string[] = [];
-vi.mock('./world.js', () => ({ worldData: async () => ({ regions }), addOpened: async () => undefined }));
+vi.mock('./world.js', () => ({ worldData: async () => ({ regions }), addOpened: async () => undefined, keyForConid: async () => null, instrumentView: async () => null, worldPayload: async () => null }));
 vi.mock('../agent/claude/worldSync.js', () => ({
   resolveUniverse: async () => { world.push('resolve'); },
   syncRegion: async (r: { id: string }) => { world.push(r.id); await hold; },

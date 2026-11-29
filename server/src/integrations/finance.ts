@@ -103,7 +103,12 @@ export async function readMini<T>(remote: string, pathAndQuery: string): Promise
 // The agent tool's adds: into the store on the mini, through the mini's import and rows routes on the laptop.
 export async function writeFinance(route: 'import' | 'rows', body: Record<string, unknown>, remote = financeRemote()): Promise<ImportResult> {
   if (!remote) return route === 'import' ? importFile(body) : addRows(body.kind, body.rows);
-  const url = `${remote}/api/finance/${route}`;
+  return postMini(remote, `/api/finance/${route}`, body);
+}
+
+// A JSON POST on the mini's finance routes; its error message is thrown.
+export async function postMini<T>(remote: string, pathAndQuery: string, body: Record<string, unknown>): Promise<T> {
+  const url = `${remote}${pathAndQuery}`;
   const r = await forwardFinance(remote, new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), new URL(url));
   const v = JSON.parse(r.text);
   if (r.status !== 200 || v.error) throw new Error(v.error ?? `Mini answered HTTP ${r.status}`);

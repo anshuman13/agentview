@@ -30,7 +30,7 @@ export function financeRoutes(remote = financeRemote()): Record<string, Entry<Ct
     'GET /api/finance/stock': entry(({ url }) => stockFor(symbolParam(url))),
     'GET /api/finance/world': entry(async () => ({ ...(await worldPayload()), syncing: syncing() })),
     'GET /api/finance/instrument': entry(({ url }) => instrument(symbolParam(url, 'key'))),
-    'POST /api/finance/open': entry(({ body }) => openHit(body), true),
+    'POST /api/finance/open': entry(({ body, url }) => openHit(body, url.searchParams.get('wait') === '1'), true),
     'GET /api/finance/opened': entry(() => openedList()),
     'GET /api/finance/search': entry(({ url }) => searchSymbols(url.searchParams.get('q') ?? '')),
     'POST /api/finance/watchlist': entry(({ body }) => addSymbol(body), true),

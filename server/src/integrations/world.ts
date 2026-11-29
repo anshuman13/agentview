@@ -99,6 +99,16 @@ export const recordWorldError = (message: string | null, now = Date.now()) =>
 export const addOpened = (o: Omit<Opened, 'at'>, now = Date.now()) =>
   update((w) => ({ ...w, opened: [{ ...w.opened.find((x) => x.key === o.key), ...o, at: now }, ...w.opened.filter((x) => x.key !== o.key)] }));
 
+// The tracked or opened key that has this IB contract id, or null.
+export async function keyForConid(conid: number) {
+  const w = await worldData();
+  const tracked = WORLD_UNIVERSE.find((e) => {
+    const r = w.resolved[e.key];
+    return r?.status === 'ok' && !r.via ? r.conid === conid : e.conid === conid;
+  });
+  return tracked?.key ?? w.opened.find((o) => o.conid === conid)?.key ?? null;
+}
+
 export async function openedList(n = OPENED_SHOWN) {
   return [...(await worldData()).opened].sort((a, b) => b.at - a.at).slice(0, n);
 }

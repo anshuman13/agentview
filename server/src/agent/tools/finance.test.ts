@@ -8,10 +8,12 @@ import type { FinanceData } from '../../../../shared/finance.js';
 let home: string;
 let financeTool: typeof import('./finance.js').financeTool;
 let stockReply: typeof import('./finance.js').stockReply;
+let searchText: typeof import('./finance.js').searchText;
 let readFinance: typeof import('../../integrations/finance.js').readFinance;
 let writeFinance: typeof import('../../integrations/finance.js').writeFinance;
 let readMarket: typeof import('../../integrations/market.js').readMarket;
 let readStock: typeof import('../../integrations/market.js').readStock;
+let sync: typeof import('../../integrations/financeSync.js');
 
 const fx = JSON.parse(fs.readFileSync(new URL('../../../../shared/fixtures/finance.json', import.meta.url), 'utf8'));
 const FULL = fx.parseActivityStatement.find((x: { name: string }) => x.name === 'trades, positions, dividends, tax, fees, deposits').lines.join('\n');
@@ -50,6 +52,7 @@ const market = {
   },
   sync: { lastRun: Date.UTC(2026, 10, 27, 21, 30) },
 };
+const rogBars = [{ day: '2026-11-26', close: 270 }, { day: '2026-11-27', close: 272.5 }];
 const nvdaBars = [{ day: '2026-11-25', close: 178 }, { day: '2026-11-26', close: 179.25 }, { day: '2026-11-27', close: 180.5 }];
 
 beforeAll(async () => {
@@ -60,9 +63,12 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(home, '.agentview', 'finance', 'market.json'), JSON.stringify(market));
   fs.mkdirSync(path.join(home, '.agentview', 'finance', 'history'));
   fs.writeFileSync(path.join(home, '.agentview', 'finance', 'history', 'NVDA.json'), JSON.stringify(nvdaBars));
-  ({ financeTool, stockReply } = await import('./finance.js'));
+  fs.writeFileSync(path.join(home, '.agentview', 'finance', 'history', 'ROG.EBS.json'), JSON.stringify(rogBars));
+  fs.writeFileSync(path.join(home, '.agentview', 'finance', 'world.json'), JSON.stringify({ opened: [{ key: 'ROG.EBS', conid: 1234, secType: 'STK', quote: 'SMART', at: 1, name: 'Roche' }] }));
+  ({ financeTool, stockReply, searchText } = await import('./finance.js'));
   ({ readFinance, writeFinance } = await import('../../integrations/finance.js'));
   ({ readMarket, readStock } = await import('../../integrations/market.js'));
+  sync = await import('../../integrations/financeSync.js');
 });
 
 afterAll(() => {
@@ -182,8 +188,8 @@ describe('finance tool', () => {
   it('gives daily closes for a watchlist symbol', async () => {
     expect(await run({ action: 'history', symbol: 'nvda', from: '2026-11-26' })).toBe('NVDA: 2 daily closes, 2026-11-26 to 2026-11-27:\n2026-11-26 179.25\n2026-11-27 180.50');
     expect(await run({ action: 'history', symbol: 'SPY' })).toBe('No closes for SPY.');
-    expect(await run({ action: 'history', symbol: 'TSLA' })).toBe('TSLA is not on the watchlist');
-    expect(await run({ action: 'history' })).toBe('Give a symbol');
+    expect(await run({ action: 'history', symbol: 'ZZZZ' })).toBe('ZZZZ is not on the watchlist, Markets or opened. Search for it and pass its conid.');
+    expect(await run({ action: 'history' })).toBe('Give a symbol, a Markets key or a conid');
   });
 
   it('gives the VIX term structure, SPY and QQQ', async () => {
@@ -222,5 +228,53 @@ describe('finance tool', () => {
       mini.stop(true);
     }
     await expect(readMarket(remote)).rejects.toThrow('Mini not reachable');
+  });
+
+  it('gives closes for an opened key and for its conid', async () => {
+    const closes = 'ROG.EBS: 2 daily closes, 2026-11-26 to 2026-11-27:\n2026-11-26 270.00\n2026-11-27 272.50';
+    expect(await run({ action: 'history', symbol: 'rog.ebs' })).toBe(closes);
+    expect(await run({ action: 'history', conid: 1234 })).toBe(closes);
+    expect(await run({ action: 'history', conid: 999 })).toBe('symbol and conid are required');
+  });
+
+  it('gives the Markets page and asks for a search query', async () => {
+    const text = await run({ action: 'markets' });
+    expect(text).toContain('Macro');
+    expect(text).toContain('not synced yet');
+    expect(await run({ action: 'search' })).toBe('Give a query');
+  });
+
+  it('lists search hits with their conids', async () => {
+    expect(searchText('roche', [{ symbol: 'ROG', conid: 1234, exchange: 'EBS', secType: 'STK', name: 'ROCHE HOLDING AG' }])).toBe('IB contracts for roche:\n- ROG: conid 1234, STK on EBS, ROCHE HOLDING AG');
+    expect(searchText('zzz', [])).toBe('IB found nothing for zzz.');
+  });
+
+  it('reads Markets, searches and opens through the mini on the laptop', async () => {
+    const seen: unknown[] = [];
+    const mini = Bun.serve({
+      port: 0,
+      fetch: async (req) => {
+        const u = new URL(req.url);
+        seen.push(req.method === 'POST' ? [u.pathname + u.search, await req.json()] : u.pathname + u.search);
+        if (u.pathname === '/api/finance/world') return Response.json({ macro: { rows: [], asOf: null, error: null }, syncing: false });
+        if (u.pathname === '/api/finance/search') return Response.json([{ symbol: 'ROG', conid: 1234, exchange: 'EBS', secType: 'STK', name: 'Roche' }]);
+        if (u.pathname === '/api/finance/open') return Response.json({ key: 'ROG.EBS' });
+        return Response.json({ key: 'ROG.EBS', row: null, bars: rogBars, status: 'ok', reason: null });
+      },
+    });
+    const remote = `http://127.0.0.1:${mini.port}`;
+    try {
+      expect((await sync.readWorld(remote)).macro.rows).toEqual([]);
+      expect((await sync.readSearch('roche holding', remote)).map((h) => h.conid)).toEqual([1234]);
+      expect(await sync.openNow({ conid: 1234, symbol: 'ROG' }, remote)).toEqual({ key: 'ROG.EBS' });
+      expect((await sync.readInstrument('ROG.EBS', remote)).bars).toEqual(rogBars);
+      expect(seen).toEqual([
+        '/api/finance/world', '/api/finance/search?q=roche%20holding',
+        ['/api/finance/open?wait=1', { conid: 1234, symbol: 'ROG' }], '/api/finance/instrument?key=ROG.EBS',
+      ]);
+    } finally {
+      mini.stop(true);
+    }
+    await expect(sync.readWorld(remote)).rejects.toThrow('Mini not reachable');
   });
 });
