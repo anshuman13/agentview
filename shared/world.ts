@@ -296,3 +296,36 @@ export function backfillQueue(world: WorldState, now: number): QueueItem[] {
   }
   return out;
 }
+
+// A futures row from search_futures; dates are YYYYMMDD.
+export type FutureRow = { contract_id: number; exchange?: string; symbol?: string; last_trading_date?: string; contract_month?: string };
+export type FrontMonth = { conid: number; exchange: string; symbol: string; month: string; lastTrading: string; rollOn: string; label: string };
+
+const ROLL_DAYS = 5;
+export const ROLLED_LABEL = 'front month, rolled';
+
+const isoDay = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+
+// The weekday `n` trading days (Mon-Fri) before `day`.
+function tradingDaysBefore(day: string, n: number): string {
+  const t = new Date(`${day}T00:00:00Z`);
+  while (n > 0) {
+    t.setUTCDate(t.getUTCDate() - 1);
+    if (t.getUTCDay() % 6 !== 0) n--;
+  }
+  return t.toISOString().slice(0, 10);
+}
+
+// The Brent contract to quote on `today`: the nearest expiry, rolled to the next one 5 trading days before its last
+// trading day. Its history is labelled "front month, rolled" because it joins the stored closes of earlier contracts.
+export function rollBrent(contracts: FutureRow[], today: string): FrontMonth | null {
+  const rows = contracts
+    .filter((c) => c.last_trading_date)
+    .map((c) => ({ c, lastTrading: isoDay(c.last_trading_date!) }))
+    .sort((a, b) => a.lastTrading.localeCompare(b.lastTrading));
+  for (const { c, lastTrading } of rows) {
+    const rollOn = tradingDaysBefore(lastTrading, ROLL_DAYS);
+    if (today < rollOn) return { conid: c.contract_id, exchange: c.exchange ?? 'IPE', symbol: c.symbol ?? '', month: c.contract_month ?? '', lastTrading, rollOn, label: ROLLED_LABEL };
+  }
+  return null;
+}

@@ -93,5 +93,26 @@
     {"name": "a region already synced does not hold the backfill", "now": "2026-11-30T16:50:00Z",
      "world": {"resolved": {"EQNR.OSE": {"status": "ok", "conid": 12492456, "exchange": "OSE"}}, "historyFrom": {}, "opened": [], "regions": {"asia": {"synced": "2026-11-30"}, "europe": {"synced": "2026-11-30"}}},
      "expected": [{"key": "EQNR.OSE", "conid": 12492456, "secType": "STK", "quote": "SMART"}]}
+  ],
+  "rollBrent": [
+    {"name": "before the roll window keeps the nearest expiry", "today": "2026-11-20",
+     "contracts": [{"contract_id": 361002970, "exchange": "IPE", "symbol": "COILH7", "last_trading_date": "20270129", "contract_month": "202703"}, {"contract_id": 361002960, "exchange": "IPE", "symbol": "COILG7", "last_trading_date": "20261230", "contract_month": "202702"}, {"contract_id": 361002958, "exchange": "IPE", "symbol": "COILF7", "last_trading_date": "20261130", "contract_month": "202701"}],
+     "expected": {"conid": 361002958, "exchange": "IPE", "symbol": "COILF7", "month": "202701", "lastTrading": "2026-11-30", "rollOn": "2026-11-23", "label": "front month, rolled"}},
+    {"name": "the day before the roll keeps the nearest expiry", "today": "2026-11-22",
+     "contracts": [{"contract_id": 361002970, "exchange": "IPE", "symbol": "COILH7", "last_trading_date": "20270129", "contract_month": "202703"}, {"contract_id": 361002960, "exchange": "IPE", "symbol": "COILG7", "last_trading_date": "20261230", "contract_month": "202702"}, {"contract_id": 361002958, "exchange": "IPE", "symbol": "COILF7", "last_trading_date": "20261130", "contract_month": "202701"}],
+     "expected": {"conid": 361002958, "exchange": "IPE", "symbol": "COILF7", "month": "202701", "lastTrading": "2026-11-30", "rollOn": "2026-11-23", "label": "front month, rolled"}},
+    {"name": "inside the roll window moves to the next month", "today": "2026-11-23",
+     "contracts": [{"contract_id": 361002970, "exchange": "IPE", "symbol": "COILH7", "last_trading_date": "20270129", "contract_month": "202703"}, {"contract_id": 361002960, "exchange": "IPE", "symbol": "COILG7", "last_trading_date": "20261230", "contract_month": "202702"}, {"contract_id": 361002958, "exchange": "IPE", "symbol": "COILF7", "last_trading_date": "20261130", "contract_month": "202701"}],
+     "expected": {"conid": 361002960, "exchange": "IPE", "symbol": "COILG7", "month": "202702", "lastTrading": "2026-12-30", "rollOn": "2026-12-23", "label": "front month, rolled"}},
+    {"name": "a weekend inside the window uses the next month", "today": "2026-11-29",
+     "contracts": [{"contract_id": 361002970, "exchange": "IPE", "symbol": "COILH7", "last_trading_date": "20270129", "contract_month": "202703"}, {"contract_id": 361002960, "exchange": "IPE", "symbol": "COILG7", "last_trading_date": "20261230", "contract_month": "202702"}, {"contract_id": 361002958, "exchange": "IPE", "symbol": "COILF7", "last_trading_date": "20261130", "contract_month": "202701"}],
+     "expected": {"conid": 361002960, "exchange": "IPE", "symbol": "COILG7", "month": "202702", "lastTrading": "2026-12-30", "rollOn": "2026-12-23", "label": "front month, rolled"}},
+    {"name": "the roll day counts back over a weekend", "today": "2027-01-21",
+     "contracts": [{"contract_id": 361002970, "exchange": "IPE", "symbol": "COILH7", "last_trading_date": "20270129", "contract_month": "202703"}, {"contract_id": 361002960, "exchange": "IPE", "symbol": "COILG7", "last_trading_date": "20261230", "contract_month": "202702"}, {"contract_id": 361002958, "exchange": "IPE", "symbol": "COILF7", "last_trading_date": "20261130", "contract_month": "202701"}],
+     "expected": {"conid": 361002970, "exchange": "IPE", "symbol": "COILH7", "month": "202703", "lastTrading": "2027-01-29", "rollOn": "2027-01-22", "label": "front month, rolled"}},
+    {"name": "no contract left gives null", "today": "2027-01-25",
+     "contracts": [{"contract_id": 361002970, "exchange": "IPE", "symbol": "COILH7", "last_trading_date": "20270129", "contract_month": "202703"}, {"contract_id": 361002960, "exchange": "IPE", "symbol": "COILG7", "last_trading_date": "20261230", "contract_month": "202702"}, {"contract_id": 361002958, "exchange": "IPE", "symbol": "COILF7", "last_trading_date": "20261130", "contract_month": "202701"}],
+     "expected": null},
+    {"name": "rows without a last trading date are skipped", "today": "2026-11-20", "contracts": [{"contract_id": 1, "symbol": "COIL"}], "expected": null}
   ]
 }

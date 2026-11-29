@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { backfillQueue, instrumentKey, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldBatches, type WorldAsk } from './world';
+import { backfillQueue, instrumentKey, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldBatches, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -105,4 +105,8 @@ describe('regionDue', () => {
 
 describe('backfillQueue', () => {
   for (const c of fx.backfillQueue) it(c.name, () => expect(backfillQueue(c.world, Date.parse(c.now))).toEqual(c.expected));
+});
+
+describe('rollBrent', () => {
+  for (const c of fx.rollBrent) it(c.name, () => expect(rollBrent(c.contracts, c.today)).toEqual(c.expected));
 });
