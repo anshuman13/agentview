@@ -1,10 +1,12 @@
 import { runIbQuery, TIMING, type IbCall, type Timing } from './ibQuery.js';
 import { readHistory } from '../../integrations/market.js';
-import { recordWorldError, regionFailed, regionSynced, saveQuotes, saveResolved, saveWorldBars, toResolve, worldData, type WorldFile } from '../../integrations/world.js';
+import {
+  addOpened, recordWorldError, regionFailed, regionSynced, saveBackfill, saveQuotes, saveResolved, saveWorldBars, toResolve, worldData, type WorldFile,
+} from '../../integrations/world.js';
 import { historyPeriod, MARKET_TOOL_LISTS, parseToolCalls, searchRows, zoneTime } from '../../../../shared/market.js';
 import {
-  fxKey, MACRO, PROXY_ETFS, resolveWorld, rollBrent, WORLD_COMPANIES, WORLD_UNIVERSE, worldBatches,
-  type FutureRow, type Region, type Resolved, type WorldEntry, type WorldQuote,
+  backfillQueue, fxKey, instrumentKey, MACRO, PROXY_ETFS, resolveWorld, rollBrent, WORLD_COMPANIES, WORLD_UNIVERSE, worldBatches,
+  type FutureRow, type QueueItem, type Region, type Resolved, type WorldEntry, type WorldQuote,
 } from '../../../../shared/world.js';
 
 const MODEL = { model: 'haiku', ...MARKET_TOOL_LISTS };
@@ -164,6 +166,63 @@ export async function syncRegion(region: Region, now = Date.now(), timing: Timin
     return await worldData();
   } catch (e) {
     await regionFailed(region.id, message(e), now);
+    throw e;
+  }
+}
+
+const BACKFILL_QUERIES = 3;
+// worldBatches puts 4 backfilled instruments in a query.
+const PER_QUERY = 4;
+
+// Runs one backfill query (daily TWO_YEARS plus every weekly bar per instrument) and stores what came back; an
+// instrument whose calls all failed is left for the next tick, any answer (however short) records historyFrom.
+async function backfill(items: QueueItem[], now: number, timing: Timing) {
+  const keys = Object.fromEntries(items.map((a) => [a.conid, a.key]));
+  for (const calls of worldBatches(items, 'backfill')) {
+    const done = await run(calls, timing);
+    const answered = new Set(done.filter((c) => !c.error && c.name.endsWith('get_price_history')).map((c) => Number((c.input as Obj)?.contract_id)));
+    const { bars } = parseToolCalls(done, keys, now);
+    for (const a of items) if (answered.has(a.conid)) await saveBackfill(a.key, bars[a.key] ?? [], now);
+  }
+}
+
+// One background backfill tick: at most 3 queries from the queue (opened instruments first), none when a region sync
+// is due within 15 minutes. A failure records the error and keeps what earlier queries stored.
+export async function backfillTick(now = Date.now(), timing: Timing = TIMING) {
+  try {
+    await backfill(backfillQueue(await worldData(), now).slice(0, BACKFILL_QUERIES * PER_QUERY), now, timing);
+    return await worldData();
+  } catch (e) {
+    await recordWorldError(message(e), now);
+    throw e;
+  }
+}
+
+export type OpenContract = { symbol: string; conid: number; exchange: string; secType: string; currency: string };
+
+// Where IB prices an opened contract: stocks and gold on SMART, everything else on its own exchange.
+const quoteFor = (c: OpenContract) => WORLD_UNIVERSE.find((e) => e.conid === c.conid)?.quote ?? (c.secType === 'STK' || c.secType === 'CMDTY' ? 'SMART' : c.exchange);
+
+// Opens a searched contract: registers it, quotes it, and backfills its history, or on a later open asks only the
+// days missing since its last stored close.
+export async function openInstrument(c: OpenContract, now = Date.now(), timing: Timing = TIMING) {
+  const key = instrumentKey(c.symbol, c.exchange, c.secType, c.currency);
+  const ask: QueueItem = { key, conid: c.conid, secType: c.secType, quote: quoteFor(c) };
+  try {
+    await addOpened(ask, now);
+    for (const calls of worldBatches([ask], 'quotes')) await saveQuotes(parseQuotes(await run(calls, timing), [ask], now), now);
+    const last = (await readHistory(key)).at(-1)?.day;
+    if (!last) await backfill([ask], now, timing);
+    else {
+      const period = historyPeriod(last, zoneTime(now, 'America/New_York').day);
+      for (const calls of worldBatches([{ ...ask, period }], 'topup')) {
+        const { bars } = parseToolCalls(await run(calls, timing), { [c.conid]: key }, now);
+        if (bars[key]?.length) await saveWorldBars(key, bars[key]);
+      }
+    }
+    return { key };
+  } catch (e) {
+    await recordWorldError(message(e), now);
     throw e;
   }
 }

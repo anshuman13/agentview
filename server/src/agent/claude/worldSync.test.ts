@@ -8,6 +8,7 @@ import { REGIONS, WORLD_UNIVERSE } from '../../../../shared/world.js';
 type Call = { name: string; input: Record<string, unknown>; result: string };
 const prompts: string[] = [];
 let fail = '';
+const noPrice = new Set<string>();
 const NO_ROWS = new Set(['SXXP', 'USD.SAR']);
 
 // Answers every spelled-out call: a search finds the universe entry with that symbol (none for SXXP and USD.SAR, an FX
@@ -36,7 +37,7 @@ function answer(prompt: string): Call[] {
         { contract_id: 361002958, exchange: 'IPE', symbol: 'COILF7', last_trading_date: '20261130', contract_month: '202701' },
       ] };
     } else if (tool === 'get_price_snapshot') {
-      result = Object.fromEntries((input.contract_id_exs as string[]).map((k) => [k, k.startsWith('14204@')
+      result = Object.fromEntries((input.contract_id_exs as string[]).map((k) => [k, noPrice.has(k) ? {} : k.startsWith('14204@')
         ? { last: { price: 230.5, ts: 1_796_050_000 }, change: { change: 2.5, change_pct: 1.1 }, 'prior-close': { priorClose: 228 } }
         : { last: { price: 100 } }]));
     } else if (tool === 'get_price_history') {
@@ -80,6 +81,7 @@ beforeEach(() => {
   fs.rmSync(path.join(home, '.agentview', 'finance'), { recursive: true, force: true });
   prompts.length = 0;
   fail = '';
+  noPrice.clear();
 });
 
 describe('resolveUniverse', () => {
@@ -146,5 +148,66 @@ describe('syncRegion', () => {
     expect(w.quotes['SAP.IBIS']?.last).toBe(230.5);
     expect((await market.readHistory('SAP.IBIS')).length).toBe(3);
     expect(w.regions.europe).toMatchObject({ synced: '2026-11-30', tryDay: '2026-12-01', tries: 1, error: 'IB sync timed out' });
+  });
+});
+
+// Sunday 29 Nov 2026, noon UTC: no region is due, so the backfill may run.
+const SUNDAY = Date.UTC(2026, 10, 29, 12);
+const histories = () => prompts.join('\n').match(/get_price_history .*/g) ?? [];
+
+describe('backfillTick', () => {
+  it('runs at most 3 queries of 4 instruments, records historyFrom and adds no duplicate day', async () => {
+    await sync.resolveUniverse(SUNDAY);
+    await market.saveBars('AAPL', [{ day: '2026-11-27', close: 50 }]);
+    prompts.length = 0;
+    const w = await sync.backfillTick(SUNDAY);
+    expect(prompts.length).toBe(3);
+    expect(histories().length).toBe(24);
+    expect(histories().filter((h) => h.includes('"period":"TWO_YEARS"')).length).toBe(12);
+    expect(Object.keys(w.historyFrom).length).toBe(12);
+    const done = Object.keys(w.historyFrom);
+    for (const k of done) expect(await market.readHistory(k)).toEqual([{ day: '2026-11-27', close: 99 }, { day: '2026-11-30', close: 101 }]);
+    prompts.length = 0;
+    const next = await sync.backfillTick(SUNDAY + 60_000);
+    expect(prompts.length).toBe(3);
+    expect(Object.keys(next.historyFrom).length).toBe(24);
+    expect(histories().some((h) => done.some((k) => h.includes(`"contract_id":${w.resolved[k]?.status === 'ok' ? (w.resolved[k] as { conid: number }).conid : -1},`)))).toBe(false);
+  });
+
+  it('waits when a region sync is due within 15 minutes', async () => {
+    await sync.resolveUniverse(NOW);
+    prompts.length = 0;
+    await sync.backfillTick(NOW);
+    expect(prompts).toEqual([]);
+  });
+});
+
+describe('openInstrument', () => {
+  const ROCHE = { symbol: 'ROG', conid: 1234, exchange: 'EBS', secType: 'STK', currency: 'CHF' };
+
+  it('backfills on the first open and asks only the missing days on the next', async () => {
+    expect(await sync.openInstrument(ROCHE, NOW)).toEqual({ key: 'ROG.EBS' });
+    expect(histories().map((h) => /"period":"(\w+)"|"step":"ONE_WEEK"/.exec(h)?.[0])).toEqual(['"period":"TWO_YEARS"', '"step":"ONE_WEEK"']);
+    expect(histories()[0]).toContain('"exchange":"SMART"');
+    let w = await world.worldData();
+    expect(w.historyFrom['ROG.EBS']).toBe('2026-11-27');
+    expect(w.quotes['ROG.EBS']?.last).toBe(100);
+    prompts.length = 0;
+    await sync.openInstrument(ROCHE, NOW + 2 * 86_400_000);
+    expect(histories()).toEqual([expect.stringContaining('"step":"ONE_DAY","period":"ONE_WEEK"')]);
+    expect(await market.readHistory('ROG.EBS')).toEqual([{ day: '2026-11-27', close: 99 }, { day: '2026-11-30', close: 101 }]);
+    w = await world.worldData();
+    expect(w.opened.map((o) => o.key)).toEqual(['ROG.EBS']);
+  });
+});
+
+describe('empty syncs', () => {
+  it('make a key without history unavailable after 3 syncs', async () => {
+    await sync.resolveUniverse(NOW);
+    noPrice.add('14204@SMART');
+    for (let i = 0; i < 2; i++) await sync.syncRegion(EUROPE, NOW + i * 86_400_000);
+    expect((await world.worldData()).resolved['SAP.IBIS']?.status).toBe('ok');
+    const w = await sync.syncRegion(EUROPE, NOW + 2 * 86_400_000);
+    expect(w.resolved['SAP.IBIS']).toEqual({ status: 'unavailable', reason: world.NO_PRICES });
   });
 });
