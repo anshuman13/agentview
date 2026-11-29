@@ -12,6 +12,8 @@ test('both state tarballs hold finance/', () => {
     mkdirSync(join(state, 'finance', 'history'))
     writeFileSync(join(state, 'finance', 'market.json'), '{}')
     writeFileSync(join(state, 'finance', 'history', 'NVDA.json'), '[]')
+    writeFileSync(join(state, 'finance', 'world.json'), '{}')
+    writeFileSync(join(state, 'finance', 'history', 'EQNR.OSE.json'), '[]')
     writeFileSync(join(state, 'finance', 'finance.json'), '{}')
     writeFileSync(join(state, 'finance', 'uploads', '2026-11-28-statement.csv'), 'Statement,Header')
     const run = Bun.spawnSync(['zsh', join(import.meta.dir, 'backup.sh')], {
@@ -31,6 +33,8 @@ test('both state tarballs hold finance/', () => {
       expect(list).toContain('./finance/uploads/2026-11-28-statement.csv')
       expect(list).toContain('./finance/market.json')
       expect(list).toContain('./finance/history/NVDA.json')
+      expect(list).toContain('./finance/world.json')
+      expect(list).toContain('./finance/history/EQNR.OSE.json')
     }
   } finally {
     rmSync(state, { recursive: true })
