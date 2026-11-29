@@ -3,7 +3,8 @@ import { expect, test, type Browser, type BrowserContextOptions, type Locator, t
 // Finance page layout against the stub's /api/finance: two accounts, one with a failed sync, weekly values and a holding without a NOK value,
 // plus the stub's market (seven watchlist symbols), Markets, stock and instrument pages, search hits and the opened list.
 
-test.describe.configure({ mode: 'serial' });
+// Tests that open their own page run in parallel; the ones on the shared page run in order.
+test.describe.configure({ mode: 'parallel' });
 
 let page: Page;
 
@@ -14,15 +15,6 @@ async function shownPage(browser: Browser, use: BrowserContextOptions) {
   return p;
 }
 
-test.beforeAll(async ({ browser }, info) => {
-  page = await shownPage(browser, info.project.use);
-  await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/?page=finance&view=portfolio');
-  await expect(page.locator('.fn-total')).toBeVisible();
-});
-
-test.afterAll(() => page.close());
-
 const box = async (el: Locator) => (await el.boundingBox())!;
 
 // The element lies inside the page's content column (the header's width) horizontally.
@@ -32,6 +24,18 @@ async function inPage(el: Locator) {
   expect(b.x).toBeGreaterThanOrEqual(p.x - 1);
   expect(b.x + b.width).toBeLessThanOrEqual(p.x + p.width + 1);
 }
+
+test.describe('on one page', () => {
+  test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(async ({ browser }, info) => {
+  page = await shownPage(browser, info.project.use);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/?page=finance&view=portfolio');
+  await expect(page.locator('.fn-total')).toBeVisible();
+});
+
+test.afterAll(() => page.close());
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`finance fits the screen in ${scheme}`, async () => {
@@ -88,6 +92,7 @@ test('the More menu opens inside the viewport', async () => {
   await expect(menu.getByRole('menuitem', { name: 'Sync now' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
+});
 });
 
 // Every element lies inside the page column (the screens have no header row to measure).

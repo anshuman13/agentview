@@ -7,7 +7,7 @@ const STUB = Number(process.env.STUB_PORT ?? 7788);
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
-  workers: 2,
+  workers: 6,
   forbidOnly: true,
   timeout: 15_000,
   expect: { timeout: 5_000 },
