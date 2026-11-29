@@ -287,19 +287,23 @@ const DONE = 'Make no other calls. When the calls are done, answer with the sing
 const call = (tool: string, input: Record<string, unknown>) => `- ${tool} ${JSON.stringify(input)}`;
 
 const EARNINGS_ROWS = 4;
+const DIVIDEND_BATCH = 4;
 const NO_EARNINGS = new Set(['SPY', 'QQQ']);
 
 // Companies that report earnings: stocks, not ETFs (IB types SPY and QQQ as STK).
 export const hasEarnings = (e: Pick<WatchEntry, 'symbol' | 'name' | 'secType'>) =>
   e.secType === 'STK' && !NO_EARNINGS.has(e.symbol) && !/\bETF\b/i.test(e.name);
 
-// One market sync query: quote snapshots (dividend yield in its own call, IB drops it from the big batch),
+// One market sync query: quote snapshots (dividend yields in their own calls of 4 stocks, IB leaves contracts empty in bigger ones),
 // daily histories, earnings insights and, once per sync, IB's sector split. The server reads the tool results, so the reply is only "done".
 export function marketPrompt(batch: MarketBatch): string {
   const lines = [READ_ONLY, 'Make exactly these calls with exactly these inputs, several at once where you can:'];
   if (batch.snapshots.length) {
     lines.push(call('get_price_snapshot', { contract_id_exs: batch.snapshots, market_data_names: QUOTE_FIELDS }));
-    lines.push(call('get_price_snapshot', { contract_id_exs: batch.snapshots, market_data_names: ['dividend_yield'] }));
+    const stocks = batch.snapshots.filter((x) => x.endsWith('@SMART'));
+    for (let i = 0; i < stocks.length; i += DIVIDEND_BATCH) {
+      lines.push(call('get_price_snapshot', { contract_id_exs: stocks.slice(i, i + DIVIDEND_BATCH), market_data_names: ['dividend_yield'] }));
+    }
   }
   for (const h of batch.histories) {
     lines.push(call('get_price_history', {

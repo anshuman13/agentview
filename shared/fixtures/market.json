@@ -1392,7 +1392,7 @@
    "contains": [
     "Only read",
     "get_price_snapshot {\"contract_id_exs\":[\"4815747@SMART\",\"13455763@CBOE\"],\"market_data_names\":[\"last\",\"change\",\"year_to_date_change\",\"misc_statistics\",\"historical_vol\",\"implied_vol_underlying\"]}",
-    "get_price_snapshot {\"contract_id_exs\":[\"4815747@SMART\",\"13455763@CBOE\"],\"market_data_names\":[\"dividend_yield\"]}",
+    "get_price_snapshot {\"contract_id_exs\":[\"4815747@SMART\"],\"market_data_names\":[\"dividend_yield\"]}",
     "get_price_history {\"contract_id\":4815747,\"security_type\":\"STK\",\"step\":\"ONE_DAY\",\"period\":\"ONE_WEEK\",\"outside_rth\":false}",
     "get_price_history {\"contract_id\":13455763,\"security_type\":\"IND\",\"exchange\":\"CBOE\",\"step\":\"ONE_DAY\",\"period\":\"TWO_YEARS\",\"outside_rth\":false}",
     "search_earnings_insights {\"contract_ids\":[4815747],\"size\":4}",
@@ -1402,6 +1402,28 @@
    ],
    "excludes": [
     "[4815747,670780648]"
+   ]
+  },
+  {
+   "name": "dividend yields go in calls of 4 stocks, without index contracts",
+   "batch": {
+    "snapshots": [
+     "1@SMART",
+     "2@SMART",
+     "3@SMART",
+     "4@SMART",
+     "5@SMART",
+     "13455763@CBOE"
+    ],
+    "histories": [],
+    "earnings": []
+   },
+   "contains": [
+    "get_price_snapshot {\"contract_id_exs\":[\"1@SMART\",\"2@SMART\",\"3@SMART\",\"4@SMART\"],\"market_data_names\":[\"dividend_yield\"]}",
+    "get_price_snapshot {\"contract_id_exs\":[\"5@SMART\"],\"market_data_names\":[\"dividend_yield\"]}"
+   ],
+   "excludes": [
+    "\"13455763@CBOE\"],\"market_data_names\":[\"dividend_yield\"]"
    ]
   },
   {
