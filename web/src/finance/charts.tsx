@@ -1,5 +1,6 @@
-import { useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Share } from '../../../shared/finance';
+import { treemap, type Rect } from '../../../shared/world';
 import { cx } from '../ui/util';
 
 export const chartColor = (i: number) => (i < 6 ? `var(--chart-${i + 1})` : 'var(--fg-muted)');
@@ -198,6 +199,67 @@ export function CurveChart({ points, lines, format, label }: { points: CurvePoin
         </div>
         <span className="fn-axis fn-num"><span>{format(hi)}</span><span>{format(lo)}</span></span>
       </div>
+    </div>
+  );
+}
+
+export type HeatTile = { key: string; value: number; symbol: string; pct: string; step: number; title: string };
+export type TileLabel = 'full' | 'symbol' | 'none';
+
+const GAP = 2;
+const textWidth = (t: string) => t.length * 7 + 8;
+
+// Symbol and day % from 56x36 px, the symbol alone from 32x20 px, nothing below or when the text would not fit whole.
+export function tileLabel(w: number, h: number, symbol: string, pct: string): TileLabel {
+  if (w >= 56 && h >= 36 && w >= textWidth(symbol) && w >= textWidth(pct)) return 'full';
+  if (w >= 32 && h >= 20 && w >= textWidth(symbol)) return 'symbol';
+  return 'none';
+}
+
+// Lays the tiles out one gap larger than the box and trims a gap off each tile's right and bottom, so tiles sit GAP apart and flush with the box.
+export function heatLayout(tiles: HeatTile[], width: number, height: number): (Rect & { tile: HeatTile; label: TileLabel })[] {
+  const by = new Map(tiles.map((t) => [t.key, t]));
+  return treemap(tiles, width + GAP, height + GAP).map((r) => {
+    const tile = by.get(r.key)!;
+    const w = Math.max(0, r.w - GAP), h = Math.max(0, r.h - GAP);
+    return { key: r.key, x: r.x, y: r.y, w, h, tile, label: tileLabel(w, h, tile.symbol, tile.pct) };
+  });
+}
+
+const heatVar = (step: number) => (step < 0 ? `var(--heat-loss-${-step})` : step > 0 ? `var(--heat-gain-${step})` : 'var(--heat-0)');
+
+export function Treemap({ tiles, label, onOpen }: { tiles: HeatTile[]; label: string; onOpen: (key: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const height = Math.round(Math.max(260, Math.min(440, width * 0.55)));
+  return (
+    <div ref={box} className="fn-treemap" style={{ height }} role="group" aria-label={label}>
+      {width > 0 && heatLayout(tiles, width, height).map((r) => (
+        <button key={r.key} type="button" className="fn-tile" title={r.tile.title} aria-label={r.tile.title} onClick={() => onOpen(r.key)}
+          style={{ left: r.x, top: r.y, width: r.w, height: r.h, background: heatVar(r.tile.step) }}>
+          {r.label !== 'none' && <span className="fn-tile-sym">{r.tile.symbol}</span>}
+          {r.label === 'full' && <span className="fn-tile-pct">{r.tile.pct}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const LEGEND = [{ at: 1, text: '-2%' }, { at: 2, text: '-1%' }, { at: 3.5, text: '0' }, { at: 5, text: '+1%' }, { at: 6, text: '+2%' }];
+
+export function HeatLegend() {
+  return (
+    <div className="fn-heat-legend" aria-label="Day change colours: -2% to +2%">
+      <span className="fn-heat-steps" aria-hidden="true">{[-3, -2, -1, 0, 1, 2, 3].map((s) => <span key={s} style={{ background: heatVar(s) }} />)}</span>
+      <span className="fn-heat-ticks fn-num" aria-hidden="true">{LEGEND.map((l) => <span key={l.text} style={{ left: `${(l.at / 7) * 100}%` }}>{l.text}</span>)}</span>
     </div>
   );
 }

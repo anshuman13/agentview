@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { linePlot, nearestDay, spreadLabels, valueOn } from './charts';
+import { heatLayout, linePlot, nearestDay, spreadLabels, tileLabel, valueOn, type HeatTile } from './charts';
 
 const pts = [{ day: '2026-01-01', value: 10 }, { day: '2026-01-11', value: 20 }, { day: '2026-01-21', value: 15 }];
 
@@ -30,5 +30,25 @@ describe('charts', () => {
   it('picks the nearest day to a plot fraction', () => {
     expect(nearestDay(['2026-01-01', '2026-01-11', '2026-01-21'], 0.4)).toBe('2026-01-11');
     expect(nearestDay([], 0.5)).toBeNull();
+  });
+
+  it('labels a tile by its size and never cuts the text', () => {
+    expect(tileLabel(60, 40, 'AAPL', '+1,20%')).toBe('full');
+    expect(tileLabel(60, 30, 'AAPL', '+1,20%')).toBe('symbol');
+    expect(tileLabel(40, 20, 'AAPL', '+1,20%')).toBe('symbol');
+    expect(tileLabel(31, 40, 'V', '+1,20%')).toBe('none');
+    expect(tileLabel(40, 40, '600519', '+1,20%')).toBe('none');
+  });
+
+  it('lays heat tiles out 2px apart and flush with the box, biggest first, leaving out unsized ones', () => {
+    const tile = (key: string, value: number): HeatTile => ({ key, value, symbol: key, pct: '+1,00%', step: 1, title: key });
+    const rects = heatLayout([tile('B', 1), tile('A', 3), tile('C', 0)], 400, 200);
+    expect(rects.map((r) => r.key)).toEqual(['A', 'B']);
+    const [a, b] = rects;
+    expect([a.x, a.y, a.h]).toEqual([0, 0, 200]);
+    expect(b.x - (a.x + a.w)).toBeCloseTo(2);
+    expect(b.x + b.w).toBeCloseTo(400);
+    expect(a.w / b.w).toBeCloseTo(3, 1);
+    expect(a.label).toBe('full');
   });
 });

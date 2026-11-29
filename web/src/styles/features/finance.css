@@ -134,3 +134,16 @@
 .fn-macro-tag { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fn-indexes td { vertical-align: middle; }
 .fn-indexes td.fn-note { white-space: normal; }
+.fn-heat-views { max-width: 240px; margin-bottom: var(--sp-3); }
+.fn-heat { display: flex; flex-direction: column; gap: var(--sp-2); }
+.fn-heat-legend { display: flex; flex-direction: column; gap: 2px; max-width: 280px; }
+.fn-heat-steps { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+.fn-heat-steps > span { flex: 1; }
+.fn-heat-ticks { position: relative; height: 1.4em; color: var(--fg-muted); font-size: var(--type-caption-size); }
+.fn-heat-ticks > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.fn-treemap { position: relative; overflow: hidden; border-radius: 4px; background: var(--bg); }
+.fn-tile { all: unset; position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; overflow: hidden; color: var(--heat-ink); font-size: var(--type-caption-size); line-height: 1.2; cursor: pointer; text-align: center; }
+.fn-tile:hover { filter: brightness(1.08); }
+.fn-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fn-tile-sym { font-weight: 600; white-space: nowrap; }
+.fn-tile-pct { font-variant-numeric: tabular-nums; white-space: nowrap; }

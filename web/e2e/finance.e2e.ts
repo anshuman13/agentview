@@ -146,6 +146,14 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(p.locator('.fn-macro-tile')).toHaveCount(8);
     await expect(p.locator('.fn-indexes').getByText('No data from IB')).toHaveCount(1);
     await expect(p.locator('.fn-indexes .fn-spark path').first()).toBeAttached();
+    // The biggest companies show as a heatmap with its legend; companies without a market cap are counted under it.
+    await expect(p.locator('.fn-heat-ticks > span')).toHaveCount(5);
+    await expect(p.locator('.fn-tile').first()).toBeVisible();
+    await expect(p.locator('.fn-heat').getByText(/not sized/)).toBeVisible();
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await p.getByRole('radio', { name: 'Table' }).click();
+    await expect(p.locator('.fn-companies tbody tr')).toHaveCount(40);
+    await expect(p.locator('.fn-tile')).toHaveCount(0);
     // The VIX tenors sit under the term chart, one per point.
     await expect(p.locator('.fn-tenor')).toHaveCount(4);
     await expect(p.locator('.fn-curve .fn-dot')).toHaveCount(4);
