@@ -184,7 +184,7 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: SnackbarHostStat
         val l = link ?: return@LaunchedEffect
         l.chat?.let { hub.open(it) }
         if (l.page == "sketches") l.slug?.let { hub.sketchSlug.value = it }
-        if (l.page == "finance" && (l.symbol != null || l.watch)) hub.financeLink.value = l
+        if (l.page == "finance") hub.financeLink.value = l
         l.term?.let { hub.termId.value = it }
         if (l.action == Shortcut.NEW_CHAT) hub.newChat()
         if (l.action == Shortcut.ADD_TASK) hub.shell.addTask.value = true

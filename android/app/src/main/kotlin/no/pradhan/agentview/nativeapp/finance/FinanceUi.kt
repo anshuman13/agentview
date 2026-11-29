@@ -61,7 +61,7 @@ import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 import no.pradhan.agentview.nativeapp.workspace.Hint
 import no.pradhan.agentview.nativeapp.workspace.PageBody
 
-// Finance (web/src/finance/Finance.tsx): the IB portfolio in NOK. Sections in web order: header, accounts, market, value, holdings, portfolio, watchlist, transactions, dividends and fees.
+// Finance (web/src/finance/Finance.tsx): header, then the Markets / Portfolio / Watchlist view chips. Portfolio holds the IB portfolio in NOK: total, accounts, value, holdings, portfolio, transactions, dividends and fees.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
@@ -75,6 +75,7 @@ private fun shortDay(day: String) = runCatching { LocalDate.parse(day).format(SH
 private fun errorTime(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 private const val TXN_PAGE = 100
 private val SORT_LABEL = mapOf("value" to "Value", "gain" to "Gain", "weight" to "Weight")
+private val VIEW_LABEL = mapOf("markets" to "Markets", "portfolio" to "Portfolio", "watchlist" to "Watchlist")
 
 @Composable
 private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
@@ -87,10 +88,10 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     var range by rememberSaveable { mutableStateOf("1Y") }
     var view by rememberSaveable { mutableStateOf("value") }
     var sort by rememberSaveable { mutableStateOf("value") }
-    var watch by rememberSaveable { mutableStateOf(false) }
+    var fview by rememberSaveable { mutableStateOf(FINANCE_VIEWS[0]) }
     var symbol by rememberSaveable { mutableStateOf<String?>(null) }
     val link by hub.financeLink.collectAsState()
-    LaunchedEffect(link) { link?.let { watch = it.watch; symbol = it.symbol; hub.financeLink.value = null } }
+    LaunchedEffect(link) { link?.let { fview = it.financeView ?: FINANCE_VIEWS[0]; symbol = it.symbol; hub.financeLink.value = null } }
     var filter by remember { mutableStateOf(TxnFilter()) }
     var limit by remember { mutableIntStateOf(TXN_PAGE) }
     val scope = rememberCoroutineScope()
@@ -109,7 +110,6 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val eye = if (mine) "Hide portfolio" else "Show portfolio"
     val open = { s: String -> symbol = s }
     symbol?.let { s -> if (data != null) return StockScreen(hub, s, data, mine) { symbol = null } }
-    if (watch) return WatchlistScreen(hub, marketLoad.data, marketLoad.error, mine, { watch = false }, reloadMarket, open)
     Column(Modifier.fillMaxSize()) {
         PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
             IconBtn(if (mine) "eye-closed" else "eye", eye, { hub.portfolio.set(!mine) })
@@ -122,25 +122,32 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             }
         }
         PageBody {
-            LazyColumn(Modifier.fillMaxSize()) {
-                item { ErrorHint(load.error) }
-                if (data == null) { if (load.error.isEmpty()) item { Loading("Loading finance…") } }
-                else if (data.accounts.isEmpty()) item { EmptyState("No finance data yet", "The daily IB sync fills this page, or upload an activity statement", icon = "graph-line", small = false, hue = av.cFinance, action = { Button("Upload statement", upload) }) }
-                else {
-                    val now = System.currentTimeMillis()
-                    val s = summary(data)
-                    if (mine) item(key = "head") { Header(s) }
-                    accounts(data, s, mine, now)
-                    item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
-                    if (mine) {
-                        item(key = "value") { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
-                        holdings(data, sort, open) { sort = it }
-                        item(key = "portfolio") { Portfolio(data, marketLoad.data, now) }
-                    } else item(key = "hidden") { PortfolioHidden { hub.portfolio.set(true) } }
-                    watchlistSection(marketLoad.data, open) { watch = true }
-                    if (mine) {
-                        transactions(data, filter, limit, { filter = it; limit = TXN_PAGE }, { limit += TXN_PAGE })
-                        dividendsFees(data)
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+                    FINANCE_VIEWS.forEach { v -> Chip(VIEW_LABEL.getValue(v), { fview = v }, on = v == fview) }
+                }
+                when (fview) {
+                    "watchlist" -> WatchlistView(hub, marketLoad.data, marketLoad.error, mine, reloadMarket, open)
+                    "portfolio" -> LazyColumn(Modifier.fillMaxSize()) {
+                        item { ErrorHint(load.error) }
+                        if (data == null) { if (load.error.isEmpty()) item { Loading("Loading finance…") } }
+                        else if (data.accounts.isEmpty()) item { EmptyState("No finance data yet", "The daily IB sync fills this page, or upload an activity statement", icon = "graph-line", small = false, hue = av.cFinance, action = { Button("Upload statement", upload) }) }
+                        else {
+                            val now = System.currentTimeMillis()
+                            val s = summary(data)
+                            if (mine) item(key = "head") { Header(s) }
+                            accounts(data, s, mine, now)
+                            if (mine) {
+                                item(key = "value") { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
+                                holdings(data, sort, open) { sort = it }
+                                item(key = "portfolio") { Portfolio(data, marketLoad.data, now) }
+                                transactions(data, filter, limit, { filter = it; limit = TXN_PAGE }, { limit += TXN_PAGE })
+                                dividendsFees(data)
+                            } else item(key = "hidden") { PortfolioHidden { hub.portfolio.set(true) } }
+                        }
+                    }
+                    else -> LazyColumn(Modifier.fillMaxSize()) {
+                        item(key = "market") { MarketSection(marketLoad.data, marketLoad.error) }
                     }
                 }
             }

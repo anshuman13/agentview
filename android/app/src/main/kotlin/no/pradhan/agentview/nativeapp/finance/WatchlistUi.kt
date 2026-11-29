@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +39,6 @@ import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -50,10 +48,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 import no.pradhan.agentview.nativeapp.workspace.Hint
-import no.pradhan.agentview.nativeapp.workspace.PageBody
 
-// Watchlist (web/src/finance/Watchlist.tsx): the Finance page's section with the first rows, and the full screen with sort chips, remove and the add-symbol sheet.
-private const val TOP = 5
+// Watchlist (web/src/finance/Watchlist.tsx): Finance's Watchlist view with sort chips, remove and the add-symbol sheet.
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private val NUM = NumberFormat.getNumberInstance(Locale.forLanguageTag("nb-NO")).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }
 private fun num(n: Double): String = NUM.format(n)
@@ -106,20 +102,9 @@ private fun QuotesAsOfLine(market: MarketData) {
     quotesAsOf(market)?.let { Text("Quotes as of ${asOfTime(it.at)}, ${it.session}", Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), style = Type.footnote, color = av.fgMuted) }
 }
 
-// The Finance page's Watchlist section: the first rows by symbol and Show all; nothing while the watchlist is empty.
-fun androidx.compose.foundation.lazy.LazyListScope.watchlistSection(market: MarketData?, onOpen: (String) -> Unit, onShowAll: () -> Unit) {
-    if (market == null || market.watchlist.isEmpty()) return
-    val rows = watchRows(market, "symbol")
-    val today = localDay(System.currentTimeMillis())
-    item(key = "watch-h") { SectionHeader("Watchlist", rows.size.toString(), action = { Button("Show all", onShowAll, size = ButtonSize.Sm) }) }
-    item(key = "watch-asof") { QuotesAsOfLine(market) }
-    lazyGroup(rows.take(TOP), { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, onOpen, null) }
-}
-
-// The full Watchlist screen: sort chips, remove on symbols you added, Add symbol in the header.
+// Finance's Watchlist view: sort chips, remove on symbols you added, Add symbol on the section header.
 @Composable
-fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, mine: Boolean, onBack: () -> Unit, onChanged: () -> Unit, onOpen: (String) -> Unit) {
-    BackHandler(onBack = onBack)
+fun WatchlistView(hub: Hub, market: MarketData?, error: String, mine: Boolean, onChanged: () -> Unit, onOpen: (String) -> Unit) {
     var sort by rememberSaveable { mutableStateOf("symbol") }
     var adding by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }
@@ -136,27 +121,21 @@ fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, mine: Boolean,
             }
         }
     }
-    Column(Modifier.fillMaxSize()) {
-        PageHeader("Watchlist", onBack) {
-            if (market != null) Button("Add symbol", { adding = true }, Modifier.padding(end = Tokens.listPad - Tokens.sp2), size = ButtonSize.Sm, icon = "add")
-        }
-        PageBody {
-            LazyColumn(Modifier.fillMaxSize()) {
-                item { ErrorHint(error) }
-                if (market == null) { if (error.isEmpty()) item { Loading("Loading watchlist…") } }
-                else {
-                    val rows = watchRows(market, sort)
-                    val today = localDay(System.currentTimeMillis())
-                    item(key = "asof") { QuotesAsOfLine(market) }
-                    item(key = "sorts") {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                            WATCH_SORTS.forEach { s -> Chip(SORT_LABEL[s] ?: s, { sort = s }, on = s == sort) }
-                        }
-                    }
-                    if (rows.isEmpty()) item(key = "none") { Hint("No symbols on the watchlist") }
-                    else lazyGroup(rows, { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, onOpen, remove.takeIf { mine || r.source != "holding" }) }
+    LazyColumn(Modifier.fillMaxSize()) {
+        item { ErrorHint(error) }
+        if (market == null) { if (error.isEmpty()) item { Loading("Loading watchlist…") } }
+        else {
+            val rows = watchRows(market, sort)
+            val today = localDay(System.currentTimeMillis())
+            item(key = "watch-h") { SectionHeader("Watchlist", rows.size.toString(), action = { Button("Add symbol", { adding = true }, size = ButtonSize.Sm, icon = "add") }) }
+            item(key = "asof") { QuotesAsOfLine(market) }
+            item(key = "sorts") {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+                    WATCH_SORTS.forEach { s -> Chip(SORT_LABEL[s] ?: s, { sort = s }, on = s == sort) }
                 }
             }
+            if (rows.isEmpty()) item(key = "none") { Hint("No symbols on the watchlist") }
+            else lazyGroup(rows, { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, onOpen, remove.takeIf { mine || r.source != "holding" }) }
         }
     }
     if (adding && market != null) AddSymbolSheet(hub, market.watchlist.map { it.symbol }, { adding = false }, onChanged)
