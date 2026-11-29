@@ -4765,6 +4765,36 @@
    "callIv": null,
    "putIv": null,
    "expected": "IB gives implied volatility only while the Eurex market is open"
+  },
+  {
+   "name": "Thanksgiving 26 Nov 2026 10:00 New York, US closed",
+   "at": 1795705200000,
+   "callIv": null,
+   "putIv": null,
+   "expected": "IB gives implied volatility only while the US market is open"
+  },
+  {
+   "name": "Thanksgiving 26 Nov 2026 16:00 Frankfurt, Eurex open",
+   "at": 1795705200000,
+   "callIv": null,
+   "putIv": null,
+   "market": "eurex",
+   "expected": null
+  },
+  {
+   "name": "Christmas 25 Dec 2026 10:00 New York, US closed",
+   "at": 1798210800000,
+   "callIv": null,
+   "putIv": null,
+   "expected": "IB gives implied volatility only while the US market is open"
+  },
+  {
+   "name": "Christmas 25 Dec 2026 16:00 Frankfurt, Eurex closed",
+   "at": 1798210800000,
+   "callIv": null,
+   "putIv": null,
+   "market": "eurex",
+   "expected": "IB gives implied volatility only while the Eurex market is open"
   }
  ],
  "namedHoldings": [

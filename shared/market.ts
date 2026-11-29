@@ -143,26 +143,33 @@ export function breakEven(kind: 'call' | 'put', strike: number, bid: number | nu
   return Math.round((kind === 'call' ? strike + mid : strike - mid) * 1e6) / 1e6;
 }
 
-// US regular session, Mon-Fri 9:30-16:00 New York time; exchange holidays are not counted.
-export function usMarketOpen(at: number): boolean {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+// Full-day exchange holidays, as New York and Frankfurt dates.
+export const NYSE_HOLIDAYS = new Set([
+  '2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25',
+  '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24',
+]);
+export const EUREX_HOLIDAYS = new Set([
+  '2026-01-01', '2026-04-03', '2026-04-06', '2026-05-01', '2026-12-24', '2026-12-25', '2026-12-31',
+  '2027-01-01', '2027-03-26', '2027-03-29', '2027-12-24', '2027-12-31',
+]);
+
+function sessionOpen(at: number, timeZone: string, holidays: Set<string>, open: number, close: number): boolean {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(at).map((x) => [x.type, x.value]));
   const min = Number(p.hour) * 60 + Number(p.minute);
-  return p.weekday !== 'Sat' && p.weekday !== 'Sun' && min >= 570 && min < 960;
+  return p.weekday !== 'Sat' && p.weekday !== 'Sun' && !holidays.has(`${p.year}-${p.month}-${p.day}`) && min >= open && min < close;
 }
+
+// US regular session, Mon-Fri 9:30-16:00 New York time, NYSE holidays closed.
+export const usMarketOpen = (at: number): boolean => sessionOpen(at, 'America/New_York', NYSE_HOLIDAYS, 570, 960);
 
 export type OptionMarket = 'eurex' | 'us';
 
 // A EUR listing trades its options on Eurex (NVD on IBIS), everything else on a US exchange.
 export const optionMarket = (entry: { currency: string }): OptionMarket => (entry.currency === 'EUR' ? 'eurex' : 'us');
 
-// Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time; exchange holidays are not counted.
-export function eurexOpen(at: number): boolean {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    .formatToParts(at).map((x) => [x.type, x.value]));
-  const min = Number(p.hour) * 60 + Number(p.minute);
-  return p.weekday !== 'Sat' && p.weekday !== 'Sun' && min >= 540 && min < 1050;
-}
+// Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time, Eurex holidays closed.
+export const eurexOpen = (at: number): boolean => sessionOpen(at, 'Europe/Berlin', EUREX_HOLIDAYS, 540, 1050);
 
 export const ivClosedNote = (market: OptionMarket) => `IB gives implied volatility only while the ${market === 'eurex' ? 'Eurex' : 'US'} market is open`;
 

@@ -104,22 +104,30 @@ fun breakEven(kind: String, strike: Double, bid: Double?, ask: Double?): Double?
 
 val STOCK_RANGES = listOf("1M", "6M", "1Y", "2Y")
 private val STOCK_RANGE_DAYS = mapOf("1M" to 30L, "6M" to 182L, "1Y" to 365L, "2Y" to 730L)
-// US regular session, Mon-Fri 9:30-16:00 New York time; exchange holidays are not counted.
-fun usMarketOpen(at: Long): Boolean {
-    val t = Instant.ofEpochMilli(at).atZone(ZoneId.of("America/New_York"))
+// Full-day exchange holidays, as New York and Frankfurt dates.
+val NYSE_HOLIDAYS = setOf(
+    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
+)
+val EUREX_HOLIDAYS = setOf(
+    "2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-24", "2026-12-25", "2026-12-31",
+    "2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31",
+)
+
+private fun sessionOpen(at: Long, zone: String, holidays: Set<String>, open: Int, close: Int): Boolean {
+    val t = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone))
     val min = t.hour * 60 + t.minute
-    return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && min >= 570 && min < 960
+    return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && t.toLocalDate().toString() !in holidays && min >= open && min < close
 }
+
+// US regular session, Mon-Fri 9:30-16:00 New York time, NYSE holidays closed.
+fun usMarketOpen(at: Long): Boolean = sessionOpen(at, "America/New_York", NYSE_HOLIDAYS, 570, 960)
 
 // A EUR listing trades its options on Eurex (NVD on IBIS), everything else on a US exchange.
 fun optionMarket(currency: String): String = if (currency == "EUR") "eurex" else "us"
 
-// Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time; exchange holidays are not counted.
-fun eurexOpen(at: Long): Boolean {
-    val t = Instant.ofEpochMilli(at).atZone(ZoneId.of("Europe/Berlin"))
-    val min = t.hour * 60 + t.minute
-    return t.dayOfWeek != DayOfWeek.SATURDAY && t.dayOfWeek != DayOfWeek.SUNDAY && min >= 540 && min < 1050
-}
+// Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time, Eurex holidays closed.
+fun eurexOpen(at: Long): Boolean = sessionOpen(at, "Europe/Berlin", EUREX_HOLIDAYS, 540, 1050)
 
 fun ivClosedNote(market: String) = "IB gives implied volatility only while the ${if (market == "eurex") "Eurex" else "US"} market is open"
 

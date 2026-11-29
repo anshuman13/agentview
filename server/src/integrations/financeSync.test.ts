@@ -153,4 +153,18 @@ describe('options tick', () => {
     market.options.GOOGL!.at = at(6, 21);
     expect(await tick(21, 0, 9)).toEqual(['GOOGL']);
   });
+
+  it('skips exchange holidays: Thanksgiving closes New York only, Christmas both', async () => {
+    market = { ...emptyMarket(), watchlist: [entry('GOOGL', 5, 'USD'), entry('NVD', 4, 'EUR')] };
+    holdings = [held('GOOGL', 5), held('NVD', 4)];
+    expect(await tick(16, 0, 26)).toEqual(['NVD']);
+    expect(await tick(21, 0, 26)).toEqual([]);
+    setSystemTime(new Date(2026, 11, 25, 16).getTime());
+    const asked: string[] = [];
+    await optionsTick(async (s) => { asked.push(s); });
+    setSystemTime(new Date(2026, 11, 25, 21).getTime());
+    await optionsTick(async (s) => { asked.push(s); });
+    setSystemTime();
+    expect(asked).toEqual([]);
+  });
 });
