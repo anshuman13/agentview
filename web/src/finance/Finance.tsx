@@ -37,14 +37,17 @@ function More({ data, mine, syncing, onUpload, onSynced }: { data: FinanceData; 
     setOpen(false);
     syncFinance().then((r) => showSnack(r.message), (e) => showSnack(`Sync not started: ${loadErrorText(e instanceof Error ? e.message : String(e))}`)).finally(onSynced);
   };
+  const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (
     <span className="ov-more fn-more-menu">
+      <IconButton size="sm" icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
       <IconButton ref={trigger} size="sm" icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(financeAsk(data, Date.now(), !mine), 'personal'); }}>Ask Claude</MenuItem>
           <MenuItem icon="sync" spin={syncing} disabled={syncing} onClick={sync}>{syncing ? 'Syncing…' : 'Sync now'}</MenuItem>
           <MenuItem icon="cloud-upload" onClick={() => { setOpen(false); onUpload(); }}>Upload statement</MenuItem>
+          <MenuItem icon={mine ? 'eye-closed' : 'eye'} onClick={() => { setOpen(false); setPortfolioShown(!mine); }}>{eye}</MenuItem>
         </Menu>
       )}
     </span>

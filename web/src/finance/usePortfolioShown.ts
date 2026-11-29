@@ -4,7 +4,7 @@ import { PORTFOLIO_PREF, portfolioShown } from '../../../shared/world';
 // The per-device hide switch for everything personal on Finance; a new browser starts hidden.
 const listeners = new Set<() => void>();
 
-const read = () => {
+export const isPortfolioShown = () => {
   try {
     return portfolioShown(localStorage.getItem(PORTFOLIO_PREF));
   } catch {
@@ -26,4 +26,4 @@ const subscribe = (l: () => void) => {
   return () => { listeners.delete(l); removeEventListener('storage', l); };
 };
 
-export const usePortfolioShown = () => useSyncExternalStore(subscribe, read);
+export const usePortfolioShown = () => useSyncExternalStore(subscribe, isPortfolioShown);

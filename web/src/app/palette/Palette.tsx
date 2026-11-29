@@ -14,6 +14,7 @@ import { openItem, perform } from './paletteActions';
 import { appSettings } from '../appSettings';
 import { PaletteEntries, type Entry } from './PaletteEntries';
 import { Chip } from '../../ui/Button';
+import { usePortfolioShown } from '../../finance/usePortfolioShown';
 import '../../styles/features/palette.css';
 
 export function Palette() {
@@ -35,8 +36,9 @@ export function Palette() {
   const deploy = appSettings.use((s) => s.deploy);
   const providers = appSettings.use((s) => s.providers);
   const hidden = appSettings.use((s) => s.hiddenFeatures);
+  const portfolio = usePortfolioShown();
   const pinned = useMemo(() => pinCommands(fetched.pins, live, fetched.saved), [fetched, live]);
-  const commands = useMemo(() => [...pinned, ...buildCommands(models, deploy, efforts, providers, modes, hidden)], [pinned, models, deploy, efforts, providers, modes, hidden]);
+  const commands = useMemo(() => [...pinned, ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio)], [pinned, models, deploy, efforts, providers, modes, hidden, portfolio]);
   const rows = useMemo(() => rankCommands(commands, q, recent, MAX_ROWS + pinned.length), [commands, pinned, q, recent]);
 
   const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot()) : []), [open]);

@@ -11,6 +11,7 @@ import { startModeFor } from '../../../../shared/providers';
 import { paletteFeature } from '../../../../shared/featureUse';
 import type { PaletteItem } from './paletteLogic';
 import { newChat, rememberModel } from '../newChat';
+import { isPortfolioShown, setPortfolioShown } from '../../finance/usePortfolioShown';
 
 const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Wiki' };
 
@@ -66,6 +67,7 @@ export function perform(id: string) {
   else if (id === 'file') setUi({ switcherOpen: true });
   else if (id === 'repo') setUi({ repoPicker: true });
   else if (id === 'notify') toggleNotify();
+  else if (id === 'finance:portfolio') setPortfolioShown(!isPortfolioShown());
   else if (id === 'shortcuts') window.dispatchEvent(new Event('agentview:shortcuts'));
   window.dispatchEvent(new CustomEvent('agentview:command', { detail: { id } }));
 }

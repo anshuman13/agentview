@@ -66,6 +66,12 @@ describe('rankCommands', () => {
     expect(labels(['page:sketches'])).not.toContain('View: Sketches');
     expect(labels(['page:sketches'])).toContain('View: Deploy');
     expect(labels(['palette:theme'])).not.toContain('Preferences: Toggle Theme');
+    expect(labels(['page:finance'])).not.toContain('Finance: Show portfolio');
+  });
+  it('names the portfolio toggle by its state', () => {
+    const label = (shown: boolean) => buildCommands(models, false, undefined, [], undefined, [], shown).find((c) => c.id === 'finance:portfolio')?.label;
+    expect(label(false)).toBe('Finance: Show portfolio');
+    expect(label(true)).toBe('Finance: Hide portfolio');
   });
   it('offers the Codex views', () => {
     expect(ids(rankCommands(cmds, 'tasks', []))).toContain('codex:tasks');

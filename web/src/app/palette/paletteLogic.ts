@@ -32,7 +32,7 @@ const VIEWS = [
   ['sessions', 'Workspace'],
 ];
 const TABS = [['chat', 'Chat'], ['code', 'Files'], ['term', 'Terminal'], ['browser', 'Browser'], ['agents', 'Agents']];
-export function buildCommands(models: { value: string; displayName: string }[], deploy: boolean, efforts: readonly Effort[] = EFFORT_LEVELS, providers: ProviderOption[] = [], modes: ModeOption[] = providerModes(), hidden: string[] = []): Command[] {
+export function buildCommands(models: { value: string; displayName: string }[], deploy: boolean, efforts: readonly Effort[] = EFFORT_LEVELS, providers: ProviderOption[] = [], modes: ModeOption[] = providerModes(), hidden: string[] = [], portfolio = false): Command[] {
   return [
     ...VIEWS.map(([id, title]) => ({ id: `view:${id}`, label: `View: Show ${title}` })),
     ...TABS.map(([id, title]) => ({ id: `tab:${id}`, label: `Tab: ${title}` })),
@@ -47,6 +47,7 @@ export function buildCommands(models: { value: string; displayName: string }[], 
     { id: 'page:sketches', label: 'View: Sketches' },
     { id: 'page:travel', label: 'View: Travel' },
     { id: 'page:finance', label: 'View: Finance' },
+    { id: 'finance:portfolio', label: portfolio ? 'Finance: Hide portfolio' : 'Finance: Show portfolio' },
     { id: 'file', label: 'Go to File', key: '⌘P' },
     { id: 'repo', label: 'Chat: Open Repository', key: '⌘O' },
     { id: 'newChat', label: 'Chat: New Chat' },
@@ -65,7 +66,7 @@ export function buildCommands(models: { value: string; displayName: string }[], 
     { id: 'phone', label: 'Open on Phone' },
     { id: 'restart', label: 'Developer: Restart Server When Agents Are Idle' },
   ].filter((c) => {
-    const feature = c.id.startsWith('page:') ? c.id : paletteFeature(c.id);
+    const feature = c.id.startsWith('page:') ? c.id : c.id.startsWith('finance:') ? 'page:finance' : paletteFeature(c.id);
     return !feature || shownFeature(feature, hidden);
   });
 }
