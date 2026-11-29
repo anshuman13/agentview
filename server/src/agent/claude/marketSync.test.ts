@@ -93,7 +93,8 @@ describe('syncMarket', () => {
     expect(m.indexConids).toEqual({ VIX6M: 999 });
     expect(m.quotes.NVDA).toMatchObject({ last: 100, divYield: 2 });
     expect(Object.keys(m.gauges).sort()).toEqual(['VIX', 'VIX3M', 'VIX6M', 'VIX9D']);
-    expect(Object.keys(m.earnings).sort()).toEqual([...WATCH_SEED].sort());
+    expect(Object.keys(m.earnings).sort()).toEqual(WATCH_SEED.filter((s) => s !== 'SPY' && s !== 'QQQ').sort());
+    expect(prompts.join('\n').match(/search_earnings_insights \{"contract_ids":\[\d+\],"size":4\}/g)?.length).toBe(8);
     expect(m.sync.lastRun).toBe(NOW);
     expect(await market.readHistory('NVDA')).toEqual([{ day: '2026-11-26', close: 99 }, { day: '2026-11-27', close: 100 }]);
     const runs = prompts.slice(1);

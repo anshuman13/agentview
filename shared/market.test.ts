@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { IB_TOOL_PREFIX, IB_TOOLS } from './finance';
 import {
   breakEven, drawdown, emptyMarket, gainBars, portfolioLine, rebased, historyPeriod, keyNumbers, priceSeries, tradeMarkers, MARKET_TOOL_LISTS, marketPrompt, mergeBars, mergeWatch, MARKET_TOOLS, optionsPrompt, parseToolCalls, pickExpiry, pickStrike,
-  historyText, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
+  hasEarnings, historyText, marketText, MAX_HISTORY_ROWS, pickContract, realisedGain, watchText, stockAsk, vixTerm, searchPrompt, searchRows, sectorShares, sparkline, TAX_RATE, taxEstimate, VIX_SYMBOLS, WATCH_SEED, WATCH_SORTS, watchRows,
 } from './market';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/market.json', import.meta.url), 'utf8'));
@@ -71,6 +71,11 @@ describe('market prompts', () => {
   for (const c of fx.marketPrompt) it(`marketPrompt: ${c.name}`, () => check(marketPrompt(c.batch), c));
   for (const c of fx.searchPrompt) it(`searchPrompt: ${c.name}`, () => check(searchPrompt(c.q), c));
   for (const c of fx.optionsPrompt) it(`optionsPrompt: ${c.name}`, () => check(optionsPrompt(c.entry, c.last, c.today), c));
+  it('skips earnings for ETFs and indexes', () => {
+    const e = (symbol: string, name: string, secType = 'STK') => hasEarnings({ symbol, name, secType });
+    expect([e('NVDA', 'NVIDIA CORP'), e('SPY', 'SS SPDR S&P 500 ETF TRUST-US'), e('QQQ', 'INVESCO QQQ TRUST SERIES 1'), e('XLK', 'TECH SELECT SECTOR SPDR ETF'), e('VIX', 'CBOE VOLATILITY INDEX', 'IND')])
+      .toEqual([true, false, false, false, false]);
+  });
   it('searchPrompt asks one search per symbol', () => check(searchPrompt(['ECO', 'VIX6M']), { contains: ['{"query":"ECO"}', '{"query":"VIX6M"}'], excludes: [] }));
 });
 

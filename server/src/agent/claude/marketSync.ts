@@ -3,7 +3,7 @@ import { BadRequest, NotFound } from '../../json.js';
 import { financeData } from '../../integrations/finance.js';
 import { addToWatchlist, marketData, readHistory, recordMarketError, saveIndexConids, saveParsed, syncHoldings } from '../../integrations/market.js';
 import {
-  contractEx, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, rowContract, searchPrompt,
+  contractEx, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, rowContract, searchPrompt,
   searchRows, VIX_SYMBOLS, type HistoryAsk, type MarketBatch, type MarketData, type WatchEntry,
 } from '../../../../shared/market.js';
 
@@ -47,7 +47,7 @@ function batches(m: MarketData, contracts: Contract[], lastDays: (string | null)
     return period ? [{ conid: c.conid, secType: c.secType, exchange: c.exchange, period }] : [];
   });
   const earnings = m.watchlist
-    .filter((e) => e.conid != null && e.secType === 'STK' && !(now - (m.earnings[e.symbol]?.checkedAt ?? 0) < EARNINGS_EVERY))
+    .filter((e) => e.conid != null && hasEarnings(e) && !(now - (m.earnings[e.symbol]?.checkedAt ?? 0) < EARNINGS_EVERY))
     .map((e) => e.conid!);
   const n = Math.max(Math.ceil(snapshots.length / SNAPSHOTS), Math.ceil(histories.length / HISTORIES), Math.ceil(earnings.length / EARNINGS));
   return Array.from({ length: n }, (_, i) => ({ snapshots: chunk(snapshots, SNAPSHOTS, i), histories: chunk(histories, HISTORIES, i), earnings: chunk(earnings, EARNINGS, i) }));
@@ -103,7 +103,7 @@ export function backfill(symbol: string, now = Date.now(), timing: Timing = TIMI
     const batch: MarketBatch = {
       snapshots: [contractEx(e.conid, e.secType, e.exchange)],
       histories: period ? [{ conid: e.conid, secType: e.secType, exchange: e.exchange, period }] : [],
-      earnings: e.secType === 'STK' ? [e.conid] : [],
+      earnings: hasEarnings(e) ? [e.conid] : [],
     };
     const { calls } = await runIbQuery(marketPrompt(batch), MODEL, timing);
     return saveParsed(parseToolCalls(calls, { [e.conid]: symbol }, now), now, false);

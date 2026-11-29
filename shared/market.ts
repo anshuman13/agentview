@@ -271,6 +271,13 @@ const READ_ONLY = 'Use the Interactive Brokers tools. Only read; never place, dr
 const DONE = 'Make no other calls. When the calls are done, answer with the single word done.';
 const call = (tool: string, input: Record<string, unknown>) => `- ${tool} ${JSON.stringify(input)}`;
 
+const EARNINGS_ROWS = 4;
+const NO_EARNINGS = new Set(['SPY', 'QQQ']);
+
+// Companies that report earnings: stocks, not ETFs (IB types SPY and QQQ as STK).
+export const hasEarnings = (e: Pick<WatchEntry, 'symbol' | 'name' | 'secType'>) =>
+  e.secType === 'STK' && !NO_EARNINGS.has(e.symbol) && !/\bETF\b/i.test(e.name);
+
 // One market sync query: quote snapshots (dividend yield in its own call, IB drops it from the big batch),
 // daily histories and earnings insights. The server reads the tool results, so the reply is only "done".
 export function marketPrompt(batch: MarketBatch): string {
@@ -284,10 +291,9 @@ export function marketPrompt(batch: MarketBatch): string {
       contract_id: h.conid, security_type: h.secType, ...(h.secType === 'IND' ? { exchange: h.exchange } : {}), step: 'ONE_DAY', period: h.period, outside_rth: false,
     }));
   }
-  if (batch.earnings.length) {
-    lines.push(call('search_earnings_insights', { contract_ids: batch.earnings }));
-    lines.push('Then, for each contract id that search returned insights for, call get_earnings_insight with the id of its first (newest) insight.');
-  }
+  // One search per company: the page size counts across all ids, so one company could fill a shared page.
+  for (const id of batch.earnings) lines.push(call('search_earnings_insights', { contract_ids: [id], size: EARNINGS_ROWS }));
+  if (batch.earnings.length) lines.push('Then, for each search that returned insights, call get_earnings_insight with the id of its first (newest) insight.');
   lines.push(DONE);
   return lines.join('\n');
 }

@@ -276,9 +276,9 @@
    ],
    "conids": {
     "4815747": "NVDA",
-    "670780648": "ECO",
     "13455763": "VIX",
-    "47511905": "VIX3M"
+    "47511905": "VIX3M",
+    "670780648": "ECO"
    },
    "expected": {
     "quotes": {
@@ -415,9 +415,9 @@
    ],
    "conids": {
     "4815747": "NVDA",
-    "670780648": "ECO",
     "13455763": "VIX",
-    "47511905": "VIX3M"
+    "47511905": "VIX3M",
+    "670780648": "ECO"
    },
    "expected": {
     "quotes": {},
@@ -434,7 +434,7 @@
       },
       {
        "day": "2026-11-02",
-       "close": 201.0
+       "close": 201
       },
       {
        "day": "2026-11-27",
@@ -679,7 +679,7 @@
       "strike": 150,
       "at": 1795900000000,
       "call": {
-       "bid": 17.0,
+       "bid": 17,
        "ask": 17.35,
        "iv": null,
        "delta": 0.5736,
@@ -732,7 +732,7 @@
     "quotes": {
      "NVDA": {
       "symbol": "NVDA",
-      "last": 146.0,
+      "last": 146,
       "at": 1795816799000,
       "dayAbs": null,
       "dayPct": null,
@@ -762,7 +762,7 @@
        "breakEven": 165.3
       },
       "put": {
-       "bid": 12.0,
+       "bid": 12,
        "ask": null,
        "iv": null,
        "delta": -0.35,
@@ -809,6 +809,60 @@
      ],
      "at": 1795900000000
     }
+   }
+  },
+  {
+   "name": "one search per company: a company filling its 10 rows leaves another company's insight intact",
+   "now": 1795900000000,
+   "conids": {
+    "4815747": "NVDA",
+    "208813719": "GOOGL"
+   },
+   "calls": [
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__search_earnings_insights",
+     "input": {
+      "contract_ids": [
+       4815747
+      ],
+      "size": 4
+     },
+     "result": "{\"insights\": [{\"id\": \"00000000-0000-4000-8000-000000000109\", \"type\": \"preview\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA preview 2026-04-15\", \"reporting_date\": \"2026-04-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000108\", \"type\": \"recap\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA recap 2026-01-15\", \"reporting_date\": \"2026-01-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000106\", \"type\": \"recap\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA recap 2025-07-15\", \"reporting_date\": \"2025-07-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000105\", \"type\": \"preview\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA preview 2025-04-15\", \"reporting_date\": \"2025-04-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000107\", \"type\": \"preview\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA preview 2025-010-15\", \"reporting_date\": \"2025-010-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000104\", \"type\": \"recap\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA recap 2025-01-15\", \"reporting_date\": \"2025-01-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000102\", \"type\": \"recap\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA recap 2024-07-15\", \"reporting_date\": \"2024-07-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000101\", \"type\": \"preview\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA preview 2024-04-15\", \"reporting_date\": \"2024-04-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000103\", \"type\": \"preview\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA preview 2024-010-15\", \"reporting_date\": \"2024-010-15T21:00:00Z\"}, {\"id\": \"00000000-0000-4000-8000-000000000100\", \"type\": \"recap\", \"contract_id\": 4815747, \"ticker\": \"NVDA\", \"title\": \"NVDA recap 2024-01-15\", \"reporting_date\": \"2024-01-15T21:00:00Z\"}]}"
+    },
+    {
+     "name": "mcp__claude_ai_Interactive_Brokers_IBKR__search_earnings_insights",
+     "input": {
+      "contract_ids": [
+       208813719
+      ],
+      "size": 4
+     },
+     "result": "{\"insights\": [{\"id\": \"00000000-0000-4000-8000-000000000150\", \"type\": \"recap\", \"contract_id\": 208813719, \"ticker\": \"GOOGL\", \"title\": \"GOOGL recap 2026-10-28\", \"reporting_date\": \"2026-10-28T21:00:00Z\"}]}"
+    }
+   ],
+   "expected": {
+    "quotes": {},
+    "gauges": {},
+    "bars": {},
+    "earnings": {
+     "NVDA": {
+      "symbol": "NVDA",
+      "nextDate": null,
+      "kind": "preview",
+      "summary": "NVDA preview 2026-04-15",
+      "at": "2026-04-15",
+      "checkedAt": 1795900000000
+     },
+     "GOOGL": {
+      "symbol": "GOOGL",
+      "nextDate": null,
+      "kind": "recap",
+      "summary": "GOOGL recap 2026-10-28",
+      "at": "2026-10-28",
+      "checkedAt": 1795900000000
+     }
+    },
+    "options": {}
    }
   }
  ],
@@ -1155,11 +1209,14 @@
     "get_price_snapshot {\"contract_id_exs\":[\"4815747@SMART\",\"13455763@CBOE\"],\"market_data_names\":[\"dividend_yield\"]}",
     "get_price_history {\"contract_id\":4815747,\"security_type\":\"STK\",\"step\":\"ONE_DAY\",\"period\":\"ONE_WEEK\",\"outside_rth\":false}",
     "get_price_history {\"contract_id\":13455763,\"security_type\":\"IND\",\"exchange\":\"CBOE\",\"step\":\"ONE_DAY\",\"period\":\"TWO_YEARS\",\"outside_rth\":false}",
-    "search_earnings_insights {\"contract_ids\":[4815747,670780648]}",
+    "search_earnings_insights {\"contract_ids\":[4815747],\"size\":4}",
+    "search_earnings_insights {\"contract_ids\":[670780648],\"size\":4}",
     "get_earnings_insight",
     "answer with the single word done"
    ],
-   "excludes": []
+   "excludes": [
+    "[4815747,670780648]"
+   ]
   },
   {
    "name": "histories only",
@@ -3389,7 +3446,7 @@
      "symbol": "NVDA",
      "name": "NVDA Inc",
      "quantity": 10,
-     "price": 100.0,
+     "price": 100,
      "amount": -1000,
      "fee": 1,
      "currency": "USD",
@@ -3404,7 +3461,7 @@
      "symbol": "NVDA",
      "name": "NVDA Inc",
      "quantity": 10,
-     "price": 200.0,
+     "price": 200,
      "amount": -2000,
      "fee": 0,
      "currency": "USD",
@@ -3419,7 +3476,7 @@
      "symbol": "NVDA",
      "name": "NVDA Inc",
      "quantity": -5,
-     "price": 300.0,
+     "price": 300,
      "amount": 1500,
      "fee": 1,
      "currency": "USD",
@@ -3434,7 +3491,7 @@
      "symbol": "NVDA",
      "name": "NVDA Inc",
      "quantity": 2,
-     "price": 50.0,
+     "price": 50,
      "amount": -100,
      "fee": 0,
      "currency": "USD",
@@ -3449,7 +3506,7 @@
      "symbol": "NVDA",
      "name": "NVDA Inc",
      "quantity": 2,
-     "price": 150.0,
+     "price": 150,
      "amount": 300,
      "fee": 0,
      "currency": "USD",
@@ -3495,7 +3552,7 @@
      "symbol": "ECO",
      "name": "ECO Inc",
      "quantity": 4,
-     "price": 50.0,
+     "price": 50,
      "amount": 200,
      "fee": 0,
      "currency": "USD",
@@ -3510,7 +3567,7 @@
      "symbol": "ECO",
      "name": "ECO Inc",
      "quantity": 4,
-     "price": 100.0,
+     "price": 100,
      "amount": -400,
      "fee": 0,
      "currency": "USD",
@@ -3525,7 +3582,7 @@
      "symbol": "MU",
      "name": "MU Inc",
      "quantity": 1,
-     "price": 10.0,
+     "price": 10,
      "amount": -10,
      "fee": 0,
      "currency": "USD",
@@ -3540,7 +3597,7 @@
      "symbol": "MU",
      "name": "MU Inc",
      "quantity": 1,
-     "price": 20.0,
+     "price": 20,
      "amount": 20,
      "fee": 0,
      "currency": "USD",
@@ -3576,7 +3633,7 @@
      "symbol": "ADBE",
      "name": "ADBE Inc",
      "quantity": 1,
-     "price": 100.0,
+     "price": 100,
      "amount": 100,
      "fee": 0,
      "currency": "USD",
@@ -3591,7 +3648,7 @@
      "symbol": "GOOGL",
      "name": "GOOGL Inc",
      "quantity": 2,
-     "price": 50.0,
+     "price": 50,
      "amount": -100,
      "fee": 0,
      "currency": "USD",
@@ -3606,7 +3663,7 @@
      "symbol": "GOOGL",
      "name": "GOOGL Inc",
      "quantity": 1,
-     "price": 80.0,
+     "price": 80,
      "amount": 80,
      "fee": 0,
      "currency": "USD",
@@ -3621,7 +3678,7 @@
      "symbol": "GOOGL",
      "name": "GOOGL Inc",
      "quantity": 1,
-     "price": 60.0,
+     "price": 60,
      "amount": 60,
      "fee": 0,
      "currency": "USD",
@@ -3706,9 +3763,495 @@
    }
   }
  ],
-  "vixTerm": [{"name": "contango, no stress, latest gauge time", "gauges": {"VIX9D": {"symbol": "VIX9D", "last": 14.1, "dayAbs": -0.4, "at": 1000}, "VIX": {"symbol": "VIX", "last": 15.2, "dayAbs": -0.3, "at": 2000}, "VIX3M": {"symbol": "VIX3M", "last": 17.5, "dayAbs": -0.1, "at": 1500}, "VIX6M": {"symbol": "VIX6M", "last": 18.9, "dayAbs": 0.05, "at": 1200}}, "history": {}, "expected": {"points": [{"symbol": "VIX9D", "label": "9D", "last": 14.1, "prev": 14.5, "dayAbs": -0.4}, {"symbol": "VIX", "label": "30D", "last": 15.2, "prev": 15.5, "dayAbs": -0.3}, {"symbol": "VIX3M", "label": "3M", "last": 17.5, "prev": 17.6, "dayAbs": -0.1}, {"symbol": "VIX6M", "label": "6M", "last": 18.9, "prev": 18.85, "dayAbs": 0.05}], "stress": false, "at": 2000}}, {"name": "VIX9D above VIX3M is stress; missing gauge falls back to the last two closes", "gauges": {"VIX9D": {"symbol": "VIX9D", "last": 24, "dayAbs": 3, "at": 1000}, "VIX": {"symbol": "VIX", "last": 21, "dayAbs": null, "at": 1000}, "VIX3M": {"symbol": "VIX3M", "last": 20.5, "dayAbs": 1, "at": 1000}}, "history": {"VIX6M": [{"day": "2026-11-27", "close": 21.3}, {"day": "2026-11-26", "close": 20.8}]}, "expected": {"points": [{"symbol": "VIX9D", "label": "9D", "last": 24, "prev": 21, "dayAbs": 3}, {"symbol": "VIX", "label": "30D", "last": 21, "prev": null, "dayAbs": null}, {"symbol": "VIX3M", "label": "3M", "last": 20.5, "prev": 19.5, "dayAbs": 1}, {"symbol": "VIX6M", "label": "6M", "last": 21.3, "prev": 20.8, "dayAbs": 0.5}], "stress": true, "at": 1000}}, {"name": "no VIX3M means no stress", "gauges": {"VIX": {"symbol": "VIX", "last": 30, "dayAbs": null, "at": 5}}, "history": {}, "expected": {"points": [{"symbol": "VIX9D", "label": "9D", "last": null, "prev": null, "dayAbs": null}, {"symbol": "VIX", "label": "30D", "last": 30, "prev": null, "dayAbs": null}, {"symbol": "VIX3M", "label": "3M", "last": null, "prev": null, "dayAbs": null}, {"symbol": "VIX6M", "label": "6M", "last": null, "prev": null, "dayAbs": null}], "stress": false, "at": 5}}],
-  "stockAsk": [{"name": "held, with trades and earnings", "entry": {"symbol": "NVDA", "name": "NVIDIA CORP"}, "keyNumbers": {"last": 181.5, "at": 1000, "dayAbs": 1.2, "dayPct": 0.67, "ytdPct": 34.1, "high52": 212.19, "low52": 86.62, "fromHighPct": -14.46, "fromLowPct": 109.54, "divYield": 0.02, "hv": 45.1, "iv": 48.25, "position": {"quantity": 30, "valueNok": 55000, "gainNok": -1250.5, "gainPct": -2.22}}, "txns": [{"key": "2026-06-02NVDAsell", "accountId": "U1", "date": "2026-06-02", "type": "sell", "symbol": "NVDA", "name": "NVIDIA CORP", "quantity": -5, "price": 170, "amount": 0, "fee": 0, "currency": "USD", "amountNok": null, "source": "ib"}, {"key": "2026-03-02NVDAbuy", "accountId": "U1", "date": "2026-03-02", "type": "buy", "symbol": "NVDA", "name": "NVIDIA CORP", "quantity": 35, "price": 120.5, "amount": 0, "fee": 0, "currency": "USD", "amountNok": null, "source": "ib"}, {"key": "2026-04-01NVDAdividend", "accountId": "U1", "date": "2026-04-01", "type": "dividend", "symbol": "NVDA", "name": "NVIDIA CORP", "quantity": 0, "price": 0, "amount": 0, "fee": 0, "currency": "USD", "amountNok": null, "source": "ib"}, {"key": "2026-04-02MUbuy", "accountId": "U1", "date": "2026-04-02", "type": "buy", "symbol": "MU", "name": "NVIDIA CORP", "quantity": 3, "price": 90, "amount": 0, "fee": 0, "currency": "USD", "amountNok": null, "source": "ib"}], "earnings": {"symbol": "NVDA", "nextDate": "2027-02-25", "kind": "recap", "summary": "Revenue up 62%. Guidance raised.", "at": "2026-11-19", "checkedAt": 1}, "expected": "Tell me about NVDA (NVIDIA CORP).\nNumbers: last 181.50 (day +1.20, +0.67%), YTD +34.10%, 52-week high 212.19 (-14.46%), 52-week low 86.62 (+109.54%), dividend yield 0.02%, historical volatility 45.10%, implied volatility 48.25%.\nMy position: 30 shares, value 55000.00 NOK, gain -1250.50 NOK (-2.22%).\nMy trades: 2026-03-02 buy 35 at 120.50 USD; 2026-06-02 sell 5 at 170.00 USD.\nEarnings: next report 2027-02-25; latest recap 2026-11-19: Revenue up 62%. Guidance raised.\nWhat matters for this stock now, and what should I watch?"}, {"name": "not held, no quote, no earnings", "entry": {"symbol": "ECO", "name": ""}, "keyNumbers": {"last": null, "at": null, "dayAbs": null, "dayPct": null, "ytdPct": null, "high52": null, "low52": null, "fromHighPct": null, "fromLowPct": null, "divYield": null, "hv": null, "iv": null, "position": null}, "txns": [], "earnings": null, "expected": "Tell me about ECO.\nNo quote yet.\nI do not hold it.\nNo earnings insight.\nWhat matters for this stock now, and what should I watch?"}],
- "marketText": [{"name": "stress, VIX6M from closes, QQQ without day, sync error", "market": {"gauges": {"VIX9D": {"symbol": "VIX9D", "last": 22.5, "dayAbs": 3.1, "at": 1764280800000}, "VIX": {"symbol": "VIX", "last": 20.1, "dayAbs": 2, "at": 1764280800000}, "VIX3M": {"symbol": "VIX3M", "last": 19.8, "dayAbs": 0.9, "at": 1764280800000}}, "quotes": {"SPY": {"symbol": "SPY", "last": 601.2, "at": 1, "dayAbs": -6.5, "dayPct": -1.07, "ytdPct": 14.3, "high52": null, "low52": null, "divYield": null, "hv": null, "iv": null}, "QQQ": {"symbol": "QQQ", "last": 520, "at": 1, "dayAbs": null, "dayPct": null, "ytdPct": null, "high52": null, "low52": null, "divYield": null, "hv": null, "iv": null}}, "sync": {"lastRun": 1764282600000, "lastError": {"message": "Connector timed out", "at": 1764369000000}}}, "history": {"VIX6M": [{"day": "2026-11-26", "close": 20.4}, {"day": "2026-11-27", "close": 20.9}]}, "expected": "VIX term structure at 2025-11-27T22:00Z: 9D VIX9D 22.50 (+3.10), 30D VIX 20.10 (+2.00), 3M VIX3M 19.80 (+0.90), 6M VIX6M 20.90 (+0.50)\nStress: short end above 3M.\nSPY: 601.20, day -6.50 (-1.07%), YTD +14.30%\nQQQ: 520.00\nLast market sync: 2025-11-27T22:30Z\nLast error at 2025-11-28T22:30Z: Connector timed out"}, {"name": "nothing synced yet", "market": {"gauges": {}, "quotes": {}, "sync": {"lastRun": 0}}, "history": {}, "expected": "VIX term structure: 9D VIX9D n/a, 30D VIX n/a, 3M VIX3M n/a, 6M VIX6M n/a\nNo stress: short end at or below 3M.\nSPY: no quote\nQQQ: no quote\nMarket not synced yet"}],
- "watchText": [{"name": "rows with and without quotes", "rows": [{"symbol": "AMAT", "name": "APPLIED MAT", "source": "user", "last": 150, "dayAbs": 1, "dayPct": 2.1, "ytdPct": -5, "fromHighPct": -40}, {"symbol": "ECO", "name": "OKEANIS", "source": "user", "last": null, "dayAbs": null, "dayPct": null, "ytdPct": null, "fromHighPct": null}, {"symbol": "MU", "name": "MICRON", "source": "user", "last": 90, "dayAbs": 1, "dayPct": 2.1, "ytdPct": null, "fromHighPct": -10}, {"symbol": "NVDA", "name": "NVIDIA", "source": "holding", "last": 180, "dayAbs": 1, "dayPct": -1.37, "ytdPct": 34.2, "fromHighPct": -10}], "expected": "4 symbols:\n- AMAT APPLIED MAT (user): 150.00, day +1.00 (+2.10%), YTD -5.00%, -40.00% from 52-week high\n- ECO OKEANIS (user): no quote\n- MU MICRON (user): 90.00, day +1.00 (+2.10%), -10.00% from 52-week high\n- NVDA NVIDIA (holding): 180.00, day +1.00 (-1.37%), YTD +34.20%, -10.00% from 52-week high"}, {"name": "empty list", "rows": [], "expected": "The watchlist is empty."}],
- "historyText": [{"name": "range, unsorted input", "symbol": "NVDA", "bars": [{"day": "2026-11-27", "close": 180.5}, {"day": "2026-11-25", "close": 178}, {"day": "2026-11-26", "close": 179.25}, {"day": "2026-11-20", "close": 170}], "from": "2026-11-25", "to": "2026-11-26", "expected": "NVDA: 2 daily closes, 2026-11-25 to 2026-11-26:\n2026-11-25 178.00\n2026-11-26 179.25"}, {"name": "nothing in range", "symbol": "NVDA", "bars": [{"day": "2026-11-27", "close": 180.5}], "from": "2026-12-01", "expected": "No closes for NVDA in that range."}, {"name": "no closes", "symbol": "ECO", "bars": [], "expected": "No closes for ECO."}]
+ "vixTerm": [
+  {
+   "name": "contango, no stress, latest gauge time",
+   "gauges": {
+    "VIX9D": {
+     "symbol": "VIX9D",
+     "last": 14.1,
+     "dayAbs": -0.4,
+     "at": 1000
+    },
+    "VIX": {
+     "symbol": "VIX",
+     "last": 15.2,
+     "dayAbs": -0.3,
+     "at": 2000
+    },
+    "VIX3M": {
+     "symbol": "VIX3M",
+     "last": 17.5,
+     "dayAbs": -0.1,
+     "at": 1500
+    },
+    "VIX6M": {
+     "symbol": "VIX6M",
+     "last": 18.9,
+     "dayAbs": 0.05,
+     "at": 1200
+    }
+   },
+   "history": {},
+   "expected": {
+    "points": [
+     {
+      "symbol": "VIX9D",
+      "label": "9D",
+      "last": 14.1,
+      "prev": 14.5,
+      "dayAbs": -0.4
+     },
+     {
+      "symbol": "VIX",
+      "label": "30D",
+      "last": 15.2,
+      "prev": 15.5,
+      "dayAbs": -0.3
+     },
+     {
+      "symbol": "VIX3M",
+      "label": "3M",
+      "last": 17.5,
+      "prev": 17.6,
+      "dayAbs": -0.1
+     },
+     {
+      "symbol": "VIX6M",
+      "label": "6M",
+      "last": 18.9,
+      "prev": 18.85,
+      "dayAbs": 0.05
+     }
+    ],
+    "stress": false,
+    "at": 2000
+   }
+  },
+  {
+   "name": "VIX9D above VIX3M is stress; missing gauge falls back to the last two closes",
+   "gauges": {
+    "VIX9D": {
+     "symbol": "VIX9D",
+     "last": 24,
+     "dayAbs": 3,
+     "at": 1000
+    },
+    "VIX": {
+     "symbol": "VIX",
+     "last": 21,
+     "dayAbs": null,
+     "at": 1000
+    },
+    "VIX3M": {
+     "symbol": "VIX3M",
+     "last": 20.5,
+     "dayAbs": 1,
+     "at": 1000
+    }
+   },
+   "history": {
+    "VIX6M": [
+     {
+      "day": "2026-11-27",
+      "close": 21.3
+     },
+     {
+      "day": "2026-11-26",
+      "close": 20.8
+     }
+    ]
+   },
+   "expected": {
+    "points": [
+     {
+      "symbol": "VIX9D",
+      "label": "9D",
+      "last": 24,
+      "prev": 21,
+      "dayAbs": 3
+     },
+     {
+      "symbol": "VIX",
+      "label": "30D",
+      "last": 21,
+      "prev": null,
+      "dayAbs": null
+     },
+     {
+      "symbol": "VIX3M",
+      "label": "3M",
+      "last": 20.5,
+      "prev": 19.5,
+      "dayAbs": 1
+     },
+     {
+      "symbol": "VIX6M",
+      "label": "6M",
+      "last": 21.3,
+      "prev": 20.8,
+      "dayAbs": 0.5
+     }
+    ],
+    "stress": true,
+    "at": 1000
+   }
+  },
+  {
+   "name": "no VIX3M means no stress",
+   "gauges": {
+    "VIX": {
+     "symbol": "VIX",
+     "last": 30,
+     "dayAbs": null,
+     "at": 5
+    }
+   },
+   "history": {},
+   "expected": {
+    "points": [
+     {
+      "symbol": "VIX9D",
+      "label": "9D",
+      "last": null,
+      "prev": null,
+      "dayAbs": null
+     },
+     {
+      "symbol": "VIX",
+      "label": "30D",
+      "last": 30,
+      "prev": null,
+      "dayAbs": null
+     },
+     {
+      "symbol": "VIX3M",
+      "label": "3M",
+      "last": null,
+      "prev": null,
+      "dayAbs": null
+     },
+     {
+      "symbol": "VIX6M",
+      "label": "6M",
+      "last": null,
+      "prev": null,
+      "dayAbs": null
+     }
+    ],
+    "stress": false,
+    "at": 5
+   }
+  }
+ ],
+ "stockAsk": [
+  {
+   "name": "held, with trades and earnings",
+   "entry": {
+    "symbol": "NVDA",
+    "name": "NVIDIA CORP"
+   },
+   "keyNumbers": {
+    "last": 181.5,
+    "at": 1000,
+    "dayAbs": 1.2,
+    "dayPct": 0.67,
+    "ytdPct": 34.1,
+    "high52": 212.19,
+    "low52": 86.62,
+    "fromHighPct": -14.46,
+    "fromLowPct": 109.54,
+    "divYield": 0.02,
+    "hv": 45.1,
+    "iv": 48.25,
+    "position": {
+     "quantity": 30,
+     "valueNok": 55000,
+     "gainNok": -1250.5,
+     "gainPct": -2.22
+    }
+   },
+   "txns": [
+    {
+     "key": "2026-06-02NVDAsell",
+     "accountId": "U1",
+     "date": "2026-06-02",
+     "type": "sell",
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "quantity": -5,
+     "price": 170,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "ib"
+    },
+    {
+     "key": "2026-03-02NVDAbuy",
+     "accountId": "U1",
+     "date": "2026-03-02",
+     "type": "buy",
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "quantity": 35,
+     "price": 120.5,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "ib"
+    },
+    {
+     "key": "2026-04-01NVDAdividend",
+     "accountId": "U1",
+     "date": "2026-04-01",
+     "type": "dividend",
+     "symbol": "NVDA",
+     "name": "NVIDIA CORP",
+     "quantity": 0,
+     "price": 0,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "ib"
+    },
+    {
+     "key": "2026-04-02MUbuy",
+     "accountId": "U1",
+     "date": "2026-04-02",
+     "type": "buy",
+     "symbol": "MU",
+     "name": "NVIDIA CORP",
+     "quantity": 3,
+     "price": 90,
+     "amount": 0,
+     "fee": 0,
+     "currency": "USD",
+     "amountNok": null,
+     "source": "ib"
+    }
+   ],
+   "earnings": {
+    "symbol": "NVDA",
+    "nextDate": "2027-02-25",
+    "kind": "recap",
+    "summary": "Revenue up 62%. Guidance raised.",
+    "at": "2026-11-19",
+    "checkedAt": 1
+   },
+   "expected": "Tell me about NVDA (NVIDIA CORP).\nNumbers: last 181.50 (day +1.20, +0.67%), YTD +34.10%, 52-week high 212.19 (-14.46%), 52-week low 86.62 (+109.54%), dividend yield 0.02%, historical volatility 45.10%, implied volatility 48.25%.\nMy position: 30 shares, value 55000.00 NOK, gain -1250.50 NOK (-2.22%).\nMy trades: 2026-03-02 buy 35 at 120.50 USD; 2026-06-02 sell 5 at 170.00 USD.\nEarnings: next report 2027-02-25; latest recap 2026-11-19: Revenue up 62%. Guidance raised.\nWhat matters for this stock now, and what should I watch?"
+  },
+  {
+   "name": "not held, no quote, no earnings",
+   "entry": {
+    "symbol": "ECO",
+    "name": ""
+   },
+   "keyNumbers": {
+    "last": null,
+    "at": null,
+    "dayAbs": null,
+    "dayPct": null,
+    "ytdPct": null,
+    "high52": null,
+    "low52": null,
+    "fromHighPct": null,
+    "fromLowPct": null,
+    "divYield": null,
+    "hv": null,
+    "iv": null,
+    "position": null
+   },
+   "txns": [],
+   "earnings": null,
+   "expected": "Tell me about ECO.\nNo quote yet.\nI do not hold it.\nNo earnings insight.\nWhat matters for this stock now, and what should I watch?"
+  }
+ ],
+ "marketText": [
+  {
+   "name": "stress, VIX6M from closes, QQQ without day, sync error",
+   "market": {
+    "gauges": {
+     "VIX9D": {
+      "symbol": "VIX9D",
+      "last": 22.5,
+      "dayAbs": 3.1,
+      "at": 1764280800000
+     },
+     "VIX": {
+      "symbol": "VIX",
+      "last": 20.1,
+      "dayAbs": 2,
+      "at": 1764280800000
+     },
+     "VIX3M": {
+      "symbol": "VIX3M",
+      "last": 19.8,
+      "dayAbs": 0.9,
+      "at": 1764280800000
+     }
+    },
+    "quotes": {
+     "SPY": {
+      "symbol": "SPY",
+      "last": 601.2,
+      "at": 1,
+      "dayAbs": -6.5,
+      "dayPct": -1.07,
+      "ytdPct": 14.3,
+      "high52": null,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     },
+     "QQQ": {
+      "symbol": "QQQ",
+      "last": 520,
+      "at": 1,
+      "dayAbs": null,
+      "dayPct": null,
+      "ytdPct": null,
+      "high52": null,
+      "low52": null,
+      "divYield": null,
+      "hv": null,
+      "iv": null
+     }
+    },
+    "sync": {
+     "lastRun": 1764282600000,
+     "lastError": {
+      "message": "Connector timed out",
+      "at": 1764369000000
+     }
+    }
+   },
+   "history": {
+    "VIX6M": [
+     {
+      "day": "2026-11-26",
+      "close": 20.4
+     },
+     {
+      "day": "2026-11-27",
+      "close": 20.9
+     }
+    ]
+   },
+   "expected": "VIX term structure at 2025-11-27T22:00Z: 9D VIX9D 22.50 (+3.10), 30D VIX 20.10 (+2.00), 3M VIX3M 19.80 (+0.90), 6M VIX6M 20.90 (+0.50)\nStress: short end above 3M.\nSPY: 601.20, day -6.50 (-1.07%), YTD +14.30%\nQQQ: 520.00\nLast market sync: 2025-11-27T22:30Z\nLast error at 2025-11-28T22:30Z: Connector timed out"
+  },
+  {
+   "name": "nothing synced yet",
+   "market": {
+    "gauges": {},
+    "quotes": {},
+    "sync": {
+     "lastRun": 0
+    }
+   },
+   "history": {},
+   "expected": "VIX term structure: 9D VIX9D n/a, 30D VIX n/a, 3M VIX3M n/a, 6M VIX6M n/a\nNo stress: short end at or below 3M.\nSPY: no quote\nQQQ: no quote\nMarket not synced yet"
+  }
+ ],
+ "watchText": [
+  {
+   "name": "rows with and without quotes",
+   "rows": [
+    {
+     "symbol": "AMAT",
+     "name": "APPLIED MAT",
+     "source": "user",
+     "last": 150,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": -5,
+     "fromHighPct": -40
+    },
+    {
+     "symbol": "ECO",
+     "name": "OKEANIS",
+     "source": "user",
+     "last": null,
+     "dayAbs": null,
+     "dayPct": null,
+     "ytdPct": null,
+     "fromHighPct": null
+    },
+    {
+     "symbol": "MU",
+     "name": "MICRON",
+     "source": "user",
+     "last": 90,
+     "dayAbs": 1,
+     "dayPct": 2.1,
+     "ytdPct": null,
+     "fromHighPct": -10
+    },
+    {
+     "symbol": "NVDA",
+     "name": "NVIDIA",
+     "source": "holding",
+     "last": 180,
+     "dayAbs": 1,
+     "dayPct": -1.37,
+     "ytdPct": 34.2,
+     "fromHighPct": -10
+    }
+   ],
+   "expected": "4 symbols:\n- AMAT APPLIED MAT (user): 150.00, day +1.00 (+2.10%), YTD -5.00%, -40.00% from 52-week high\n- ECO OKEANIS (user): no quote\n- MU MICRON (user): 90.00, day +1.00 (+2.10%), -10.00% from 52-week high\n- NVDA NVIDIA (holding): 180.00, day +1.00 (-1.37%), YTD +34.20%, -10.00% from 52-week high"
+  },
+  {
+   "name": "empty list",
+   "rows": [],
+   "expected": "The watchlist is empty."
+  }
+ ],
+ "historyText": [
+  {
+   "name": "range, unsorted input",
+   "symbol": "NVDA",
+   "bars": [
+    {
+     "day": "2026-11-27",
+     "close": 180.5
+    },
+    {
+     "day": "2026-11-25",
+     "close": 178
+    },
+    {
+     "day": "2026-11-26",
+     "close": 179.25
+    },
+    {
+     "day": "2026-11-20",
+     "close": 170
+    }
+   ],
+   "from": "2026-11-25",
+   "to": "2026-11-26",
+   "expected": "NVDA: 2 daily closes, 2026-11-25 to 2026-11-26:\n2026-11-25 178.00\n2026-11-26 179.25"
+  },
+  {
+   "name": "nothing in range",
+   "symbol": "NVDA",
+   "bars": [
+    {
+     "day": "2026-11-27",
+     "close": 180.5
+    }
+   ],
+   "from": "2026-12-01",
+   "expected": "No closes for NVDA in that range."
+  },
+  {
+   "name": "no closes",
+   "symbol": "ECO",
+   "bars": [],
+   "expected": "No closes for ECO."
+  }
+ ]
 }
