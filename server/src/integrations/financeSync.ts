@@ -1,10 +1,13 @@
 import { syncIb } from '../agent/claude/ibSync.js';
 import { backfill, refreshOptions, syncMarket, syncQuotes } from '../agent/claude/marketSync.js';
+import { backfillTick, resolveUniverse, syncRegion } from '../agent/claude/worldSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account, Holding } from '../../../shared/finance.js';
 import { eurexOpen, optionMarket, tradingDay, usEarlyClose, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/market.js';
+import { REGIONS, regionDue, type Region } from '../../../shared/world.js';
 import { financeData, financeRemote } from './finance.js';
 import { addUserSymbol, marketData } from './market.js';
+import { worldData } from './world.js';
 
 export { refreshOptions, searchSymbols } from '../agent/claude/marketSync.js';
 
@@ -111,14 +114,39 @@ export async function optionsTick(refresh: (symbol: string) => Promise<unknown> 
   return due.map((e) => e.symbol);
 }
 
+const logged = (what: string) => (err: unknown) => console.error(`${what}:`, errText(err));
+
+// One world job: resolve what the universe still needs, then sync the given regions, or with none backfill up to 3 queries.
+async function worldJob(regions: readonly Region[], now: number) {
+  await resolveUniverse(now).catch(logged('world resolve'));
+  for (const r of regions) await syncRegion(r, now).catch(logged(`${r.id} sync`));
+  if (!regions.length) await backfillTick(now).catch(logged('world backfill'));
+}
+
+// The world tick: does nothing while a query runs; otherwise syncs the regions that closed today and are not synced
+// (failed ones retry twice, 30 minutes apart), or runs the background backfill. Returns the regions it started.
+export async function worldTick(now = Date.now()) {
+  if (running) return null;
+  const w = await worldData();
+  const due = REGIONS.filter((r) => regionDue(r, now, w.regions[r.id]));
+  if (running) return null;
+  running = worldJob(due, now).finally(() => { running = null; });
+  return due.map((r) => r.id);
+}
+
+// Sync now on Markets: every region whose close has passed today, synced or not, behind the 10-minute guard.
+export const syncMarkets = (now = Date.now()) =>
+  startSync(() => worldJob(REGIONS.filter((r) => regionDue(r, now)), now), now);
+
 // Only on the mini, where the finance data lives.
 export function startFinanceSync() {
   if (financeRemote()) return;
   const tick = async () => {
     await dailyTick().catch((err) => console.error('finance sync:', errText(err)));
-    await marketTick().catch((err) => console.error('market sync:', errText(err)));
+    if (await marketTick().catch(logged('market sync'))) await running;
     quoteTick();
-    await optionsTick().catch((err) => console.error('options refresh:', errText(err)));
+    await optionsTick().catch(logged('options refresh'));
+    await worldTick().catch(logged('world sync'));
   };
   setTimeout(tick, 60_000).unref();
   setInterval(tick, TICK_MS).unref();

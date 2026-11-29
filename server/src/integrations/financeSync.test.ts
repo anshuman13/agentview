@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 import type { Account, Holding } from '../../../shared/finance.js';
 import { emptyMarket, type MarketData, type OptionSide, type WatchEntry } from '../../../shared/market.js';
+import type { RegionId, RegionState } from '../../../shared/world.js';
 import { setSystemTime, waitFor } from '../../../testing.js';
 
 let accounts: Account[] = [];
@@ -12,7 +13,16 @@ vi.mock('../agent/claude/ibSync.js', () => ({ syncIb: async () => { order.push('
 vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); }, syncQuotes: async () => undefined, backfill: async () => undefined, searchSymbols: async () => [], refreshOptions: async () => null }));
 vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts, holdings }), financeRemote: () => '' }));
 vi.mock('./market.js', () => ({ marketData: async () => market, addUserSymbol: async () => ({ added: [] }) }));
-const { dailyDue, dailyTick, marketDue, marketTick, optionsTick, quoteTick, startSync, syncAll, syncing } = await import('./financeSync.js');
+let regions: Partial<Record<RegionId, RegionState>> = {};
+let hold: Promise<void> | null = null;
+const world: string[] = [];
+vi.mock('./world.js', () => ({ worldData: async () => ({ regions }) }));
+vi.mock('../agent/claude/worldSync.js', () => ({
+  resolveUniverse: async () => { world.push('resolve'); },
+  syncRegion: async (r: { id: string }) => { world.push(r.id); await hold; },
+  backfillTick: async () => { world.push('backfill'); },
+}));
+const { dailyDue, dailyTick, marketDue, marketTick, optionsTick, quoteTick, startSync, syncAll, syncing, syncMarkets, worldTick } = await import('./financeSync.js');
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 10, day, h, m).getTime();
 const account = (source: string, updatedAt: number, errorAt?: number): Account =>
@@ -252,5 +262,76 @@ describe('options tick', () => {
     expect(await run(17)).toEqual([]);
     expect(await run(21)).toEqual([]);
     expect(await run(18)).toEqual(['GOOGL']);
+  });
+});
+
+describe('world tick', () => {
+  // 2026-11-02 is a Monday; Asia is due from 10:30 UTC, Europe from 17:00 UTC, the Americas from 21:30 UTC.
+  const tick = async (ms: number) => {
+    world.length = 0;
+    setSystemTime(ms);
+    const started = await worldTick();
+    setSystemTime();
+    await waitFor(() => expect(syncing()).toBe(false));
+    return { started, ran: [...world] };
+  };
+  const done = (...ids: RegionId[]) => Object.fromEntries(ids.map((id) => [id, { synced: '2026-11-02' }]));
+
+  it('syncs each region after its close on a trading day, else backfills', async () => {
+    regions = {};
+    expect(await tick(Date.UTC(2026, 10, 2, 10, 25))).toEqual({ started: [], ran: ['resolve', 'backfill'] });
+    expect(await tick(Date.UTC(2026, 10, 2, 10, 30))).toEqual({ started: ['asia'], ran: ['resolve', 'asia'] });
+    regions = done('asia');
+    expect(await tick(Date.UTC(2026, 10, 2, 16, 55))).toEqual({ started: [], ran: ['resolve', 'backfill'] });
+    expect(await tick(Date.UTC(2026, 10, 2, 17, 0))).toEqual({ started: ['europe'], ran: ['resolve', 'europe'] });
+    regions = done('asia', 'europe');
+    expect(await tick(Date.UTC(2026, 10, 2, 21, 30))).toEqual({ started: ['americas'], ran: ['resolve', 'americas'] });
+    regions = done('asia', 'europe', 'americas');
+    expect((await tick(Date.UTC(2026, 10, 2, 23))).started).toEqual([]);
+  });
+
+  it('skips weekends and holidays', async () => {
+    regions = {};
+    expect(await tick(Date.UTC(2026, 10, 7, 22))).toEqual({ started: [], ran: ['resolve', 'backfill'] });
+    regions = { asia: { synced: '2026-11-26' }, europe: { synced: '2026-11-26' } };
+    expect((await tick(Date.UTC(2026, 10, 26, 21, 30))).started).toEqual([]);
+    regions = {};
+    expect((await tick(Date.UTC(2027, 0, 1, 12))).started).toEqual([]);
+  });
+
+  it('retries a failed region twice, 30 minutes apart', async () => {
+    const failed = (tries: number, lastTry: number) => ({ ...done('asia', 'americas'), europe: { tryDay: '2026-11-02', tries, lastTry, error: 'x' } });
+    regions = failed(1, Date.UTC(2026, 10, 2, 17, 5));
+    expect((await tick(Date.UTC(2026, 10, 2, 17, 30))).started).toEqual([]);
+    expect((await tick(Date.UTC(2026, 10, 2, 17, 35))).started).toEqual(['europe']);
+    regions = failed(3, Date.UTC(2026, 10, 2, 18, 5));
+    expect((await tick(Date.UTC(2026, 10, 2, 19))).started).toEqual([]);
+  });
+
+  it('does nothing while a query runs', async () => {
+    regions = {};
+    let finish = () => {};
+    hold = new Promise<void>((r) => { finish = r; });
+    setSystemTime(Date.UTC(2026, 10, 2, 10, 30));
+    world.length = 0;
+    expect(await worldTick()).toEqual(['asia']);
+    await waitFor(() => expect(world).toEqual(['resolve', 'asia']));
+    expect(await worldTick()).toBeNull();
+    setSystemTime();
+    finish();
+    hold = null;
+    await waitFor(() => expect(syncing()).toBe(false));
+    expect(world).toEqual(['resolve', 'asia']);
+  });
+});
+
+describe('Sync now on Markets', () => {
+  it('runs every region closed today, synced or not, behind the 10-minute guard', async () => {
+    regions = { asia: { synced: '2026-12-01' }, europe: { synced: '2026-12-01' } };
+    world.length = 0;
+    expect(syncMarkets(Date.UTC(2026, 11, 1, 17, 5))).toEqual({ syncing: true, message: 'Syncing' });
+    await waitFor(() => expect(syncing()).toBe(false));
+    expect(world).toEqual(['resolve', 'asia', 'europe']);
+    expect(syncMarkets(Date.UTC(2026, 11, 1, 17, 10)).message).toBe('Synced less than 10 minutes ago');
   });
 });
