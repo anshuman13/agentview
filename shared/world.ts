@@ -1,6 +1,6 @@
 // The world markets universe: indexes by region, the biggest companies, macro and US sector ETFs.
 // Contract ids and exchanges come from the recording in fixtures/ib-connector.json (29 Nov 2026); a null conid is resolved by search.
-import { EUREX_HOLIDAYS, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, zoneTime } from './market';
+import { addDays, type Bar, EUREX_HOLIDAYS, HKEX_HOLIDAYS, JPX_HOLIDAYS, NYSE_EARLY_CLOSES, NYSE_HOLIDAYS, OSLO_HOLIDAYS, zoneTime } from './market';
 
 export type WorldKind = 'index' | 'stock' | 'etf' | 'fx' | 'rate' | 'commodity' | 'crypto';
 export type RegionId = 'asia' | 'europe' | 'americas';
@@ -328,4 +328,44 @@ export function rollBrent(contracts: FutureRow[], today: string): FrontMonth | n
     if (today < rollOn) return { conid: c.contract_id, exchange: c.exchange ?? 'IPE', symbol: c.symbol ?? '', month: c.contract_month ?? '', lastTrading, rollOn, label: ROLLED_LABEL };
   }
   return null;
+}
+
+export type ChangeQuote = { last: number | null; dayPct?: number | null; day?: string | null };
+export type Changes = { day: number | null; m1: number | null; ytd: number | null; y1: number | null; y5: number | null; y10: number | null };
+
+const pct = (last: number, ref: number | undefined) => (ref ? Math.round(((last - ref) / ref) * 10000) / 100 : null);
+
+// Day, 1M, YTD, 1Y, 5Y and 10Y change in percent (2 decimals) from the stored closes and the quote. Periods count back from
+// the newest price day, so a weekend shows Friday's numbers. A reference before the first stored day is null, except a
+// weekly bar up to 7 days after it. Day change is the quote's when it has one, else the last two closes.
+export function changes(bars: Bar[], quote: ChangeQuote | null, today: string): Changes {
+  const rows = bars.filter((b) => b.day <= today).sort((a, b) => a.day.localeCompare(b.day));
+  const top = rows[rows.length - 1];
+  const fresh = quote?.last != null && quote.day && quote.day <= today && (!top || quote.day >= top.day);
+  const series = fresh ? [...rows.filter((b) => b.day < quote.day!), { day: quote.day!, close: quote.last! }] : rows;
+  const none = { day: null, m1: null, ytd: null, y1: null, y5: null, y10: null };
+  if (!series.length) return quote?.dayPct != null ? { ...none, day: quote.dayPct } : none;
+  const end = series[series.length - 1];
+  const before = series.slice(0, -1);
+  const ref = (target: string) => {
+    for (let i = before.length - 1; i >= 0; i--) if (before[i].day <= target) return before[i].close;
+    return before.length && before[0].day <= addDays(target, 7) ? before[0].close : undefined;
+  };
+  const back = (days: number) => pct(end.close, ref(addDays(end.day, -days)));
+  return {
+    day: fresh && quote?.dayPct != null ? quote.dayPct : pct(end.close, before[before.length - 1]?.close),
+    m1: back(30),
+    ytd: pct(end.close, ref(`${Number(end.day.slice(0, 4)) - 1}-12-31`)),
+    y1: back(365),
+    y5: back(1826),
+    y10: back(3652),
+  };
+}
+
+const weekOf = (day: string) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+// The last close of each week (Monday to Sunday), oldest first; weekly bars pass through unchanged.
+export function weeklyPoints(bars: Bar[]): Bar[] {
+  const rows = [...bars].sort((a, b) => a.day.localeCompare(b.day));
+  return rows.filter((b, i) => i === rows.length - 1 || weekOf(rows[i + 1].day) !== weekOf(b.day));
 }

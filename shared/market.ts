@@ -457,7 +457,7 @@ export function rowContract(r: SearchRow): Contract & { symbol: string } {
   return { symbol: r.symbol ?? '', conid: r.underlying_contract_id!, exchange: r.exchange ?? '', secType, name: r.description ?? '' };
 }
 
-const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
 
 // The options snapshot for one stock: the regular expiry nearest 91 days out, the strikes around the last price
 // and a snapshot of the nearest strike's call and put together with the underlying's last price.
