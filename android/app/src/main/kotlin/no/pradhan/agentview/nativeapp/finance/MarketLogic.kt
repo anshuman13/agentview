@@ -102,8 +102,8 @@ fun breakEven(kind: String, strike: Double, bid: Double?, ask: Double?): Double?
     return Math.round((if (kind == "call") strike + mid else strike - mid) * 1e6) / 1e6
 }
 
-val STOCK_RANGES = listOf("1M", "6M", "1Y", "2Y")
-private val STOCK_RANGE_DAYS = mapOf("1M" to 30L, "6M" to 182L, "1Y" to 365L, "2Y" to 730L)
+val STOCK_RANGES = listOf("1M", "6M", "1Y", "2Y", "5Y", "10Y")
+private val STOCK_RANGE_DAYS = mapOf("1M" to 30L, "6M" to 182L, "1Y" to 365L, "2Y" to 730L, "5Y" to 1826L, "10Y" to 3652L)
 // Full-day exchange holidays, as New York and Frankfurt dates.
 val NYSE_HOLIDAYS = setOf(
     "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",

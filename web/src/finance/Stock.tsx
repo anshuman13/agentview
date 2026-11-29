@@ -119,7 +119,7 @@ export function StockScreen({ symbol, data, onBack, onUpload }: { symbol: string
     <div className="fn-stock">
       {top}
       <div>
-        <Section label="Price" action={<span className="fn-ranges">{STOCK_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>} />
+        <Section label="Price" action={<span className="fn-ranges">{STOCK_RANGES.slice(0, 4).map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>} />
         <figure className="fn-chart">
           {series.changeAbs !== null && (
             <figcaption>

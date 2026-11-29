@@ -116,7 +116,7 @@ private fun PriceBlock(symbol: String, stock: StockPage, data: FinanceData, rang
         }
     }
     Column {
-        SectionHeader("Price", action = { STOCK_RANGES.forEach { r -> Chip(r, { onRange(r) }, on = r == range) } })
+        SectionHeader("Price", action = { STOCK_RANGES.take(4).forEach { r -> Chip(r, { onRange(r) }, on = r == range) } })
         Group {
             Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                 series.changeAbs?.let { c ->

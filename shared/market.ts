@@ -479,9 +479,9 @@ export function optionsPrompt(entry: WatchEntry, last: number | null, today: str
   ].join('\n');
 }
 
-export const STOCK_RANGES = ['1M', '6M', '1Y', '2Y'] as const;
+export const STOCK_RANGES = ['1M', '6M', '1Y', '2Y', '5Y', '10Y'] as const;
 export type StockRange = (typeof STOCK_RANGES)[number];
-const STOCK_RANGE_DAYS: Record<StockRange, number> = { '1M': 30, '6M': 182, '1Y': 365, '2Y': 730 };
+const STOCK_RANGE_DAYS: Record<StockRange, number> = { '1M': 30, '6M': 182, '1Y': 365, '2Y': 730, '5Y': 1826, '10Y': 3652 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const rangeFrom = (range: StockRange, today: string) => addDays(today, -STOCK_RANGE_DAYS[range]);
 

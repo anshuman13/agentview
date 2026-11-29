@@ -1846,6 +1846,45 @@
     "changeAbs": 41,
     "changePct": 51.25
    }
+  },
+  {
+   "name": "5Y starts 1826 days back",
+   "bars": [
+    { "day": "2021-11-27", "close": 40 },
+    { "day": "2021-11-28", "close": 50 },
+    { "day": "2026-11-27", "close": 100 },
+    { "day": "2026-11-30", "close": 999 }
+   ],
+   "range": "5Y",
+   "today": "2026-11-28",
+   "expected": {
+    "points": [
+     { "day": "2021-11-28", "close": 50 },
+     { "day": "2026-11-27", "close": 100 }
+    ],
+    "changeAbs": 50,
+    "changePct": 100
+   }
+  },
+  {
+   "name": "10Y starts 3652 days back",
+   "bars": [
+    { "day": "2016-11-27", "close": 20 },
+    { "day": "2016-11-28", "close": 25 },
+    { "day": "2021-11-27", "close": 40 },
+    { "day": "2026-11-27", "close": 100 }
+   ],
+   "range": "10Y",
+   "today": "2026-11-28",
+   "expected": {
+    "points": [
+     { "day": "2016-11-28", "close": 25 },
+     { "day": "2021-11-27", "close": 40 },
+     { "day": "2026-11-27", "close": 100 }
+    ],
+    "changeAbs": 75,
+    "changePct": 300
+   }
   }
  ],
  "tradeMarkers": [
