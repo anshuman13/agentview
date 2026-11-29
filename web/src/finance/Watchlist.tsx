@@ -12,7 +12,6 @@ import { Sparkline } from './charts';
 import { addWatch, removeWatch, searchMarket, type MarketPage, type SearchHit } from './marketApi';
 import { localDay } from './Portfolio';
 
-const TOP = 5;
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
 const tone = (n: number | null) => cx('num fn-num', n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
@@ -82,19 +81,6 @@ function WatchTable({ market, rows, mine, sort, onSort, onRemove, onOpen }: {
   );
 }
 
-// The Finance page's Watchlist section: the first rows by symbol and Show all.
-export function WatchlistSection({ market, mine, onShowAll, onOpen }: { market: MarketPage | null; mine: boolean; onShowAll: () => void; onOpen: (symbol: string) => void }) {
-  if (!market?.watchlist.length) return null;
-  const rows = watchRows(market, 'symbol');
-  return (
-    <div>
-      <Section label="Watchlist" count={rows.length} action={<Button size="sm" onClick={onShowAll}>Show all</Button>} />
-      <QuotesAsOf market={market} />
-      <WatchTable market={market} rows={rows.slice(0, TOP)} mine={mine} onOpen={onOpen} />
-    </div>
-  );
-}
-
 const errText = (e: unknown) => loadErrorText(e instanceof Error ? e.message : String(e));
 
 // Searches IB contracts on the mini (Enter, up to 2 minutes) and adds a tapped match, which starts its backfill.
@@ -155,8 +141,8 @@ export function AddSymbolSheet({ held, onClose, onAdded }: { held: string[]; onC
   );
 }
 
-// The full Watchlist screen, sorted by a column header, with remove on rows you added.
-export function WatchlistScreen({ market, mine, onBack, onChanged, onOpen }: { market: MarketPage | null; mine: boolean; onBack: () => void; onChanged: () => void; onOpen: (symbol: string) => void }) {
+// The Watchlist view, sorted by a column header, with remove on rows you added.
+export function WatchlistScreen({ market, mine, onChanged, onOpen }: { market: MarketPage | null; mine: boolean; onChanged: () => void; onOpen: (symbol: string) => void }) {
   const [sort, setSort] = useState<WatchSort>('symbol');
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -171,11 +157,7 @@ export function WatchlistScreen({ market, mine, onBack, onChanged, onOpen }: { m
   const rows = market ? watchRows(market, sort) : [];
   return (
     <div className="fn-watch-screen">
-      <span className="fn-head-top fn-watch-top">
-        <IconButton size="sm" icon="arrow-left" label="Back" onClick={onBack} />
-        <span className="fn-head-label">Watchlist</span>
-        <Button size="sm" icon="add" className="fn-watch-add" disabled={!market} onClick={() => setAdding(true)}>Add symbol</Button>
-      </span>
+      <Section label="Watchlist" count={market?.watchlist.length} action={<Button size="sm" icon="add" className="fn-watch-add" disabled={!market} onClick={() => setAdding(true)}>Add symbol</Button>} />
       {adding && market && <AddSymbolSheet held={market.watchlist.map((w) => w.symbol)} onClose={() => setAdding(false)} onAdded={onChanged} />}
       {market && <QuotesAsOf market={market} />}
       {market ? (

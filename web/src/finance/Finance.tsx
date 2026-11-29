@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { setUi, useStore } from '../app/store';
+import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
 import { Back } from '../app/touch/back';
 import { showSnack } from '../codex/view';
 import { ask } from '../codex/data/ask/ask';
@@ -22,7 +23,7 @@ import { useFinance } from './useFinance';
 import { useMarket } from './useMarket';
 import { Market } from './Market';
 import { Portfolio, ValueChart } from './Portfolio';
-import { WatchlistScreen, WatchlistSection } from './Watchlist';
+import { WatchlistScreen } from './Watchlist';
 import { StockScreen } from './Stock';
 import { setPortfolioShown, usePortfolioShown } from './usePortfolioShown';
 import '../styles/features/finance.css';
@@ -54,11 +55,11 @@ function More({ data, mine, syncing, onUpload, onSynced }: { data: FinanceData; 
   );
 }
 
-function Header({ data, more }: { data: FinanceData; more: ReactNode }) {
+function Header({ data }: { data: FinanceData }) {
   const s = summary(data);
   return (
     <div className="fn-head">
-      <span className="fn-head-top"><span className="fn-head-label">Total</span>{more}</span>
+      <span className="fn-head-label">Total</span>
       <span className="fn-total fn-num">{nok(s.totalNok)}</span>
       {s.note && <span className="fn-note">{s.note}</span>}
       <ShareBars label="Accounts" rows={s.byAccount} format={nok} />
@@ -280,18 +281,28 @@ function DividendsFees({ data }: { data: FinanceData }) {
   );
 }
 
+const VIEW_LABEL: Record<FinanceView, string> = { markets: 'Markets', portfolio: 'Portfolio', watchlist: 'Watchlist' };
+
+function ViewControl({ view, onView }: { view: FinanceView; onView: (v: FinanceView) => void }) {
+  return (
+    <div className="view-seg fn-views" role="radiogroup" aria-label="Finance view">
+      {FINANCE_VIEWS.map((v) => <button key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => onView(v)}>{VIEW_LABEL[v]}</button>)}
+    </div>
+  );
+}
+
 export function Finance({ shown }: { shown: boolean }) {
   const { data: raw, error, reload } = useFinance(shown);
   const market = useMarket(shown);
   const mine = usePortfolioShown();
   const [upload, setUpload] = useState<File[] | null>(null);
-  const [watch, setWatch] = useState(false);
+  const [view, setView] = useState<FinanceView>('markets');
   const [symbol, setSymbol] = useState<string | null>(null);
   const link = useStore((s) => s.ui.finance);
   useEffect(() => {
     if (!link) return;
     setUi({ finance: null });
-    setWatch(link.watch);
+    setView(link.view);
     setSymbol(link.symbol);
   }, [link]);
   const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!raw && !upload });
@@ -301,42 +312,47 @@ export function Finance({ shown }: { shown: boolean }) {
   const data = market.data ? namedHoldings(raw, market.data.watchlist) : raw;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
   const now = Date.now();
-  // Back from a stock page returns to the watchlist screen when it was opened there.
-  const screen = (symbol || watch) && (
-    <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
-      {watch && <Back close={() => setWatch(false)} />}
-      {symbol && <Back close={() => setSymbol(null)} />}
-      {symbol ? <StockScreen key={symbol} symbol={symbol} data={data} mine={mine} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} />
-        : <WatchlistScreen market={market.data} mine={mine} onBack={() => setWatch(false)} onChanged={() => void market.reload()} onOpen={setSymbol} />}
-    </div></div></div>
+  // A stock page sits over the view it was opened from; Back returns to that view.
+  if (symbol) return (
+    <>
+      <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
+        <Back close={() => setSymbol(null)} />
+        <StockScreen key={symbol} symbol={symbol} data={data} mine={mine} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} />
+      </div></div></div>
+      {sheet}
+    </>
   );
-  if (screen) return <>{screen}{sheet}</>;
   const more = <More data={data} mine={mine} syncing={data.syncing} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
+  const portfolio = data.accounts.length ? (
+    <>
+      {mine && <Header data={data} />}
+      <div>
+        <Section label="Accounts" count={data.accounts.length} />
+        <div className="ui-group">
+          {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} mine={mine} now={now} />)}
+        </div>
+      </div>
+      {mine ? (
+        <>
+          <ValueChart data={data} now={now} />
+          <Holdings data={data} onOpen={setSymbol} />
+          <Portfolio data={data} market={market.data} now={now} onUpload={() => setUpload([])} />
+          <Transactions data={data} />
+          <DividendsFees data={data} />
+        </>
+      ) : <PortfolioHidden />}
+    </>
+  ) : <EmptyState icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
       {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}
-      {data.accounts.length ? (
-        <>
-          {mine ? <Header data={data} more={more} /> : <span className="fn-head-top fn-head-end">{more}</span>}
-          <div>
-            <Section label="Accounts" count={data.accounts.length} />
-            <div className="ui-group">
-              {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} mine={mine} now={now} />)}
-            </div>
-          </div>
-          <Market market={market.data} error={market.error} />
-          {mine ? (
-            <>
-              <ValueChart data={data} now={now} />
-              <Holdings data={data} onOpen={setSymbol} />
-              <Portfolio data={data} market={market.data} now={now} onUpload={() => setUpload([])} />
-            </>
-          ) : <PortfolioHidden />}
-          <WatchlistSection market={market.data} mine={mine} onShowAll={() => setWatch(true)} onOpen={setSymbol} />
-          {mine && <Transactions data={data} />}
-          {mine && <DividendsFees data={data} />}
-        </>
-      ) : <><span className="fn-head-top fn-head-end">{more}</span><EmptyState icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} /></>}
+      <div className="fn-top">
+        <span className="fn-head-top"><span className="fn-title">Finance</span>{more}</span>
+        <ViewControl view={view} onView={setView} />
+      </div>
+      {view === 'markets' ? <Market market={market.data} error={market.error} />
+        : view === 'watchlist' ? <WatchlistScreen market={market.data} mine={mine} onChanged={() => void market.reload()} onOpen={setSymbol} />
+        : portfolio}
       {sheet}
     </div></div></div>
   );

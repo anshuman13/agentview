@@ -17,7 +17,7 @@ async function shownPage(browser: Browser, use: BrowserContextOptions) {
 test.beforeAll(async ({ browser }, info) => {
   page = await shownPage(browser, info.project.use);
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/?page=finance');
+  await page.goto('/?page=finance&view=portfolio');
   await expect(page.locator('.fn-total')).toBeVisible();
 });
 
@@ -42,19 +42,12 @@ for (const scheme of ['light', 'dark'] as const) {
     const p = await box(page.locator('.fn-page'));
     expect(p.x).toBeGreaterThanOrEqual(0);
     expect(p.x + p.width).toBeLessThanOrEqual(v.width);
-    for (const sel of ['.fn-account', '.fn-chart', '.fn-error', '.fn-market', '.fn-tenors', '.fn-curve', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-sub-head .fn-ranges']) await inPage(page.locator(sel).first());
-    // The Watchlist section shows the first five symbols (its table scrolls in its wrapper, checked below).
-    await expect(page.locator('.fn-watch tbody tr')).toHaveCount(5);
-    // The newest watchlist quote time sits under the Watchlist header.
-    await expect(page.locator('.fn-asof')).toHaveText(/^Quotes as of .+, (open|after hours|closed)$/);
-    await inPage(page.locator('.fn-asof'));
-    // The VIX tenors sit under the term chart, one per point.
-    await expect(page.locator('.fn-tenor')).toHaveCount(4);
-    await expect(page.locator('.fn-curve .fn-dot')).toHaveCount(4);
+    for (const sel of ['.fn-views', '.fn-account', '.fn-chart', '.fn-error', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-sub-head .fn-ranges']) await inPage(page.locator(sel).first());
+    await expect(page.getByRole('radio', { name: 'Portfolio' })).toBeChecked();
     for (const ctl of await page.locator('.fn-filters :is(input, select, button)').all()) await inPage(ctl);
     // Wide tables scroll inside their wrapper, never the page.
     for (const wrap of await page.locator('.fn-table-wrap').all()) await inPage(wrap);
-    // The menu button sits on the Total row, at its right end.
+    // The menu button sits on the title row, at its right end.
     const top = await box(page.locator('.fn-head-top').first());
     const more = await box(page.locator('.fn-head-top').getByRole('button', { name: 'More' }));
     expect(more.y + more.height).toBeLessThanOrEqual(top.y + top.height + 1);
@@ -118,7 +111,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.emulateMedia({ colorScheme: scheme });
     await p.goto('/?page=finance&view=watchlist');
     await expect(p.locator('.fn-watch-screen .fn-watch tbody tr')).toHaveCount(7);
-    await inColumn(p, ['.fn-watch-top', '.fn-watch-add', '.fn-table-wrap']);
+    await inColumn(p, ['.fn-views', '.fn-watch-add', '.fn-table-wrap']);
+    // The newest watchlist quote time sits under the Watchlist header.
+    await expect(p.locator('.fn-asof')).toHaveText(/^Quotes as of .+, (open|after hours|closed)$/);
     // A 3-month sparkline per row, and holdings cannot be removed.
     await expect(p.locator('.fn-watch svg.fn-spark')).toHaveCount(7);
     await expect(p.getByRole('button', { name: 'Held in your portfolio' })).toHaveCount(2);
@@ -138,6 +133,25 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(v.width);
     }
+    await p.close();
+  });
+
+  test(`Markets is the default view in ${scheme}`, async ({ browser }, info) => {
+    const p = await shownPage(browser, info.project.use);
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.goto('/?page=finance');
+    await expect(p.getByRole('radio', { name: 'Markets' })).toBeChecked();
+    await inColumn(p, ['.fn-views', '.fn-market', '.fn-tenors', '.fn-curve']);
+    // The VIX tenors sit under the term chart, one per point.
+    await expect(p.locator('.fn-tenor')).toHaveCount(4);
+    await expect(p.locator('.fn-curve .fn-dot')).toHaveCount(4);
+    await expect(p.locator('.fn-total')).toHaveCount(0);
+    // A stock opened from the Watchlist view returns to it on Back.
+    await p.getByRole('radio', { name: 'Watchlist' }).click();
+    await p.locator('.fn-watch .fn-open').first().click();
+    await expect(p.locator('.fn-stock')).toBeVisible();
+    await p.locator('.fn-stock').getByRole('button', { name: 'Back' }).click();
+    await expect(p.getByRole('radio', { name: 'Watchlist' })).toBeChecked();
     await p.close();
   });
 

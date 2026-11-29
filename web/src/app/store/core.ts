@@ -14,9 +14,12 @@ type UiState = {
   repoPicker: boolean;
   beside: string | null;
   sketch: string | null;
-  // A Finance deep link to open: the watchlist screen, a stock page or both.
-  finance?: { symbol: string | null; watch: boolean } | null;
+  // A Finance deep link to open: a view, a stock page or both.
+  finance?: { symbol: string | null; view: FinanceView } | null;
 };
+
+export const FINANCE_VIEWS = ['markets', 'portfolio', 'watchlist'] as const;
+export type FinanceView = (typeof FINANCE_VIEWS)[number];
 
 // A side chat column (this app in an iframe) or a chat opened in its own window (?alone) shows one chat and nothing else.
 const ALONE = 'agentview.alone';
