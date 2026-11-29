@@ -3,7 +3,7 @@ import { fetchMarket, fetchStock, type MarketPage, type StockPage } from './mark
 
 const POLL = 2500;
 
-function useLoad<T>(load: (() => Promise<T>) | null, poll: (d: T) => boolean) {
+export function useLoad<T>(load: (() => Promise<T>) | null, poll: (d: T) => boolean) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
