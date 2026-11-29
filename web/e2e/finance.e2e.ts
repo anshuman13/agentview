@@ -38,6 +38,9 @@ for (const scheme of ['light', 'dark'] as const) {
     for (const sel of ['.fn-account', '.fn-chart', '.fn-error', '.fn-market', '.fn-tenors', '.fn-curve', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-sub-head .fn-ranges']) await inPage(page.locator(sel).first());
     // The Watchlist section shows the first five symbols (its table scrolls in its wrapper, checked below).
     await expect(page.locator('.fn-watch tbody tr')).toHaveCount(5);
+    // The newest watchlist quote time sits under the Watchlist header.
+    await expect(page.locator('.fn-asof')).toHaveText(/^Quotes as of .+, (open|after hours|closed)$/);
+    await inPage(page.locator('.fn-asof'));
     // The VIX tenors sit under the term chart, one per point.
     await expect(page.locator('.fn-tenor')).toHaveCount(4);
     await expect(page.locator('.fn-curve .fn-dot')).toHaveCount(4);

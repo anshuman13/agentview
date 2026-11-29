@@ -37,6 +37,11 @@ class MarketLogicTest {
         assertEquals(name(c), c["expected"]!!.jsonPrimitive.content, quoteSession(c["at"]!!.jsonPrimitive.long, c["currency"]!!.jsonPrimitive.content))
     }
 
+    @Test fun quotesAsOfMatchesTheSharedCases() = cases("quotesAsOf").forEach { c ->
+        val market = MarketData(watchlist = list(WatchEntry.serializer(), c["watchlist"]), quotes = dec(MapSerializer(String.serializer(), Quote.serializer()), c["quotes"]))
+        assertEquals(name(c), dec(QuotesAsOf.serializer().nullable, c["expected"]), quotesAsOf(market))
+    }
+
     @Test fun ivNoteMatchesTheSharedCases() = cases("ivNote").forEach { c ->
         val snap = OptionSnap(call = OptionSide(iv = num(c["callIv"])), put = OptionSide(iv = num(c["putIv"])), at = c["at"]!!.jsonPrimitive.long)
         assertEquals(name(c), (c["expected"] as? JsonPrimitive)?.contentOrNull, ivNote(snap, (c["market"] as? JsonPrimitive)?.contentOrNull ?: "us"))

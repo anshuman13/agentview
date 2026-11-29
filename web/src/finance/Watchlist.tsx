@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { WATCH_SORTS, sparkline, watchRows, type WatchRow, type WatchSort } from '../../../shared/market';
+import { WATCH_SORTS, quotesAsOf, sparkline, watchRows, type WatchRow, type WatchSort } from '../../../shared/market';
 import { showSnack } from '../codex/view';
 import { loadErrorText } from '../../../shared/loadError';
 import { Button, IconButton } from '../ui/Button';
@@ -16,6 +16,13 @@ const TOP = 5;
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
 const tone = (n: number | null) => cx('num fn-num', n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
+const time = (t: number) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function QuotesAsOf({ market }: { market: MarketPage }) {
+  const q = quotesAsOf(market);
+  return q ? <div className="fn-note fn-asof">Quotes as of {time(q.at)}, {q.session}</div> : null;
+}
+
 const HEAD: Record<WatchSort, string> = { symbol: 'Symbol', price: 'Price', day: 'Day', ytd: 'YTD', fromHigh: 'From high' };
 
 function WatchTable({ market, rows, sort, onSort, onRemove, onOpen }: {
@@ -82,6 +89,7 @@ export function WatchlistSection({ market, onShowAll, onOpen }: { market: Market
   return (
     <div>
       <Section label="Watchlist" count={rows.length} action={<Button size="sm" onClick={onShowAll}>Show all</Button>} />
+      <QuotesAsOf market={market} />
       <WatchTable market={market} rows={rows.slice(0, TOP)} onOpen={onOpen} />
     </div>
   );
@@ -169,6 +177,7 @@ export function WatchlistScreen({ market, onBack, onChanged, onOpen }: { market:
         <Button size="sm" icon="add" className="fn-watch-add" disabled={!market} onClick={() => setAdding(true)}>Add symbol</Button>
       </span>
       {adding && market && <AddSymbolSheet held={market.watchlist.map((w) => w.symbol)} onClose={() => setAdding(false)} onAdded={onChanged} />}
+      {market && <QuotesAsOf market={market} />}
       {market ? (
         rows.length ? <WatchTable market={market} rows={rows} sort={sort} onSort={setSort} onRemove={remove} onOpen={onOpen} /> : <div className="fn-note fn-empty">No symbols on the watchlist</div>
       ) : <div className="fn-note fn-empty">Loading watchlist</div>}

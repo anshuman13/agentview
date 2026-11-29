@@ -5731,5 +5731,104 @@
    "currency": "USD",
    "expected": "closed"
   }
+ ],
+ "quotesAsOf": [
+  {
+   "name": "intraday 17:00 Oslo quote",
+   "watchlist": [
+    {
+     "symbol": "AAPL",
+     "currency": "USD"
+    },
+    {
+     "symbol": "NVD",
+     "currency": "EUR"
+    },
+    {
+     "symbol": "MSFT",
+     "currency": "USD"
+    }
+   ],
+   "quotes": {
+    "AAPL": {
+     "at": 1796054400000
+    },
+    "NVD": {
+     "at": 1796054340000
+    },
+    "SPY": {
+     "at": 1796058000000
+    }
+   },
+   "expected": {
+    "at": 1796054400000,
+    "session": "open"
+   }
+  },
+  {
+   "name": "22:30 after-hours quote",
+   "watchlist": [
+    {
+     "symbol": "AAPL",
+     "currency": "USD"
+    },
+    {
+     "symbol": "NVD",
+     "currency": "EUR"
+    },
+    {
+     "symbol": "MSFT",
+     "currency": "USD"
+    }
+   ],
+   "quotes": {
+    "AAPL": {
+     "at": 1796054400000
+    },
+    "MSFT": {
+     "at": 1796074200000
+    }
+   },
+   "expected": {
+    "at": 1796074200000,
+    "session": "after hours"
+   }
+  },
+  {
+   "name": "Saturday quote",
+   "watchlist": [
+    {
+     "symbol": "AAPL",
+     "currency": "USD"
+    },
+    {
+     "symbol": "NVD",
+     "currency": "EUR"
+    },
+    {
+     "symbol": "MSFT",
+     "currency": "USD"
+    }
+   ],
+   "quotes": {
+    "NVD": {
+     "at": 1795867200000
+    }
+   },
+   "expected": {
+    "at": 1795867200000,
+    "session": "closed"
+   }
+  },
+  {
+   "name": "empty watchlist",
+   "watchlist": [],
+   "quotes": {
+    "AAPL": {
+     "at": 1796054400000
+    }
+   },
+   "expected": null
+  }
  ]
 }

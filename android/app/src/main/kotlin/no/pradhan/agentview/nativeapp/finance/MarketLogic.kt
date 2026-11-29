@@ -143,6 +143,14 @@ fun quoteSession(at: Long, currency: String): String =
     if (optionMarket(currency) == "eurex") sessionState(at, "Europe/Berlin", EUREX_HOLIDAYS, 540, 1050)
     else sessionState(at, "America/New_York", NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES)
 
+@Serializable
+data class QuotesAsOf(val at: Long, val session: String)
+
+// The newest quote time on the watchlist and its listing's session, so intraday prices can be told from the last close.
+fun quotesAsOf(market: MarketData): QuotesAsOf? =
+    market.watchlist.mapNotNull { e -> market.quotes[e.symbol]?.at?.takeIf { it > 0 }?.let { it to e } }
+        .maxByOrNull { it.first }?.let { (at, e) -> QuotesAsOf(at, quoteSession(at, e.currency)) }
+
 fun ivClosedNote(market: String) = "IB gives implied volatility only while the ${if (market == "eurex") "Eurex" else "US"} market is open"
 
 // Explains a snapshot with no IV on either side that was taken outside its market's session.

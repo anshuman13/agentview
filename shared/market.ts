@@ -202,6 +202,16 @@ export const quoteSession = (quote: { at: number }, entry: { currency: string })
     ? sessionState(quote.at, 'Europe/Berlin', EUREX_HOLIDAYS, 540, 1050)
     : sessionState(quote.at, 'America/New_York', NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES);
 
+// The newest quote time on the watchlist and its listing's session, so intraday prices can be told from the last close.
+export function quotesAsOf(market: Pick<MarketData, 'watchlist' | 'quotes'>): { at: number; session: QuoteSession } | null {
+  let best: { at: number; session: QuoteSession } | null = null;
+  for (const e of market.watchlist) {
+    const at = market.quotes[e.symbol]?.at;
+    if (at && (!best || at > best.at)) best = { at, session: quoteSession({ at }, e) };
+  }
+  return best;
+}
+
 export const ivClosedNote = (market: OptionMarket) => `IB gives implied volatility only while the ${market === 'eurex' ? 'Eurex' : 'US'} market is open`;
 
 // Explains a snapshot with no IV on either side that was taken outside its market's session.

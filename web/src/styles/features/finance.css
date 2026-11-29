@@ -123,3 +123,4 @@
 .fn-stock-ask { margin-left: auto; }
 .fn-options { display: flex; flex-direction: column; gap: var(--sp-4); }
 .fn-options .fn-table { max-width: 32rem; }
+.fn-asof { padding: 0 var(--sp-4) var(--sp-2); }

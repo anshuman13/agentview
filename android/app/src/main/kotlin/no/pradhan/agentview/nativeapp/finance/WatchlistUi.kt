@@ -99,12 +99,20 @@ private fun WatchItem(market: MarketData, r: WatchRow, today: String, onOpen: (S
     )
 }
 
+private fun asOfTime(t: Long) = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
+
+@Composable
+private fun QuotesAsOfLine(market: MarketData) {
+    quotesAsOf(market)?.let { Text("Quotes as of ${asOfTime(it.at)}, ${it.session}", Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), style = Type.footnote, color = av.fgMuted) }
+}
+
 // The Finance page's Watchlist section: the first rows by symbol and Show all; nothing while the watchlist is empty.
 fun androidx.compose.foundation.lazy.LazyListScope.watchlistSection(market: MarketData?, onOpen: (String) -> Unit, onShowAll: () -> Unit) {
     if (market == null || market.watchlist.isEmpty()) return
     val rows = watchRows(market, "symbol")
     val today = localDay(System.currentTimeMillis())
     item(key = "watch-h") { SectionHeader("Watchlist", rows.size.toString(), action = { Button("Show all", onShowAll, size = ButtonSize.Sm) }) }
+    item(key = "watch-asof") { QuotesAsOfLine(market) }
     lazyGroup(rows.take(TOP), { "watch:${it.symbol}" }) { r -> WatchItem(market, r, today, onOpen, null) }
 }
 
@@ -139,6 +147,7 @@ fun WatchlistScreen(hub: Hub, market: MarketData?, error: String, onBack: () -> 
                 else {
                     val rows = watchRows(market, sort)
                     val today = localDay(System.currentTimeMillis())
+                    item(key = "asof") { QuotesAsOfLine(market) }
                     item(key = "sorts") {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                             WATCH_SORTS.forEach { s -> Chip(SORT_LABEL[s] ?: s, { sort = s }, on = s == sort) }
