@@ -1,0 +1,102 @@
+import type { FinanceData } from '../../../shared/finance';
+import { priceSeries } from '../../../shared/market';
+import { detailPage, instrumentNumbers } from '../../../shared/world';
+import { Button, IconButton } from '../ui/Button';
+import { Icon } from '../ui/Icon';
+import { Section } from '../ui/Section';
+import { cx } from '../ui/util';
+import { LineChart, chartColor } from './charts';
+import { VixTerm } from './Market';
+import type { MarketPage } from './marketApi';
+import { localDay, Stat } from './Portfolio';
+import { StockScreen, usePriceScale } from './Stock';
+import { useInstrument } from './useWorld';
+import type { InstrumentPage } from './worldApi';
+
+const digits = (n: number) => (Math.abs(n) < 10 ? 4 : 2);
+const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) });
+const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
+const pct = (n: number | null) => (n === null ? '-' : `${n > 0 ? '+' : ''}${n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`);
+const tone = (n: number | null) => cx(n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
+const time = (t: number) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const longDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+
+const VIX_KEY = 'VIX.CBOE';
+const CHANGES = [['1M', 'm1'], ['YTD', 'ytd'], ['1Y', 'y1'], ['5Y', 'y5'], ['10Y', 'y10']] as const;
+
+function Top({ title, name, onBack }: { title: string; name?: string; onBack: () => void }) {
+  return (
+    <span className="fn-head-top fn-watch-top">
+      <IconButton size="sm" icon="arrow-left" label="Back" onClick={onBack} />
+      <span className="fn-head-label">{title}</span>
+      {name && name !== title && <span className="fn-note">{name}</span>}
+    </span>
+  );
+}
+
+// An index, FX pair, rate, commodity, future or crypto: price chart over up to 10 years and key numbers, no earnings or options.
+function InstrumentScreen({ page, market, onBack }: { page: InstrumentPage; market: MarketPage | null; onBack: () => void }) {
+  const { range, log, controls, points } = usePriceScale();
+  const r = page.row;
+  const title = r?.symbol ?? page.key;
+  const top = <Top title={title} name={r?.name ?? page.opened?.name} onBack={onBack} />;
+  const tags = [r?.via, r?.label].filter(Boolean).join(' · ');
+  if (page.status !== 'ok') return (
+    <div className="fn-stock">
+      {top}
+      <div className="fn-note fn-empty">{page.status === 'unavailable' ? `No data from IB${page.reason ? ` (${page.reason})` : ''}` : page.loading ? 'Loading history' : 'Not synced yet'}</div>
+    </div>
+  );
+  const n = instrumentNumbers(page, Date.now());
+  const rate = r?.kind === 'rate';
+  const value = (v: number) => (rate ? `${v.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : num(v));
+  const series = priceSeries(n.bars, range, localDay(Date.now()));
+  const range52 = n.high52 !== null && n.low52 !== null ? `${value(n.low52)} - ${value(n.high52)}` : '-';
+  return (
+    <div className="fn-stock">
+      {top}
+      {tags && <div className="fn-note">{tags}</div>}
+      {page.key === VIX_KEY && market && <VixTerm market={market} />}
+      <div>
+        <Section label="Price" action={controls} />
+        <figure className="fn-chart">
+          {series.changeAbs !== null && (
+            <figcaption>
+              <span className={cx('fn-num', tone(series.changeAbs))}>{sign(series.changeAbs)}{series.changePct !== null && <span className="fn-gain-pct"> {pct(series.changePct)}</span>}</span>
+            </figcaption>
+          )}
+          {series.points.length ? (
+            <LineChart series={[{ key: page.key, color: chartColor(0), points: points(series.points).map((p) => ({ day: p.day, value: p.close })) }]} log={log} format={value} label={`${title} closes, ${range}${log ? ', log scale' : ''}`} />
+          ) : <div className="fn-note fn-empty">{page.loading ? <><Icon name="loading" spin /> Loading history</> : 'No closes stored yet'}</div>}
+          {n.historyFrom && <span className="fn-note">History from {longDay(n.historyFrom)}</span>}
+        </figure>
+      </div>
+      <div>
+        <Section label="Key numbers" />
+        <div className="fn-stats">
+          <Stat label="Last" value={n.last === null ? '-' : value(n.last)} note={n.at ? time(n.at) + (r?.stale && r.day ? `, quote from ${r.day}` : '') : undefined} />
+          <Stat label="Day" value={pct(n.changes.day)} className={tone(n.changes.day)} note={n.dayAbs === null ? undefined : sign(n.dayAbs)} />
+          {CHANGES.map(([label, k]) => <Stat key={k} label={label} value={pct(n.changes[k])} className={tone(n.changes[k])} />)}
+          <Stat label="52-week range" value={range52} note={n.fromHighPct === null ? undefined : `${pct(n.fromHighPct)} from high, ${pct(n.fromLowPct)} from low`} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The detail page for a Finance key: tracked and opened stocks and ETFs and watchlist symbols get the stock page, the rest the instrument page.
+export function DetailScreen({ symbol, data, mine, market, onBack, onUpload }: { symbol: string; data: FinanceData; mine: boolean; market: MarketPage | null; onBack: () => void; onUpload: () => void }) {
+  const kind = detailPage(symbol, market?.watchlist.map((w) => w.symbol) ?? []);
+  const inst = useInstrument(kind === 'stock' ? null : symbol);
+  const stock = kind === 'stock' || (kind === null && !!inst.error) || !!inst.data?.stock;
+  if (stock) return <StockScreen symbol={symbol} data={data} mine={mine} onBack={onBack} onUpload={onUpload} />;
+  if (inst.error) return (
+    <div className="fn-stock">
+      <Top title={symbol} onBack={onBack} />
+      <div className="fn-note fn-bad" role="alert">{inst.error}</div>
+      <span><Button size="sm" onClick={() => void inst.reload()}>Retry</Button></span>
+    </div>
+  );
+  if (!inst.data) return <div className="fn-stock"><Top title={symbol} onBack={onBack} /><div className="fn-note fn-empty">Loading {symbol}</div></div>;
+  return <InstrumentScreen page={inst.data} market={market} onBack={onBack} />;
+}

@@ -141,7 +141,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.emulateMedia({ colorScheme: scheme });
     await p.goto('/?page=finance');
     await expect(p.getByRole('radio', { name: 'Markets' })).toBeChecked();
-    await inColumn(p, ['.fn-views', '.fn-macro', '.fn-table-wrap', '.fn-market', '.fn-tenors', '.fn-curve']);
+    await inColumn(p, ['.fn-views', '.fn-macro', '.fn-table-wrap']);
     // The macro strip has its 8 tiles; an index IB has no contract for shows as unavailable without numbers.
     await expect(p.locator('.fn-macro-tile')).toHaveCount(8);
     await expect(p.locator('.fn-indexes').getByText('No data from IB')).toHaveCount(1);
@@ -160,10 +160,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.getByRole('radio', { name: 'Table' }).click();
     await expect(p.locator('.fn-companies tbody tr')).toHaveCount(40);
     await expect(p.locator('.fn-tile')).toHaveCount(0);
-    // The VIX tenors sit under the term chart, one per point.
+    await expect(p.locator('.fn-total')).toHaveCount(0);
+    // VIX opens its instrument page: the term structure with one tenor per point above the price chart and key numbers.
+    await p.locator('.fn-macro-tile', { hasText: 'VIX' }).click();
+    await expect(p.locator('.fn-stock .fn-plot')).toHaveCount(2);
     await expect(p.locator('.fn-tenor')).toHaveCount(4);
     await expect(p.locator('.fn-curve .fn-dot')).toHaveCount(4);
-    await expect(p.locator('.fn-total')).toHaveCount(0);
+    await expect(p.locator('.fn-stock .fn-stat')).toHaveCount(8);
+    await expect(p.locator('.fn-options')).toHaveCount(0);
+    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-tenors', '.fn-curve', '.fn-stock .fn-ranges', '.fn-stock .fn-stat']);
+    await p.locator('.fn-stock').getByRole('button', { name: 'Back' }).click();
+    await expect(p.getByRole('radio', { name: 'Markets' })).toBeChecked();
     // A stock opened from the Watchlist view returns to it on Back.
     await p.getByRole('radio', { name: 'Watchlist' }).click();
     await p.locator('.fn-watch .fn-open').first().click();

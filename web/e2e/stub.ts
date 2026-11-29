@@ -7,7 +7,7 @@ import live from './fixtures/live.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
 import { quoteSession } from '../../shared/market';
-import { MACRO, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, worldView, type WorldState } from '../../shared/world';
+import { MACRO, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldRow, worldView, type WorldState } from '../../shared/world';
 
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 const enc = new TextEncoder();
@@ -126,15 +126,29 @@ function stockPage(u: URL) {
 }
 
 // Markets an hour old: every entry with a conid quoted with 3 months of closes, OMXC25 unavailable, the rest pending.
-function worldPage() {
+function worldData() {
   const at = Date.now() - 3_600_000;
   const priced = [...MACRO, ...WORLD_INDEXES, ...WORLD_COMPANIES, ...SECTOR_ETFS].filter((e) => e.conid);
   const macro: Record<string, number> = { 'USD.NOK': 10.21, 'EUR.NOK': 11.6, 'EUR.USD': 1.08, TNX: 42.1, XAUUSD: 2650, BTC: 96_400, VIX: 18.1 };
   const last = (i: number) => macro[priced[i].symbol] ?? 1000 + i * 137;
   const quotes = Object.fromEntries(priced.map((e, i) => [e.key, { last: last(i), change: ((i % 5) - 2) * last(i) * 0.004, priorClose: null, at }]));
   const world: WorldState = { resolved: { 'OMXC25.OMXC': { status: 'unavailable', reason: 'IB has no contract' } }, quotes, historyFrom: {}, opened: [], regions: {} };
-  const hist = Object.fromEntries(priced.map((e, i) => [e.key, closes(last(i), 400)]));
+  const hist: Record<string, ReturnType<typeof closes>> = Object.fromEntries(priced.map((e, i) => [e.key, closes(last(i), 400)]));
+  return { world, hist };
+}
+
+const worldPage = () => {
+  const { world, hist } = worldData();
   return { ...worldView(world, hist, Date.now()), syncing: false };
+};
+
+// A tracked non-stock key's instrument page from the same data.
+function instrumentPage(u: URL) {
+  const e = WORLD_UNIVERSE.find((x) => x.key === u.searchParams.get('key'));
+  if (!e) return null;
+  const { world, hist } = worldData();
+  const row = worldRow(e, world, hist, Date.now());
+  return { key: e.key, row, opened: null, quote: world.quotes[e.key] ?? null, bars: hist[e.key] ?? [], historyFrom: null, status: row.status, reason: row.reason, loading: false, stock: null };
 }
 
 const searchHits = [
@@ -190,6 +204,10 @@ Bun.serve({
     if (u.pathname === '/api/events') return events(u.searchParams.get('chat'));
     if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
     if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
+    if (u.pathname === '/api/finance/instrument') {
+      const inst = instrumentPage(u);
+      return inst ? json(inst) : json({ error: 'Not on Markets or opened' }, 404);
+    }
     if (u.pathname === '/api/finance/stock') {
       const stock = stockPage(u);
       return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);

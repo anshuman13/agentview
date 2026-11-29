@@ -461,6 +461,43 @@ export function worldView(world: WorldState, closes: Record<string, Bar[]>, now:
   };
 }
 
+// Which detail page a key opens: tracked stocks, ETFs and watchlist symbols the stock page, other tracked keys the
+// instrument page; null when only the server knows (an opened instrument).
+export function detailPage(key: string, watchlist: readonly string[]): 'stock' | 'instrument' | null {
+  const e = BY_KEY.get(key);
+  if (e) return e.secType === 'STK' ? 'stock' : 'instrument';
+  return watchlist.includes(key) ? 'stock' : null;
+}
+
+export type InstrumentInput = { key: string; row: WorldRow | null; quote: WorldQuote | null; bars: Bar[]; historyFrom: string | null };
+export type InstrumentNumbers = {
+  last: number | null; at: number | null; dayAbs: number | null; changes: Changes; bars: Bar[];
+  high52: number | null; low52: number | null; fromHighPct: number | null; fromLowPct: number | null; historyFrom: string | null;
+};
+
+// The instrument page's numbers: closes in display units (TNX as a yield), day to 10Y change, the 52-week range from the
+// closes and the latest price, and the first stored day when IB has less than 10 years. An opened instrument counts days in New York.
+export function instrumentNumbers(p: InstrumentInput, now: number): InstrumentNumbers {
+  const scale = BY_KEY.get(p.key)?.scale ?? 1;
+  const zone = REGION_BY_ID.get(BY_KEY.get(p.key)?.region ?? 'americas')!.zone;
+  const today = zoneTime(now, zone).day;
+  const bars = scale === 1 ? p.bars : p.bars.map((b) => ({ day: b.day, close: round(b.close * scale, 6) }));
+  const q = p.quote;
+  const last = p.row ? p.row.last : q?.last != null ? round(q.last * scale, 6) : null;
+  const dayAbs = p.row ? p.row.dayAbs : q?.change != null ? round(q.change * scale, 6) : null;
+  const prior = q?.priorClose ?? (q?.last != null && q.change != null ? q.last - q.change : null);
+  const ch = p.row?.status === 'ok' ? p.row.changes
+    : changes(bars, q ? { last, dayPct: q.change != null && prior ? round((q.change / prior) * 100, 2) : null, day: zoneTime(q.at, zone).day } : null, today);
+  const year = [...bars.filter((b) => b.day > addDays(today, -365)).map((b) => b.close), ...(last != null ? [last] : [])];
+  const high52 = year.length ? Math.max(...year) : null;
+  const low52 = year.length ? Math.min(...year) : null;
+  const from = (ref: number | null) => (last != null && ref ? round(((last - ref) / ref) * 100, 2) : null);
+  return {
+    last, at: p.row?.at ?? q?.at ?? null, dayAbs, changes: ch, bars, high52, low52, fromHighPct: from(high52), fromLowPct: from(low52),
+    historyFrom: p.historyFrom && p.historyFrom > addDays(today, -3652) ? p.historyFrom : null,
+  };
+}
+
 // Heat colour step for a day change: 0 within ±0.25%, ±1 below 1%, ±2 below 2%, ±3 from 2%.
 export function heatStep(dayPct: number | null): number {
   if (dayPct == null) return 0;

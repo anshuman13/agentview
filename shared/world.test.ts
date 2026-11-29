@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { backfillQueue, changes, heatStep, instrumentKey, marketsAsk, movers, portfolioShown, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, watchMoverRows, weeklyPoints, worldBatches, worldText, worldView, type WorldAsk } from './world';
+import { backfillQueue, changes, detailPage, heatStep, instrumentNumbers, instrumentKey, marketsAsk, movers, portfolioShown, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, watchMoverRows, weeklyPoints, worldBatches, worldText, worldView, type WorldAsk } from './world';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/world.json', import.meta.url), 'utf8'));
 
@@ -191,5 +191,40 @@ describe('worldText', () => {
     const text = fx.worldText[0].expected;
     expect(text).toContain('Dow Jones: No data from IB (IB has no contract)');
     expect(text).not.toMatch(/NOK|My position|My trades/);
+  });
+});
+
+describe('detailPage', () => {
+  it('sends stocks and ETFs to the stock page and other tracked keys to the instrument page', () => {
+    expect(detailPage('XLK', [])).toBe('stock');
+    expect(detailPage('VIX.CBOE', [])).toBe('instrument');
+    expect(detailPage('USD.NOK.IDEALPRO', [])).toBe('instrument');
+    expect(detailPage('MU', ['MU'])).toBe('stock');
+    expect(detailPage('ZZZ.SEHK', ['MU'])).toBe(null);
+  });
+});
+
+describe('instrumentNumbers', () => {
+  const now = Date.parse('2026-11-27T21:00:00Z');
+  const bars = [{ day: '2025-11-28', close: 40 }, { day: '2026-06-01', close: 50 }, { day: '2026-10-27', close: 44 }, { day: '2026-11-26', close: 42 }];
+  const quote = { last: 42.1, change: 0.1, priorClose: 42, at: now };
+
+  it('scales TNX to a yield and takes the 52-week range from the closes and the quote', () => {
+    const n = instrumentNumbers({ key: 'TNX.CBOE', row: null, quote, bars, historyFrom: null }, now);
+    expect(n.last).toBe(4.21);
+    expect(n.dayAbs).toBe(0.01);
+    expect(n.bars[1].close).toBe(5);
+    expect(n.high52).toBe(5);
+    expect(n.low52).toBe(4);
+    expect(n.fromHighPct).toBe(-15.8);
+    expect(n.changes.day).toBe(0.24);
+    expect(n.changes.m1).toBe(-4.32);
+    expect(n.changes.y5).toBe(null);
+  });
+
+  it('shows where history starts only when IB has less than 10 years', () => {
+    const at = (historyFrom: string) => instrumentNumbers({ key: 'X.SEHK', row: null, quote: null, bars, historyFrom }, now).historyFrom;
+    expect(at('2019-03-04')).toBe('2019-03-04');
+    expect(at('2016-11-01')).toBe(null);
   });
 });

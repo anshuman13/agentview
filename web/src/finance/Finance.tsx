@@ -22,13 +22,12 @@ import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
 import { useFinance } from './useFinance';
 import { useMarket } from './useMarket';
-import { Market } from './Market';
 import { Markets } from './Markets';
 import { useWorld } from './useWorld';
 import type { WorldPage } from './worldApi';
 import { Portfolio, ValueChart } from './Portfolio';
 import { WatchlistScreen } from './Watchlist';
-import { StockScreen } from './Stock';
+import { DetailScreen } from './Instrument';
 import { setPortfolioShown, usePortfolioShown } from './usePortfolioShown';
 import '../styles/features/finance.css';
 
@@ -322,7 +321,7 @@ export function Finance({ shown }: { shown: boolean }) {
     <>
       <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
         <Back close={() => setSymbol(null)} />
-        <StockScreen key={symbol} symbol={symbol} data={data} mine={mine} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} />
+        <DetailScreen key={symbol} symbol={symbol} data={data} mine={mine} market={market.data} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} />
       </div></div></div>
       {sheet}
     </>
@@ -355,7 +354,7 @@ export function Finance({ shown }: { shown: boolean }) {
         <span className="fn-head-top"><span className="fn-title">Finance</span>{more}</span>
         <ViewControl view={view} onView={setView} />
       </div>
-      {view === 'markets' ? <><Markets world={world.data} error={world.error} watchlist={market.data ? watchMoverRows(market.data) : []} onOpen={setSymbol} /><Market market={market.data} error={market.error} /></>
+      {view === 'markets' ? <Markets world={world.data} error={world.error} watchlist={market.data ? watchMoverRows(market.data) : []} onOpen={setSymbol} />
         : view === 'watchlist' ? <WatchlistScreen market={market.data} mine={mine} onChanged={() => void market.reload()} onOpen={setSymbol} />
         : portfolio}
       {sheet}
