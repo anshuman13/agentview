@@ -78,12 +78,26 @@ private data class OptionsReply(val options: OptionSnap? = null)
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
 @Composable
-fun StockScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBack: () -> Unit) {
+fun StockScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBack: () -> Unit, onWatched: () -> Unit = {}) {
     BackHandler(onBack = onBack)
     val (load, reload) = rememberLoad("stock", symbol) { parseStock(hub.api.get("/api/finance/stock?symbol=${enc(symbol)}")) }
     var range by rememberSaveable { mutableStateOf("1Y") }
     val log by hub.priceScale.log.collectAsState()
     val stock = load.data
+    var watching by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val watch = {
+        if (hub.readOnly) hub.notice.value = READ_ONLY_SENT
+        else if (stock != null && !watching) {
+            watching = true
+            scope.launch {
+                hub.notice.value = addToWatchlist(hub, stock.entry)
+                watching = false
+                reload()
+                onWatched()
+            }
+        }
+    }
     // A fresh watchlist symbol has no bars until its backfill is done.
     LaunchedEffect(stock) { if (stock != null && stock.bars.isEmpty()) { delay(5000); reload() } }
     val rows = remember(data, mine) { if (mine) holdingRows(data) else emptyList() }
@@ -96,6 +110,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBa
             if (stock != null && !hub.readOnly) IconBtn("sparkle", "Ask Claude", {
                 hub.askCodex(stockAsk(symbol, stock.entry.name, keyNumbers(symbol, stock.quote, rows, stock.options), txns, stock.earnings, stock.options, stock.entry.currency, !mine), "personal")
             })
+            if (stock?.watched == false) Button(if (watching) "Adding…" else "Add to watchlist", { watch() }, size = ButtonSize.Sm, icon = "add", enabled = stock.entry.conid != null && !watching)
         }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {

@@ -60,10 +60,6 @@ const val HELD_NOTE = "Held in your portfolio"
 // Fixed price column, so the sparklines line up when a row has no day change.
 private val PRICE_W = 84.dp
 
-// GET /api/finance/search?q=: IB contracts on the mini; POST /api/finance/watchlist takes one back.
-@Serializable
-data class SearchHit(val symbol: String, val conid: Long, val exchange: String = "", val secType: String = "", val name: String = "", val currency: String = "")
-
 @Composable
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
 
@@ -139,69 +135,4 @@ fun WatchlistView(hub: Hub, market: MarketData?, error: String, mine: Boolean, o
         }
     }
     if (adding && market != null) AddSymbolSheet(hub, market.watchlist.map { it.symbol }, { adding = false }, onChanged)
-}
-
-// Searches IB contracts on the mini (Search, up to 2 minutes) and adds a tapped match, which starts its backfill.
-@Composable
-private fun AddSymbolSheet(hub: Hub, held: List<String>, onClose: () -> Unit, onAdded: () -> Unit) {
-    var text by remember { mutableStateOf("") }
-    var hits by remember { mutableStateOf<List<SearchHit>?>(null) }
-    var searching by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }
-    var adding by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val search = {
-        val q = text.trim()
-        if (q.isNotEmpty() && !searching) {
-            searching = true
-            error = ""
-            scope.launch {
-                runCatching { protocolJson.decodeFromString(ListSerializer(SearchHit.serializer()), hub.api.get("/api/finance/search?q=${enc(q)}", slow = true)) }
-                    .fold({ hits = it }, { hits = null; error = it.message ?: "Search failed" })
-                searching = false
-            }
-        }
-    }
-    val add = { h: SearchHit ->
-        if (hub.readOnly) hub.notice.value = READ_ONLY_SENT
-        else if (adding == null) {
-            adding = h.symbol
-            scope.launch {
-                runCatching { hub.api.post("/api/finance/watchlist", protocolJson.encodeToString(SearchHit.serializer(), h)) }.fold(
-                    { body ->
-                        val added = runCatching { protocolJson.parseToJsonElement(body).jsonObject["added"]?.jsonArray?.isNotEmpty() == true }.getOrDefault(false)
-                        hub.notice.value = if (added) "Added ${h.symbol}, loading 2 years of prices" else "${h.symbol} is already on the watchlist"
-                        onAdded()
-                        onClose()
-                    },
-                    { hub.notice.value = "Could not add ${h.symbol}: ${it.message}" },
-                )
-                adding = null
-            }
-        }
-    }
-    Sheet(onClose, "Add symbol", padded = false) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SearchField(text, { text = it }, "Symbol or company", Modifier.weight(1f))
-            Button(if (searching) "Searching…" else "Search", { search() }, Modifier.padding(end = Tokens.listPad), size = ButtonSize.Sm, enabled = text.isNotBlank() && !searching)
-        }
-        when {
-            searching -> Hint("Searching IB, this can take a minute")
-            error.isNotEmpty() -> Hint(error, av.err)
-            hits?.isEmpty() == true -> Hint("No matches")
-            else -> hits?.forEach { h ->
-                val on = h.symbol in held
-                ListRow(
-                    "${h.symbol} ${h.name}".trim(), listOf(h.exchange, h.secType).filter { it.isNotEmpty() }.joinToString(" · "),
-                    lines = 1, muted = on,
-                    state = when {
-                        on -> { { Text("On watchlist", style = Type.caption, color = av.fgMuted) } }
-                        adding == h.symbol -> { { Text("Adding…", style = Type.caption, color = av.fgMuted) } }
-                        else -> null
-                    },
-                    onClick = if (on || adding != null) null else { { add(h) } },
-                )
-            }
-        }
-    }
 }

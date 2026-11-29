@@ -79,7 +79,7 @@ data class MarketData(
 
 // GET /api/finance/stock?symbol=
 @Serializable
-data class StockPage(val entry: WatchEntry, val quote: Quote? = null, val bars: List<Bar> = emptyList(), val earnings: Earnings? = null, val options: OptionSnap? = null)
+data class StockPage(val entry: WatchEntry, val quote: Quote? = null, val bars: List<Bar> = emptyList(), val earnings: Earnings? = null, val options: OptionSnap? = null, val watched: Boolean? = null)
 
 fun parseMarket(body: String): MarketData = protocolJson.decodeFromString(MarketData.serializer(), body)
 fun parseStock(body: String): StockPage = protocolJson.decodeFromString(StockPage.serializer(), body)

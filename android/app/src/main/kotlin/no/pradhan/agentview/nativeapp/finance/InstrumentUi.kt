@@ -75,13 +75,13 @@ private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> a
 
 // Tracked and opened stocks and ETFs and watchlist symbols get the stock page, the rest the instrument page.
 @Composable
-fun DetailScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, market: MarketData?, onBack: () -> Unit) {
+fun DetailScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, market: MarketData?, onWatched: () -> Unit, onBack: () -> Unit) {
     val kind = remember(symbol, market) { detailPage(symbol, market?.watchlist?.map { it.symbol } ?: emptyList()) }
-    if (kind == "stock") return StockScreen(hub, symbol, data, mine, onBack)
+    if (kind == "stock") return StockScreen(hub, symbol, data, mine, onBack, onWatched)
     BackHandler(onBack = onBack)
     val (load, reload) = rememberLoad("instrument", symbol) { parseInstrument(hub.api.get("/api/finance/instrument?key=${enc(symbol)}")) }
     val page = load.data
-    if ((kind == null && load.error.isNotEmpty() && page == null) || page?.stock != null) return StockScreen(hub, symbol, data, mine, onBack)
+    if ((kind == null && load.error.isNotEmpty() && page == null) || page?.stock != null) return StockScreen(hub, symbol, data, mine, onBack, onWatched)
     LaunchedEffect(page) { if (page?.loading == true) { delay(5000); reload() } }
     val r = page?.row
     val title = r?.symbol?.takeIf { it.isNotEmpty() } ?: symbol

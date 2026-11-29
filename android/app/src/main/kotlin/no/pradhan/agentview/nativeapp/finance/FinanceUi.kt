@@ -115,9 +115,12 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val companiesView by hub.companiesView.view.collectAsState()
     val eye = if (mine) "Hide portfolio" else "Show portfolio"
     val open = { s: String -> symbol = s }
-    symbol?.let { s -> if (data != null) return DetailScreen(hub, s, data, mine, marketLoad.data) { symbol = null } }
+    var searching by remember { mutableStateOf(false) }
+    if (searching) SearchSheet(hub, { searching = false }, open)
+    symbol?.let { s -> if (data != null) return DetailScreen(hub, s, data, mine, marketLoad.data, reloadMarket) { symbol = null } }
     Column(Modifier.fillMaxSize()) {
         PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
+            IconBtn("search", "Search", { searching = true })
             IconBtn(if (mine) "eye-closed" else "eye", eye, { hub.portfolio.set(!mine) })
             IconBtn("refresh", "Refresh", { reload(); reloadMarket(); reloadWorld() })
             MoreButton { close ->
