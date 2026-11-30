@@ -7,6 +7,7 @@ app/www/build.txt
 dist-next
 dist-old
 app/www/index.html
+app/www/diagram.html
 app/www/assets
 app/www/fonts
 app/www/icon-192.png
