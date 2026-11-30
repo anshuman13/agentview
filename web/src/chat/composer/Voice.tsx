@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { IconButton } from '../../ui/Button';
-import { voiceEnded } from './voiceLogic';
+import { MIN_MS, voiceEnded, voiceResumes } from './voiceLogic';
 
 type Result = { isFinal: boolean; 0: { transcript: string } };
 type Recognition = {
@@ -47,42 +47,55 @@ export function Voice({ onText, onSubmit, onListen, autoStart }: { onText: (text
 
   const start = () => {
     stopped.current = false;
-    const r = new SR();
-    r.lang = 'en-IN';
-    r.continuous = true;
-    r.interimResults = true;
-    let done = 0;
-    let pending = '';
+    const first = Date.now();
     let heard = '';
-    let code: string | null = null;
-    let began = 0;
-    r.onresult = (e) => {
-      const rest = Array.from(e.results).slice(done);
-      pending = rest.map((x) => x[0].transcript).join('').trim();
-      const final = rest.every((x) => x.isFinal);
-      if (final) done = e.results.length;
-      handlers.current.onText(pending, final);
-      if (final) { heard += pending; pending = ''; }
+    let quick = 0;
+    const listen = (): boolean => {
+      const r = new SR();
+      r.lang = 'en-IN';
+      r.continuous = true;
+      r.interimResults = true;
+      let done = 0;
+      let pending = '';
+      let said = false;
+      let code: string | null = null;
+      let began = 0;
+      r.onresult = (e) => {
+        const rest = Array.from(e.results).slice(done);
+        pending = rest.map((x) => x[0].transcript).join('').trim();
+        const final = rest.every((x) => x.isFinal);
+        if (final) done = e.results.length;
+        if (pending) said = true;
+        handlers.current.onText(pending, final);
+        if (final) { heard += pending; pending = ''; }
+      };
+      r.onerror = (e) => { code = e.error; };
+      r.onend = () => {
+        if (pending) { handlers.current.onText(pending, true); heard += pending; }
+        const ms = Date.now() - began;
+        quick = said || ms >= MIN_MS ? 0 : quick + 1;
+        if (voiceResumes({ error: code, stopped: stopped.current, quick }) && listen()) return;
+        const spoke = !!heard.trim();
+        if (spoke) handlers.current.onSubmit?.();
+        const message = voiceEnded({ error: code, heard: spoke, ms: stopped.current ? Date.now() - first : ms, mac: /Macintosh/.test(navigator.userAgent), stopped: stopped.current });
+        if (message) setError(message);
+        rec.current = null;
+        setListening(false);
+      };
+      try {
+        r.start();
+        began = Date.now();
+      } catch {
+        return false;
+      }
+      rec.current = r;
+      return true;
     };
-    r.onerror = (e) => { code = e.error; };
-    r.onend = () => {
-      if (pending) { handlers.current.onText(pending, true); heard += pending; }
-      const spoke = !!heard.trim();
-      if (spoke) handlers.current.onSubmit?.();
-      const message = voiceEnded({ error: code, heard: spoke, ms: Date.now() - began, mac: /Macintosh/.test(navigator.userAgent), stopped: stopped.current });
-      if (message) setError(message);
-      rec.current = null;
-      setListening(false);
-    };
-    try {
-      r.start();
-      began = Date.now();
-    } catch {
+    if (!listen()) {
       setError('Voice input failed to start');
       return;
     }
     setError('');
-    rec.current = r;
     setListening(true);
   };
   begin.current = start;

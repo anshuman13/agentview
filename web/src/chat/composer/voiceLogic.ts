@@ -1,4 +1,12 @@
-const MIN_MS = 1500;
+export const MIN_MS = 1500;
+const MAX_QUICK = 3;
+const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported']);
+
+// The browser ends a session on a pause; quick counts the sessions in a row that ended early with no words.
+export function voiceResumes({ error, stopped, quick }: { error: string | null; stopped: boolean; quick: number }): boolean {
+  if (stopped || (error && FATAL.has(error))) return false;
+  return quick < MAX_QUICK;
+}
 
 const ERRORS: Record<string, (mac: boolean) => string> = {
   'not-allowed': () => 'Microphone blocked. Allow it in the site settings',
