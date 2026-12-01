@@ -123,9 +123,15 @@ function sendAlarm(a: Extract<HostLine, { alarm: unknown }>['alarm']) {
   else host.req({ op: 'alarm_result', id: a.id, ok: false, error: 'no phone' }).catch(() => {});
 }
 
-// Restarts this server at once; the host and its chats keep running unless its code changed or `full` asks for it.
-function restart(now: boolean, full: boolean) {
-  host.call({ op: 'restart', now, force: full }, () => setTimeout(() => process.exit(0), 100));
+// Restarts this server at once and answers with the host's restart status. The host restarts only when its code
+// changed or `force` asks for it, and waits for busy chats unless `now`; a host that exits at once sends no answer.
+function restart(now: boolean, force: boolean, timeoutMs?: number) {
+  return new Promise<unknown>((ok) =>
+    host.call({ op: 'restart', now, force, ...(timeoutMs && { timeoutMs }) }, (err, r) => {
+      setTimeout(() => process.exit(0), 100);
+      ok(err ? { restarting: now, waitingOn: [] } : r);
+    }),
+  );
 }
 
 onAttention((items) => broadcast({ type: 'attention', items }));

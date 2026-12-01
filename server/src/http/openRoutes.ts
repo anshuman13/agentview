@@ -278,9 +278,14 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       return chat || p ? helperReport(agents, usageKey({ chat, provider: p })) : helperReport(agents);
     }),
     'POST /api/restart': entry(({ url }) => {
-      d.restart(url.searchParams.has('now'), url.searchParams.has('full'));
-      return { ok: true };
+      const q = url.searchParams;
+      const minutes = q.has('timeout') ? Number(q.get('timeout')) : undefined;
+      if (minutes !== undefined && (!Number.isInteger(minutes) || minutes < 1 || minutes > 120)) return failed(400, 'timeout must be a whole number of minutes from 1 to 120');
+      const now = q.has('force') || q.has('now');
+      return d.restart(now, now || q.has('full'), minutes && minutes * 60_000);
     }),
+    'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
+    'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
     'ANY /api/app.apk': entry(async () => new Response(await readFile(d.APK), { headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="AgentView.apk"' } })),
     'ANY /api/connect': entry(async ({ req, ip, url }) => {
       const port = [url.searchParams.get('port'), req.headers.get('host')?.match(/:(\d+)$/)?.[1]].find((p) => p && /^\d{1,5}$/.test(p)) ?? String(d.PORT);
