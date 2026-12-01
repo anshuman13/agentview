@@ -93,7 +93,7 @@ internal fun ChatSheets(hub: Hub, live: LiveChat, session: SessionInfo?, agents:
     if (panels.memory) MemorySheet(hub, cwd, session?.instructionFiles.orEmpty()) { panels.memory = false }
     panels.file?.let { f ->
         val close = { panels.file = null }
-        Sheet(close, "File", padded = false) { Box(Modifier.height(sheetHeight()).keepScrollInside()) { FileScreen(hub, f.path, close, line = f.line) } }
+        Sheet(close, "File", padded = false) { Box(Modifier.height(sheetHeight()).keepScrollInside()) { FileScreen(hub, f.path, close, line = f.line, chat = f.chat ?: hub.pageChat) } }
     }
     when (panels.dialog) {
         "rename" -> RenameDialog(live.title, onSave = { hub.rename(sessionId!!, it) }, onDismiss = { panels.dialog = null })

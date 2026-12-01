@@ -29,7 +29,8 @@ import no.pradhan.agentview.nativeapp.workspace.parseSketches
 import no.pradhan.agentview.nativeapp.workspace.parseTerms
 
 // The server reads the screens make, so their paths live in net/ (web: each feature's API file).
-suspend fun Hub.readFile(path: String, chat: String = pageChat) = parseFile(api.get("/api/file?path=${enc(path)}", chat))
+fun fileRoute(path: String) = "/api/file?path=${enc(path)}"
+suspend fun Hub.readFile(path: String, chat: String = pageChat) = parseFile(api.get(fileRoute(path), chat))
 suspend fun Hub.readDir(path: String) = parseDir(read("/api/dir?path=${enc(path)}"))
 suspend fun Hub.searchFiles(q: String) = parseSearch(read("/api/search?q=${enc(q)}"))
 suspend fun Hub.chatFiles(chat: String): List<String> = protocolJson.decodeFromString(api.get("/api/files", chat))

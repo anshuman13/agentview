@@ -177,9 +177,9 @@ fun CopyPathItems(hub: Hub, path: String, cwd: String, close: () -> Unit) {
 // A file of the chat's folder: syntax highlighted, as a diff against HEAD when it changed, Markdown rendered.
 // With a line (a review finding) it opens as plain file text scrolled to that line.
 @Composable
-fun FileScreen(hub: Hub, path: String, onBack: () -> Unit, diffFirst: Boolean = true, line: Int? = null) {
+fun FileScreen(hub: Hub, path: String, onBack: () -> Unit, diffFirst: Boolean = true, line: Int? = null, chat: String = hub.pageChat) {
     BackHandler(onBack = onBack)
-    val (load, reload) = rememberLoad(path, hub.pageChat) { hub.readFile(path) }
+    val (load, reload) = rememberLoad(path, chat) { hub.readFile(path, chat) }
     val file = load.data
     LaunchedEffect(hub, path) { hub.fileChanged.collect { if (it == path) reload() } }
     var mode by rememberSaveable(path, line) { mutableStateOf(if (diffFirst && line == null) "diff" else "file") }
@@ -207,7 +207,7 @@ fun FileScreen(hub: Hub, path: String, onBack: () -> Unit, diffFirst: Boolean = 
                 file == null && load.error.isNotEmpty() -> ErrorHint(load.error)
                 file == null -> Hint("Loading…")
                 file.error != null -> EmptyState(fileError(file.error))
-                file.image -> Column(Modifier.padding(Tokens.sp8)) { ChatImage(hub, hub.pageChat, path) }
+                file.image -> Column(Modifier.padding(Tokens.sp8)) { ChatImage(hub, chat, path) }
                 file.binary -> EmptyState("Binary file")
                 showDoc -> {
                     val tasks = remember(path, file.content) { if (isSpecPath(path)) specTasks(file.content) else emptyList() }

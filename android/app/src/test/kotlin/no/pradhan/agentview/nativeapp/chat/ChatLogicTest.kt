@@ -2,7 +2,10 @@ package no.pradhan.agentview.nativeapp.chat
 
 import java.time.Instant
 import java.time.ZoneId
+import no.pradhan.agentview.nativeapp.app.fileRoute
 import no.pradhan.agentview.nativeapp.codex.codexZone
+import no.pradhan.agentview.nativeapp.net.chatScoped
+import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.ops.Agent
@@ -35,6 +38,15 @@ class ChatLogicTest {
         panels.closeAgents()
         assertEquals(false, panels.agents)
         assertEquals(null, panels.agent)
+    }
+
+    @Test fun fileLinkOpensThroughTheTranscriptsChat() {
+        val panels = ChatPanels()
+        panels.openFile(".claude/handoff/spec.md", 12, "c2")
+        assertEquals(FilePath(".claude/handoff/spec.md", 12, "c2"), panels.file)
+        val f = panels.file!!
+        assertEquals("/api/file?path=.claude%2Fhandoff%2Fspec.md&chat=c2", chatScoped(fileRoute(f.path), f.chat!!))
+        assertEquals("/api/file?path=%7E%2Fa.md", chatScoped(fileRoute("~/a.md"), ""))
     }
 
     @Test fun replyTimeIsAgoThenClockThenDay() {

@@ -33,6 +33,8 @@ class ApiError(message: String, val code: Int = 0) : Exception(message)
 
 fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
+fun chatScoped(path: String, chat: String) = if (chat.isEmpty()) path else path + (if ('?' in path) "&" else "?") + "chat=${enc(chat)}"
+
 // The REST routes of server/src/http/routes.ts that the chat screens read and write.
 // One client for the whole app, so its connections and threads are shared; callers that need other timeouts use newBuilder().
 val sharedHttp: OkHttpClient by lazy { OkHttpClient() }
@@ -164,7 +166,7 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
     suspend fun mcpIcon(name: String, server: String?): ByteArray = call(url("/api/mcp/icon?name=${enc(name)}" + if (server?.startsWith("http") == true) "&url=${enc(server)}" else ""))
 
     // Chat-scoped routes run in the chat's folder; without a chat the server uses the last viewed one.
-    private fun scoped(path: String, chat: String) = if (chat.isEmpty()) path else path + (if ('?' in path) "&" else "?") + "chat=${enc(chat)}"
+    private fun scoped(path: String, chat: String) = chatScoped(path, chat)
     // slow: the route runs an IB query on the mini, which may take a few minutes.
     suspend fun get(path: String, chat: String = "", slow: Boolean = false): String = call(url(scoped(path, chat)), if (slow) long else http).decodeToString()
     suspend fun post(path: String, body: String, chat: String = "", slow: Boolean = false): String = call(url(scoped(path, chat)).post(body.toRequestBody(json)), if (slow) long else http).decodeToString()
