@@ -278,6 +278,8 @@ export type ServerMessage =
   | { type: 'pending'; request: PendingRequest }
   | { type: 'resolved'; id: string }
   | { type: 'file_changed'; path: string; source: 'tool' | 'watcher' }
+  // The chat's open_file tool: show this file (relative to the chat's folder, or absolute) in the editor.
+  | { type: 'open_file'; path: string; line?: number }
   // A merge into the SessionInfo the client holds: `commands` and `mcp` are left out while unchanged since the last update. `init` carries them whole.
   | { type: 'session'; session: SessionUpdate }
   | { type: 'live'; chats: LiveChat[] }

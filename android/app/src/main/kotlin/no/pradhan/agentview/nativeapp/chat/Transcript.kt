@@ -284,6 +284,7 @@ internal fun ItemRow(hub: Hub, it: Item, chat: String, cwd: String, settled: Boo
         is Item.Step -> when (it.use.name) {
             ALARM_TOOL -> AlarmCard(it, !settled)
             BUILD_TOOL -> BuildCard(hub, it)
+            OPEN_TOOL -> OpenFileCard(hub, it, cwd)
             else -> StepRow(it, cwd, settled, foldOpen(hub.chatView(chat), "step"))
         }
         is Item.File -> if (it.error != null) FileCard(hub, it, cwd)

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { type AttentionItem, type ChatRun, type LiveChat, type RestartWait, type ReviewFindings, type ServerState } from '../../../../shared/protocol';
 import { apiUrl } from '../api';
 import type { OpenFrom } from '../../chat/fileLink';
+import { FOLLOW_KEY } from './followLogic';
 import { parseOutbox, type Queued } from './outboxLogic';
 
 type UiState = {
@@ -35,6 +36,9 @@ const alone = () => {
 export const embedded = typeof window !== 'undefined' && (window.self !== window.top || alone());
 const storedBeside = () => { try { return embedded ? null : localStorage.getItem('agentview.beside') || null; } catch { return null; } };
 
+// The eye toggle in the file bar, on unless turned off in this browser.
+export const storedFollow = () => { try { return localStorage.getItem(FOLLOW_KEY) !== '0'; } catch { return true; } };
+
 export const OUTBOX_KEY = 'agentview.outbox';
 const storedOutbox = () => { try { return parseOutbox(JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? '[]')); } catch { return []; } };
 
@@ -58,7 +62,7 @@ let state: State = {
   findings: {},
   seen: {},
   outbox: storedOutbox(),
-  ui: { connected: false, openFile: null, follow: false, switcherOpen: false, repoPicker: false, beside: storedBeside(), sketch: null },
+  ui: { connected: false, openFile: null, follow: storedFollow(), switcherOpen: false, repoPicker: false, beside: storedBeside(), sketch: null },
 };
 
 const listeners = new Set<() => void>();

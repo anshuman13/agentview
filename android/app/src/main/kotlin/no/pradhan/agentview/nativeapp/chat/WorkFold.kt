@@ -224,7 +224,7 @@ private fun foldGroups(items: List<Item>, events: List<ChatEvent>, cards: Set<St
             val shown = it.id in prompts || i == reply || it is Item.Blocked || it is Item.Review ||
                 (it is Item.System && it.error) ||
                 (it is Item.File && it.error == null && (isSketchPath(it.path) || it.id in cards)) ||
-                (it is Item.Step && (it.use.name == ALARM_TOOL || it.use.name == BUILD_TOOL))
+                (it is Item.Step && (it.use.name == ALARM_TOOL || it.use.name == BUILD_TOOL || it.use.name == OPEN_TOOL))
             if (!shown || it is Item.Agent) hidden += it
             if (shown) rows += FoldRow.Row(it)
         }

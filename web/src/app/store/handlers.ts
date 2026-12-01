@@ -2,7 +2,8 @@ import { appendTo, ATTENTION_LABEL, ROW_WINDOW, type LiveChat, type ServerMessag
 import { notify } from '../runtime/notify';
 import { isMuted } from '../runtime/mute';
 import { initPage, isBeforePage, trimHeld } from '../runtime/pageEvents';
-import { EMPTY_SESSION, embedded, getState, notice, set, setFindings, setUi } from './core';
+import { EMPTY_SESSION, embedded, getState, notice, set, setFindings, setUi, storedFollow } from './core';
+import { followsChange } from './followLogic';
 import { bundled } from '../api';
 import { markSeen } from './seen';
 import { flushOutbox, send } from './send';
@@ -123,8 +124,22 @@ function onPending(m: Extract<ServerMessage, { type: 'pending' }>) {
 function onFileChanged(m: Extract<ServerMessage, { type: 'file_changed' }>) {
   set((s) => ({
     recentFiles: [m.path, ...s.recentFiles.filter((f) => f !== m.path)].slice(0, 30),
-    ui: s.ui.follow && m.source === 'tool' ? { ...s.ui, openFile: m.path } : s.ui,
+    ui: s.ui.follow && followsChange(m.source, m.path, s.session.running) ? { ...s.ui, openFile: m.path, openLine: null, openFrom: null } : s.ui,
   }));
+}
+
+// The chat asked to show a file; it stops following for the rest of the turn so its next edits do not move away from it.
+function onOpenFile(m: Extract<ServerMessage, { type: 'open_file' }>) {
+  setUi({ openFile: m.path, openLine: m.line ?? null, openFrom: null, follow: false });
+}
+
+// A new turn picks up following again after the user (or the chat) opened a file by hand.
+function onSession(m: Extract<ServerMessage, { type: 'session' }>) {
+  set((s) => {
+    const starts = m.session.running === true && !s.session.running;
+    return { session: { ...s.session, ...m.session }, ...(starts && !s.ui.follow && storedFollow() && { ui: { ...s.ui, follow: true } }) };
+  });
+  keepModels();
 }
 
 function onLive(m: Extract<ServerMessage, { type: 'live' }>) {
@@ -165,9 +180,8 @@ export function handle(m: ServerMessage) {
     case 'pending': return onPending(m);
     case 'resolved': return set((s) => ({ pending: s.pending.filter((p) => p.id !== m.id) }));
     case 'file_changed': return onFileChanged(m);
-    case 'session':
-      set((s) => ({ session: { ...s.session, ...m.session } }));
-      return keepModels();
+    case 'open_file': return onOpenFile(m);
+    case 'session': return onSession(m);
     case 'live': return onLive(m);
     case 'runs': return set({ runs: m.runs });
     case 'attention': return onAttention(m);

@@ -11,13 +11,13 @@ import { AlarmCard } from './AlarmCard';
 import { BuildCard } from './BuildCard';
 import { BuildBar } from './BuildBar';
 import { SketchCard } from './SketchCard';
-import { DocCard } from './DocCard';
+import { DocCard, OpenFileCard } from './DocCard';
 import { SubChatRows } from './SubChatRows';
 import { FindBar, findPending, markHit, takeFind, type FindRequest } from './FindBar';
 import { showTurn, turnPending } from '../../sessions/openChat';
 import { RewindLink } from './Rewind';
 import { createFoldBuilder, type FoldRow } from './workFold';
-import { ALARM_TOOL, BUILD_TOOL, createTranscriptBuilder, exploreRuns, dayDividers, newMarker, newReplies, openAtNew, replyBefore, rewindReplies, turnAnswers, docCards, isDocFile, fileMeta, sameItem, type Item, type Rewind } from './steps';
+import { ALARM_TOOL, BUILD_TOOL, OPEN_TOOL, createTranscriptBuilder, exploreRuns, dayDividers, newMarker, newReplies, openAtNew, replyBefore, rewindReplies, turnAnswers, docCards, isDocFile, fileMeta, sameItem, type Item, type Rewind } from './steps';
 import { pressable, useTick } from '../../ui/util';
 import { turnMeter } from '../../sessions/agents';
 import { useCan } from '../useCan';
@@ -192,6 +192,7 @@ function RowImpl({ it, cwd, settled, card, answer, fork, rewind, readOnly, fresh
     case 'step':
       if (it.use.name === ALARM_TOOL) return <AlarmCard use={it.use} result={it.result} running={!settled} />;
       if (it.use.name === BUILD_TOOL) return <BuildCard use={it.use} result={it.result} />;
+      if (it.use.name === OPEN_TOOL) return <OpenFileCard use={it.use} cwd={cwd} />;
       return <Step use={it.use} result={it.result} cwd={cwd} settled={settled} />;
     case 'file':
       if (isSketchPath(it.path) && !it.error) return <SketchCard path={it.path} meta={fileMeta(it, 'Sketch')} />;

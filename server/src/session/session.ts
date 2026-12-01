@@ -160,6 +160,10 @@ export class AgentSession implements AgentHost {
   }
 
   phoneAlarm = phoneAlarm;
+
+  openFile(file: string, line?: number) {
+    this.emit({ type: 'open_file', path: file, ...(line && { line }) });
+  }
   startBuild?: (cwd: string, line: string, from?: string | null) => Promise<string>;
 
   private setResumeCommand() {

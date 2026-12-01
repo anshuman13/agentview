@@ -90,6 +90,7 @@ fun duration(ms: Long): String = when {
 }
 
 const val ALARM_TOOL = "mcp__agentview__phone_alarm"
+const val OPEN_TOOL = "mcp__agentview__open_file"
 
 enum class AlarmTone { Pending, Ok, Error }
 
@@ -159,6 +160,7 @@ fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEve
         "Advisor" -> return Label("Consulted", "the advisor")
         ALARM_TOOL -> return Label("Set", "an alarm")
         BUILD_TOOL -> return Label("Started", "a build")
+        OPEN_TOOL -> return Label("Opened", input.s("path"))
         "ExitPlanMode" -> return planStep(input.s("plan"), result)
         "EnterPlanMode" -> return Label("Entered", "plan mode")
     }

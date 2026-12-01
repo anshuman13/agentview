@@ -301,6 +301,17 @@ internal fun DocCard(hub: Hub, it: Item.File, cwd: String) {
     if (open) FileSheet(hub, rel, docTitle(rel)) { open = false }
 }
 
+// A file the chat opened with open_file: the phone never pops it open, a tap opens it in a sheet.
+@Composable
+internal fun OpenFileCard(hub: Hub, it: Item.Step, cwd: String) {
+    var open by rememberSaveable(it.id) { mutableStateOf(false) }
+    val rel = relPath(it.use.input.s("path"), cwd)
+    val cut = rel.lastIndexOf('/')
+    val name = rel.substring(cut + 1)
+    TranscriptBox(hub, "open:${it.id}", name, if (cut >= 0) rel.substring(0, cut + 1) else "", icon = "file", onOpen = { open = true }, action = { LinkAction("Open") { open = true } })
+    if (open) FileSheet(hub, rel, name) { open = false }
+}
+
 @Composable
 private fun FileSheet(hub: Hub, rel: String, title: String, onDismiss: () -> Unit) {
     no.pradhan.agentview.nativeapp.ui.Sheet(onDismiss, title, padded = false) {

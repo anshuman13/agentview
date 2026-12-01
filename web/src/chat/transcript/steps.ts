@@ -91,6 +91,7 @@ export function stepLabel(name: string, input: Record<string, unknown>, cwd = ''
     case 'ToolSearch': return { verb: 'Looked up', object: `tools for "${s('query')}"` };
     case ALARM_TOOL: return { verb: 'Set', object: 'an alarm' };
     case BUILD_TOOL: return { verb: 'Started', object: 'a build' };
+    case OPEN_TOOL: return { verb: 'Opened', object: s('path') };
     case 'Advisor': return { verb: 'Consulted', object: 'the advisor' };
     case 'ExitPlanMode': return planStep(s('plan'), result);
     case 'EnterPlanMode': return { verb: 'Entered', object: 'plan mode' };
@@ -114,6 +115,7 @@ export const stepTone = (name: string): Tone => TONES[name] ?? (name.startsWith(
 
 export const ALARM_TOOL = 'mcp__agentview__phone_alarm';
 export const BUILD_TOOL = 'mcp__agentview__start_build';
+export const OPEN_TOOL = 'mcp__agentview__open_file';
 
 export type AlarmCard = { time: string; label: string; status: string; tone: 'pending' | 'ok' | 'error' };
 
