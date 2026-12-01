@@ -11,6 +11,6 @@
   { "name": "spaces in a link target", "text": "/Users/me/reports/Shared pieces.md", "link": true, "expected": { "path": "/Users/me/reports/Shared pieces.md" } },
   { "name": "spaces in code stay code", "text": "cat docs/a.md", "expected": null },
   { "name": "hidden folder relative", "text": ".claude/handoff/spec.md", "link": true, "expected": { "path": ".claude/handoff/spec.md" } },
-  { "name": "hidden folder absolute", "text": "/Users/me/workspace/agent-token-service/.claude/handoff/spec.md", "link": true, "expected": { "path": "/Users/me/workspace/agent-token-service/.claude/handoff/spec.md" } },
-  { "name": "hidden folder home", "text": "~/workspace/agent-token-service/.claude/handoff/spec.md", "link": true, "expected": { "path": "~/workspace/agent-token-service/.claude/handoff/spec.md" } }
+  { "name": "hidden folder absolute", "text": "/Users/me/workspace/demo-service/.claude/handoff/spec.md", "link": true, "expected": { "path": "/Users/me/workspace/demo-service/.claude/handoff/spec.md" } },
+  { "name": "hidden folder home", "text": "~/workspace/demo-service/.claude/handoff/spec.md", "link": true, "expected": { "path": "~/workspace/demo-service/.claude/handoff/spec.md" } }
 ]
