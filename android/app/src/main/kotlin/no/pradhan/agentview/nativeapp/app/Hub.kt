@@ -164,6 +164,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val connected: StateFlow<Boolean> = _connected
 
     val notice = MutableStateFlow<String?>(null)
+    // A pending server restart (its waitingOn list, null from an older server); cleared when the link drops or it is cancelled.
+    val restart = MutableStateFlow<ServerMessage.Restarting?>(null)
     // Elements picked in the Browser screen, shown as chips in the composer and added to the next prompt (web agentview:element).
     val elements = MutableStateFlow<List<no.pradhan.agentview.nativeapp.workspace.PickedElement>>(emptyList())
 
@@ -270,6 +272,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         },
         onConnected = { up ->
             _connected.value = up
+            if (!up) restart.value = null
             if (up) {
                 viewModelScope.launch { refreshSettings() }
                 viewModelScope.launch { refreshWorkspace(force = true) }
@@ -376,6 +379,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
         if (m is ServerMessage.FileChanged) fileChanged.tryEmit(m.path)
+        if (m is ServerMessage.Restarting) restart.value = m
+        if (m is ServerMessage.RestartCancelled) { restart.value = null; notice.value = m.text }
         withFixture(m, fixtureChat, store.wanted)?.let(store::handle)
         store.state.value.session?.let { s ->
             val group = modelGroup(s.provider, providers.value)

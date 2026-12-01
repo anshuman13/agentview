@@ -125,6 +125,10 @@ data class LiveChat(
 // The chat's first pending request, which the session list can answer without opening the chat.
 val LiveChat.asked: Pending? get() = request?.let(::parsePending)
 
+// shared/protocol.ts RestartWait: a chat a pending restart waits on.
+@Serializable
+data class RestartWait(val id: String, val title: String = "", val why: String = "")
+
 // shared/protocol.ts LiveAgent: a running subagent of a chat.
 @Serializable
 data class LiveAgent(val id: String, val description: String = "", val type: String = "", val startedAt: Long = 0)
@@ -343,6 +347,9 @@ sealed interface ServerMessage {
     data class Findings(val review: ReviewFindings) : ServerMessage
     data class FileChanged(val path: String) : ServerMessage
     data class PhoneAlarm(val id: String, val time: String, val day: String?, val label: String) : ServerMessage
+    // waitingOn is null from an older server, which sends no list.
+    data class Restarting(val waitingOn: List<RestartWait>?) : ServerMessage
+    data class RestartCancelled(val text: String) : ServerMessage
     data class Other(val type: String) : ServerMessage
 }
 
@@ -373,6 +380,8 @@ fun parseMessage(data: String): ServerMessage {
         "findings" -> ServerMessage.Findings(protocolJson.decodeFromJsonElement(ReviewFindings.serializer(), o["review"]!!))
         "file_changed" -> ServerMessage.FileChanged(o["path"]!!.jsonPrimitive.content)
         "phone_alarm" -> ServerMessage.PhoneAlarm(o["id"]!!.jsonPrimitive.content, o["time"]!!.jsonPrimitive.content, o["day"]?.jsonPrimitive?.contentOrNull, o["label"]?.jsonPrimitive?.contentOrNull ?: "")
+        "restarting" -> ServerMessage.Restarting(o["waitingOn"]?.takeIf { it is JsonArray }?.let { protocolJson.decodeFromJsonElement(ListSerializer(RestartWait.serializer()), it) })
+        "restart_cancelled" -> ServerMessage.RestartCancelled(o["text"]?.jsonPrimitive?.contentOrNull ?: "")
         else -> ServerMessage.Other(type)
     }
 }

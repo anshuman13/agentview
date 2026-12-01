@@ -354,6 +354,7 @@ fun App(hub: Hub) {
                 if (rail) SideRail(dests)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     if (banner == OfflineState.Shown) OfflineBanner(onRetry = hub::retry)
+                    if (connected) RestartBanner(hub)
                     CompositionLocalProvider(LocalNotice provides notify, LocalCodeColors provides { t, l -> codeColors(t, l) }) { AppNavHost(hub, nav, isExpanded(width), Modifier.weight(1f)) }
                 }
             }
@@ -385,6 +386,16 @@ private fun OfflineBanner(onRetry: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(av.warnContainer).padding(start = Tokens.listPad, end = Tokens.sp4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Text("Offline. Trying to reconnect…", color = av.onWarnContainer, style = Type.subheadline)
         Button("Retry", onRetry, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+    }
+}
+
+@Composable
+private fun RestartBanner(hub: Hub) {
+    val restart by hub.restart.collectAsState()
+    val busy by hub.store.state.select { busyChats(it.live) }
+    val r = restart ?: return
+    Row(Modifier.fillMaxWidth().background(av.warnContainer).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+        Text(restartText(r.waitingOn, busy), color = av.onWarnContainer, style = Type.subheadline)
     }
 }
 
