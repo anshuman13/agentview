@@ -13,7 +13,7 @@ vi.mock('node:fs/promises', () => ({
   writeFile: vi.fn(async (_p: string, data: string) => void (files.tmp = data)),
   rename: vi.fn(async () => void (files.observe = files.tmp)),
 }));
-const { notifyAway, pushNtfy, stallReason, stallWatch } = await import('./notify.js');
+const { notifyAway, pushNtfy, stallReason, stallWatch, watched } = await import('./notify.js');
 
 describe('pushNtfy', () => {
   const sent = vi.fn(async () => new Response(''));
@@ -73,12 +73,12 @@ describe('stallWatch', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('reports a running chat once after 15 quiet minutes and clears it on the next message', () => {
+  it('reports a running chat once after 10 quiet minutes and clears it on the next message', () => {
     const onStall = vi.fn();
     const w = stallWatch(onStall);
     w.seen('a', true);
     w.seen('b', false);
-    vi.advanceTimersByTime(14 * 60_000);
+    vi.advanceTimersByTime(9 * 60_000);
     expect(onStall).not.toHaveBeenCalled();
     vi.advanceTimersByTime(2 * 60_000);
     expect(onStall).toHaveBeenCalledTimes(1);
@@ -88,7 +88,9 @@ describe('stallWatch', () => {
     expect(onStall).toHaveBeenCalledTimes(1);
     expect(w.seen('a', true)).toBe(true);
     expect(w.stalled('a')).toBe(false);
-    vi.advanceTimersByTime(16 * 60_000);
+    vi.advanceTimersByTime(9 * 60_000);
+    expect(onStall).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2 * 60_000);
     expect(onStall).toHaveBeenCalledTimes(2);
   });
 
@@ -105,10 +107,18 @@ describe('stallWatch', () => {
     const onStall = vi.fn();
     const w = stallWatch(onStall);
     w.seen('a', true);
-    vi.advanceTimersByTime(10 * 60_000);
+    vi.advanceTimersByTime(5 * 60_000);
     expect(w.seen('a', false)).toBe(false);
     vi.advanceTimersByTime(10 * 60_000);
     expect(onStall).not.toHaveBeenCalled();
+  });
+});
+
+describe('watched', () => {
+  it('watches a running chat and one waiting on a request', () => {
+    expect(watched({ session: { running: true }, pending: [] })).toBe(true);
+    expect(watched({ session: { running: false }, pending: [{}] })).toBe(true);
+    expect(watched({ session: { running: false }, pending: [] })).toBe(false);
   });
 });
 

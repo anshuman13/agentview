@@ -17,7 +17,7 @@ import { BUILD_CAP_PCT, parseBuild } from '../../../shared/build.js';
 import { latestSample } from '../usage/store.js';
 import { loadSettings } from '../settings.js';
 import { desktopActive } from '../presence.js';
-import { notifyAway } from '../integrations/notify.js';
+import { notifyAway, watched } from '../integrations/notify.js';
 import { allowedFolder } from '../workspace/files.js';
 import { applyInitialModel } from './initialModel.js';
 import { watchFiles } from './watchFiles.js';
@@ -40,7 +40,7 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   }
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);
-  const woke = seenRunning(chat, chat.state.session.running);
+  const woke = seenRunning(chat, watched(chat.state));
   const listed = m.type === 'event' ? m.event.kind === 'user' : m.type === 'session' ? listedChanged(chat) : m.type !== 'append';
   if (woke || listed) broadcastLive();
 }

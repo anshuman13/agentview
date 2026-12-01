@@ -51,8 +51,11 @@ export function post(title: string, subtitle: string, body: string, url = `${APP
   } catch {}
 }
 
-export const STALL_MS = 15 * 60_000;
+export const STALL_MS = 10 * 60_000;
 export const BUILD_STALL_MS = 8 * 60_000;
+
+// A chat counts as running for the stall watch while its turn runs or a request waits for the user.
+export const watched = (s: { session: { running: boolean }; pending: unknown[] }) => s.session.running || s.pending.length > 0;
 
 // Running chats that send nothing for a while are reported once; the mark goes at their next message.
 export function stallWatch(onStall: (id: string) => void, every = 60_000, limit: (id: string) => number = () => STALL_MS) {
