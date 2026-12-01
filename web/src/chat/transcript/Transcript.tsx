@@ -163,7 +163,7 @@ function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill
       })}
       {running && <Working />}
       {failText && <EndLine key={events.length} text={failText} label="Retry" onPress={retry} />}
-      {stalled && !failed && <EndLine text="No activity for 15 min" label="Resume" onPress={resume} />}
+      {stalled && !failed && <EndLine text="No activity for 10 min" label="Resume" onPress={resume} />}
       <UnsentRows />
       </div>
     </div>

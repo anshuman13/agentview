@@ -41,7 +41,7 @@ export function headerState(chat: Pick<LiveChat, 'pending' | 'failed' | 'stalled
   const { run } = chat;
   if (chat.pending > 0) return { text: 'Needs you', tone: 'needs' };
   if (chat.failed) return { text: 'Failed', tone: 'failed' };
-  if (chat.stalled) return { text: 'No activity for 15 min', tone: 'failed' };
+  if (chat.stalled) return { text: 'No activity for 10 min', tone: 'failed' };
   if (chat.running) return { text: chat.status && chat.status !== 'Idle' ? chat.status : 'Working', tone: 'running' };
   if (agents) return { text: `Running · ${agents} ${agents === 1 ? 'agent' : 'agents'}`, tone: 'running' };
   if (run?.state === 'paused') return { text: run.why ? `Paused · ${run.why}` : 'Paused', tone: 'warn' };

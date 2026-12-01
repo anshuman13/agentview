@@ -229,7 +229,7 @@ export function LiveRow({ c, saved, repo, branch, selected, pinned, actions, ask
   const builds = useStore((s) => buildsState(s.live, saved?.buildMembers, saved ? ownIds(saved) : []));
   const line = chatLine(c, events);
   const shownCwd = useStore((s) => s.session.cwd);
-  const when = c.pending ? metaLine(c.ask, since(c.lastActive)) : c.stalled ? 'No activity for 15 min' : c.running ? line.text || 'Working' : metaLine(since(Math.max(c.lastActive, saved?.lastModified ?? 0)), askLine(c.run));
+  const when = c.pending ? metaLine(c.ask, since(c.lastActive)) : c.stalled ? 'No activity for 10 min' : c.running ? line.text || 'Working' : metaLine(since(Math.max(c.lastActive, saved?.lastModified ?? 0)), askLine(c.run));
   // Slack's sidebar draft line: an unsent composer draft replaces the meta line, except in the chat you are in.
   const draft = selected ? '' : draftLine(readDraft(draftKey(c.id, c.sessionId), c.id));
   const main = draft ? draftMeta(draft) : (

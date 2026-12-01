@@ -241,7 +241,7 @@ class ChatRows(
         val line = c.edits?.takeIf { !c.running && c.pending == 0 && (it.add > 0 || it.del > 0) }
         val when_ = when {
             c.pending > 0 -> metaLine(c.ask, since(c.lastActive))
-            c.stalled -> "No activity for 15 min"
+            c.stalled -> "No activity for 10 min"
             c.running -> c.status.ifBlank { "Working" }
             else -> metaLine(since(maxOf(c.lastActive, s?.lastModified ?: 0)), askLine(c.run))
         }

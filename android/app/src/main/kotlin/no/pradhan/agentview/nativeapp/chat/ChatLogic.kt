@@ -21,7 +21,7 @@ enum class ChatTone { Running, Needs, Failed, Warn, Idle }
 fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
     live.pending > 0 -> StatusLine("Needs you", ChatTone.Needs)
     live.failed -> StatusLine("Failed", ChatTone.Failed)
-    live.stalled -> StatusLine("No activity for 15 min", ChatTone.Failed)
+    live.stalled -> StatusLine("No activity for 10 min", ChatTone.Failed)
     (session?.running ?: live.running) -> StatusLine(runningText(live), ChatTone.Running)
     live.agentList.isNotEmpty() -> StatusLine("Running · ${plural(live.agentList.size, "agent")}", ChatTone.Running)
     live.run?.state == "paused" -> StatusLine(live.run.why?.takeIf { it.isNotEmpty() }?.let { "Paused · $it" } ?: "Paused", ChatTone.Warn)
