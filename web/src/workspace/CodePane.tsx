@@ -4,6 +4,7 @@ import type { EditorView } from '@codemirror/view';
 import { setUi, useStore } from '../app/store';
 import { imageUrl } from '../chat/chatApi';
 import { fileRequest, isDocPath } from './fileApi';
+import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
 import { IconButton } from '../ui/Button';
 import { EmptyState } from '../ui/Panel';
@@ -21,7 +22,7 @@ const SPLIT_KEY = 'diff-split';
 const CsvTable = lazy(() => import('./CsvTable').then((m) => ({ default: m.CsvTable })));
 const MarkdownDoc = lazy(() => import('./MarkdownDoc').then((m) => ({ default: m.MarkdownDoc })));
 
-function useFile(path: string | null, bump: unknown, paused = false) {
+function useFile(path: string | null, bump: unknown, paused = false, chat?: string) {
   const [file, setFile] = useState<FileData | null>(null);
   const [tick, setTick] = useState(0);
   const hold = useRef(paused);
@@ -40,7 +41,7 @@ function useFile(path: string | null, bump: unknown, paused = false) {
   useEffect(() => {
     if (!path || hold.current) return;
     let cancelled = false;
-    fileRequest(path)
+    fileRequest(path, undefined, chat)
       .then((r) => r.json())
       .then((d: { content?: string; original?: string; image?: boolean; binary?: boolean; error?: string }) => {
         if (cancelled) return;
@@ -53,7 +54,7 @@ function useFile(path: string | null, bump: unknown, paused = false) {
     return () => {
       cancelled = true;
     };
-  }, [path, bump, tick]);
+  }, [path, chat, bump, tick]);
   return [file?.path === path ? file : null, () => setTick((n) => n + 1)] as const;
 }
 
@@ -127,7 +128,8 @@ export function CodePane() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState<'' | 'saving' | 'saved' | 'failed'>('');
   const viewRef = useRef<EditorView | null>(null);
-  const [file, reload] = useFile(openFile, recent[0] === openFile ? recent : null, edit && dirty);
+  const readChat = useStore((s) => fileChat(s.ui.openFile, s.ui.openFrom, s.live));
+  const [file, reload] = useFile(openFile, recent[0] === openFile ? recent : null, edit && dirty, readChat);
 
   useEffect(() => {
     setEdit(false);
@@ -161,7 +163,7 @@ export function CodePane() {
     if (!openFile) return false;
     setSaving('saving');
     try {
-      const r = await fileRequest(openFile, { method: 'PUT', body: text });
+      const r = await fileRequest(openFile, { method: 'PUT', body: text }, readChat);
       if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Save failed');
       setDirty(false);
       setSaving('saved');
@@ -204,7 +206,7 @@ export function CodePane() {
         </div>
       </div>
       {file?.error && <EmptyState size="sm" title={file.error === 'path outside project' ? 'This file is outside the project folder' : file.error} />}
-      {file?.image && <div className="cd-empty"><img src={imageUrl(file.path)} alt={file.path} style={{ maxWidth: '100%', maxHeight: '100%' }} /></div>}
+      {file?.image && <div className="cd-empty"><img src={imageUrl(file.path, readChat)} alt={file.path} style={{ maxWidth: '100%', maxHeight: '100%' }} /></div>}
       {file?.binary && <EmptyState size="sm" title="Binary file" />}
       {file && !file.error && !file.image && !file.binary && (
         <Guard key={`${file.path}:${showDoc}`}>

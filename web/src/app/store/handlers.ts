@@ -81,7 +81,7 @@ function onInit(m: Extract<ServerMessage, { type: 'init' }>) {
     });
     const keep = shown && events.length === s.events.length && events.every((e, i) => e === s.events[i]);
     const moved = Boolean(s.session.cwd) && s.session.cwd !== m.state.session.cwd;
-    return { ...m.state, session: { ...EMPTY_SESSION, ...m.state.session }, earlier: page.earlier, events: keep ? s.events : events, findings: moved ? {} : s.findings, ui: { ...s.ui, restarting: false, ...(moved && { openFile: null, openLine: null }) } };
+    return { ...m.state, session: { ...EMPTY_SESSION, ...m.state.session }, earlier: page.earlier, events: keep ? s.events : events, findings: moved ? {} : s.findings, ui: { ...s.ui, restarting: false, ...(moved && { openFile: null, openLine: null, openFrom: null }) } };
   });
   view.shownId = m.state.session.id;
   view.settled = true;

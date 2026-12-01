@@ -90,6 +90,9 @@ export const fetchSubChatEvents = (session: string, before = '', limit = 150) =>
 // A text file in the chat's folder, such as a build spec.
 export const fetchTextFile = (path: string) => fetchJson<{ content: string }>(api(`/api/file?path=${encodeURIComponent(path)}`)).then((r) => r.content);
 
-export const imageUrl = (path: string) => api(`/api/image?path=${encodeURIComponent(path)}`);
+export const imageUrl = (path: string, chat?: string) => {
+  const url = `/api/image?path=${encodeURIComponent(path)}`;
+  return chat ? apiUrl(`${url}&chat=${encodeURIComponent(chat)}`) : api(url);
+};
 
 export const uploadPaste = (f: File) => fetchJson<{ path: string }>(apiUrl(`/api/paste?name=${encodeURIComponent(f.name || 'pasted')}`), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });

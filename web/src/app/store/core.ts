@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { type AttentionItem, type ChatRun, type LiveChat, type ReviewFindings, type ServerState } from '../../../../shared/protocol';
 import { apiUrl } from '../api';
+import type { OpenFrom } from '../../chat/fileLink';
 import { parseOutbox, type Queued } from './outboxLogic';
 
 type UiState = {
@@ -8,6 +9,7 @@ type UiState = {
   restarting?: boolean;
   openFile: string | null;
   openLine?: number | null;
+  openFrom?: OpenFrom | null;
   openEdit?: boolean;
   follow: boolean;
   switcherOpen: boolean;

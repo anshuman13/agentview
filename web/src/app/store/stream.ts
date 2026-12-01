@@ -76,7 +76,7 @@ export function switchedMac() {
   cache.clear();
   view.shownId = '';
   view.settled = false;
-  set((s) => ({ session: { ...s.session, id: '', sessionId: null }, events: [], pending: [], live: [], findings: {}, seen: {}, ui: { ...s.ui, connected: false, openFile: null, openLine: null, beside: null } }));
+  set((s) => ({ session: { ...s.session, id: '', sessionId: null }, events: [], pending: [], live: [], findings: {}, seen: {}, ui: { ...s.ui, connected: false, openFile: null, openLine: null, openFrom: null, beside: null } }));
   connect();
 }
 

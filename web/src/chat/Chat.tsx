@@ -3,6 +3,7 @@ import type { Token } from './transcript/md';
 import { copyText } from '../codex/view';
 import { getState, notice, setUi } from '../app/store';
 import { runInTerminal } from './chatApi';
+import { fileLinkUi } from './fileLink';
 import { CopyPathMenu, type MenuPoint } from '../workspace/CopyPathItems';
 import { cachedHtml, mdKey, storeHtml } from './transcript/mdCache';
 import { highlightCodeIn } from '../ui/codeHighlight';
@@ -28,7 +29,7 @@ function onCopy(e: MouseEvent<HTMLDivElement>) {
   const link = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
   if (link) {
     e.preventDefault();
-    return setUi({ openFile: link.dataset.open!, openLine: Number(link.dataset.line) || null, follow: false });
+    return setUi(fileLinkUi(link.dataset.open!, Number(link.dataset.line), getState().session));
   }
   const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-copy], [data-run]');
   if (!btn) return;
