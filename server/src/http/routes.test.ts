@@ -72,6 +72,20 @@ describe('routes', () => {
     expect((await call('PUT', '/api/terms')).json).toEqual(['t']);
   });
 
+  it('reads a hidden-folder file relative to the asked chat, not the shown one', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'file-'));
+    try {
+      await Bun.write(path.join(dir, '.claude/handoff/spec.md'), '# Spec\n');
+      const other = { id: 'c2', cwd: dir } as LiveChat;
+      const chats = () => new Map([['c1', chat], ['c2', other]]);
+      const r = await call('GET', '/api/file?chat=c2&path=.claude/handoff/spec.md', undefined, { chats } as Partial<RouteDeps>);
+      expect(r.code).toBe(200);
+      expect(r.json).toMatchObject({ path: '.claude/handoff/spec.md', content: '# Spec\n' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('streams the chat of the latest sub-chat for any session of its group', async () => {
     mocks.groupOf.mockResolvedValue(['root', 'kid']);
     const openEvents = vi.fn(() => new Response(''));
