@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { promises as realFs } from 'node:fs';
-import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals } from '../../../testing.js';
+import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals, waitFor } from '../../../testing.js';
 
 const files = { observe: '', tmp: '' };
 vi.mock('node:fs/promises', () => ({
@@ -13,7 +13,7 @@ vi.mock('node:fs/promises', () => ({
   writeFile: vi.fn(async (_p: string, data: string) => void (files.tmp = data)),
   rename: vi.fn(async () => void (files.observe = files.tmp)),
 }));
-const { notifyAway, pushNtfy, stallBody, stallReason, stallWatch, watched } = await import('./notify.js');
+const { notifyAway, notifyStall, pushNtfy, stallBody, stallReason, stallWatch, watched } = await import('./notify.js');
 
 describe('pushNtfy', () => {
   const sent = vi.fn(async () => new Response(''));
@@ -191,5 +191,31 @@ describe('stallBody', () => {
 
   it('names the open tool of a plain chat', () => {
     expect(stallBody(quiet, { name: 'Bash', since: Date.now() - 20 * 60_000 })).toBe('Running Bash for 20 minutes');
+  });
+});
+
+describe('notifyStall', () => {
+  const sent = vi.fn(async () => new Response(''));
+  const chat = { id: 'c1', provider: 'claude', cwd: '/w/repo', title: 'Fix it' } as never;
+  beforeEach(() => {
+    stubGlobal('fetch', sent);
+    process.env.AGENTVIEW_NTFY = 'topic';
+  });
+  afterEach(() => {
+    unstubAllGlobals();
+    delete process.env.AGENTVIEW_NTFY;
+    sent.mockClear();
+  });
+
+  it('pushes when nobody watches the chat', async () => {
+    notifyStall(chat, 'No output for 10 minutes', 0, false);
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+  });
+
+  it('skips the push while the chat has a viewer or the desktop is active', async () => {
+    notifyStall(chat, 'No output for 10 minutes', 1, false);
+    notifyStall(chat, 'No output for 10 minutes', 0, true);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(sent).not.toHaveBeenCalled();
   });
 });

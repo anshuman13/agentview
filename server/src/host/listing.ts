@@ -23,7 +23,7 @@ const stalls = stallWatch((id) => {
   const l = live.get(id);
   if (!l) return;
   const s = summaryOf(l.chat);
-  notifyStall(s, stallBody(s, openTool(l.chat), building(id) ? l.chat.build : undefined));
+  notifyStall(s, stallBody(s, openTool(l.chat), building(id) ? l.chat.build : undefined), viewers(l.chat), desktopActive(hub.desktopAt));
   broadcastLive();
 }, 60_000, (id) => (building(id) ? BUILD_STALL_MS : STALL_MS));
 

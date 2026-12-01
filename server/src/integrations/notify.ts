@@ -96,8 +96,10 @@ export function stallBody(chat: Pick<LiveChat, 'ask' | 'lastActive'>, openTool: 
   return stallReason({ ask: chat.ask, openTool }, chat.lastActive) + (retry ? '; the build step was stopped and is retried' : '');
 }
 
-export function notifyStall(chat: LiveChat, body: string) {
-  post(`${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`, chat.title, body, `${APP}/?chat=${chat.id}`);
+// Same rule as notifyAway: no alert while someone watches the chat, no ntfy push while the desktop is active.
+export function notifyStall(chat: LiveChat, body: string, viewers: number, desktopActive: boolean) {
+  if (viewers > 0) return;
+  post(`${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`, chat.title, body, `${APP}/?chat=${chat.id}`, !desktopActive);
 }
 
 // A topic name on ntfy.sh or a full URL, from the environment or the ntfy key in observe.json. Off without either.
