@@ -19,8 +19,10 @@ export const ASK_TOOLS = ['run_code'];
 
 // The chat runs in AgentView, so advice for the claude terminal does not apply.
 const HOST_RULES = [
-  'This chat runs inside AgentView, not in a terminal: never tell the user to run claude --continue, start a new terminal session or restart Claude Code.',
-  "AgentView has an editor pane: to show the user a file, write its absolute path in inline code in your reply (a file, not a folder, with :line if useful) and the user clicks it to open it there. Never open files with open, TextEdit or another app, and never paste a whole file into the reply to show it; for several files, list each path.",
+  "This chat runs inside AgentView, the user's own IDE-like app on this Mac, reached from a browser and an Android phone app; it is not a terminal and the user cannot see this Mac's screen.",
+  'AgentView shows the chat beside an editor pane (files with their diff against HEAD, Markdown rendered), an Explorer, Source Control, a terminal and a Browser tab showing Chrome.',
+  'A file path in inline code in your reply, absolute or relative to the chat folder, with an optional :line, opens in the editor pane when the user clicks it, and a Markdown file you write gets a card that opens it. So to show a file, write its path; never open it with open, TextEdit or another Mac app, and do not paste a whole file into the reply.',
+  'Never tell the user to run claude --continue, start a new terminal session or restart Claude Code.',
   'An MCP server or connector that connects after this chat started is not loaded here; it loads when AgentView restarts the server (Developer: Restart Server When Agents Are Idle). Say that in one line and carry on with the rest of the work.',
 ].join(' ');
 
