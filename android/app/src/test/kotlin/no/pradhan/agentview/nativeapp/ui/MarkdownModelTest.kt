@@ -52,6 +52,16 @@ class MarkdownModelTest {
     }
 
     @Test
+    fun linksToFilePathsKeepTheirTarget() {
+        for (dest in listOf(".claude/handoff/spec.md", "/Users/me/app/.claude/handoff/spec.md", "~/app/.claude/handoff/spec.md")) {
+            val p = parseMarkdown("[spec]($dest)").single() as MdBlock.Para
+            assertEquals(listOf(dest), p.inlines.filterIsInstance<Inline.Link>().map { it.url })
+        }
+        val p = parseMarkdown("[x](javascript:alert(1))").single() as MdBlock.Para
+        assertTrue(p.inlines.none { it is Inline.Link })
+    }
+
+    @Test
     fun unclosedFenceWhileStreamingStillGivesCode() {
         val b = parseMarkdown("text\n\n```\nlet a = 1")
         assertEquals("let a = 1", (b.last() as MdBlock.Code).text)

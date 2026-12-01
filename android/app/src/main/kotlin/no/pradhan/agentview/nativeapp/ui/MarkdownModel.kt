@@ -93,7 +93,8 @@ private fun inline(n: Node): List<Inline> = when (n) {
     is HtmlInline -> listOf(Inline.Text(n.literal))
     is Link -> {
         val kids = inlines(n)
-        if (SAFE.containsMatchIn(n.destination)) listOf(Inline.Link(n.destination, kids)) else kids
+        val keep = SAFE.containsMatchIn(n.destination) || filePath(decodedTarget(n.destination), true) != null
+        if (keep) listOf(Inline.Link(n.destination, kids)) else kids
     }
     // A model-written image would load its URL on render, so it shows as a link, as on the web.
     is Image -> {
