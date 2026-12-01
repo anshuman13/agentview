@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { resumePrompt } from '../session/resume.js';
-import { parseSaved, runningAgents, stoppedOf } from './restore.js';
+import { busyWhy, parseSaved, runningAgents, stoppedOf } from './restore.js';
 
 const events: any[] = [
   { id: 'w1', kind: 'tool_use', name: 'Workflow', input: { scriptPath: '/p/build.js' }, summary: '', at: 0 },
@@ -52,4 +52,17 @@ it('returns null for input that is not a saved chat list', () => {
 it('fills in missing crons and drops entries without a session id', () => {
   const r = parseSaved('{"view":"a","chats":[{"sessionId":"a"},{"crons":[]},null,{"sessionId":"b","crons":[{"id":"c"}]}]}');
   expect(r).toEqual({ view: 'a', chats: [{ sessionId: 'a', crons: [] }, { sessionId: 'b', crons: [{ id: 'c' }] }] });
+});
+
+it('says why a busy chat holds a restart', () => {
+  const chat = ({ running = false, compacting = false, pending = [] as unknown[], events = [] as unknown[], tasks = [] as unknown[] } = {}) =>
+    ({ state: { session: { running, compacting }, pending, events }, driver: { runningTasks: () => tasks } }) as any;
+  expect(busyWhy(chat(), false)).toBeUndefined();
+  expect(busyWhy(chat({ running: true }), false)).toBe('turn running');
+  expect(busyWhy(chat({ compacting: true }), false)).toBe('turn running');
+  expect(busyWhy(chat({ running: true }), true)).toBe('build task running');
+  expect(busyWhy(chat({ running: true, pending: [{}] }), true)).toBe('waiting for approval');
+  expect(busyWhy(chat({ events: [{ kind: 'agent', toolUseId: 'a', status: 'running', startedAt: 1 }] }), false)).toBe('background agent');
+  expect(busyWhy(chat({ tasks: [{ toolUseId: 'b' }] }), true)).toBe('background agent');
+  expect(busyWhy(chat({ pending: [{}] }), false)).toBeUndefined();
 });

@@ -18,6 +18,16 @@ export const liveAgents = (events: ChatEvent[]): LiveAgent[] =>
 export const busy = (chat: AgentSession) =>
   chat.state.session.running || chat.state.session.compacting || runningAgents(chat).length > 0 || (chat.driver.runningTasks?.().length ?? 0) > 0;
 
+export type BusyWhy = 'turn running' | 'background agent' | 'build task running' | 'waiting for approval';
+
+// Why a busy chat holds a restart; undefined when it does not.
+export function busyWhy(chat: AgentSession, building: boolean): BusyWhy | undefined {
+  if (!busy(chat)) return undefined;
+  if (chat.state.pending.length > 0) return 'waiting for approval';
+  if (chat.state.session.running || chat.state.session.compacting) return building ? 'build task running' : 'turn running';
+  return 'background agent';
+}
+
 export function stoppedOf(events: ChatEvent[], tasks: RunningTask[], midTurn: boolean): Stopped | undefined {
   if (!midTurn && !tasks.length) return undefined;
   return {

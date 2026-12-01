@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AgentSession } from '../session/session.js';
-import { busy } from './restore.js';
+import { busy, busyWhy } from './restore.js';
 import { codeHash } from './hash.js';
 import { lastActive } from './summary.js';
 import { closeChat } from './chats.js';
-import { runs } from './listing.js';
+import { runs, summaryOf } from './listing.js';
 import { saveAndExit } from './persist.js';
 import { apis, broadcast, hub, live, viewers } from './state.js';
 
@@ -19,6 +19,13 @@ const BOOT_CODE = CODE();
 const idle = (chat: AgentSession) => !busy(chat) && chat.crons.length === 0 && !runs.activeFor(chat.id) && chat.state.pending.length === 0 && viewers(chat) === 0 && chat !== hub.lastViewed;
 
 const anyBusy = () => [...live.values()].some(({ chat }) => busy(chat));
+
+// The chats a restart waits on, with why each one is busy.
+export const busyList = () =>
+  [...live.values()].flatMap(({ chat }) => {
+    const why = busyWhy(chat, Boolean(runs.buildFor(chat.id)));
+    return why ? [{ id: chat.id, title: summaryOf(chat).title, why }] : [];
+  });
 
 export function sweepIdle() {
   let orphaned = 0;
