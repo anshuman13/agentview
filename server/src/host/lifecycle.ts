@@ -9,6 +9,7 @@ import { runs, summaryOf } from './listing.js';
 import { saveAndExit } from './persist.js';
 import { post } from '../integrations/notify.js';
 import { apis, broadcast, hub, live, viewers } from './state.js';
+import type { RestartWait } from '../../../shared/protocol.js';
 
 const IDLE_MS = 10 * 60 * 1000;
 const ORPHAN_MS = 5 * 60 * 1000;
@@ -22,7 +23,7 @@ const idle = (chat: AgentSession) => !busy(chat) && chat.crons.length === 0 && !
 const anyBusy = () => [...live.values()].some(({ chat }) => busy(chat));
 
 // The chats a restart waits on, with why each one is busy.
-export const busyList = () =>
+export const busyList = (): RestartWait[] =>
   [...live.values()].flatMap(({ chat }) => {
     const why = busyWhy(chat, Boolean(runs.buildFor(chat.id)));
     return why ? [{ id: chat.id, title: summaryOf(chat).title, why }] : [];
@@ -41,7 +42,7 @@ export function sweepIdle() {
 const WAIT_MS = 30 * 60_000;
 let deadline = 0;
 
-export type RestartStatus = { restarting: boolean; waitingOn?: ReturnType<typeof busyList> };
+export type RestartStatus = { restarting: boolean; waitingOn?: RestartWait[] };
 
 export const restartStatus = (): RestartStatus => (hub.restarting ? { restarting: true, waitingOn: busyList() } : { restarting: false });
 
@@ -51,19 +52,21 @@ export function restart(now: boolean, force: boolean, timeoutMs = WAIT_MS): Rest
   if (!force && CODE() === BOOT_CODE) return { restarting: false };
   if (now) saveAndExit();
   if (!hub.restarting) {
-    broadcast({ type: 'restarting' });
+    let sent = busyList();
+    broadcast({ type: 'restarting', waitingOn: sent });
     deadline = Date.now() + timeoutMs;
     runs.holdSteps = true;
     hub.restarting = setInterval(() => {
       const waiting = busyList();
       if (!waiting.length) saveAndExit();
       else if (Date.now() >= deadline) cancelRestart(waiting, timeoutMs);
+      else if (JSON.stringify(waiting) !== JSON.stringify(sent)) broadcast({ type: 'restarting', waitingOn: (sent = waiting) });
     }, 1000);
   }
   return restartStatus();
 }
 
-export function cancelRestart(waiting?: ReturnType<typeof busyList>, timeoutMs = 0): RestartStatus {
+export function cancelRestart(waiting?: RestartWait[], timeoutMs = 0): RestartStatus {
   if (!hub.restarting) return { restarting: false };
   clearInterval(hub.restarting);
   hub.restarting = null;

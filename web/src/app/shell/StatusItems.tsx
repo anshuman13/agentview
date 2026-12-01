@@ -7,16 +7,18 @@ import { command, spendLines, weekPace } from '../../ui/util';
 import { OFFLINE_DELAY_MS, offlineBanner, type OfflineState } from '../runtime/offlineBanner';
 import { mcpDot, useCounts } from './counts';
 import { Badge } from '../../ui/Badge';
+import { restartText } from './restartBanner';
 
 export function Restarting() {
   const restarting = useStore((s) => s.ui.restarting && s.ui.connected);
   const busy = useStore((s) => s.live.filter((c) => c.running || c.agents).length);
   const agents = useStore((s) => s.live.reduce((n, c) => n + (c.agents ?? 0), 0));
+  const waits = useStore((s) => s.ui.restartWaits);
   if (!restarting) return null;
   return (
     <div className="app-update">
       <Icon name="debug-restart" small />
-      <span>Restarting AgentView when {busy > 1 ? `${busy} chats finish` : 'the agent finishes'}</span>
+      <span>{restartText(waits, busy)}</span>
       <a href="#" onClick={(e) => {
         e.preventDefault();
         if (busy && !confirm(`Restart now? This stops ${agents ? `${agents} background agent${agents > 1 ? 's' : ''} and ` : ''}any running turn.`)) return;

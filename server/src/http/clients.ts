@@ -1,4 +1,4 @@
-import { ROW_WINDOW, type ChatRun, type LiveChat, type ServerMessage } from '../../../shared/protocol.js';
+import { ROW_WINDOW, type ChatRun, type LiveChat, type RestartWait, type ServerMessage } from '../../../shared/protocol.js';
 import type { Host } from '../host/client.js';
 import { attention } from '../integrations/attention.js';
 import type { Ring } from './stream.js';
@@ -14,7 +14,7 @@ export function alarmPhone(clients: Iterable<Client>) {
 }
 
 // What the host last told this process about its chats.
-export type Live = { chats: Map<string, LiveChat>; runs: ChatRun[]; lastViewed: string; restarting: boolean };
+export type Live = { chats: Map<string, LiveChat>; runs: ChatRun[]; lastViewed: string; restarting: boolean; waitingOn?: RestartWait[] };
 
 export function createClients(host: Host, live: Live, ring: Ring, boot: number, protocol: string) {
   const clients = new Set<Client>();
@@ -67,7 +67,7 @@ export function createClients(host: Host, live: Live, ring: Ring, boot: number, 
     client.send({ type: 'live', chats: [...live.chats.values()] });
     client.send(runsMessage());
     client.send({ type: 'attention', items: attention() });
-    if (live.restarting) client.send({ type: 'restarting' });
+    if (live.restarting) client.send({ type: 'restarting', waitingOn: live.waitingOn });
   }
 
   return { clients, gate, runsMessage, broadcast, reportViewers, view, greet };

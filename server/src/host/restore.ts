@@ -1,4 +1,4 @@
-import type { ChatEvent, LiveAgent } from '../../../shared/protocol.js';
+import type { BusyWhy, ChatEvent, LiveAgent } from '../../../shared/protocol.js';
 import type { Cron, RunningTask } from '../agent/types.js';
 import { RUN_ID } from '../agent/transcriptText.js';
 import type { Stopped } from '../session/resume.js';
@@ -17,8 +17,6 @@ export const liveAgents = (events: ChatEvent[]): LiveAgent[] =>
 // A long-running background task (a dev server, a watcher) holds a restart, blocks the orphan exit and keeps the chat open on purpose.
 export const busy = (chat: AgentSession) =>
   chat.state.session.running || chat.state.session.compacting || runningAgents(chat).length > 0 || (chat.driver.runningTasks?.().length ?? 0) > 0;
-
-export type BusyWhy = 'turn running' | 'background agent' | 'build task running' | 'waiting for approval';
 
 // Why a busy chat holds a restart; undefined when it does not.
 export function busyWhy(chat: AgentSession, building: boolean): BusyWhy | undefined {

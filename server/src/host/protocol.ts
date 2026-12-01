@@ -1,4 +1,4 @@
-import type { Account, ChatRun, ClientMessage, LiveChat, Provider } from '../../../shared/protocol.js';
+import type { Account, ChatRun, ClientMessage, LiveChat, Provider, RestartWait } from '../../../shared/protocol.js';
 
 export type HostRequest =
   | { op: 'hello' }
@@ -26,4 +26,4 @@ export type HostRequest =
   | { op: 'restart_status' }
   | { op: 'restart_cancel' };
 
-export type Hello = { last: string; restarting: boolean; chats: LiveChat[]; runs: ChatRun[] };
+export type Hello = { last: string; restarting: boolean; waitingOn?: RestartWait[]; chats: LiveChat[]; runs: ChatRun[] };

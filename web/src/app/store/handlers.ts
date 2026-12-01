@@ -157,8 +157,8 @@ export function handle(m: ServerMessage) {
       return keepModels();
     case 'findings': return setFindings(m.review);
     case 'error': return notice(m.text);
-    case 'restarting': return setUi({ restarting: true });
-    case 'restart_cancelled': setUi({ restarting: false }); return notice(m.text);
+    case 'restarting': return setUi({ restarting: true, restartWaits: m.waitingOn });
+    case 'restart_cancelled': setUi({ restarting: false, restartWaits: undefined }); return notice(m.text);
     case 'event': return onEvent(m);
     case 'append': return onAppend(m);
     case 'status': return set({ status: m.text });

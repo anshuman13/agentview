@@ -81,7 +81,7 @@ async function handle(req: HostRequest): Promise<unknown> {
   switch (req.op) {
     case 'hello':
       await ready;
-      return { last: hub.lastViewed.id, restarting: Boolean(hub.restarting), chats: liveList(), runs: runs.shown() } satisfies Hello;
+      return { last: hub.lastViewed.id, restarting: Boolean(hub.restarting), waitingOn: restartStatus().waitingOn, chats: liveList(), runs: runs.shown() } satisfies Hello;
     case 'tool_call':
       return chatTool(get(req.id), req.name, req.args);
     case 'state':

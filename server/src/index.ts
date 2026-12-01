@@ -84,8 +84,8 @@ const host = new Host(PORT, PROJECT, {
     if ('closed' in l) return closeTerminals(l.closed);
     if ('alarm' in l) return sendAlarm(l.alarm);
     if (l.m.type === 'live') live.chats = new Map(l.m.chats.map((c) => [c.id, c]));
-    if (l.m.type === 'restarting') live.restarting = true;
-    if (l.m.type === 'restart_cancelled') live.restarting = false;
+    if (l.m.type === 'restarting') Object.assign(live, { restarting: true, waitingOn: l.m.waitingOn });
+    if (l.m.type === 'restart_cancelled') Object.assign(live, { restarting: false, waitingOn: undefined });
     if (l.m.type === 'runs') {
       live.runs = l.m.runs;
       return broadcast(runsMessage());
@@ -99,6 +99,7 @@ const host = new Host(PORT, PROJECT, {
     live.chats = new Map(hello.chats.map((c) => [c.id, c]));
     live.runs = hello.runs ?? [];
     live.restarting = hello.restarting;
+    live.waitingOn = hello.waitingOn;
     live.lastViewed = live.chats.has(live.lastViewed) ? live.lastViewed : hello.last;
     // After a host restart the chats come back under new ids; a client follows its chat by session id.
     for (const c of clients) view(c, live.chats.has(c.view) ? c.view : (bySession(before.get(c.view)?.sessionId ?? null) ?? live.lastViewed));
@@ -112,6 +113,7 @@ const host = new Host(PORT, PROJECT, {
   down: () => {
     if (!live.restarting) broadcast({ type: 'restarting' });
     live.restarting = true;
+    live.waitingOn = undefined;
   },
 });
 

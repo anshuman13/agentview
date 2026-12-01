@@ -35,8 +35,15 @@ afterEach(() => {
 
 it('waits for a busy chat and restarts within a second of it going idle', async () => {
   expect(restart(false, true)).toEqual({ restarting: true, waitingOn: [{ id: 'a', title: 'Chat a', why: 'turn running' }] });
-  expect(sent).toEqual([{ type: 'restarting' }]);
-  await advanceTimersByTimeAsync(5000);
+  const a = { id: 'a', title: 'Chat a', why: 'turn running' };
+  expect(sent).toEqual([{ type: 'restarting', waitingOn: [a] }]);
+  await advanceTimersByTimeAsync(2000);
+  expect(sent).toHaveLength(1);
+  live.set('b', { chat: chat('b', true), watcher: { close() {} } });
+  await advanceTimersByTimeAsync(1000);
+  expect(sent).toEqual([{ type: 'restarting', waitingOn: [a] }, { type: 'restarting', waitingOn: [a, { id: 'b', title: 'Chat b', why: 'turn running' }] }]);
+  live.get('b')!.chat.state.session.running = false;
+  await advanceTimersByTimeAsync(2000);
   expect(saveAndExit).not.toHaveBeenCalled();
   expect(restartStatus().waitingOn).toHaveLength(1);
   live.get('a')!.chat.state.session.running = false;

@@ -283,11 +283,15 @@ export type ServerMessage =
   | { type: 'live'; chats: LiveChat[] }
   | { type: 'runs'; runs: ChatRun[] }
   | { type: 'attention'; items: AttentionItem[] }
-  | { type: 'restarting' }
+  | { type: 'restarting'; waitingOn?: RestartWait[] }
   | { type: 'restart_cancelled'; text: string }
   // To one phone app: set this alarm. The phone answers with phone_alarm_result.
   | { type: 'phone_alarm'; id: string; time: string; day?: string; label?: string }
   | { type: 'error'; text: string };
+
+export type BusyWhy = 'turn running' | 'background agent' | 'build task running' | 'waiting for approval';
+// A chat a pending restart waits on.
+export type RestartWait = { id: string; title: string; why: BusyWhy };
 
 export type LiveAgent = { id: string; description: string; type: string; group?: string; startedAt: number };
 

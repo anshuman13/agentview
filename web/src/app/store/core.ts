@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { type AttentionItem, type ChatRun, type LiveChat, type ReviewFindings, type ServerState } from '../../../../shared/protocol';
+import { type AttentionItem, type ChatRun, type LiveChat, type RestartWait, type ReviewFindings, type ServerState } from '../../../../shared/protocol';
 import { apiUrl } from '../api';
 import type { OpenFrom } from '../../chat/fileLink';
 import { parseOutbox, type Queued } from './outboxLogic';
@@ -7,6 +7,7 @@ import { parseOutbox, type Queued } from './outboxLogic';
 type UiState = {
   connected: boolean;
   restarting?: boolean;
+  restartWaits?: RestartWait[];
   openFile: string | null;
   openLine?: number | null;
   openFrom?: OpenFrom | null;
