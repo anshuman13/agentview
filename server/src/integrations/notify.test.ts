@@ -13,7 +13,7 @@ vi.mock('node:fs/promises', () => ({
   writeFile: vi.fn(async (_p: string, data: string) => void (files.tmp = data)),
   rename: vi.fn(async () => void (files.observe = files.tmp)),
 }));
-const { notifyAway, pushNtfy, stallReason, stallWatch, watched } = await import('./notify.js');
+const { notifyAway, pushNtfy, stallBody, stallReason, stallWatch, watched } = await import('./notify.js');
 
 describe('pushNtfy', () => {
   const sent = vi.fn(async () => new Response(''));
@@ -171,5 +171,25 @@ describe('stallReason', () => {
 
   it('counts whole minutes since the last event otherwise', () => {
     expect(stallReason({}, now - 10.5 * 60_000, now)).toBe('No output for 10 minutes');
+  });
+});
+
+describe('stallBody', () => {
+  const quiet = { lastActive: Date.now() - 11 * 60_000 };
+
+  it('stops and retries a quiet build step', () => {
+    const build = { stalled: vi.fn() };
+    expect(stallBody(quiet, undefined, build)).toBe('No output for 11 minutes; the build step was stopped and is retried');
+    expect(build.stalled).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a build waiting for approval without stopping it', () => {
+    const build = { stalled: vi.fn() };
+    expect(stallBody({ ...quiet, ask: 'Permission: Bash' }, undefined, build)).toBe('Waiting for your approval: Permission: Bash');
+    expect(build.stalled).not.toHaveBeenCalled();
+  });
+
+  it('names the open tool of a plain chat', () => {
+    expect(stallBody(quiet, { name: 'Bash', since: Date.now() - 20 * 60_000 })).toBe('Running Bash for 20 minutes');
   });
 });

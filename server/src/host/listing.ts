@@ -4,10 +4,10 @@ import type { ChatRun, LiveChat } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
 import { Runs, STOPPED_BY_YOU } from '../session/runs.js';
 import { desktopActive } from '../presence.js';
-import { BUILD_STALL_MS, STALL_MS, notifyRunEnded, notifyStall, stallWatch } from '../integrations/notify.js';
+import { BUILD_STALL_MS, STALL_MS, notifyRunEnded, notifyStall, stallBody, stallWatch } from '../integrations/notify.js';
 import { sendWhenChanged } from './changed.js';
 import { LearnQueue } from './learnQueue.js';
-import { summary } from './summary.js';
+import { openTool, summary } from './summary.js';
 import { broadcast, hub, live, viewers } from './state.js';
 
 export const runs = new Runs(path.join(os.homedir(), '.agentview', 'runs.json'), () => broadcastLive(), (run) => {
@@ -22,10 +22,8 @@ const building = (id: string) => runs.buildFor(id)?.state === 'running';
 const stalls = stallWatch((id) => {
   const l = live.get(id);
   if (!l) return;
-  const build = building(id);
-  // A hung build step is stopped and retried, so the run does not sit idle.
-  if (build) l.chat.build.stalled();
-  notifyStall(summaryOf(l.chat), build ? BUILD_STALL_MS : STALL_MS, build);
+  const s = summaryOf(l.chat);
+  notifyStall(s, stallBody(s, openTool(l.chat), building(id) ? l.chat.build : undefined));
   broadcastLive();
 }, 60_000, (id) => (building(id) ? BUILD_STALL_MS : STALL_MS));
 

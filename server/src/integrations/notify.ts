@@ -89,8 +89,14 @@ export function stallReason(chat: Pick<LiveChat, 'ask'> & { openTool?: OpenTool 
   return `No output for ${minutes(lastEvent)} minutes`;
 }
 
-export function notifyStall(chat: LiveChat, ms = STALL_MS, retried = false) {
-  const body = `No activity for ${ms / 60_000} minutes${retried ? '; the build step was stopped and is retried' : ''}`;
+// The push body for a quiet chat. A quiet build step is stopped and retried, unless it waits for the user's approval.
+export function stallBody(chat: Pick<LiveChat, 'ask' | 'lastActive'>, openTool: OpenTool | undefined, build?: { stalled(): void }) {
+  const retry = !!build && !chat.ask;
+  if (retry) build.stalled();
+  return stallReason({ ask: chat.ask, openTool }, chat.lastActive) + (retry ? '; the build step was stopped and is retried' : '');
+}
+
+export function notifyStall(chat: LiveChat, body: string) {
   post(`${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`, chat.title, body, `${APP}/?chat=${chat.id}`);
 }
 
