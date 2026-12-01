@@ -53,6 +53,7 @@ export function restart(now: boolean, force: boolean, timeoutMs = WAIT_MS): Rest
   if (!hub.restarting) {
     broadcast({ type: 'restarting' });
     deadline = Date.now() + timeoutMs;
+    runs.holdSteps = true;
     hub.restarting = setInterval(() => {
       const waiting = busyList();
       if (!waiting.length) saveAndExit();
@@ -66,6 +67,8 @@ export function cancelRestart(waiting?: ReturnType<typeof busyList>, timeoutMs =
   if (!hub.restarting) return { restarting: false };
   clearInterval(hub.restarting);
   hub.restarting = null;
+  runs.holdSteps = false;
+  for (const { chat } of live.values()) chat.build?.release();
   const text = waiting
     ? `Restart cancelled: ${waiting.map((w) => w.title).join(', ')} still busy after ${Math.round(timeoutMs / 60_000)} min. Force it with ?force`
     : 'Restart cancelled';

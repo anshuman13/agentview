@@ -117,6 +117,38 @@ test('a turn that ends before the clear ran does not send the task again', async
   expect(enqueue).toHaveBeenCalledTimes(2);
 });
 
+test('a pending restart holds the next task and the clear, and release starts them', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-hold-');
+  await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [x] 1. One\n- [ ] 2. Two\n');
+  const { loop, run, s } = fake(null);
+  const enqueue = vi.fn();
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => {} });
+  Object.assign(s.runs, { holdSteps: true });
+  Object.assign(run, { spec: 'x.md', auto: false });
+  const tick = () => new Promise((r) => setImmediate(r));
+  await loop.record('done', false);
+  expect(enqueue).not.toHaveBeenCalled();
+  expect(run).toMatchObject({ state: 'running' });
+  Object.assign(s.runs, { holdSteps: false });
+  loop.release();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(enqueue.mock.calls.map((c) => c[0])).toEqual(['/clear']);
+  // The clear ends while another restart is pending: the brief waits too.
+  Object.assign(s.runs, { holdSteps: true });
+  s.state.session.sessionId = 's2';
+  await loop.record('progress', false);
+  await tick();
+  expect(enqueue).toHaveBeenCalledTimes(1);
+  Object.assign(s.runs, { holdSteps: false });
+  loop.release();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(enqueue.mock.calls[1][0]).toContain('Build run, task 2 of 2');
+  loop.release();
+  await tick();
+  expect(enqueue).toHaveBeenCalledTimes(2);
+});
+
 test('a task sent 3 times with its box unticked pauses the run', async () => {
   const { mkdtemp, writeFile } = await import('node:fs/promises');
   const dir = await mkdtemp('/tmp/build-repeat-');

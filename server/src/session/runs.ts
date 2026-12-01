@@ -46,6 +46,8 @@ export class Runs {
   private timer: NodeJS.Timeout | null = null;
   // Counts changes, so the host sends runs only after one.
   version = 0;
+  // Set while a host restart is pending: builds do not start their next step until it is cleared or the new host is up.
+  holdSteps = false;
 
   constructor(private file: string | null = null, private onChange: () => void = () => {}, private onEnd: (run: ChatRun) => void = () => {}, private onReported: (run: ChatRun) => void = () => {}) {
     const saved = file ? readJsonSync<unknown>(file, []) : [];

@@ -4,7 +4,8 @@ import * as notify from '../integrations/notify.js';
 
 const saveAndExit = vi.fn();
 vi.mock('./persist.js', () => ({ saveAndExit, remember: vi.fn() }));
-vi.mock('./listing.js', () => ({ runs: { buildFor: () => undefined, activeFor: () => undefined }, summaryOf: (chat: { title: string }) => ({ title: chat.title }) }));
+const runs = { holdSteps: false, buildFor: () => undefined, activeFor: () => undefined };
+vi.mock('./listing.js', () => ({ runs, summaryOf: (chat: { title: string }) => ({ title: chat.title }) }));
 vi.mock('./chats.js', () => ({ closeChat: vi.fn() }));
 
 const { cancelRestart, restart, restartStatus } = await import('./lifecycle.js');
@@ -44,7 +45,10 @@ it('waits for a busy chat and restarts within a second of it going idle', async 
 });
 
 it('cancels at the deadline instead of restarting', async () => {
+  const release = vi.fn();
+  live.get('a')!.chat.build = { release };
   restart(false, true, 60_000);
+  expect(runs.holdSteps).toBe(true);
   await advanceTimersByTimeAsync(61_000);
   expect(saveAndExit).not.toHaveBeenCalled();
   expect(hub.restarting).toBeNull();
@@ -52,6 +56,8 @@ it('cancels at the deadline instead of restarting', async () => {
   const text = 'Restart cancelled: Chat a still busy after 1 min. Force it with ?force';
   expect(sent).toContainEqual({ type: 'restart_cancelled', text });
   expect(post).toHaveBeenCalledWith('Restart cancelled', '', text);
+  expect(runs.holdSteps).toBe(false);
+  expect(release).toHaveBeenCalled();
 });
 
 it('restarts at once with now and stops waiting when cancelled', async () => {

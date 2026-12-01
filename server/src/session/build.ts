@@ -20,6 +20,8 @@ export class BuildLoop {
   private clearFrom: string | null = null;
   // The task last sent and how many times in a row, until you resume.
   private sent = { n: 0, times: 0 };
+  // A step not started because a host restart is pending.
+  private held: 'advance' | 'step' | null = null;
 
   constructor(private s: AgentSession) {}
 
@@ -130,6 +132,15 @@ export class BuildLoop {
     this.armWait();
   }
 
+  // A cancelled restart: start the step it held.
+  release() {
+    const held = this.held;
+    this.held = null;
+    const run = this.run;
+    if (!held || run?.state !== 'running' || this.s.state.session.running) return;
+    void (held === 'step' ? this.sendStep(run) : this.advance(null));
+  }
+
   private armWait() {
     const run = this.run;
     if (this.waitTimer) clearTimeout(this.waitTimer);
@@ -172,6 +183,7 @@ export class BuildLoop {
   private go(run: ChatRun, step: BuildStep) {
     const { runs } = this.s;
     if (step.kind === 'pause') return runs.update(run.id, { state: 'paused', why: step.why, pausing: false });
+    if (runs.holdSteps) return void (this.held = 'advance');
     if (step.kind === 'recap') {
       runs.update(run.id, { phase: 'recap', why: step.why });
       return this.send(recapBrief(run.spec!, step.why));
@@ -184,6 +196,7 @@ export class BuildLoop {
 
   private async sendStep(run: ChatRun) {
     if (!run.spec) return;
+    if (this.s.runs.holdSteps) return void (this.held = 'step');
     if (run.phase === 'more') return this.send(moreBrief(run.spec, run.until ?? Date.now()));
     const tasks = specTasks(await readFile(this.abs(run.spec), 'utf8').catch(() => ''));
     const n = tasks.filter((t) => t.done).length + 1;
