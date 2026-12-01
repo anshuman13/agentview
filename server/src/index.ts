@@ -85,6 +85,7 @@ const host = new Host(PORT, PROJECT, {
     if ('alarm' in l) return sendAlarm(l.alarm);
     if (l.m.type === 'live') live.chats = new Map(l.m.chats.map((c) => [c.id, c]));
     if (l.m.type === 'restarting') live.restarting = true;
+    if (l.m.type === 'restart_cancelled') live.restarting = false;
     if (l.m.type === 'runs') {
       live.runs = l.m.runs;
       return broadcast(runsMessage());

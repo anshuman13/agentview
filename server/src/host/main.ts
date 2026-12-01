@@ -11,7 +11,7 @@ import { command } from './commands.js';
 import { connection } from './connection.js';
 import { chatTool, closeByUser, createChat, dropJobRun, endRun, forkFrom, jobChat, newChat, openSaved, prompt, reviseRun } from './chats.js';
 import { liveList, broadcastLive, runs } from './listing.js';
-import { sweepIdle, restart } from './lifecycle.js';
+import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
 import { LAST, remember, saveAndExit } from './persist.js';
 import { restoreChats } from './restoreChats.js';
@@ -126,7 +126,11 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'viewers':
       return setViewers(req.counts, req.last);
     case 'restart':
-      return restart(req.now, req.force);
+      return restart(req.now, req.force, req.timeoutMs);
+    case 'restart_status':
+      return restartStatus();
+    case 'restart_cancel':
+      return cancelRestart();
   }
 }
 

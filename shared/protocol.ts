@@ -284,6 +284,7 @@ export type ServerMessage =
   | { type: 'runs'; runs: ChatRun[] }
   | { type: 'attention'; items: AttentionItem[] }
   | { type: 'restarting' }
+  | { type: 'restart_cancelled'; text: string }
   // To one phone app: set this alarm. The phone answers with phone_alarm_result.
   | { type: 'phone_alarm'; id: string; time: string; day?: string; label?: string }
   | { type: 'error'; text: string };

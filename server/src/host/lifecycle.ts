@@ -7,6 +7,7 @@ import { lastActive } from './summary.js';
 import { closeChat } from './chats.js';
 import { runs, summaryOf } from './listing.js';
 import { saveAndExit } from './persist.js';
+import { post } from '../integrations/notify.js';
 import { apis, broadcast, hub, live, viewers } from './state.js';
 
 const IDLE_MS = 10 * 60 * 1000;
@@ -37,17 +38,38 @@ export function sweepIdle() {
   }, 60_000);
 }
 
+const WAIT_MS = 30 * 60_000;
+let deadline = 0;
+
+export type RestartStatus = { restarting: boolean; waitingOn?: ReturnType<typeof busyList> };
+
+export const restartStatus = (): RestartStatus => (hub.restarting ? { restarting: true, waitingOn: busyList() } : { restarting: false });
+
 // Only when the host's own code changed on disk, unless forced: restarting the host ends running Claude processes.
-export function restart(now: boolean, force: boolean) {
-  if (!force && CODE() === BOOT_CODE) return false;
-  if (now) return saveAndExit();
-  if (hub.restarting) return true;
-  broadcast({ type: 'restarting' });
-  // Background agents and tasks live in the Claude process, so they hold the restart too.
-  // A turn that never ends (a card nobody answers) must not hold the restart for good.
-  const deadline = Date.now() + 10 * 60_000;
-  hub.restarting = setInterval(() => {
-    if (Date.now() > deadline || !anyBusy()) saveAndExit();
-  }, 1000);
-  return true;
+// It waits until no chat is busy; at the deadline it is cancelled, so a turn is never cut unless `now` asks for it.
+export function restart(now: boolean, force: boolean, timeoutMs = WAIT_MS): RestartStatus {
+  if (!force && CODE() === BOOT_CODE) return { restarting: false };
+  if (now) saveAndExit();
+  if (!hub.restarting) {
+    broadcast({ type: 'restarting' });
+    deadline = Date.now() + timeoutMs;
+    hub.restarting = setInterval(() => {
+      const waiting = busyList();
+      if (!waiting.length) saveAndExit();
+      else if (Date.now() >= deadline) cancelRestart(waiting, timeoutMs);
+    }, 1000);
+  }
+  return restartStatus();
+}
+
+export function cancelRestart(waiting?: ReturnType<typeof busyList>, timeoutMs = 0): RestartStatus {
+  if (!hub.restarting) return { restarting: false };
+  clearInterval(hub.restarting);
+  hub.restarting = null;
+  const text = waiting
+    ? `Restart cancelled: ${waiting.map((w) => w.title).join(', ')} still busy after ${Math.round(timeoutMs / 60_000)} min. Force it with ?force`
+    : 'Restart cancelled';
+  broadcast({ type: 'restart_cancelled', text });
+  if (waiting) post('Restart cancelled', '', text);
+  return { restarting: false };
 }

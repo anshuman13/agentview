@@ -158,6 +158,7 @@ export function handle(m: ServerMessage) {
     case 'findings': return setFindings(m.review);
     case 'error': return notice(m.text);
     case 'restarting': return setUi({ restarting: true });
+    case 'restart_cancelled': setUi({ restarting: false }); return notice(m.text);
     case 'event': return onEvent(m);
     case 'append': return onAppend(m);
     case 'status': return set({ status: m.text });

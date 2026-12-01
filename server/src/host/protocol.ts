@@ -22,6 +22,8 @@ export type HostRequest =
   | { op: 'viewers'; counts: Record<string, number>; last: string }
   | { op: 'desktop'; at: number }
   | { op: 'prs_changed'; cwd: string }
-  | { op: 'restart'; now: boolean; force: boolean };
+  | { op: 'restart'; now: boolean; force: boolean; timeoutMs?: number }
+  | { op: 'restart_status' }
+  | { op: 'restart_cancel' };
 
 export type Hello = { last: string; restarting: boolean; chats: LiveChat[]; runs: ChatRun[] };
