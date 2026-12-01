@@ -13,7 +13,7 @@ vi.mock('node:fs/promises', () => ({
   writeFile: vi.fn(async (_p: string, data: string) => void (files.tmp = data)),
   rename: vi.fn(async () => void (files.observe = files.tmp)),
 }));
-const { notifyAway, pushNtfy, stallWatch } = await import('./notify.js');
+const { notifyAway, pushNtfy, stallReason, stallWatch } = await import('./notify.js');
 
 describe('pushNtfy', () => {
   const sent = vi.fn(async () => new Response(''));
@@ -145,5 +145,21 @@ describe('notifyAway', () => {
     notifyAway({ type: 'event', event: { kind: 'result', text: 'Done again' } } as any, () => chat, () => false);
     await advanceTimersByTimeAsync(0);
     expect(sent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('stallReason', () => {
+  const now = 100 * 60_000;
+
+  it('names the pending request first', () => {
+    expect(stallReason({ ask: 'Permission: Bash', openTool: { name: 'Bash', since: 0 } }, 0, now)).toBe('Waiting for your approval: Permission: Bash');
+  });
+
+  it('names an open tool call with its whole minutes', () => {
+    expect(stallReason({ openTool: { name: 'Bash', since: now - 12.9 * 60_000 } }, 0, now)).toBe('Running Bash for 12 minutes');
+  });
+
+  it('counts whole minutes since the last event otherwise', () => {
+    expect(stallReason({}, now - 10.5 * 60_000, now)).toBe('No output for 10 minutes');
   });
 });

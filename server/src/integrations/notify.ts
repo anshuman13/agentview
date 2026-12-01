@@ -76,6 +76,16 @@ export function stallWatch(onStall: (id: string) => void, every = 60_000, limit:
   };
 }
 
+export type OpenTool = { name: string; since: number };
+
+// The alert body for a quiet chat: a pending request first, then an open tool call, else plain silence.
+export function stallReason(chat: Pick<LiveChat, 'ask'> & { openTool?: OpenTool }, lastEvent: number, now = Date.now()) {
+  const minutes = (since: number) => Math.floor((now - since) / 60_000);
+  if (chat.ask) return `Waiting for your approval: ${chat.ask}`;
+  if (chat.openTool) return `Running ${chat.openTool.name} for ${minutes(chat.openTool.since)} minutes`;
+  return `No output for ${minutes(lastEvent)} minutes`;
+}
+
 export function notifyStall(chat: LiveChat, ms = STALL_MS, retried = false) {
   const body = `No activity for ${ms / 60_000} minutes${retried ? '; the build step was stopped and is retried' : ''}`;
   post(`${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`, chat.title, body, `${APP}/?chat=${chat.id}`);
