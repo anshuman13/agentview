@@ -2,8 +2,9 @@ package no.pradhan.agentview.nativeapp.ui
 
 import java.net.URLDecoder
 
-// chat: the chat whose transcript named the path, so the file is read from that chat's folder.
-data class FilePath(val path: String, val line: Int? = null, val chat: String? = null)
+// chat: the chat whose transcript named the path, so the file is read from that chat's folder;
+// session: that chat's session, which finds its new live id after a host restart.
+data class FilePath(val path: String, val line: Int? = null, val chat: String? = null, val session: String? = null)
 
 private fun pathRegex(chars: String) = Regex("""((?:~|\.{1,2})?/?[^$chars:*?"<>|`]*\.[A-Za-z][A-Za-z0-9]{0,7})(?::(\d+)(?::\d+)?|#L(\d+))?""")
 private val CODE_PATH = pathRegex("\\s")

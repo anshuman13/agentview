@@ -67,8 +67,12 @@ class ChatPanels {
     // The open agent while it is still in the chat; the sheet's back arrow shows only then.
     fun shownAgent(list: List<Agent>): Agent? = agent?.let { id -> list.firstOrNull { it.id == id } }
     fun closeAgents() { agents = false; agent = null }
-    fun openFile(path: String, line: Int?, chat: String) { file = FilePath(path, line, chat) }
+    fun openFile(path: String, line: Int?, chat: String, session: String? = null) { file = FilePath(path, line, chat, session) }
 }
+
+// The live chat to read an opened file through: the one now holding the link's session, else the id it had.
+fun fileChat(f: FilePath, live: List<LiveChat>, fallback: String): String =
+    f.session?.let { s -> live.firstOrNull { it.sessionId == s }?.id } ?: f.chat ?: fallback
 
 @Composable
 fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> Unit, onChats: (() -> Unit)? = null) {
@@ -133,7 +137,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
         if (!connected && hasEvents) Text("Offline. Showing the saved transcript.", Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), style = Type.footnote, color = av.fgMuted)
         val runShell = if (hub.readOnly) null else remember(hub) { { cmd: String -> hub.runInTerminal(cmd); Unit } }
         SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
-            val openFile = remember(panels, live.id) { { path: String, line: Int? -> panels.openFile(path, line, live.id) } }
+            val openFile = remember(panels, live.id, live.sessionId) { { path: String, line: Int? -> panels.openFile(path, line, live.id, live.sessionId) } }
             CompositionLocalProvider(LocalOpenFile provides openFile, LocalRunShell provides runShell) {
                 val failed = if (live.failed && !running && !hub.readOnly) failedLine(view.events, providerLabel(live.provider)) else null
                 Transcript(hub, view, earlier, settled, live.id, cwd, running, panels.find, onOpenAgent, onOpenWork, Modifier.fillMaxSize(), remember(queued, live.id) { queued.filter { it.chat == live.id } }, failed, live.sessionId, subFind)
