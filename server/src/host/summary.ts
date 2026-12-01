@@ -3,6 +3,7 @@ import { chatTitle } from '../../../shared/util.js';
 import { replyLine } from '../../../shared/edits.js';
 import { latestTodos, todoCount } from '../../../shared/todos.js';
 import { prChecks } from '../integrations/github.js';
+import type { OpenTool } from '../integrations/notify.js';
 import type { AgentSession } from '../session/session.js';
 import { costsOf, modelField } from './summaryCache.js';
 import { liveAgents } from './restore.js';
@@ -11,7 +12,7 @@ import { editsOf, runField } from './liveFields.js';
 export const lastActive = (chat: AgentSession) => chat.state.events.at(-1)?.at ?? chat.created;
 
 type Of<K extends ChatEvent['kind']> = Extract<ChatEvent, { kind: K }>;
-type Scan = { events: ChatEvent[]; length: number; status?: Of<'status'>; firstUser?: Of<'user'>; agents: Of<'agent'>[] };
+type Scan = { events: ChatEvent[]; length: number; status?: Of<'status'>; firstUser?: Of<'user'>; agents: Of<'agent'>[]; open: Map<string, OpenTool> };
 const scans = new WeakMap<AgentSession, Scan>();
 
 // Events are appended in place; a trim, removal or reload swaps the array, which starts the scan over.
@@ -19,7 +20,7 @@ function scanOf(chat: AgentSession) {
   const { events } = chat.state;
   let s = scans.get(chat);
   if (!s || s.events !== events || s.length > events.length) {
-    s = { events, length: 0, agents: [] };
+    s = { events, length: 0, agents: [], open: new Map() };
     scans.set(chat, s);
   }
   for (let i = s.length; i < events.length; i++) {
@@ -27,9 +28,18 @@ function scanOf(chat: AgentSession) {
     if (e.kind === 'status') s.status = e;
     else if (e.kind === 'user' && i >= chat.titleFrom) s.firstUser ??= e;
     else if (e.kind === 'agent') s.agents.push(e);
+    else if (e.kind === 'tool_use') s.open.set(e.id, { name: e.name, since: e.at });
+    else if (e.kind === 'tool_result') s.open.delete(e.toolUseId);
+    else if (e.kind === 'result') s.open.clear();
   }
   s.length = events.length;
   return s;
+}
+
+// The newest tool call of a running turn that has not returned, for the stall push. Server only.
+export function openTool(chat: AgentSession): OpenTool | undefined {
+  if (!chat.state.session.running) return undefined;
+  return [...scanOf(chat).open.values()].at(-1);
 }
 
 function nowField(e: Of<'status'> | undefined) {

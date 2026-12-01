@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { PendingRequest } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
-import { askLabel, firstRequest, summary } from './summary.js';
+import { askLabel, firstRequest, openTool, summary } from './summary.js';
 
 const chat = (text: string, title = '') => ({
   id: 'c1',
@@ -50,5 +50,28 @@ describe('firstRequest', () => {
     expect((out.input.content as string).length).toBe(4002);
     expect(((out.input.edits as { old_string: string }[])[0].old_string).endsWith('…')).toBe(true);
     expect(firstRequest(undefined)).toBeUndefined();
+  });
+});
+
+describe('openTool', () => {
+  const running = (events: unknown[], on = true) => ({ ...chat('x'), state: { events, pending: [], status: '', session: { running: on, mcp: [], sessionId: 's1' } } }) as unknown as AgentSession;
+  const use = (id: string, name: string, at: number) => ({ id, kind: 'tool_use', name, input: {}, summary: '', at });
+  const done = (id: string) => ({ id: `r${id}`, kind: 'tool_result', toolUseId: id, text: '', isError: false, at: 9 });
+
+  it('names the newest tool call that has not returned', () => {
+    expect(openTool(running([use('a', 'Bash', 5)]))).toEqual({ name: 'Bash', since: 5 });
+    expect(openTool(running([use('a', 'Task', 5), use('b', 'Bash', 6)]))).toEqual({ name: 'Bash', since: 6 });
+    expect(openTool(running([use('a', 'Task', 5), use('b', 'Bash', 6), done('b')]))).toEqual({ name: 'Task', since: 5 });
+  });
+  it('is empty once every call returned, the turn ended or the chat is idle', () => {
+    expect(openTool(running([use('a', 'Bash', 5), done('a')]))).toBeUndefined();
+    expect(openTool(running([use('a', 'Bash', 5), { id: 'e', kind: 'result', text: '', isError: false, at: 7 }]))).toBeUndefined();
+    expect(openTool(running([use('a', 'Bash', 5)], false))).toBeUndefined();
+  });
+  it('follows events appended after an earlier scan', () => {
+    const c = running([use('a', 'Bash', 5)]);
+    expect(openTool(c)?.name).toBe('Bash');
+    c.state.events.push(done('a') as never);
+    expect(openTool(c)).toBeUndefined();
   });
 });
