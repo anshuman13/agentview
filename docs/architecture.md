@@ -20,10 +20,18 @@ host owns every chat and its Claude CLI process and listens on `~/.agentview/hos
 - Restarting the API server (menu item, `POST /api/restart`, a file change under `bun run dev`) leaves the host and
   running turns alone. Clients reconnect and resume.
 - The host hashes its own import graph at boot. On a restart request, and whenever an API server connects, it
-  restarts only if that hash changed, after running turns end (at most 10 minutes). `POST /api/restart?full`
-  forces it.
+  restarts only if that hash changed, and only once no chat is busy: no turn running, no background agent, no build
+  task running and no approval waiting (`busyList()` in `host/lifecycle.ts`). The caller's own turn counts as busy
+  until it ends. While a restart is pending, builds hold their next task (`Runs.holdSteps`) and the new host starts it.
+- `POST /api/restart` returns `{ restarting, waitingOn: [{ id, title, why }] }`; `GET` returns the same while a
+  restart is pending and `DELETE` cancels it. The host rebroadcasts `waitingOn` in the `restarting` message when the
+  list changes, and the web and Android banner reads "Restart waits for N chats: <title> (<why>), ...".
+- The wait ends at 30 minutes (`?timeout=<minutes>`, 1-120). At the deadline the restart is cancelled, not forced:
+  clients get a notice and a push "Restart cancelled: <chat> still busy after 30 min. Force it with ?force".
+  `?force` (alias `?now`) restarts the host at once and ends running turns; `?full` restarts it even when its code is
+  unchanged, still waiting for idle.
 - Background tasks (workflow runs, background agents, `run_in_background` shell commands) hold the restart like
-  running turns do, and a long-running one holds it to the 10-minute limit.
+  running turns do.
 - Before exiting, the host writes `~/.agentview/restore.json` (open chats, crons, queued messages and any stopped work: the
   tasks that were running and whether a turn was in progress); the next host reopens them from there and asks
   each chat with stopped work to resume it.

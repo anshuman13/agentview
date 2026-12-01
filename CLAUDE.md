@@ -26,7 +26,7 @@ varies by provider follows the Providers section of the same file.
 - Build tasks run only the checks their change touches: `bun run test` and the type checks always; `bun run e2e` only when web layout, CSS or components change; Android unit tests (`./gradlew testDebugUnitTest --tests ...` for the touched classes) only when `android/` changes, and the full `build.sh` only in a task that asks for it or the final all-checks task.
 
 ## Restarts
-- Server: `curl -XPOST http://127.0.0.1:7777/api/restart`. It restarts the running chats too, so do it last.
+- Server: `curl -XPOST http://127.0.0.1:7777/api/restart`. When the host code changed, the host restarts only once no chat is busy (your own turn counts until it ends), so do it last; the answer's `waitingOn` lists what it waits for, it is cancelled after 30 min (`?timeout=<minutes>`), `DELETE` cancels it and `?force` restarts at once and ends running turns.
 - Hub, after `assistant/` or `shared/` changes: `launchctl kickstart -k gui/$(id -u)/no.pradhan.assistant`.
 - Web: Vite reloads on its own.
 

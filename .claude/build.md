@@ -36,5 +36,5 @@ Branch prefix: anshuman/build/
 ## Merge
 - Grep the diff for work names before anything else.
 - Rerun the checks for the touched packages on main (type checks, `npm test`, hub `bun test`, web build).
-- Hub restart when assistant/ or shared/ changed: `launchctl kickstart -k gui/$(id -u)/no.pradhan.assistant`. Server restart when server/ changed: `curl -XPOST http://127.0.0.1:7777/api/restart` (do this last in the turn, it restarts this chat).
+- Hub restart when assistant/ or shared/ changed: `launchctl kickstart -k gui/$(id -u)/no.pradhan.assistant`. Server restart when server/ changed: `curl -XPOST http://127.0.0.1:7777/api/restart` (do this last in the turn: the host restarts once no chat is busy, this turn included, and the next task waits for it; never pass `?force`, it ends running turns).
 - `git pull -q --rebase origin main && git push -q`.
