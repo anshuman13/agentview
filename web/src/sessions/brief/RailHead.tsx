@@ -13,7 +13,7 @@ import { runCost } from '../../../../shared/cost';
 import { APPROVE } from '../../../../shared/build';
 
 // The rail's title with the run's controls, and the run's state under it. With `onBack` (an agent is open), a back arrow leads the title.
-export function RailHead({ titled = true, onClose, onBack }: { titled?: boolean; onClose?: () => void; onBack?: () => void }) {
+export function RailHead({ onClose, onBack }: { onClose?: () => void; onBack?: () => void }) {
   const chat = useStore((s) => s.session.id);
   const run = useChatRun(chat);
   const live = useStore((s) => s.live.find((c) => c.id === chat));
@@ -31,7 +31,7 @@ export function RailHead({ titled = true, onClose, onBack }: { titled?: boolean;
     <>
       <div className="rail-h">
         {back}
-        {titled ? <span className="rail-title">Agents</span> : <span className="spacer" />}
+        <span className="rail-title">Agents</span>
         {run?.kind === 'tries' && <IconButton icon="layout" label="Open board" size="sm" onClick={() => setBoard(true)} />}
         {run?.kind === 'build' && (run.state === 'paused'
           ? <IconButton icon="debug-continue" label={run.why === APPROVE ? 'Build all' : 'Resume'} size="sm" onClick={() => send({ type: 'run', run: run.id, op: 'resume' })} />

@@ -129,10 +129,12 @@ test('tool calls open beside the chat or as their own screen', async () => {
   if (phone) {
     await work.getByRole('button', { name: 'Back' }).click();
   } else {
-    // The rail sits right of the chat without covering it.
+    // They open in the editor area left of the chat, which keeps a readable width.
     const chat = (await page.locator('.brief').boundingBox())!;
-    expect((await work.boundingBox())!.x).toBeGreaterThanOrEqual(chat.x + chat.width - 1);
-    await page.getByRole('button', { name: 'Close tool calls' }).click();
+    expect(chat.width).toBeGreaterThanOrEqual(400);
+    const box = (await work.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(chat.x + 1);
+    await page.getByRole('button', { name: 'Close tool calls', exact: true }).click();
   }
   await expect(work).toBeHidden();
 });
@@ -164,7 +166,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await step.locator('.tr-text').click();
     await expect(step.locator('.tr-detail')).toBeHidden();
     if (phone) await work.getByRole('button', { name: 'Back' }).click();
-    else await page.getByRole('button', { name: 'Close tool calls' }).click();
+    else await page.getByRole('button', { name: 'Close tool calls', exact: true }).click();
     await expect(work).toBeHidden();
     await page.waitForFunction(() => !history.state?.av);
   });

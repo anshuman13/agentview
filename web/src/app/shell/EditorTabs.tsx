@@ -49,7 +49,7 @@ export function EditorTabs({ showing, page, work, showWork, closeWork, mobileExp
       {work && (
         <div className={`tab ${showing === 'work' ? 'active' : ''}`} {...pressable(showWork)} title="This turn's tool calls">
           <Icon name="list-tree" small /> Tool calls
-          <button className="close" title="Close" onClick={(e) => { e.stopPropagation(); closeWork(); }}><Icon name="close" small /></button>
+          <button className="close" title="Close tool calls" aria-label="Close tool calls" onClick={(e) => { e.stopPropagation(); closeWork(); }}><Icon name="close" small /></button>
         </div>
       )}
       {page && (

@@ -123,19 +123,18 @@ export function useWorkbench() {
   }, []);
 
   useEffect(() => {
-    // On desktop the chat's rail shows the tool calls beside its agents.
+    // A turn's tool calls open as a tab in the editor area, the widest pane, so the chat keeps its width.
     const open = (e: Event) => {
-      if (!narrow()) return;
       setWorkTurn(String((e as CustomEvent<unknown>).detail));
       setEditor('work');
-      setTab('code');
+      if (narrow()) setTab('code');
     };
     window.addEventListener('open-work', open);
     return () => window.removeEventListener('open-work', open);
   }, []);
   const closeWork = () => { setWorkTurn(null); setEditor((e) => (e === 'work' ? 'file' : e)); if (narrow()) setTab('chat'); };
   useEffect(() => {
-    const close = () => { if (narrow()) closeWork(); };
+    const close = () => closeWork();
     window.addEventListener('close-work', close);
     return () => window.removeEventListener('close-work', close);
   }, []);
