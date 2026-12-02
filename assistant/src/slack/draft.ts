@@ -124,17 +124,21 @@ export function contextText({ claims, decisions, tasks, person }: ReturnType<typ
 // For one task: current claims ranked like ask_context, Slack decisions and shipped PRs of the last 14 days that share two
 // words with its title, and my notes on it.
 export function taskContext(db: Database, id: string, now = Date.now(), profile: string = PROFILE) {
-  const task = db.prepare('SELECT title, text FROM items WHERE profile = ? AND id = ? AND deleted = 0').get(profile, id) as { title: string | null; text: string | null } | null;
+  const task = db.prepare('SELECT title, text, meeting_id, field_times FROM items WHERE profile = ? AND id = ? AND deleted = 0').get(profile, id) as { title: string | null; text: string | null; meeting_id: string | null; field_times: string | null } | null;
   if (!task?.title) return null;
   const want = words(task.title);
   const shares = (t: string) => [...words(t)].filter((w) => want.has(w)).length >= 2;
   const slack = db.prepare('SELECT text, channel, url, at FROM slack_decisions WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC').all(profile, now - SLACK_RECENT, now) as { text: string; channel: string; url: string; at: number }[];
+  const created = Math.min(now, ...Object.values(JSON.parse(task.field_times || '{}') as Record<string, number>));
+  const met = db.prepare('SELECT id, title, starts_at, summary, decisions, calendar_url FROM meetings WHERE profile = ? AND deleted = 0 AND starts_at > ? AND starts_at <= ? ORDER BY starts_at DESC').all(profile, Math.max(created, now - SLACK_RECENT), now) as { id: string; title: string | null; starts_at: number; summary: string | null; decisions: string | null; calendar_url: string | null }[];
+  const meetings = met.filter((m) => m.id !== task.meeting_id).flatMap((m) => [...textList(m.decisions), ...(m.summary ?? '').split('\n')].map((l) => l.replace(/^[-*•]\s*/, '').trim()).filter((l) => l && shares(l)).map((l) => `${l} (${m.title ?? 'meeting'}, ${ymd(m.starts_at)}${m.calendar_url ? `, see ${m.calendar_url}` : ''})`)).slice(0, MAX);
   const prs = db.prepare('SELECT title, repo, url, at FROM shipped_prs WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC').all(profile, now - SLACK_RECENT, now) as { title: string; repo: string; url: string; at: number }[];
   return {
     title: task.title,
     claims: claimsFor(db, task.title, want, want.size < 4 ? 1 : 2, words, profile),
     decisions: slack.filter((d) => shares(d.text)).slice(0, MAX).map((d) => `${d.text} (#${d.channel}, ${ymd(d.at)}, see ${d.url})`),
     prs: prs.filter((p) => shares(p.title)).slice(0, MAX).map((p) => `${p.title} (${p.repo}, merged ${ymd(p.at)}, ${p.url})`),
+    meetings,
     notes: task.text?.trim() ?? '',
   };
 }
@@ -146,12 +150,13 @@ export function taskContextText(c: ReturnType<typeof taskContext>, now: number) 
     ...c.claims.map((x) => `Wiki [${x.id}]: ${x.line}${now - x.at > RECENT ? ` (as of ${ymd(x.at)})` : ''}${x.url ? ` (see ${x.url})` : ''}`),
     ...c.decisions.map((d) => `Decided: ${d}`),
     ...c.prs.map((p) => `Shipped PR: ${p}`),
+    ...c.meetings.map((m) => `Later meeting: ${m}`),
     ...(c.notes ? [`My notes: ${c.notes}`] : []),
   ].join('\n');
 }
 
 export const taskContextTool = (db: Database, now = Date.now(), profile: string = PROFILE) =>
-  tool('task_context', 'For one task: current wiki claims, Slack decisions and shipped PRs of the last 14 days that match its title, and my notes on it.', { id: z.string().describe('The task id') }, async ({ id }) => {
+  tool('task_context', 'For one task: current wiki claims, Slack decisions, shipped PRs and decisions or summary lines of meetings held after the task was made, of the last 14 days and matching its title, and my notes on it.', { id: z.string().describe('The task id') }, async ({ id }) => {
     return { content: [{ type: 'text' as const, text: taskContextText(taskContext(db, id, now, profile), now) }] };
   });
 

@@ -145,7 +145,7 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
     const t = byId.get(v.id);
     if (!t) continue;
     const url = trimUrl(v.url?.trim() ?? '');
-    const kept = v.verdict === 'done' && /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen));
+    const kept = v.verdict === 'done' && /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen)) && !(t.source === 'action' && url === trimUrl(t.source_url ?? ''));
     if (dry) dry.push({ id: t.id, title: t.title, verdict: v.verdict, url: v.url, reason: v.reason, kept });
     if (!kept || dry) continue;
     closeTask(db, t, v.reason?.trim() || 'done', url, now);

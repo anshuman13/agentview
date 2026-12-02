@@ -119,7 +119,25 @@ test('taskContext returns live claims, recent decisions and shipped PRs for a ta
     claims: [{ id: 'f1', line: 'Releases: As of 1 Dec 2026, PR #412 shipped', url: null, at }],
     decisions: ['We merge 412 today (#eng, 2026-12-01, see https://example.com/d1)'],
     prs: ['Merge 412 into main (app, merged 2026-12-01, https://example.com/pr/412)'],
+    meetings: [],
     notes: 'Waiting on review from Mira',
   });
   expect(taskContext(db, 'missing', at)).toBeNull();
+});
+
+test('taskContext lists matching lines of meetings held after the task was made, not its own or earlier ones', () => {
+  const db = openDb(':memory:');
+  const at = new Date(2026, 11, 3, 12).getTime();
+  const made = at - 2 * 86400000;
+  const row = (table: string, id: string, fields: Record<string, unknown>, when = at) => ({ table, id, profile: 'work' as const, updated_at: when, fields });
+  const meeting = (id: string, starts: number, decisions: string[], summary = '') =>
+    row('meetings', id, { title: `Sync ${id}`, starts_at: starts, ends_at: starts + 1800000, decisions: JSON.stringify(decisions), summary, calendar_url: `https://cal.example/${id}` });
+  applyChanges(db, [
+    row('items', 'a1', { title: 'Send pricing deck to Acme', status: 'open', source: 'action', meeting_id: 'own' }, made),
+    meeting('own', at - 3600000, ['Pricing deck sent to Acme']),
+    meeting('earlier', made - 86400000, ['Pricing deck for Acme is drafted']),
+    meeting('later', at - 86400000, ['Ship the new login'], '- Pricing deck went to Acme on Monday\n- Hiring update'),
+  ]);
+  const c = taskContext(db, 'a1', at)!;
+  expect(c.meetings).toEqual(['Pricing deck went to Acme on Monday (Sync later, 2026-12-02, see https://cal.example/later)']);
 });

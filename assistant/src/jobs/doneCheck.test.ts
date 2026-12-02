@@ -163,12 +163,20 @@ test('a done verdict closes only with a URL a tool result showed exactly, the ta
     { id: 'own-linear', verdict: 'done', url: 'https://linear.app/x/issue/AIE-7', reason: 'closed' },
     { id: 'own-shown', verdict: 'done', url: 'https://linear.app/x/issue/AIE-8', reason: 'closed' },
     { id: 'action', verdict: 'done', url: 'https://docs.google.com/document/d/notes', reason: 'finished the message' },
-  ], [], ['https://linear.app/x/issue/AIE-1).', 'https://github.com/org/web/pull/12', 'https://linear.app/x/issue/AIE-8']));
+  ], [], ['https://linear.app/x/issue/AIE-1).', 'https://github.com/org/web/pull/12', 'https://linear.app/x/issue/AIE-8', 'https://docs.google.com/document/d/notes']));
   expect(r).toEqual({ checked: 8, closed: 2, saved: 8, unsaved: 0 });
   for (const id of ['made-up', 'prefix', 'own-slack', 'own-gmail', 'own-linear', 'action']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
   expect(get(db, 'seen').status).toBe('done');
   expect(get(db, 'own-shown').status).toBe('done');
   expect(seen(db)['made-up']).toBe(NOW);
+});
+
+test('a meeting action closes with a later meeting\'s event link from task_context', async () => {
+  const db = openDb(':memory:');
+  item(db, 'act', { title: 'Send pricing deck to Acme', source: 'action', source_url: 'https://docs.google.com/document/d/notes' });
+  const r = await doneCheck(db, 'work', NOW, stub([{ id: 'act', verdict: 'done', url: 'https://calendar.google.com/event?eid=later', reason: 'reported sent in the next sync' }], [], ['Later meeting: Pricing deck sent to Acme (Acme sync, see https://calendar.google.com/event?eid=later)']));
+  expect(r.closed).toBe(1);
+  expect(get(db, 'act').status).toBe('done');
 });
 
 test('a Gmail thread link closes when a tool result named its thread id', async () => {
