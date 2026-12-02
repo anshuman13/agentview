@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { addSnapshot, applyChange, budgetSummary, cashSummary, emptyPersonal, incomeTotals, mergePayslips, mortgageSplit, netWorth, parseAnnual, parseNok, parsePayslip, type NetWorth, type PersonalData } from './personal';
+import { addSnapshot, applyChange, budgetSummary, cashSummary, emptyPersonal, incomeTotals, mergePayslips, mortgageSplit, netWorth, parseAnnual, parseNok, parsePayslip, personalText, type NetWorth, type PersonalData } from './personal';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/personal.json', import.meta.url), 'utf8'));
 const slip = (file: string) => readFileSync(new URL(`./fixtures/payslips/${file}`, import.meta.url), 'utf8');
@@ -46,5 +46,24 @@ describe('personal', () => {
     const out = applyChange(before, c.change, fx.applyChangeToday);
     expect(out).toEqual(c.error ? { error: c.error } : { data: { ...fx.base, ...c.expect } });
     expect(before).toEqual(fx.base);
+  });
+  it('personalText lists every section and the last snapshots', () => {
+    const text = personalText(fx.base, 900000, 2026);
+    expect(text).toContain('Income 2026 to date (1 payslips): gross 50000 NOK, tax 15000 NOK, net 35000 NOK');
+    expect(text).toContain('- 2026: gross 50000 NOK, tax 15000 NOK, net 35000 NOK (from 1 payslips)');
+    expect(text).toContain('Cash: 170000 NOK, covers');
+    expect(text).toContain('- Savings (Example Bank): 150000 NOK as of 2026-11-01');
+    expect(text).toContain('LTV 60%, equity 2000000 NOK');
+    expect(text).toContain('Budget: income 35000 NOK (average of recent payslips)');
+    expect(text).toContain('Pension: 400000 NOK as of 2026-11-01, employer rate 5%');
+    expect(text).toContain('Net worth: 3470000 NOK (cash 170000 NOK, investments 900000 NOK, home equity 2000000 NOK, pension 400000 NOK)');
+    expect(text).toContain('Recent snapshots:\n- 2026-11-30: 3460000 NOK');
+  });
+  it('personalText shows - for missing values', () => {
+    const text = personalText(emptyPersonal(), null, 2026);
+    expect(text).toContain('Income 2026 to date (0 payslips): gross -, tax -, net -');
+    expect(text).toContain('covers - months');
+    expect(text).not.toContain('Income per year');
+    expect(text).not.toContain('Recent snapshots');
   });
 });
