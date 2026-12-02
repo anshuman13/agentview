@@ -91,14 +91,16 @@ export function checkPrompt(tasks: CheckTask[], now: number) {
   ].join('\n');
 }
 
-// Closes tasks with a done verdict and an http link; every sent task gets today's checked time.
-export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number) {
+// Closes tasks with a done verdict and an http link that a tool result of the pass showed, or the task's own link;
+// every sent task gets today's checked time.
+export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, seen = '') {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   let closed = 0;
   for (const v of verdicts) {
     const t = byId.get(v.id);
     const url = v.url?.trim();
     if (!t || v.verdict !== 'done' || !url || !/^https?:\/\/\S+$/.test(url)) continue;
+    if (url !== t.source_url && !seen.includes(url)) continue;
     closeTask(db, t, v.reason?.trim() || 'done', url, now);
     closed++;
   }
@@ -106,8 +108,8 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
   return closed;
 }
 
-type Runner = (prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile) => Promise<unknown>;
-const haiku: Runner = (prompt, tools, done, profile) => run(prompt, 'haiku', tools, 40, done, READ_TOOLS, undefined, ACCOUNT_OF[profile]);
+type Runner = (prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile, onResult: (text: string) => void) => Promise<unknown>;
+const haiku: Runner = (prompt, tools, done, profile, onResult) => run(prompt, 'haiku', tools, 40, done, READ_TOOLS, undefined, ACCOUNT_OF[profile], onResult);
 
 // One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass.
 export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku) {
@@ -120,9 +122,10 @@ export async function doneCheck(db: Database, profile: Profile, now = Date.now()
     saved = a.checks;
     return { content: [{ type: 'text' as const, text: 'saved' }] };
   });
-  await model(checkPrompt(rest, now), [save, taskContextTool(db, now, profile)], () => saved != null, profile);
+  let results = '';
+  await model(checkPrompt(rest, now), [save, taskContextTool(db, now, profile)], () => saved != null, profile, (text) => (results += `${text}\n`));
   if (!saved) throw new Error('Haiku did not save the done check');
-  return { checked: picked.length, closed: shipped + saveChecks(db, rest, saved, now) };
+  return { checked: picked.length, closed: shipped + saveChecks(db, rest, saved, now, results) };
 }
 
 type Paused = (db: Database, profile: Profile, now: number) => Promise<boolean>;

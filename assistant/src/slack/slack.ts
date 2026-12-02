@@ -59,7 +59,7 @@ export type Tools = NonNullable<Parameters<typeof createSdkMcpServer>[0]['tools'
 // Stops as soon as done() says the work is saved, so the model does not spend turns repeating itself.
 export type Usage = { input: number; output: number; cache_read: number; cache_write: number; usd: number; turns: number };
 
-export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', tools: Tools, maxTurns: number, done = () => false, read = READ_TOOLS, onUsage?: (u: Usage) => void, account: Account = ACCOUNT_OF[PROFILE]) {
+export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', tools: Tools, maxTurns: number, done = () => false, read = READ_TOOLS, onUsage?: (u: Usage) => void, account: Account = ACCOUNT_OF[PROFILE], onUser?: (text: string) => void) {
   let result = '';
   for await (const m of ask(account, prompt, {
     model,
@@ -77,6 +77,7 @@ export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', to
       if (m.subtype !== 'success') throw new Error(`Ended with ${m.subtype}`);
       result = m.result.trim();
     }
+    if (m.type === 'user') onUser?.(JSON.stringify(m.message.content));
     if (m.type === 'user' && done()) break;
   }
   return result;

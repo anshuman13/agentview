@@ -67,9 +67,10 @@ test('closes a task whose source or text holds a shipped PR URL, with no model c
 });
 
 type Tools = { name: string; handler: (a: unknown, extra: unknown) => Promise<unknown> }[];
-const stub = (checks: Verdict[], calls: { prompt: string; names: string[] }[] = []) => async (prompt: string, tools: unknown) => {
+const stub = (checks: Verdict[], calls: { prompt: string; names: string[] }[] = [], results = checks.map((c) => c.url ?? '')) => async (prompt: string, tools: unknown, _done: unknown, _profile: unknown, onResult: (text: string) => void) => {
   const t = tools as Tools;
   calls.push({ prompt, names: t.map((x) => x.name) });
+  for (const r of results) onResult(JSON.stringify([{ type: 'tool_result', content: [{ type: 'text', text: `found ${r}` }] }]));
   await t.find((x) => x.name === 'save_checks')!.handler({ checks }, {});
 };
 const seen = (db: Db) => JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'donecheck:seen'").get() as { value: string }).value) as Record<string, number>;
@@ -100,6 +101,23 @@ test('done without a URL, unsure and open change nothing but the checked time', 
   ]));
   for (const id of ['nourl', 'unsure', 'open']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
   expect(seen(db)).toEqual({ nourl: NOW, unsure: NOW, open: NOW });
+});
+
+test('a done verdict closes only with a URL seen in a tool result of the pass or the task\'s own link', async () => {
+  const db = openDb(':memory:');
+  item(db, 'made-up', {});
+  item(db, 'seen', {});
+  item(db, 'own', { source_url: 'https://x.slack.com/archives/C1/p9' });
+  const r = await doneCheck(db, 'work', NOW, stub([
+    { id: 'made-up', verdict: 'done', url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
+    { id: 'seen', verdict: 'done', url: 'https://linear.app/x/issue/AIE-1', reason: 'issue closed' },
+    { id: 'own', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'answered' },
+  ], [], ['https://linear.app/x/issue/AIE-1']));
+  expect(r).toEqual({ checked: 3, closed: 2 });
+  expect(get(db, 'made-up')).toEqual({ status: 'open', text: null, tags: null });
+  expect(get(db, 'seen').status).toBe('done');
+  expect(get(db, 'own').status).toBe('done');
+  expect(seen(db)['made-up']).toBe(NOW);
 });
 
 test('shipped PR tasks close with no model call', async () => {
