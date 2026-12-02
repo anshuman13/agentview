@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
-import { DAY } from '../core/time.js';
+import { DAY, HOUR } from '../core/time.js';
 import { checkPrompt, closeShipped, doneCheck, doneCheckScan, markChecked, pickTasks, runDoneChecks, type Verdict } from './doneCheck.js';
 import { scanRoutes } from '../routes/scan.js';
 import { Reply } from '../routes/http.js';
@@ -23,11 +23,18 @@ test('picks open and suggested tasks untouched for a day, leaving calendar, poin
   item(db, 'dismissed', { status: 'dismissed' });
   item(db, 'cal', { source: 'calendar' });
   item(db, 'points', { source: 'points' });
-  item(db, 'fresh', {}, NOW - DAY / 2);
+  item(db, 'fresh', {}, NOW - HOUR);
   item(db, 'edited', {});
   applyChanges(db, [{ table: 'items', id: 'edited', profile: 'work', updated_at: NOW - 60_000, fields: { title: 'renamed' } }]);
   item(db, 'other', {}, OLD, 'personal');
   expect(pickTasks(db, 'work', NOW).map((t) => t.id).sort()).toEqual(['hand', 'open', 'suggested']);
+});
+
+test('picks a task touched yesterday at the morning check, not one touched after midnight', () => {
+  const db = openDb(':memory:');
+  item(db, 'yesterday', {}, new Date(2026, 11, 1, 10, 0).getTime());
+  item(db, 'today', {}, new Date(2026, 11, 2, 0, 30).getTime());
+  expect(pickTasks(db, 'work', new Date(2026, 11, 2, 9, 0).getTime()).map((t) => t.id)).toEqual(['yesterday']);
 });
 
 test('a rollover move does not count as touching a task', () => {

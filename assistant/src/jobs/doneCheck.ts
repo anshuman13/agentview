@@ -29,7 +29,8 @@ export function markChecked(db: Database, ids: string[], now: number) {
   setMeta(db, SEEN, JSON.stringify(seen));
 }
 
-// Open and suggested tasks of every source but calendar and points that nobody touched in the last day, oldest check first.
+// Open and suggested tasks of every source but calendar and points that nobody touched since before today's local midnight,
+// so a task touched any time yesterday is checked this morning, oldest check first.
 // A task the user reopened after the check closed it (tag keep-open) is left alone for 14 days.
 export function pickTasks(db: Database, profile: Profile, now: number, max = MAX_CHECKS): CheckTask[] {
   const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile) as CheckTask[];
@@ -37,7 +38,8 @@ export function pickTasks(db: Database, profile: Profile, now: number, max = MAX
   const demoted = (r: CheckTask) => r.status === 'suggested' && (r.rolls ?? 0) >= 3;
   const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f]) => !ROLL_FIELDS.has(f) && !(f === 'status' && demoted(r))).map(([, t]) => t));
   const seen = seenTimes(db);
-  return rows.filter((r) => touched(r) < now - DAY && !keptOpen(r, now)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  return rows.filter((r) => touched(r) < midnight && !keptOpen(r, now)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
 }
 
 // Open becomes done and suggested dismissed, with the reason and evidence on the task and the auto-done tag.
