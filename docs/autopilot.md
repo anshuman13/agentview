@@ -66,8 +66,8 @@ channels), Activity (the last scan and the 7-day spend) and Auto send (beta), a 
 Auto send on do Away (the dates or Off), Never answers (the manager and the people listed), Model (Sonnet or Opus) and Dry
 run (a Switch) show; with it off there is no away mode and the hub only reads and drafts. Away, Covers, Never answers and Model open a sheet with
 only their fields; text fields save on blur and on closing the sheet, the chips save at once. Activity opens a sheet with
-Seen, the last asks with what was done (Replied, Would reply, Could answer, Needs you, Escalate, Failed), five at a
-time, and the spend by model. The settings live in the hub's meta table (`GET` and `POST
+Seen, the last asks with what was done (Replied, Would reply, Could answer, Held, Escalate, Failed; a reply held for me
+shows the badge Held, not Needs you, which stays on Reply queue asks tagged needs-you), five at a time, and the spend by model. The settings live in the hub's meta table (`GET` and `POST
 /autopilot`); a `autopilot.json` next to the database seeds them once.
 
 Each scan logs its token counts and cost to meta `scan:slack:cost` (last 20); the logged tokens are not shown on the page. Every hub Claude run (scans, drafts, sends, jobs) also adds its cost per model to a day row in meta

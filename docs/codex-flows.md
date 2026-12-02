@@ -18,7 +18,7 @@ produces ends up where I already look (Today). Draft 2 folds in a product review
 
 ```
 Meeting ──produces──▶ Summary (for me)
-   │                  Actions ─ mine, sure ─────▶ Task (open) ─────▶ Today · Needs you
+   │                  Actions ─ mine, sure ─────▶ Task (open) ─────▶ Today
    │                          ─ mine, maybe ────▶ Task (suggested) ─▶ Today · Is this yours?
    │                          ─ no owner ───────▶ Unassigned (meeting page, "Take it")
    │                          ─ someone else ───▶ Others took (meeting page, Ask)
@@ -28,7 +28,8 @@ Slack / Linear / mail / me ──▶ Task (open) ──▶ Today or Upcoming (by
 Task: suggested → open → done
       suggested ✗ → "Not mine" on the meeting page (one tap brings it back)
       suggested for 7 days → moves to the meeting's Unassigned, leaves Today
-      open, rolled to a new day 3 times → suggested again, stays in review
+      open, rolled to a new day 3 times → suggested again, stays in review (Tasks only)
+      open or suggested, finished elsewhere → closed by the daily done check ("Closed by Codex", Not done reopens)
 ```
 
 One task type. A meeting action is a task with a link to its meeting. Every extracted action lands in exactly one
@@ -38,7 +39,7 @@ of four buckets, so "zero for me" is always explained.
 
 | List | Question | Contents |
 | --- | --- | --- |
-| Overview | How does my day look? | The next meeting or task (Up next), a Needs you row opening a sheet of overdue tasks, asks, DMs and finished meetings' actions, running chats, and today's meetings and tasks with done and open counts |
+| Overview | How does my day look? | The next meeting or task (Up next), a Needs you row opening the inbox sheet (Reply queue, DMs waiting, the Slack summary's Needs you bullets, failed jobs, wiki claims to review, just-ended meetings' actions), running chats, and today's meetings and tasks with done and open counts; overdue and at-risk tasks show in Today |
 | Tasks | What needs me? | Overdue, Is this yours?, Today, then dated tasks by day for 7 days and Later, Done today row |
 | Meetings | What happened? | Past meetings only, newest first, with pipeline state; search covers tasks and meetings. Week sets up to 3 goals for the week, and tasks link to one. All goals in Week (or the command palette) opens a history of the last 8 weeks of goals, where a past goal can be reopened into this week as a new goal. Week has a Review: done, slipped and stuck tasks (moved 3+ times or over 30 days old) with Drop and Reschedule, and Waiting on grouped by person (tasks plus sent mail with no reply after 3 workdays, each with Open) with Copy nudge |
 | Jobs | What runs on its own? | Prompts on a schedule (hourly, daily, weekdays, weekly) on the profile's account, read-only tools plus add_task; each run's reply is pushed, and the last 20 runs keep theirs |
@@ -94,7 +95,7 @@ Taps to confirm 3 actions with dates: push 1, Confirm all 1, 3 date chips 3 = 5 
 ## Flow 2: a normal day
 
 ```
-08:30  open ─▶ Overdue · 2 (red "2d late"), Next 09:00 standup "then 10:00, 14:00", Needs you · 4
+08:30  open ─▶ Overdue · 2 (red "2d late"), Next 09:00 standup "then 10:00, 14:00", Needs you · 4 (asks and DMs only)
        tap Prep ─▶ new Ask chat with open PRs and last standup's actions
 13:00  "send slides to Kim friday" ─▶ toast "Task · Fri 09:00 · Undo"
        swipe right = done, swipe left = tomorrow 09:00
@@ -127,7 +128,7 @@ Fri    Ask preset "Draft my weekly update"
 │ │ [Confirm all]                │ │
 │ └──────────────────────────────┘ │
 │ 4 older to review ▸              │
-│ Needs you · 3                    │
+│ Today · 3                        │
 │ ┌──────────────────────────────┐ │
 │ │ ○ Build pricing table   Fri  │ │
 │ │   ◷ Claude rollout           │ │
@@ -138,6 +139,16 @@ Fri    Ask preset "Draft my weekly update"
 │ │ Add a task or ask…     🎤  ↑ │ │
 └──────────────────────────────────┘
 ```
+
+Needs you holds only what waits on my reply or decision; Tasks holds only work I took on. No row or badge is shared:
+overdue and at-risk tasks show in Today (three or more overdue fold into one "N overdue" row, "Move N overdue to today"
+sits in the Today header, an at-risk row's meta starts "At risk · due <when>"), and suggested tasks show only in Tasks
+under "Is this yours?" with a "To review" badge. "Needs you" is never a task badge: meeting actions and person-page rows
+say "To review", wiki pages "Needs review", held autopilot replies "Held". It stays only on the Overview row and sheet,
+Reply queue asks tagged `needs-you` and Sessions chat states.
+
+A task the hub's done check closed (see assistant.md, Done check) shows "Closed by Codex · <reason>" in Done today and on
+its page, with an Evidence link; Not done reopens it and keeps the check off it for 14 days.
 
 Suggestions are grouped by meeting. Older than a day collapse into "N older to review"; after 7 days they leave
 Today for the meeting's Unassigned.

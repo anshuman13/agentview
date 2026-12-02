@@ -74,7 +74,7 @@ until the limit ends. A job whose account is at its limit is skipped the same wa
 Each Slack and Gmail run, and each profile's calendar import (`calendar:work`, `calendar:personal`), records its last success with counts and its last error in meta `scan:<name>`, and
 the sync reply returns them as `scans`. A pushed change that fails validation is skipped while the rest of the batch applies; the reply lists the skipped ones as `rejected` (table, id, reason), and the app keeps those rows dirty and shows the first reason as its sync error. `POST /scan?name=slack|gmail` runs one scan now outside its slot; it still
 honors the usage-limit pause and joins a scan that is already running.
-The Slack scan also lists the DMs and mentions it read but did not add as asks (`ignored`: link, sender, one-line gist), kept for the day in one `briefs` row of kind `slack-ignored` (the `rows` column, newest 50, older days and entries that became asks dropped). The Slack counts include `messages`, the new messages the scan read, so a run with no asks still shows it read something. The scan prompt also lists asks closed or deleted in the last 7 days so they are not added again. It also lists my open "You said" promises from the last 7 days, and a promise the scan sees I have since done is marked done.
+The Slack scan also lists the DMs and mentions it read but did not add as asks (`ignored`: link, sender, one-line gist), kept for the day in one `briefs` row of kind `slack-ignored` (the `rows` column, newest 50, older days and entries that became asks dropped). The Slack counts include `messages`, the new messages the scan read, so a run with no asks still shows it read something. The scan prompt lists every open or suggested Slack ask (newest 60) and every open "You said" promise (newest 40), whatever their age, so an old one is still checked: an ask I have since answered closes and a promise the scan sees I have done is marked done. It also lists items of any source closed or deleted in the last 30 days (newest 40) so they are not added again.
 A failed run is retried after 2, 5 and 10 minutes inside work hours, then waits for its slots. When a set-up source has
 had no success for 45 minutes of work hours, the hub sends one push with the last error or the pause, and arms again after a success.
 
@@ -85,7 +85,8 @@ with the ask. Nothing is sent: the ask row has Copy draft next to the source lin
 
 Both scans also pick up my own promises ("I'll send it tomorrow") from what I wrote, as tasks (open from Slack, suggested from Gmail) labelled
 "You said" with the link and a due date when I named one. The Slack scan skips messages that only report something
-already done or give an opinion. Once a day the Gmail scan also looks at mail I sent in the
+already done or give an opinion. When a thread is answered the Gmail scan closes its ask whether it is suggested, unassigned or
+open (taken with Mine), and its `fulfilled` list closes my open Gmail promises I have since kept. Once a day the Gmail scan also looks at mail I sent in the
 last 14 days and keeps the threads where I asked something and nobody replied for 3 workdays, in one `briefs` row of
 kind `waiting`. An entry drops when a reply arrives or after 14 days. The weekly review lists them under Waiting on.
 The Slack scan also notes decisions settled in the watched channels, kept on the hub for 14 days; the wiki update
@@ -101,6 +102,29 @@ Each scan is off until its config file exists in `~/.agentview/assistant`:
 // gmail.json
 { "me": "<my work address>", "push": { "from": 8, "to": 17 } }
 ```
+
+### Cross-source dedupe
+
+One hub check (`core/seen.ts`) runs before a new Slack ask, Gmail ask, Slack or Gmail promise, job task (`add_task`) or
+meeting action is added. It compares the title with the open and suggested items of every source of the profile and with
+those done or dismissed in the last 30 days: at least two key words in common and most words of the shorter title in the
+other, the person matching when both have one; asks are only matched with asks and promises with promises. A match is
+not added, and `add_task` answers "Already tracked: <title>".
+
+### Done check
+
+Once per weekday, at the first minute tick from 09:00 to 19:00, each profile gets one done check (meta
+`donecheck:<profile>:<ymd>`, set before the run so a failure waits for the next day), skipped while its account is at the
+usage limit, and recorded as scan `scan:donecheck`. It picks up to 40 open and suggested tasks of every source but
+calendar and points that I have not touched in the last day, the ones checked longest ago first (meta `donecheck:seen`,
+task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model; the rest go to
+one Haiku pass with read-only Slack, Gmail and Linear tools of the profile's account and a local `task_context` tool (up
+to 3 current wiki claims, Slack decisions and shipped PRs of the last 14 days sharing two key words, and my notes on the
+task). It saves a verdict per task with `save_checks`: `done` closes the task only with an evidence URL from a tool
+result (open becomes done, suggested becomes dismissed, the text gains "Closed by the done check: <reason> <url>" and the
+tag `auto-done`); `open` and `unsure` change only the checked time. When I reopen an auto-closed task the apps swap
+`auto-done` for `keep-open`, and the check skips it for 14 days. The apps show such a task as "Closed by Codex" (see
+[codex-flows.md](codex-flows.md)).
 
 ## Autopilot
 

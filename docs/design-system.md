@@ -258,7 +258,7 @@ on the left, an action (IconButton sm or Button quiet sm) on the right. No neste
 `<Badge status label? reason? count?>` in `ui/Badge.tsx`; `.badge`. Pill, `--size-2xs` high, `--fs-2xs` 600, foreground `--bg`.
 The visible text is the status word in sentence case, or "N word" with `count` ("2 failed"). No other text.
 - Seven words (Status language): waiting `--warn`; sent and done `--ok`; failed and late `--err`; skipped `--hover` with `--fg-muted`; new `--accent-fill`.
-- Labels: `label` replaces the word only for "Needs you" on waiting and "Live" on running, "Near cap" on waiting, and on a Memory file row for "Conflicts" on waiting and "In wiki" or "Stale" on skipped.
+- Labels: `label` replaces the word only for "Needs you", "To review", "Needs review" and "Held" on waiting and "Live" on running, "Near cap" on waiting, and on a Memory file row for "Conflicts" on waiting and "In wiki" or "Stale" on skipped.
 - Reason: `reason` becomes `aria-label` and `title`, never visible text ("Overdue" and "Missed" render Late with that reason).
 - Digits-only exception: count badges (tab bar, nav, Section count, group counts, the phone Jump to latest reply count) stay a raw `.badge` with neutral, quiet, waiting or running tone and hold only digits.
 - Progress exception: the Today header shows one quiet `.badge` "N of M done" in its Section `action` once N is at least 1.
@@ -342,14 +342,14 @@ The phone behaviours below are summarised in [Phone](features.md#phone).
 - Secondary content (history, a reason, earlier replies) is behind the Menu or on the page, not a per-row Fold.
 - Batch actions ("Send all", "Copy list") go in the Section header as its one action, not as a band above
   the rows. Two batch actions become a Menu on the header.
-- A Badge per row at most one, for state only (Needs you, Failed, Needs review on a wiki page row, which has only the title, the badge and a More menu with Open and Archive). Badges are not labels for things the
+- A Badge per row at most one, for state only (To review, Failed, Needs review on a wiki page row, which has only the title, the badge and a More menu with Open and Archive). Badges are not labels for things the
   title already says.
 - Jobs rows follow this: one badge (Running, Queued, Failed, Off, set by `jobState`), and a More menu with Run now, Edit,
   Disable or Enable, Delete (long press opens it on phones). Meta is the schedule and next run only. No Run now button, no switch and no last-run line on the row.
 - On phones a list restores its scroll position when the user returns from an item page, keyed by route (list and profile filter), once per return. Tasks and Meetings.
 - Tasks as built: a Tasks row is the title, a meta line (due, then at most one of Repeats, checklist count, High or
-  Medium; no tags, none on done rows), the check as Done, a Needs you Badge on suggested tasks in the state slot (every row passes the slot, so titles line up) and one More Menu
-  (Open, Snooze, Tomorrow, Move, Delete). Title and meta wrap to 2 lines on the phone too. A touch hold on a web task row starts selection, so it does not open the menu. A day group is a Section header over one Grouped list; the round + is the only add control. The checklist is read and toggled on the task page.
+  Medium; no tags, none on done rows), the check as Done, a To review Badge on suggested tasks in the state slot (every row passes the slot, so titles line up) and one More Menu
+  (Open, Snooze, Tomorrow, Move, Delete). A task the done check closed has the meta "Closed by Codex · <reason>" and an Evidence link in Done. Title and meta wrap to 2 lines on the phone too. A touch hold on a web task row starts selection, so it does not open the menu. A day group is a Section header over one Grouped list; the round + is the only add control. The checklist is read and toggled on the task page.
 - Meetings as built: a meeting row is the title with the profile dot, a meta line (time with the weekday beyond today,
   room, N people), at most one Badge (Live) in the state slot, which every row passes, and one More Menu on the web (Open calendar, Notes; the phone row has none). No avatars, tile or
   count badges; a transcript hit replaces the meta as a 2-line clamp.
@@ -366,11 +366,11 @@ me, what is left today. After the Skeleton while loading, a block with nothing i
 2. **Needs you**: shown only when the count is above zero. One button Row (Row density) titled "Needs you" with a
    quiet count Badge and a chevron, no actions. The count is the Needs you list plus the Reply queue. It opens a
    sheet (`as-sheet-overlay`, `Back`, `useSheetDrag`, role dialog) with a Needs you Section header carrying the total,
-   then Tasks and Asks Sections over Grouped lists and the Replies Report card (empty groups have no header); Esc, the scrim and the back gesture close it and focus returns to the row. No row carries a Badge: Overdue and At risk are the start of the meta line ("Overdue · due Mon"); the Section count Badges stay. DM and Slack rows have no visible X: Dismiss is the last More item and a left swipe dismisses with the one 5 s Undo snack; ask rows swipe left the same (Not mine on the web, Dismiss on the phone). On the phone an ask row shows one Add button and More (Open, Dismiss), and Make task and Dismiss on a DM or Slack row are More items. From 901px wide the sheet is a centred dialog (`as-dialog` on `Sheet`: `min(600px, 100% - 2 * --sp-8)` wide, at most 80% high, `--radius-sheet` on all corners, no handle); below that it is the bottom sheet.
+   then Asks and Meetings Sections over Grouped lists and the Replies Report card (empty groups have no header); Esc, the scrim and the back gesture close it and focus returns to the row. It holds only what waits on my reply or decision: no overdue, at-risk or suggested task. No row carries a Badge; the Section count Badges stay. DM and Slack rows have no visible X: Dismiss is the last More item and a left swipe dismisses with the one 5 s Undo snack; ask rows swipe left the same (Not mine on the web, Dismiss on the phone). On the phone an ask row shows one Add button and More (Open, Dismiss), and Make task and Dismiss on a DM or Slack row are More items. From 901px wide the sheet is a centred dialog (`as-dialog` on `Sheet`: `min(600px, 100% - 2 * --sp-8)` wide, at most 80% high, `--radius-sheet` on all corners, no handle); below that it is the bottom sheet.
 3. **Today**: Section header with no count over one Grouped list of Rows in time order: the rest of today's
    meetings (title, time, a Live badge while it runs, no actions) and open tasks due today or overdue, overdue
    first (title, due time or a Late Badge, a leading check IconButton sm and one More IconButton sm with Snooze to
-   tomorrow and Open). Seven rows, then a "Show all N" quiet Button sm that expands in place. From the first task done today the header's action slot holds a quiet "N of M done" Badge (Badge progress exception); it is absent at N = 0.
+   tomorrow and Open). Three or more overdue tasks fold into one "N overdue" Row that opens Tasks, with a quiet "Move N overdue to today" Button sm in the header; an at-risk task's meta reads "At risk · due <when> · <N> short" in place of its time. Seven rows, then a "Show all N" quiet Button sm that expands in place. From the first task done today the header's action slot holds a quiet "N of M done" Badge (Badge progress exception); it is absent at N = 0.
 
 After Today and Plan my day, a **Goals this week** block (hidden when the week has no goals): Section with the goal count over a Grouped list of Rows, each with the goal title, meta "At risk · 2/5 done" or "No tasks yet" (At risk only when the goal's open task estimates exceed the free work minutes left this week; under All the profile follows At risk), and a chevron; a Row opens the Goals page. Running chats show as a Running block after Needs you. The phone has the same Goals block.
 
@@ -382,7 +382,7 @@ Page shell: Codex pages and the Deploy, MCP and GitHub lists are `.wk` > `.wk-sc
 
 ### Status language
 - Outcomes are nouns in sentence case: Sent, Failed, Skipped, Waiting, Edited. Counts as "1 sent", "2 failed".
-- "Needs you" is the only phrase for work the user must do; use it as a Badge, not in prose.
+- "Needs you" is the only phrase for something waiting on the user's reply or decision: the Overview row and sheet, Reply queue asks tagged `needs-you` and Sessions chat states, never a task. Suggested tasks, meeting actions and person rows say "To review", wiki pages "Needs review", held autopilot replies "Held". Use them as Badges, not in prose.
 - Reasons are under 6 words in meta: "someone else answered", "second ask in 3 days".
 - Times are relative within today ("14:20"), a weekday beyond ("Tue"), from `clock` and `ago` in codex/time.
 
