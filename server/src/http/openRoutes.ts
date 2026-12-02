@@ -9,7 +9,7 @@ import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { emptyBin, listBin, restoreSession } from '../agent/claude/bin.js';
 import { pinsRoute, removeChat } from '../agent/claude/pins.js';
 import { resolvedRoute } from '../agent/claude/resolved.js';
-import { listAll, renameChat, searchAll } from '../agent/allChats.js';
+import { listAll, renameChat, savedChat, searchAll } from '../agent/allChats.js';
 import { seenRoute } from '../agent/claude/seen.js';
 import { listSpawned, rowOf } from '../session/spawned.js';
 import { listNests, setNest } from '../session/nested.js';
@@ -124,7 +124,8 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         const members = await groupOf(sessionId);
         const run = runs.filter((r) => r.kind === 'build' && members.includes(r.sessionId)).at(-1);
         const tasks = run?.spec ? specTasks(await readFile(path.resolve(run.cwd ?? '', run.spec), 'utf8').catch(() => '')) : [];
-        const s = byId.get(sessionId);
+        // The list holds only the newest chats, so an older build's chat is looked up by id.
+        const s = byId.get(sessionId) ?? (await savedChat(sessionId).catch(() => null)) ?? undefined;
         const chatId = run && d.chats().has(run.chatId) ? run.chatId : undefined;
         // A build whose chat is gone and that is not running has nothing left to open or delete.
         if (!s && !chatId && (!run || run.state === 'done')) return null;
