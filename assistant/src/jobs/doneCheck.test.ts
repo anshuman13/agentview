@@ -37,6 +37,16 @@ test('a rollover move does not count as touching a task', () => {
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['rolled']);
 });
 
+test('a task the rollover sent back to review is picked, one the user then edited is not', () => {
+  const db = openDb(':memory:');
+  for (const id of ['demoted', 'edited']) {
+    item(db, id, { at: OLD });
+    applyChanges(db, [{ table: 'items', id, profile: 'work', updated_at: NOW - 3_600_000, fields: { at: NOW, rolls: 3, rolled_from: OLD, status: 'suggested' } }]);
+  }
+  applyChanges(db, [{ table: 'items', id: 'edited', profile: 'work', updated_at: NOW - 3_600_000, fields: { title: 'renamed' } }]);
+  expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['demoted']);
+});
+
 test('leaves a task the user reopened after the check closed it for 14 days', () => {
   const db = openDb(':memory:');
   item(db, 'kept', { tags: 'work' }, NOW - 20 * DAY);

@@ -18,7 +18,7 @@ const SEEN = 'donecheck:seen';
 // Rollover moves these every morning; they do not count as the user touching a task.
 const ROLL_FIELDS = new Set(['at', 'rolls', 'rolled_from']);
 
-export type CheckTask = { id: string; profile: Profile; title: string; text: string | null; source: string | null; source_url: string | null; status: string; tags: string | null; field_times: string | null };
+export type CheckTask = { id: string; profile: Profile; title: string; text: string | null; source: string | null; source_url: string | null; status: string; tags: string | null; field_times: string | null; rolls?: number | null };
 
 const seenTimes = (db: Database) => JSON.parse(getMeta(db, SEEN) ?? '{}') as Record<string, number>;
 
@@ -32,9 +32,10 @@ export function markChecked(db: Database, ids: string[], now: number) {
 // Open and suggested tasks of every source but calendar and points that nobody touched in the last day, oldest check first.
 // A task the user reopened after the check closed it (tag keep-open) is left alone for 14 days.
 export function pickTasks(db: Database, profile: Profile, now: number, max = MAX_CHECKS): CheckTask[] {
-  const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile) as CheckTask[];
+  const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile) as CheckTask[];
   const times = (r: CheckTask) => JSON.parse(r.field_times ?? '{}') as Record<string, number>;
-  const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f]) => !ROLL_FIELDS.has(f)).map(([, t]) => t));
+  const demoted = (r: CheckTask) => r.status === 'suggested' && (r.rolls ?? 0) >= 3;
+  const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f]) => !ROLL_FIELDS.has(f) && !(f === 'status' && demoted(r))).map(([, t]) => t));
   const seen = seenTimes(db);
   return rows.filter((r) => touched(r) < now - DAY && !keptOpen(r, now)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
 }
