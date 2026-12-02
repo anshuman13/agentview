@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
+import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY } from '../core/time.js';
 import { checkPrompt, closeShipped, doneCheck, doneCheckScan, markChecked, pickTasks, runDoneChecks, type Verdict } from './doneCheck.js';
@@ -43,6 +44,9 @@ test('leaves a task the user reopened after the check closed it for 14 days', ()
   item(db, 'expired', {}, NOW - 20 * DAY);
   applyChanges(db, [{ table: 'items', id: 'expired', profile: 'work', updated_at: NOW - 15 * DAY, fields: { status: 'open', tags: 'keep-open' } }]);
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['expired']);
+  const [task] = pickTasks(db, 'work', NOW);
+  applyChanges(db, [closeChange(task, 'Sent.', 'https://x/1', NOW)]);
+  expect(get(db, 'expired').tags).toBe('auto-done');
 });
 
 test('sends unchecked tasks first, then the oldest check, at most the cap', () => {
