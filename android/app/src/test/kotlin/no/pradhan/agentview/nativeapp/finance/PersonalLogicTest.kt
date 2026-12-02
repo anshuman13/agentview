@@ -106,4 +106,23 @@ class PersonalLogicTest {
             assertEquals(name, base, before)
         }
     }
+
+    @Test fun recentPayslipsKeepsTheLastMonthsOldestFirst() {
+        val slips = listOf("2025-03", "2025-01", "2025-02", "2024-12").map { Payslip(month = it) }
+        assertEquals(listOf("2025-01", "2025-02", "2025-03"), recentPayslips(slips, 3).map { it.month })
+        assertEquals(4, recentPayslips(slips).size)
+    }
+
+    @Test fun worthSeriesFiltersByRange() {
+        val snaps = listOf("2025-06-01", "2024-01-01", "2025-12-31", "2026-01-02").map { NetWorthSnapshot(it, 1.0, 2.0, 3.0, 4.0, 10.0) }
+        assertEquals(listOf("2025-06-01", "2025-12-31"), worthSeries(snaps, "1Y", "2026-01-01").map { it.day })
+        assertEquals(listOf("2024-01-01", "2025-06-01", "2025-12-31"), worthSeries(snaps, "All", "2026-01-01").map { it.day })
+    }
+
+    @Test fun parsePersonalReadsThePage() {
+        val page = parsePersonal("""{"data":{"cash":[{"id":"c1","name":"Spare","balance":1000}],"extra":1},"investments":null}""")
+        assertEquals(1000.0, page.data.cash.single().balance, 0.0)
+        assertNull(page.investments)
+        assertEquals(5.5, parsePersonal("""{"data":{},"investments":5.5}""").investments)
+    }
 }

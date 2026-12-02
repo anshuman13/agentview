@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.finance
 
+import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlinx.serialization.Serializable
@@ -10,6 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
+import no.pradhan.agentview.nativeapp.net.protocolJson
 
 // shared/personal.ts: the personal money snapshot (payslips, cash, mortgage, budget, pension, net worth) the server keeps in
 // ~/.agentview/finance/personal.json. Amounts are NOK; missing values are null.
@@ -175,6 +177,23 @@ fun mergePayslips(stored: List<Payslip>, incoming: List<Payslip>): PayslipMerge 
         byMonth[p.month] = p
     }
     return PayslipMerge(byMonth.values.sortedBy { it.month }, added, replaced, skipped)
+}
+
+// GET /api/finance/personal: the data and the portfolio total in NOK, null when unknown.
+@Serializable
+data class PersonalPage(val data: PersonalData = PersonalData(), val investments: Double? = null)
+
+fun parsePersonal(body: String): PersonalPage = protocolJson.decodeFromString(PersonalPage.serializer(), body)
+
+// The last count months, oldest first.
+fun recentPayslips(payslips: List<Payslip>, count: Int = 12): List<Payslip> = payslips.sortedBy { it.month }.takeLast(count)
+
+val WORTH_RANGES = listOf("1Y", "All")
+
+// Net worth snapshots up to today, oldest first; 1Y keeps the last 365 days.
+fun worthSeries(snapshots: List<NetWorthSnapshot>, range: String, today: String): List<NetWorthSnapshot> {
+    val from = if (range == "1Y") LocalDate.parse(today).minusDays(365).toString() else ""
+    return snapshots.filter { it.day >= from && it.day <= today }.sortedBy { it.day }
 }
 
 @Serializable

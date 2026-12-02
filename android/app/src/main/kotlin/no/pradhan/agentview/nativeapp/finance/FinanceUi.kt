@@ -111,6 +111,8 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
         }
     }
     val mine by hub.portfolio.shown.collectAsState()
+    val personalShown = fview == "personal" && mine
+    val (personalLoad, reloadPersonal) = rememberLoad("finance-personal", personalShown) { if (personalShown) parsePersonal(hub.api.get("/api/finance/personal")) else null }
     val companiesView by hub.companiesView.view.collectAsState()
     val eye = if (mine) "Hide portfolio" else "Show portfolio"
     val open = { s: String -> symbol = s }
@@ -121,7 +123,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
         PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
             IconBtn("search", "Search", { searching = true })
             IconBtn(if (mine) "eye-closed" else "eye", eye, { hub.portfolio.set(!mine) })
-            IconBtn("refresh", "Refresh", { reload(); reloadMarket(); reloadWorld() })
+            IconBtn("refresh", "Refresh", { reload(); reloadMarket(); reloadWorld(); reloadPersonal() })
             MoreButton { close ->
                 val world = worldLoad.data
                 if (!hub.readOnly && data != null && data.accounts.isNotEmpty()) MenuItem("Ask Claude", "sparkle", { close(); hub.askCodex(if (mine || world == null) financeAsk(data, System.currentTimeMillis(), !mine) else marketsAsk(world), "personal") })
@@ -156,7 +158,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                         }
                     }
                     "personal" -> LazyColumn(Modifier.fillMaxSize()) {
-                        if (mine) item(key = "personal") { EmptyState("No personal finances yet", icon = "graph-line", small = false, hue = av.cFinance) }
+                        if (mine) personal(personalLoad, System.currentTimeMillis(), reloadPersonal)
                         else item(key = "hidden") { PortfolioHidden { hub.portfolio.set(true) } }
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {

@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.finance
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -57,6 +58,7 @@ data class ChartMarker(val day: String, val kind: String, val label: String = ""
 data class BarRow(val key: String, val label: String, val value: Double)
 data class CurvePoint(val label: String, val values: List<Double?>)
 data class CurveLine(val label: String, val color: Color)
+data class PairRow(val key: String, val label: String, val values: List<Double?>)
 
 private val LINE = 2.dp
 private val SPARK_LINE = 1.5.dp
@@ -261,6 +263,35 @@ fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String) {
                     drawLine(base, Offset(zx, 0f), Offset(zx, size.height), 1.dp.toPx())
                 }
                 Text(text, style = Type.caption.merge(tnum), color = when { r.value > 0 -> ok; r.value < 0 -> err; else -> av.fg })
+            }
+        }
+    }
+}
+
+// One row per category with a bar per series from zero and a legend row; tapping a row reads out its values.
+@Composable
+fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> String, label: String) {
+    if (rows.isEmpty()) { EmptyChart("Nothing to show"); return }
+    val hi = rows.flatMap { it.values }.maxOf { maxOf(0.0, it ?: 0.0) }.takeIf { it > 0 } ?: 1.0
+    var open by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.semantics { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+        Legend(series.map { ChartSeries(it.label, it.label, it.color, emptyList()) })
+        rows.forEach { r ->
+            Column(Modifier.fillMaxWidth().clickable { open = if (open == r.key) null else r.key }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+                    Text(r.label, Modifier.width(Tokens.leadWidth * 3), style = Type.caption, color = av.fg, maxLines = 1)
+                    Canvas(Modifier.weight(1f).height(BAR_H + 6.dp)) {
+                        val h = (size.height - 2.dp.toPx()) / series.size.coerceAtLeast(1)
+                        series.forEachIndexed { i, s ->
+                            val w = (maxOf(0.0, r.values.getOrNull(i) ?: 0.0) / hi).toFloat() * size.width
+                            if (w > 0f) drawRoundRect(s.color, Offset(0f, i * (h + 2.dp.toPx())), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                        }
+                    }
+                }
+                if (open == r.key) Text(
+                    series.mapIndexed { i, s -> "${s.label} ${r.values.getOrNull(i)?.let(format) ?: "-"}" }.joinToString(" · "),
+                    Modifier.padding(start = Tokens.leadWidth * 3 + Tokens.sp3), style = Type.caption.merge(tnum), color = av.fgMuted,
+                )
             }
         }
     }
