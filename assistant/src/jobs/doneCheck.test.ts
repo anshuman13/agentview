@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY } from '../core/time.js';
-import { closeShipped, doneCheck, markChecked, pickTasks, type Verdict } from './doneCheck.js';
+import { closeShipped, doneCheck, markChecked, pickTasks, runDoneChecks, type Verdict } from './doneCheck.js';
 
 const NOW = new Date(2026, 11, 2, 9, 30).getTime();
 const OLD = NOW - 3 * DAY;
@@ -108,4 +108,34 @@ test('fails when the model does not save', async () => {
   let err = '';
   await doneCheck(db, 'work', NOW, async () => {}).catch((e: Error) => (err = e.message));
   expect(err).toBe('Haiku did not save the done check');
+});
+
+test('runs once per profile on a weekday from 09:00, skips paused profiles and records scan:donecheck', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  item(db, 'b', {}, OLD, 'personal');
+  const calls: { prompt: string; names: string[] }[] = [];
+  const model = stub([{ id: 'a', verdict: 'open' }], calls);
+  const notPaused = async () => false;
+  expect(await runDoneChecks(db, new Date(2026, 11, 2, 8, 59).getTime(), model, notPaused)).toEqual([]);
+  expect(await runDoneChecks(db, new Date(2026, 11, 5, 10).getTime(), model, notPaused)).toEqual([]);
+  expect(await runDoneChecks(db, NOW, model, async (_db, p) => p === 'personal')).toEqual(['work']);
+  expect(await runDoneChecks(db, NOW + 60_000, model, notPaused)).toEqual(['personal']);
+  expect(await runDoneChecks(db, NOW + 120_000, model, notPaused)).toEqual([]);
+  expect(calls.length).toBe(2);
+  const scan = JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'scan:donecheck'").get() as { value: string }).value);
+  expect(scan.counts).toEqual({ checked: 1, closed: 0 });
+  expect(await runDoneChecks(db, NOW + DAY, model, notPaused)).toEqual(['work', 'personal']);
+});
+
+test('a failed run is recorded and not retried the same day', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  let runs = 0;
+  const fail = async () => { runs++; };
+  await runDoneChecks(db, NOW, fail, async (_db, p) => p === 'personal');
+  await runDoneChecks(db, NOW + 60_000, fail, async (_db, p) => p === 'personal');
+  expect(runs).toBe(1);
+  const scan = JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'scan:donecheck'").get() as { value: string }).value);
+  expect(scan.error).toBe('Haiku did not save the done check');
 });

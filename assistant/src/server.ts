@@ -7,6 +7,7 @@ import { startCommands } from './slack/commands.js';
 import { ACCOUNT_OF, startCalendar } from './calendar/calendar.js';
 import { startJobs } from './jobs/jobs.js';
 import { startReminders } from './jobs/remind.js';
+import { startDoneCheck } from './jobs/doneCheck.js';
 import { startBrief } from './jobs/brief.js';
 import { startTranscripts } from './meetings/transcripts.js';
 import { HUB_URL, slackScan, startSlack } from './slack/slack.js';
@@ -87,6 +88,7 @@ async function start() {
     startCalendar(getDb);
     startTranscripts(getDb);
     startJobs(getDb);
+    startDoneCheck(getDb);
     startSlack(getDb);
     startCommands(getDb);
     startGmail(getDb);

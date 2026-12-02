@@ -2,9 +2,12 @@ import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
-import { getMeta, setMeta, type Profile } from '../core/db.js';
+import { getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
+import { scanPaused } from '../core/claude.js';
+import { loop } from '../core/once.js';
+import { recordScan } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
-import { DAY, localDate } from '../core/time.js';
+import { DAY, inWeekHours, localDate, ymd } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
 import { run } from '../slack/slack.js';
 
@@ -117,4 +120,27 @@ export async function doneCheck(db: Database, profile: Profile, now = Date.now()
   await model(checkPrompt(rest, now), [save, taskContextTool(db, now, profile)], () => saved != null, profile);
   if (!saved) throw new Error('Haiku did not save the done check');
   return { checked: picked.length, closed: shipped + saveChecks(db, rest, saved, now) };
+}
+
+type Paused = (db: Database, profile: Profile, now: number) => Promise<boolean>;
+const paused: Paused = (db, profile, now) => scanPaused(db, ACCOUNT_OF[profile], 'donecheck', now);
+
+// Weekdays from 09:00 each profile gets one done check a day, skipped while its account is at the usage limit. A failed
+// run is recorded under scan:donecheck and not retried that day.
+export async function runDoneChecks(db: Database, now = Date.now(), model = haiku, isPaused = paused) {
+  if (!inWeekHours(now, 9, 19)) return [];
+  const ran: Profile[] = [];
+  for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) {
+    pruneMeta(db, `donecheck:${profile}:`, now - 2 * DAY);
+    const key = `donecheck:${profile}:${ymd(now)}`;
+    if (getMeta(db, key) != null || (await isPaused(db, profile, now))) continue;
+    setMeta(db, key, String(now));
+    ran.push(profile);
+    await recordScan(db, 'donecheck', () => doneCheck(db, profile, now, model)).catch((err) => console.error(`donecheck ${profile}:`, err instanceof Error ? err.message : err));
+  }
+  return ran;
+}
+
+export function startDoneCheck(db: () => Database, every = 60_000) {
+  loop('donecheck', every, () => runDoneChecks(db()));
 }
