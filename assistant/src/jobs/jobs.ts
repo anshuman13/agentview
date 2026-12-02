@@ -12,6 +12,7 @@ import { contextTool } from '../slack/draft.js';
 import { replyToCommand } from '../slack/commands.js';
 import type { Profile } from '../core/db.js';
 import { loop, serial } from '../core/once.js';
+import { seenItems } from '../core/seen.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY, HOUR, MIN } from '../core/time.js';
 import { nextRun } from '../../../shared/schedule.js';
@@ -53,7 +54,9 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
   let notified = false;
   const addTask = tool('add_task', 'Add a task for me to Codex.', { title: z.string().describe('Short imperative task'), context: z.string().optional().describe('One sentence on why, with a link if there is one') }, async (a) => {
     const now = Date.now();
-    applyChanges(db, [{ table: 'items', id: randomUUID(), profile: job.profile, updated_at: now, fields: { title: a.title.trim(), text: a.context?.trim() || null, source: 'job', people: job.name, status: 'open', at: null } }]);
+    const id = randomUUID();
+    if (seenItems(db, job.profile, now).known(id, a.title.trim(), null)) return { content: [{ type: 'text', text: `Already tracked: ${a.title.trim()}` }] };
+    applyChanges(db, [{ table: 'items', id, profile: job.profile, updated_at: now, fields: { title: a.title.trim(), text: a.context?.trim() || null, source: 'job', people: job.name, status: 'open', at: null } }]);
     added.push(a.title.trim());
     return { content: [{ type: 'text', text: 'added' }] };
   });

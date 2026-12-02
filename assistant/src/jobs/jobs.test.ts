@@ -357,6 +357,23 @@ describe('Slack commands', () => {
   });
 });
 
+describe('runJob add_task', () => {
+  test('a job adding the same task twice in a week adds one row', async () => {
+    const db = openDb(':memory:');
+    const job = { id: 'j', profile: 'work' as const, name: 'Daily', schedule: 'daily 09:00', prompt: 'x', enabled: 1, next_run_at: null, tools: null, repo: null, quiet: null, account: null, provider: null };
+    const answers: string[] = [];
+    const query = async function* (_account: unknown, _prompt: string, opts: { mcpServers: Record<string, unknown> }) {
+      const add = (opts.mcpServers.codex as { instance: { _registeredTools: Record<string, { handler: (a: unknown, extra: unknown) => Promise<{ content: { text: string }[] }> }> } }).instance._registeredTools.add_task;
+      answers.push((await add.handler({ title: 'Review the gateway PR' }, {})).content[0].text);
+      yield { type: 'result', subtype: 'success', result: 'done', total_cost_usd: 0 };
+    };
+    await runJob(db, job, async () => true, query as never);
+    await runJob(db, job, async () => true, query as never);
+    expect(answers).toEqual(['added', 'Already tracked: Review the gateway PR']);
+    expect(db.prepare("SELECT title FROM items WHERE deleted = 0").all()).toEqual([{ title: 'Review the gateway PR' }]);
+  });
+});
+
 describe('jobAllows', () => {
   test('allows the browser and named tools, with * as a prefix', () => {
     const a = jobAllows('browser, mcp__claude_ai_Slack__slack_send_message mcp__linear__*');
