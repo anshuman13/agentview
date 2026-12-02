@@ -28,6 +28,13 @@ private class Applied(val row: Row, val patch: Map<String, Any?>, val before: Ma
 
 private fun Row.matches(patch: Map<String, Any?>) = patch.all { (k, v) -> if (k == "deleted") deleted == (v == true) else (f[k] ?: JsonNull) == toJson(v) }
 
+// shared/autoDone.ts reopenPatch: reopening or restoring a task the done check closed swaps auto-done for keep-open.
+fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
+    val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() }
+    if ("auto-done" !in list) return mapOf("status" to status)
+    return mapOf("status" to status, "tags" to list.map { if (it == "auto-done") "keep-open" else it }.distinct().joinToString(" "))
+}
+
 fun movedToTodayText(n: Int) = if (n == 1) "Moved to Today" else "Moved $n to Today"
 
 const val NOTED ="Saved as a note"
@@ -58,7 +65,7 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     }
 
     fun toTask(r: Row) = change(r, mapOf("status" to "open") + unrollFor(r.at, now()), "Moved to Today")
-    fun reopen(r: Row) = change(r, mapOf("status" to "open"), "Moved back to Today")
+    fun reopen(r: Row) = change(r, reopenPatch(r.str("tags")), "Moved back to Today")
     fun logTime(r: Row, minutes: Long) = change(r, mapOf("spent" to (r.long("spent") ?: 0L) + minutes), "Logged ${minutesText(minutes)}")
     fun snooze(r: Row, at: Long) = change(r, mapOf("at" to at) + unrollFor(at, now()), "Snoozed to ${whenText(at, now())}")
     fun tomorrow(r: Row) { val at = nextNine(now(), r.profile); change(r, mapOf("at" to at, "rolls" to null, "rolled_from" to null), "Moved to ${whenText(at, now())}") }
@@ -108,7 +115,7 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     }
     fun delete(r: Row) = change(r, mapOf("deleted" to true), "Deleted")
     fun accept(r: Row) = change(r, acceptPatch(r), "Added to Today")
-    fun restore(r: Row) = change(r, mapOf("status" to "suggested"), "Back to review")
+    fun restore(r: Row) = change(r, reopenPatch(r.str("tags"), "suggested"), "Back to review")
     fun dismiss(r: Row, text: String = "Dismissed") = change(r, mapOf("status" to "dismissed"), text)
     fun toNote(r: Row) {
         if (store.update(r, mapOf("status" to "note"))) snack(NOTED) { store.update(r, mapOf("status" to "suggested")) } else say(NOTE_FAILED)

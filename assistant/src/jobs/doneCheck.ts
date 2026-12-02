@@ -1,6 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
+import { AUTO_DONE, KEEP_OPEN, KEEP_OPEN_DAYS } from '../../../shared/autoDone.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
 import { scanPaused } from '../core/claude.js';
@@ -12,7 +13,6 @@ import { taskContextTool } from '../slack/draft.js';
 import { run } from '../slack/slack.js';
 
 export const MAX_CHECKS = 40;
-export const AUTO_DONE = 'auto-done';
 const SEEN = 'donecheck:seen';
 // Rollover moves these every morning; they do not count as the user touching a task.
 const ROLL_FIELDS = new Set(['at', 'rolls', 'rolled_from']);
@@ -29,11 +29,14 @@ export function markChecked(db: Database, ids: string[], now: number) {
 }
 
 // Open and suggested tasks of every source but calendar and points that nobody touched in the last day, oldest check first.
+// A task the user reopened after the check closed it (tag keep-open) is left alone for 14 days.
 export function pickTasks(db: Database, profile: Profile, now: number, max = MAX_CHECKS): CheckTask[] {
   const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile) as CheckTask[];
-  const touched = (r: CheckTask) => Math.max(0, ...Object.entries(JSON.parse(r.field_times ?? '{}') as Record<string, number>).filter(([f]) => !ROLL_FIELDS.has(f)).map(([, t]) => t));
+  const times = (r: CheckTask) => JSON.parse(r.field_times ?? '{}') as Record<string, number>;
+  const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f]) => !ROLL_FIELDS.has(f)).map(([, t]) => t));
+  const kept = (r: CheckTask) => (r.tags ?? '').split(' ').includes(KEEP_OPEN) && (times(r).tags ?? 0) > now - KEEP_OPEN_DAYS * DAY;
   const seen = seenTimes(db);
-  return rows.filter((r) => touched(r) < now - DAY).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
+  return rows.filter((r) => touched(r) < now - DAY && !kept(r)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
 }
 
 // Open becomes done and suggested dismissed, with the reason and evidence on the task and the auto-done tag.

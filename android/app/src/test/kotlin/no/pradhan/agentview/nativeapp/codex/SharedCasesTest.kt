@@ -1068,6 +1068,13 @@ class SharedCasesTest {
         for (c in d.getValue("merge").jsonArray.map { it.jsonObject }) assertEquals(c.str("name"), c.prim("expected")?.contentOrNull, mergeDismissed(c.prim("a")?.contentOrNull, c.prim("b")?.contentOrNull))
     }
 
+    @Test fun reopenPatch() {
+        for (c in cases("reopen-patch")) {
+            val expected = c.getValue("expected").jsonObject.mapValues { it.value.jsonPrimitive.content }
+            assertEquals(c.str("name"), expected, reopenPatch(c.prim("tags")?.contentOrNull, c.str("status")))
+        }
+    }
+
     @Test fun claimAge() {
         for (c in cases("claim-age")) {
             val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()

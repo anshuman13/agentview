@@ -21,6 +21,7 @@ import { actionMenu } from '../../../../shared/actionMenu';
 import { safeHref } from '../../ui/util';
 import { UNROLL, useActions } from '../useActions';
 import { type BadgeSpec, Badge } from '../../ui/Badge';
+import { reopenPatch } from '../../../../shared/autoDone';
 
 // Matches STALE in assistant/src/jobs/rollover.ts: at this many rolls a task goes back to review.
 const STALE_ROLLS = 3;
@@ -65,7 +66,7 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
   const at = atTime(row.at);
   const accept = () => change(acceptPatch(row), 'Added to Today');
   const dismiss = () => change({ status: 'dismissed' }, meeting ? 'Moved to Not mine' : 'Dismissed');
-  const check = () => { haptic(done ? 'tap' : 'success'); change({ status: done ? 'open' : 'done' }, done ? 'Moved back to Today' : 'Done'); };
+  const check = () => { haptic(done ? 'tap' : 'success'); change(done ? reopenPatch(row.tags) : { status: 'done' }, done ? 'Moved back to Today' : 'Done'); };
   const suggestedRows =() => [...document.querySelectorAll<HTMLElement>('.mt-act.suggested')];
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.target !== e.currentTarget || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -108,7 +109,7 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
     done: ['Not done', check],
     suggested: ['Mine', accept],
     unassigned: ['Take it', () => change({ status: 'open' }, 'Added to Today')],
-    dismissed: ['Restore', () => change({ status: 'suggested' }, 'Back to review')],
+    dismissed: ['Restore', () => change(reopenPatch(row.tags, 'suggested'), 'Back to review')],
   }[status] as [string, () => void] | undefined;
   const close = (f: () => void) => () => { setMenu(null); f(); };
   const items = actionMenu(status);
