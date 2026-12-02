@@ -123,7 +123,9 @@ one Haiku pass with read-only Slack, Gmail and Linear tools of the profile's acc
 to 3 current wiki claims, Slack decisions and shipped PRs of the last 14 days sharing two key words, and my notes on the
 task). It saves a verdict per task with `save_checks`: `done` closes the task only with an evidence URL that a tool result
 of the pass returned or that is the task's own source link (any other URL leaves the task open; open becomes done, suggested becomes dismissed, the text gains "Closed by the done check: <reason> <url>" and the
-tag `auto-done`); `open` and `unsure` change only the checked time. When I reopen an auto-closed task the apps swap
+tag `auto-done`); `open` and `unsure` change only the checked time. Haiku calls `save_checks` after every 10 tasks
+(verdicts merge by id); whatever came in is saved when the pass ends, even without a final save or on an error, and every
+sent task gets its checked time either way. The scan counts are `checked`, `closed`, `saved` and `unsaved`. When I reopen an auto-closed task the apps swap
 `auto-done` for `keep-open`, and the check skips it for 14 days. The apps show such a task as "Closed by Codex" (see
 [codex-flows.md](codex-flows.md)).
 

@@ -84,7 +84,7 @@ test('a done verdict with a URL closes open tasks as done and suggested ones as 
     { id: 'open', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'I replied in the thread' },
     { id: 'sugg', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/abc', reason: 'Sent the file' },
   ], calls));
-  expect(r).toEqual({ checked: 2, closed: 2 });
+  expect(r).toEqual({ checked: 2, closed: 2, saved: 2, unsaved: 0 });
   expect(calls[0].names).toEqual(['save_checks', 'task_context']);
   expect(calls[0].prompt).toContain('- open [slack] Reply to Kim');
   expect(get(db, 'open')).toEqual({ status: 'done', text: 'Closed by the done check: I replied in the thread https://x.slack.com/archives/C1/p1', tags: 'auto-done' });
@@ -113,7 +113,7 @@ test('a done verdict closes only with a URL seen in a tool result of the pass or
     { id: 'seen', verdict: 'done', url: 'https://linear.app/x/issue/AIE-1', reason: 'issue closed' },
     { id: 'own', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'answered' },
   ], [], ['https://linear.app/x/issue/AIE-1']));
-  expect(r).toEqual({ checked: 3, closed: 2 });
+  expect(r).toEqual({ checked: 3, closed: 2, saved: 3, unsaved: 0 });
   expect(get(db, 'made-up')).toEqual({ status: 'open', text: null, tags: null });
   expect(get(db, 'seen').status).toBe('done');
   expect(get(db, 'own').status).toBe('done');
@@ -125,16 +125,55 @@ test('shipped PR tasks close with no model call', async () => {
   db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'p1', 'Add the gateway', 'org/api', 'https://github.com/org/api/pull/41', NOW - DAY);
   item(db, 'pr', { source_url: 'https://github.com/org/api/pull/41' });
   const calls: { prompt: string; names: string[] }[] = [];
-  expect(await doneCheck(db, 'work', NOW, stub([], calls))).toEqual({ checked: 1, closed: 1 });
+  expect(await doneCheck(db, 'work', NOW, stub([], calls))).toEqual({ checked: 1, closed: 1, saved: 0, unsaved: 0 });
   expect(calls).toEqual([]);
 });
 
-test('fails when the model does not save', async () => {
+test('fails when the model never saves, but still gives every sent task its checked time', async () => {
   const db = openDb(':memory:');
-  item(db, 'a', {});
+  for (let i = 0; i < 25; i++) item(db, `t${i}`, {});
   let err = '';
   await doneCheck(db, 'work', NOW, async () => {}).catch((e: Error) => (err = e.message));
   expect(err).toBe('Haiku did not save the done check');
+  expect(Object.keys(seen(db)).length).toBe(25);
+  item(db, 'new', {});
+  expect(pickTasks(db, 'work', NOW + DAY, 1).map((t) => t.id)).toEqual(['new']);
+});
+
+test('saves in batches merged by id and keeps what came in when the pass ends without a final save', async () => {
+  const db = openDb(':memory:');
+  for (let i = 0; i < 25; i++) item(db, `t${i}`, {});
+  const answers: string[] = [];
+  const model = async (_p: string, tools: unknown, done: () => boolean, _profile: unknown, onResult: (text: string) => void) => {
+    const save = (tools as Tools).find((x) => x.name === 'save_checks')!;
+    onResult('found https://x.slack.com/archives/C1/p1');
+    const batch = (from: number, to: number, verdict: Verdict['verdict']) => Array.from({ length: to - from }, (_, i) => ({ id: `t${from + i}`, verdict, url: 'https://x.slack.com/archives/C1/p1', reason: 'replied' }));
+    const r1 = await save.handler({ checks: [...batch(0, 5, 'open'), { id: 'stray', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1' }] }, {}) as { content: { text: string }[] };
+    const r2 = await save.handler({ checks: [...batch(0, 2, 'done'), ...batch(5, 10, 'open')] }, {}) as { content: { text: string }[] };
+    answers.push(r1.content[0].text, r2.content[0].text);
+    expect(done()).toBe(false);
+  };
+  const r = await doneCheck(db, 'work', NOW, model);
+  expect(answers).toEqual(['saved, 20 tasks left', 'saved, 15 tasks left']);
+  expect(r).toEqual({ checked: 25, closed: 2, saved: 10, unsaved: 15 });
+  expect(get(db, 't0').status).toBe('done');
+  expect(get(db, 't2').status).toBe('open');
+  expect(Object.keys(seen(db)).length).toBe(25);
+});
+
+test('a pass that throws saves what came in and rethrows', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  item(db, 'b', {});
+  let err = '';
+  await doneCheck(db, 'work', NOW, async (_p, tools, _d, _pr, onResult) => {
+    onResult('https://x.slack.com/archives/C1/p1');
+    await (tools as unknown as Tools).find((x) => x.name === 'save_checks')!.handler({ checks: [{ id: 'a', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'done' }] }, {});
+    throw new Error('max turns');
+  }).catch((e: Error) => (err = e.message));
+  expect(err).toBe('max turns');
+  expect(get(db, 'a').status).toBe('done');
+  expect(seen(db)).toEqual({ a: NOW, b: NOW });
 });
 
 test('runs once per profile on a weekday from 09:00, skips paused profiles and records scan:donecheck', async () => {
@@ -151,7 +190,7 @@ test('runs once per profile on a weekday from 09:00, skips paused profiles and r
   expect(await runDoneChecks(db, NOW + 120_000, model, notPaused)).toEqual([]);
   expect(calls.length).toBe(2);
   const scan = JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'scan:donecheck'").get() as { value: string }).value);
-  expect(scan.counts).toEqual({ checked: 1, closed: 0 });
+  expect(scan.counts).toEqual({ checked: 1, closed: 0, saved: 1, unsaved: 0 });
   expect(await runDoneChecks(db, NOW + DAY, model, notPaused)).toEqual(['work', 'personal']);
 });
 

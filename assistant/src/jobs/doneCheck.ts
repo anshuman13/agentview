@@ -87,7 +87,7 @@ export function checkPrompt(tasks: CheckTask[], now: number) {
     'Tasks:',
     ...tasks.map((t) => `- ${t.id} [${t.source ?? 'hand'}] ${t.title}${t.source_url ? ` (${t.source_url})` : ''}`),
     '',
-    'Then call save_checks exactly once with one entry per task and stop. Do not use the em dash character.',
+    'Call save_checks after every 10 tasks with their verdicts, and once more for the rest, so every task gets one entry. Stop when all are saved. Do not use the em dash character.',
   ].join('\n');
 }
 
@@ -111,21 +111,27 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
 type Runner = (prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile, onResult: (text: string) => void) => Promise<unknown>;
 const haiku: Runner = (prompt, tools, done, profile, onResult) => run(prompt, 'haiku', tools, 40, done, READ_TOOLS, undefined, ACCOUNT_OF[profile], onResult);
 
-// One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass.
+// One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass. Haiku saves in
+// batches; whatever came in is saved when the pass ends, and every sent task gets its checked time even on a failure.
 export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku) {
   const picked = pickTasks(db, profile, now);
   const rest = closeShipped(db, picked, now);
   const shipped = picked.length - rest.length;
-  if (!rest.length) return { checked: picked.length, closed: shipped };
-  let saved: Verdict[] | null = null;
-  const save = tool('save_checks', 'Save the verdict for every task. Call once at the end.', { checks: z.array(Check) }, async (a) => {
-    saved = a.checks;
-    return { content: [{ type: 'text' as const, text: 'saved' }] };
+  if (!rest.length) return { checked: picked.length, closed: shipped, saved: 0, unsaved: 0 };
+  const sent = new Set(rest.map((t) => t.id));
+  const saved = new Map<string, Verdict>();
+  const save = tool('save_checks', 'Save the verdicts for some tasks. Call it after every 10 tasks and once more for the rest.', { checks: z.array(Check) }, async (a) => {
+    for (const c of a.checks) if (sent.has(c.id)) saved.set(c.id, c);
+    const left = rest.length - saved.size;
+    return { content: [{ type: 'text' as const, text: left ? `saved, ${left} tasks left` : 'saved, all done' }] };
   });
   let results = '';
-  await model(checkPrompt(rest, now), [save, taskContextTool(db, now, profile)], () => saved != null, profile, (text) => (results += `${text}\n`));
-  if (!saved) throw new Error('Haiku did not save the done check');
-  return { checked: picked.length, closed: shipped + saveChecks(db, rest, saved, now, results) };
+  let failed: unknown = null;
+  await model(checkPrompt(rest, now), [save, taskContextTool(db, now, profile)], () => saved.size >= rest.length, profile, (text) => (results += `${text}\n`)).catch((err) => (failed = err));
+  const closed = saveChecks(db, rest, [...saved.values()], now, results);
+  if (failed) throw failed;
+  if (!saved.size) throw new Error('Haiku did not save the done check');
+  return { checked: picked.length, closed: shipped + closed, saved: saved.size, unsaved: rest.length - saved.size };
 }
 
 type Paused = (db: Database, profile: Profile, now: number) => Promise<boolean>;
