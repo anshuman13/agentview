@@ -61,3 +61,50 @@ describe('personal store', () => {
     expect((await personal.personalData()).snapshots.map((s) => s.day)).toEqual(['2026-03-03', '2026-03-04']);
   });
 });
+
+describe('importPayslips', () => {
+  const fixtures = path.join(import.meta.dir, '..', '..', '..', 'shared', 'fixtures', 'payslips');
+  const textDir = () => path.join(dir(), 'payslips', 'text');
+  const copy = (names: string[]) => {
+    fs.mkdirSync(textDir(), { recursive: true });
+    for (const n of names) fs.copyFileSync(path.join(fixtures, n), path.join(textDir(), n));
+  };
+
+  it('imports payslips and annual statements from the default folder', async () => {
+    copy(fs.readdirSync(fixtures));
+    fs.writeFileSync(path.join(textDir(), 'notes.md'), 'ignored');
+    const r = await personal.importPayslips({}, NOON);
+    expect(r).toMatchObject({ added: 4, replaced: 0, skipped: 0, annual: 2, refused: [] });
+    const d = await personal.personalData();
+    expect(d.payslips.map((p) => p.month)).toEqual(['2026-03', '2026-04', '2026-06', '2026-07']);
+    expect(d.annual.map((a) => a.year)).toEqual([2024, 2025]);
+    expect(d.snapshots.map((s) => s.day)).toEqual(['2026-03-03']);
+  });
+
+  it('replaces re-imported months and annual years but keeps months edited by hand', async () => {
+    copy(['2026-03.txt', '2026-04.txt', 'annual-2025.txt']);
+    await personal.importPayslips({ path: textDir() }, NOON);
+    await personal.changePersonal({ kind: 'payslip', month: '2026-03', gross: 1 }, NOON);
+    const r = await personal.importPayslips({ path: textDir() }, NOON);
+    expect(r).toMatchObject({ added: 0, replaced: 1, skipped: 1, annual: 1 });
+    const d = await personal.personalData();
+    expect(d.payslips.find((p) => p.month === '2026-03')?.gross).toBe(1);
+    expect(d.annual).toHaveLength(1);
+  });
+
+  it('imports one file and lists the files it could not read', async () => {
+    copy(['2026-06.txt']);
+    fs.writeFileSync(path.join(textDir(), '2026-05.txt'), 'hello');
+    expect(await personal.importPayslips({ path: path.join(textDir(), '2026-06.txt') }, NOON)).toMatchObject({ added: 1, refused: [] });
+    expect(await personal.importPayslips({ path: textDir() }, NOON)).toMatchObject({ replaced: 1, refused: ['2026-05.txt'] });
+  });
+
+  it('refuses text that is not a payslip and a missing path', async () => {
+    fs.mkdirSync(textDir(), { recursive: true });
+    const other = path.join(textDir(), '2026-05.txt');
+    fs.writeFileSync(other, 'hello');
+    await expect(personal.importPayslips({ path: other }, NOON)).rejects.toThrow('Not an SD Worx payslip');
+    await expect(personal.importPayslips({ path: path.join(home, 'nope') }, NOON)).rejects.toThrow('No such file or folder');
+    expect(fs.existsSync(file())).toBe(false);
+  });
+});

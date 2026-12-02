@@ -1,11 +1,13 @@
+import { readdir, readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { jsonFile, BadRequest } from '../json.js';
 import { financeData } from './finance.js';
 import { summary } from '../../../shared/finance.js';
-import { addSnapshot, applyChange, emptyPersonal, netWorth, type NetWorth, type PersonalChange, type PersonalData } from '../../../shared/personal.js';
+import { addSnapshot, applyChange, emptyPersonal, mergePayslips, netWorth, parseAnnual, parsePayslip, NOT_PAYSLIP, type AnnualStatement, type NetWorth, type Payslip, type PersonalChange, type PersonalData } from '../../../shared/personal.js';
 
-const store = jsonFile<PersonalData>(path.join(os.homedir(), '.agentview', 'finance', 'personal.json'), emptyPersonal());
+const financeDir = path.join(os.homedir(), '.agentview', 'finance');
+const store = jsonFile<PersonalData>(path.join(financeDir, 'personal.json'), emptyPersonal());
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -27,9 +29,50 @@ export async function changePersonal(change: PersonalChange, now = Date.now()): 
     if ('error' in r) throw new BadRequest(r.error);
     return withSnapshot(r.data, now);
   });
-  const { day: _, ...worth } = data.snapshots.find((s) => s.day === localDay(now))!;
-  return { data, netWorth: worth };
+  return { data, netWorth: dayWorth(data, now) };
 }
 
 // Stores today's net worth snapshot, replacing an earlier one from the same day.
 export const snapshotNetWorth = (now = Date.now()) => store.update((cur) => withSnapshot({ ...emptyPersonal(), ...cur }, now));
+
+const dayWorth = (data: PersonalData, now: number): NetWorth => {
+  const { day: _, ...worth } = data.snapshots.find((s) => s.day === localDay(now))!;
+  return worth;
+};
+
+export type PayslipImport = { added: number; replaced: number; skipped: number; annual: number; refused: string[]; netWorth: NetWorth };
+
+async function payslipFiles(target: string): Promise<string[]> {
+  const info = await stat(target).catch(() => null);
+  if (!info) throw new BadRequest(`No such file or folder: ${target}`);
+  if (info.isFile()) return [target];
+  const names = (await readdir(target)).filter((n) => /^(\d{4}-\d{2}|annual-\d{4})\.txt$/.test(n)).sort();
+  if (!names.length) throw new BadRequest(`No payslip text files in ${target}`);
+  return names.map((n) => path.join(target, n));
+}
+
+// Reads payslip (YYYY-MM.txt) and annual statement (annual-YYYY.txt) text from a file or folder, by default
+// ~/.agentview/finance/payslips/text. Months edited by hand are kept; annual statements replace the same year.
+export async function importPayslips(body: { path?: string }, now = Date.now()): Promise<PayslipImport> {
+  const target = body.path ? path.resolve(body.path.replace(/^~(?=$|\/)/, os.homedir())) : path.join(financeDir, 'payslips', 'text');
+  const slips: Payslip[] = [];
+  const annual: AnnualStatement[] = [];
+  const refused: string[] = [];
+  for (const file of await payslipFiles(target)) {
+    const text = await readFile(file, 'utf8');
+    const slip = parsePayslip(text, file);
+    const year = slip ? null : parseAnnual(text, file);
+    if (slip) slips.push(slip); else if (year) annual.push(year); else refused.push(path.basename(file));
+  }
+  if (!slips.length && !annual.length) throw new BadRequest(NOT_PAYSLIP);
+  let merge = { added: 0, replaced: 0, skipped: 0 };
+  const data = await store.update(async (cur) => {
+    const d = { ...emptyPersonal(), ...cur };
+    const { payslips, ...counts } = mergePayslips(d.payslips, slips);
+    merge = counts;
+    const years = new Set(annual.map((a) => a.year));
+    const statements = [...d.annual.filter((a) => !years.has(a.year)), ...annual].sort((a, b) => a.year - b.year);
+    return withSnapshot({ ...d, payslips, annual: statements }, now);
+  });
+  return { ...merge, annual: annual.length, refused, netWorth: dayWorth(data, now) };
+}
