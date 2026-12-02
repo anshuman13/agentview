@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'bun:test';
+import { pausedText, scanText } from './nav';
+
+describe('done check scan line', () => {
+  const ok = new Date().setHours(9, 1, 0, 0);
+  it('shows counts after a run', () => {
+    expect(scanText({ scan: 'donecheck', ok, counts: { checked: 40, closed: 3 } })).toEqual({ text: 'Done check 09:01 · 40 checked, 3 closed', bad: false });
+  });
+  it('turns red on failure', () => {
+    expect(scanText({ scan: 'donecheck', ok: ok - 1000, failed: ok, error: 'Haiku did not save the done check' })).toEqual({ text: 'Done check 09:01 failed: Haiku did not save the done check', bad: true });
+  });
+  it('names it when paused', () => {
+    const until = new Date().setHours(23, 0, 0, 0);
+    expect(pausedText([{ scan: 'donecheck', reason: 'usage limit', until }], until - 1000)).toBe('Done check scans paused: usage limit until 23:00');
+  });
+});
