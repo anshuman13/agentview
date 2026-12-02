@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { live, type Brief } from '../data/wiki/wiki';
-import type { Filter } from '../view';
-import { morningLines, parseMorningRows } from '../../../../shared/morning';
+import { openTask, type Filter } from '../view';
+import { closedRows, morningLines, parseMorningRows, MORNING_LABELS } from '../../../../shared/morning';
 import { IconButton } from '../../ui/Button';
 import { save, stored } from '../../ui/util';
 
@@ -22,17 +22,28 @@ export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: 
   };
   return (
     <>
-      {today.map((b) => (
+      {today.map((b) => {
+        const rows = parseMorningRows(b.rows);
+        const closed = closedRows(rows);
+        return (
         <section key={b.profile + b.id} className="ov-morning">
           <div className="ov-morning-head">
             <strong>{filter === 'all' && `${b.profile === 'work' ? 'Work' : 'Personal'} · `}{b.text}</strong>
             <IconButton size="sm" icon="close" label="Close brief" onClick={() => close(b)} />
           </div>
           <ul>
-            {morningLines(parseMorningRows(b.rows)).map((l) => <li key={l.label}><b>{l.label}:</b> {l.text}</li>)}
+            {morningLines(rows).map((l) => <li key={l.label}><b>{l.label}:</b> {l.text}</li>)}
+            {closed.length > 0 && (
+              <li><b>{MORNING_LABELS.closed}:</b>{' '}
+                {closed.map((c, i) => (
+                  <span key={c.item}>{i > 0 && ', '}<button type="button" className="ov-morning-link" onClick={() => openTask({ profile: b.profile, id: c.item })}>{c.title}</button>{c.meta && ` (${c.meta})`}</span>
+                ))}
+              </li>
+            )}
           </ul>
         </section>
-      ))}
+        );
+      })}
     </>
   );
 }

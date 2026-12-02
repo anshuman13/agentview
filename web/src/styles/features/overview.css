@@ -47,6 +47,8 @@
 .ov-morning-head strong { flex: 1; font-size: var(--fs-body); }
 .ov-morning ul { margin: var(--sp-3) 0 0; padding-left: var(--sp-8); color: var(--fg-muted); font-size: var(--fs-subheadline); line-height: 1.5; }
 .ov-morning b { color: var(--fg); font-weight: 600; }
+.ov-morning-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.ov-morning-link:hover { text-decoration: underline; }
 .ov-mail { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-4) var(--sp-6); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--fg); }
 .ov-mail-line { display: flex; gap: var(--sp-4); color: var(--fg-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ov-mail-line b { min-width: 2em; color: var(--fg-muted); font-weight: 600; }

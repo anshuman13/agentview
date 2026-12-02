@@ -5,11 +5,12 @@ import org.junit.Test
 
 class MorningLogicTest {
     @Test fun turnsBriefRowsIntoOneLinePerTopic() {
-        val rows = parseMorningRows("""[{"section":"tasks","title":"Send invoice","meta":"overdue"},{"section":"meetings","title":"Standup","meta":"09:00-09:30"},{"section":"meetings","title":"Review","meta":"13:00-14:00"},{"section":"plan","title":"Free 7h30","meta":""},{"section":"plan","title":"1 task at risk","meta":""},{"section":"closed","title":"Reply to Per","meta":"Answered"}]""")
+        val rows = parseMorningRows("""[{"section":"tasks","title":"Send invoice","meta":"overdue"},{"section":"meetings","title":"Standup","meta":"09:00-09:30"},{"section":"meetings","title":"Review","meta":"13:00-14:00"},{"section":"plan","title":"Free 7h30","meta":""},{"section":"plan","title":"1 task at risk","meta":""},{"section":"closed","title":"Reply to Per","meta":"Answered","item":"t1"},{"section":"closed","title":"Send deck","meta":"Sent","item":"t2"}]""")
         assertEquals(
-            listOf(MorningLine("Meetings", "Standup (09:00-09:30) and 1 more"), MorningLine("Time", "Free 7h30, 1 task at risk"), MorningLine("Tasks", "Send invoice (overdue)"), MorningLine("Closed by Codex", "Reply to Per (Answered)")),
+            listOf(MorningLine("Meetings", "Standup (09:00-09:30) and 1 more"), MorningLine("Time", "Free 7h30, 1 task at risk"), MorningLine("Tasks", "Send invoice (overdue)")),
             morningLines(rows),
         )
+        assertEquals(listOf(ClosedRow("Reply to Per", "Answered", "t1"), ClosedRow("Send deck", "Sent", "t2")), closedRows(rows))
         assertEquals(emptyList<MorningRow>(), parseMorningRows("nope"))
     }
 }

@@ -9,6 +9,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.isSolo
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import androidx.compose.ui.platform.LocalUriHandler
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -144,7 +145,7 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
         if (failedCalendars.isNotEmpty()) item(key = "failed-calendars") {
             Group { failedCalendars.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(calendarFailText(h, failedCalendars.size), h.ok?.let { "Last synced ${clock(it)}" } ?: "Never synced", trailing = if (hub.readOnly) null else ({ Button("Reconnect", { hub.openConnectors(calendarAccount(h)) {} }, size = ButtonSize.Sm) })) } }
         }
-        morningSection(hub, st, profile, now)
+        morningSection(hub, st, profile, now, onOpen)
         item(key = "up-next") { UpNextSection(hub, st, d, now, actions, onOpen, onNeeds, onAdd, onMeeting, onNotes) }
         agentSections(groups) { hub.link.value = DeepLink(chat = it) }
         if (d.rows.isNotEmpty()) todaySection(d, now, actions, all, { all = true }, onOpen, onMeeting, onTasks)
@@ -185,11 +186,11 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
 }
 
 // Today's morning brief, as Duet writes it: the headline, then one "Topic: status" line each; Close hides it for the day.
-private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: String?, now: Long) {
+private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: String?, now: Long, onOpen: (Row) -> Unit) {
     item(key = "morning") {
         var hidden by remember { mutableStateOf(hub.prefs.getStringSet(MORNING_HIDDEN, emptySet()).orEmpty()) }
         val all = remember(st.briefs, profile, now / 60_000) { morningBriefs(st.briefs, profile, now) }
-        val lines = remember(all) { all.associate { it.key to morningLines(parseMorningRows(it.str("rows"))) } }
+        val rows = remember(all) { all.associate { it.key to parseMorningRows(it.str("rows")) } }
         for (b in all.filter { it.key !in hidden }) {
             Group {
                 Column(Modifier.padding(start = Tokens.sp8, end = Tokens.sp2, top = Tokens.sp2, bottom = Tokens.sp6)) {
@@ -200,10 +201,20 @@ private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: Stri
                             hub.prefs.edit().putStringSet(MORNING_HIDDEN, hidden).apply()
                         })
                     }
-                    for (l in lines[b.key].orEmpty()) Text(
+                    for (l in morningLines(rows[b.key].orEmpty())) Text(
                         buildAnnotatedString { withStyle(SpanStyle(color = av.fg, fontWeight = FontWeight.SemiBold)) { append("${l.label}: ") }; append(l.text) },
                         style = Type.subheadline, color = av.fgMuted, modifier = Modifier.padding(end = Tokens.sp6, top = Tokens.sp1),
                     )
+                    val closed = closedRows(rows[b.key].orEmpty())
+                    if (closed.isNotEmpty()) Text("$CLOSED_LABEL:", style = Type.subheadline, color = av.fg, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Tokens.sp1))
+                    for (c in closed) {
+                        val task = st.items.firstOrNull { it.profile == b.profile && it.id == c.item }
+                        Text(
+                            buildAnnotatedString { withStyle(SpanStyle(color = if (task != null) av.accent else av.fg)) { append(c.title) }; if (c.meta.isNotEmpty()) append(" (${c.meta})") },
+                            style = Type.subheadline, color = av.fgMuted,
+                            modifier = Modifier.fillMaxWidth().then(if (task != null) Modifier.clickable { onOpen(task) } else Modifier).padding(end = Tokens.sp6, top = Tokens.sp2, bottom = Tokens.sp1),
+                        )
+                    }
                 }
             }
         }
