@@ -102,6 +102,19 @@ describe('transcripts', () => {
     expect(db.prepare("SELECT title FROM items WHERE meeting_id = 'cal:a'").all()).toEqual([{ title: 'Order new badges' }]);
   });
 
+  it('leaves a personal copy of a work meeting to work', () => {
+    const db = openDb(':memory:');
+    const personal = (id: string) => ({ ...meeting(id, 5 * MIN), profile: 'personal' as const });
+    applyChanges(db, [meeting('cal:both', 5 * MIN), meeting('cal:gone', 5 * MIN), personal('cal:both'), personal('cal:gone'), personal('cal:home')]);
+    applyChanges(db, [{ table: 'meetings', id: 'cal:gone', profile: 'work', updated_at: 2, deleted: true, fields: {} }]);
+    expect(dueMeetings(db, 'personal', now).map((m) => m.id)).toEqual(['cal:gone', 'cal:home']);
+    expect(dueMeetings(db, 'work', now).map((m) => m.id)).toEqual(['cal:both']);
+    const actions = [{ title: 'Send the slides', context: '', due: null, owner: 'nobody' as const }];
+    saveNotes(db, 'personal', ['cal:both', 'cal:home'].map((id) => ({ id, summary: 'Done.', doc_url: '', room: null, actions, others: [] })), now);
+    expect(db.prepare("SELECT meeting_id FROM items WHERE profile = 'personal'").all()).toEqual([{ meeting_id: 'cal:home' }]);
+    expect(db.prepare("SELECT summary FROM meetings WHERE profile = 'personal' AND id = 'cal:both'").get()).toEqual({ summary: 'Done.' });
+  });
+
   it('moves suggested actions left for a week to unassigned', () => {
     const db = openDb(':memory:');
     const item = (id: string, at: number, rolls: number | null = null, meeting_id: string | null = 'm') => ({ table: 'items', id, profile: 'work' as const, updated_at: at, fields: { title: id, status: 'suggested', rolls, meeting_id } });

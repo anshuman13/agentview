@@ -64,9 +64,12 @@ function triesFor(db: Database, profile: Profile, m: Pending) {
 
 // Calendar meetings that ended in the last days and are not processed yet, tried at most TRIES times (REPEAT_TRIES after a previous occurrence without one), RETRY apart.
 // A solo meeting (empty people list) is never due. A meeting summarized by hand before it ended is still waiting; one summarized before this state existed is done.
+// A personal meeting that is also a work meeting (the personal calendar lists work events) is read in work only.
+const WORK_TWIN = "EXISTS (SELECT 1 FROM meetings w WHERE w.profile = 'work' AND w.id = meetings.id AND w.deleted = 0)";
+
 export function dueMeetings(db: Database, profile: Profile, now = Date.now()): Pending[] {
   const rows = db.prepare(
-    "SELECT id, title, starts_at, ends_at, room_me FROM meetings WHERE profile = ? AND deleted = 0 AND id LIKE 'cal:%' AND people IS NOT '[]' AND (transcript = 'waiting' OR (transcript IS NULL AND (summary IS NULL OR summary = ''))) AND ends_at <= ? AND ends_at >= ? ORDER BY ends_at",
+    `SELECT id, title, starts_at, ends_at, room_me FROM meetings WHERE profile = ? AND deleted = 0 AND id LIKE 'cal:%' AND people IS NOT '[]' AND (transcript = 'waiting' OR (transcript IS NULL AND (summary IS NULL OR summary = ''))) AND ends_at <= ? AND ends_at >= ? AND (profile <> 'personal' OR NOT ${WORK_TWIN}) ORDER BY ends_at`,
   ).all(profile, now, now - WITHIN) as Pending[];
   return rows.filter((m) => {
     const [count, last] = triesOf(db, profile, m.id);
@@ -100,19 +103,21 @@ const STATUS = { me: 'open', maybe: 'suggested', nobody: 'unassigned' } as const
 // Writes the summary and adds the actions as tasks linked to the meeting: mine go to Today, probable ones wait for me
 // to keep or dismiss them, and ones nobody took stay on the meeting. A task that exists is left alone, so one I finished
 // or dismissed does not come back; a suggested or unassigned one becomes mine when a later read is sure. A new action that
-// matches a task already tracked, done or dismissed from any source is not added.
+// matches a task already tracked, done or dismissed from any source is not added. A personal meeting that is also a work
+// meeting gets no actions; they belong to work.
 export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[], now = Date.now()) {
   const seen = seenItems(db, profile, now);
-  const row = db.prepare('SELECT title, ends_at FROM meetings WHERE profile = ? AND id = ? AND deleted = 0');
+  const row = db.prepare(`SELECT title, ends_at, profile = 'personal' AND ${WORK_TWIN} AS twin FROM meetings WHERE profile = ? AND id = ? AND deleted = 0`);
   const has = db.prepare('SELECT status FROM items WHERE profile = ? AND id = ? AND deleted = 0');
   const changes: Change[] = [];
   for (const n of found) {
-    const m = row.get(profile, n.id) as { title: string | null; ends_at: number | null } | null;
+    const m = row.get(profile, n.id) as { title: string | null; ends_at: number | null; twin: number } | null;
     if (!m || !n.summary.trim()) continue;
     changes.push({
       table: 'meetings', id: n.id, profile, updated_at: now,
       fields: { summary: n.summary.trim(), room: n.room?.trim() || null, others: JSON.stringify(n.others ?? []), transcript: (m.ends_at ?? 0) <= now ? 'done' : 'waiting', ...(n.decisions && { decisions: JSON.stringify(n.decisions.map((d) => d.trim()).filter(Boolean)) }) },
     });
+    if (m.twin) continue;
     for (const a of n.actions) {
       if (!a.title.trim()) continue;
       const id = actionId(n.id, a.title);

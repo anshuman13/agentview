@@ -110,7 +110,9 @@ meeting action is added. It compares the title with the open and suggested items
 those done or dismissed in the last 30 days: at least two key words in common and most words of the shorter title in the
 other, the person matching when both have one; promises of mine are only matched with promises, everything else with
 everything but promises. A match is
-not added, and `add_task` answers "Already tracked: <title>".
+not added, and `add_task` answers "Already tracked: <title>". The check is per profile, so a calendar meeting that exists
+(not deleted) in both profiles, because the personal calendar lists work events, is read in work only: the transcript
+import skips the personal copy and saving notes for it adds no personal actions.
 
 ### Done check
 
