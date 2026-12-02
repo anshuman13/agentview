@@ -350,9 +350,9 @@ class CodexGapsTest {
         val plain = item("p", "suggested", null, WORK, "source" to "email")
         val claim = r("facts", "f", WORK, "state" to "proposed")
         val needs = needsYou(listOf(drafted, old, plain), emptyList(), emptyList(), null, NOW, listOf(claim))
-        assertEquals(listOf("Ask", "StaleAsks", "Wiki"), needs.map { it::class.simpleName })
-        assertEquals(1, (needs[1] as Need.StaleAsks).count)
-        assertEquals(1, (needs[2] as Need.Wiki).count)
+        assertEquals(listOf("StaleAsks", "Wiki"), needs.map { it::class.simpleName })
+        assertEquals(1, (needs[0] as Need.StaleAsks).count)
+        assertEquals(1, (needs[1] as Need.Wiki).count)
         assertEquals(0, needsYou(listOf(drafted), emptyList(), emptyList(), null, NOW).size)
     }
 

@@ -63,22 +63,17 @@ const val NEEDS_CAP = 5
 const val JUST_ENDED_MS = 2 * 3_600_000L
 
 sealed class Need(val keys: List<String>, val marks: List<String> = emptyList()) {
-    class Overdue(val row: Row) : Need(listOf("task:${row.key}"))
-    class Risk(val row: Row, val due: Long, val short: Long) : Need(listOf("task:${row.key}"))
     class Slack(val bullet: Bullet, val brief: Row) : Need(listOf(bullet.url?.let { "url:$it" } ?: "slack:${bullet.title}")) { val profile get() = brief.profile }
-    class OverdueAll(val rows: List<Row>) : Need(emptyList())
-    class Ask(val row: Row) : Need(listOf("task:${row.key}"), listOfNotNull(row.sourceUrl?.takeIf { it.startsWith("http") }?.let { "url:$it" }))
     class Dm(val chat: Row) : Need(listOf("chat:${chat.key}") + listOfNotNull(chat.str("url")?.let { "url:$it" }))
     class FailedJobRow(val job: Row, val run: Row) : Need(listOf("job:${job.key}"))
     class JustEnded(val row: Row, val meeting: Row, val actions: List<Row>) : Need(listOf("task:${row.key}"))
     class StaleAsks(val count: Int, val oldest: Long) : Need(listOf("stale-asks"))
     class Wiki(val count: Int) : Need(listOf("wiki-claims"))
-
-    val isTask get() = this is Overdue || this is OverdueAll || this is JustEnded || this is Risk
 }
 
-// Each item once, in rank order: overdue tasks, asks to confirm, DMs waiting on me, then actions of meetings that just ended.
-// Three or more overdue tasks collapse into one entry.
+// web needsYou.ts groupNeeds: Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then just-ended meetings' actions.
+fun groupNeeds(needs: List<Need>) = listOf("Asks" to needs.filter { it !is Need.JustEnded }, "Meetings" to needs.filter { it is Need.JustEnded }).filter { it.second.isNotEmpty() }
+
 // Dismissed bullets are stored on the brief row, so every device hides them.
 fun dismissedOf(brief: Row) = dismissedKeys(brief.str("dismissed"))
 
@@ -114,32 +109,20 @@ fun needsYou(items: List<Row>, meetings: List<Row>, chats: List<Row>, profile: S
     // A Slack summary older than the stale-ask age is out of date; its bullets are not shown.
     val brief = briefs.filter { !it.deleted && it.str("kind") == "slack" && matchesProfile(profile, it) && now - (it.long("to_at") ?: 0L) <= STALE_DAYS * DAY_MS }.maxByOrNull { it.long("to_at") ?: 0L }
     val bullets = brief?.str("text")?.let(::briefBullets)?.filter { it.key !in dismissedOf(brief) } ?: emptyList()
-    val timed = timedMeetings(meetings, profile)
-    val minute = now / 60_000 * 60_000
-    val blocked = timed.filter { isBlock(it) && it.endsAt!! > minute }.map { "${it.profile}:${it.id}" }.toSet()
-    val dated = (s.overdue + s.today + s.later).filter { it.at != null && "${it.profile}:block:${it.id}" !in blocked }
-    val risk = atRisk(dated.map { it to it.at!! }, timed.map { it.startsAt!! to it.endsAt!! }, minute)
     val old = staleAsks(replyQueue(s.asks, null, now), now)
     val claims = proposals(facts.filter { matchesProfile(profile, it) }).size
     val groups = listOf<List<Need>>(
-        s.overdue.map { Need.Overdue(it) },
-        risk.map { (row, short) -> Need.Risk(row, row.at!!, short) },
-        s.review.filter { !queued(it) }.map { Need.Ask(it) },
+        if (old.isNotEmpty()) listOf(Need.StaleAsks(old.size, old.minOf { it.statusTime })) else emptyList(),
         dms.map { Need.Dm(it) },
         bullets.map { Need.Slack(it, brief!!) },
         failedJobs(jobs.filter { matchesProfile(profile, it) }, runs, now).map { Need.FailedJobRow(it.job, it.run) },
         ended.flatMap { m -> actionsOf(items, m).filter { it.status == "open" }.let { open -> open.map { Need.JustEnded(it, m, open) } } },
-        if (old.isNotEmpty()) listOf(Need.StaleAsks(old.size, old.minOf { it.statusTime })) else emptyList(),
         if (claims > 0) listOf(Need.Wiki(claims)) else emptyList(),
     )
     val seen = HashSet<String>()
-    val ranked = groups.flatten().filter { n ->
+    return groups.flatten().filter { n ->
         if (n.keys.any { it in seen }) false else { seen.addAll(n.keys + n.marks); true }
     }
-    val overdue = ranked.filterIsInstance<Need.Overdue>()
-    if (overdue.size < 3) return ranked
-    val first = ranked.indexOfFirst { it is Need.Overdue }
-    return ranked.subList(0, first) + Need.OverdueAll(overdue.map { it.row }) + ranked.subList(first, ranked.size).filter { it !is Need.Overdue }
 }
 
 fun needsList(st: CodexState, profile: String?, now: Long) = needsYou(st.items, st.meetings, st.chats, profile, now, st.facts, st.briefs, st.jobs, st.runs)
@@ -156,16 +139,36 @@ fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} don
 // The tasks the Today list shows for the Overview, split the way Overview.tsx does it.
 class Today(val upNextTask: Row?, val todo: List<Row>, val late: List<Row>, val openCount: Int)
 
-fun riskKeys(needs: List<Need>) = needs.filterIsInstance<Need.Risk>().map { it.row.key }.toSet()
-
-fun overviewToday(s: Split, next: Row?, now: Long, risky: Set<String> = emptySet()): Today {
+fun overviewToday(s: Split, next: Row?, now: Long): Today {
     val due = dueToday(s, now).filter { it.status == "open" }
-    val openLate = s.overdue.filter { it.status == "open" }
-    val late = openLate.filter { it.key !in risky }
-    val todo = due.filter { it.key !in risky }.sortedBy { it.at ?: 0L }
+    val late = s.overdue.filter { it.status == "open" }
+    val todo = due.sortedBy { it.at ?: 0L }
     val task = if (next == null) todo.firstOrNull() else null
-    val open = (due + openLate).distinctBy { it.key }.size
+    val open = (due + late).distinctBy { it.key }.size
     return Today(task, if (task != null) todo.filter { it != task } else todo, late, open)
+}
+
+// web TodayList OVERDUE_FOLD: three or more overdue tasks fold into one row.
+const val OVERDUE_FOLD = 3
+
+// web TodayList riskNotes: "At risk · due ... · N short" for each dated task the free time before its due time cannot cover,
+// keyed by row key. A task whose meeting block is still ahead is planned, so it is left out.
+fun riskNotes(s: Split, meetings: List<Row>, profile: String?, now: Long): Map<String, String> {
+    val timed = timedMeetings(meetings, profile)
+    val minute = now / 60_000 * 60_000
+    val blocked = timed.filter { isBlock(it) && it.endsAt!! > minute }.map { "${it.profile}:${it.id}" }.toSet()
+    val dated = (s.overdue + s.today + s.later).filter { it.at != null && "${it.profile}:block:${it.id}" !in blocked }
+    return atRisk(dated.map { it to it.at!! }, timed.map { it.startsAt!! to it.endsAt!! }, minute)
+        .associate { (row, short) -> row.key to "At risk · due ${whenText(row.at!!, minute)} · ${minutesText(short)} short" }
+}
+
+// One Today list entry: a meeting, a task (late when overdue) or the fold of all overdue tasks.
+class TodayEntry(val at: Long, val meeting: Row? = null, val task: Row? = null, val late: Boolean = false, val fold: List<Row>? = null)
+
+// Overdue first (folded at OVERDUE_FOLD), then the other meetings and tasks in time order.
+fun todayEntries(today: Today, others: List<Row>): List<TodayEntry> {
+    val late = if (today.late.size >= OVERDUE_FOLD) listOf(TodayEntry(0L, fold = today.late)) else today.late.map { TodayEntry(it.at ?: 0L, task = it, late = true) }
+    return late + (others.map { TodayEntry(it.startsAt!!, meeting = it) } + today.todo.map { TodayEntry(it.at ?: 0L, task = it) }).sortedBy { it.at }
 }
 
 // A weekly goal is an item with status goal whose at is a time in its week; a task links to it by its goal column.

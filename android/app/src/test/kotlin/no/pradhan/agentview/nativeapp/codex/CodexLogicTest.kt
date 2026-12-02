@@ -248,19 +248,23 @@ class CodexLogicTest {
         assertEquals(ms(2026, 11, 8, 9), protocolJson.decodeFromString<ParsedTask>("""{"title":"x","details":"about the crown","at":${ms(2026, 11, 8, 9)}}""").at)
     }
 
-    @Test fun needsYouRanksOnceAndCollapsesOverdue() {
+    @Test fun needsYouLeavesTasksOutAndRanksOnce() {
         val overdue = (1..3).map { item("o$it", at = ms(2026, 11, 5, 9)) }
         val ask = item("ask", "suggested")
-        val items = overdue + ask
-        val needs = needsYou(items, emptyList(), emptyList(), null, NOW)
-        assertEquals(listOf("OverdueAll", "Ask"), needs.map { it::class.simpleName })
-        assertEquals(3, (needs[0] as Need.OverdueAll).rows.size)
-        val two = needsYou(overdue.take(2) + ask, emptyList(), emptyList(), null, NOW)
-        assertEquals(listOf("Overdue", "Overdue", "Ask"), two.map { it::class.simpleName })
+        assertEquals(emptyList<Need>(), needsYou(overdue + ask, emptyList(), emptyList(), null, NOW))
         val chat = Row("chats", "c", WORK, f = mapOf("name" to JsonPrimitive("Kim"), "kind" to JsonPrimitive("dm"), "waiting" to JsonPrimitive(1), "last_at" to JsonPrimitive(NOW)))
-        assertEquals(listOf("Ask", "Dm"), needsYou(listOf(ask), emptyList(), listOf(chat, chat.copy(f = chat.f + ("waiting" to JsonNull))), null, NOW).map { it::class.simpleName })
-        val held = item("held", "suggested", null, WORK, "source" to "slack", "tags" to "needs-you")
-        assertEquals(listOf("Ask"), needsYou(listOf(held, ask), emptyList(), emptyList(), null, NOW).map { it::class.simpleName })
+        assertEquals(listOf("Dm"), needsYou(listOf(ask), emptyList(), listOf(chat, chat.copy(f = chat.f + ("waiting" to JsonNull))), null, NOW).map { it::class.simpleName })
+    }
+
+    @Test fun overdueFoldsAtThreeInTheTodayList() {
+        val late = (1..3).map { item("o$it", at = ms(2026, 11, 5, 9)) }
+        val today = item("a", at = ms(2026, 11, 7, 15))
+        val three = todayEntries(overviewToday(split(late + today, null, NOW), null, NOW), emptyList())
+        assertEquals(3, three[0].fold!!.size)
+        assertEquals(1, three.size)
+        val two = todayEntries(overviewToday(split(late.take(2) + today, null, NOW), item("x"), NOW), emptyList())
+        assertEquals(listOf(true, true, false), two.map { it.late })
+        assertNull(two[0].fold)
     }
 
     @Test fun aJustEndedRowCarriesItsMeetingsOpenActions() {
@@ -269,6 +273,7 @@ class CodexLogicTest {
         val ended = needsYou(items, listOf(m), emptyList(), null, NOW).filterIsInstance<Need.JustEnded>()
         assertEquals(listOf("a", "b"), ended.map { it.row.id })
         assertEquals(listOf("a", "b"), ended[0].actions.map { it.id })
+        assertEquals(listOf("Asks", "Meetings"), groupNeeds(listOf(Need.Wiki(1)) + ended).map { it.first })
     }
 
     @Test fun todayShowsTheNextTaskOnlyWithoutAMeeting() {

@@ -372,8 +372,7 @@ fun NeedsSheet(needs: List<Need>, queue: List<Row>, ignored: List<Ignored>, now:
     LaunchedEffect(onlyStale, old.size) { if (onlyStale && old.isEmpty()) onlyStale = false }
     LaunchedEffect(needs.size, queue.size) { if (needs.isEmpty() && queue.isEmpty()) onDismiss() }
     Sheet(onDismiss, "Needs you", padded = false) {
-        val groups = listOf("Tasks" to needs.filter { it.isTask }, "Asks" to needs.filter { !it.isTask }).filter { it.second.isNotEmpty() }
-        groups.forEach { (label, rows) ->
+        groupNeeds(needs).forEach { (label, rows) ->
             SectionHeader(label, rows.size.toString())
             val shown = if (label in all) rows else rows.take(NEEDS_CAP)
             Group {
@@ -449,9 +448,6 @@ private fun NeedRow(n: Need, now: Long, actions: TaskActions, hub: Hub, onOpen: 
         is Need.StaleAsks -> ListRow("${plural(n.count, "ask")} older than $STALE_DAYS days", "oldest ${agoShort(n.oldest, now)}", onClick = onStale)
         is Need.Wiki -> ListRow("${n.count} wiki ${if (n.count == 1) "claim waits" else "claims wait"} for you", "Review all", onClick = onReview,
             trailing = { Button("Review", onReview, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
-        is Need.Overdue -> ListRow(n.row.title ?: "", n.row.at?.let { "Overdue · due ${whenText(it, now)}" }, leading = { CheckCircle(false, "Done") { actions.done(n.row) } },
-            trailing = { SnoozeMore(n.row, actions) }, onClick = { onOpen(n.row) })
-        is Need.OverdueAll -> ListRow("${n.rows.size} overdue", "Move them all to today", trailing = { Button("Move all to today", { actions.moveToToday(n.rows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
         is Need.JustEnded -> {
             val clip = LocalClipboardManager.current
             ListRow(n.row.title ?: "", "Just ended · ${n.meeting.title}", leading = { CheckCircle(false, "Done") { actions.done(n.row) } }, onClick = { onOpen(n.row) },
@@ -464,17 +460,6 @@ private fun NeedRow(n: Need, now: Long, actions: TaskActions, hub: Hub, onOpen: 
                     }
                 })
         }
-        is Need.Ask -> DismissSwipe({ actions.dismiss(n.row) }) {
-            ListRow(n.row.title ?: "", listOfNotNull(n.row.people, firstLine(n.row.text).ifEmpty { null }).joinToString(" · "), onClick = { onOpen(n.row) },
-                trailing = { Button("Add", { actions.accept(n.row) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) },
-                menu = { close ->
-                    MenuItem("Open", "arrow-right", { close(); onOpen(n.row) })
-                    MenuItem("Nothing asked", "note", { close(); actions.toNote(n.row) }, enabled = !hub.readOnly)
-                    MenuItem("Dismiss", "close", { close(); actions.dismiss(n.row) })
-                })
-        }
-        is Need.Risk -> ListRow(n.row.title ?: "", "At risk · due ${whenText(n.due, now)} · ${minutesText(n.short)} short", leading = { CheckCircle(false, "Done") { actions.done(n.row) } },
-            trailing = { SnoozeMore(n.row, actions) }, onClick = { onOpen(n.row) })
         is Need.Slack -> NeedCard(n.bullet.title, "Slack" + (n.bullet.why.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""), n.bullet.url, { dismissNeed(hub, actions, n) }, null, !hub.readOnly, { noteNeed(hub, actions, listOf(n.bullet.title, n.bullet.why).filter { it.isNotEmpty() }.joinToString(": "), n.bullet.url, n.profile, n) }) {
             taskNeed(hub, actions, listOf(n.bullet.title, n.bullet.why).filter { it.isNotEmpty() }.joinToString(": "), n.profile, mapOf("text" to n.bullet.url), n)
         }
@@ -492,11 +477,6 @@ private fun taskNeed(hub: Hub, actions: TaskActions, title: String, profile: Str
     val made = hub.codex.capture(title, "open", profile, null, fields) ?: return
     hub.hideNeed(n)
     actions.undoable("Added to Tasks") { hub.codex.update(made, mapOf("deleted" to true)); hub.restoreNeed(n) }
-}
-
-@Composable
-private fun SnoozeMore(row: Row, actions: TaskActions) {
-    MoreButton { close -> MenuItem("Snooze to next 09:00", "clock", { close(); actions.snoozeLater(row) }) }
 }
 
 private fun noteNeed(hub: Hub, actions: TaskActions, title: String, text: String?, profile: String, n: Need) {

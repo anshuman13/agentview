@@ -112,7 +112,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
 
 private const val TODAY_SHOWN = 5
 
-private class OverviewData(val profile: String?, val s: Split, val mt: Meetings, val needs: List<Need>, val needsTotal: Int, val today: Today, val rows: List<Triple<Long, Row?, Row?>>)
+private class OverviewData(val profile: String?, val s: Split, val mt: Meetings, val needs: List<Need>, val needsTotal: Int, val today: Today, val rows: List<TodayEntry>, val risk: Map<String, String>)
 
 @Composable
 private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now: Long): OverviewData {
@@ -121,16 +121,15 @@ private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now
     val counts by hub.counts.collectAsState()
     val needsView by hub.needed.collectAsState()
     val needs = needsView.list
-    val today = remember(st, profile, s, mt, needs) { overviewToday(s, mt.next, now, riskKeys(needs)) }
+    val today = remember(s, mt) { overviewToday(s, mt.next, now) }
+    val risk = remember(s, st.meetings, profile) { riskNotes(s, st.meetings, profile, now) }
     val others = mt.today.filter { it != mt.next && (it.endsAt ?: it.startsAt!!) > now }
-    val rows = remember(today, others) {
-        today.late.map { Triple(it.at ?: 0L, null as Row?, it) } + (others.map { Triple(it.startsAt!!, it, null as Row?) } + today.todo.map { Triple(it.at ?: 0L, null as Row?, it) }).sortedBy { it.first }
-    }
-    return OverviewData(profile, s, mt, needs, counts.needsYou, today, rows)
+    val rows = remember(today, others) { todayEntries(today, others) }
+    return OverviewData(profile, s, mt, needs, counts.needsYou, today, rows, risk)
 }
 
 @Composable
-fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onGoals: () -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onNotes: (Row) -> Unit) {
+fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onGoals: () -> Unit, onTasks: () -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onNotes: (Row) -> Unit) {
     val d = rememberOverviewData(hub, st, profile, now)
     val goals = remember(st.items, profile, now / 60_000) { goalsOf(st.items, now, profile) }
     val free = remember(st.meetings, profile, now / 60_000) { weekFreeMinutes(timedMeetings(st.meetings, profile).map { it.startsAt!! to it.endsAt!! }, now) }
@@ -148,7 +147,7 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
         morningSection(hub, st, profile, now)
         item(key = "up-next") { UpNextSection(hub, st, d, now, actions, onOpen, onNeeds, onAdd, onMeeting, onNotes) }
         agentSections(groups) { hub.link.value = DeepLink(chat = it) }
-        if (d.rows.isNotEmpty()) todaySection(d, now, actions, all, { all = true }, onOpen, onMeeting)
+        if (d.rows.isNotEmpty()) todaySection(d, now, actions, all, { all = true }, onOpen, onMeeting, onTasks)
         if (d.s.overdue.isEmpty() && d.s.today.isEmpty()) ideasSection(hub, st, d, now)
         planDaySection(d, plan, { plan = it }, now, actions)
         if (goals.isNotEmpty()) goalsSection(st, profile, goals, free, onGoals)
@@ -263,16 +262,28 @@ private fun LazyListScope.agentSections(groups: List<Pair<AgentGroup, List<LiveC
     }
 }
 
-private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: TaskActions, all: Boolean, onShowAll: () -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit) {
+private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: TaskActions, all: Boolean, onShowAll: () -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onTasks: () -> Unit) {
     val rows = d.rows
-    item(key = "today") { SectionHeader("Today", action = doneCount(d.s.doneToday.size, d.today.openCount)?.let { t -> { Badge(t, BadgeTone.Quiet) } }) }
+    val done = doneCount(d.s.doneToday.size, d.today.openCount)
+    val folded = rows.firstOrNull()?.fold
+    item(key = "today") {
+        SectionHeader("Today", action = if (done == null && folded == null) null else ({
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (folded != null) Button("Move ${folded.size} overdue to today", { actions.moveToToday(folded) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                if (done != null) Badge(done, BadgeTone.Quiet)
+            }
+        }))
+    }
     val shown = if (all) rows else rows.take(TODAY_SHOWN)
     item(key = "today:rows") {
         Group {
-            shown.forEachIndexed { i, (_, m, r) ->
+            shown.forEachIndexed { i, x ->
                 if (i > 0) Hairline()
-                if (m != null) MeetingRow(m, now, upNext = false) { onMeeting(m) }
-                else if (r != null) TodayTaskRow(r, r in d.today.late, actions, onOpen)
+                when {
+                    x.fold != null -> ListRow("${x.fold.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = onTasks)
+                    x.meeting != null -> MeetingRow(x.meeting, now, upNext = false) { onMeeting(x.meeting) }
+                    x.task != null -> TodayTaskRow(x.task, x.late, d.risk[x.task.key], actions, onOpen)
+                }
             }
         }
         if (rows.size > shown.size) Button("Show all ${rows.size}", onShowAll, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
@@ -314,9 +325,9 @@ private fun LazyListScope.planDaySection(d: OverviewData, plan: List<PlanSlot>?,
 }
 
 @Composable
-private fun TodayTaskRow(r: Row, late: Boolean, actions: TaskActions, onOpen: (Row) -> Unit) {
+private fun TodayTaskRow(r: Row, late: Boolean, risk: String?, actions: TaskActions, onOpen: (Row) -> Unit) {
     ListRow(
-        r.title ?: "", if (late) null else r.at?.let { clock(it) },
+        r.title ?: "", if (late) null else risk ?: r.at?.let { clock(it) },
         leading = { CheckCircle(false, "Mark ${r.title} done") { actions.done(r) } },
         trailing = {
             if (late) Badge("Late", BadgeTone.Failed)

@@ -27,8 +27,8 @@ class NeedsCountTest {
             item("draft", "suggested", null, WORK, "source" to "slack", "draft" to "ok"),
         )
         val st = CodexState(items = items, chats = listOf(chat("a"), chat("b", 0), chat("c").copy(deleted = true)))
-        assertEquals(listOf("Overdue", "Ask", "Ask", "Dm"), needsList(st, null, NOW).map { it::class.simpleName })
-        assertEquals(5, needsView(st, null, NOW).total)
+        assertEquals(listOf("Dm"), needsList(st, null, NOW).map { it::class.simpleName })
+        assertEquals(2, needsView(st, null, NOW).total)
     }
 
     @Test fun hiddenDmsAndBriefBulletsCount() {
@@ -44,26 +44,26 @@ class NeedsCountTest {
         assertEquals(0, needsView(st, null, NOW).total)
     }
 
+    @Test fun overdueAtRiskAndSuggestedPromisesAreNotNeedsYou() {
+        val mon = ms(9, 10)
+        val big = item("big", "open", ms(9, 11)).copy(f = item("big", "open", ms(9, 11)).f + ("title" to JsonPrimitive("Write ~3h")))
+        val st = CodexState(items = listOf(big, item("late", "open", ms(6, 9)), item("said:gmail:1", "suggested", null, WORK, "source" to "gmail")))
+        assertEquals(0, needsView(st, null, mon).total)
+        assertEquals(1, needsView(st.copy(chats = listOf(chat("a"))), null, mon).total)
+    }
+
     @Test fun aTaskThatCannotFitBeforeItsDueTimeIsAtRisk() {
         val mon = ms(9, 10)
         val big = item("big", "open", ms(9, 11)).copy(f = item("big", "open", ms(9, 11)).f + ("title" to JsonPrimitive("Write ~3h")))
         val st = CodexState(items = listOf(big, item("fine", "open", ms(10, 17)).copy(f = item("x").f + ("at" to JsonPrimitive(ms(10, 17))))))
-        val risk = needsList(st, null, mon).filterIsInstance<Need.Risk>()
-        assertEquals(1, risk.size)
-        assertEquals(120L, risk[0].short)
-        assertEquals(0, needsList(st, null, ms(7, 10)).filterIsInstance<Need.Risk>().size)
+        assertEquals(mapOf(big.key to "At risk · due ${whenText(ms(9, 11), mon)} · 2h short"), riskNotes(split(st.items, null, mon), emptyList(), null, mon))
+        assertEquals(emptyMap<String, String>(), riskNotes(split(st.items, null, ms(7, 10)), emptyList(), null, ms(7, 10)))
     }
 
-    @Test fun atRiskTasksLeaveTheTodayList() {
+    @Test fun atRiskTasksStayInTheTodayList() {
         val mon = ms(9, 10)
         val big = item("big", "open", ms(9, 11)).copy(f = item("big", "open", ms(9, 11)).f + ("title" to JsonPrimitive("Write ~3h")))
-        val st = CodexState(items = listOf(big))
-        val risky = riskKeys(needsList(st, null, mon))
-        assertEquals(setOf(big.key), risky)
-        val s = split(st.items, null, mon)
-        assertEquals(1, overviewToday(s, null, mon).todo.size + (if (overviewToday(s, null, mon).upNextTask != null) 1 else 0))
-        val t = overviewToday(s, null, mon, risky)
-        assertEquals(0, t.todo.size)
-        assertEquals(null, t.upNextTask)
+        val t = overviewToday(split(listOf(big), null, mon), null, mon)
+        assertEquals(big.key, t.upNextTask!!.key)
     }
 }
