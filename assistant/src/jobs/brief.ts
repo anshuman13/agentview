@@ -11,6 +11,7 @@ import { run } from '../slack/slack.js';
 import { scanPaused } from '../core/claude.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { sameEvent, uniqueEvents } from '../../../shared/sameEvent.js';
+import { closedByCodex, isAutoDone } from '../../../shared/autoDone.js';
 
 const PROFILES: Profile[] = ['work', 'personal'];
 const TOP = 5;
@@ -53,6 +54,15 @@ function latePromises(db: Database, profile: Profile, now: number) {
   return items + mail.filter((w) => w.to && w.subject && isLate(w.sent_at, now)).length;
 }
 
+// Tasks the done check or a scan closed (tag auto-done) since the last morning brief of the profile, or the last day when there is none.
+function closedSince(db: Database, profile: Profile, now: number) {
+  const last = db.prepare("SELECT MAX(to_at) AS t FROM briefs WHERE deleted = 0 AND profile = ? AND kind = 'morning' AND id <> ? AND to_at < ?").get(profile, briefId(now), now) as { t: number | null };
+  const since = last.t ?? now - DAY;
+  const rows = db.prepare("SELECT id, title, text, tags, updated_at, field_times FROM items WHERE deleted = 0 AND profile = ? AND status IN ('done', 'dismissed') AND tags LIKE '%auto-done%' ORDER BY updated_at").all(profile) as (Row & { id: string; text: string | null; tags: string | null; updated_at: number; field_times: string | null })[];
+  const closed = (r: (typeof rows)[number]) => (JSON.parse(r.field_times || '{}') as Record<string, number>).status ?? r.updated_at;
+  return rows.filter((r) => isAutoDone(r.tags) && closed(r) >= since && closed(r) <= now).map((r) => ({ ...r, reason: closedByCodex(r.tags, r.text)?.reason ?? '' }));
+}
+
 // The note left at the last wrap-up, today's meetings and free time, tasks due, overdue or without a date, tasks at risk this week, Slack asks to review, Slack promises of mine and meeting actions left from the last workday.
 export function buildBrief(db: Database, profile: Profile, now = Date.now()): Brief {
   const start = new Date(now).setHours(0, 0, 0, 0);
@@ -75,6 +85,7 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   const who = (a: (typeof asks)[number]) => (a.people ?? '').split(' · ')[0] || '?';
   const askTag = (a: (typeof asks)[number]) => ` (${who(a)}, ${age(now - a.since)})`;
   const left = db.prepare("SELECT i.id, i.title, i.status, m.title AS meeting FROM items i JOIN meetings m ON m.profile = i.profile AND m.id = i.meeting_id WHERE i.deleted = 0 AND i.profile = ? AND i.status IN ('open', 'suggested') AND m.deleted = 0 AND m.starts_at >= ? AND m.starts_at < ? ORDER BY m.starts_at").all(profile, addWorkdays(start, -1), start) as (Row & { id: string; status: string; meeting: string | null })[];
+  const closed = closedSince(db, profile, now);
   const noted = db.prepare("SELECT text FROM briefs WHERE deleted = 0 AND profile = ? AND kind = 'wrapup' AND text <> '' AND from_at >= ? AND from_at < ? ORDER BY from_at DESC LIMIT 1").get(profile, addWorkdays(start, -1), start) as { text: string } | null;
 
   const span = (m: (typeof meetings)[number]) => (timed.includes(m) ? `${clock(m.starts_at)}-${clock(m.ends_at!)}` : 'All day');
@@ -95,6 +106,7 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   if (today.length) lines.push('', `Slack asks to review · ${today.length}`, ...top(today, askTag));
   if (said.length) lines.push('', `You said · ${said.length}`, ...top(said));
   if (left.length) lines.push('', `Still open from last workday · ${left.length}`, ...top(left, (a) => `${a.meeting ? ` (${a.meeting})` : ''}${a.status === 'suggested' ? ' (yours?)' : ''}`));
+  if (closed.length) lines.push('', `Closed by Codex · ${closed.length}`, ...top(closed, (c) => (c.reason ? ` (${c.reason})` : '')));
   const orUntitled = (r: Row) => r.title ?? 'Untitled';
   // Duet's lock-screen line counts what waits on me: overdue and at-risk tasks, late promises and Slack asks.
   const needs = late + risk + promises + asks.length;
@@ -111,12 +123,13 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
     ...section('asks', today.map((a) => ({ title: orUntitled(a), item: a.id, meta: `${who(a)}, ${age(now - a.since)}` }))),
     ...section('said', said.map((a) => ({ title: orUntitled(a), item: a.id }))),
     ...section('left', left.map((a) => ({ title: orUntitled(a), item: a.id, meta: [a.meeting, a.status === 'suggested' ? 'yours?' : ''].filter(Boolean).join(', ') }))),
+    ...section('closed', closed.map((c) => ({ title: orUntitled(c), item: c.id, meta: c.reason }))),
   ];
   return {
     title: `Morning. ${plural(meetings.length, 'meeting')} and ${plural(due, 'task')} today${needs ? `, ${needs} ${needs === 1 ? 'needs' : 'need'} you` : ''}`,
     text: lines.join('\n'),
     rows,
-    empty: !meetings.length && !due && !risk && !promises && !slack.length && !left.length,
+    empty: !meetings.length && !due && !risk && !promises && !slack.length && !left.length && !closed.length,
   };
 }
 

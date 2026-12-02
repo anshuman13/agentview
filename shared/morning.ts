@@ -1,7 +1,7 @@
 // The morning brief card: today's brief per profile and its rows as Duet's "Topic: status" lines.
 export type MorningRow = { section: string; title: string; meta: string };
 
-const LABELS: Record<string, string> = { note: 'Note', meetings: 'Meetings', plan: 'Time', tasks: 'Tasks', waiting: 'Waiting', asks: 'Slack asks', said: 'You said', left: 'From last workday' };
+const LABELS: Record<string, string> = { note: 'Note', meetings: 'Meetings', plan: 'Time', tasks: 'Tasks', waiting: 'Waiting', asks: 'Slack asks', said: 'You said', left: 'From last workday', closed: 'Closed by Codex' };
 const ORDER = Object.keys(LABELS);
 
 const one = (r: MorningRow) => (r.meta ? `${r.title} (${r.meta})` : r.title);

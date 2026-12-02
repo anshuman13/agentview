@@ -10,7 +10,7 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 data class MorningRow(val section: String, val title: String, val meta: String)
 data class MorningLine(val label: String, val text: String)
 
-private val LABELS = linkedMapOf("note" to "Note", "meetings" to "Meetings", "plan" to "Time", "tasks" to "Tasks", "waiting" to "Waiting", "asks" to "Slack asks", "said" to "You said", "left" to "From last workday")
+private val LABELS = linkedMapOf("note" to "Note", "meetings" to "Meetings", "plan" to "Time", "tasks" to "Tasks", "waiting" to "Waiting", "asks" to "Slack asks", "said" to "You said", "left" to "From last workday", "closed" to "Closed by Codex")
 
 private fun MorningRow.one() = if (meta.isNotEmpty()) "$title ($meta)" else title
 

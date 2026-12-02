@@ -247,3 +247,18 @@ it('lists an event once, and leaves work events out of the personal brief', () =
   expect(buildBrief(db, 'personal', at(MON, 8)).rows.filter((r) => r.section === 'meetings').map((r) => r.meeting)).toEqual(['f1']);
   expect(buildBrief(db, 'work', at(MON, 8)).rows.filter((r) => r.section === 'meetings').map((r) => r.meeting)).toEqual(['w1']);
 });
+
+it('lists tasks Codex closed since the last brief, with their reason', () => {
+  const db = seed();
+  db.prepare("INSERT INTO briefs (id, profile, version, updated_at, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, 'morning', 'x', ?, ?)").run(briefId(at(MON - 3, 8)), at(MON - 3, 0), at(MON - 3, 8));
+  const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, tags, text, field_times) VALUES (?, 'work', 1, ?, ?, 'capture', ?, ?, ?, ?)");
+  const note = (r: string) => `Closed by the done check: ${r} https://x.slack.com/p1`;
+  item.run('c1', at(MON - 1, 9), 'Send invoice', 'done', 'auto-done', note('Sent on Slack'), JSON.stringify({ status: at(MON - 1, 9) }));
+  item.run('c2', at(MON - 1, 10), 'Reply to Per', 'dismissed', 'auto-done', note('Answered'), '{}');
+  item.run('c3', at(MON - 4, 9), 'Old one', 'done', 'auto-done', note('Long ago'), JSON.stringify({ status: at(MON - 4, 9) }));
+  item.run('c4', at(MON - 1, 9), 'By hand', 'done', '', null, JSON.stringify({ status: at(MON - 1, 9) }));
+  const b = buildBrief(db, 'work', at(MON, 8));
+  expect(b.text).toContain('Closed by Codex · 2\n- Send invoice (Sent on Slack)\n- Reply to Per (Answered)');
+  expect(b.rows.filter((r) => r.section === 'closed').map((r) => [r.item, r.meta])).toEqual([['c1', 'Sent on Slack'], ['c2', 'Answered']]);
+  expect(buildBrief(seed(), 'work', at(MON, 8)).text).not.toContain('Closed by Codex');
+});
