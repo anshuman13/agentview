@@ -43,6 +43,24 @@ describe('data_write', () => {
     await dataWriteTool.handler({ table: 'items', id: 'x', fields: { title: 'd' } }, { cwd, chatId: 's1' } as never);
     expect(pushed()).toEqual({ title: 'd' });
   });
+  test('answers with a matching open or recently dismissed task instead of adding it again', async () => {
+    const cwd = '/tmp';
+    const now = Date.now();
+    const p = profileOf(cwd);
+    hub.rows.mockResolvedValue([
+      { id: 'o', profile: p, status: 'open', title: 'Review the quarterly budget draft', updated_at: now },
+      { id: 'd', profile: p, status: 'dismissed', title: 'Book flights to Bergen conference', updated_at: now - 86_400_000 },
+      { id: 'x', profile: p, status: 'done', title: 'Renew passport application form', updated_at: now - 40 * 86_400_000 },
+    ]);
+    hub.push.mockClear();
+    const write = (fields: Record<string, string>) => dataWriteTool.handler({ table: 'items', fields }, { cwd } as never);
+    expect(await write({ title: 'review quarterly budget draft' })).toBe('Already tracked: Review the quarterly budget draft [o] (open)');
+    expect(await write({ title: 'Book flights for the Bergen conference', status: 'suggested' })).toBe('Already tracked: Book flights to Bergen conference [d] (dismissed)');
+    expect(hub.push).not.toHaveBeenCalled();
+    expect(await write({ title: 'Renew passport application form' })).toMatch(/^Created items/);
+    expect(await write({ title: 'Review the quarterly budget draft', status: 'note' })).toMatch(/^Created items/);
+    expect(hub.push).toHaveBeenCalledTimes(2);
+  });
   test('refuses job writes from an unattended chat', async () => {
     expect(await dataWriteTool.handler({ table: 'jobs', fields: { prompt: 'x', tools: 'browser' } }, { cwd: '/tmp', unattended: true } as never)).toBe('An unattended chat cannot create or change jobs.');
   });

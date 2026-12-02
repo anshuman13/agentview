@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { profileOf } from '../claude/accounts.js';
 import { hubPush, hubRows } from '../../integrations/assistant.js';
 import { HUB_ONLY, TABLES } from '../../../../shared/tables.js';
+import { sameAsk } from '../../../../shared/sameAsk.js';
 import { nextRun, SCHEDULE_HELP } from '../../../../shared/schedule.js';
 import { defineTool } from './tool.js';
 
@@ -35,6 +36,16 @@ export function checkFields(table: string, fields: Record<string, string | numbe
 const clip = (v: unknown) => (typeof v === 'string' && v.length > 300 ? `${v.slice(0, 300)}...` : v);
 
 const own = async (cwd: string, table: string) => (await hubRows(table)).filter((r) => r.profile === profileOf(cwd));
+
+const CLOSED_MS = 30 * 86_400_000;
+
+// A new task whose title matches an open or suggested task, or one done or dismissed in the last 30 days, so a scheduled
+// or unattended chat does not add it again.
+export function trackedAs(rows: Record<string, any>[], fields: Record<string, unknown>, now = Date.now()) {
+  if (!['open', 'suggested', undefined, null].includes(fields.status as string) || typeof fields.title !== 'string') return undefined;
+  const title = fields.title;
+  return rows.find((r) => (['open', 'suggested'].includes(r.status) || (['done', 'dismissed'].includes(r.status) && r.updated_at > now - CLOSED_MS)) && sameAsk(r.title ?? '', title));
+}
 
 export const dataFindTool = defineTool({
   name: 'data_find',
@@ -74,6 +85,8 @@ export const dataWriteTool = defineTool({
     if (table === 'jobs' && row?.repo) return 'A job with a repo is changed on the job page only.';
     const err = checkFields(table, fields);
     if (err) return err;
+    const dup = table === 'items' && !id ? trackedAs(await own(cwd, 'items'), fields) : undefined;
+    if (dup) return `Already tracked: ${dup.title} [${dup.id}] (${dup.status})`;
     // A task a chat creates names that chat as its source, which the task opens.
     if (table === 'items' && !id && chatId && !fields.source && !fields.source_url) Object.assign(fields, { source: 'chat', source_url: `/?session=${encodeURIComponent(chatId)}` });
     const rowId = id ?? crypto.randomUUID();
