@@ -119,7 +119,9 @@ Once per weekday, at the first minute tick from 09:00 to 19:00, each profile get
 more try at least an hour later, two tries a day at most), skipped while its account is at the
 usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It picks up to 40 open and suggested tasks of every source but
 calendar and points that I have not touched in the last day, the ones checked longest ago first (meta `donecheck:seen`,
-task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model; the rest go to
+task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model, and so does one holding a
+GitHub PR URL that `gh pr view <url> --json state,title` reports as MERGED (one call per URL, reason "PR merged:
+<title>"; a failing call leaves the task for the model); the rest go to
 one Haiku pass with read-only Slack, Gmail and Linear tools of the profile's account and a local `task_context` tool (up
 to 3 current wiki claims, Slack decisions and shipped PRs of the last 14 days sharing two key words, and my notes on the
 task). The prompt asks it to search my Slack messages as `from:<@ID>` with the id from `slack.json` (no Slack line

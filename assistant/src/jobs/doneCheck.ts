@@ -43,14 +43,36 @@ export function closeTask(db: Database, task: CheckTask, reason: string, url: st
   applyChanges(db, [closeChange(task, reason, url, now)]);
 }
 
-// Closes, without a model call, the tasks whose source or text holds a PR URL the auto-merge merged. Returns the rest.
-export function closeShipped(db: Database, tasks: CheckTask[], now: number) {
+export type PrState = { state: string; title: string };
+export type GhRunner = (url: string) => Promise<PrState>;
+const ghPr: GhRunner = async (url) => {
+  const p = Bun.spawn(['gh', 'pr', 'view', url, '--json', 'state,title'], { stdout: 'pipe', stderr: 'ignore', timeout: 30_000 });
+  const [out, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
+  if (code !== 0) throw new Error(`gh pr view exited ${code}`);
+  return JSON.parse(out) as PrState;
+};
+const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
+
+// Closes, without a model call, the tasks whose source or text holds a PR URL the auto-merge merged, or a GitHub PR
+// URL that gh reports as merged (one call per URL; a failing call leaves the task for the model). Returns the rest.
+export async function closeShipped(db: Database, tasks: CheckTask[], now: number, gh: GhRunner = ghPr) {
   const prs = new Map<string, { title: string; url: string }[]>();
   const shipped = (p: Profile) => prs.get(p) ?? prs.set(p, db.prepare('SELECT title, url FROM shipped_prs WHERE profile = ?').all(p) as { title: string; url: string }[]).get(p)!;
+  const states = new Map<string, Promise<PrState | null>>();
+  const stateOf = (url: string) => states.get(url) ?? states.set(url, gh(url).catch(() => null)).get(url)!;
   const rest: CheckTask[] = [];
   for (const t of tasks) {
     const hay = `${t.source_url ?? ''} ${t.text ?? ''}`;
-    const pr = shipped(t.profile).find((p) => new RegExp(`${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(hay));
+    let pr = shipped(t.profile).find((p) => new RegExp(`${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(hay));
+    if (!pr) {
+      for (const url of new Set(hay.match(PR_URL) ?? [])) {
+        const s = await stateOf(url);
+        if (s?.state === 'MERGED') {
+          pr = { title: s.title, url };
+          break;
+        }
+      }
+    }
     if (pr) {
       closeTask(db, t, `PR merged: ${pr.title}`, pr.url, now);
       markChecked(db, [t.id], now);
@@ -111,9 +133,9 @@ const haiku: Runner = (prompt, tools, done, profile, onResult) => run(prompt, 'h
 
 // One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass. Haiku saves in
 // batches; whatever came in is saved when the pass ends, and every sent task gets its checked time even on a failure.
-export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku) {
+export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku, gh = ghPr) {
   const picked = pickTasks(db, profile, now);
-  const rest = closeShipped(db, picked, now);
+  const rest = await closeShipped(db, picked, now, gh);
   const shipped = picked.length - rest.length;
   if (!rest.length) return { checked: picked.length, closed: shipped, saved: 0, unsaved: 0 };
   const sent = new Set(rest.map((t) => t.id));

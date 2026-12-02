@@ -58,18 +58,42 @@ test('sends unchecked tasks first, then the oldest check, at most the cap', () =
   expect(pickTasks(db, 'work', NOW, 3).map((t) => t.id)).toEqual(['d', 'b', 'a']);
 });
 
-test('closes a task whose source or text holds a shipped PR URL, with no model call', () => {
+test('closes a task whose source or text holds a shipped PR URL, with no model call', async () => {
   const db = openDb(':memory:');
   db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'p1', 'Add the gateway', 'org/api', 'https://github.com/org/api/pull/41', NOW - DAY);
   item(db, 'by-url', { source_url: 'https://github.com/org/api/pull/41', tags: 'review' });
   item(db, 'by-text', { status: 'suggested', text: 'Look at https://github.com/org/api/pull/41 today' });
   item(db, 'longer', { text: 'https://github.com/org/api/pull/412' });
   item(db, 'other-profile', { source_url: 'https://github.com/org/api/pull/41' }, OLD, 'personal');
-  const rest = closeShipped(db, [...pickTasks(db, 'work', NOW), ...pickTasks(db, 'personal', NOW)], NOW);
+  const rest = await closeShipped(db, [...pickTasks(db, 'work', NOW), ...pickTasks(db, 'personal', NOW)], NOW, async () => ({ state: 'OPEN', title: 'x' }));
   expect(rest.map((t) => t.id).sort()).toEqual(['longer', 'other-profile']);
   expect(get(db, 'by-url')).toEqual({ status: 'done', text: 'Closed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41', tags: 'review auto-done' });
   expect(get(db, 'by-text')).toEqual({ status: 'dismissed', text: 'Look at https://github.com/org/api/pull/41 today\n\nClosed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41', tags: 'auto-done' });
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['longer']);
+});
+
+test('closes a task whose PR gh reports merged, leaving open PRs and failing calls for the model', async () => {
+  const db = openDb(':memory:');
+  item(db, 'merged', { source_url: 'https://github.com/org/api/pull/7' });
+  item(db, 'merged-text', { text: 'See https://github.com/org/api/pull/7 and https://github.com/org/web/pull/2' });
+  item(db, 'open', { text: 'review https://github.com/org/web/pull/3' });
+  item(db, 'failing', { source_url: 'https://github.com/org/web/pull/9' });
+  item(db, 'plain', {});
+  const calls: string[] = [];
+  const states: Record<string, { state: string; title: string }> = {
+    'https://github.com/org/api/pull/7': { state: 'MERGED', title: 'Fix the importer' },
+    'https://github.com/org/web/pull/3': { state: 'OPEN', title: 'Draft' },
+  };
+  const rest = await closeShipped(db, pickTasks(db, 'work', NOW), NOW, async (url) => {
+    calls.push(url);
+    if (!states[url]) throw new Error('gh failed');
+    return states[url];
+  });
+  expect(rest.map((t) => t.id).sort()).toEqual(['failing', 'open', 'plain']);
+  expect(calls.sort()).toEqual(['https://github.com/org/api/pull/7', 'https://github.com/org/web/pull/3', 'https://github.com/org/web/pull/9']);
+  expect(get(db, 'merged')).toEqual({ status: 'done', text: 'Closed by the done check: PR merged: Fix the importer https://github.com/org/api/pull/7', tags: 'auto-done' });
+  expect(get(db, 'merged-text').status).toBe('done');
+  expect(get(db, 'open').status).toBe('open');
 });
 
 type Tools = { name: string; handler: (a: unknown, extra: unknown) => Promise<unknown> }[];
