@@ -113,6 +113,8 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val mine by hub.portfolio.shown.collectAsState()
     val personalShown = fview == "personal" && mine
     val (personalLoad, reloadPersonal) = rememberLoad("finance-personal", personalShown) { if (personalShown) parsePersonal(hub.api.get("/api/finance/personal")) else null }
+    var personalEdit by remember { mutableStateOf<PersonalEdit?>(null) }
+    personalEdit?.let { e -> personalLoad.data?.let { p -> PersonalSheet(hub, e, p.data, { personalEdit = null }, reloadPersonal) } }
     val companiesView by hub.companiesView.view.collectAsState()
     val eye = if (mine) "Hide portfolio" else "Show portfolio"
     val open = { s: String -> symbol = s }
@@ -158,7 +160,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                         }
                     }
                     "personal" -> LazyColumn(Modifier.fillMaxSize()) {
-                        if (mine) personal(personalLoad, System.currentTimeMillis(), reloadPersonal)
+                        if (mine) personal(personalLoad, System.currentTimeMillis(), reloadPersonal, if (hub.readOnly) null else { e -> personalEdit = e })
                         else item(key = "hidden") { PortfolioHidden { hub.portfolio.set(true) } }
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {
