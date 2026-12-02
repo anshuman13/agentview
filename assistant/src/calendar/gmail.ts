@@ -14,6 +14,7 @@ import { PROFILE, expireSuggested, saidId, webUrl } from '../slack/slackSave.js'
 import { seenItems } from '../core/seen.js';
 import { runScan, startScan } from '../core/scan.js';
 import { applyChanges, type Change } from '../core/sync.js';
+import { autoClose, closableRow } from '../core/autoClose.js';
 import { DAY, MIN, addWorkdays, localDate, parseWhen, ymd } from '../core/time.js';
 
 const EVERY = 30 * MIN;
@@ -91,12 +92,13 @@ export function saveMail(db: Database, r: MailScan, now = Date.now()) {
     changes.push({ table: 'items', id, profile: PROFILE, updated_at: now, fields: { title: p.title.trim(), text: p.quote.trim(), source: 'gmail', source_url: threadUrl(p.thread_id, p.url), people, at: parseWhen(p.due), status: 'suggested' } });
     said++;
   }
-  const close = (id: string, from: string[]) => {
-    const old = has.get(PROFILE, id) as { status: string } | null;
-    if (old && from.includes(old.status)) changes.push({ table: 'items', id, profile: PROFILE, updated_at: now, fields: { status: 'done' } });
+  const row = closableRow(db);
+  const close = (id: string, from: string[], reason: string, thread: string) => {
+    const c = autoClose(row(PROFILE, id), from, reason, threadUrl(thread), now);
+    if (c && !changes.some((x) => x.id === id)) changes.push(c);
   };
-  for (const thread of r.answered) close(mailId(thread), ['suggested', 'unassigned', 'open']);
-  for (const thread of r.fulfilled ?? []) close(saidId(mailId(thread)), ['suggested', 'open']);
+  for (const thread of r.answered) if (threadOk(thread)) close(mailId(thread), ['suggested', 'unassigned', 'open'], 'Answered by mail', thread);
+  for (const thread of r.fulfilled ?? []) if (threadOk(thread)) close(saidId(mailId(thread)), ['suggested', 'open'], 'Done by mail', thread);
   applyChanges(db, changes);
   return { added, urgent, said };
 }

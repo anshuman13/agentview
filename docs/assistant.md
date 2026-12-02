@@ -129,7 +129,9 @@ tag `auto-done`); `open` and `unsure` change only the checked time. Haiku calls 
 (verdicts merge by id); whatever came in is saved when the pass ends, even without a final save or on an error, and every
 sent task gets its checked time either way. The scan counts are `checked`, `closed`, `saved` and `unsaved`. When I reopen an auto-closed task the apps swap
 `auto-done` for `keep-open`, and the check skips it for 14 days. The apps show such a task as "Closed by Codex" (see
-[codex-flows.md](codex-flows.md)).
+[codex-flows.md](codex-flows.md)). The Slack and Gmail scans close the same way (`autoClose` in `core/autoClose.ts`, always
+to done): "Answered in Slack", "Replied in the DM", "Done in Slack", "Answered by mail" or "Done by mail" with the message,
+DM or thread link, and they leave a `keep-open` task younger than 14 days open.
 
 ## Autopilot
 

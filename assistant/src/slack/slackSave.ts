@@ -17,6 +17,7 @@ export const askTags = (db: Database, a: { tier?: string | null; confidence?: nu
   [needsMe(a.tier) ? NEEDS_ME : '', sureAnswer(db, a) ? FAQ_TAG : '', ADMIN_KINDS.find((k) => k === a.kind) ?? ''].filter(Boolean).join(' ') || null;
 import { getMeta, setMeta } from '../core/db.js';
 import { applyChanges, type Change } from '../core/sync.js';
+import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
 import { DAY, parseWhen, ymd } from '../core/time.js';
 import { seenItems } from '../core/seen.js';
 
@@ -126,8 +127,6 @@ export function buildAskText(quote: string, steps: { text: string; done: boolean
 type Asked = ScanResult['asks'][number] & { id: string };
 type Has = { get(...args: [string, string]): unknown };
 
-const statusOf = (has: Has, id: string) => has.get(PROFILE, id) as { status: string } | null;
-const done = (id: string, now: number): Change => ({ table: 'items', id, profile: PROFILE, updated_at: now, fields: { status: 'done' } });
 
 // A chat with nothing new keeps its running summary; one without an id is dropped.
 function chatChanges(r: ScanResult, now: number): Change[] {
@@ -168,35 +167,37 @@ function saidChanges(r: ScanResult, seen: ReturnType<typeof seenItems>, has: Has
 }
 
 // Closes asks answered in Slack and the asks of a DM I replied in; what I promised in the reply comes back as a You said task.
-function closeAnswered(db: Database, r: ScanResult, has: Has, changes: Change[], now: number) {
-  for (const url of r.answered) {
-    const id = askId(url);
-    const old = statusOf(has, id);
-    if (old && ['suggested', 'unassigned', 'open'].includes(old.status)) changes.push(done(id, now));
-  }
-  const repliedDms = new Set(r.chats.filter((c) => c.kind === 'dm' && c.waiting === false).map((c) => `${c.name.trim()} · DM`.toLowerCase()));
+function closeAnswered(db: Database, r: ScanResult, changes: Change[], now: number) {
+  const row = closableRow(db);
+  const close = (c: Change | null) => c && !changes.some((x) => x.id === c.id) && changes.push(c);
+  for (const url of r.answered) close(autoClose(row(PROFILE, askId(url)), ['suggested', 'unassigned', 'open'], 'Answered in Slack', webUrl(url) ?? url, now));
+  const repliedDms = new Map(r.chats.filter((c) => c.kind === 'dm' && c.waiting === false).map((c) => [`${c.name.trim()} · DM`.toLowerCase(), webUrl(c.url) ?? '']));
   if (repliedDms.size) {
-    const stored = db.prepare("SELECT id, people FROM items WHERE profile = ? AND source = 'slack' AND status IN ('suggested', 'open') AND deleted = 0 AND COALESCE(rolls, 0) = 0 AND id NOT LIKE 'said:%'").all(PROFILE) as { id: string; people: string | null }[];
-    for (const o of stored) if (repliedDms.has((o.people ?? '').trim().toLowerCase()) && !changes.some((c) => c.id === o.id)) changes.push(done(o.id, now));
+    const stored = db.prepare("SELECT id, profile, status, text, tags, field_times, people FROM items WHERE profile = ? AND source = 'slack' AND status IN ('suggested', 'open') AND deleted = 0 AND COALESCE(rolls, 0) = 0 AND id NOT LIKE 'said:%'").all(PROFILE) as (Closable & { people: string | null })[];
+    for (const o of stored) {
+      const dm = repliedDms.get((o.people ?? '').trim().toLowerCase());
+      if (dm !== undefined) close(autoClose(o, ['suggested', 'open'], 'Replied in the DM', dm, now));
+    }
   }
 }
 
-function closeFulfilled(r: ScanResult, has: Has, changes: Change[], now: number) {
+function closeFulfilled(db: Database, r: ScanResult, changes: Change[], now: number) {
+  const row = closableRow(db);
   for (const url of r.fulfilled ?? []) {
-    const id = saidId(askId(webUrl(url) ?? url));
-    const old = statusOf(has, id);
-    if (old && (old.status === 'suggested' || old.status === 'open')) changes.push(done(id, now));
+    const c = autoClose(row(PROFILE, saidId(askId(webUrl(url) ?? url))), ['suggested', 'open'], 'Done in Slack', webUrl(url) ?? url, now);
+    if (c && !changes.some((x) => x.id === c.id)) changes.push(c);
   }
 }
 
 // New details from Slack go at the end of the task's notes, once per message.
-function noteChanges(db: Database, r: ScanResult, now: number): Change[] {
+function noteChanges(db: Database, r: ScanResult, changes: Change[], now: number): Change[] {
   const task = db.prepare("SELECT text FROM items WHERE profile = ? AND id = ? AND deleted = 0 AND status IN ('open', 'suggested')");
   const texts = new Map<string, string>();
   for (const d of r.details ?? []) {
     const row = task.get(PROFILE, d.id) as { text: string | null } | null;
     if (!row) continue;
-    const text = texts.get(d.id) ?? row.text ?? '';
+    const closing = changes.find((c) => c.id === d.id && typeof c.fields.text === 'string')?.fields.text as string | undefined;
+    const text = texts.get(d.id) ?? closing ?? row.text ?? '';
     if (text.includes(d.url)) continue;
     texts.set(d.id, `${text ? `${text}\n\n` : ''}${d.from} on Slack: ${d.note.trim()} ${d.url}`);
   }
@@ -242,9 +243,9 @@ export function saveScan(db: Database, r: ScanResult, now = Date.now()) {
   const seen = seenItems(db, PROFILE, now);
   const { urgent, newAsks } = askChanges(db, r, seen, has, changes, now);
   const said = saidChanges(r, seen, has, changes, now);
-  closeAnswered(db, r, has, changes, now);
-  closeFulfilled(r, has, changes, now);
-  changes.push(...noteChanges(db, r, now));
+  closeAnswered(db, r, changes, now);
+  closeFulfilled(db, r, changes, now);
+  changes.push(...noteChanges(db, r, changes, now));
   db.transaction(() => {
     applyChanges(db, changes);
     saveDecisions(db, r.decisions ?? [], now);

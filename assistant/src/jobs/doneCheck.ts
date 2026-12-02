@@ -1,13 +1,13 @@
 import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { AUTO_DONE, KEEP_OPEN, KEEP_OPEN_DAYS } from '../../../shared/autoDone.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { getMeta, setMeta, type Profile } from '../core/db.js';
 import { scanPaused } from '../core/claude.js';
 import { loop } from '../core/once.js';
 import { recordScan } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
+import { closeChange, keptOpen } from '../core/autoClose.js';
 import { DAY, HOUR, inWeekHours, localDate, ymd } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
 import { run, slackConfig } from '../slack/slack.js';
@@ -34,16 +34,13 @@ export function pickTasks(db: Database, profile: Profile, now: number, max = MAX
   const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile) as CheckTask[];
   const times = (r: CheckTask) => JSON.parse(r.field_times ?? '{}') as Record<string, number>;
   const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f]) => !ROLL_FIELDS.has(f)).map(([, t]) => t));
-  const kept = (r: CheckTask) => (r.tags ?? '').split(' ').includes(KEEP_OPEN) && (times(r).tags ?? 0) > now - KEEP_OPEN_DAYS * DAY;
   const seen = seenTimes(db);
-  return rows.filter((r) => touched(r) < now - DAY && !kept(r)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
+  return rows.filter((r) => touched(r) < now - DAY && !keptOpen(r, now)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
 }
 
 // Open becomes done and suggested dismissed, with the reason and evidence on the task and the auto-done tag.
 export function closeTask(db: Database, task: CheckTask, reason: string, url: string, now: number) {
-  const tags = [...new Set([...(task.tags ?? '').split(' ').filter(Boolean), AUTO_DONE])].join(' ');
-  const note = `Closed by the done check: ${reason} ${url}`;
-  applyChanges(db, [{ table: 'items', id: task.id, profile: task.profile, updated_at: now, fields: { status: task.status === 'open' ? 'done' : 'dismissed', text: task.text?.trim() ? `${task.text.trim()}\n\n${note}` : note, tags } }]);
+  applyChanges(db, [closeChange(task, reason, url, now)]);
 }
 
 // Closes, without a model call, the tasks whose source or text holds a PR URL the auto-merge merged. Returns the rest.

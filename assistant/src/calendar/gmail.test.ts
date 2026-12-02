@@ -3,6 +3,7 @@ import { openDb } from '../core/db.js';
 import { mailId, saveMail, saveWaiting, unanswered } from './gmail.js';
 import { acceptAsk } from '../slack/slackSave.js';
 import { addWorkdays } from '../core/time.js';
+import { applyChanges } from '../core/sync.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m).getTime();
 // Each thread gets its own topic, so asks are not taken for repeats of each other.
@@ -33,6 +34,17 @@ describe('saveMail', () => {
     saveMail(db, { asks: [], answered: ['t1', 't2', 't3'] }, at(27, 11));
     expect(item(db, 't1')!.status).toBe('done');
     expect(item(db, 't2')!.status).toBe('done');
+  });
+
+  test('closes with the reason, the thread link and auto-done, and leaves a kept-open one open', () => {
+    const db = openDb(':memory:');
+    saveMail(db, { asks: [ask('t1'), ask('t2')], answered: [], said: [{ thread_id: 'p1', to: 'Kim', title: 'Send Kim the budget', quote: "I'll send it" }] }, at(27, 10));
+    applyChanges(db, [{ table: 'items', id: mailId('t2'), profile: 'work', updated_at: at(27, 10, 30), fields: { tags: 'keep-open' } }]);
+    saveMail(db, { asks: [], answered: ['t1', 't2'], fulfilled: ['p1'] }, at(27, 11));
+    const row = (id: string) => db.prepare('SELECT status, text, tags FROM items WHERE id = ?').get(id) as { status: string; text: string; tags: string | null };
+    expect(row(mailId('t1'))).toEqual({ status: 'done', text: 'Can you review this?\n\nClosed by the done check: Answered by mail https://mail.google.com/mail/u/0/#all/t1', tags: 'auto-done' });
+    expect(row('said:gmail:p1')).toEqual({ status: 'done', text: "I'll send it\n\nClosed by the done check: Done by mail https://mail.google.com/mail/u/0/#all/p1", tags: 'auto-done' });
+    expect(row(mailId('t2'))).toEqual({ status: 'suggested', text: 'Can you review this?', tags: 'keep-open' });
   });
 
   test('closes fulfilled promises and never changes done or dismissed rows', () => {

@@ -139,6 +139,20 @@ describe('saveScan', () => {
     expect(item(db, 'u2')!.status).toBe('suggested');
   });
 
+  test('closes answered asks, replied DMs and kept promises with the evidence and auto-done, and leaves a kept-open one open', () => {
+    const db = openDb(':memory:');
+    const u = (n: string) => `https://x.slack.com/archives/C1/p${n}`;
+    saveScan(db, { chats: [], asks: [ask(u('1')), { ...ask(u('2')), chat: 'DM', title: 'Review the doc' }, ask(u('3'))], said: [{ url: u('4'), to: 'Kim', chat: '#ai', title: 'Send the report', quote: 'Will do' }], answered: [] }, at(27, 10));
+    applyChanges(db, [{ table: 'items', id: askId(u('3')), profile: 'work', updated_at: at(27, 10, 30), fields: { tags: 'keep-open' } }]);
+    saveScan(db, { chats: [{ id: 'D1', name: 'Kim', kind: 'dm', summary: 'I answered.', waiting: false, url: 'https://x.slack.com/archives/D1' }], asks: [], answered: [u('1'), u('3')], fulfilled: [u('4')] }, at(27, 11));
+    const row = (id: string) => db.prepare('SELECT status, text, tags FROM items WHERE id = ?').get(id) as { status: string; text: string; tags: string | null };
+    expect(row(askId(u('1')))).toEqual({ status: 'done', text: `Can you check?\n\nClosed by the done check: Answered in Slack ${u('1')}`, tags: 'auto-done' });
+    expect(row(askId(u('2'))).text).toEndWith('Closed by the done check: Replied in the DM https://x.slack.com/archives/D1');
+    expect(row(askId(u('2'))).tags).toBe('auto-done');
+    expect(row(`said:${askId(u('4'))}`)).toEqual({ status: 'done', text: `Will do\n\nClosed by the done check: Done in Slack ${u('4')}`, tags: 'auto-done' });
+    expect(row(askId(u('3')))).toEqual({ status: 'suggested', text: 'Can you check?', tags: 'keep-open' });
+  });
+
   test('keeps different short asks apart, and an ask apart from my promise on it', () => {
     const db = openDb(':memory:');
     const dm = (url: string, title: string) => ({ url, from: 'Kim', chat: 'DM', title, quote: 'Can you?', urgent: false });
@@ -226,7 +240,7 @@ describe('saveScan', () => {
     saveScan(db, { chats: [], asks: [], answered: [], details: [detail(askId('u1'), 'm1')] }, at(27, 12));
     const text = (url: string) => (db.prepare('SELECT text FROM items WHERE id = ?').get(askId(url)) as { text: string }).text;
     expect(text('u1')).toBe('Can you check?\n\nOla on Slack: Due Friday. m1');
-    expect(text('u2')).toBe('Can you check?');
+    expect(text('u2')).toBe('Can you check?\n\nClosed by the done check: Answered in Slack u2');
   });
 });
 
