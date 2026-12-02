@@ -391,28 +391,45 @@ export const applyChange = (data: PersonalData, change: PersonalChange, today = 
 const kr = (n: number | null) => (n === null ? '-' : `${Math.round(n)} NOK`);
 const totalLine = (t: IncomeTotal) => `gross ${kr(t.gross)}, tax ${kr(t.tax)}, net ${kr(t.net)}`;
 
-// The whole snapshot as text for the finance tool. investments is the portfolio total in NOK; year picks year to date.
-export const personalText = (data: PersonalData, investments: number | null, year: number): string => {
-  const income = incomeTotals(data, year);
-  const cash = cashSummary(data);
-  const m = data.mortgage, split = mortgageSplit(m);
-  const budget = budgetSummary(data);
-  const p = data.pension;
-  const worth = netWorth(data, investments);
-  const lines = [`Income ${year} to date (${income.ytd.months} payslips): ${totalLine(income.ytd)}`];
-  if (income.years.length) {
-    lines.push('Income per year:');
-    for (const y of income.years) lines.push(`- ${y.year}: ${totalLine(y)}${y.fromPayslips ? ` (from ${y.months} payslips)` : ' (annual statement)'}`);
+export const PERSONAL_SECTIONS = ['income', 'cash', 'mortgage', 'budget', 'pension', 'worth', 'snapshots'] as const;
+export type PersonalSection = (typeof PERSONAL_SECTIONS)[number];
+
+// The snapshot as text for the finance tool, every section unless only names some. investments is the portfolio
+// total in NOK; year picks year to date.
+export const personalText = (data: PersonalData, investments: number | null, year: number, only: readonly PersonalSection[] = PERSONAL_SECTIONS): string => {
+  const lines: string[] = [];
+  if (only.includes('income')) {
+    const income = incomeTotals(data, year);
+    lines.push(`Income ${year} to date (${income.ytd.months} payslips): ${totalLine(income.ytd)}`);
+    if (income.years.length) {
+      lines.push('Income per year:');
+      for (const y of income.years) lines.push(`- ${y.year}: ${totalLine(y)}${y.fromPayslips ? ` (from ${y.months} payslips)` : ' (annual statement)'}`);
+    }
   }
-  lines.push(`Cash: ${kr(cash.total)}, covers ${cash.monthsCovered === null ? '-' : cash.monthsCovered} months of outgoings`);
-  for (const a of data.cash) lines.push(`- ${a.name}${a.bank ? ` (${a.bank})` : ''}: ${kr(a.balance)} as of ${a.asOf}`);
-  lines.push(`Mortgage: property ${kr(m.propertyValue)}${m.valueAsOf ? ` as of ${m.valueAsOf}` : ''}, balance ${kr(m.balance)}${m.asOf ? ` as of ${m.asOf}` : ''}, rate ${m.ratePct ?? '-'}%, ${m.termYears ?? '-'} years left`);
-  lines.push(`- Monthly payment ${kr(split.payment)}: interest ${kr(split.interest)}, principal ${kr(split.principal)}; LTV ${split.ltvPct ?? '-'}%, equity ${kr(split.equity)}`);
-  lines.push(`Budget: income ${kr(budget.income)}${data.budget.income === null ? ' (average of recent payslips)' : ''}, outgoings ${kr(budget.outgoings)}, surplus ${kr(budget.surplus)}, savings rate ${budget.savingsRatePct ?? '-'}%`);
-  for (const l of budget.lines) lines.push(`- ${l.name}: ${kr(l.amount)}`);
-  lines.push(`Pension: ${kr(p.balance)}${p.asOf ? ` as of ${p.asOf}` : ''}, employer rate ${p.ratePct ?? '-'}%`);
-  lines.push(`Net worth: ${kr(worth.total)} (cash ${kr(worth.cash)}, investments ${kr(worth.investments)}, home equity ${kr(worth.equity)}, pension ${kr(worth.pension)})`);
-  const recent = data.snapshots.slice(-5).reverse();
+  if (only.includes('cash')) {
+    const cash = cashSummary(data);
+    lines.push(`Cash: ${kr(cash.total)}, covers ${cash.monthsCovered === null ? '-' : cash.monthsCovered} months of outgoings`);
+    for (const a of data.cash) lines.push(`- ${a.name}${a.bank ? ` (${a.bank})` : ''}: ${kr(a.balance)} as of ${a.asOf}`);
+  }
+  if (only.includes('mortgage')) {
+    const m = data.mortgage, split = mortgageSplit(m);
+    lines.push(`Mortgage: property ${kr(m.propertyValue)}${m.valueAsOf ? ` as of ${m.valueAsOf}` : ''}, balance ${kr(m.balance)}${m.asOf ? ` as of ${m.asOf}` : ''}, rate ${m.ratePct ?? '-'}%, ${m.termYears ?? '-'} years left`);
+    lines.push(`- Monthly payment ${kr(split.payment)}: interest ${kr(split.interest)}, principal ${kr(split.principal)}; LTV ${split.ltvPct ?? '-'}%, equity ${kr(split.equity)}`);
+  }
+  if (only.includes('budget')) {
+    const budget = budgetSummary(data);
+    lines.push(`Budget: income ${kr(budget.income)}${data.budget.income === null ? ' (average of recent payslips)' : ''}, outgoings ${kr(budget.outgoings)}, surplus ${kr(budget.surplus)}, savings rate ${budget.savingsRatePct ?? '-'}%`);
+    for (const l of budget.lines) lines.push(`- ${l.name}: ${kr(l.amount)}`);
+  }
+  if (only.includes('pension')) {
+    const p = data.pension;
+    lines.push(`Pension: ${kr(p.balance)}${p.asOf ? ` as of ${p.asOf}` : ''}, employer rate ${p.ratePct ?? '-'}%`);
+  }
+  if (only.includes('worth')) {
+    const worth = netWorth(data, investments);
+    lines.push(`Net worth: ${kr(worth.total)} (cash ${kr(worth.cash)}, investments ${kr(worth.investments)}, home equity ${kr(worth.equity)}, pension ${kr(worth.pension)})`);
+  }
+  const recent = only.includes('snapshots') ? data.snapshots.slice(-5).reverse() : [];
   if (recent.length) {
     lines.push('Recent snapshots:');
     for (const s of recent) lines.push(`- ${s.day}: ${kr(s.total)}`);

@@ -58,4 +58,11 @@ describe('personal', () => {
     expect(text).not.toContain('Income per year');
     expect(text).not.toContain('Recent snapshots');
   });
+  it('personalText gives only the sections asked for', () => {
+    const text = personalText(fx.base, 900000, 2026, ['cash', 'worth']);
+    expect(text.split('\n')[0]).toStartWith('Cash: 170000 NOK');
+    expect(text).toEndWith('pension 400000 NOK)');
+    expect(text).not.toContain('Income');
+    expect(text).not.toContain('Mortgage');
+  });
 });

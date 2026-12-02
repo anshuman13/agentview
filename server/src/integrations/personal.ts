@@ -2,7 +2,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { jsonFile, BadRequest } from '../json.js';
-import { financeData } from './finance.js';
+import { financeData, financeRemote, postMini, readMini } from './finance.js';
 import { pdfText } from './pdfText.js';
 import { summary } from '../../../shared/finance.js';
 import { addSnapshot, applyChange, emptyPersonal, mergePayslips, netWorth, parseAnnual, parsePayslip, NOT_PAYSLIP, type AnnualStatement, type NetWorth, type Payslip, type PersonalChange, type PersonalData } from '../../../shared/personal.js';
@@ -82,3 +82,11 @@ export async function importPayslips(body: { path?: string; password?: string },
   });
   return { ...merge, annual: annual.length, refused, netWorth: dayWorth(data, now) };
 }
+
+// The tool's reads and writes: the local store on the mini, the mini's routes on the laptop.
+export const readPersonal = async (remote = financeRemote()): Promise<{ data: PersonalData; investments: number | null }> =>
+  remote ? readMini(remote, '/api/finance/personal') : { data: await personalData(), investments: await investmentsNok() };
+export const writePersonal = (change: PersonalChange, remote = financeRemote()): Promise<{ data: PersonalData; netWorth: NetWorth }> =>
+  remote ? postMini(remote, '/api/finance/personal', change) : changePersonal(change);
+export const addPayslips = (body: { path?: string; password?: string }, remote = financeRemote()): Promise<PayslipImport> =>
+  remote ? postMini(remote, '/api/finance/personal/import', body) : importPayslips(body);

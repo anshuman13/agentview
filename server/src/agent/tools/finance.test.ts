@@ -278,3 +278,42 @@ describe('finance tool', () => {
     await expect(sync.readWorld(remote)).rejects.toThrow('Mini not reachable');
   });
 });
+
+describe('finance tool, personal', () => {
+  it('reads the empty snapshot', async () => {
+    const text = await run({ action: 'personal' });
+    expect(text).toContain('to date (0 payslips): gross -, tax -, net -');
+    expect(text).toContain('Net worth: 58000 NOK (cash 0 NOK, investments 58000 NOK');
+  });
+
+  it('adds, changes and removes a cash account and refuses a missing one with the list', async () => {
+    expect(await run({ action: 'set_cash', name: 'Savings', bank: 'Example Bank', balance: 100000 })).toStartWith('Cash: 100000 NOK');
+    const added = await run({ action: 'set_cash', name: 'savings', add: 100000 });
+    expect(added).toContain('- Savings (Example Bank): 200000 NOK');
+    expect(added).toContain('Net worth: 258000 NOK (cash 200000 NOK, investments 58000 NOK');
+    expect(added).not.toContain('Mortgage');
+    expect(await run({ action: 'set_cash', name: 'Holiday', add: 1000 })).toBe('No cash account named Holiday. Accounts: Savings');
+    expect(await run({ action: 'set_cash', name: 'Savings', remove: true })).toStartWith('Cash: 0 NOK');
+  });
+
+  it('sets the mortgage, budget and pension and clears with null', async () => {
+    const m = await run({ action: 'set_mortgage', propertyValue: 4000000, balance: 3000000, ratePct: 5, termYears: 25 });
+    expect(m).toContain('LTV 75%, equity 1000000 NOK');
+    expect(m).toContain('Net worth: 1058000 NOK');
+    expect(await run({ action: 'set_mortgage', ratePct: 600 })).toBe('ratePct must be between 0 and 100');
+    const b = await run({ action: 'set_budget', income: 40000, lines: [{ name: 'Food', amount: 9000 }] });
+    expect(b).toContain('Budget: income 40000 NOK');
+    expect(b).toContain('- Food: 9000 NOK');
+    expect(await run({ action: 'set_pension', ratePct: 7, balance: 200000, asOf: '2026-11-01' })).toStartWith('Pension: 200000 NOK as of 2026-11-01, employer rate 7%');
+    expect(await run({ action: 'set_pension', balance: null })).toStartWith('Pension: - as of 2026-11-01');
+  });
+
+  it('imports payslips from a folder and keeps no password', async () => {
+    const folder = new URL('../../../../shared/fixtures/payslips', import.meta.url).pathname;
+    const text = await run({ action: 'import_payslips', path: folder });
+    expect(text).toStartWith('Imported payslips: 4 added, 0 replaced, 0 kept as edited by hand, 2 annual statements.');
+    expect(text).toContain('Income per year:');
+    expect(await run({ action: 'import_payslips', path: folder, password: 'secret-pw' })).toBe('No payslip PDF files in ' + folder);
+    expect(fs.readFileSync(path.join(home, '.agentview', 'finance', 'personal.json'), 'utf8')).not.toContain('secret-pw');
+  });
+});
