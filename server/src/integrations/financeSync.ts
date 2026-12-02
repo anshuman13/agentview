@@ -8,6 +8,7 @@ import { instrumentKey, REGIONS, regionDue, type Region, type WorldView } from '
 import { financeData, financeRemote, postMini, readMini } from './finance.js';
 import { BadRequest } from '../json.js';
 import { addUserSymbol, marketData, readHistory } from './market.js';
+import { snapshotNetWorth } from './personal.js';
 import { addOpened, instrumentView, keyForConid, worldData, worldPayload } from './world.js';
 
 export { refreshOptions, searchSymbols } from '../agent/claude/marketSync.js';
@@ -27,9 +28,15 @@ export const syncing = () => running !== null;
 
 const localDay = (ms: number) => new Date(ms).toDateString();
 
+// The IB account sync; a good sync then stores today's net worth snapshot.
+export const syncAccounts = async () => {
+  await syncIb();
+  await snapshotNetWorth().catch(logged('net worth snapshot'));
+};
+
 // Sync now: the account sync, then the market sync, even when the account sync failed (each records its own error).
 export const syncAll = async () => {
-  await syncIb().catch(() => undefined);
+  await syncAccounts().catch(() => undefined);
   await syncMarket();
 };
 
@@ -63,7 +70,7 @@ export function quotesDue(now: number) {
   return usMarketOpen(now) || eurexOpen(now);
 }
 
-export async function dailyTick(sync: () => Promise<unknown> = syncIb, now = Date.now()) {
+export async function dailyTick(sync: () => Promise<unknown> = syncAccounts, now = Date.now()) {
   if (!dailyDue((await financeData()).accounts, now)) return false;
   const started = startSync(sync, now).message === 'Syncing';
   if (started) lastDaily = localDay(now);

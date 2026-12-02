@@ -12,6 +12,7 @@ let ibFails = false;
 vi.mock('../agent/claude/ibSync.js', () => ({ syncIb: async () => { order.push('ib'); if (ibFails) throw new Error('down'); } }));
 vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); }, syncQuotes: async () => undefined, backfill: async () => undefined, searchSymbols: async () => [], refreshOptions: async () => null }));
 vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts, holdings }), financeRemote: () => '', readMini: async () => null, postMini: async () => null }));
+vi.mock('./personal.js', () => ({ snapshotNetWorth: async () => { order.push('snapshot'); } }));
 vi.mock('./market.js', () => ({ marketData: async () => market, addUserSymbol: async () => ({ added: [] }), readHistory: async () => [] }));
 let regions: Partial<Record<RegionId, RegionState>> = {};
 let hold: Promise<void> | null = null;
@@ -121,7 +122,19 @@ describe('syncAll', () => {
     ibFails = true;
     await syncAll();
     ibFails = false;
-    expect(order).toEqual(['ib', 'market', 'ib', 'market']);
+    expect(order).toEqual(['ib', 'snapshot', 'market', 'ib', 'market']);
+  });
+
+  it('writes the net worth snapshot after a finished daily IB sync only', async () => {
+    order.length = 0;
+    accounts = [];
+    expect(await dailyTick(undefined, at(20, 7, 30))).toBe(true);
+    await waitFor(() => expect(syncing()).toBe(false));
+    ibFails = true;
+    expect(await dailyTick(undefined, at(21, 7, 30))).toBe(true);
+    await waitFor(() => expect(syncing()).toBe(false));
+    ibFails = false;
+    expect(order).toEqual(['ib', 'snapshot', 'ib']);
   });
 });
 
