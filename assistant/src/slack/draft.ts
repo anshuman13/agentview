@@ -5,6 +5,7 @@ import { keyWords } from '../../../shared/claimMatch.js';
 import { workGaps, type Span } from '../../../shared/plan.js';
 import { clock } from '../../../shared/util.js';
 import { textList } from '../core/db.js';
+import { words } from '../core/seen.js';
 import { ftsQuery } from '../wiki/wikiSearch.js';
 import { DAY, addWorkdays, hm, localDate, ymd } from '../core/time.js';
 
@@ -33,15 +34,15 @@ export const DRAFT_STEP = 'For each new ask, read its thread, call ask_context w
 // Claims carry their id and first source link so the draft can cite them.
 type ClaimRow = { id: string; text: string; sources: string | null; at: number; title: string | null; score: number };
 
-function claimsFor(db: Database, ask: string, words: Set<string>, need: number) {
+function claimsFor(db: Database, ask: string, words: Set<string>, need: number, split = keyWords, profile: string = PROFILE) {
   const match = ftsQuery(ask);
   if (!match) return [];
   const rows = db.prepare(
     "SELECT f.id, f.text, f.sources, COALESCE(f.at, f.updated_at) AS at, p.title, bm25(facts_fts) AS score FROM facts_fts JOIN facts f ON f.rowid = facts_fts.rowid JOIN pages p ON p.profile = f.profile AND p.id = f.page_id AND p.deleted = 0 AND COALESCE(p.state, 'live') = 'live' WHERE facts_fts MATCH ? AND f.profile = ? AND f.deleted = 0 AND COALESCE(f.state, 'live') = 'live' AND (f.superseded_by IS NULL OR f.superseded_by = '') AND f.text IS NOT NULL",
-  ).all(match, PROFILE) as ClaimRow[];
+  ).all(match, profile) as ClaimRow[];
   const faq = (c: ClaimRow) => (c.title === FAQ_PAGE ? 0 : 1);
   return rows
-    .filter((c) => [...keyWords(`${c.title ?? ''} ${c.text}`)].filter((w) => words.has(w)).length >= need)
+    .filter((c) => [...split(`${c.title ?? ''} ${c.text}`)].filter((w) => words.has(w)).length >= need)
     .sort((a, b) => a.score - b.score || faq(a) - faq(b))
     .slice(0, MAX)
     .map((c): Claim => ({ id: c.id, line: `${c.title ? `${c.title}: ` : ''}${c.text}`, url: firstUrl(c.sources), at: c.at }));
@@ -119,6 +120,40 @@ export function contextText({ claims, decisions, tasks, person }: ReturnType<typ
     ...(person?.promises.map((p) => `I promised them: ${p}`) ?? []),
   ].join('\n');
 }
+
+// For one task: current claims ranked like ask_context, Slack decisions and shipped PRs of the last 14 days that share two
+// words with its title, and my notes on it.
+export function taskContext(db: Database, id: string, now = Date.now(), profile: string = PROFILE) {
+  const task = db.prepare('SELECT title, text FROM items WHERE profile = ? AND id = ? AND deleted = 0').get(profile, id) as { title: string | null; text: string | null } | null;
+  if (!task?.title) return null;
+  const want = words(task.title);
+  const shares = (t: string) => [...words(t)].filter((w) => want.has(w)).length >= 2;
+  const slack = db.prepare('SELECT text, channel, url, at FROM slack_decisions WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC').all(profile, now - SLACK_RECENT, now) as { text: string; channel: string; url: string; at: number }[];
+  const prs = db.prepare('SELECT title, repo, url, at FROM shipped_prs WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC').all(profile, now - SLACK_RECENT, now) as { title: string; repo: string; url: string; at: number }[];
+  return {
+    title: task.title,
+    claims: claimsFor(db, task.title, want, want.size < 4 ? 1 : 2, words, profile),
+    decisions: slack.filter((d) => shares(d.text)).slice(0, MAX).map((d) => `${d.text} (#${d.channel}, ${ymd(d.at)}, see ${d.url})`),
+    prs: prs.filter((p) => shares(p.title)).slice(0, MAX).map((p) => `${p.title} (${p.repo}, merged ${ymd(p.at)}, ${p.url})`),
+    notes: task.text?.trim() ?? '',
+  };
+}
+
+export function taskContextText(c: ReturnType<typeof taskContext>, now: number) {
+  if (!c) return 'No such task.';
+  return [
+    `Task: ${c.title}`,
+    ...c.claims.map((x) => `Wiki [${x.id}]: ${x.line}${now - x.at > RECENT ? ` (as of ${ymd(x.at)})` : ''}${x.url ? ` (see ${x.url})` : ''}`),
+    ...c.decisions.map((d) => `Decided: ${d}`),
+    ...c.prs.map((p) => `Shipped PR: ${p}`),
+    ...(c.notes ? [`My notes: ${c.notes}`] : []),
+  ].join('\n');
+}
+
+export const taskContextTool = (db: Database, now = Date.now(), profile: string = PROFILE) =>
+  tool('task_context', 'For one task: current wiki claims, Slack decisions and shipped PRs of the last 14 days that match its title, and my notes on it.', { id: z.string().describe('The task id') }, async ({ id }) => {
+    return { content: [{ type: 'text' as const, text: taskContextText(taskContext(db, id, now, profile), now) }] };
+  });
 
 const HALF = 30 * 60_000;
 const WORK_START = 8;

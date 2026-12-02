@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { askContext, contextText, liveClaims, slotLines } from './draft.js';
+import { askContext, contextText, liveClaims, slotLines, taskContext } from './draft.js';
 import { applyChanges } from '../core/sync.js';
 
 const now = new Date(2026, 9, 28, 12).getTime();
@@ -95,4 +95,31 @@ test('slotLines offers half hours around meetings over the next two working days
   // Friday evening rolls to Monday.
   const friday = new Date(2026, 9, 30, 18).getTime();
   expect(slotLines([], friday)[0]).toBe('Monday 2026-11-02 08:00-08:30');
+});
+
+test('taskContext returns live claims, recent decisions and shipped PRs for a task, and its notes', () => {
+  const db = openDb(':memory:');
+  const at = new Date(2026, 11, 2, 12).getTime();
+  const row = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work' as const, updated_at: at, fields });
+  applyChanges(db, [
+    row('pages', 'p1', { title: 'Releases', state: 'live' }),
+    row('facts', 'f1', { page_id: 'p1', text: 'As of 1 Dec 2026, PR #412 shipped' }),
+    row('facts', 'f2', { page_id: 'p1', text: 'As of 1 Dec 2026, PR #412 shipped', state: 'retired' }),
+    row('facts', 'f3', { page_id: 'p1', text: 'As of 1 Dec 2026, PR #412 shipped', state: 'rejected' }),
+    row('items', 't1', { title: 'Merge PR #412', status: 'open', text: 'Waiting on review from Mira' }),
+  ]);
+  const slack = db.prepare('INSERT INTO slack_decisions (profile, id, text, channel, url, at) VALUES (?, ?, ?, ?, ?, ?)');
+  slack.run('work', 'd1', 'We merge 412 today', 'eng', 'https://example.com/d1', at - 86400000);
+  slack.run('work', 'd2', 'We merge 412 next week', 'eng', 'https://example.com/d2', at - 20 * 86400000);
+  const pr = db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)');
+  pr.run('work', 'r1', 'Merge 412 into main', 'app', 'https://example.com/pr/412', at - 86400000);
+  pr.run('work', 'r2', 'Merge 412 hotfix', 'app', 'https://example.com/pr/1', at - 20 * 86400000);
+  expect(taskContext(db, 't1', at)).toEqual({
+    title: 'Merge PR #412',
+    claims: [{ id: 'f1', line: 'Releases: As of 1 Dec 2026, PR #412 shipped', url: null, at }],
+    decisions: ['We merge 412 today (#eng, 2026-12-01, see https://example.com/d1)'],
+    prs: ['Merge 412 into main (app, merged 2026-12-01, https://example.com/pr/412)'],
+    notes: 'Waiting on review from Mira',
+  });
+  expect(taskContext(db, 'missing', at)).toBeNull();
 });
