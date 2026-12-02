@@ -137,17 +137,12 @@ describe('Overview', () => {
 
   it('renders no row badge in the Needs you sheet', async () => {
     const { NeedsYou } = realNeedsYou;
-    const ask = { ...task('a', 'Confirm the venue', at(-60)), status: 'suggested' } as ItemRow;
     const rows = [
-      { kind: 'overdue', row: task('o', 'Renew pass', at(-3000)), keys: [] },
-      { kind: 'risk', row: task('r', 'Send invoice', at(60)), due: at(60), short: 20, keys: [] },
-      { kind: 'ask', row: ask, keys: [], marks: [] },
       { kind: 'dm', chat: { profile: 'work', id: 'c', name: 'Ada', last_at: now, summary: 'Ping', url: null }, keys: [] },
       { kind: 'slack', x: { title: 'Reply to Bo', why: 'asked twice', url: null }, profile: 'work', keys: ['s'] },
     ];
     const html = renderToStaticMarkup(<NeedsYou n={{ rows } as never} now={now} onShowOld={() => {}} />);
-    expect(html).toContain('Overdue · due');
-    expect(html).toContain('At risk · due');
+    expect(html).toContain('Reply to Bo');
     expect(html).not.toMatch(/class="badge (?!quiet)/);
   });
 });

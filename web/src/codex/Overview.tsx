@@ -50,12 +50,10 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
     setSheet(false);
     requestAnimationFrame(() => needsRow.current?.querySelector('button')?.focus({ preventScroll: true }));
   };
-  const risky = new Set(needs.rows.flatMap((n) => (n.kind === 'risk' ? [n.row.profile + n.row.id] : [])));
   const openDue = dueToday.filter((r) => r.status === 'open');
   const openLate = s.overdue.filter((r) => r.status === 'open');
   const openCount = new Set([...openDue, ...openLate].map((r) => r.profile + r.id)).size;
-  const todo = openDue.filter((r) => !risky.has(r.profile + r.id)).sort((a, b) => (atTime(a.at) ?? 0) - (atTime(b.at) ?? 0));
-  const late = openLate.filter((r) => !risky.has(r.profile + r.id));
+  const todo = [...openDue].sort((a, b) => (atTime(a.at) ?? 0) - (atTime(b.at) ?? 0));
   const task = s.next ? undefined : todo[0];
   const others = s.meetingsToday.filter((m) => m !== s.next && (m.ends_at ?? m.starts_at!) > now);
   const nextHint = () => {
@@ -79,7 +77,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
         </div>
       )}
       <RunningChats />
-      <TodayList meetings={others} overdue={late} tasks={task ? todo.filter((r) => r !== task) : todo} now={now} done={s.doneToday.length} open={openCount} />
+      <TodayList meetings={others} overdue={openLate} tasks={task ? todo.filter((r) => r !== task) : todo} now={now} done={s.doneToday.length} open={openCount} />
       {!s.overdue.length && !s.today.length && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
       <PlanDay meetings={s.meetingsToday} tasks={todo} now={now} />
       <GoalsBlock items={snap.items} meetings={snap.meetings} filter={filter} now={now} />

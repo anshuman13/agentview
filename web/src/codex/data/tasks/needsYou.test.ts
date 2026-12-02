@@ -30,20 +30,19 @@ describe('collapse', () => {
 });
 
 describe('groupNeeds', () => {
-  const kinds = ['ask', 'overdue', 'dm', 'risk', 'staleAsks', 'justEnded', 'slack', 'wiki', 'overdueAll'];
+  const kinds = ['dm', 'staleAsks', 'justEnded', 'slack', 'failedJob', 'wiki'];
   const rows = kinds.map((kind, i) => ({ kind, i }));
 
-  it('puts Tasks before Asks and each kind in one group, keeping rank order', () => {
+  it('puts Asks before Meetings, just-ended actions in Meetings, keeping rank order', () => {
     const groups = groupNeeds(rows);
-    expect(groups.map((g) => g.label)).toEqual(['Tasks', 'Asks']);
-    expect(groups[0].rows.map((x) => x.kind)).toEqual(['overdue', 'risk', 'justEnded', 'overdueAll']);
-    expect(groups[1].rows.map((x) => x.kind)).toEqual(['ask', 'dm', 'staleAsks', 'slack', 'wiki']);
-    expect(groups.reduce((n, g) => n + g.rows.length, 0)).toBe(rows.length);
+    expect(groups.map((g) => g.label)).toEqual(['Asks', 'Meetings']);
+    expect(groups[0].rows.map((x) => x.kind)).toEqual(['dm', 'staleAsks', 'slack', 'failedJob', 'wiki']);
+    expect(groups[1].rows.map((x) => x.kind)).toEqual(['justEnded']);
   });
 
   it('omits empty groups', () => {
     expect(groupNeeds([])).toEqual([]);
     expect(groupNeeds([{ kind: 'dm' }]).map((g) => g.key)).toEqual(['asks']);
-    expect(groupNeeds([{ kind: 'risk' }]).map((g) => g.key)).toEqual(['tasks']);
+    expect(groupNeeds([{ kind: 'justEnded' }]).map((g) => g.key)).toEqual(['meetings']);
   });
 });

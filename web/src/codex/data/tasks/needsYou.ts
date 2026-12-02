@@ -19,10 +19,9 @@ export function rankNeeds<T extends { keys: string[]; marks?: string[] }>(groups
   });
 }
 
-const TASK_KINDS = ['overdue', 'overdueAll', 'risk', 'justEnded'];
-
-export function groupNeeds<T extends { kind: string }>(rows: T[]): { key: 'tasks' | 'asks'; label: string; rows: T[] }[] {
-  const tasks = rows.filter((x) => TASK_KINDS.includes(x.kind));
-  const asks = rows.filter((x) => !TASK_KINDS.includes(x.kind));
-  return [{ key: 'tasks' as const, label: 'Tasks', rows: tasks }, { key: 'asks' as const, label: 'Asks', rows: asks }].filter((g) => g.rows.length);
+// Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then just-ended meetings' actions to confirm.
+export function groupNeeds<T extends { kind: string }>(rows: T[]): { key: 'asks' | 'meetings'; label: string; rows: T[] }[] {
+  const meetings = rows.filter((x) => x.kind === 'justEnded');
+  const asks = rows.filter((x) => x.kind !== 'justEnded');
+  return [{ key: 'asks' as const, label: 'Asks', rows: asks }, { key: 'meetings' as const, label: 'Meetings', rows: meetings }].filter((g) => g.rows.length);
 }

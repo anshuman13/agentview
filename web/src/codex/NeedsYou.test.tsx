@@ -6,7 +6,8 @@ import * as data from './data';
 import * as view from './view';
 import { dismissedKeys } from '../../../shared/dismissed';
 
-const mocks = { store: {} as Record<string, ReturnType<typeof vi.fn>>, snack: vi.fn() };
+const empty = { meetings: [], chats: [] as unknown[], briefs: [], items: [], jobs: [], runs: [] };
+const mocks = { store: {} as Record<string, ReturnType<typeof vi.fn>>, snack: vi.fn(), data: empty };
 
 const react = createRequire(import.meta.url)('react') as typeof import('react');
 vi.mock('react', () => {
@@ -17,7 +18,7 @@ vi.mock('react', () => {
 vi.mock('./data', () => ({
   ...data,
   useAssistantStore: () => mocks.store,
-  useAssistantData: () => ({ meetings: [], chats: [], briefs: [], items: [], jobs: [], runs: [] }),
+  useAssistantData: () => mocks.data,
   useCodex: () => ({ facts: [] }),
 }));
 vi.mock('./useActions', () => ({ useActions: () => ({}) }));
@@ -28,7 +29,6 @@ vi.mock('./meetings/ActionRow', () => ({ ActionRow: ({ row, extraItems }: { row:
 
 const { NeedsYou, useNeedsYou } = await import('./NeedsYou');
 
-const ask = { id: 'a', profile: 'work', title: 'Confirm the venue', status: 'suggested' } as unknown as ItemRow;
 const dm = { profile: 'work', id: 'c', name: 'Ada', last_at: 1, summary: 'FYI', url: null };
 const split = { overdue: [], today: [], later: [], review: [], asks: [], meetingsToday: [] };
 
@@ -42,6 +42,7 @@ const show = (rows: unknown[]) => renderToStaticMarkup(<NeedsYou n={{ rows } as 
 
 beforeEach(() => {
   mocks.snack.mockClear();
+  mocks.data = empty;
   mocks.store.capture = vi.fn();
   mocks.store.update = vi.fn(() => Promise.resolve());
   mocks.store.editRow = vi.fn(() => Promise.resolve());
@@ -49,23 +50,25 @@ beforeEach(() => {
 });
 
 describe('NeedsYou triage', () => {
-  it('leaves every Slack ask to the reply queue', () => {
-    const slack = (id: string, extra: object) => ({ ...ask, id, source: 'slack', source_url: `https://x.test/${id}`, ...extra });
-    const review = [slack('held', { tags: 'needs-you' }), slack('drafted', { draft: 'Yes' }), slack('plain', {}), ask];
-    expect(rendered({ ...split, review, asks: review }).rows.map((r) => r.kind === 'ask' && r.row.id)).toEqual(['a']);
+  it('leaves overdue, at-risk and suggested tasks out, and keeps a waiting DM', () => {
+    const task = (id: string, extra: object) => ({ id, profile: 'work', title: id, status: 'open', ...extra }) as unknown as ItemRow;
+    const overdue = task('late', { at: '2020-01-01T09:00' });
+    const soon = task('soon', { at: new Date(60_000).toISOString() });
+    const promise = task('said:gmail:1', { status: 'suggested', source: 'gmail' });
+    const s = { ...split, overdue: [overdue], today: [soon], review: [promise] };
+    expect(rendered(s).rows).toEqual([]);
+    mocks.data = { ...mocks.data, chats: [{ ...dm, kind: 'dm', waiting: 1 }] };
+    expect(rendered(s).rows.map((r) => r.kind)).toEqual(['dm']);
   });
 
-  it('puts Nothing asked before Dismiss in the DM, Slack and ask menus, not on task rows', () => {
+  it('puts Nothing asked before Dismiss in the DM and Slack menus', () => {
     const rows = [
-      { kind: 'ask', row: ask, keys: [], marks: [] },
       { kind: 'dm', chat: dm, keys: [] },
       { kind: 'slack', x: { title: 'Reply to Bo', why: '', url: null }, profile: 'work', keys: ['s'] },
     ];
     const html = show(rows);
-    expect(html.match(/Nothing asked/g)).toHaveLength(3);
-    for (const part of html.split('Nothing asked').slice(1)) expect(part).toContain('Dismiss');
-    expect(html.slice(html.indexOf('Ada'))).toMatch(/Nothing asked.*Dismiss.*Nothing asked.*Dismiss/s);
-    expect(show([{ kind: 'overdue', row: { id: 'o', profile: 'work', title: 'Renew pass', at: 1 }, keys: [] }])).not.toContain('Nothing asked');
+    expect(html.match(/Nothing asked/g)).toHaveLength(2);
+    expect(html).toMatch(/Nothing asked.*Dismiss.*Nothing asked.*Dismiss/s);
   });
 
   it('titles a failed job row with the job name', () => {
@@ -95,17 +98,6 @@ describe('NeedsYou triage', () => {
     await new Promise((r) => setTimeout(r));
     expect(mocks.snack).toHaveBeenCalledTimes(1);
     expect(mocks.snack).toHaveBeenCalledWith('Could not save the note. The item is still here.');
-  });
-
-  it('saves an ask as a note once and Undo puts it back to suggested', async () => {
-    const n = rendered();
-    n.askNote(ask);
-    n.askNote(ask);
-    await new Promise((r) => setTimeout(r));
-    expect(mocks.store.update).toHaveBeenCalledTimes(1);
-    expect(mocks.store.update).toHaveBeenCalledWith(ask, { status: 'note' });
-    mocks.snack.mock.calls[0][1]();
-    expect(mocks.store.update).toHaveBeenLastCalledWith(ask, { status: 'suggested' });
   });
 
   it('dismisses on the hub rows, so other devices hide them too, and Undo restores them', () => {
