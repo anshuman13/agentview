@@ -1,0 +1,8 @@
+[
+  { "name": "no auto-done tag", "tags": "work", "text": "Closed by the done check: PR merged https://github.com/org/api/pull/41", "expected": null },
+  { "name": "reason and url", "tags": "auto-done", "text": "Closed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41", "expected": { "label": "Closed by Codex", "reason": "PR merged: Add the gateway", "url": "https://github.com/org/api/pull/41" } },
+  { "name": "note after the task text", "tags": "review auto-done", "text": "Look at https://x.slack.com/p1 today\n\nClosed by the done check: I replied in the thread https://x.slack.com/archives/C1/p1", "expected": { "label": "Closed by Codex", "reason": "I replied in the thread", "url": "https://x.slack.com/archives/C1/p1" } },
+  { "name": "latest note wins", "tags": "auto-done", "text": "Closed by the done check: old https://a.com/1\nClosed by the done check: Sent the file https://mail.google.com/mail/u/0/#all/abc", "expected": { "label": "Closed by Codex", "reason": "Sent the file", "url": "https://mail.google.com/mail/u/0/#all/abc" } },
+  { "name": "tag without a note", "tags": "auto-done", "text": "Ship it", "expected": { "label": "Closed by Codex", "reason": "", "url": null } },
+  { "name": "no text", "tags": "auto-done", "text": null, "expected": { "label": "Closed by Codex", "reason": "", "url": null } }
+]

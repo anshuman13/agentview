@@ -82,7 +82,7 @@ import { filterCounts, mcpList, mcpMatches, sourceOf, stateOf, statusCounts, tog
 import { connectorRows } from './ops/mcpRows';
 import { actionCount, displayName, filterMeetings, groupMeetings, inSeries, isEvent, meetingEmpty, meetingState, sameName, seriesTitle, type MeetingChip, type MeetingState, type Question } from './codex/data/meetings/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/dismissed';
-import { reopenPatch } from '../../shared/autoDone';
+import { closedByCodex, reopenPatch } from '../../shared/autoDone';
 import { isOld } from '../../shared/claimAge';
 import { similarClaim } from '../../shared/claimMatch';
 import { editedClaimText } from '../../shared/claimEdit';
@@ -355,6 +355,10 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{ name: string; tags: string | null; status: 'open' | 'suggested'; expected: Record<string, string> }>('reopen-patch')) {
     it(`reopenPatch: ${c.name}`, () => expect(reopenPatch(c.tags, c.status)).toEqual(c.expected));
+  }
+
+  for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('closed-by-codex')) {
+    it(`closedByCodex: ${c.name}`, () => expect(closedByCodex(c.tags, c.text)).toEqual(c.expected));
   }
 
   for (const c of cases<{ name: string; state: string | null; at: number | null; used_at?: number | null; now: number; expected: boolean }>('claim-age')) {

@@ -35,6 +35,17 @@ fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     return mapOf("status" to status, "tags" to list.map { if (it == "auto-done") "keep-open" else it }.distinct().joinToString(" "))
 }
 
+data class ClosedByCodex(val label: String, val reason: String, val url: String?)
+
+// shared/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Codex" with the reason and evidence link.
+fun closedByCodex(tags: String?, text: String?): ClosedByCodex? {
+    if ("auto-done" !in tags.orEmpty().split(" ")) return null
+    val prefix = "Closed by the done check: "
+    val line = text.orEmpty().split("\n").lastOrNull { it.startsWith(prefix) }?.removePrefix(prefix)?.trim().orEmpty()
+    val m = Regex("^(.*?)\\s*(https?://\\S+)$").find(line)
+    return ClosedByCodex("Closed by Codex", m?.groupValues?.get(1) ?: line, m?.groupValues?.get(2))
+}
+
 fun movedToTodayText(n: Int) = if (n == 1) "Moved to Today" else "Moved $n to Today"
 
 const val NOTED ="Saved as a note"

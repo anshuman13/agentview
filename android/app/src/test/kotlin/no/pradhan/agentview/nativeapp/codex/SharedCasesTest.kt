@@ -1075,6 +1075,14 @@ class SharedCasesTest {
         }
     }
 
+    @Test fun closedByCodex() {
+        for (c in cases("closed-by-codex")) {
+            val e = c.nullable("expected")?.jsonObject
+            val expected = e?.let { ClosedByCodex(it.str("label"), it.str("reason"), it.prim("url")?.contentOrNull) }
+            assertEquals(c.str("name"), expected, closedByCodex(c.prim("tags")?.contentOrNull, c.prim("text")?.contentOrNull))
+        }
+    }
+
     @Test fun claimAge() {
         for (c in cases("claim-age")) {
             val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()
