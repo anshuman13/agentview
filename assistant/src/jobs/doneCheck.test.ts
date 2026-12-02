@@ -161,6 +161,21 @@ test('a done verdict closes only with a URL a tool result showed exactly, the ta
   expect(seen(db)['made-up']).toBe(NOW);
 });
 
+test('a Gmail thread link closes when a tool result named its thread id', async () => {
+  const db = openDb(':memory:');
+  item(db, 'sent', {});
+  item(db, 'unseen', {});
+  item(db, 'part', {});
+  const r = await doneCheck(db, 'work', NOW, stub([
+    { id: 'sent', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19abc', reason: 'sent the deck' },
+    { id: 'unseen', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19zzz', reason: 'replied' },
+    { id: 'part', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19ab', reason: 'replied' },
+  ], [], ['{"threadId":"19abc","subject":"Deck"}']));
+  expect(r.closed).toBe(1);
+  expect(get(db, 'sent').status).toBe('done');
+  for (const id of ['unseen', 'part']) expect(get(db, id).status).toBe('open');
+});
+
 test('shipped PR tasks close with no model call', async () => {
   const db = openDb(':memory:');
   db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'p1', 'Add the gateway', 'org/api', 'https://github.com/org/api/pull/41', NOW - DAY);

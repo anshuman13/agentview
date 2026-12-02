@@ -2,6 +2,7 @@ import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
+import { GMAIL_THREAD } from '../calendar/gmail.js';
 import { getMeta, setMeta, type Profile } from '../core/db.js';
 import { scanPaused } from '../core/claude.js';
 import { loop } from '../core/once.js';
@@ -102,6 +103,7 @@ export function checkPrompt(tasks: CheckTask[], now: number, slackMe: string | n
     'Only read: never send, reply, comment, create or change anything in Slack, Gmail, Linear or anywhere else.',
     `Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it. Search ${own} for the task, and Linear issues it names.`,
     'A task is done only when a tool result shows I did it or the thing it waits for happened. Give that result\'s link as url and one short line as reason. Never make up a link.',
+    `For a Gmail thread give its viewUrl, or ${GMAIL_THREAD}<thread id> when the result has no link.`,
     'Say open when it clearly is not done yet, and unsure when you cannot tell. When in doubt, say unsure.',
     '',
     'Tasks:',
@@ -113,9 +115,14 @@ export function checkPrompt(tasks: CheckTask[], now: number, slackMe: string | n
 
 const trimUrl = (url: string) => url.replace(/[.,;:!?'"`)\]}>]+$/, '');
 const urlsIn = (text: string) => new Set((text.match(/https?:\/\/[^\s"'`<>\\]+/g) ?? []).map(trimUrl));
+const threadIn = (url: string, text: string) => {
+  const id = url.startsWith(GMAIL_THREAD) ? url.slice(GMAIL_THREAD.length) : '';
+  return /^[A-Za-z0-9_-]+$/.test(id) && new RegExp(`(^|[^A-Za-z0-9_-])${id}($|[^A-Za-z0-9_-])`).test(text);
+};
 
 // Closes tasks with a done verdict and an http link that a tool result of the pass showed exactly; the task's own link
-// counts only when a tool result returned it. Every sent task gets today's checked time.
+// counts only when a tool result returned it. A Gmail thread link also counts when a tool result named its thread id.
+// Every sent task gets today's checked time.
 export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, seen = '') {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const shown = urlsIn(seen);
@@ -124,7 +131,7 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
     const t = byId.get(v.id);
     const url = trimUrl(v.url?.trim() ?? '');
     if (!t || v.verdict !== 'done' || !url || !/^https?:\/\/\S+$/.test(url)) continue;
-    if (!shown.has(url)) continue;
+    if (!shown.has(url) && !threadIn(url, seen)) continue;
     closeTask(db, t, v.reason?.trim() || 'done', url, now);
     closed++;
   }

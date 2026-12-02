@@ -61,7 +61,9 @@ export type Unanswered = { thread: string; url: string; to: string; subject: str
 
 const threadOk = (id: string) => /^[A-Za-z0-9_-]+$/.test(id);
 export const mailId = (thread: string) => `gmail:${thread}`;
-const threadUrl = (thread: string, url?: string) => webUrl(url) ?? `https://mail.google.com/mail/u/0/#all/${thread}`;
+export const GMAIL_THREAD = 'https://mail.google.com/mail/u/0/#all/';
+export const gmailThreadUrl = (thread: string) => `${GMAIL_THREAD}${thread}`;
+const threadUrl = (thread: string, url?: string) => webUrl(url) ?? gmailThreadUrl(thread);
 
 // Saves one scan: mail that needs me and my promises as items to review, and closes the asks I have since answered.
 export function saveMail(db: Database, r: MailScan, now = Date.now()) {
