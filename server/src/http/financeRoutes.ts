@@ -1,5 +1,6 @@
 import { addRows, financeData, financeRemote, forwardFinance, importFile, uploadStatement } from '../integrations/finance.js';
 import { addSymbol, loadingHistory, openHit, refreshOptions, searchSymbols, startSync, syncing, syncMarkets } from '../integrations/financeSync.js';
+import { changePersonal, importPayslips, investmentsNok, personalData } from '../integrations/personal.js';
 import { marketView, removeFromWatchlist } from '../integrations/market.js';
 import { instrumentView, openedList, stockFor, worldPayload } from '../integrations/world.js';
 import { BadRequest } from '../json.js';
@@ -39,6 +40,9 @@ export function financeRoutes(remote = financeRemote()): Record<string, Entry<Ct
       await removeFromWatchlist(symbol);
       return { removed: symbol };
     }),
+    'GET /api/finance/personal': entry(async () => ({ data: await personalData(), investments: await investmentsNok() })),
+    'POST /api/finance/personal': entry(({ body }) => changePersonal(body), true),
+    'POST /api/finance/personal/import': entry(({ body }) => importPayslips(body), true),
     'POST /api/finance/options': entry(async ({ url }) => ({ options: await refreshOptions(symbolParam(url)) })),
   };
   if (!remote) return local;

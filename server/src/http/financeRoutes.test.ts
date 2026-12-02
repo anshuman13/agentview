@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { setSystemTime, stubEnv, unstubAllEnvs, waitFor } from '../../../testing.js';
 import type { RouteDeps } from './routes.js';
@@ -161,5 +162,21 @@ describe('finance routes', () => {
     expect((await call('POST', '/api/finance/open', us)).json).toEqual({ key: 'TSM' });
     opened();
     expect((await call('POST', '/api/finance/open', '{"symbol":"X"}')).json).toEqual({ error: 'symbol and conid are required' });
+  });
+
+  it('serves, changes and imports the personal data, refusing bad values', async () => {
+    expect((await call('GET', '/api/finance/personal')).json).toMatchObject({ data: { payslips: [], cash: [], snapshots: [] }, investments: null });
+    const post = (change: object) => call('POST', '/api/finance/personal', JSON.stringify(change));
+    expect((await post({ kind: 'cash', name: 'Savings', bank: 'Example Bank', balance: 100000 })).json.netWorth).toMatchObject({ cash: 100000, total: 100000 });
+    expect((await post({ kind: 'cash', name: 'savings', add: 50000 })).json.data.cash).toMatchObject([{ name: 'Savings', balance: 150000 }]);
+    expect((await post({ kind: 'mortgage', propertyValue: 4000000, balance: 3000000, ratePct: 5, termYears: 25 })).json.netWorth.equity).toBe(1000000);
+    expect((await post({ kind: 'budget', income: 40000, lines: [{ name: 'Food', amount: 9000 }] })).json.data.budget.lines).toMatchObject([{ id: 'b1', name: 'Food' }]);
+    expect((await post({ kind: 'pension', ratePct: 7, balance: 200000 })).json.netWorth).toMatchObject({ pension: 200000, total: 1350000 });
+    expect((await post({ kind: 'payslip', month: '2026-10', net: 36000 })).json.data.payslips).toMatchObject([{ month: '2026-10', net: 36000, edited: true }]);
+    expect(await post({ kind: 'cash', name: 'Holiday', add: 1000 })).toEqual({ code: 400, json: { error: 'No cash account named Holiday. Accounts: Savings' } });
+    expect(await post({ kind: 'mortgage', ratePct: 600 })).toEqual({ code: 400, json: { error: 'ratePct must be between 0 and 100' } });
+    const folder = fileURLToPath(new URL('../../../shared/fixtures/payslips', import.meta.url));
+    expect((await call('POST', '/api/finance/personal/import', JSON.stringify({ path: folder }))).json).toMatchObject({ added: 4, annual: 2, refused: [] });
+    expect((await call('GET', '/api/finance/personal')).json.data.snapshots).toHaveLength(1);
   });
 });
