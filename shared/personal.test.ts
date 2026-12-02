@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { addSnapshot, applyChange, budgetSummary, cashSummary, emptyPersonal, incomeTotals, mergePayslips, mortgageSplit, netWorth, parseAnnual, parseNok, parsePayslip, personalText, recentPayslips, type NetWorth, type PersonalData } from './personal';
+import { addSnapshot, applyChange, budgetSummary, cashSummary, emptyPersonal, incomeTotals, mergePayslips, mortgageSplit, netWorth, parseAnnual, parseNok, parsePayslip, personalText, recentPayslips, worthSeries, type NetWorth, type PersonalData } from './personal';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/personal.json', import.meta.url), 'utf8'));
 const slip = (file: string) => readFileSync(new URL(`./fixtures/payslips/${file}`, import.meta.url), 'utf8');
@@ -28,6 +28,13 @@ describe('personal', () => {
     const slips = ['2025-03', '2026-01', '2025-12', '2025-01'].map(month => ({ ...fx.base.payslips[0], month }));
     expect(recentPayslips(slips, 3).map(p => p.month)).toEqual(['2025-03', '2025-12', '2026-01']);
     expect(recentPayslips([], 12)).toEqual([]);
+  });
+  it('worthSeries keeps the last year for 1Y and everything for All, oldest first', () => {
+    const snap = (day: string) => ({ day, cash: 0, investments: 0, equity: 0, pension: 0, total: 100 });
+    const snaps = ['2026-06-01', '2025-06-01', '2025-12-01'].map(snap);
+    expect(worthSeries(snaps, '1Y', '2026-07-01').map(s => s.day)).toEqual(['2025-12-01', '2026-06-01']);
+    expect(worthSeries(snaps, 'All', '2026-07-01').map(s => s.day)).toEqual(['2025-06-01', '2025-12-01', '2026-06-01']);
+    expect(worthSeries([], '1Y', '2026-07-01')).toEqual([]);
   });
   for (const c of fx.mortgageSplit) it(`mortgageSplit: ${c.name}`, () => expect(mortgageSplit(c.mortgage)).toEqual(c.expected));
   for (const c of fx.budgetSummary) it(`budgetSummary: ${c.name}`, () => expect(budgetSummary(c.data)).toEqual(c.expected));

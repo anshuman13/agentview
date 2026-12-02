@@ -167,6 +167,15 @@ export const mergePayslips = (stored: Payslip[], incoming: Payslip[]): PayslipMe
 export const recentPayslips = (payslips: Payslip[], count = 12): Payslip[] =>
   [...payslips].sort((a, b) => a.month.localeCompare(b.month)).slice(-count);
 
+export const WORTH_RANGES = ['1Y', 'All'] as const;
+export type WorthRange = (typeof WORTH_RANGES)[number];
+
+// Net worth snapshots to chart, oldest first: 1Y keeps the last 365 days up to today.
+export const worthSeries = (snapshots: NetWorthSnapshot[], range: WorthRange, today: string): NetWorthSnapshot[] => {
+  const from = range === '1Y' ? new Date(Date.parse(`${today}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10) : '';
+  return [...snapshots].filter((s) => s.day >= from && s.day <= today).sort((a, b) => a.day.localeCompare(b.day));
+};
+
 export type IncomeTotal = { year: number; gross: number | null; tax: number | null; net: number | null; months: number; fromPayslips: boolean };
 
 const sum = (values: (number | null)[]): number | null => {

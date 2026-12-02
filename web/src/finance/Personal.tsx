@@ -1,10 +1,11 @@
-import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, recentPayslips, type Payslip, type PersonalData } from '../../../shared/personal';
-import { Button } from '../ui/Button';
+import { useState } from 'react';
+import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, netWorth, recentPayslips, WORTH_RANGES, worthSeries, type Payslip, type PersonalData, type WorthRange } from '../../../shared/personal';
+import { Button, Chip } from '../ui/Button';
 import { EmptyState } from '../ui/Panel';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
-import { PairBars, chartColor } from './charts';
-import { Stat } from './Portfolio';
+import { LineChart, PairBars, chartColor } from './charts';
+import { localDay, Stat } from './Portfolio';
 import type { PersonalPage } from './personalApi';
 
 const nok = (n: number | null) => (n === null ? '-' : `${Math.round(n).toLocaleString('nb-NO')} NOK`);
@@ -169,6 +170,28 @@ function Pension({ data }: { data: PersonalData }) {
   );
 }
 
+function NetWorth({ data, investments, now }: { data: PersonalData; investments: number | null; now: number }) {
+  const [range, setRange] = useState<WorthRange>('1Y');
+  const w = netWorth(data, investments);
+  const pts = worthSeries(data.snapshots, range, localDay(now));
+  const ranges = <span className="fn-ranges">{WORTH_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>;
+  return (
+    <div>
+      <Section label="Net worth" action={ranges} />
+      <div className="fn-stats">
+        <Stat label="Total" value={nok(w.total)} />
+        <Stat label="Cash" value={nok(w.cash)} />
+        <Stat label="Investments" value={nok(investments === null ? null : w.investments)} />
+        <Stat label="Home equity" value={nok(w.equity)} />
+        <Stat label="Pension" value={nok(w.pension)} />
+      </div>
+      <figure className="fn-chart">
+        <LineChart series={[{ key: 'total', color: chartColor(0), points: pts.map((s) => ({ day: s.day, value: s.total })) }]} format={nok} label={`Net worth in NOK, ${range}`} />
+      </figure>
+    </div>
+  );
+}
+
 export function Personal({ page, error, reload, now }: { page: PersonalPage | null; error: string | null; reload: () => void; now: number }) {
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load My finances" hint={error} action={<Button size="sm" onClick={reload}>Retry</Button>} />;
   if (!page) return <Skeleton />;
@@ -179,6 +202,7 @@ export function Personal({ page, error, reload, now }: { page: PersonalPage | nu
       <Mortgage data={page.data} />
       <Budget data={page.data} />
       <Pension data={page.data} />
+      <NetWorth data={page.data} investments={page.investments} now={now} />
     </div>
   );
 }
