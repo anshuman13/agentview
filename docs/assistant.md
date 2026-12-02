@@ -125,8 +125,8 @@ GitHub PR URL that `gh pr view <url> --json state,title` reports as MERGED (one 
 one Haiku pass with read-only Slack, Gmail and Linear tools of the profile's account and a local `task_context` tool (up
 to 3 current wiki claims, Slack decisions and shipped PRs of the last 14 days sharing two key words, and my notes on the
 task). The prompt asks it to search my Slack messages as `from:<@ID>` with the id from `slack.json` (no Slack line
-without that file) and my Gmail as `in:sent`. It saves a verdict per task with `save_checks`: `done` closes the task only with an evidence URL that a tool result
-of the pass returned or that is the task's own source link (any other URL leaves the task open; open becomes done, suggested becomes dismissed, the text gains "Closed by the done check: <reason> <url>" and the
+without that file) and my Gmail as `in:sent`. It saves a verdict per task with `save_checks`: `done` closes the task only with an evidence URL that exactly matches a link a tool result
+of the pass returned (trailing punctuation trimmed) or that is the task's own source link, except for Slack and Gmail tasks, whose own link is the ask itself (any other URL leaves the task open; open becomes done, suggested becomes dismissed, the text gains "Closed by the done check: <reason> <url>" and the
 tag `auto-done`); `open` and `unsure` change only the checked time. Haiku calls `save_checks` after every 10 tasks
 (verdicts merge by id); whatever came in is saved when the pass ends, even without a final save or on an error, and every
 sent task gets its checked time either way. The scan counts are `checked`, `closed`, `saved` and `unsaved`. When I reopen an auto-closed task the apps swap

@@ -134,20 +134,26 @@ test('done without a URL, unsure and open change nothing but the checked time', 
   expect(seen(db)).toEqual({ nourl: NOW, unsure: NOW, open: NOW });
 });
 
-test('a done verdict closes only with a URL seen in a tool result of the pass or the task\'s own link', async () => {
+test('a done verdict closes only with a URL a tool result showed exactly, or a non-Slack task\'s own link', async () => {
   const db = openDb(':memory:');
   item(db, 'made-up', {});
+  item(db, 'prefix', {});
   item(db, 'seen', {});
-  item(db, 'own', { source_url: 'https://x.slack.com/archives/C1/p9' });
+  item(db, 'own-slack', { source_url: 'https://x.slack.com/archives/C1/p9' });
+  item(db, 'own-gmail', { source: 'gmail', source_url: 'https://mail.google.com/mail/u/0/#all/t1' });
+  item(db, 'own-linear', { source: 'linear', source_url: 'https://linear.app/x/issue/AIE-7' });
   const r = await doneCheck(db, 'work', NOW, stub([
     { id: 'made-up', verdict: 'done', url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
-    { id: 'seen', verdict: 'done', url: 'https://linear.app/x/issue/AIE-1', reason: 'issue closed' },
-    { id: 'own', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'answered' },
-  ], [], ['https://linear.app/x/issue/AIE-1']));
-  expect(r).toEqual({ checked: 3, closed: 2, saved: 3, unsaved: 0 });
-  expect(get(db, 'made-up')).toEqual({ status: 'open', text: null, tags: null });
+    { id: 'prefix', verdict: 'done', url: 'https://github.com/org/web/pull/1', reason: 'merged' },
+    { id: 'seen', verdict: 'done', url: 'https://linear.app/x/issue/AIE-1.', reason: 'issue closed' },
+    { id: 'own-slack', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'answered' },
+    { id: 'own-gmail', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/t1', reason: 'sent' },
+    { id: 'own-linear', verdict: 'done', url: 'https://linear.app/x/issue/AIE-7', reason: 'closed' },
+  ], [], ['https://linear.app/x/issue/AIE-1).', 'https://github.com/org/web/pull/12']));
+  expect(r).toEqual({ checked: 6, closed: 2, saved: 6, unsaved: 0 });
+  for (const id of ['made-up', 'prefix', 'own-slack', 'own-gmail']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
   expect(get(db, 'seen').status).toBe('done');
-  expect(get(db, 'own').status).toBe('done');
+  expect(get(db, 'own-linear').status).toBe('done');
   expect(seen(db)['made-up']).toBe(NOW);
 });
 

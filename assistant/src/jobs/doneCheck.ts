@@ -111,16 +111,21 @@ export function checkPrompt(tasks: CheckTask[], now: number, slackMe: string | n
   ].join('\n');
 }
 
-// Closes tasks with a done verdict and an http link that a tool result of the pass showed, or the task's own link;
-// every sent task gets today's checked time.
+const trimUrl = (url: string) => url.replace(/[.,;:!?'"`)\]}>]+$/, '');
+const urlsIn = (text: string) => new Set((text.match(/https?:\/\/[^\s"'`<>\\]+/g) ?? []).map(trimUrl));
+
+// Closes tasks with a done verdict and an http link that a tool result of the pass showed exactly, or the task's own
+// link unless the task came from Slack or Gmail (there it is the ask itself); every sent task gets today's checked time.
 export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, seen = '') {
   const byId = new Map(tasks.map((t) => [t.id, t]));
+  const shown = urlsIn(seen);
   let closed = 0;
   for (const v of verdicts) {
     const t = byId.get(v.id);
-    const url = v.url?.trim();
+    const url = trimUrl(v.url?.trim() ?? '');
     if (!t || v.verdict !== 'done' || !url || !/^https?:\/\/\S+$/.test(url)) continue;
-    if (url !== t.source_url && !seen.includes(url)) continue;
+    const own = url === t.source_url && t.source !== 'slack' && t.source !== 'gmail';
+    if (!own && !shown.has(url)) continue;
     closeTask(db, t, v.reason?.trim() || 'done', url, now);
     closed++;
   }
