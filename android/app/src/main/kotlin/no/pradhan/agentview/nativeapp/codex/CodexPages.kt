@@ -137,7 +137,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reviewSection(label: 
                         val meta = actionMeta(r, now, r.text?.takeIf { it.isNotEmpty() }, if (showProfile) profileLabel(r.profile) else null)
                         val inMeeting = !r.meetingId.isNullOrEmpty()
                         ListRow(r.title ?: "", meta, onClick = { onOpen(r) },
-                            state = { Badge("Needs you", BadgeTone.Waiting) },
+                            state = { Badge("To review", BadgeTone.Waiting) },
                             trailing = { Button("Mine", { actions.accept(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) },
                             menu = { close ->
                                 MenuItem("Not mine", "circle-slash", { close(); actions.dismiss(r, if (inMeeting) "Moved to Not mine" else "Dismissed") })

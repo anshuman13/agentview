@@ -202,7 +202,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
                     s.pages.forEachIndexed { i, p ->
                         if (i > 0) Hairline()
                         ListRow(p.title ?: UNTITLED, leading = { PageTile(p) }, onClick = { onOpen(p) },
-                            state = if (pageNeedsReview(p, facts)) ({ Badge("Needs you", BadgeTone.Waiting) }) else null,
+                            state = if (pageNeedsReview(p, facts)) ({ Badge("Needs review", BadgeTone.Waiting) }) else null,
                             menu = { dismiss ->
                                 MenuItem("Open", "file", { dismiss(); onOpen(p) })
                                 MenuSeparator()

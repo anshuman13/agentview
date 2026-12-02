@@ -42,8 +42,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
@@ -100,7 +103,13 @@ fun taskMeta(row: Row, now: Long, inDay: Boolean): androidx.compose.ui.text.Anno
     val due = dueText(row, now, inDay)
     val at = row.at
     val (extra, preview) = taskMetaParts(row)
+    val closed = closedMeta(row)
     return buildAnnotatedString {
+        if (closed != null) {
+            append(closed.text)
+            closed.url?.let { u -> append(" · "); withLink(LinkAnnotation.Url(u, TextLinkStyles(SpanStyle(color = av.link)))) { append("Evidence") } }
+            return@buildAnnotatedString
+        }
         if (due != null) withStyle(SpanStyle(color = if (at != null && at < now) av.err else av.fgMuted)) { append(due) }
         if (due != null && extra.isNotEmpty()) append(" · ")
         append(extra)
@@ -146,7 +155,7 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
                 title = row.title ?: UNTITLED,
                 meta = taskMeta(row, now, inDay),
                 leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (isDone) actions.reopen(row) else actions.done(row) } } },
-                state = if (row.status == "suggested") ({ Badge("Needs you", BadgeTone.Waiting) }) else null,
+                state = if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
                 stateSlot = true,
                 menu = { dismiss -> TaskMenu(row, dismiss, actions, onOpen) },
                 strike = isDone,

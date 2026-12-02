@@ -99,7 +99,7 @@ fun replyBadge(r: AutopilotReply, items: List<Row>): Pair<String, String> {
     val item = if (r.status == "held") items.firstOrNull { it.id == r.id && it.source == "slack" } else null
     if (item != null && item.status != "suggested" && item.status != "open") return if (item.status == "dismissed") "Skipped" to "skipped" else "Done" to "done"
     return when (r.status) {
-        "held" -> "Needs you" to "waiting"
+        "held" -> "Held" to "waiting"
         "sent" -> "Sent" to "sent"
         "dry" -> "Skipped" to "skipped"
         "error" -> "Failed" to "failed"

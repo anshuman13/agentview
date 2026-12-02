@@ -112,7 +112,7 @@ fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, actions: TaskA
                         val href = safeHref(r.sourceUrl)
                         ListRow(
                             r.title ?: UNTITLED, "$source · ${agoShort(r.updatedAt, now, " ago")}",
-                            state = if (r.status == "suggested") ({ Badge("Needs you", BadgeTone.Waiting) }) else null,
+                            state = if (r.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
                             trailing = if (hub.readOnly) null else ({ Button("Done", { actions.done(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }),
                             menu = { dismiss ->
                                 MenuItem("Open", "arrow-right", { dismiss(); onTask(r) })

@@ -108,6 +108,7 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
         Column(Modifier.imePadding().padding(vertical = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
             FieldLabel("Title")
             TextField(title, { title = it }, placeholder = "Title", style = Type.title)
+            closedMeta(row)?.let { c -> Group { ListRow(c.text, trailing = c.url?.let { u -> { IconBtn("link-external", "Evidence", { uri.openUri(u) }) } }) } }
             FieldLabel("Notes")
             TextField(text, { text = it }, placeholder = "Notes", minLines = 3)
             NoteLinks(hub, text)

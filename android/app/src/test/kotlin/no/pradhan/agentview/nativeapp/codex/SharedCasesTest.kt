@@ -1083,6 +1083,16 @@ class SharedCasesTest {
         }
     }
 
+    @Test fun closedMeta() {
+        val note = "Ship it\nClosed by the done check: PR merged https://github.com/org/api/pull/41"
+        fun row(status: String, tags: String, text: String = note) = item("t", status, null, WORK, "tags" to tags, "text" to text)
+        assertEquals(ClosedMeta("Closed by Codex · PR merged", "https://github.com/org/api/pull/41"), closedMeta(row("done", "auto-done")))
+        assertEquals("Closed by Codex · PR merged", closedMeta(row("dismissed", "auto-done"))?.text)
+        assertEquals(null, closedMeta(row("open", "auto-done")))
+        assertEquals(null, closedMeta(row("done", "keep-open")))
+        assertEquals(ClosedMeta("Closed by Codex", null), closedMeta(row("done", "auto-done", "Ship it")))
+    }
+
     @Test fun claimAge() {
         for (c in cases("claim-age")) {
             val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()

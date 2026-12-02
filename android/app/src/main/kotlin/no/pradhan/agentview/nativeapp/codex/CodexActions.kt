@@ -46,6 +46,15 @@ fun closedByCodex(tags: String?, text: String?): ClosedByCodex? {
     return ClosedByCodex("Closed by Codex", m?.groupValues?.get(1) ?: line, m?.groupValues?.get(2))
 }
 
+data class ClosedMeta(val text: String, val url: String?)
+
+// web taskMeta.ts closedMeta: "Closed by Codex · <reason>" and the evidence link on a done or dismissed task the done check closed.
+fun closedMeta(row: Row): ClosedMeta? {
+    if (row.status != "done" && row.status != "dismissed") return null
+    val c = closedByCodex(row.tags, row.text) ?: return null
+    return ClosedMeta(if (c.reason.isNotEmpty()) "${c.label} · ${c.reason}" else c.label, c.url)
+}
+
 fun movedToTodayText(n: Int) = if (n == 1) "Moved to Today" else "Moved $n to Today"
 
 const val NOTED ="Saved as a note"
