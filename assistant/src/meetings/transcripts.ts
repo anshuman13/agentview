@@ -11,6 +11,7 @@ import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { ask } from '../core/claude.js';
 import { getMeta, setMeta, type Profile } from '../core/db.js';
 import { loop, once, serial } from '../core/once.js';
+import { seenItems } from '../core/seen.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY, MIN } from '../core/time.js';
 import { docReader, readSaved } from './transcriptDocs.js';
@@ -98,8 +99,10 @@ const STATUS = { me: 'open', maybe: 'suggested', nobody: 'unassigned' } as const
 
 // Writes the summary and adds the actions as tasks linked to the meeting: mine go to Today, probable ones wait for me
 // to keep or dismiss them, and ones nobody took stay on the meeting. A task that exists is left alone, so one I finished
-// or dismissed does not come back; a suggested or unassigned one becomes mine when a later read is sure.
+// or dismissed does not come back; a suggested or unassigned one becomes mine when a later read is sure. A new action that
+// matches a task already tracked, done or dismissed from any source is not added.
 export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[], now = Date.now()) {
+  const seen = seenItems(db, profile, now);
   const row = db.prepare('SELECT title, ends_at FROM meetings WHERE profile = ? AND id = ? AND deleted = 0');
   const has = db.prepare('SELECT status FROM items WHERE profile = ? AND id = ? AND deleted = 0');
   const changes: Change[] = [];
@@ -118,10 +121,13 @@ export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[],
         if (a.owner === 'me' && (old.status === 'suggested' || old.status === 'unassigned')) changes.push({ table: 'items', id, profile, updated_at: now, fields: { status: 'open' } });
         continue;
       }
+      if (seen.known(id, a.title, null)) continue;
+      const status = STATUS[a.owner] ?? 'suggested';
+      if (status !== 'unassigned') seen.add(id, a.title, null);
       const due = dueAt(a.due);
       changes.push({
         table: 'items', id, profile, updated_at: now,
-        fields: { title: a.title.trim(), text: a.context.trim() || null, source: 'action', source_url: n.doc_url || null, people: m.title, at: Number.isFinite(due) ? due : null, status: STATUS[a.owner] ?? 'suggested', meeting_id: n.id },
+        fields: { title: a.title.trim(), text: a.context.trim() || null, source: 'action', source_url: n.doc_url || null, people: m.title, at: Number.isFinite(due) ? due : null, status, meeting_id: n.id },
       });
     }
   }

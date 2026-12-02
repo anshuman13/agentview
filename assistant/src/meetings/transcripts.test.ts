@@ -74,7 +74,8 @@ describe('transcripts', () => {
       ],
       others: [{ who: 'Kim', what: 'Draft the post' }],
     });
-    expect(saveNotes(db, 'work', [n('cal:a'), n('cal:b'), n('cal:gone')], now)).toBe(8);
+    expect(saveNotes(db, 'work', [n('cal:a'), n('cal:b'), n('cal:gone')], now)).toBe(6);
+    expect(db.prepare("SELECT title FROM items WHERE meeting_id = 'cal:b'").all()).toEqual([{ title: 'Write the FAQ' }]);
     expect(db.prepare("SELECT id, summary, notes, transcript, room, others FROM meetings WHERE id IN ('cal:a', 'cal:b') ORDER BY id").all()).toEqual([
       { id: 'cal:a', summary: 'Done.', notes: 'mine', transcript: 'done', room: 'Room 5', others: '[{"who":"Kim","what":"Draft the post"}]' },
       { id: 'cal:b', summary: 'Done.', notes: null, transcript: 'done', room: 'Room 5', others: '[{"who":"Kim","what":"Draft the post"}]' },
@@ -89,6 +90,16 @@ describe('transcripts', () => {
     expect([status('Send the slides'), status('Book the room'), status('Write the FAQ')]).toEqual(['done', 'open', 'open']);
     saveNotes(db, 'work', [n('cal:c')], now);
     expect(db.prepare("SELECT transcript FROM meetings WHERE id = 'cal:c'").get()).toEqual({ transcript: 'waiting' });
+  });
+
+  it('does not add an action already tracked or recently closed from another source', () => {
+    const db = openDb(':memory:');
+    const day = 24 * 60 * MIN;
+    const task = (id: string, title: string, status: string, at: number) => ({ table: 'items', id, profile: 'work' as const, updated_at: at, fields: { title, status, source: id.split(':')[0] } });
+    applyChanges(db, [meeting('cal:a', MIN), task('job:1', 'Review the gateway PR', 'open', now - 40 * day), task('slack:2', 'Write the launch notes', 'dismissed', now - 20 * day), task('gmail:3', 'Order new badges', 'dismissed', now - 40 * day)]);
+    const actions = ['Review gateway PR today', 'Write launch notes', 'Order new badges'].map((title) => ({ title, context: '', due: null, owner: 'me' as const }));
+    saveNotes(db, 'work', [{ id: 'cal:a', summary: 'Done.', doc_url: '', room: null, actions, others: [] }], now);
+    expect(db.prepare("SELECT title FROM items WHERE meeting_id = 'cal:a'").all()).toEqual([{ title: 'Order new badges' }]);
   });
 
   it('moves suggested actions left for a week to unassigned', () => {
