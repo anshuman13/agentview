@@ -75,7 +75,6 @@ private fun shortDay(day: String) = runCatching { LocalDate.parse(day).format(SH
 private fun errorTime(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 private const val TXN_PAGE = 100
 private val SORT_LABEL = mapOf("value" to "Value", "gain" to "Gain", "weight" to "Weight")
-private val VIEW_LABEL = mapOf("markets" to "Markets", "portfolio" to "Portfolio", "watchlist" to "Watchlist")
 
 @Composable
 private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
@@ -134,7 +133,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
         PageBody {
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                    FINANCE_VIEWS.forEach { v -> Chip(VIEW_LABEL.getValue(v), { fview = v }, on = v == fview) }
+                    FINANCE_VIEWS.forEach { v -> Chip(FINANCE_VIEW_LABEL.getValue(v), { fview = v }, on = v == fview) }
                 }
                 when (fview) {
                     "watchlist" -> WatchlistView(hub, marketLoad.data, marketLoad.error, mine, reloadMarket, open)
@@ -155,6 +154,10 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                                 dividendsFees(data)
                             } else item(key = "hidden") { PortfolioHidden { hub.portfolio.set(true) } }
                         }
+                    }
+                    "personal" -> LazyColumn(Modifier.fillMaxSize()) {
+                        if (mine) item(key = "personal") { EmptyState("No personal finances yet", icon = "graph-line", small = false, hue = av.cFinance) }
+                        else item(key = "hidden") { PortfolioHidden { hub.portfolio.set(true) } }
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {
                         markets(worldLoad.data, worldLoad.error, companiesView, hub.companiesView::set, watchRows, open)

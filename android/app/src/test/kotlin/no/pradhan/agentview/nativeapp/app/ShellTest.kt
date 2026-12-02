@@ -50,6 +50,7 @@ class ShellTest {
         assertEquals(DeepLink(page = "finance", symbol = "NVDA"), parseDeepLink("agentview://open?page=finance&symbol=nvda"))
         assertEquals(DeepLink(page = "finance", financeView = "watchlist"), parseDeepLink("agentview://open?page=finance&view=watchlist"))
         assertEquals(DeepLink(page = "finance", financeView = "portfolio"), parseDeepLink("agentview://open?page=finance&view=portfolio"))
+        assertEquals(DeepLink(page = "finance", financeView = "personal"), parseDeepLink("agentview://open?page=finance&view=personal"))
         assertEquals(DeepLink(page = "finance"), parseDeepLink("agentview://open?page=finance&view=other"))
         assertEquals(DeepLink(page = "finance", symbol = "VIX.CBOE"), parseDeepLink("agentview://open?page=finance&symbol=VIX.CBOE"))
         assertEquals(DeepLink(page = "finance", symbol = "SPY", financeView = "watchlist"), parseDeepLink("http://h:7777/?page=finance&view=watchlist&symbol=SPY"))

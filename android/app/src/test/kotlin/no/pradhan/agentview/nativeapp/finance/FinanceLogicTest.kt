@@ -27,6 +27,12 @@ class FinanceLogicTest {
     private val views get() = fx["views"]!!.jsonObject
     private val txnViews get() = fx["txnViews"]!!.jsonObject
 
+    @Test fun viewsHaveLabelsInWebOrder() {
+        assertEquals(listOf("markets", "portfolio", "watchlist", "personal"), FINANCE_VIEWS)
+        assertEquals(FINANCE_VIEWS, FINANCE_VIEW_LABEL.keys.toList())
+        assertEquals("My finances", FINANCE_VIEW_LABEL["personal"])
+    }
+
     @Test fun summaryMatchesTheSharedCase() {
         val want = views["summary"]!!.jsonObject
         val s = summary(data(views["data"]!!))
