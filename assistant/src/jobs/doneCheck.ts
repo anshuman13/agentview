@@ -3,12 +3,12 @@ import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { AUTO_DONE, KEEP_OPEN, KEEP_OPEN_DAYS } from '../../../shared/autoDone.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
-import { getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
+import { getMeta, setMeta, type Profile } from '../core/db.js';
 import { scanPaused } from '../core/claude.js';
 import { loop } from '../core/once.js';
 import { recordScan } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
-import { DAY, inWeekHours, localDate, ymd } from '../core/time.js';
+import { DAY, HOUR, inWeekHours, localDate, ymd } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
 import { run, slackConfig } from '../slack/slack.js';
 
@@ -130,7 +130,7 @@ export async function doneCheck(db: Database, profile: Profile, now = Date.now()
   let failed: unknown = null;
   await model(checkPrompt(rest, now), [save, taskContextTool(db, now, profile)], () => saved.size >= rest.length, profile, (text) => (results += `${text}\n`)).catch((err) => (failed = err));
   const closed = saveChecks(db, rest, [...saved.values()], now, results);
-  if (failed) throw failed;
+  if (failed) throw Object.assign(failed instanceof Error ? failed : new Error(String(failed)), { saved: saved.size });
   if (!saved.size) throw new Error('Haiku did not save the done check');
   return { checked: picked.length, closed: shipped + closed, saved: saved.size, unsaved: rest.length - saved.size };
 }
@@ -138,18 +138,31 @@ export async function doneCheck(db: Database, profile: Profile, now = Date.now()
 type Paused = (db: Database, profile: Profile, now: number) => Promise<boolean>;
 const paused: Paused = (db, profile, now) => scanPaused(db, ACCOUNT_OF[profile], 'donecheck', now);
 
-// Weekdays from 09:00 each profile gets one done check a day, skipped while its account is at the usage limit. A failed
-// run is recorded under scan:donecheck:<profile> and not retried that day.
+type Tries = { tries: number; failed?: number };
+const triesOf = (value: string | null): Tries | null => {
+  if (value == null) return null;
+  const v = JSON.parse(value) as Tries | number;
+  return typeof v === 'object' ? v : { tries: 2 };
+};
+
+// Weekdays from 09:00 each profile gets one done check a day, skipped while its account is at the usage limit. A run
+// that failed without saving any verdict gets one more try at least an hour later; the result is under scan:donecheck:<profile>.
 export async function runDoneChecks(db: Database, now = Date.now(), model = haiku, isPaused = paused) {
   if (!inWeekHours(now, 9, 19)) return [];
   const ran: Profile[] = [];
   for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) {
-    pruneMeta(db, `donecheck:${profile}:`, now - 2 * DAY);
     const key = `donecheck:${profile}:${ymd(now)}`;
-    if (getMeta(db, key) != null || (await isPaused(db, profile, now))) continue;
-    setMeta(db, key, String(now));
+    db.prepare("DELETE FROM meta WHERE substr(key, 1, length(?)) = ? AND key != ?").run(`donecheck:${profile}:`, `donecheck:${profile}:`, key);
+    const prev = triesOf(getMeta(db, key));
+    if (prev && (prev.tries >= 2 || prev.failed == null || now - prev.failed < HOUR)) continue;
+    if (await isPaused(db, profile, now)) continue;
+    const tries = (prev?.tries ?? 0) + 1;
+    setMeta(db, key, JSON.stringify({ tries }));
     ran.push(profile);
-    await recordScan(db, `donecheck:${profile}`, () => doneCheck(db, profile, now, model)).catch((err) => console.error(`donecheck ${profile}:`, err instanceof Error ? err.message : err));
+    await recordScan(db, `donecheck:${profile}`, () => doneCheck(db, profile, now, model)).catch((err) => {
+      console.error(`donecheck ${profile}:`, err instanceof Error ? err.message : err);
+      if (!(err as { saved?: number } | null)?.saved) setMeta(db, key, JSON.stringify({ tries, failed: now }));
+    });
   }
   return ran;
 }

@@ -115,7 +115,8 @@ not added, and `add_task` answers "Already tracked: <title>".
 ### Done check
 
 Once per weekday, at the first minute tick from 09:00 to 19:00, each profile gets one done check (meta
-`donecheck:<profile>:<ymd>`, set before the run so a failure waits for the next day), skipped while its account is at the
+`donecheck:<profile>:<ymd>` holds the tries and the failure time; a run that failed without saving a verdict gets one
+more try at least an hour later, two tries a day at most), skipped while its account is at the
 usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It picks up to 40 open and suggested tasks of every source but
 calendar and points that I have not touched in the last day, the ones checked longest ago first (meta `donecheck:seen`,
 task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model; the rest go to

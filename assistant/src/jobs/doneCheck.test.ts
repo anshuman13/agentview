@@ -195,7 +195,7 @@ test('runs once per profile on a weekday from 09:00, skips paused profiles and r
   expect(await runDoneChecks(db, NOW + DAY, model, notPaused)).toEqual(['work', 'personal']);
 });
 
-test('a failed run is recorded and not retried the same day', async () => {
+test('a failed run is recorded and not retried within the hour', async () => {
   const db = openDb(':memory:');
   item(db, 'a', {});
   let runs = 0;
@@ -204,6 +204,45 @@ test('a failed run is recorded and not retried the same day', async () => {
   await runDoneChecks(db, NOW + 60_000, fail, async (_db, p) => p === 'personal');
   expect(runs).toBe(1);
   expect(scanOf(db, 'work').error).toBe('Haiku did not save the done check');
+});
+
+test('a failed run is retried once, at least an hour later', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  let runs = 0;
+  const fail = async () => { runs++; };
+  const ok = stub([{ id: 'a', verdict: 'open' }]);
+  const onlyWork = async (_db: unknown, p: string) => p === 'personal';
+  expect(await runDoneChecks(db, NOW, fail, onlyWork)).toEqual(['work']);
+  expect(await runDoneChecks(db, NOW + 59 * 60_000, fail, onlyWork)).toEqual([]);
+  expect(await runDoneChecks(db, NOW + 60 * 60_000, ok, onlyWork)).toEqual(['work']);
+  expect(scanOf(db, 'work').counts?.saved).toBe(1);
+  expect(await runDoneChecks(db, NOW + 3 * 60 * 60_000, fail, onlyWork)).toEqual([]);
+  expect(runs).toBe(1);
+});
+
+test('no more than two tries a day', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  let runs = 0;
+  const fail = async () => { runs++; };
+  const onlyWork = async (_db: unknown, p: string) => p === 'personal';
+  await runDoneChecks(db, NOW, fail, onlyWork);
+  await runDoneChecks(db, NOW + 61 * 60_000, fail, onlyWork);
+  expect(await runDoneChecks(db, NOW + 3 * 60 * 60_000, fail, onlyWork)).toEqual([]);
+  expect(runs).toBe(2);
+});
+
+test('a failed pass that saved verdicts is not retried', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  item(db, 'b', {});
+  const save = stub([{ id: 'a', verdict: 'open' }]);
+  const partial: typeof save = async (...args) => { await save(...args); throw new Error('limit'); };
+  const onlyWork = async (_db: unknown, p: string) => p === 'personal';
+  expect(await runDoneChecks(db, NOW, partial, onlyWork)).toEqual(['work']);
+  expect(scanOf(db, 'work').error).toBe('limit');
+  expect(await runDoneChecks(db, NOW + 2 * 60 * 60_000, partial, onlyWork)).toEqual([]);
 });
 
 test('one profile failing does not hide the other', async () => {
