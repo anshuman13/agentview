@@ -15,21 +15,13 @@ describe('personal', () => {
   });
   for (const c of fx.payslips) it(`parsePayslip: ${c.name}`, () => expect(parsePayslip(slip(c.file), `/some/dir/${c.file}`)).toEqual(c.expected));
   for (const c of fx.annual) it(`parseAnnual: ${c.name}`, () => expect(parseAnnual(slip(c.file), c.file)).toEqual(c.expected));
-  it('takes the month from Periode when the file name has none', () => {
-    expect(parsePayslip(slip('2026-03.txt'), 'slip.txt')?.month).toBe('2026-03');
-    expect(parseAnnual(slip('annual-2025.txt'), 'statement.txt')?.year).toBe(2025);
+  const parse = (c: { parser: string; file?: string; text?: string; fileName: string }) =>
+    (c.parser === 'annual' ? parseAnnual : parsePayslip)(c.text ?? slip(c.file!), c.fileName);
+  for (const c of fx.monthFromText) it(`month from the text: ${c.name}`, () => {
+    const p = parse(c) as { month?: string; year?: number } | null;
+    expect(p?.month ?? p?.year).toBe(c.expected);
   });
-  it('leaves a field it cannot read empty', () => {
-    const p = parsePayslip(slip('2026-03.txt').replace(/^Tab\..*$/gm, '').replace(/^\d{2}\.\d{2}\.\d{4}$/m, ''), '2026-03.txt');
-    expect(p?.base).toBeNull();
-    expect(p?.payDate).toBeNull();
-    expect(p?.gross).toBe(52000);
-  });
-  it('refuses text that is not a payslip or annual statement', () => {
-    expect(parsePayslip('Invoice\nTotal 1 000,00', 'x.txt')).toBeNull();
-    expect(parsePayslip(slip('annual-2025.txt'), 'annual-2025.txt')).toBeNull();
-    expect(parseAnnual(slip('2026-03.txt'), '2026-03.txt')).toBeNull();
-  });
+  for (const c of fx.refused) it(`refuses: ${c.name}`, () => expect(parse(c)).toBeNull());
   for (const c of fx.mergePayslips) it(`mergePayslips: ${c.name}`, () => expect(mergePayslips(c.stored, c.incoming)).toEqual(c.expected));
   for (const c of fx.incomeTotals) it(`incomeTotals: ${c.name}`, () => expect(incomeTotals(c.data, c.year)).toEqual(c.expected));
   for (const c of fx.mortgageSplit) it(`mortgageSplit: ${c.name}`, () => expect(mortgageSplit(c.mortgage)).toEqual(c.expected));

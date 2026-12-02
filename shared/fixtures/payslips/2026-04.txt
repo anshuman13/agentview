@@ -1,0 +1,51 @@
+=== 2026-03.pdf
+Lønnsmottaker Arbeidsgivers navn Ansattnr.
+Fødselsnr.
+Ola Nordmann
+Eksempelveien 1 A
+0101 OSLO
+Example AS
+Organisasjonsnr.
+123456789
+Org.enhet
+10000
+01019012345
+Utbetalingsdato Lønnskonto
+
+xxxx xx 12345
+Periode
+3/2026
+1000-Example Department-
+Lønn mars 2026
+Grunnlag
+Tekst Fer.p Skat
+Denne periode
+Antall Timer Sats
+Beløp
+Hittil i år
+Antall Timer Beløp
+1000 x
+Fastlønn
+2000 x
+BER Passiv td (tmelønn)
+
+50 000,00
+
+2 000,00
+6 000,00
+1000
+2000
+Bruto 52 000,00 156 000,00
+1,00 -1 800,00
+-500,00
+40 000,00 -45 000,00
+-16 000,00
+Kantnetrekk
+Forskuddstrekk (30.0%) Av:
+Feriepengegrunnlag
+Forskuddstrekk
+50 000,00
+16 000,00
+156 000,00
+45 000,00
+Netto utbetalt lønn Netto utbetalt hittil i år35 500,00 109 500,00

@@ -103,6 +103,21 @@
         "source": "2026-07.txt",
         "edited": false
       }
+    },
+    {
+      "name": "unreadable base and pay date are empty",
+      "file": "2026-04.txt",
+      "expected": {
+        "month": "2026-04",
+        "payDate": null,
+        "gross": 52000,
+        "tax": 16000,
+        "net": 35500,
+        "base": null,
+        "extras": [],
+        "source": "2026-04.txt",
+        "edited": false
+      }
     }
   ],
   "annual": [
@@ -234,6 +249,85 @@
         "added": 1,
         "replaced": 1,
         "skipped": 1
+      }
+    },
+    {
+      "name": "nothing stored adds every month",
+      "stored": [],
+      "incoming": [
+        {
+          "month": "2026-01",
+          "payDate": "2026-01-20",
+          "gross": 52000,
+          "tax": 16000,
+          "net": 36000,
+          "base": 50000,
+          "extras": [],
+          "source": "2026-01.txt",
+          "edited": false
+        },
+        {
+          "month": "2026-02",
+          "payDate": "2026-02-20",
+          "gross": 52000,
+          "tax": 16000,
+          "net": 36000,
+          "base": 50000,
+          "extras": [],
+          "source": "2026-02.txt",
+          "edited": false
+        },
+        {
+          "month": "2026-03",
+          "payDate": "2026-03-20",
+          "gross": 52000,
+          "tax": 16000,
+          "net": 36000,
+          "base": 50000,
+          "extras": [],
+          "source": "2026-03.txt",
+          "edited": false
+        }
+      ],
+      "expected": {
+        "payslips": [
+          {
+            "month": "2026-01",
+            "payDate": "2026-01-20",
+            "gross": 52000,
+            "tax": 16000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-01.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-02",
+            "payDate": "2026-02-20",
+            "gross": 52000,
+            "tax": 16000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-02.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-03",
+            "payDate": "2026-03-20",
+            "gross": 52000,
+            "tax": 16000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-03.txt",
+            "edited": false
+          }
+        ],
+        "added": 3,
+        "replaced": 0,
+        "skipped": 0
       }
     }
   ],
@@ -1343,5 +1437,41 @@
       "error": "Unknown change kind: car"
     }
   ],
-  "applyChangeToday": "2026-12-02"
+  "applyChangeToday": "2026-12-02",
+  "monthFromText": [
+    {
+      "name": "payslip month from Periode",
+      "parser": "payslip",
+      "file": "2026-03.txt",
+      "fileName": "slip.txt",
+      "expected": "2026-03"
+    },
+    {
+      "name": "annual year from the statement",
+      "parser": "annual",
+      "file": "annual-2025.txt",
+      "fileName": "statement.txt",
+      "expected": 2025
+    }
+  ],
+  "refused": [
+    {
+      "name": "an invoice is not a payslip",
+      "parser": "payslip",
+      "text": "Invoice\nTotal 1 000,00",
+      "fileName": "x.txt"
+    },
+    {
+      "name": "an annual statement is not a payslip",
+      "parser": "payslip",
+      "file": "annual-2025.txt",
+      "fileName": "annual-2025.txt"
+    },
+    {
+      "name": "a payslip is not an annual statement",
+      "parser": "annual",
+      "file": "2026-03.txt",
+      "fileName": "2026-03.txt"
+    }
+  ]
 }
