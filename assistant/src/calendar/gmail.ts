@@ -10,7 +10,8 @@ import { DB_DIR, getMeta, setMeta } from '../core/db.js';
 import { DRAFT_DESC, DRAFT_STEP, contextTool, slotsTool } from '../slack/draft.js';
 import { HUB_URL, pushHours, run } from '../slack/slack.js';
 import { voiceLines } from '../slack/voice.js';
-import { PROFILE, expireSuggested, saidId, seenItems, webUrl } from '../slack/slackSave.js';
+import { PROFILE, expireSuggested, saidId, webUrl } from '../slack/slackSave.js';
+import { seenItems } from '../core/seen.js';
 import { runScan, startScan } from '../core/scan.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY, MIN, addWorkdays, localDate, parseWhen, ymd } from '../core/time.js';
@@ -66,7 +67,7 @@ export function saveMail(db: Database, r: MailScan, now = Date.now()) {
   const has = db.prepare('SELECT status FROM items WHERE profile = ? AND id = ?');
   const changes: Change[] = expireSuggested(db, 'gmail', now);
   const urgent: (MailScan['asks'][number] & { id: string; link: string })[] = [];
-  const seen = seenItems(db, 'gmail', now);
+  const seen = seenItems(db, PROFILE, now);
   const answered = new Set(r.answered);
   let added = 0;
   for (const a of r.asks) {

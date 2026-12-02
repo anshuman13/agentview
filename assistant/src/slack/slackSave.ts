@@ -18,6 +18,7 @@ export const askTags = (db: Database, a: { tier?: string | null; confidence?: nu
 import { getMeta, setMeta } from '../core/db.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY, parseWhen, ymd } from '../core/time.js';
+import { seenItems } from '../core/seen.js';
 
 export const PROFILE = 'work' as const;
 
@@ -98,28 +99,6 @@ export function threadKey(url: string) {
 export const askId = (url: string) => `slack:${createHash('sha1').update(url).digest('hex').slice(0, 16)}`;
 // My own promises keep the id of their source with this prefix, so the apps label them "You said".
 export const saidId = (id: string) => `said:${id}`;
-
-const STOP = new Set(['the', 'and', 'for', 'you', 'your', 'with', 'about', 'from', 'this', 'that', 'into', 'our', 'are', 'can', 'will', 'not', 'all', 'her', 'his', 'him', 'them', 'they', 'its']);
-const words = (s: string) => new Set((s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((w) => !STOP.has(w)));
-// Two titles for the same thing: at least two words in common, and most words of the shorter one are in the other.
-function sameAsk(a: string, b: string) {
-  const x = words(a), y = words(b);
-  if (!x.size || !y.size) return false;
-  let n = 0;
-  for (const w of x) if (y.has(w)) n++;
-  return n >= 2 && n / Math.min(x.size, y.size) >= 0.6;
-}
-
-// Items of one source from the last week in any state, and older ones still to review, so an ask or promise already seen, done
-// or dismissed is not added again from another message. An ask is only matched with asks, and a promise of mine with promises.
-export function seenItems(db: Database, source: 'slack' | 'gmail', now: number) {
-  const seen = db.prepare("SELECT id, title, people FROM items WHERE profile = ? AND source = ? AND (updated_at > ? OR (deleted = 0 AND status IN ('suggested', 'open')))").all(PROFILE, source, now - 7 * DAY) as { id: string; title: string | null; people: string | null }[];
-  const key = (p: string | null) => (p ?? '').trim().toLowerCase();
-  return {
-    known: (id: string, title: string, people: string) => seen.some((x) => x.id.startsWith('said:') === id.startsWith('said:') && key(x.people) === key(people) && sameAsk(x.title ?? '', title)),
-    add: (id: string, title: string, people: string) => void seen.push({ id, title, people }),
-  };
-}
 
 // Suggestions of one source nobody reviewed within a week are dismissed, but not tasks rollover sent back for review; their ids stay, so the same message is not added again.
 export function expireSuggested(db: Database, source: 'slack' | 'gmail', now: number): Change[] {
@@ -260,7 +239,7 @@ export function saveScan(db: Database, r: ScanResult, now = Date.now()) {
   const chats = chatChanges(r, now);
   const changes: Change[] = [...expireSuggested(db, 'slack', now), ...expireWaiting(db, now).filter((w) => !chats.some((c) => c.id === w.id)), ...chats];
   const messages = chats.reduce((n, c) => n + (r.chats.find((x) => x.id === c.id)?.new_messages ?? 0), 0);
-  const seen = seenItems(db, 'slack', now);
+  const seen = seenItems(db, PROFILE, now);
   const { urgent, newAsks } = askChanges(db, r, seen, has, changes, now);
   const said = saidChanges(r, seen, has, changes, now);
   closeAnswered(db, r, has, changes, now);
