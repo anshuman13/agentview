@@ -251,3 +251,139 @@ export const cashSummary = (data: Pick<PersonalData, 'payslips' | 'budget' | 'mo
   const { outgoings } = budgetSummary(data);
   return { total, outgoings, monthsCovered: outgoings > 0 ? round1(total / outgoings) : null };
 };
+
+export type NetWorth = Omit<NetWorthSnapshot, 'day'>;
+
+// Cash plus investments (the portfolio total in NOK) plus home equity plus pension. A missing part counts as 0.
+export const netWorth = (data: Pick<PersonalData, 'cash' | 'mortgage' | 'pension'>, investments: number | null): NetWorth => {
+  const cash = data.cash.reduce((s, a) => s + a.balance, 0);
+  const equity = mortgageSplit(data.mortgage).equity ?? 0;
+  const pension = data.pension.balance ?? 0;
+  const inv = investments ?? 0;
+  return { cash, investments: inv, equity, pension, total: cash + inv + equity + pension };
+};
+
+// At most one snapshot per day: a later one replaces that day's. Sorted oldest first.
+export const addSnapshot = (data: PersonalData, day: string, values: NetWorth): PersonalData => ({
+  ...data,
+  snapshots: [...data.snapshots.filter(s => s.day !== day), { day, ...values }].sort((a, b) => a.day.localeCompare(b.day)),
+});
+
+type Num = number | null;
+
+// One edit from a sheet or the tool. Cash is found by id, else by name (any case); add changes the balance by an amount.
+// Fields left out stay as they are; null clears a mortgage, pension or payslip field.
+export type PersonalChange =
+  | { kind: 'cash'; id?: string; name?: string; bank?: string; balance?: number; add?: number; asOf?: string; remove?: boolean }
+  | ({ kind: 'mortgage' } & Partial<Mortgage>)
+  | { kind: 'budget'; income?: Num; lines?: { id?: string; name: string; amount: number }[] }
+  | ({ kind: 'pension' } & Partial<Pension>)
+  | ({ kind: 'payslip'; month: string; remove?: boolean } & Partial<Pick<Payslip, 'payDate' | 'gross' | 'tax' | 'net' | 'base' | 'extras'>>);
+
+export type ChangeResult = { data: PersonalData } | { error: string };
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const badNumber = (obj: Record<string, unknown>, keys: string[], nullable: boolean): string | null => {
+  for (const k of keys) {
+    if (!(k in obj) || obj[k] === undefined) continue;
+    if (obj[k] === null ? !nullable : !isNum(obj[k])) return `${k} must be a number`;
+  }
+  return null;
+};
+const badDay = (obj: Record<string, unknown>, keys: string[]): string | null => {
+  for (const k of keys) {
+    const v = obj[k];
+    if (v !== undefined && v !== null && !(typeof v === 'string' && DAY.test(v))) return `${k} must be a date (YYYY-MM-DD)`;
+  }
+  return null;
+};
+const pick = <T extends object>(change: object, keys: (keyof T)[]): Partial<T> =>
+  Object.fromEntries(keys.filter(k => (change as Record<string, unknown>)[k as string] !== undefined).map(k => [k, (change as Record<string, unknown>)[k as string]])) as Partial<T>;
+const nextId = (prefix: string, ids: string[]) =>
+  `${prefix}${Math.max(0, ...ids.map(id => Number(id.slice(prefix.length))).filter(Number.isInteger)) + 1}`;
+
+const changeCash = (data: PersonalData, c: Extract<PersonalChange, { kind: 'cash' }>, today: string): ChangeResult => {
+  const bad = badNumber(c, ['balance', 'add'], false) ?? badDay(c, ['asOf']);
+  if (bad) return { error: bad };
+  const name = c.name?.trim();
+  const at = data.cash.findIndex(a => c.id ? a.id === c.id : !!name && a.name.toLowerCase() === name.toLowerCase());
+  if (at < 0 && (c.id || c.remove || c.add !== undefined || c.balance === undefined || !name)) {
+    if (!c.id && !name) return { error: 'Cash account needs a name' };
+    const list = data.cash.map(a => a.name).join(', ') || 'none';
+    return { error: `No cash account ${c.id ? `with id ${c.id}` : `named ${name}`}. Accounts: ${list}` };
+  }
+  if (c.remove) return { data: { ...data, cash: data.cash.filter((_, i) => i !== at) } };
+  const old = at < 0 ? { id: nextId('c', data.cash.map(a => a.id)), name: name!, bank: '', balance: 0, asOf: today } : data.cash[at];
+  const balance = c.add !== undefined ? old.balance + c.add : c.balance ?? old.balance;
+  const moved = balance !== old.balance || at < 0;
+  const account: CashAccount = {
+    ...old,
+    name: c.id && name ? name : old.name,
+    bank: c.bank?.trim() ?? old.bank,
+    balance,
+    asOf: c.asOf ?? (moved ? today : old.asOf),
+  };
+  return { data: { ...data, cash: at < 0 ? [...data.cash, account] : data.cash.map((a, i) => i === at ? account : a) } };
+};
+
+const changeBudget = (data: PersonalData, c: Extract<PersonalChange, { kind: 'budget' }>): ChangeResult => {
+  const bad = badNumber(c, ['income'], true);
+  if (bad) return { error: bad };
+  let lines = data.budget.lines;
+  if (c.lines !== undefined) {
+    if (!Array.isArray(c.lines)) return { error: 'lines must be a list' };
+    const ids: string[] = [];
+    lines = [];
+    for (const l of c.lines) {
+      if (!l || typeof l.name !== 'string' || !l.name.trim()) return { error: 'Each budget line needs a name' };
+      if (!isNum(l.amount)) return { error: `amount of ${l.name} must be a number` };
+      if (l.id === MORTGAGE_LINE_ID) continue;
+      const id = l.id && !ids.includes(l.id) ? l.id : nextId('b', [...data.budget.lines.map(x => x.id), ...ids]);
+      ids.push(id);
+      lines.push({ id, name: l.name.trim(), amount: l.amount });
+    }
+  }
+  return { data: { ...data, budget: { income: c.income !== undefined ? c.income : data.budget.income, lines } } };
+};
+
+const changePayslip = (data: PersonalData, c: Extract<PersonalChange, { kind: 'payslip' }>): ChangeResult => {
+  if (typeof c.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(c.month)) return { error: 'month must be YYYY-MM' };
+  const bad = badNumber(c, ['gross', 'tax', 'net', 'base'], true) ?? badDay(c, ['payDate']);
+  if (bad) return { error: bad };
+  if (c.extras !== undefined && (!Array.isArray(c.extras) || c.extras.some(e => !e || typeof e.label !== 'string' || !e.label.trim() || !(e.amount === null || isNum(e.amount)))))
+    return { error: 'Each extra needs a label and a number or null' };
+  const old = data.payslips.find(p => p.month === c.month);
+  if (c.remove) return old ? { data: { ...data, payslips: data.payslips.filter(p => p !== old) } } : { error: `No payslip for ${c.month}` };
+  const slip: Payslip = {
+    ...(old ?? { month: c.month, payDate: null, gross: null, tax: null, net: null, base: null, extras: [], source: 'manual', edited: true }),
+    ...pick<Payslip>(c, ['payDate', 'gross', 'tax', 'net', 'base', 'extras']),
+    edited: true,
+  };
+  return { data: { ...data, payslips: mergePayslips(data.payslips.filter(p => p !== old), [slip]).payslips } };
+};
+
+// Validates one change and returns the new data, or an error message for the user. today (YYYY-MM-DD) dates a new or
+// changed cash balance when the change gives no asOf.
+export const applyChange = (data: PersonalData, change: PersonalChange, today = new Date().toISOString().slice(0, 10)): ChangeResult => {
+  if (!change || typeof change !== 'object') return { error: 'Change must be an object' };
+  switch (change.kind) {
+    case 'cash': return changeCash(data, change, today);
+    case 'budget': return changeBudget(data, change);
+    case 'payslip': return changePayslip(data, change);
+    case 'mortgage': {
+      const bad = badNumber(change, ['propertyValue', 'balance', 'ratePct', 'termYears'], true) ?? badDay(change, ['valueAsOf', 'asOf']);
+      if (bad) return { error: bad };
+      if (isNum(change.ratePct) && (change.ratePct < 0 || change.ratePct > 100)) return { error: 'ratePct must be between 0 and 100' };
+      if (isNum(change.termYears) && change.termYears < 0) return { error: 'termYears must not be negative' };
+      return { data: { ...data, mortgage: { ...data.mortgage, ...pick<Mortgage>(change, ['propertyValue', 'valueAsOf', 'balance', 'ratePct', 'termYears', 'asOf']) } } };
+    }
+    case 'pension': {
+      const bad = badNumber(change, ['ratePct', 'balance'], true) ?? badDay(change, ['asOf']);
+      if (bad) return { error: bad };
+      if (isNum(change.ratePct) && (change.ratePct < 0 || change.ratePct > 100)) return { error: 'ratePct must be between 0 and 100' };
+      return { data: { ...data, pension: { ...data.pension, ...pick<Pension>(change, ['ratePct', 'balance', 'asOf']) } } };
+    }
+    default: return { error: `Unknown change kind: ${String((change as { kind?: unknown }).kind)}` };
+  }
+};

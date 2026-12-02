@@ -849,5 +849,499 @@
         "monthsCovered": null
       }
     }
-  ]
+  ],
+  "base": {
+    "payslips": [
+      {
+        "month": "2026-10",
+        "payDate": "2026-10-20",
+        "gross": 50000,
+        "tax": 15000,
+        "net": 35000,
+        "base": 50000,
+        "extras": [],
+        "source": "2026-10.txt",
+        "edited": false
+      }
+    ],
+    "annual": [],
+    "cash": [
+      {
+        "id": "c1",
+        "name": "Savings",
+        "bank": "Example Bank",
+        "balance": 150000,
+        "asOf": "2026-11-01"
+      },
+      {
+        "id": "c2",
+        "name": "Checking",
+        "bank": "Example Bank",
+        "balance": 20000,
+        "asOf": "2026-11-01"
+      }
+    ],
+    "mortgage": {
+      "propertyValue": 5000000,
+      "valueAsOf": "2026-01-01",
+      "balance": 3000000,
+      "ratePct": 6,
+      "termYears": 25,
+      "asOf": "2026-11-01"
+    },
+    "budget": {
+      "income": null,
+      "lines": [
+        {
+          "id": "b1",
+          "name": "Food",
+          "amount": 8000
+        }
+      ]
+    },
+    "pension": {
+      "ratePct": 5,
+      "balance": 400000,
+      "asOf": "2026-11-01"
+    },
+    "snapshots": [
+      {
+        "day": "2026-11-30",
+        "cash": 160000,
+        "investments": 900000,
+        "equity": 2000000,
+        "pension": 400000,
+        "total": 3460000
+      }
+    ]
+  },
+  "netWorth": [
+    {
+      "name": "all parts",
+      "data": "base",
+      "investments": 1000000,
+      "expected": {
+        "cash": 170000,
+        "investments": 1000000,
+        "equity": 2000000,
+        "pension": 400000,
+        "total": 3570000
+      }
+    },
+    {
+      "name": "missing parts count as 0",
+      "data": "empty",
+      "investments": null,
+      "expected": {
+        "cash": 0,
+        "investments": 0,
+        "equity": 0,
+        "pension": 0,
+        "total": 0
+      }
+    }
+  ],
+  "addSnapshot": [
+    {
+      "name": "two changes on one day keep the later values",
+      "day": "2026-12-02",
+      "values": [
+        {
+          "cash": 170000,
+          "investments": 1000000,
+          "equity": 2000000,
+          "pension": 400000,
+          "total": 3570000
+        },
+        {
+          "cash": 270000,
+          "investments": 1000000,
+          "equity": 2000000,
+          "pension": 400000,
+          "total": 3670000
+        }
+      ],
+      "expected": [
+        {
+          "day": "2026-11-30",
+          "cash": 160000,
+          "investments": 900000,
+          "equity": 2000000,
+          "pension": 400000,
+          "total": 3460000
+        },
+        {
+          "day": "2026-12-02",
+          "cash": 270000,
+          "investments": 1000000,
+          "equity": 2000000,
+          "pension": 400000,
+          "total": 3670000
+        }
+      ]
+    },
+    {
+      "name": "an earlier day sorts first",
+      "day": "2026-11-01",
+      "values": [
+        {
+          "cash": 1,
+          "investments": 0,
+          "equity": 0,
+          "pension": 0,
+          "total": 1
+        }
+      ],
+      "expected": [
+        {
+          "day": "2026-11-01",
+          "cash": 1,
+          "investments": 0,
+          "equity": 0,
+          "pension": 0,
+          "total": 1
+        },
+        {
+          "day": "2026-11-30",
+          "cash": 160000,
+          "investments": 900000,
+          "equity": 2000000,
+          "pension": 400000,
+          "total": 3460000
+        }
+      ]
+    }
+  ],
+  "applyChange": [
+    {
+      "name": "add to an existing account by name",
+      "change": {
+        "kind": "cash",
+        "name": "savings",
+        "add": 100000
+      },
+      "expect": {
+        "cash": [
+          {
+            "id": "c1",
+            "name": "Savings",
+            "bank": "Example Bank",
+            "balance": 250000,
+            "asOf": "2026-12-02"
+          },
+          {
+            "id": "c2",
+            "name": "Checking",
+            "bank": "Example Bank",
+            "balance": 20000,
+            "asOf": "2026-11-01"
+          }
+        ]
+      }
+    },
+    {
+      "name": "set a balance by id with its date",
+      "change": {
+        "kind": "cash",
+        "id": "c2",
+        "balance": 25000,
+        "asOf": "2026-11-15"
+      },
+      "expect": {
+        "cash": [
+          {
+            "id": "c1",
+            "name": "Savings",
+            "bank": "Example Bank",
+            "balance": 150000,
+            "asOf": "2026-11-01"
+          },
+          {
+            "id": "c2",
+            "name": "Checking",
+            "bank": "Example Bank",
+            "balance": 25000,
+            "asOf": "2026-11-15"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new account gets the next id",
+      "change": {
+        "kind": "cash",
+        "name": "Buffer",
+        "bank": "Other Bank",
+        "balance": 50000
+      },
+      "expect": {
+        "cash": [
+          {
+            "id": "c1",
+            "name": "Savings",
+            "bank": "Example Bank",
+            "balance": 150000,
+            "asOf": "2026-11-01"
+          },
+          {
+            "id": "c2",
+            "name": "Checking",
+            "bank": "Example Bank",
+            "balance": 20000,
+            "asOf": "2026-11-01"
+          },
+          {
+            "id": "c3",
+            "name": "Buffer",
+            "bank": "Other Bank",
+            "balance": 50000,
+            "asOf": "2026-12-02"
+          }
+        ]
+      }
+    },
+    {
+      "name": "remove an account",
+      "change": {
+        "kind": "cash",
+        "name": "Checking",
+        "remove": true
+      },
+      "expect": {
+        "cash": [
+          {
+            "id": "c1",
+            "name": "Savings",
+            "bank": "Example Bank",
+            "balance": 150000,
+            "asOf": "2026-11-01"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add to a missing account lists the accounts",
+      "change": {
+        "kind": "cash",
+        "name": "Holiday",
+        "add": 1000
+      },
+      "error": "No cash account named Holiday. Accounts: Savings, Checking"
+    },
+    {
+      "name": "a bad balance is refused",
+      "change": {
+        "kind": "cash",
+        "name": "Savings",
+        "balance": "lots"
+      },
+      "error": "balance must be a number"
+    },
+    {
+      "name": "mortgage fields change, others stay",
+      "change": {
+        "kind": "mortgage",
+        "balance": 2900000,
+        "asOf": "2026-12-01"
+      },
+      "expect": {
+        "mortgage": {
+          "propertyValue": 5000000,
+          "valueAsOf": "2026-01-01",
+          "balance": 2900000,
+          "ratePct": 6,
+          "termYears": 25,
+          "asOf": "2026-12-01"
+        }
+      }
+    },
+    {
+      "name": "a mortgage rate over 100 is refused",
+      "change": {
+        "kind": "mortgage",
+        "ratePct": 600
+      },
+      "error": "ratePct must be between 0 and 100"
+    },
+    {
+      "name": "budget lines replace, new lines get ids, the mortgage line is dropped",
+      "change": {
+        "kind": "budget",
+        "income": 40000,
+        "lines": [
+          {
+            "id": "b1",
+            "name": "Food",
+            "amount": 9000
+          },
+          {
+            "name": "Gym",
+            "amount": 500
+          },
+          {
+            "id": "mortgage",
+            "name": "Mortgage",
+            "amount": 19329
+          }
+        ]
+      },
+      "expect": {
+        "budget": {
+          "income": 40000,
+          "lines": [
+            {
+              "id": "b1",
+              "name": "Food",
+              "amount": 9000
+            },
+            {
+              "id": "b2",
+              "name": "Gym",
+              "amount": 500
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "budget income null goes back to the default",
+      "change": {
+        "kind": "budget",
+        "income": null
+      },
+      "expect": {
+        "budget": {
+          "income": null,
+          "lines": [
+            {
+              "id": "b1",
+              "name": "Food",
+              "amount": 8000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a budget line without a name is refused",
+      "change": {
+        "kind": "budget",
+        "lines": [
+          {
+            "name": " ",
+            "amount": 1
+          }
+        ]
+      },
+      "error": "Each budget line needs a name"
+    },
+    {
+      "name": "pension balance",
+      "change": {
+        "kind": "pension",
+        "balance": 410000,
+        "asOf": "2026-12-01"
+      },
+      "expect": {
+        "pension": {
+          "ratePct": 5,
+          "balance": 410000,
+          "asOf": "2026-12-01"
+        }
+      }
+    },
+    {
+      "name": "a bad pension date is refused",
+      "change": {
+        "kind": "pension",
+        "asOf": "1 Dec"
+      },
+      "error": "asOf must be a date (YYYY-MM-DD)"
+    },
+    {
+      "name": "editing a payslip marks it edited",
+      "change": {
+        "kind": "payslip",
+        "month": "2026-10",
+        "net": 36000
+      },
+      "expect": {
+        "payslips": [
+          {
+            "month": "2026-10",
+            "payDate": "2026-10-20",
+            "gross": 50000,
+            "tax": 15000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-10.txt",
+            "edited": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new payslip month by hand",
+      "change": {
+        "kind": "payslip",
+        "month": "2026-09",
+        "gross": 50000
+      },
+      "expect": {
+        "payslips": [
+          {
+            "month": "2026-09",
+            "payDate": null,
+            "gross": 50000,
+            "tax": null,
+            "net": null,
+            "base": null,
+            "extras": [],
+            "source": "manual",
+            "edited": true
+          },
+          {
+            "month": "2026-10",
+            "payDate": "2026-10-20",
+            "gross": 50000,
+            "tax": 15000,
+            "net": 35000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-10.txt",
+            "edited": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "remove a payslip",
+      "change": {
+        "kind": "payslip",
+        "month": "2026-10",
+        "remove": true
+      },
+      "expect": {
+        "payslips": []
+      }
+    },
+    {
+      "name": "a bad month is refused",
+      "change": {
+        "kind": "payslip",
+        "month": "2026-13",
+        "gross": 1
+      },
+      "error": "month must be YYYY-MM"
+    },
+    {
+      "name": "an unknown kind is refused",
+      "change": {
+        "kind": "car"
+      },
+      "error": "Unknown change kind: car"
+    }
+  ],
+  "applyChangeToday": "2026-12-02"
 }

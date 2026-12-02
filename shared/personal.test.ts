@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { budgetSummary, cashSummary, emptyPersonal, incomeTotals, mergePayslips, mortgageSplit, parseAnnual, parseNok, parsePayslip } from './personal';
+import { addSnapshot, applyChange, budgetSummary, cashSummary, emptyPersonal, incomeTotals, mergePayslips, mortgageSplit, netWorth, parseAnnual, parseNok, parsePayslip, type NetWorth, type PersonalData } from './personal';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/personal.json', import.meta.url), 'utf8'));
 const slip = (file: string) => readFileSync(new URL(`./fixtures/payslips/${file}`, import.meta.url), 'utf8');
@@ -35,4 +35,16 @@ describe('personal', () => {
   for (const c of fx.mortgageSplit) it(`mortgageSplit: ${c.name}`, () => expect(mortgageSplit(c.mortgage)).toEqual(c.expected));
   for (const c of fx.budgetSummary) it(`budgetSummary: ${c.name}`, () => expect(budgetSummary(c.data)).toEqual(c.expected));
   for (const c of fx.cashSummary) it(`cashSummary: ${c.name}`, () => expect(cashSummary(c.data)).toEqual(c.expected));
+  const data = (name: string) => name === 'base' ? structuredClone(fx.base) : emptyPersonal();
+  for (const c of fx.netWorth) it(`netWorth: ${c.name}`, () => expect(netWorth(data(c.data), c.investments)).toEqual(c.expected));
+  for (const c of fx.addSnapshot) it(`addSnapshot: ${c.name}`, () => {
+    const out = c.values.reduce((d: PersonalData, v: NetWorth) => addSnapshot(d, c.day, v), data('base'));
+    expect(out.snapshots).toEqual(c.expected);
+  });
+  for (const c of fx.applyChange) it(`applyChange: ${c.name}`, () => {
+    const before = data('base');
+    const out = applyChange(before, c.change, fx.applyChangeToday);
+    expect(out).toEqual(c.error ? { error: c.error } : { data: { ...fx.base, ...c.expect } });
+    expect(before).toEqual(fx.base);
+  });
 });
