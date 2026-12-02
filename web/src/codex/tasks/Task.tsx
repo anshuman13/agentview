@@ -52,7 +52,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected 
   const act = useActions();
   const at = atTime(row.at);
   const now = Date.now();
-  const isDone = row.status === 'done';
+  const isDone = row.status === 'done' || row.status === 'dismissed';
   const isNote = row.status === 'note';
   const pickable = !isDone && !isNote;
   const late = at != null ? lateDays(at, now) : 0;
@@ -81,7 +81,8 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected 
       menu={!picking && (pickable ? taskMenu(row, act, onOpen) : (
         <>
           <MenuItem icon="arrow-right" onClick={onOpen}>Open</MenuItem>
-          {isDone && <MenuItem icon="discard" onClick={() => act.reopen(row)}>Not done</MenuItem>}
+          {row.status === 'done' && <MenuItem icon="discard" onClick={() => act.reopen(row)}>Not done</MenuItem>}
+          {row.status === 'dismissed' && <MenuItem icon="discard" onClick={() => act.restore(row)}>Restore</MenuItem>}
           <MenuItem icon="arrow-swap" onClick={() => void act.move(row, row.profile === 'work' ? 'personal' : 'work')}>Move to {FILTER_LABEL[row.profile === 'work' ? 'personal' : 'work']}</MenuItem>
           <MenuItem icon="trash" danger onClick={() => act.remove(row)}>Delete</MenuItem>
         </>

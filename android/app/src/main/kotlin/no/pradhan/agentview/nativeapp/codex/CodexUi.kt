@@ -130,7 +130,7 @@ class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Uni
 @Composable
 fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, onOpen: () -> Unit) {
     val haptic = LocalHapticFeedback.current
-    val isDone = row.status == "done"
+    val isDone = row.status == "done" || row.status == "dismissed"
     val picking = pick?.picking == true
     val swipeable = row.status == "open" && !picking
     val current by rememberUpdatedState(row)
@@ -154,7 +154,7 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
             ListRow(
                 title = row.title ?: UNTITLED,
                 meta = taskMeta(row, now, inDay),
-                leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (isDone) actions.reopen(row) else actions.done(row) } } },
+                leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (row.status == "dismissed") "Restore ${row.title}" else if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
                 state = if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
                 stateSlot = true,
                 menu = { dismiss -> TaskMenu(row, dismiss, actions, onOpen) },
@@ -202,6 +202,7 @@ fun ColumnScope.TaskMenu(row: Row, dismiss: () -> Unit, actions: TaskActions, on
         MenuItem("Tomorrow", "calendar", { dismiss(); actions.tomorrow(row) })
     }
     if (row.status == "done") MenuItem("Not done", "discard", { dismiss(); actions.reopen(row) })
+    if (row.status == "dismissed") MenuItem("Restore", "discard", { dismiss(); actions.restore(row) })
     MenuItem("Move to ${profileLabel(other)}", "arrow-swap", { dismiss(); actions.move(row, other) })
     MenuItem("Delete", "trash", { dismiss(); actions.delete(row) }, danger = true)
 }

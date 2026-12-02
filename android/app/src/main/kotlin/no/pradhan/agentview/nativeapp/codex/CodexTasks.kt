@@ -24,6 +24,7 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
             "suggested" -> review.add(r)
             "note" -> notes.add(r)
             "done" -> if (r.statusTime >= today) done.add(r)
+            "dismissed" -> if (isAutoDone(r.str("tags")) && r.statusTime >= today) done.add(r)
         }
     }
     open.sortWith(compareBy<Row> { it.at ?: 0L }.thenBy { it.updatedAt })

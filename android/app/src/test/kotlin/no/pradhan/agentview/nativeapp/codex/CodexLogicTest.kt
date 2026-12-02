@@ -88,6 +88,17 @@ class CodexLogicTest {
         assertEquals(8, split(items, null, NOW).let { it.overdue.size + it.today.size + it.later.size + it.review.size + it.doneToday.size })
     }
 
+    @Test fun doneTodayKeepsSuggestedTasksTheDoneCheckDismissedToday() {
+        val today = mapOf("status" to NOW - 1000)
+        val items = listOf(
+            item("codex", "dismissed", extra = *arrayOf("tags" to "slack auto-done")).copy(times = today),
+            item("mine", "dismissed").copy(times = today),
+            item("older", "dismissed", extra = *arrayOf("tags" to "auto-done")).copy(times = mapOf("status" to ms(2026, 11, 5))),
+        )
+        assertEquals(listOf("codex"), split(items, WORK, NOW).doneToday.map { it.id })
+        assertEquals(mapOf("status" to "suggested", "tags" to "slack keep-open"), reopenPatch("slack auto-done", "suggested"))
+    }
+
     @Test fun overviewIsEmptyWithoutOpenTasksInItsProfile() {
         val items = listOf(item("done", "done"), item("ask", "suggested"), item("gone").copy(deleted = true), item("cal", extra = *arrayOf("source" to "calendar")), item("home", profile = PERSONAL))
         assertEquals(false, hasOpenTasks(items, WORK))

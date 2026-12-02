@@ -264,7 +264,7 @@ private fun LazyListScope.agentSections(groups: List<Pair<AgentGroup, List<LiveC
 
 private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: TaskActions, all: Boolean, onShowAll: () -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onTasks: () -> Unit) {
     val rows = d.rows
-    val done = doneCount(d.s.doneToday.size, d.today.openCount)
+    val done = doneCount(d.s.doneToday.count { it.status == "done" }, d.today.openCount)
     val folded = rows.firstOrNull()?.fold
     item(key = "today") {
         SectionHeader("Today", action = if (done == null && folded == null) null else ({

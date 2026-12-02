@@ -79,7 +79,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
         </div>
       )}
       <RunningChats />
-      <TodayList meetings={others} overdue={openLate} risk={risk} tasks={task ? todo.filter((r) => r !== task) : todo} now={now} done={s.doneToday.length} open={openCount} />
+      <TodayList meetings={others} overdue={openLate} risk={risk} tasks={task ? todo.filter((r) => r !== task) : todo} now={now} done={s.doneToday.filter((r) => r.status === 'done').length} open={openCount} />
       {!s.overdue.length && !s.today.length && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
       <PlanDay meetings={s.meetingsToday} tasks={todo} now={now} />
       <GoalsBlock items={snap.items} meetings={snap.meetings} filter={filter} now={now} />

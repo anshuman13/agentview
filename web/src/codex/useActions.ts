@@ -94,6 +94,7 @@ export function useActions() {
     snoozeAsk: (r: ItemRow, until: number) => change(r, { snoozed_until: until }, `Snoozed to ${when(until)}`),
     tomorrow: (r: ItemRow) => { const at = nextNine(undefined, r.profile); change(r, { at, ...UNROLL }, `Moved to ${when(at)}`); },
     reopen: (r: ItemRow) => change(r, reopenPatch(r.tags), 'Moved back to Today'),
+    restore: (r: ItemRow) => change(r, reopenPatch(r.tags, 'suggested'), 'Back to review'),
     snooze: (r: ItemRow, at = nextNine(undefined, r.profile)) => change(r, { at, ...unrollFor(at) }, `Snoozed to ${when(at)}`),
     // Tomorrow 09:00, or the next 09:00 after the due time when that is later.
     snoozeLater: (r: ItemRow, now = Date.now()) => { const at = snoozeLaterAt(r.at, now, r.profile); change(r, { at, ...unrollFor(at) }, `Snoozed to ${when(at)}`); },

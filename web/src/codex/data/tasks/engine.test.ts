@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'bun:test';
 import { edited, hasDay, isQuestion, latestDigest, moved, newCapture, nextNine, parseWhen, runSync, split, splitTitle, stripWhen } from './engine';
 import { rowToChange, type ItemRow } from '../sync';
+import { reopenPatch } from '../../../../../shared/autoDone';
 
 const now = new Date(2026, 9, 26, 17, 3, 20);
 const local = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m).getTime();
@@ -135,6 +136,20 @@ describe('split', () => {
     expect(ids(s.later)).toEqual(['soon']);
     expect(ids(s.review)).toEqual(['yours?']);
     expect(ids(s.doneToday)).toEqual(['done now']);
+  });
+});
+
+describe('split done today', () => {
+  it('keeps suggested tasks the done check dismissed today, with a Restore patch back to review', () => {
+    const base = { profile: 'work' as const, version: 1, updated_at: local(20, 9), deleted: 0, dirty: 0, text: null, source: 'slack', source_url: null, people: null, at: null, meeting_id: null, rolls: null, rolled_from: null, rank: null };
+    const at = (d: number) => JSON.stringify({ status: local(d, 10) });
+    const s = split([
+      { ...base, id: 'codex', title: 'codex', status: 'dismissed', tags: 'slack auto-done', field_times: at(26) },
+      { ...base, id: 'mine', title: 'mine', status: 'dismissed', tags: null, field_times: at(26) },
+      { ...base, id: 'older', title: 'older', status: 'dismissed', tags: 'auto-done', field_times: at(25) },
+    ], 'all', now.getTime());
+    expect(s.doneToday.map((r) => r.id)).toEqual(['codex']);
+    expect(reopenPatch('slack auto-done', 'suggested')).toEqual({ status: 'suggested', tags: 'slack keep-open' });
   });
 });
 
