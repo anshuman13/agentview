@@ -24,6 +24,22 @@ describe('scan prompt and counts', () => {
     expect(open).toContain(`[${askId('u2')}]`);
     expect(open).not.toContain(askId('u1'));
   });
+
+  test('lists open asks of any age', () => {
+    const db = openDb(':memory:');
+    saveScan(db, { chats: [], asks: [ask('old')], answered: [] }, at(27, 10));
+    db.prepare('UPDATE items SET updated_at = ? WHERE id = ?').run(at(28, 10) - 30 * DAY, askId('old'));
+    expect(scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(28, 10))).toContain(`[${askId('old')}]`);
+  });
+
+  test('lists only the 60 newest open asks', () => {
+    const db = openDb(':memory:');
+    const urls = Array.from({ length: 70 }, (_, i) => `https://x.test/a${i}`);
+    saveScan(db, { chats: [], asks: urls.map((u) => ask(u)), answered: [] }, at(27, 10));
+    urls.forEach((u, i) => db.prepare('UPDATE items SET updated_at = ? WHERE id = ?').run(at(1, 0) + i * DAY / 10, askId(u)));
+    const open = scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(28, 10)).split('Open asks:')[1].split('Open promises:')[0];
+    expect(urls.filter((u) => open.includes(`[${askId(u)}]`))).toEqual(urls.slice(10));
+  });
 });
 
 describe('ignored today', () => {
