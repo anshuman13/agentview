@@ -6,6 +6,7 @@ import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { askId, saveScan, threadKey } from './slackSave.js';
 import { HOUR } from '../core/time.js';
+import { closedByCodex } from '../../../shared/autoDone.js';
 
 const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime();
 const url = (u: string) => (u.startsWith('http') ? u : `https://x.slack.com/archives/C1/${u}`);
@@ -216,6 +217,31 @@ describe('afterScan', () => {
     expect(r.answered).toEqual([]);
     expect(posts).toEqual([]);
   });
+});
+
+test('an answer Codex sent itself closes as Closed by Codex; a kept-open ask keeps only the note; my Send stays untagged', async () => {
+  const now = at(22, 10);
+  const asks = [ask('u1'), ask('u2', { from: 'Ann' })];
+  const db = withAsks(asks, now);
+  applyChanges(db, [{ table: 'items', id: askId(url('u2')), profile: 'work', updated_at: now + 1, fields: { tags: 'keep-open' } }]);
+  await afterScan(db, away, ['ai-help'], asks, now + 2, post);
+  const item = (u: string) => db.prepare('SELECT status, text, tags FROM items WHERE id = ?').get(askId(url(u))) as { status: string; text: string; tags: string };
+  expect(item('u1').status).toBe('done');
+  expect(item('u1').tags).toContain('auto-done');
+  expect(item('u1').text).toContain(`Autopilot replied ${url('u1')}/reply: `);
+  expect(closedByCodex(item('u1').tags, item('u1').text)).toEqual({ label: 'Closed by Codex', reason: 'Autopilot replied', url: url('u1') + '/reply' });
+  expect(item('u2').status).toBe('suggested');
+  expect(item('u2').tags).toBe('keep-open');
+  expect(item('u2').text).toContain('Autopilot replied');
+  const db2 = withAsks([ask('u3'), ask('u4')], now);
+  await replyNow(db2, { enabled: true, dry_run: false }, askId(url('u3')), now, post);
+  const pressed = db2.prepare('SELECT status, tags FROM items WHERE id = ?').get(askId(url('u3'))) as { status: string; tags: string | null };
+  expect(pressed.status).toBe('done');
+  expect(pressed.tags ?? '').not.toContain('auto-done');
+  await replyNow(db2, { enabled: true, dry_run: false }, askId(url('u4')), now, async () => ANSWERED);
+  const other = db2.prepare('SELECT status, text, tags FROM items WHERE id = ?').get(askId(url('u4'))) as { status: string; text: string; tags: string };
+  expect(other.status).toBe('done');
+  expect(closedByCodex(other.tags, other.text)).toEqual({ label: 'Closed by Codex', reason: 'Answered in Slack', url: url('u4') });
 });
 
 describe('replyNow', () => {

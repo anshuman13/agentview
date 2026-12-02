@@ -134,7 +134,9 @@ sent task gets its checked time either way. The scan counts are `checked`, `clos
 `auto-done` for `keep-open`, and the check skips it for 14 days; closing it again drops `keep-open`. The apps show such a task as "Closed by Codex" (see
 [codex-flows.md](codex-flows.md)). The Slack and Gmail scans close the same way (`autoClose` in `core/autoClose.ts`, always
 to done): "Answered in Slack", "Replied in the DM", "Done in Slack", "Answered by mail" or "Done by mail" with the message,
-DM or thread link, and they leave a `keep-open` task younger than 14 days open.
+DM or thread link, and they leave a `keep-open` task younger than 14 days open. An answer the autopilot sent itself closes the
+same way with "Autopilot replied" and the reply link (its note stays); my own Send is a plain done, unless someone else answered
+first, which closes as "Answered in Slack" with the ask's link.
 
 ## Autopilot
 

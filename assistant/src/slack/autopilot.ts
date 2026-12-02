@@ -10,6 +10,7 @@ import { scanCosts, scanHealth } from '../core/scan.js';
 import { NEEDS_ME, PROFILE, needsMe, threadKey, webUrl } from './slackSave.js';
 import { liveClaims } from './draft.js';
 import { applyChanges } from '../core/sync.js';
+import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
 import { pushNtfy } from '../../../server/src/integrations/notify.js';
 import { DAY, HOUR, ymd } from '../core/time.js';
 
@@ -174,7 +175,8 @@ export const holdDue = (db: Database, who: string, now: number) =>
 type Sent = { status: 'sent' | 'dry' | 'answered' | 'changed'; url: string | null };
 
 // Sends one reply, or logs it in a dry run, and notes it on the task; an answer closes the task, a holding note leaves it.
-export async function sendReply(db: Database, c: AutopilotConfig, ask: { id: string; url: string; from: string; chat: string }, tier: Tier, text: string, now: number, post = postReply): Promise<Sent> {
+// pressed is my own Send: a plain done; an answer Codex sent itself closes like the done check, with "Closed by Codex" and Undo.
+export async function sendReply(db: Database, c: AutopilotConfig, ask: { id: string; url: string; from: string; chat: string }, tier: Tier, text: string, now: number, post = postReply, pressed = false): Promise<Sent> {
   const dry = c.dry_run !== false;
   let url: string | null = null;
   // The row exists before the post, so a failed post is kept for the retry and the digest.
@@ -197,14 +199,16 @@ export async function sendReply(db: Database, c: AutopilotConfig, ask: { id: str
   }
   const status = dry ? 'dry' : 'sent';
   db.prepare('UPDATE replies SET status = ?, tier = ?, text = ?, url = ?, sent_at = ?, why = NULL, tries = NULL WHERE profile = ? AND id = ?').run(status, tier, text, url, now, PROFILE, ask.id);
-  const row = db.prepare('SELECT text, updated_at FROM items WHERE profile = ? AND id = ? AND deleted = 0').get(PROFILE, ask.id) as { text: string | null; updated_at: number } | null;
+  const row = db.prepare('SELECT id, profile, status, text, tags, field_times, updated_at FROM items WHERE profile = ? AND id = ? AND deleted = 0').get(PROFILE, ask.id) as (Closable & { updated_at: number }) | null;
   if (row) {
     // The ask may have been saved this same millisecond, and a same-time edit loses.
     const at = Math.max(now, row.updated_at + 1);
     const note = `${dry ? 'Autopilot would reply' : 'Autopilot replied'}${url ? ` ${url}` : ''}: ${text}`;
     const fields: Record<string, string | null> = { text: `${row.text ? `${row.text}\n\n` : ''}${note}` };
-    if (tier === 'answer' && !dry) fields.status = 'done';
-    applyChanges(db, [{ table: 'items', id: ask.id, profile: PROFILE, updated_at: at, fields }]);
+    const close = tier === 'answer' && !dry;
+    const auto = close && !pressed ? autoClose({ ...row, text: fields.text }, ['suggested', 'unassigned', 'open'], 'Autopilot replied', url ?? ask.url, at) : null;
+    if (close && pressed) fields.status = 'done';
+    applyChanges(db, [auto ?? { table: 'items', id: ask.id, profile: PROFILE, updated_at: at, fields }]);
   }
   return { status, url };
 }
@@ -303,11 +307,17 @@ export async function replyNow(db: Database, c: AutopilotConfig, id: string, now
   const [from = '', chat = 'DM'] = (row.people ?? '').split(' · ');
   // The scan's tier stays on the row, so the sent-unchanged measure can tell answers from holding notes.
   const tier = TIERS.find((t) => t === held?.tier) ?? ((row.tags ?? '').split(' ').includes(NEEDS_ME) ? 'hold' : 'answer');
-  const r = await sendReply(db, { ...c, dry_run: false }, { id, url: row.source_url, from, chat }, tier, draft, now, post);
+  const r = await sendReply(db, { ...c, dry_run: false }, { id, url: row.source_url, from, chat }, tier, draft, now, post, true);
   if (edited) db.prepare('UPDATE replies SET edited = 1 WHERE profile = ? AND id = ?').run(PROFILE, id);
   // The draft as the scan wrote it, kept for the corrections run.
   if (edited && row.draft && row.draft.trim() !== draft) db.prepare('UPDATE replies SET draft_text = ? WHERE profile = ? AND id = ? AND draft_text IS NULL').run(row.draft, PROFILE, id);
-  if (r.status === 'sent' || r.status === 'answered') applyChanges(db, [{ table: 'items', id, profile: PROFILE, updated_at: Math.max(now, row.updated_at + 1), fields: { status: 'done', ...(text !== undefined ? { draft } : {}) } }]);
+  const at = Math.max(now, row.updated_at + 1);
+  if (r.status === 'sent') applyChanges(db, [{ table: 'items', id, profile: PROFILE, updated_at: at, fields: { status: 'done', ...(text !== undefined ? { draft } : {}) } }]);
+  // Someone else answered first: closed by Codex with the ask's link.
+  if (r.status === 'answered') {
+    const c = autoClose(closableRow(db)(PROFILE, id), ['suggested', 'open'], 'Answered in Slack', row.source_url, at);
+    if (c) applyChanges(db, [text !== undefined ? { ...c, fields: { ...c.fields, draft } } : c]);
+  }
   // My reply is now the last message of the DM, so it no longer waits on me before the next scan.
   const dm = chat === 'DM' && r.status === 'sent' ? /\/archives\/([^/]+)\//.exec(row.source_url)?.[1] : undefined;
   if (dm && db.prepare('SELECT 1 FROM chats WHERE profile = ? AND id = ? AND waiting = 1').get(PROFILE, dm)) applyChanges(db, [{ table: 'chats', id: dm, profile: PROFILE, updated_at: now, fields: { waiting: 0 } }]);
