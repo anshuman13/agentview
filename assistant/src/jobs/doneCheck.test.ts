@@ -73,6 +73,7 @@ const stub = (checks: Verdict[], calls: { prompt: string; names: string[] }[] = 
   for (const r of results) onResult(JSON.stringify([{ type: 'tool_result', content: [{ type: 'text', text: `found ${r}` }] }]));
   await t.find((x) => x.name === 'save_checks')!.handler({ checks }, {});
 };
+const scanOf = (db: Db, p: string) => JSON.parse((db.prepare(`SELECT value FROM meta WHERE key = 'scan:donecheck:${p}'`).get() as { value: string }).value) as { counts?: Record<string, number>; error?: string };
 const seen = (db: Db) => JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'donecheck:seen'").get() as { value: string }).value) as Record<string, number>;
 
 test('a done verdict with a URL closes open tasks as done and suggested ones as dismissed', async () => {
@@ -176,7 +177,7 @@ test('a pass that throws saves what came in and rethrows', async () => {
   expect(seen(db)).toEqual({ a: NOW, b: NOW });
 });
 
-test('runs once per profile on a weekday from 09:00, skips paused profiles and records scan:donecheck', async () => {
+test('runs once per profile on a weekday from 09:00, skips paused profiles and records scan:donecheck:<profile>', async () => {
   const db = openDb(':memory:');
   item(db, 'a', {});
   item(db, 'b', {}, OLD, 'personal');
@@ -189,8 +190,8 @@ test('runs once per profile on a weekday from 09:00, skips paused profiles and r
   expect(await runDoneChecks(db, NOW + 60_000, model, notPaused)).toEqual(['personal']);
   expect(await runDoneChecks(db, NOW + 120_000, model, notPaused)).toEqual([]);
   expect(calls.length).toBe(2);
-  const scan = JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'scan:donecheck'").get() as { value: string }).value);
-  expect(scan.counts).toEqual({ checked: 1, closed: 0, saved: 1, unsaved: 0 });
+  expect(scanOf(db, 'work').counts).toEqual({ checked: 1, closed: 0, saved: 1, unsaved: 0 });
+  expect(scanOf(db, 'personal').error).toBe('Haiku did not save the done check');
   expect(await runDoneChecks(db, NOW + DAY, model, notPaused)).toEqual(['work', 'personal']);
 });
 
@@ -202,6 +203,18 @@ test('a failed run is recorded and not retried the same day', async () => {
   await runDoneChecks(db, NOW, fail, async (_db, p) => p === 'personal');
   await runDoneChecks(db, NOW + 60_000, fail, async (_db, p) => p === 'personal');
   expect(runs).toBe(1);
-  const scan = JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'scan:donecheck'").get() as { value: string }).value);
-  expect(scan.error).toBe('Haiku did not save the done check');
+  expect(scanOf(db, 'work').error).toBe('Haiku did not save the done check');
+});
+
+test('one profile failing does not hide the other', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  item(db, 'b', {}, OLD, 'personal');
+  const ok = stub([{ id: 'b', verdict: 'open' }]);
+  const model: typeof ok = (prompt, tools, done, profile, onResult) => (profile === 'work' ? Promise.reject(new Error('boom')) : ok(prompt, tools, done, profile, onResult));
+  expect(await runDoneChecks(db, NOW, model, async () => false)).toEqual(['work', 'personal']);
+  expect(scanOf(db, 'work').error).toBe('boom');
+  expect(scanOf(db, 'personal').error).toBeUndefined();
+  expect(scanOf(db, 'personal').counts?.checked).toBe(1);
+  expect(db.prepare("SELECT 1 FROM meta WHERE key = 'scan:donecheck'").get()).toBeNull();
 });

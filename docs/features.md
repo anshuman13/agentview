@@ -53,7 +53,7 @@ Codex lists Search, Overview, Tasks, Meetings, Wiki, Jobs, a grey Planning label
 nav, the sync line says when the app last synced with the hub, how many changes still wait for the hub, and "Not saved on this device" when the local copy cannot be written. While the hub cannot be reached, the banner above the list (on the phone "Can't reach the hub" with Retry) says how old the shown data is, such as "Last synced 14:20" or "Last synced yesterday 14:20" (`syncedAt` in `shared/syncText.ts`). While the hub skips its Slack, Gmail, calendar scan or done check because
 that Claude account is at its usage limit, a line below it names the paused scans and the time the limit ends.
 When everything is healthy that one line is all the nav shows; clicking it syncs and shows the scan lines. When a scan failed, stalled or is paused, one small
-line per source appears below it with the last Slack, Gmail, done check ("Done check 09:01 · 40 checked, 3 closed") and calendar run, its counts, the error in the warning color,
+line per source appears below it with the last Slack, Gmail, done check per profile ("Done check (work) 09:01 · 40 checked, 3 closed") and calendar run, its counts, the error in the warning color,
 or "not set up"; Slack and Gmail have a "Scan now" button.
 
 - Codex lists share design tokens in tokens.css: `--row-h` (40px), `--row-title` and `--row-meta` (md and sm type), `--meta-fg` (muted secondary text) and `--hairline` (1px separators). Task rows, section headers with counts and the Slack Summary page use them.
