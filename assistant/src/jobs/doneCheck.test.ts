@@ -367,3 +367,26 @@ test('Check now runs one profile, records its scan, counts as the day\'s try and
   expect((await call()).status).toBe(409);
   expect(calls.length).toBe(1);
 });
+
+test('a dry run answers every verdict and leaves the db unchanged', async () => {
+  const db = openDb(':memory:');
+  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'p1', 'Add the gateway', 'org/api', 'https://github.com/org/api/pull/41', NOW - DAY);
+  item(db, 'pr', { source_url: 'https://github.com/org/api/pull/41' });
+  item(db, 'shown', {});
+  item(db, 'madeup', {});
+  item(db, 'silent', {});
+  const dump = () => JSON.stringify([db.prepare('SELECT * FROM items ORDER BY id').all(), db.prepare('SELECT * FROM meta ORDER BY key').all()]);
+  const before = dump();
+  const model = stub([
+    { id: 'shown', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'Replied' },
+    { id: 'madeup', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'Guess' },
+  ], [], ['https://x.slack.com/archives/C1/p1']);
+  const routes = scanRoutes({ 'donecheck:work': doneCheckScan('work', model, async () => false) });
+  const res = new Reply();
+  await routes['POST /scan']({ req: new Request('http://x'), res, url: new URL('http://x/scan?name=donecheck:work&dry=1'), device: 'd', getDb: () => db });
+  const r = await res.response;
+  const { dry } = (await r.json()) as { dry: { closed: number; rows: { id: string; verdict: string; kept: boolean }[] } };
+  expect(dump()).toBe(before);
+  expect(dry.closed).toBe(2);
+  expect(dry.rows.map((x) => [x.id, x.verdict, x.kept]).sort()).toEqual([['madeup', 'done', false], ['pr', 'done', true], ['shown', 'done', true], ['silent', 'unsaved', false]]);
+});

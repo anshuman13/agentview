@@ -16,8 +16,10 @@ export function scanRoutes(scanners = SCANNERS): Routes {
       if (!s) return send(res, 400, { error: 'Unknown scan' });
       if (!s.setUp()) return send(res, 409, { error: `${name} is not set up` });
       if (await s.paused(getDb())) return send(res, 409, { error: `${name} scans are paused at the Claude usage limit` });
+      const dry = url.searchParams.get('dry') === '1';
+      if (dry && !s.dry) return send(res, 400, { error: `${name} has no dry run` });
       try {
-        send(res, 200, { counts: await s.run(getDb()) });
+        send(res, 200, dry ? { dry: await s.dry!(getDb()) } : { counts: await s.run(getDb()) });
       } catch (err) {
         send(res, 502, { error: errText(err) });
       }

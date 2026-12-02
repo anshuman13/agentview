@@ -44,6 +44,9 @@ export function closeTask(db: Database, task: CheckTask, reason: string, url: st
   applyChanges(db, [closeChange(task, reason, url, now)]);
 }
 
+// A dry run's answer for one task: the verdict, and whether the evidence rule would close it.
+export type DryRow = { id: string; title: string; verdict: string; url?: string; reason?: string; kept: boolean };
+
 export type PrState = { state: string; title: string };
 export type GhRunner = (url: string) => Promise<PrState>;
 const ghPr: GhRunner = async (url) => {
@@ -56,7 +59,7 @@ const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 
 // Closes, without a model call, the tasks whose source or text holds a PR URL the auto-merge merged, or a GitHub PR
 // URL that gh reports as merged (one call per URL; a failing call leaves the task for the model). Returns the rest.
-export async function closeShipped(db: Database, tasks: CheckTask[], now: number, gh: GhRunner = ghPr) {
+export async function closeShipped(db: Database, tasks: CheckTask[], now: number, gh: GhRunner = ghPr, dry?: DryRow[]) {
   const prs = new Map<string, { title: string; url: string }[]>();
   const shipped = (p: Profile) => prs.get(p) ?? prs.set(p, db.prepare('SELECT title, url FROM shipped_prs WHERE profile = ?').all(p) as { title: string; url: string }[]).get(p)!;
   const states = new Map<string, Promise<PrState | null>>();
@@ -74,7 +77,8 @@ export async function closeShipped(db: Database, tasks: CheckTask[], now: number
         }
       }
     }
-    if (pr) {
+    if (pr && dry) dry.push({ id: t.id, title: t.title, verdict: 'done', url: pr.url, reason: `PR merged: ${pr.title}`, kept: true });
+    else if (pr) {
       closeTask(db, t, `PR merged: ${pr.title}`, pr.url, now);
       markChecked(db, [t.id], now);
     } else rest.push(t);
@@ -131,19 +135,25 @@ const threadIn = (url: string, text: string) => {
 // Closes tasks with a done verdict and an http link that a tool result of the pass showed exactly; the task's own link
 // counts only when a tool result returned it. A Gmail thread link also counts when a tool result named its thread id.
 // Every sent task gets today's checked time.
-export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, seen = '') {
+// A dry run lists every verdict in dry and writes nothing.
+export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, seen = '', dry?: DryRow[]) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const shown = urlsIn(seen);
   let closed = 0;
   for (const v of verdicts) {
     const t = byId.get(v.id);
+    if (!t) continue;
     const url = trimUrl(v.url?.trim() ?? '');
-    if (!t || v.verdict !== 'done' || !url || !/^https?:\/\/\S+$/.test(url)) continue;
-    if (!shown.has(url) && !threadIn(url, seen)) continue;
+    const kept = v.verdict === 'done' && /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen));
+    if (dry) dry.push({ id: t.id, title: t.title, verdict: v.verdict, url: v.url, reason: v.reason, kept });
+    if (!kept || dry) continue;
     closeTask(db, t, v.reason?.trim() || 'done', url, now);
     closed++;
   }
-  markChecked(db, tasks.map((t) => t.id), now);
+  if (dry) {
+    const answered = new Set(verdicts.map((v) => v.id));
+    for (const t of tasks) if (!answered.has(t.id)) dry.push({ id: t.id, title: t.title, verdict: 'unsaved', kept: false });
+  } else markChecked(db, tasks.map((t) => t.id), now);
   return closed;
 }
 
@@ -156,9 +166,9 @@ const haiku: Runner = Object.assign((prompt: string, tools: Parameters<typeof ru
 
 // One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass. Haiku saves in
 // batches; whatever came in is saved when the pass ends, and every sent task gets its checked time even on a failure.
-export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku, gh = ghPr): Promise<Counts> {
+export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku, gh = ghPr, dry?: DryRow[]): Promise<Counts> {
   const picked = pickTasks(db, profile, now);
-  const rest = await closeShipped(db, picked, now, gh);
+  const rest = await closeShipped(db, picked, now, gh, dry);
   const shipped = picked.length - rest.length;
   if (!rest.length) return { checked: picked.length, closed: shipped, saved: 0, unsaved: 0 };
   const servers = (await model.servers?.(profile)) ?? ALL_SERVERS;
@@ -174,7 +184,7 @@ export async function doneCheck(db: Database, profile: Profile, now = Date.now()
   let results = '';
   let failed: unknown = null;
   await model(checkPrompt(rest, now, servers), [save, taskContextTool(db, now, profile)], () => saved.size >= rest.length, profile, (text) => (results += `${text}\n`)).catch((err) => (failed = err));
-  const closed = saveChecks(db, rest, [...saved.values()], now, results);
+  const closed = saveChecks(db, rest, [...saved.values()], now, results, dry);
   if (failed) throw Object.assign(failed instanceof Error ? failed : new Error(String(failed)), { saved: saved.size });
   if (!saved.size) throw new Error('Haiku did not save the done check');
   return { checked: picked.length, closed: shipped + closed, saved: saved.size, unsaved: rest.length - saved.size };
@@ -206,11 +216,19 @@ export function checkProfile(db: Database, profile: Profile, now = Date.now(), m
   });
 }
 
+// The same pass as checkProfile, writing nothing: no closes, checked times, day key or scan row. Answers each task's verdict.
+export async function dryCheck(db: Database, profile: Profile, now = Date.now(), model = haiku, gh = ghPr) {
+  const rows: DryRow[] = [];
+  const counts = await doneCheck(db, profile, now, model, gh, rows);
+  return { ...counts, closed: rows.filter((r) => r.kept).length, rows };
+}
+
 // "Check now" for one profile's done check: skipped at the usage limit like the daily run.
 export const doneCheckScan = (profile: Profile, model = haiku, isPaused = paused): Scanner => ({
   setUp: () => true,
   paused: (db) => isPaused(db, profile, Date.now()),
   run: (db) => checkProfile(db, profile, Date.now(), model),
+  dry: (db) => dryCheck(db, profile, Date.now(), model),
 });
 
 // Weekdays from 09:00 each profile gets one done check a day, skipped while its account is at the usage limit. A run
