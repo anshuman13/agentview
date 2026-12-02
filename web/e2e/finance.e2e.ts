@@ -257,3 +257,54 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.close();
   });
 }
+
+// My finances against the stub's made-up /api/finance/personal: 14 payslips, two cash accounts, mortgage, budget, pension and weekly net worth.
+for (const scheme of ['light', 'dark'] as const) {
+  test(`My finances fits in ${scheme}`, async ({ browser }, info) => {
+    const p = await shownPage(browser, info.project.use);
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.goto('/?page=finance&view=personal');
+    await expect(p.getByRole('radio', { name: 'My finances' })).toBeChecked();
+    await expect(p.locator('.fn-personal')).toBeVisible();
+    for (const label of ['Income', 'Cash', 'Mortgage', 'Budget', 'Pension', 'Net worth']) await expect(p.locator('.fn-personal').getByText(label, { exact: true }).first()).toBeVisible();
+    await expect(p.locator('.fn-pairs .fn-bars-row')).toHaveCount(12);
+    await inColumn(p, ['.fn-views', '.fn-personal .fn-stat', '.fn-personal .fn-table-wrap', '.fn-pairs', '.fn-personal .fn-chart', '.fn-personal .fn-ranges button']);
+    for (const el of await p.locator('.fn-personal .fn-plot').all()) {
+      const b = await box(el);
+      expect(b.x + b.width).toBeLessThanOrEqual(p.viewportSize()!.width);
+    }
+    await p.screenshot({ path: info.outputPath(`personal-${scheme}.png`), fullPage: true });
+    // The mortgage sheet opens inside the viewport with its fields filled in.
+    await p.getByRole('button', { name: 'Edit mortgage' }).click();
+    const sheet = p.getByRole('dialog', { name: /mortgage/i });
+    await expect(sheet).toBeVisible();
+    await sheet.evaluate((n) => Promise.all(n.getAnimations({ subtree: true }).map((a) => a.finished)));
+    const v = p.viewportSize()!;
+    for (const el of await sheet.locator('input, button').all()) {
+      const b = await box(el);
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(v.width);
+    }
+    await expect(sheet.locator('input').first()).not.toHaveValue('');
+    await p.screenshot({ path: info.outputPath(`personal-sheet-${scheme}.png`) });
+    await p.close();
+  });
+
+  test(`hidden My finances requests and shows nothing in ${scheme}`, async ({ browser }, info) => {
+    const p = await browser.newPage(info.project.use);
+    const asked: string[] = [];
+    p.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/finance/personal')) asked.push(r.url()); });
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.goto('/?page=finance&view=personal');
+    await expect(p.getByText('My finances hidden')).toBeVisible();
+    await expect(p.locator('.fn-personal')).toHaveCount(0);
+    await expect(p.locator('.fn-stat')).toHaveCount(0);
+    await inColumn(p, ['.fn-views', '.fn-head-top']);
+    await p.screenshot({ path: info.outputPath(`personal-hidden-${scheme}.png`) });
+    expect(asked).toEqual([]);
+    await p.getByRole('button', { name: 'Show', exact: true }).click();
+    await expect(p.locator('.fn-personal')).toBeVisible();
+    expect(asked.length).toBeGreaterThan(0);
+    await p.close();
+  });
+}

@@ -4,6 +4,7 @@ import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
 import finance from './fixtures/finance.json';
 import live from './fixtures/live.json';
+import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
 import { quoteSession } from '../../shared/market';
@@ -180,6 +181,37 @@ function financePage() {
   return { ...finance, accounts, holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })), snapshots, syncing: false };
 }
 
+// My finances with made-up values: the last 14 payslips (one with holiday pay), dated accounts and weekly net worth over 400 days.
+function personalPage() {
+  const now = Date.now();
+  const day = 86_400_000;
+  const today = ymd(now);
+  const d = new Date(now);
+  const payslips = Array.from({ length: 14 }, (_, i) => {
+    const m = new Date(d.getFullYear(), d.getMonth() - 13 + i, 20);
+    const month = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
+    const holiday = m.getMonth() === 5;
+    return {
+      month, payDate: `${month}-20`, gross: holiday ? 66000 : 52000, tax: holiday ? 0 : 16000, net: holiday ? 65500 : 35500, base: 50000,
+      extras: holiday ? [{ label: 'Holiday pay', amount: 60000 }] : [], source: `${month}.txt`, edited: i === 12,
+    };
+  });
+  const snapshots = Array.from({ length: 58 }, (_, w) => {
+    const cash = 150_000 + w * 500, investments = 400_000 + w * 900, equity = 1_900_000 + w * 2_000, pension = 380_000 + w * 300;
+    return { day: ymd(now - (57 - w) * 7 * day), cash, investments, equity, pension, total: cash + investments + equity + pension };
+  });
+  const p = personal.data;
+  return {
+    ...personal,
+    data: {
+      ...p, payslips, snapshots,
+      cash: p.cash.map((a) => ({ ...a, asOf: today })),
+      mortgage: { ...p.mortgage, valueAsOf: today, asOf: today },
+      pension: { ...p.pension, asOf: today },
+    },
+  };
+}
+
 const GET: Record<string, (u: URL) => unknown> = {
   '/api/chat/events': () => ({ ...earlier, events: shift(earlier.events, Date.now() - 60_000) }),
   '/api/chat/spawned': (u) => (u.searchParams.get('session') === 's1' ? spawned : []),
@@ -205,6 +237,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/finance/world': worldPage,
   '/api/finance/search': () => searchHits,
   '/api/finance/opened': opened,
+  '/api/finance/personal': personalPage,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
 

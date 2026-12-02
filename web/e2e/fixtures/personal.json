@@ -1,0 +1,24 @@
+{
+  "data": {
+    "payslips": [],
+    "annual": [
+      { "year": 2024, "base": 540000, "holidayPay": 54000, "overtime": 0, "hourly": 0, "tax": 180000, "source": "annual-2024.txt" }
+    ],
+    "cash": [
+      { "id": "c1", "name": "Spending", "bank": "Example Bank", "balance": 25000, "asOf": "" },
+      { "id": "c2", "name": "Buffer savings with a rather long account name", "bank": "Example Bank", "balance": 150000, "asOf": "" }
+    ],
+    "mortgage": { "propertyValue": 5000000, "valueAsOf": "", "balance": 3000000, "ratePct": 5, "termYears": 25, "asOf": "" },
+    "budget": {
+      "income": null,
+      "lines": [
+        { "id": "b1", "name": "Food", "amount": 6000 },
+        { "id": "b2", "name": "Transport", "amount": 1000 },
+        { "id": "b3", "name": "Utilities", "amount": 2500 }
+      ]
+    },
+    "pension": { "ratePct": 7, "balance": 400000, "asOf": "" },
+    "snapshots": []
+  },
+  "investments": 450000
+}
