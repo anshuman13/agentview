@@ -1,0 +1,17 @@
+{
+  "parseNok": [
+    { "text": "1 234,56", "expected": 1234.56 },
+    { "text": "-1 234,56", "expected": -1234.56 },
+    { "text": "12 345,00", "expected": 12345 },
+    { "text": "12 345,50", "expected": 12345.5 },
+    { "text": "−1 000,00", "expected": -1000 },
+    { "text": "1 000,00-", "expected": -1000 },
+    { "text": "1.234,56", "expected": 1234.56 },
+    { "text": "1234", "expected": 1234 },
+    { "text": " 0,5 ", "expected": 0.5 },
+    { "text": "", "expected": null },
+    { "text": "abc", "expected": null },
+    { "text": "12.34", "expected": null },
+    { "text": "1 23,00", "expected": null }
+  ]
+}
