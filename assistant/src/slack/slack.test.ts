@@ -25,6 +25,22 @@ describe('scan prompt and counts', () => {
     expect(open).not.toContain(askId('u1'));
   });
 
+  test('lists closed asks and tasks of any source from the last 30 days', () => {
+    const db = openDb(':memory:');
+    const now = at(28, 10);
+    const add = (id: string, source: string, status: string, age: number) =>
+      applyChanges(db, [{ table: 'items', id, profile: 'work', updated_at: now - age * DAY, fields: { title: `Task ${id}`, source, status } }]);
+    add('job1', 'job', 'dismissed', 20);
+    add('gm1', 'gmail', 'done', 5);
+    add('old1', 'slack', 'done', 40);
+    add('cal1', 'calendar', 'done', 2);
+    const closed = scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), now).split('Recently closed asks')[1].split('Tracked tasks:')[0];
+    expect(closed).toContain('[job1]');
+    expect(closed).toContain('[gm1]');
+    expect(closed).not.toContain('[old1]');
+    expect(closed).not.toContain('[cal1]');
+  });
+
   test('lists open asks of any age', () => {
     const db = openDb(':memory:');
     saveScan(db, { chats: [], asks: [ask('old')], answered: [] }, at(27, 10));
