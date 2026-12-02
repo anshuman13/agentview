@@ -54,7 +54,7 @@ const Sent = z.object({
   subject: z.string().describe('The subject of the thread'),
   sent_at: z.string().describe('When I sent my last message, as YYYY-MM-DDTHH:MM local time'),
 });
-type MailScan = { asks: z.infer<typeof Ask>[]; answered: string[]; said?: z.infer<typeof Said>[]; waiting?: z.infer<typeof Sent>[]; replied?: string[] };
+type MailScan = { asks: z.infer<typeof Ask>[]; answered: string[]; fulfilled?: string[]; said?: z.infer<typeof Said>[]; waiting?: z.infer<typeof Sent>[]; replied?: string[] };
 // A thread where I asked something and nobody has replied yet.
 export type Unanswered = { thread: string; url: string; to: string; subject: string; sent_at: number };
 
@@ -91,10 +91,12 @@ export function saveMail(db: Database, r: MailScan, now = Date.now()) {
     changes.push({ table: 'items', id, profile: PROFILE, updated_at: now, fields: { title: p.title.trim(), text: p.quote.trim(), source: 'gmail', source_url: threadUrl(p.thread_id, p.url), people, at: parseWhen(p.due), status: 'suggested' } });
     said++;
   }
-  for (const thread of r.answered) {
-    const old = has.get(PROFILE, mailId(thread)) as { status: string } | null;
-    if (old && (old.status === 'suggested' || old.status === 'unassigned')) changes.push({ table: 'items', id: mailId(thread), profile: PROFILE, updated_at: now, fields: { status: 'done' } });
-  }
+  const close = (id: string, from: string[]) => {
+    const old = has.get(PROFILE, id) as { status: string } | null;
+    if (old && from.includes(old.status)) changes.push({ table: 'items', id, profile: PROFILE, updated_at: now, fields: { status: 'done' } });
+  };
+  for (const thread of r.answered) close(mailId(thread), ['suggested', 'unassigned', 'open']);
+  for (const thread of r.fulfilled ?? []) close(saidId(mailId(thread)), ['suggested', 'open']);
   applyChanges(db, changes);
   return { added, urgent, said };
 }
@@ -131,7 +133,8 @@ export function saveWaiting(db: Database, found: z.infer<typeof Sent>[], replied
 // One Haiku pass over the inbox since the last pass. Read only: the prompt and the allowed tools never send or change mail.
 async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
   const since = Math.max(Number(getMeta(db, 'gmail:last') ?? 0), now - 3 * DAY);
-  const open = db.prepare("SELECT id, title, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'gmail' AND id NOT LIKE 'said:%' AND status = 'suggested' AND updated_at > ?").all(PROFILE, now - 7 * DAY) as { id: string; title: string; people: string }[];
+  const open = db.prepare("SELECT id, title, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'gmail' AND id NOT LIKE 'said:%' AND status IN ('suggested', 'open') AND updated_at > ?").all(PROFILE, now - 7 * DAY) as { id: string; title: string; people: string }[];
+  const promises = db.prepare("SELECT id, title, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'gmail' AND id LIKE 'said:gmail:%' AND status IN ('suggested', 'open')").all(PROFILE) as { id: string; title: string; people: string }[];
   const waiting = unanswered(db);
   const daily = getMeta(db, 'gmail:waiting') !== ymd(now, '/');
   const unix = Math.floor(since / 1000);
@@ -139,6 +142,7 @@ async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
   const save = tool('save_mail', 'Save what you found. Call once at the end.', {
     asks: z.array(Ask),
     answered: z.array(z.string()).describe('Thread ids from the open asks that I have replied to since'),
+    fulfilled: z.array(z.string()).describe('Thread ids from my open promises that my mail shows I have done'),
     said: z.array(Said).describe('Things I promised to do in my own mail'),
     waiting: z.array(Sent).describe('Threads from the unanswered search where I asked something and nobody replied'),
     replied: z.array(z.string()).describe('Thread ids from my waiting list that someone has replied to'),
@@ -159,6 +163,7 @@ async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
     DRAFT_STEP,
     ...voiceLines(db),
     ...(open.length ? ['In answered, list thread ids of the open asks below that appear in my sent search.'] : []),
+    ...(promises.length ? ['In fulfilled, list thread ids of my open promises below where my sent mail shows I did what I promised.'] : []),
     `In said, add each new mail of mine that commits me to do something ("I'll send it tomorrow", "will get back to you"). Skip promises I kept later in the same thread. Today is ${localDate(now)}; set due only when I named a time.`,
     ...(daily ? ['In waiting, add threads from the unanswered search where the newest message is mine, it asks a person a question or for something, and nobody has replied since. Skip mail to systems, mailing lists and calendar replies.'] : []),
     ...(waiting.length ? ['In replied, list thread ids from my waiting list below that have a newer message from someone else in any search.'] : []),
@@ -166,6 +171,7 @@ async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
     'Open asks:',
     ...(open.length ? open.map((a) => `- ${a.id.slice('gmail:'.length)} ${a.people}: ${a.title}`) : ['(none)']),
     '',
+    ...(promises.length ? ['My open promises:', ...promises.map((p) => `- ${p.id.slice('said:gmail:'.length)} ${p.people}: ${p.title}`), ''] : []),
     ...(waiting.length ? ['My waiting list:', ...waiting.map((w) => `- ${w.thread} ${w.to}: ${w.subject}`), ''] : []),
     'Then call save_mail exactly once and stop. Do not use the em dash character.',
   ].join('\n');

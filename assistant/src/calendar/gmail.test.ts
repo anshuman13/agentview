@@ -25,13 +25,32 @@ describe('saveMail', () => {
     expect(item(db, 't2')!.source_url).toBe('https://mail.google.com/mail/u/0/#all/t2');
   });
 
-  test('closes answered threads I have not taken, and leaves accepted ones', () => {
+  test('closes answered threads, also ones I took', () => {
     const db = openDb(':memory:');
     saveMail(db, { asks: [ask('t1'), ask('t2')], answered: [] }, at(27, 10));
-    expect(acceptAsk(db, mailId('t2'), 'gmail')).toBe(true);
+    expect(acceptAsk(db, mailId('t2'), 'gmail', at(27, 10, 30))).toBe(true);
+    expect(item(db, 't2')!.status).toBe('open');
     saveMail(db, { asks: [], answered: ['t1', 't2', 't3'] }, at(27, 11));
     expect(item(db, 't1')!.status).toBe('done');
-    expect(item(db, 't2')!.status).toBe('open');
+    expect(item(db, 't2')!.status).toBe('done');
+  });
+
+  test('closes fulfilled promises and never changes done or dismissed rows', () => {
+    const db = openDb(':memory:');
+    const said = (thread_id: string) => ({ thread_id, to: 'Kim', title: { p1: 'Send Kim the budget', p2: 'Book the venue', p3: 'Share slides with Ola' }[thread_id]!, quote: "I'll send it" });
+    saveMail(db, { asks: [ask('t1'), ask('t2')], answered: [], said: [said('p1'), said('p2'), said('p3')] }, at(27, 10));
+    const status = (id: string) => (db.prepare('SELECT status FROM items WHERE id = ?').get(id) as { status: string }).status;
+    const set = db.prepare('UPDATE items SET status = ? WHERE id = ?');
+    set.run('open', 'said:gmail:p1');
+    set.run('done', mailId('t1'));
+    set.run('dismissed', mailId('t2'));
+    set.run('dismissed', 'said:gmail:p3');
+    saveMail(db, { asks: [], answered: ['t1', 't2'], fulfilled: ['p1', 'p2', 'p3', 't1'] }, at(27, 11));
+    expect(status('said:gmail:p1')).toBe('done');
+    expect(status('said:gmail:p2')).toBe('done');
+    expect(status('said:gmail:p3')).toBe('dismissed');
+    expect(item(db, 't1')!.status).toBe('done');
+    expect(item(db, 't2')!.status).toBe('dismissed');
   });
 });
 
