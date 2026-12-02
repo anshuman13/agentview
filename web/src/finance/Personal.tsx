@@ -1,32 +1,38 @@
 import { useState } from 'react';
 import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, netWorth, recentPayslips, WORTH_RANGES, worthSeries, type Payslip, type PersonalData, type WorthRange } from '../../../shared/personal';
-import { Button, Chip } from '../ui/Button';
+import { Button, Chip, IconButton } from '../ui/Button';
 import { EmptyState } from '../ui/Panel';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { LineChart, PairBars, chartColor } from './charts';
 import { localDay, Stat } from './Portfolio';
+import { PersonalSheet } from './FinanceSheets';
 import type { PersonalPage } from './personalApi';
+import type { PersonalEdit } from './personalForm';
 
 const nok = (n: number | null) => (n === null ? '-' : `${Math.round(n).toLocaleString('nb-NO')} NOK`);
 const amount = (n: number | null) => (n === null ? '-' : Math.round(n).toLocaleString('nb-NO'));
 const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString([], { month: 'short', year: 'numeric' });
 const pct = (n: number | null) => (n === null ? '-' : `${n.toLocaleString('nb-NO')} %`);
 const asOf = (day: string | null) => (day ? `as of ${day}` : undefined);
+type OnEdit = (edit: PersonalEdit) => void;
+const editButton = (label: string, onClick: () => void, icon = 'edit') => <IconButton icon={icon} label={label} size="sm" onClick={onClick} />;
+
 const extrasText = (p: Payslip) => p.extras.map((e) => `${e.label} ${amount(e.amount)}`).join(', ') || '-';
 
-function Income({ data, year }: { data: PersonalData; year: number }) {
+function Income({ data, year, onEdit }: { data: PersonalData; year: number; onEdit: OnEdit }) {
+  const add = editButton('Add payslip month', () => onEdit({ kind: 'payslip' }), 'add');
   const { ytd, years } = incomeTotals(data, year);
   const months = [...data.payslips].sort((a, b) => b.month.localeCompare(a.month));
   if (!months.length && !years.length) return (
     <div>
-      <Section label="Income" />
+      <Section label="Income" action={add} />
       <span className="fn-note">No payslips yet. Import them with the finance tool's import_payslips.</span>
     </div>
   );
   return (
     <div>
-      <Section label="Income" />
+      <Section label="Income" action={add} />
       <div className="fn-stats">
         <Stat label={`Gross ${year}`} value={nok(ytd.gross)} note={`${ytd.months} ${ytd.months === 1 ? 'month' : 'months'}`} />
         <Stat label={`Tax ${year}`} value={nok(ytd.tax)} />
@@ -63,7 +69,7 @@ function Income({ data, year }: { data: PersonalData; year: number }) {
           <tbody>
             {months.map((p) => (
               <tr key={p.month}>
-                <td>{monthLabel(p.month)}{p.edited && <span className="fn-note"> · edited</span>}</td>
+                <td><button type="button" className="fn-link" aria-label={`Edit payslip ${p.month}`} onClick={() => onEdit({ kind: 'payslip', payslip: p })}>{monthLabel(p.month)}</button>{p.edited && <span className="fn-note"> · edited</span>}</td>
                 <td className="fn-num">{p.payDate ?? '-'}</td>
                 <td className="num fn-num">{amount(p.gross)}</td>
                 <td className="num fn-num">{amount(p.tax)}</td>
@@ -79,11 +85,11 @@ function Income({ data, year }: { data: PersonalData; year: number }) {
   );
 }
 
-function Cash({ data }: { data: PersonalData }) {
+function Cash({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
   const { total, monthsCovered } = cashSummary(data);
   return (
     <div>
-      <Section label="Cash" />
+      <Section label="Cash" action={editButton('Add cash account', () => onEdit({ kind: 'cash' }), 'add')} />
       <div className="fn-stats">
         <Stat label="Total cash" value={nok(total)} note={monthsCovered === null ? 'covers - months of outgoings' : `covers ${monthsCovered.toLocaleString('nb-NO')} months of outgoings`} />
       </div>
@@ -94,7 +100,7 @@ function Cash({ data }: { data: PersonalData }) {
             <tbody>
               {data.cash.map((a) => (
                 <tr key={a.id}>
-                  <td>{a.name}</td>
+                  <td><button type="button" className="fn-link" aria-label={`Edit ${a.name}`} onClick={() => onEdit({ kind: 'cash', account: a })}>{a.name}</button></td>
                   <td className="fn-note">{a.bank || '-'}</td>
                   <td className="num fn-num">{amount(a.balance)}</td>
                   <td className="fn-num">{a.asOf || '-'}</td>
@@ -108,12 +114,12 @@ function Cash({ data }: { data: PersonalData }) {
   );
 }
 
-function Mortgage({ data }: { data: PersonalData }) {
+function Mortgage({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
   const m = data.mortgage;
   const split = mortgageSplit(m);
   return (
     <div>
-      <Section label="Mortgage" />
+      <Section label="Mortgage" action={editButton('Edit mortgage', () => onEdit({ kind: 'mortgage' }))} />
       <div className="fn-stats">
         <Stat label="Property value" value={nok(m.propertyValue)} note={asOf(m.valueAsOf)} />
         <Stat label="Balance" value={nok(m.balance)} note={asOf(m.asOf)} />
@@ -128,11 +134,11 @@ function Mortgage({ data }: { data: PersonalData }) {
   );
 }
 
-function Budget({ data }: { data: PersonalData }) {
+function Budget({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
   const b = budgetSummary(data);
   return (
     <div>
-      <Section label="Budget" />
+      <Section label="Budget" action={editButton('Edit budget', () => onEdit({ kind: 'budget' }))} />
       <div className="fn-stats">
         <Stat label="Monthly income" value={nok(b.income)} note={data.budget.income === null ? 'average net of the last 3 payslips' : undefined} />
         <Stat label="Outgoings" value={nok(b.outgoings)} />
@@ -157,11 +163,11 @@ function Budget({ data }: { data: PersonalData }) {
   );
 }
 
-function Pension({ data }: { data: PersonalData }) {
+function Pension({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
   const p = data.pension;
   return (
     <div>
-      <Section label="Pension" />
+      <Section label="Pension" action={editButton('Edit pension', () => onEdit({ kind: 'pension' }))} />
       <div className="fn-stats">
         <Stat label="Balance" value={nok(p.balance)} note={asOf(p.asOf)} />
         <Stat label="Employer rate" value={pct(p.ratePct)} />
@@ -193,16 +199,18 @@ function NetWorth({ data, investments, now }: { data: PersonalData; investments:
 }
 
 export function Personal({ page, error, reload, now }: { page: PersonalPage | null; error: string | null; reload: () => void; now: number }) {
+  const [edit, setEdit] = useState<PersonalEdit | null>(null);
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load My finances" hint={error} action={<Button size="sm" onClick={reload}>Retry</Button>} />;
   if (!page) return <Skeleton />;
   return (
     <div className="fn-personal">
-      <Income data={page.data} year={new Date(now).getFullYear()} />
-      <Cash data={page.data} />
-      <Mortgage data={page.data} />
-      <Budget data={page.data} />
-      <Pension data={page.data} />
+      <Income data={page.data} year={new Date(now).getFullYear()} onEdit={setEdit} />
+      <Cash data={page.data} onEdit={setEdit} />
+      <Mortgage data={page.data} onEdit={setEdit} />
+      <Budget data={page.data} onEdit={setEdit} />
+      <Pension data={page.data} onEdit={setEdit} />
       <NetWorth data={page.data} investments={page.investments} now={now} />
+      {edit && <PersonalSheet edit={edit} data={page.data} onClose={() => setEdit(null)} onSaved={reload} />}
     </div>
   );
 }
