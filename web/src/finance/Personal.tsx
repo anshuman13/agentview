@@ -1,4 +1,4 @@
-import { incomeTotals, recentPayslips, type Payslip, type PersonalData } from '../../../shared/personal';
+import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, recentPayslips, type Payslip, type PersonalData } from '../../../shared/personal';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/Panel';
 import { Section } from '../ui/Section';
@@ -10,6 +10,8 @@ import type { PersonalPage } from './personalApi';
 const nok = (n: number | null) => (n === null ? '-' : `${Math.round(n).toLocaleString('nb-NO')} NOK`);
 const amount = (n: number | null) => (n === null ? '-' : Math.round(n).toLocaleString('nb-NO'));
 const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString([], { month: 'short', year: 'numeric' });
+const pct = (n: number | null) => (n === null ? '-' : `${n.toLocaleString('nb-NO')} %`);
+const asOf = (day: string | null) => (day ? `as of ${day}` : undefined);
 const extrasText = (p: Payslip) => p.extras.map((e) => `${e.label} ${amount(e.amount)}`).join(', ') || '-';
 
 function Income({ data, year }: { data: PersonalData; year: number }) {
@@ -76,12 +78,107 @@ function Income({ data, year }: { data: PersonalData; year: number }) {
   );
 }
 
+function Cash({ data }: { data: PersonalData }) {
+  const { total, monthsCovered } = cashSummary(data);
+  return (
+    <div>
+      <Section label="Cash" />
+      <div className="fn-stats">
+        <Stat label="Total cash" value={nok(total)} note={monthsCovered === null ? 'covers - months of outgoings' : `covers ${monthsCovered.toLocaleString('nb-NO')} months of outgoings`} />
+      </div>
+      {data.cash.length ? (
+        <div className="fn-table-wrap">
+          <table className="fn-table">
+            <thead><tr><th>Account</th><th>Bank</th><th className="num">Balance</th><th>As of</th></tr></thead>
+            <tbody>
+              {data.cash.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.name}</td>
+                  <td className="fn-note">{a.bank || '-'}</td>
+                  <td className="num fn-num">{amount(a.balance)}</td>
+                  <td className="fn-num">{a.asOf || '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <span className="fn-note">No cash accounts yet.</span>}
+    </div>
+  );
+}
+
+function Mortgage({ data }: { data: PersonalData }) {
+  const m = data.mortgage;
+  const split = mortgageSplit(m);
+  return (
+    <div>
+      <Section label="Mortgage" />
+      <div className="fn-stats">
+        <Stat label="Property value" value={nok(m.propertyValue)} note={asOf(m.valueAsOf)} />
+        <Stat label="Balance" value={nok(m.balance)} note={asOf(m.asOf)} />
+        <Stat label="Equity" value={nok(split.equity)} note={`loan to value ${pct(split.ltvPct)}`} />
+      </div>
+      <div className="fn-stats">
+        <Stat label="Monthly payment" value={nok(split.payment)} note={`${pct(m.ratePct)} rate, ${m.termYears ?? '-'} years left`} />
+        <Stat label="Interest this month" value={nok(split.interest)} />
+        <Stat label="Principal this month" value={nok(split.principal)} />
+      </div>
+    </div>
+  );
+}
+
+function Budget({ data }: { data: PersonalData }) {
+  const b = budgetSummary(data);
+  return (
+    <div>
+      <Section label="Budget" />
+      <div className="fn-stats">
+        <Stat label="Monthly income" value={nok(b.income)} note={data.budget.income === null ? 'average net of the last 3 payslips' : undefined} />
+        <Stat label="Outgoings" value={nok(b.outgoings)} />
+        <Stat label="Surplus" value={nok(b.surplus)} className={b.surplus !== null && b.surplus < 0 ? 'fn-down' : undefined} note={`savings rate ${pct(b.savingsRatePct)}`} />
+      </div>
+      {b.lines.length ? (
+        <div className="fn-table-wrap">
+          <table className="fn-table">
+            <thead><tr><th>Outgoing</th><th className="num">Per month</th></tr></thead>
+            <tbody>
+              {b.lines.map((l) => (
+                <tr key={l.id}>
+                  <td>{l.name}{l.id === MORTGAGE_LINE_ID && <span className="fn-note"> · from the mortgage</span>}</td>
+                  <td className="num fn-num">{amount(l.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <span className="fn-note">No budget lines yet.</span>}
+    </div>
+  );
+}
+
+function Pension({ data }: { data: PersonalData }) {
+  const p = data.pension;
+  return (
+    <div>
+      <Section label="Pension" />
+      <div className="fn-stats">
+        <Stat label="Balance" value={nok(p.balance)} note={asOf(p.asOf)} />
+        <Stat label="Employer rate" value={pct(p.ratePct)} />
+      </div>
+    </div>
+  );
+}
+
 export function Personal({ page, error, reload, now }: { page: PersonalPage | null; error: string | null; reload: () => void; now: number }) {
   if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load My finances" hint={error} action={<Button size="sm" onClick={reload}>Retry</Button>} />;
   if (!page) return <Skeleton />;
   return (
     <div className="fn-personal">
       <Income data={page.data} year={new Date(now).getFullYear()} />
+      <Cash data={page.data} />
+      <Mortgage data={page.data} />
+      <Budget data={page.data} />
+      <Pension data={page.data} />
     </div>
   );
 }
