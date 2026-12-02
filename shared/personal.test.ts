@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { emptyPersonal, incomeTotals, mergePayslips, parseAnnual, parseNok, parsePayslip } from './personal';
+import { budgetSummary, cashSummary, emptyPersonal, incomeTotals, mergePayslips, mortgageSplit, parseAnnual, parseNok, parsePayslip } from './personal';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/personal.json', import.meta.url), 'utf8'));
 const slip = (file: string) => readFileSync(new URL(`./fixtures/payslips/${file}`, import.meta.url), 'utf8');
@@ -32,4 +32,7 @@ describe('personal', () => {
   });
   for (const c of fx.mergePayslips) it(`mergePayslips: ${c.name}`, () => expect(mergePayslips(c.stored, c.incoming)).toEqual(c.expected));
   for (const c of fx.incomeTotals) it(`incomeTotals: ${c.name}`, () => expect(incomeTotals(c.data, c.year)).toEqual(c.expected));
+  for (const c of fx.mortgageSplit) it(`mortgageSplit: ${c.name}`, () => expect(mortgageSplit(c.mortgage)).toEqual(c.expected));
+  for (const c of fx.budgetSummary) it(`budgetSummary: ${c.name}`, () => expect(budgetSummary(c.data)).toEqual(c.expected));
+  for (const c of fx.cashSummary) it(`cashSummary: ${c.name}`, () => expect(cashSummary(c.data)).toEqual(c.expected));
 });

@@ -192,3 +192,62 @@ export const incomeTotals = (data: Pick<PersonalData, 'payslips' | 'annual'>, ye
   });
   return { ytd: monthsTotal(year, slipsOf(year)), years };
 };
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export type MortgageSplit = { payment: number | null; interest: number | null; principal: number | null; ltvPct: number | null; equity: number | null };
+
+// Monthly annuity payment on the balance over the remaining term, this month's interest (balance x rate / 12) and the
+// principal part, in whole kroner. Loan to value is a percent with one decimal.
+export const mortgageSplit = (m: Mortgage): MortgageSplit => {
+  const { balance, ratePct, termYears, propertyValue } = m;
+  let payment: number | null = null, interest: number | null = null;
+  if (balance !== null && ratePct !== null) interest = balance * ratePct / 100 / 12;
+  if (balance !== null && ratePct !== null && termYears !== null && termYears > 0) {
+    const r = ratePct / 100 / 12, n = termYears * 12;
+    payment = r === 0 ? balance / n : balance * r / (1 - Math.pow(1 + r, -n));
+  }
+  return {
+    payment: payment === null ? null : Math.round(payment),
+    interest: interest === null ? null : Math.round(interest),
+    principal: payment === null || interest === null ? null : Math.round(payment) - Math.round(interest),
+    ltvPct: balance !== null && propertyValue ? round1(balance / propertyValue * 100) : null,
+    equity: balance !== null && propertyValue !== null ? propertyValue - balance : null,
+  };
+};
+
+const hasHolidayPay = (p: Payslip) => p.extras.some(e => e.label === 'Holiday pay');
+
+export type BudgetSummary = {
+  defaultIncome: number | null;
+  income: number | null;
+  lines: BudgetLine[];
+  outgoings: number;
+  surplus: number | null;
+  savingsRatePct: number | null;
+};
+
+export const MORTGAGE_LINE_ID = 'mortgage';
+
+// Income is the stored figure, else the average net of the last three payslips without holiday pay. lines are the
+// stored lines plus a computed Mortgage line when the payment is known.
+export const budgetSummary = (data: Pick<PersonalData, 'payslips' | 'budget' | 'mortgage'>): BudgetSummary => {
+  const recent = [...data.payslips].sort((a, b) => b.month.localeCompare(a.month))
+    .filter(p => !hasHolidayPay(p) && p.net !== null).slice(0, 3);
+  const defaultIncome = recent.length ? Math.round(recent.reduce((s, p) => s + p.net!, 0) / recent.length) : null;
+  const income = data.budget.income ?? defaultIncome;
+  const payment = mortgageSplit(data.mortgage).payment;
+  const lines = payment === null ? data.budget.lines : [...data.budget.lines, { id: MORTGAGE_LINE_ID, name: 'Mortgage', amount: payment }];
+  const outgoings = lines.reduce((s, l) => s + l.amount, 0);
+  const surplus = income === null ? null : income - outgoings;
+  return { defaultIncome, income, lines, outgoings, surplus, savingsRatePct: surplus !== null && income ? round1(surplus / income * 100) : null };
+};
+
+export type CashSummary = { total: number; outgoings: number; monthsCovered: number | null };
+
+// Months covered is total cash over monthly outgoings including the mortgage payment, one decimal; null with none.
+export const cashSummary = (data: Pick<PersonalData, 'payslips' | 'budget' | 'mortgage' | 'cash'>): CashSummary => {
+  const total = data.cash.reduce((s, a) => s + a.balance, 0);
+  const { outgoings } = budgetSummary(data);
+  return { total, outgoings, monthsCovered: outgoings > 0 ? round1(total / outgoings) : null };
+};

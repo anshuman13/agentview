@@ -402,5 +402,452 @@
         ]
       }
     }
+  ],
+  "mortgageSplit": [
+    {
+      "name": "annuity on a normal loan",
+      "mortgage": {
+        "propertyValue": 5000000,
+        "valueAsOf": "2026-01-01",
+        "balance": 3000000,
+        "ratePct": 6,
+        "termYears": 25,
+        "asOf": "2026-11-01"
+      },
+      "expected": {
+        "payment": 19329,
+        "interest": 15000,
+        "principal": 4329,
+        "ltvPct": 60,
+        "equity": 2000000
+      }
+    },
+    {
+      "name": "zero rate pays the balance evenly",
+      "mortgage": {
+        "propertyValue": 2000000,
+        "valueAsOf": null,
+        "balance": 1200000,
+        "ratePct": 0,
+        "termYears": 10,
+        "asOf": null
+      },
+      "expected": {
+        "payment": 10000,
+        "interest": 0,
+        "principal": 10000,
+        "ltvPct": 60,
+        "equity": 800000
+      }
+    },
+    {
+      "name": "missing values give nulls",
+      "mortgage": {
+        "propertyValue": null,
+        "valueAsOf": null,
+        "balance": null,
+        "ratePct": null,
+        "termYears": null,
+        "asOf": null
+      },
+      "expected": {
+        "payment": null,
+        "interest": null,
+        "principal": null,
+        "ltvPct": null,
+        "equity": null
+      }
+    }
+  ],
+  "budgetSummary": [
+    {
+      "name": "default income skips holiday pay and empty months",
+      "data": {
+        "payslips": [
+          {
+            "month": "2026-07",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 30000,
+            "base": null,
+            "extras": [],
+            "source": "2026-07.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-06",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 99000,
+            "base": null,
+            "extras": [
+              {
+                "label": "Holiday pay",
+                "amount": 40000
+              }
+            ],
+            "source": "2026-06.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-08",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 31000,
+            "base": null,
+            "extras": [],
+            "source": "2026-08.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-09",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": null,
+            "base": null,
+            "extras": [],
+            "source": "2026-09.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-10",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 32000,
+            "base": null,
+            "extras": [],
+            "source": "2026-10.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-05",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 20000,
+            "base": null,
+            "extras": [],
+            "source": "2026-05.txt",
+            "edited": false
+          }
+        ],
+        "budget": {
+          "income": null,
+          "lines": [
+            {
+              "id": "b1",
+              "name": "Food",
+              "amount": 8000
+            },
+            {
+              "id": "b2",
+              "name": "Transport",
+              "amount": 1000
+            }
+          ]
+        },
+        "mortgage": {
+          "propertyValue": 5000000,
+          "valueAsOf": "2026-01-01",
+          "balance": 3000000,
+          "ratePct": 6,
+          "termYears": 25,
+          "asOf": "2026-11-01"
+        }
+      },
+      "expected": {
+        "defaultIncome": 31000,
+        "income": 31000,
+        "lines": [
+          {
+            "id": "b1",
+            "name": "Food",
+            "amount": 8000
+          },
+          {
+            "id": "b2",
+            "name": "Transport",
+            "amount": 1000
+          },
+          {
+            "id": "mortgage",
+            "name": "Mortgage",
+            "amount": 19329
+          }
+        ],
+        "outgoings": 28329,
+        "surplus": 2671,
+        "savingsRatePct": 8.6
+      }
+    },
+    {
+      "name": "stored income with a negative surplus",
+      "data": {
+        "payslips": [
+          {
+            "month": "2026-07",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 30000,
+            "base": null,
+            "extras": [],
+            "source": "2026-07.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-06",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 99000,
+            "base": null,
+            "extras": [
+              {
+                "label": "Holiday pay",
+                "amount": 40000
+              }
+            ],
+            "source": "2026-06.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-08",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 31000,
+            "base": null,
+            "extras": [],
+            "source": "2026-08.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-09",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": null,
+            "base": null,
+            "extras": [],
+            "source": "2026-09.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-10",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 32000,
+            "base": null,
+            "extras": [],
+            "source": "2026-10.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-05",
+            "payDate": null,
+            "gross": null,
+            "tax": null,
+            "net": 20000,
+            "base": null,
+            "extras": [],
+            "source": "2026-05.txt",
+            "edited": false
+          }
+        ],
+        "budget": {
+          "income": 20000,
+          "lines": [
+            {
+              "id": "b1",
+              "name": "Food",
+              "amount": 8000
+            },
+            {
+              "id": "b2",
+              "name": "Transport",
+              "amount": 1000
+            }
+          ]
+        },
+        "mortgage": {
+          "propertyValue": 5000000,
+          "valueAsOf": "2026-01-01",
+          "balance": 3000000,
+          "ratePct": 6,
+          "termYears": 25,
+          "asOf": "2026-11-01"
+        }
+      },
+      "expected": {
+        "defaultIncome": 31000,
+        "income": 20000,
+        "lines": [
+          {
+            "id": "b1",
+            "name": "Food",
+            "amount": 8000
+          },
+          {
+            "id": "b2",
+            "name": "Transport",
+            "amount": 1000
+          },
+          {
+            "id": "mortgage",
+            "name": "Mortgage",
+            "amount": 19329
+          }
+        ],
+        "outgoings": 28329,
+        "surplus": -8329,
+        "savingsRatePct": -41.6
+      }
+    },
+    {
+      "name": "no payslips and no mortgage",
+      "data": {
+        "payslips": [],
+        "budget": {
+          "income": null,
+          "lines": [
+            {
+              "id": "b1",
+              "name": "Food",
+              "amount": 8000
+            },
+            {
+              "id": "b2",
+              "name": "Transport",
+              "amount": 1000
+            }
+          ]
+        },
+        "mortgage": {
+          "propertyValue": null,
+          "valueAsOf": null,
+          "balance": null,
+          "ratePct": null,
+          "termYears": null,
+          "asOf": null
+        }
+      },
+      "expected": {
+        "defaultIncome": null,
+        "income": null,
+        "lines": [
+          {
+            "id": "b1",
+            "name": "Food",
+            "amount": 8000
+          },
+          {
+            "id": "b2",
+            "name": "Transport",
+            "amount": 1000
+          }
+        ],
+        "outgoings": 9000,
+        "surplus": null,
+        "savingsRatePct": null
+      }
+    }
+  ],
+  "cashSummary": [
+    {
+      "name": "months covered includes the mortgage payment",
+      "data": {
+        "cash": [
+          {
+            "id": "c1",
+            "name": "Savings",
+            "bank": "Example Bank",
+            "balance": 150000,
+            "asOf": "2026-11-01"
+          },
+          {
+            "id": "c2",
+            "name": "Checking",
+            "bank": "Example Bank",
+            "balance": 20000,
+            "asOf": "2026-11-01"
+          }
+        ],
+        "payslips": [],
+        "budget": {
+          "income": null,
+          "lines": [
+            {
+              "id": "b1",
+              "name": "Food",
+              "amount": 8000
+            },
+            {
+              "id": "b2",
+              "name": "Transport",
+              "amount": 1000
+            }
+          ]
+        },
+        "mortgage": {
+          "propertyValue": 5000000,
+          "valueAsOf": "2026-01-01",
+          "balance": 3000000,
+          "ratePct": 6,
+          "termYears": 25,
+          "asOf": "2026-11-01"
+        }
+      },
+      "expected": {
+        "total": 170000,
+        "outgoings": 28329,
+        "monthsCovered": 6
+      }
+    },
+    {
+      "name": "zero outgoings covers no months",
+      "data": {
+        "cash": [
+          {
+            "id": "c1",
+            "name": "Savings",
+            "bank": "Example Bank",
+            "balance": 150000,
+            "asOf": "2026-11-01"
+          },
+          {
+            "id": "c2",
+            "name": "Checking",
+            "bank": "Example Bank",
+            "balance": 20000,
+            "asOf": "2026-11-01"
+          }
+        ],
+        "payslips": [],
+        "budget": {
+          "income": null,
+          "lines": []
+        },
+        "mortgage": {
+          "propertyValue": null,
+          "valueAsOf": null,
+          "balance": null,
+          "ratePct": null,
+          "termYears": null,
+          "asOf": null
+        }
+      },
+      "expected": {
+        "total": 170000,
+        "outgoings": 0,
+        "monthsCovered": null
+      }
+    }
   ]
 }
