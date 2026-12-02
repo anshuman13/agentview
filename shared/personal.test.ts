@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { emptyPersonal, parseAnnual, parseNok, parsePayslip } from './personal';
+import { emptyPersonal, incomeTotals, mergePayslips, parseAnnual, parseNok, parsePayslip } from './personal';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/personal.json', import.meta.url), 'utf8'));
 const slip = (file: string) => readFileSync(new URL(`./fixtures/payslips/${file}`, import.meta.url), 'utf8');
@@ -30,4 +30,6 @@ describe('personal', () => {
     expect(parsePayslip(slip('annual-2025.txt'), 'annual-2025.txt')).toBeNull();
     expect(parseAnnual(slip('2026-03.txt'), '2026-03.txt')).toBeNull();
   });
+  for (const c of fx.mergePayslips) it(`mergePayslips: ${c.name}`, () => expect(mergePayslips(c.stored, c.incoming)).toEqual(c.expected));
+  for (const c of fx.incomeTotals) it(`incomeTotals: ${c.name}`, () => expect(incomeTotals(c.data, c.year)).toEqual(c.expected));
 });

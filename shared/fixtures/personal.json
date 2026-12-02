@@ -132,5 +132,275 @@
         "source": "annual-2024.txt"
       }
     }
+  ],
+  "mergePayslips": [
+    {
+      "name": "adds new months, replaces imported ones, keeps hand-edited ones",
+      "stored": [
+        {
+          "month": "2026-02",
+          "payDate": "2026-02-20",
+          "gross": 50000,
+          "tax": 15000,
+          "net": 35000,
+          "base": 50000,
+          "extras": [],
+          "source": "2026-02.txt",
+          "edited": false
+        },
+        {
+          "month": "2026-01",
+          "payDate": "2026-01-20",
+          "gross": 51000,
+          "tax": 15000,
+          "net": 36000,
+          "base": 50000,
+          "extras": [],
+          "source": "2026-01.txt",
+          "edited": true
+        }
+      ],
+      "incoming": [
+        {
+          "month": "2026-01",
+          "payDate": "2026-01-20",
+          "gross": 52000,
+          "tax": 16000,
+          "net": 36000,
+          "base": 50000,
+          "extras": [],
+          "source": "2026-01.txt",
+          "edited": false
+        },
+        {
+          "month": "2026-02",
+          "payDate": "2026-02-20",
+          "gross": 52000,
+          "tax": 16000,
+          "net": 36000,
+          "base": 50000,
+          "extras": [],
+          "source": "2026-02.txt",
+          "edited": false
+        },
+        {
+          "month": "2026-03",
+          "payDate": "2026-03-20",
+          "gross": 52000,
+          "tax": 16000,
+          "net": 36000,
+          "base": 50000,
+          "extras": [],
+          "source": "2026-03.txt",
+          "edited": false
+        }
+      ],
+      "expected": {
+        "payslips": [
+          {
+            "month": "2026-01",
+            "payDate": "2026-01-20",
+            "gross": 51000,
+            "tax": 15000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-01.txt",
+            "edited": true
+          },
+          {
+            "month": "2026-02",
+            "payDate": "2026-02-20",
+            "gross": 52000,
+            "tax": 16000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-02.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-03",
+            "payDate": "2026-03-20",
+            "gross": 52000,
+            "tax": 16000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-03.txt",
+            "edited": false
+          }
+        ],
+        "added": 1,
+        "replaced": 1,
+        "skipped": 1
+      }
+    }
+  ],
+  "incomeTotals": [
+    {
+      "name": "annual statement for 2025, payslips only for 2024 and 2026",
+      "year": 2026,
+      "data": {
+        "payslips": [
+          {
+            "month": "2024-12",
+            "payDate": "2024-12-20",
+            "gross": 45000,
+            "tax": 13000,
+            "net": 32000,
+            "base": 50000,
+            "extras": [],
+            "source": "2024-12.txt",
+            "edited": false
+          },
+          {
+            "month": "2025-11",
+            "payDate": "2025-11-20",
+            "gross": 50000,
+            "tax": 15000,
+            "net": 35000,
+            "base": 50000,
+            "extras": [],
+            "source": "2025-11.txt",
+            "edited": false
+          },
+          {
+            "month": "2025-12",
+            "payDate": "2025-12-20",
+            "gross": 50000,
+            "tax": null,
+            "net": 35000,
+            "base": 50000,
+            "extras": [],
+            "source": "2025-12.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-01",
+            "payDate": "2026-01-20",
+            "gross": 52000,
+            "tax": 16000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-01.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-02",
+            "payDate": "2026-02-20",
+            "gross": null,
+            "tax": 16000,
+            "net": 36000,
+            "base": 50000,
+            "extras": [],
+            "source": "2026-02.txt",
+            "edited": false
+          },
+          {
+            "month": "2026-06",
+            "payDate": "2026-06-20",
+            "gross": 66000,
+            "tax": 0,
+            "net": 65500,
+            "base": 50000,
+            "extras": [
+              {
+                "label": "Holiday pay",
+                "amount": 60000
+              }
+            ],
+            "source": "2026-06.txt",
+            "edited": false
+          }
+        ],
+        "annual": [
+          {
+            "year": 2025,
+            "base": 600000,
+            "holidayPay": 60000,
+            "overtime": 4000,
+            "hourly": 20000,
+            "tax": 180000,
+            "source": "annual-2025.txt"
+          }
+        ]
+      },
+      "expected": {
+        "ytd": {
+          "year": 2026,
+          "gross": 118000,
+          "tax": 32000,
+          "net": 137500,
+          "months": 3,
+          "fromPayslips": true
+        },
+        "years": [
+          {
+            "year": 2026,
+            "gross": 118000,
+            "tax": 32000,
+            "net": 137500,
+            "months": 3,
+            "fromPayslips": true
+          },
+          {
+            "year": 2025,
+            "gross": 684000,
+            "tax": 180000,
+            "net": 70000,
+            "months": 2,
+            "fromPayslips": false
+          },
+          {
+            "year": 2024,
+            "gross": 45000,
+            "tax": 13000,
+            "net": 32000,
+            "months": 1,
+            "fromPayslips": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "no payslips this year and an annual statement with missing lines",
+      "year": 2027,
+      "data": {
+        "payslips": [],
+        "annual": [
+          {
+            "year": 2026,
+            "base": 600000,
+            "holidayPay": 60000,
+            "overtime": null,
+            "hourly": null,
+            "tax": null,
+            "source": "annual-2026.txt"
+          }
+        ]
+      },
+      "expected": {
+        "ytd": {
+          "year": 2027,
+          "gross": null,
+          "tax": null,
+          "net": null,
+          "months": 0,
+          "fromPayslips": true
+        },
+        "years": [
+          {
+            "year": 2026,
+            "gross": 660000,
+            "tax": null,
+            "net": null,
+            "months": 0,
+            "fromPayslips": false
+          }
+        ]
+      }
+    }
   ]
 }

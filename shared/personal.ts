@@ -146,3 +146,49 @@ export const parseAnnual = (text: string, file: string): AnnualStatement | null 
     source: name,
   };
 };
+
+export type PayslipMerge = { payslips: Payslip[]; added: number; replaced: number; skipped: number };
+
+// A re-imported month replaces the stored one unless that was edited by hand. Result is sorted by month, oldest first.
+export const mergePayslips = (stored: Payslip[], incoming: Payslip[]): PayslipMerge => {
+  const byMonth = new Map(stored.map(p => [p.month, p]));
+  let added = 0, replaced = 0, skipped = 0;
+  for (const p of incoming) {
+    const old = byMonth.get(p.month);
+    if (old?.edited) { skipped++; continue; }
+    if (old) replaced++; else added++;
+    byMonth.set(p.month, p);
+  }
+  const payslips = [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month));
+  return { payslips, added, replaced, skipped };
+};
+
+export type IncomeTotal = { year: number; gross: number | null; tax: number | null; net: number | null; months: number; fromPayslips: boolean };
+
+const sum = (values: (number | null)[]): number | null => {
+  const known = values.filter((v): v is number => v !== null);
+  return known.length ? known.reduce((a, b) => a + b, 0) : null;
+};
+
+const monthsTotal = (year: number, slips: Payslip[]): IncomeTotal => ({
+  year,
+  gross: sum(slips.map(p => p.gross)),
+  tax: sum(slips.map(p => p.tax)),
+  net: sum(slips.map(p => p.net)),
+  months: slips.length,
+  fromPayslips: true,
+});
+
+// ytd sums this year's payslips. Each year in years comes from its annual statement when there is one (gross is the sum
+// of its pay lines, tax its tax line, net still the payslips' sum), else from the months. years is newest first.
+export const incomeTotals = (data: Pick<PersonalData, 'payslips' | 'annual'>, year: number): { ytd: IncomeTotal; years: IncomeTotal[] } => {
+  const slipsOf = (y: number) => data.payslips.filter(p => p.month.startsWith(`${y}-`));
+  const all = new Set([...data.payslips.map(p => Number(p.month.slice(0, 4))), ...data.annual.map(a => a.year)]);
+  const years = [...all].sort((a, b) => b - a).map(y => {
+    const months = monthsTotal(y, slipsOf(y));
+    const a = data.annual.find(s => s.year === y);
+    if (!a) return months;
+    return { ...months, gross: sum([a.base, a.holidayPay, a.overtime, a.hourly]), tax: a.tax ?? months.tax, fromPayslips: false };
+  });
+  return { ytd: monthsTotal(year, slipsOf(year)), years };
+};
