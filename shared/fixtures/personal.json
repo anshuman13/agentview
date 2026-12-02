@@ -1,17 +1,136 @@
 {
   "parseNok": [
-    { "text": "1 234,56", "expected": 1234.56 },
-    { "text": "-1 234,56", "expected": -1234.56 },
-    { "text": "12 345,00", "expected": 12345 },
-    { "text": "12 345,50", "expected": 12345.5 },
-    { "text": "−1 000,00", "expected": -1000 },
-    { "text": "1 000,00-", "expected": -1000 },
-    { "text": "1.234,56", "expected": 1234.56 },
-    { "text": "1234", "expected": 1234 },
-    { "text": " 0,5 ", "expected": 0.5 },
-    { "text": "", "expected": null },
-    { "text": "abc", "expected": null },
-    { "text": "12.34", "expected": null },
-    { "text": "1 23,00", "expected": null }
+    {
+      "text": "1 234,56",
+      "expected": 1234.56
+    },
+    {
+      "text": "-1 234,56",
+      "expected": -1234.56
+    },
+    {
+      "text": "12 345,00",
+      "expected": 12345
+    },
+    {
+      "text": "12 345,50",
+      "expected": 12345.5
+    },
+    {
+      "text": "−1 000,00",
+      "expected": -1000
+    },
+    {
+      "text": "1 000,00-",
+      "expected": -1000
+    },
+    {
+      "text": "1.234,56",
+      "expected": 1234.56
+    },
+    {
+      "text": "1234",
+      "expected": 1234
+    },
+    {
+      "text": " 0,5 ",
+      "expected": 0.5
+    },
+    {
+      "text": "",
+      "expected": null
+    },
+    {
+      "text": "abc",
+      "expected": null
+    },
+    {
+      "text": "12.34",
+      "expected": null
+    },
+    {
+      "text": "1 23,00",
+      "expected": null
+    }
+  ],
+  "payslips": [
+    {
+      "name": "normal month",
+      "file": "2026-03.txt",
+      "expected": {
+        "month": "2026-03",
+        "payDate": "2026-03-20",
+        "gross": 52000,
+        "tax": 16000,
+        "net": 35500,
+        "base": 50000,
+        "extras": [],
+        "source": "2026-03.txt",
+        "edited": false
+      }
+    },
+    {
+      "name": "holiday pay month",
+      "file": "2026-06.txt",
+      "expected": {
+        "month": "2026-06",
+        "payDate": "2026-06-19",
+        "gross": 66000,
+        "tax": 0,
+        "net": 65500,
+        "base": 50000,
+        "extras": [
+          {
+            "label": "Holiday pay",
+            "amount": 60000
+          }
+        ],
+        "source": "2026-06.txt",
+        "edited": false
+      }
+    },
+    {
+      "name": "negative corrections",
+      "file": "2026-07.txt",
+      "expected": {
+        "month": "2026-07",
+        "payDate": "2026-07-20",
+        "gross": 48000,
+        "tax": 14000,
+        "net": 34000,
+        "base": 50000,
+        "extras": [],
+        "source": "2026-07.txt",
+        "edited": false
+      }
+    }
+  ],
+  "annual": [
+    {
+      "name": "with overtime and hourly pay",
+      "file": "annual-2025.txt",
+      "expected": {
+        "year": 2025,
+        "base": 600000,
+        "holidayPay": 60000,
+        "overtime": 4000,
+        "hourly": 20000,
+        "tax": 180000,
+        "source": "annual-2025.txt"
+      }
+    },
+    {
+      "name": "older layout without overtime",
+      "file": "annual-2024.txt",
+      "expected": {
+        "year": 2024,
+        "base": 550000,
+        "holidayPay": 55000,
+        "overtime": null,
+        "hourly": null,
+        "tax": 170000,
+        "source": "annual-2024.txt"
+      }
+    }
   ]
 }

@@ -75,3 +75,74 @@ export const parseNok = (text: string | null | undefined): number | null => {
   const n = Number(t.replace(/[ .]/g, '').replace(',', '.'));
   return Number.isFinite(n) ? n : null;
 };
+
+export const NOT_PAYSLIP = 'Not an SD Worx payslip';
+
+const AMOUNT = /-?\d{1,3}(?:[  ]\d{3})*,\d{2}/g;
+const amounts = (line: string | undefined): number[] => (line?.match(AMOUNT) ?? []).map(a => parseNok(a)!);
+const baseName = (file: string) => file.split(/[\\/]/).pop() ?? file;
+
+// SD Worx payslip text, one PDF text item per line. Gross is the period amount on the Bruto line, net the first amount
+// after "hittil i år" on the Netto utbetalt line, tax the second amount under the last Forskuddstrekk label (the first is
+// the tax base), base the period amount under the first Tab. line (Fastlønn). Holiday pay is paid in the month titled
+// "Lønn <month> <year> - Feriepenger", as the first positive amount after the negative Tab. line (Trekk ferie).
+export const parsePayslip = (text: string, file: string): Payslip | null => {
+  const lines = text.split('\n').map(l => l.trim());
+  const bruto = lines.find(l => l.startsWith('Bruto '));
+  const netLine = lines.find(l => l.startsWith('Netto utbetalt'));
+  if (!bruto || !netLine) return null;
+  const name = baseName(file);
+  const period = lines[lines.indexOf('Periode') + 1]?.match(/^(\d{1,2})\/(\d{4})$/);
+  const month = name.match(/^(\d{4}-\d{2})\./)?.[1] ?? (period ? `${period[2]}-${period[1].padStart(2, '0')}` : null);
+  if (!month) return null;
+  const date = lines.find(l => /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(l));
+  const taxAt = lines.lastIndexOf('Forskuddstrekk');
+  const taxLines = taxAt < 0 ? [] : lines.slice(taxAt + 1).filter(l => amounts(l).length > 0);
+  const tax = taxLines.length > 1 ? amounts(taxLines[1])[0] : null;
+  const tab = lines.findIndex(l => l.startsWith('Tab.'));
+  const trekk = lines.findIndex(l => /^Tab\. -/.test(l));
+  const holiday = lines.some(l => /^Lønn .* - Feriepenger$/.test(l)) && trekk >= 0
+    ? lines.slice(trekk + 1, lines.indexOf(bruto)).flatMap(amounts).find(a => a > 0) ?? null
+    : undefined;
+  return {
+    month,
+    payDate: date ? date.split('.').reverse().map(p => p.padStart(2, '0')).join('-') : null,
+    gross: amounts(bruto)[0] ?? null,
+    tax: tax === null ? null : Math.abs(tax),
+    net: amounts(netLine.split('hittil i år')[1])[0] ?? null,
+    base: tab < 0 ? null : amounts(lines[tab + 1])[0] ?? null,
+    extras: holiday === undefined ? [] : [{ label: 'Holiday pay', amount: holiday }],
+    source: name,
+    edited: false,
+  };
+};
+
+// "Fastlønn 600 000 Ja" or "Overtidsgodtgjørelse 4 000 12 Ja": the amount is whole kroner in groups of three, any
+// group after it is the count column.
+const annualAmount = (lines: string[], label: RegExp): number | null => {
+  for (const line of lines) {
+    const m = line.match(label);
+    if (!m) continue;
+    const amount = line.slice(m[0].length).trim().match(/^-?\d{1,3}(?: \d{3})*(?=\s|$)/);
+    if (amount) return parseNok(amount[0]);
+  }
+  return null;
+};
+
+export const parseAnnual = (text: string, file: string): AnnualStatement | null => {
+  const lines = text.split('\n').map(l => l.trim());
+  const head = lines.indexOf('Sammenstilling inntekt for');
+  if (head < 0) return null;
+  const name = baseName(file);
+  const year = Number(name.match(/^annual-(\d{4})\./)?.[1] ?? lines[head + 1]);
+  if (!Number.isInteger(year) || year < 1900) return null;
+  return {
+    year,
+    base: annualAmount(lines, /^Fastlønn\b/),
+    holidayPay: annualAmount(lines, /^Feriepenger\b/),
+    overtime: annualAmount(lines, /^Overtidsgodtgjørelse\b/),
+    hourly: annualAmount(lines, /^Timelønn\b/),
+    tax: annualAmount(lines, /^(Ordinært forskuddstrekk|Forskuddstrekk)\b/),
+    source: name,
+  };
+};

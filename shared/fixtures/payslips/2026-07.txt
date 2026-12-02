@@ -1,0 +1,53 @@
+=== 2026-07.pdf
+Lønnsmottaker Arbeidsgivers navn Ansattnr.
+Fødselsnr.
+Ola Nordmann
+Eksempelveien 1 A
+0101 OSLO
+Example AS
+Organisasjonsnr.
+123456789
+Org.enhet
+10000
+01019012345
+Utbetalingsdato Lønnskonto
+20.7.2026
+xxxx xx 12345
+Periode
+7/2026
+1000-Example Department-
+Lønn juli 2026
+Grunnlag
+Tekst Fer.p Skat
+Denne periode
+Antall Timer Sats
+Beløp
+Hittil i år
+Antall Timer Beløp
+1000 x
+Fastlønn
+Eterreg 2000 x
+Trekk tmer ML mai
+Eterreg 2000 x
+BER Passiv td (tmelønn) mai
+Tab. 350 000,00
+50 000,00
+Tab. 1,00 -1 200,00
+-1 200,00
+Tab. 2,00 -400,00 -800,00
+-800,00
+Bruto 48 000,00 412 000,00
+1000
+2000
+Kantnetrekk
+Forskuddstrekk ( 3100 ) Av:
+-1 800,00
+40 000,00 -104 000,00
+-14 000,00
+Feriepengegrunnlag
+Forskuddstrekk
+48 000,00
+14 000,00
+366 000,00
+104 000,00
+Netto utbetalt lønn Netto utbetalt hittil i år34 000,00 308 000,00

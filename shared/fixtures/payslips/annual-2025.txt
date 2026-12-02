@@ -1,0 +1,30 @@
+=== annual-2025.pdf
+Sammenstilling inntekt for
+2025
+Example AS
+Eksempelgata 10
+0101 OSLO
+Ola Nordmann
+Eksempelveien 1 A
+0101 OSLO
+/
+10000
+2025 Organisasjonsnummer
+Kontorkommune
+Fødselsnummer
+Feriepengegrunnlag
+123456789
+0301
+01019012345
+550 000
+Oslo kommune
+Beskrivelse Beløp Antall Trekkpl. Detaljer
+Lønnsinntekt
+Kontantytelse
+Fastlønn 600 000 Ja
+Feriepenger 60 000 Ja
+Overtidsgodtgjørelse 4 000 12 Ja
+Timelønn 20 000 50 Ja
+Trekk i lønn for ferie -46 000 Ja
+Forskuddstrekk
+Ordinært forskuddstrekk 180 000

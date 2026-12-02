@@ -1,0 +1,28 @@
+=== annual-2024.pdf
+Sammenstilling inntekt for
+2024
+Example AS
+Eksempelgata 10
+0101 OSLO
+Ola Nordmann
+Eksempelveien 1 A
+0101 OSLO
+/
+10000
+2024 Organisasjonsnummer
+Kontorkommune
+Fødselsnummer
+Feriepengegrunnlag
+123456789
+0301
+01019012345
+500 000
+Oslo kommune
+Beskrivelse Beløp Antall Trekkpl. Detaljer
+Lønnsinntekt
+Kontantytelse
+Fastlønn 550 000 Ja
+Feriepenger 55 000 Ja
+Trekk i lønn for ferie -42 000 Ja
+Forskuddstrekk
+Forskuddstrekk 170 000

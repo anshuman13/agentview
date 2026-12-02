@@ -1,0 +1,56 @@
+=== 2026-06.pdf
+Lønnsmottaker Arbeidsgivers navn Ansattnr.
+Fødselsnr.
+Ola Nordmann
+Eksempelveien 1 A
+0101 OSLO
+Example AS
+Organisasjonsnr.
+123456789
+Org.enhet
+10000
+01019012345
+Utbetalingsdato Lønnskonto
+19.06.2026
+xxxx xx 12345
+Periode
+6/2026
+1000-Example Department-
+Lønn juni 2026 - Feriepenger
+Grunnlag
+Tekst Fer.p Skat
+Denne periode
+Antall Timer Sats
+Beløp
+Hittil i år
+Antall Timer Beløp
+1000 x
+Fastlønn
+1000 x
+Eterbet. fastlønn
+2000 x
+Trekk ferie (2025)
+3000
+Feriepenger, opptj. ifor
+Tab. 300 000,00
+50 000,00
+% 2 000,00
+Tab. -46 000,00
+-46 000,00
+60 000,00
+60 000,00
+1000
+2000
+Bruto 66 000,00 366 000,00
+1,00 -1 800,00
+-500,00
+-90 000,00
+Kantnetrekk
+Forskuddstrekk
+Feriepengegrunnlag
+Forskuddstrekk
+-46 000,00
+0,00
+318 000,00
+90 000,00
+Netto utbetalt lønn Netto utbetalt hittil i år65 500,00 276 000,00
