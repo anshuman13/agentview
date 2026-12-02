@@ -9,6 +9,7 @@ type SyncStatus = { syncing: boolean; reconnecting: boolean; last: number; error
 export type Patch = Partial<Pick<ItemFields, 'title' | 'text' | 'status' | 'at' | 'meeting_id' | 'rolls' | 'rolled_from' | 'rank' | 'source' | 'source_url' | 'people' | 'spent' | 'time_log' | 'goal' | 'priority' | 'tags' | 'remind' | 'draft' | 'assignee' | 'snoozed_until'>> & { deleted?: number };
 export type Parsed = { title: string; details: string | null; at: number | null };
 export type MeetingRef = { id: string; title: string | null } | null;
+export type ScanNowName = 'slack' | 'gmail' | 'donecheck:work' | 'donecheck:personal';
 export type TranscriptHit = { profile: Profile; id: string; snippet: string };
 export type Snapshot = {
   phase: 'locked' | 'unlocking' | 'ready';
@@ -33,7 +34,7 @@ export interface AssistantStore {
   syncCalendar(fresh?: number): Promise<number>;
   blockTime(row: ItemRow, start: number, end: number, title: string): Promise<void>;
   summarizeSlack(): Promise<number>;
-  scanNow(name: 'slack' | 'gmail'): Promise<void>;
+  scanNow(name: ScanNowName): Promise<void>;
   autopilot(patch?: Partial<AutopilotConfig>): Promise<AutopilotState>;
   replyHistory(who: string): Promise<ReplyHistory>;
   sendReply(id: string, edited: boolean, text?: string): Promise<SentReply>;

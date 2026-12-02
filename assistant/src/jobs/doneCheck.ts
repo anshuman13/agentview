@@ -5,7 +5,7 @@ import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { getMeta, setMeta, type Profile } from '../core/db.js';
 import { scanPaused } from '../core/claude.js';
 import { loop } from '../core/once.js';
-import { recordScan } from '../core/scan.js';
+import { runScan, type Scanner } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
 import { closeChange, keptOpen } from '../core/autoClose.js';
 import { DAY, HOUR, inWeekHours, localDate, ymd } from '../core/time.js';
@@ -142,6 +142,29 @@ const triesOf = (value: string | null): Tries | null => {
   return typeof v === 'object' ? v : { tries: 2 };
 };
 
+// One recorded done check for a profile, counted as one of that day's tries; a call while it runs joins it. A run that
+// failed without saving any verdict notes the failure time for the retry.
+export function checkProfile(db: Database, profile: Profile, now = Date.now(), model = haiku) {
+  return runScan(db, `donecheck:${profile}`, async () => {
+    const key = `donecheck:${profile}:${ymd(now)}`;
+    const tries = (triesOf(getMeta(db, key))?.tries ?? 0) + 1;
+    setMeta(db, key, JSON.stringify({ tries }));
+    try {
+      return await doneCheck(db, profile, now, model);
+    } catch (err) {
+      if (!(err as { saved?: number } | null)?.saved) setMeta(db, key, JSON.stringify({ tries, failed: now }));
+      throw err;
+    }
+  });
+}
+
+// "Check now" for one profile's done check: skipped at the usage limit like the daily run.
+export const doneCheckScan = (profile: Profile, model = haiku, isPaused = paused): Scanner => ({
+  setUp: () => true,
+  paused: (db) => isPaused(db, profile, Date.now()),
+  run: (db) => checkProfile(db, profile, Date.now(), model),
+});
+
 // Weekdays from 09:00 each profile gets one done check a day, skipped while its account is at the usage limit. A run
 // that failed without saving any verdict gets one more try at least an hour later; the result is under scan:donecheck:<profile>.
 export async function runDoneChecks(db: Database, now = Date.now(), model = haiku, isPaused = paused) {
@@ -153,13 +176,8 @@ export async function runDoneChecks(db: Database, now = Date.now(), model = haik
     const prev = triesOf(getMeta(db, key));
     if (prev && (prev.tries >= 2 || prev.failed == null || now - prev.failed < HOUR)) continue;
     if (await isPaused(db, profile, now)) continue;
-    const tries = (prev?.tries ?? 0) + 1;
-    setMeta(db, key, JSON.stringify({ tries }));
     ran.push(profile);
-    await recordScan(db, `donecheck:${profile}`, () => doneCheck(db, profile, now, model)).catch((err) => {
-      console.error(`donecheck ${profile}:`, err instanceof Error ? err.message : err);
-      if (!(err as { saved?: number } | null)?.saved) setMeta(db, key, JSON.stringify({ tries, failed: now }));
-    });
+    await checkProfile(db, profile, now, model).catch((err) => console.error(`donecheck ${profile}:`, err instanceof Error ? err.message : err));
   }
   return ran;
 }

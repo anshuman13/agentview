@@ -1,4 +1,4 @@
-import { BaseStore, WIKI_TABLES, transcriptOf, transcriptPath, type AssistantStore, type AutopilotConfig, type AutopilotState, type ReplyHistory, type SentReply, type MeetingRef, type Parsed, type Patch, type Snapshot, type TranscriptHit } from './store';
+import { BaseStore, WIKI_TABLES, transcriptOf, transcriptPath, type AssistantStore, type AutopilotConfig, type AutopilotState, type ReplyHistory, type SentReply, type MeetingRef, type Parsed, type Patch, type Snapshot, type TranscriptHit, type ScanNowName } from './store';
 import { edited, moved, newCapture, runSync, toRow, type Dirty } from './tasks/engine';
 import { doneCutoff } from './localRows';
 import { mergeIncoming, rowKey } from './sync';
@@ -317,7 +317,7 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     return Number(data?.added ?? 0);
   };
 
-  scanNow = async (name: 'slack' | 'gmail') => {
+  scanNow = async (name: ScanNowName) => {
     await hub(`/api/assistant/scan?name=${name}`, undefined, LONG_TIMEOUT, 'POST');
     await this.syncNow();
   };

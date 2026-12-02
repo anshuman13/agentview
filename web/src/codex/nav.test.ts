@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { pausedText, scanText } from './nav';
+import { pausedText, scanNowLabel, scanText } from './nav';
 
 describe('done check scan line', () => {
   const ok = new Date().setHours(9, 1, 0, 0);
@@ -13,5 +13,15 @@ describe('done check scan line', () => {
   it('names it when paused', () => {
     const until = new Date().setHours(23, 0, 0, 0);
     expect(pausedText([{ scan: 'donecheck', reason: 'usage limit', until }], until - 1000)).toBe('Done check scans paused: usage limit until 23:00');
+  });
+});
+
+describe('scan now button', () => {
+  it('reads Check now on done check lines and Scan now on Slack and Gmail', () => {
+    expect(scanNowLabel({ scan: 'donecheck:work' }, false)).toBe('Check now');
+    expect(scanNowLabel({ scan: 'donecheck:personal' }, true)).toBe('Checking');
+    expect(scanNowLabel({ scan: 'slack' }, false)).toBe('Scan now');
+    expect(scanNowLabel({ scan: 'gmail', missing: true }, false)).toBeNull();
+    expect(scanNowLabel({ scan: 'calendar' }, false)).toBeNull();
   });
 });

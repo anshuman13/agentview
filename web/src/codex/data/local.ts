@@ -1,4 +1,4 @@
-import { BaseStore, WIKI_TABLES, transcriptOf, transcriptPath, type AssistantStore, type AutopilotConfig, type AutopilotState, type ReplyHistory, type SentReply, type MeetingRef, type Parsed, type Patch, type Snapshot, type TranscriptHit } from './store';
+import { BaseStore, WIKI_TABLES, transcriptOf, transcriptPath, type AssistantStore, type AutopilotConfig, type AutopilotState, type ReplyHistory, type SentReply, type MeetingRef, type Parsed, type Patch, type Snapshot, type TranscriptHit, type ScanNowName } from './store';
 import { edited, errorText, moved, newCapture, runSync, toRow, type Dirty } from './tasks/engine';
 import { TABLE_FIELDS, mergeIncoming } from './sync';
 import { captureParams, doneCutoff, patchSQL, swapSQL, type SqlValue } from './localRows';
@@ -330,7 +330,7 @@ export class LocalStore extends BaseStore implements AssistantStore {
 
   autopilot = (patch?: Partial<AutopilotConfig>) => hub<AutopilotState>(`${hubUrl()}/autopilot`, patch, SYNC_TIMEOUT);
 
-  scanNow = async (name: 'slack' | 'gmail') => {
+  scanNow = async (name: ScanNowName) => {
     await hub(`${hubUrl()}/scan?name=${name}`, undefined, LONG_TIMEOUT, 'POST');
     await this.syncNow();
   };

@@ -1,10 +1,11 @@
 import { errText } from '../../../shared/util.js';
 import { gmailScan } from '../calendar/gmail.js';
 import type { Scanner } from '../core/scan.js';
+import { doneCheckScan } from '../jobs/doneCheck.js';
 import { slackScan } from '../slack/slack.js';
 import { send, type Routes } from './http.js';
 
-export const SCANNERS: Record<string, Scanner> = { slack: slackScan, gmail: gmailScan };
+export const SCANNERS: Record<string, Scanner> = { slack: slackScan, gmail: gmailScan, 'donecheck:work': doneCheckScan('work'), 'donecheck:personal': doneCheckScan('personal') };
 
 // Runs one scan now, outside its slots; a scan already running is joined, not doubled.
 export function scanRoutes(scanners = SCANNERS): Routes {

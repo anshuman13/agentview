@@ -12,6 +12,7 @@ import { useNeedsYou } from './NeedsYou';
 import { queued, replyQueue } from './overview/ReplyQueue';
 import { clock } from './tasks/time';
 import type { Paused, ScanHealth } from './data/sync';
+import type { ScanNowName } from './data/store';
 
 export const LISTS: { id: List; icon: string; label: string; hidden?: boolean }[] = [
   { id: 'search', icon: 'search', label: 'Search' },
@@ -38,6 +39,15 @@ export function pausedText(paused: Paused[], now = Date.now()) {
 
 const when = (t: number) => (t >= new Date().setHours(0, 0, 0, 0) ? clock(t) : new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }));
 
+const SCAN_NOW: Record<string, { idle: string; busy: string }> = {
+  slack: { idle: 'Scan now', busy: 'Scanning' },
+  gmail: { idle: 'Scan now', busy: 'Scanning' },
+  'donecheck:work': { idle: 'Check now', busy: 'Checking' },
+  'donecheck:personal': { idle: 'Check now', busy: 'Checking' },
+};
+
+export const scanNowLabel = (h: ScanHealth, busy: boolean) => (h.missing || !SCAN_NOW[h.scan] ? null : SCAN_NOW[h.scan][busy ? 'busy' : 'idle']);
+
 export function scanText(h: ScanHealth) {
   const name = SCAN_NAME[h.scan] ?? h.scan;
   if (h.missing) return { text: `${name} not set up`, bad: false };
@@ -53,7 +63,7 @@ function ScanLines({ scans, show }: { scans: ScanHealth[]; show: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [failed, setFailed] = useState<Record<string, string>>({});
-  const scan = (name: 'slack' | 'gmail') => {
+  const scan = (name: ScanNowName) => {
     setBusy(name);
     setFailed((f) => ({ ...f, [name]: '' }));
     store.scanNow(name).catch((err) => setFailed((f) => ({ ...f, [name]: (err as Error).message }))).finally(() => setBusy(null));
@@ -62,12 +72,11 @@ function ScanLines({ scans, show }: { scans: ScanHealth[]; show: boolean }) {
   const rows = sorted.map((h) => ({ h, ...(failed[h.scan] ? { text: `${SCAN_NAME[h.scan]}: ${failed[h.scan]}`, bad: true } : scanText(h)) }));
   if (!show && !rows.some((r) => r.bad)) return null;
   return rows.map(({ h, text, bad }) => {
+    const label = scanNowLabel(h, busy === h.scan);
     return (
       <div key={h.scan} className={`as-nav-scan${bad ? ' bad' : ''}`}>
         <span title={text} className={open === h.scan ? 'open' : ''} onClick={() => setOpen(open === h.scan ? null : h.scan)}>{text}</span>
-        {(h.scan === 'slack' || h.scan === 'gmail') && !h.missing && (
-          <button className="as-scan-now" disabled={busy !== null} onClick={() => scan(h.scan as 'slack' | 'gmail')}>{busy === h.scan ? 'Scanning' : 'Scan now'}</button>
-        )}
+        {label && <button className="as-scan-now" disabled={busy !== null} onClick={() => scan(h.scan as ScanNowName)}>{label}</button>}
       </div>
     );
   });

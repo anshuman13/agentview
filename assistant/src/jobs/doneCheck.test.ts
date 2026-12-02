@@ -2,7 +2,9 @@ import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY } from '../core/time.js';
-import { checkPrompt, closeShipped, doneCheck, markChecked, pickTasks, runDoneChecks, type Verdict } from './doneCheck.js';
+import { checkPrompt, closeShipped, doneCheck, doneCheckScan, markChecked, pickTasks, runDoneChecks, type Verdict } from './doneCheck.js';
+import { scanRoutes } from '../routes/scan.js';
+import { Reply } from '../routes/http.js';
 
 const NOW = new Date(2026, 11, 2, 9, 30).getTime();
 const OLD = NOW - 3 * DAY;
@@ -267,4 +269,24 @@ test('checkPrompt searches my Slack by user id and Gmail sent mail', () => {
   const noSlack = checkPrompt(tasks, Date.now(), null);
   expect(noSlack).not.toContain('Slack messages');
   expect(noSlack).toContain('my sent mail (in:sent)');
+});
+
+test('Check now runs one profile, records its scan, counts as the day\'s try and refuses at the usage limit', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  const calls: { prompt: string; names: string[] }[] = [];
+  let limit = false;
+  const routes = scanRoutes({ 'donecheck:work': doneCheckScan('work', stub([{ id: 'a', verdict: 'open' }], calls), async () => limit) });
+  const call = async () => {
+    const res = new Reply();
+    await routes['POST /scan']({ req: new Request('http://x'), res, url: new URL('http://x/scan?name=donecheck:work'), device: 'd', getDb: () => db });
+    const r = await res.response;
+    return { status: r.status, body: await r.json() };
+  };
+  expect(await call()).toEqual({ status: 200, body: { counts: { checked: 1, closed: 0, saved: 1, unsaved: 0 } } });
+  expect(scanOf(db, 'work').counts?.saved).toBe(1);
+  expect(db.prepare("SELECT value FROM meta WHERE key LIKE 'donecheck:work:%'").all()).toEqual([{ value: '{"tries":1}' }]);
+  limit = true;
+  expect((await call()).status).toBe(409);
+  expect(calls.length).toBe(1);
 });

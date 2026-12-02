@@ -54,7 +54,7 @@ nav, the sync line says when the app last synced with the hub, how many changes 
 that Claude account is at its usage limit, a line below it names the paused scans and the time the limit ends.
 When everything is healthy that one line is all the nav shows; clicking it syncs and shows the scan lines. When a scan failed, stalled or is paused, one small
 line per source appears below it with the last Slack, Gmail, done check per profile ("Done check (work) 09:01 · 40 checked, 3 closed") and calendar run, its counts, the error in the warning color,
-or "not set up"; Slack and Gmail have a "Scan now" button.
+or "not set up"; Slack and Gmail have a "Scan now" button, each done check line a "Check now" button (counts as that day's try, refused at the usage limit).
 
 - Codex lists share design tokens in tokens.css: `--row-h` (40px), `--row-title` and `--row-meta` (md and sm type), `--meta-fg` (muted secondary text) and `--hairline` (1px separators). Task rows, section headers with counts and the Slack Summary page use them.
 - On the web and Android Overview every group (Up next, Needs you, Running chats, Today, Plan your day, Goals, the morning card) is a hairline card: `--hairline` border, `--radius-lg` radius and `--surface` fill, the same shell as the design system Card (Android: `LocalCardGroups` switches `Group` to it).
