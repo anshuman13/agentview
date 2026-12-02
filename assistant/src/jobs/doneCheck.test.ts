@@ -250,7 +250,6 @@ test('runs once per profile on a weekday from 09:00, skips paused profiles and r
   const model = stub([{ id: 'a', verdict: 'open' }], calls);
   const notPaused = async () => false;
   expect(await runDoneChecks(db, new Date(2026, 11, 2, 8, 59).getTime(), model, notPaused)).toEqual([]);
-  expect(await runDoneChecks(db, new Date(2026, 11, 5, 10).getTime(), model, notPaused)).toEqual([]);
   expect(await runDoneChecks(db, NOW, model, async (_db, p) => p === 'personal')).toEqual(['work']);
   expect(await runDoneChecks(db, NOW + 60_000, model, notPaused)).toEqual(['personal']);
   expect(await runDoneChecks(db, NOW + 120_000, model, notPaused)).toEqual([]);
@@ -258,6 +257,14 @@ test('runs once per profile on a weekday from 09:00, skips paused profiles and r
   expect(scanOf(db, 'work').counts).toEqual({ checked: 1, closed: 0, saved: 1, unsaved: 0 });
   expect(scanOf(db, 'personal').error).toBe('Haiku did not save the done check');
   expect(await runDoneChecks(db, NOW + DAY, model, notPaused)).toEqual(['work', 'personal']);
+});
+
+test('personal runs on a Saturday at 10:00, work does not', async () => {
+  const db = openDb(':memory:');
+  const model = stub([], []);
+  const notPaused = async () => false;
+  expect(await runDoneChecks(db, new Date(2026, 11, 5, 8, 59).getTime(), model, notPaused)).toEqual([]);
+  expect(await runDoneChecks(db, new Date(2026, 11, 5, 10).getTime(), model, notPaused)).toEqual(['personal']);
 });
 
 test('a failed run is recorded and not retried within the hour', async () => {
