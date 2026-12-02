@@ -94,6 +94,12 @@ async function unusedServers(account: Account, options: Options, env: Record<str
   return (await serversOf(account, env)).filter((s) => !used.has(s)).map((s) => `mcp__${s}`);
 }
 
+// The MCP servers a run on the account loads, such as claude_ai_Slack.
+export function connectedServers(account: Account) {
+  const dir = configDir(account);
+  return serversOf(account, { ...process.env, MCP_CONNECTION_NONBLOCKING: '0', ...(dir && { CLAUDE_CONFIG_DIR: dir }) });
+}
+
 export async function* ask(account: Account, prompt: string, options: Options, timeoutMs = ASK_TIMEOUT_MS, jobId?: string) {
   await verifyLimit(account);
   guardLimit(account);

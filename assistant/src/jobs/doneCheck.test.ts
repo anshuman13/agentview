@@ -315,13 +315,37 @@ test('one profile failing does not hide the other', async () => {
 
 test('checkPrompt searches my Slack by user id and Gmail sent mail', () => {
   const tasks = [{ id: 't1', title: 'Send the deck', source: 'slack', source_url: null }] as any;
-  const withSlack = checkPrompt(tasks, Date.now(), 'U123');
+  const work = ['claude_ai_Slack', 'claude_ai_Linear', 'claude_ai_Gmail', 'claude_ai_Sentry'];
+  const withSlack = checkPrompt(tasks, Date.now(), work, 'U123');
   expect(withSlack).toContain('from:<@U123>');
   expect(withSlack).toContain('in:sent');
+  expect(withSlack).toContain('Linear issues');
   expect(withSlack).not.toContain('from:me');
-  const noSlack = checkPrompt(tasks, Date.now(), null);
+  const noSlack = checkPrompt(tasks, Date.now(), work, null);
   expect(noSlack).not.toContain('Slack messages');
   expect(noSlack).toContain('my sent mail (in:sent)');
+});
+
+test('checkPrompt names only the sources the profile has connected', () => {
+  const tasks = [{ id: 't1', title: 'Send the deck', source: 'gmail', source_url: null }] as any;
+  const personal = checkPrompt(tasks, Date.now(), ['claude_ai_Gmail', 'claude_ai_Google_Calendar'], 'U123');
+  expect(personal).toContain('my sent mail (in:sent)');
+  expect(personal).toContain('viewUrl');
+  expect(personal).not.toContain('from:<@U123>');
+  expect(personal).not.toContain('Linear');
+  const slackOnly = checkPrompt(tasks, Date.now(), ['claude_ai_Slack'], 'U123');
+  expect(slackOnly).toContain('from:<@U123>');
+  expect(slackOnly).not.toContain('in:sent');
+  expect(slackOnly).not.toContain('viewUrl');
+});
+
+test('a profile with no connected sources skips the model pass', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  let called = false;
+  const model = Object.assign(async () => void (called = true), { servers: async () => ['claude_ai_Google_Calendar'] });
+  expect(await doneCheck(db, 'work', NOW, model)).toEqual({ checked: 1, closed: 0, saved: 0, unsaved: 1, connectors: 0 });
+  expect(called).toBe(false);
 });
 
 test('Check now runs one profile, records its scan, counts as the day\'s try and refuses at the usage limit', async () => {

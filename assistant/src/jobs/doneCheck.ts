@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { GMAIL_THREAD } from '../calendar/gmail.js';
 import { getMeta, setMeta, type Profile } from '../core/db.js';
-import { scanPaused } from '../core/claude.js';
+import { connectedServers, scanPaused } from '../core/claude.js';
 import { loop } from '../core/once.js';
-import { runScan, type Scanner } from '../core/scan.js';
+import { runScan, type Counts, type Scanner } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
 import { closeChange, keptOpen } from '../core/autoClose.js';
 import { DAY, HOUR, inWeekHours, localDate, ymd } from '../core/time.js';
@@ -96,14 +96,22 @@ const Check = z.object({
 });
 export type Verdict = z.infer<typeof Check>;
 
-export function checkPrompt(tasks: CheckTask[], now: number, slackMe: string | null | undefined = slackConfig()?.me) {
-  const own = [slackMe && `my own Slack messages (from:<@${slackMe}>)`, 'my sent mail (in:sent)'].filter(Boolean).join(' and ');
+// The sources a profile's account can search, from the MCP servers its runs load.
+export function checkSources(servers: string[], slackMe: string | null | undefined = slackConfig()?.me) {
+  return { slack: !!slackMe && servers.includes('claude_ai_Slack'), linear: servers.includes('claude_ai_Linear'), gmail: servers.includes('claude_ai_Gmail') };
+}
+
+export function checkPrompt(tasks: CheckTask[], now: number, servers: string[], slackMe: string | null | undefined = slackConfig()?.me) {
+  const has = checkSources(servers, slackMe);
+  const own = [has.slack && `my own Slack messages (from:<@${slackMe}>)`, has.gmail && 'my sent mail (in:sent)'].filter(Boolean).join(' and ');
+  const search = [own && `Search ${own} for the task`, has.linear && 'read Linear issues it names'].filter(Boolean).join(', and ');
+  const names = [has.slack && 'Slack', has.gmail && 'Gmail', has.linear && 'Linear'].filter(Boolean).join(', ');
   return [
     `Today is ${localDate(now)}. For each of my tasks below, find out whether I have already done it or the thing it waits for has happened.`,
-    'Only read: never send, reply, comment, create or change anything in Slack, Gmail, Linear or anywhere else.',
-    `Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it. Search ${own} for the task, and Linear issues it names.`,
+    `Only read: never send, reply, comment, create or change anything in ${names} or anywhere else.`,
+    `Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it.${search ? ` ${search}.` : ''}`,
     'A task is done only when a tool result shows I did it or the thing it waits for happened. Give that result\'s link as url and one short line as reason. Never make up a link.',
-    `For a Gmail thread give its viewUrl, or ${GMAIL_THREAD}<thread id> when the result has no link.`,
+    ...(has.gmail ? [`For a Gmail thread give its viewUrl, or ${GMAIL_THREAD}<thread id> when the result has no link.`] : []),
     'Say open when it clearly is not done yet, and unsure when you cannot tell. When in doubt, say unsure.',
     '',
     'Tasks:',
@@ -139,16 +147,23 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
   return closed;
 }
 
-type Runner = (prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile, onResult: (text: string) => void) => Promise<unknown>;
-const haiku: Runner = (prompt, tools, done, profile, onResult) => run(prompt, 'haiku', tools, 40, done, READ_TOOLS, undefined, ACCOUNT_OF[profile], onResult);
+// A runner without servers is taken to have Slack, Linear and Gmail.
+type Runner = ((prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile, onResult: (text: string) => void) => Promise<unknown>) & { servers?: (profile: Profile) => Promise<string[]> };
+const ALL_SERVERS = ['claude_ai_Slack', 'claude_ai_Linear', 'claude_ai_Gmail'];
+const haiku: Runner = Object.assign((prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile, onResult: (text: string) => void) => run(prompt, 'haiku', tools, 40, done, READ_TOOLS, undefined, ACCOUNT_OF[profile], onResult), {
+  servers: (profile: Profile) => connectedServers(ACCOUNT_OF[profile]),
+});
 
 // One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass. Haiku saves in
 // batches; whatever came in is saved when the pass ends, and every sent task gets its checked time even on a failure.
-export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku, gh = ghPr) {
+export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku, gh = ghPr): Promise<Counts> {
   const picked = pickTasks(db, profile, now);
   const rest = await closeShipped(db, picked, now, gh);
   const shipped = picked.length - rest.length;
   if (!rest.length) return { checked: picked.length, closed: shipped, saved: 0, unsaved: 0 };
+  const servers = (await model.servers?.(profile)) ?? ALL_SERVERS;
+  const has = checkSources(servers);
+  if (!has.slack && !has.linear && !has.gmail) return { checked: picked.length, closed: shipped, saved: 0, unsaved: rest.length, connectors: 0 };
   const sent = new Set(rest.map((t) => t.id));
   const saved = new Map<string, Verdict>();
   const save = tool('save_checks', 'Save the verdicts for some tasks. Call it after every 10 tasks and once more for the rest.', { checks: z.array(Check) }, async (a) => {
@@ -158,7 +173,7 @@ export async function doneCheck(db: Database, profile: Profile, now = Date.now()
   });
   let results = '';
   let failed: unknown = null;
-  await model(checkPrompt(rest, now), [save, taskContextTool(db, now, profile)], () => saved.size >= rest.length, profile, (text) => (results += `${text}\n`)).catch((err) => (failed = err));
+  await model(checkPrompt(rest, now, servers), [save, taskContextTool(db, now, profile)], () => saved.size >= rest.length, profile, (text) => (results += `${text}\n`)).catch((err) => (failed = err));
   const closed = saveChecks(db, rest, [...saved.values()], now, results);
   if (failed) throw Object.assign(failed instanceof Error ? failed : new Error(String(failed)), { saved: saved.size });
   if (!saved.size) throw new Error('Haiku did not save the done check');
