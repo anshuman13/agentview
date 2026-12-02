@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { mcpIconRoute } from '../integrations/mcpIcons.js';
+import os from 'node:os';
 import path from 'node:path';
 import { openInChrome } from '../chrome/chrome.js';
 import { isProvider, provider, providerOf, providerOptions } from '../agent/registry.js';
@@ -113,19 +114,24 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     // The builds a chat started, for the build card: each with its run state, ticked tasks of its spec and last round.
     'ANY /api/chat/spawned': entry(async ({ url }) => {
       const ids = await groupOf(url.searchParams.get('session') ?? '');
-      const [spawned, list, bin] = await Promise.all([listSpawned(), listAll(), listBin()]);
+      const [spawned, list, bin, saved] = await Promise.all([listSpawned(), listAll(), listBin(), savedRuns()]);
+      // Clients get only the last day's ended runs; an older build still needs its own to show Done.
+      const runs = [...d.runs(), ...saved.filter((r) => !d.runs().some((x) => x.id === r.id))];
       const byId = new Map(list.map((x) => [x.sessionId, x]));
       const binned = new Set(bin.map((b) => b.sessionId));
       const children = Object.entries(spawned).filter(([child, l]) => ids.includes(l.parent) && !binned.has(child)).sort(([, a], [, b]) => a.at - b.at).map(([child]) => child);
-      return Promise.all(children.map(async (sessionId): Promise<SpawnedBuild> => {
+      const rows = await Promise.all(children.map(async (sessionId): Promise<SpawnedBuild | null> => {
         const members = await groupOf(sessionId);
-        const run = d.runs().filter((r) => r.kind === 'build' && members.includes(r.sessionId)).at(-1);
+        const run = runs.filter((r) => r.kind === 'build' && members.includes(r.sessionId)).at(-1);
         const tasks = run?.spec ? specTasks(await readFile(path.resolve(run.cwd ?? '', run.spec), 'utf8').catch(() => '')) : [];
         const s = byId.get(sessionId);
         const chatId = run && d.chats().has(run.chatId) ? run.chatId : undefined;
+        // A build whose chat is gone and that is not running has nothing left to open or delete.
+        if (!s && !chatId && (!run || run.state === 'done')) return null;
         const round = run?.rounds.at(-1)?.line;
         return { ...(chatId && { chatId }), sessionId, title: s?.title || run?.title || '', state: buildCardState(run), done: tasks.filter((t) => t.done).length, total: tasks.length, ...(round && { round }) };
       }));
+      return rows.filter((r): r is SpawnedBuild => r !== null);
     }),
     // A saved sub-chat's events, read-only and paged like /api/chat/events, without starting the agent.
     'ANY /api/chat/subchat-events': entry(async ({ url }) => {
@@ -153,6 +159,12 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
 
 
 // The state a build card shows for a build chat's run; no run reads as a spec still being written.
+const RUNS_FILE = path.join(os.homedir(), '.agentview', 'runs.json');
+const savedRuns = async (): Promise<ChatRun[]> => {
+  const saved = JSON.parse(await readFile(RUNS_FILE, 'utf8').catch(() => '[]')) as unknown;
+  return Array.isArray(saved) ? saved.filter((r): r is ChatRun => typeof r?.id === 'string' && Array.isArray(r.rounds)) : [];
+};
+
 export function buildCardState(run: ChatRun | undefined): BuildCardState {
   if (!run) return 'spec';
   if (run.state === 'done') return run.why === STOPPED_BY_YOU ? 'stopped' : 'done';

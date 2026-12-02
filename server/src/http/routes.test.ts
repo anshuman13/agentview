@@ -158,8 +158,9 @@ describe('routes', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'spawned-'));
     await Bun.write(path.join(dir, '.claude/specs/x.md'), '- [x] one\n- [ ] two\n- [ ] three\n');
     mocks.groupOf.mockImplementation(async (id: string) => (id === 'now' ? ['root', 'now'] : id === 'b1' ? ['b1', 'b1b'] : [id]));
-    mocks.listSessions.mockResolvedValue([{ sessionId: 'b1', title: 'Build one' }]);
-    mocks.listSpawned.mockResolvedValue({ b2: { parent: 'now', kind: 'build', at: 9 }, b1: { parent: 'root', kind: 'build', at: 5 }, b3: { parent: 'other', kind: 'build', at: 1 }, b4: { parent: 'now', kind: 'build', at: 12 } });
+    mocks.listSessions.mockResolvedValue([{ sessionId: 'b1', title: 'Build one' }, { sessionId: 'b2', title: 'Build: y' }]);
+    // b5's chat is gone and its run ended, so it has no row.
+    mocks.listSpawned.mockResolvedValue({ b2: { parent: 'now', kind: 'build', at: 9 }, b1: { parent: 'root', kind: 'build', at: 5 }, b3: { parent: 'other', kind: 'build', at: 1 }, b4: { parent: 'now', kind: 'build', at: 12 }, b5: { parent: 'now', kind: 'build', at: 13 } });
     mocks.listBin.mockResolvedValueOnce([{ sessionId: 'b4' }]);
     const runs = [
       { kind: 'build', sessionId: 'b1b', chatId: 'c1', title: 'Build: x', state: 'running', why: '', phase: 'task', spec: '.claude/specs/x.md', cwd: dir, rounds: [{ line: 'Added it' }], needsYou: false },
