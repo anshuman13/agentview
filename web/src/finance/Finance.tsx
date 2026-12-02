@@ -30,6 +30,8 @@ import { WatchlistScreen } from './Watchlist';
 import { DetailScreen } from './Instrument';
 import { SearchSheet } from './SearchSheet';
 import { setPortfolioShown, usePortfolioShown } from './usePortfolioShown';
+import { usePersonal } from './usePersonal';
+import { Personal } from './Personal';
 import '../styles/features/finance.css';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
@@ -313,6 +315,7 @@ export function Finance({ shown }: { shown: boolean }) {
   const [symbol, setSymbol] = useState<string | null>(null);
   const [search, setSearch] = useState(false);
   const world = useWorld(shown && view === 'markets' && !symbol);
+  const personal = usePersonal(shown && mine && view === 'personal');
   const link = useStore((s) => s.ui.finance);
   useEffect(() => {
     if (!link) return;
@@ -370,7 +373,7 @@ export function Finance({ shown }: { shown: boolean }) {
       </div>
       {view === 'markets' ? <Markets world={world.data} error={world.error} watchlist={market.data ? watchMoverRows(market.data) : []} onOpen={setSymbol} />
         : view === 'watchlist' ? <WatchlistScreen market={market.data} mine={mine} onChanged={() => void market.reload()} onOpen={setSymbol} />
-        : view === 'personal' ? (mine ? <EmptyState size="sm" icon="graph-line" title="No personal finance data yet" /> : <PersonalHidden />)
+        : view === 'personal' ? (mine ? <Personal page={personal.data} error={personal.error} reload={() => void personal.reload()} now={now} /> : <PersonalHidden />)
         : portfolio}
       {sheet}
     </div></div></div>

@@ -163,6 +163,10 @@ export const mergePayslips = (stored: Payslip[], incoming: Payslip[]): PayslipMe
   return { payslips, added, replaced, skipped };
 };
 
+// The last count months that have a payslip, oldest first, for the monthly gross and net chart.
+export const recentPayslips = (payslips: Payslip[], count = 12): Payslip[] =>
+  [...payslips].sort((a, b) => a.month.localeCompare(b.month)).slice(-count);
+
 export type IncomeTotal = { year: number; gross: number | null; tax: number | null; net: number | null; months: number; fromPayslips: boolean };
 
 const sum = (values: (number | null)[]): number | null => {

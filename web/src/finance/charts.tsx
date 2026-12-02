@@ -145,6 +145,32 @@ export function BarChart({ rows, format, label }: { rows: BarRow[]; format: (n: 
   );
 }
 
+export type PairRow = { key: string; label: string; values: (number | null)[] };
+
+// Horizontal bars, one row per label with one thin bar per series (such as gross and net per month) from one zero baseline.
+export function PairBars({ rows, series, format, label }: { rows: PairRow[]; series: { label: string; color: string }[]; format: (n: number) => string; label: string }) {
+  if (!rows.length) return <div className="fn-note fn-empty">Nothing to show</div>;
+  const hi = Math.max(0, ...rows.flatMap((r) => r.values.map((v) => v ?? 0))) || 1;
+  const text = (v: number | null) => (v === null ? '-' : format(v));
+  return (
+    <div className="fn-pairs">
+      <div className="fn-legend">
+        {series.map((s) => <span key={s.label} className="fn-legend-item"><span className="fn-swatch" style={{ background: s.color }} />{s.label}</span>)}
+      </div>
+      <div className="fn-bars" role="list" aria-label={label}>
+        {rows.map((r) => (
+          <div key={r.key} className="fn-bars-row" role="listitem" title={`${r.label}: ${series.map((s, i) => `${s.label} ${text(r.values[i])}`).join(', ')}`}>
+            <span className="fn-bars-label">{r.label}</span>
+            <span className="fn-pairs-track">
+              {series.map((s, i) => <span key={s.label} className="fn-pairs-bar" style={{ width: `${(Math.max(0, r.values[i] ?? 0) / hi) * 100}%`, background: s.color }} />)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ShareBars({ label, rows, format, min = 2 }: { label: string; rows: Share[]; format: (n: number) => string; min?: number }) {
   if (rows.length < min) return null;
   return (

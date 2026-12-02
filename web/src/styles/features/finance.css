@@ -56,6 +56,10 @@
 .fn-bars-bar { position: absolute; top: 2px; bottom: 2px; }
 .fn-bars-bar.pos { background: var(--gain); border-radius: 0 4px 4px 0; }
 .fn-bars-bar.neg { background: var(--loss); border-radius: 4px 0 0 4px; }
+.fn-pairs { display: flex; flex-direction: column; gap: var(--sp-2); }
+.fn-pairs .fn-bars-row { grid-template-columns: minmax(0, 8em) 1fr; }
+.fn-pairs-track { display: flex; flex-direction: column; gap: 2px; border-left: 1px solid var(--chart-grid); }
+.fn-pairs-bar { height: 6px; border-radius: 0 4px 4px 0; }
 .fn-spark { display: inline-block; width: 64px; height: 20px; color: var(--fg-muted); }
 .fn-spark path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .fn-empty { padding: var(--sp-4) 0; }
@@ -92,6 +96,8 @@
 .fn-actions { display: flex; justify-content: flex-end; gap: var(--sp-4); padding: var(--sp-4) var(--sp-8) var(--sp-8); }
 .fn-chip-gap { width: var(--sp-3); }
 .fn-vs { display: flex; gap: var(--sp-4); flex-wrap: wrap; font-size: var(--type-footnote-size); }
+.fn-personal { display: flex; flex-direction: column; gap: var(--sp-8); }
+.fn-personal > div { display: flex; flex-direction: column; gap: var(--sp-4); }
 .fn-portfolio { display: flex; flex-direction: column; gap: var(--sp-4); }
 .fn-portfolio > .fn-split, .fn-allocation .fn-split { margin-top: 0; }
 .fn-sub-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
