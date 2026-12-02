@@ -9,7 +9,7 @@ import { clock, EVENING, MORNING, when } from './time';
 import { Swipe } from '../gestures/Swipe';
 import { rowKey } from './taskKeys';
 import { Check } from './TaskCheck';
-import { taskMetaParts } from './taskMeta';
+import { closedMeta, taskMetaParts } from './taskMeta';
 import { Badge } from '../../ui/Badge';
 import { UNTITLED } from '../../../../shared/util';
 
@@ -59,7 +59,13 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected 
   const due = dueText(row, now, inDay);
   const { extra, preview } = taskMetaParts(row);
   const later = nextNine(new Date(Math.max(at ?? 0, now)), row.profile);
-  const meta = due || extra ? (
+  const closed = closedMeta(row);
+  const meta = closed ? (
+    <>
+      {closed.text}
+      {closed.url && <>{' · '}<a href={closed.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Evidence</a></>}
+    </>
+  ) : due || extra ? (
     <>
       {due && <span className={at! < now ? 'as-due late' : late === 0 ? 'as-due today' : 'as-due'}>{due}{at! < now && late <= 0 && <span className="sr-only"> overdue</span>}</span>}
       {due && extra && ' · '}
@@ -71,7 +77,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected 
       leading={picking && !isNote ? <span className={`as-check${isDone ? ' on' : selected ? ' picked' : ''}`}><Icon name={selected || isDone ? 'pass-filled' : 'circle-large-outline'} /></span> : <Check row={row} />}
       title={row.title || UNTITLED}
       meta={meta}
-      state={row.status === 'suggested' ? <Badge status="waiting" label="Needs you" /> : null}
+      state={row.status === 'suggested' ? <Badge status="waiting" label="To review" /> : null}
       menu={!picking && (pickable ? taskMenu(row, act, onOpen) : (
         <>
           <MenuItem icon="arrow-right" onClick={onOpen}>Open</MenuItem>

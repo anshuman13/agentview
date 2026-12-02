@@ -75,7 +75,7 @@ function PageRow({ page, proposed }: { page: Page; proposed: Set<string | null> 
     <CardRow
       leading={<PageTile page={page} />}
       title={page.title}
-      badge={needsReview(page, proposed) ? { status: 'waiting', label: 'Needs you', reason: 'Needs review' } : null}
+      badge={needsReview(page, proposed) ? { status: 'waiting', label: 'Needs review' } : null}
       onOpen={open}
       menu={(
         <>

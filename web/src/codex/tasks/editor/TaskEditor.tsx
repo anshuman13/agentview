@@ -21,6 +21,7 @@ import { TaskChecks } from './TaskChecks';
 import { TaskChips } from './TaskChips';
 import { TaskMoreMenu } from './TaskMoreMenu';
 import { TaskTimeLog } from './TaskTimeLog';
+import { closedMeta } from '../taskMeta';
 import { UNTITLED } from '../../../../../shared/util';
 
 type Props = { row: ItemRow; onClose: () => void; onAsk: (r: ItemRow) => void };
@@ -46,6 +47,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
   const estimate = estimateMin(title);
   const spent = Number(row.spent) || 0;
   const history = historyOf(row);
+  const closed = closedMeta(row);
   const addEstimate = (n: number) => putTitle(`${title.trim()} ~${minutesText(n)}`);
   const then = (f: () => void) => () => { save(); f(); onClose(); };
   useTaskEditorFocus(row, onClose, { titleRef, textRef, editing, showArea, title, text });
@@ -82,6 +84,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); textRef.current?.focus(); } }}
               />
             </div>
+            {closed && <div className="as-tt-fine"><span>{closed.text}</span>{closed.url && <a href={closed.url} target="_blank" rel="noreferrer">Evidence</a>}</div>}
             {showArea && <textarea ref={textRef} className="as-edit-text" rows={1} value={text} placeholder="Description" aria-label="Description" onChange={(e) => { setText(e.target.value); setTyped(caretLine(e.target)); }} onFocus={(e) => { setEditing(true); reveal(e); }} onBlur={() => { setEditing(false); save(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur(); } }} />}
             {!showArea && view && (
               <div

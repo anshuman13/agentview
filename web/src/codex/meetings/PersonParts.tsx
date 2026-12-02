@@ -44,7 +44,7 @@ export function Asks({ name, rows }: { name: string; rows: ItemRow[] }) {
             key={r.profile + r.id}
             title={r.title || UNTITLED}
             meta={`${gmail ? 'Gmail' : 'Slack'} · ${ago(r.updated_at, ' ago')}`}
-            badge={r.status === 'suggested' ? { status: 'waiting', label: 'Needs you' } : null}
+            badge={r.status === 'suggested' ? { status: 'waiting', label: 'To review' } : null}
             onOpen={() => openTask(r)}
             button={{ label: 'Done', run: () => act.done(r) }}
             menu={(

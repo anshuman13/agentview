@@ -13,7 +13,7 @@ import { focusRowOnReturn } from './Autopilot';
 import { activityValue, awayValue, coversValue, day, modelValue, neverValue, spendLine, when } from './autopilotRows';
 import { Switch } from './Switch';
 
-const SEEN: Record<string, BadgeSpec> = { held: { status: 'waiting', label: 'Needs you', reason: 'Waiting for you' }, sent: { status: 'sent' }, dry: { status: 'skipped', reason: 'Would have sent' }, error: { status: 'failed' }, skipped: { status: 'skipped' } };
+const SEEN: Record<string, BadgeSpec> = { held: { status: 'waiting', label: 'Held', reason: 'Waiting for you' }, sent: { status: 'sent' }, dry: { status: 'skipped', reason: 'Would have sent' }, error: { status: 'failed' }, skipped: { status: 'skipped' } };
 
 type Which = 'info' | 'away' | 'covers' | 'never' | 'model' | 'activity';
 

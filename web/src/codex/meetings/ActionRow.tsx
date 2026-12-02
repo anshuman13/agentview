@@ -102,7 +102,7 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
   };
   const mark = (on: boolean) => on && <Icon name="check" small />;
   const late = status === 'open' && at != null && at < Date.now();
-  const badge: BadgeSpec | null = status === 'suggested' ? { status: 'waiting', label: 'Needs you' } : late ? { status: 'late', reason: 'Overdue' } : done ? { status: 'done' } : null;
+  const badge: BadgeSpec | null = status === 'suggested' ? { status: 'waiting', label: 'To review' } : late ? { status: 'late', reason: 'Overdue' } : done ? { status: 'done' } : null;
   const meta = metaText ?? [(status === 'open' || status === 'suggested') && at != null && when(at), cur && firstName(displayName(cur)), row.text].filter(Boolean).join(' · ');
   const primary = {
     open: ['Done', check],

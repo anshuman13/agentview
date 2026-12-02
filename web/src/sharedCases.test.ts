@@ -75,7 +75,7 @@ import { hasLiveClaims, wikiMarkdown } from './codex/data/wiki/wikiMarkdown';
 import { heldUntil, jobEdits, newJob, tasksOf } from './codex/jobs/schedule';
 import { JOB_PRESETS } from './codex/data/tasks/presets';
 import { sourceLink } from './codex/tasks/taskSource';
-import { taskMetaParts } from './codex/tasks/taskMeta';
+import { closedMeta, taskMetaParts } from './codex/tasks/taskMeta';
 import type { ItemRow } from './codex/data/sync';
 import { agendaMarkdown, draftFor, followUpText, hasContent, linearIssue, personMarkdown, toMarkdown } from './codex/data/meetings/meetingMarkdown';
 import { filterCounts, mcpList, mcpMatches, sourceOf, stateOf, statusCounts, toggleConnector, typeOf, validFilter, whereOf, type McpFilter, type Row as McpRow } from './ops/mcpHelpers';
@@ -360,6 +360,14 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('closed-by-codex')) {
     it(`closedByCodex: ${c.name}`, () => expect(closedByCodex(c.tags, c.text)).toEqual(c.expected));
   }
+  it('closedMeta: Closed by Codex and the reason on a done row, nothing on an open one', () => {
+    const row = (status: string, tags: string) => ({ status, tags, text: 'Closed by the done check: PR merged https://github.com/org/api/pull/41' }) as unknown as ItemRow;
+    expect(closedMeta(row('done', 'auto-done'))).toEqual({ text: 'Closed by Codex · PR merged', url: 'https://github.com/org/api/pull/41' });
+    expect(closedMeta(row('dismissed', 'auto-done'))?.text).toBe('Closed by Codex · PR merged');
+    expect(closedMeta(row('open', 'auto-done'))).toBeNull();
+    expect(closedMeta(row('done', 'keep-open'))).toBeNull();
+    expect(closedMeta({ status: 'done', tags: 'auto-done', text: 'Ship it' } as unknown as ItemRow)).toEqual({ text: 'Closed by Codex', url: null });
+  });
 
   for (const c of cases<{ name: string; state: string | null; at: number | null; used_at?: number | null; now: number; expected: boolean }>('claim-age')) {
     it(`isOld: ${c.name}`, () => expect(isOld(c, c.now)).toBe(c.expected));
