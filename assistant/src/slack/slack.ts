@@ -21,6 +21,7 @@ import { COMMAND_STEP, Command, queueCommands } from './commands.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY, MIN, inWeekHours, localDate, workSlotDue } from '../core/time.js';
 import { dismissedKeys } from '../../../shared/dismissed.js';
+import type { Account } from '../../../shared/protocol.js';
 
 const EVERY = 15 * MIN;
 const SLACK = 'mcp__claude_ai_Slack__';
@@ -58,8 +59,7 @@ export type Tools = NonNullable<Parameters<typeof createSdkMcpServer>[0]['tools'
 // Stops as soon as done() says the work is saved, so the model does not spend turns repeating itself.
 export type Usage = { input: number; output: number; cache_read: number; cache_write: number; usd: number; turns: number };
 
-export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', tools: Tools, maxTurns: number, done = () => false, read = READ_TOOLS, onUsage?: (u: Usage) => void) {
-  const account = ACCOUNT_OF[PROFILE];
+export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', tools: Tools, maxTurns: number, done = () => false, read = READ_TOOLS, onUsage?: (u: Usage) => void, account: Account = ACCOUNT_OF[PROFILE]) {
   let result = '';
   for await (const m of ask(account, prompt, {
     model,

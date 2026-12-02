@@ -1,7 +1,12 @@
 import type { Database } from 'bun:sqlite';
+import { tool } from '@anthropic-ai/claude-agent-sdk';
+import { z } from 'zod';
+import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { getMeta, setMeta, type Profile } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
-import { DAY } from '../core/time.js';
+import { DAY, localDate } from '../core/time.js';
+import { taskContextTool } from '../slack/draft.js';
+import { run } from '../slack/slack.js';
 
 export const MAX_CHECKS = 40;
 export const AUTO_DONE = 'auto-done';
@@ -49,4 +54,67 @@ export function closeShipped(db: Database, tasks: CheckTask[], now: number) {
     } else rest.push(t);
   }
   return rest;
+}
+
+const READ_TOOLS = [
+  'mcp__claude_ai_Slack__slack_search_public_and_private', 'mcp__claude_ai_Slack__slack_read_thread',
+  'mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_thread',
+  ...['get_issue', 'list_issues', 'list_comments'].flatMap((t) => [`mcp__linear__${t}`, `mcp__claude_ai_Linear__${t}`]),
+];
+
+const Check = z.object({
+  id: z.string().describe('The task id'),
+  verdict: z.enum(['done', 'open', 'unsure']),
+  url: z.string().optional().describe('For done: the link from a tool result that shows it was done'),
+  reason: z.string().optional().describe('For done: one short line on what shows it was done'),
+});
+export type Verdict = z.infer<typeof Check>;
+
+export function checkPrompt(tasks: CheckTask[], now: number) {
+  return [
+    `Today is ${localDate(now)}. For each of my tasks below, find out whether I have already done it or the thing it waits for has happened.`,
+    'Only read: never send, reply, comment, create or change anything in Slack, Gmail, Linear or anywhere else.',
+    'Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it. Search my own Slack messages (from:me) and my sent mail (from:me) for the task, and Linear issues it names.',
+    'A task is done only when a tool result shows I did it or the thing it waits for happened. Give that result\'s link as url and one short line as reason. Never make up a link.',
+    'Say open when it clearly is not done yet, and unsure when you cannot tell. When in doubt, say unsure.',
+    '',
+    'Tasks:',
+    ...tasks.map((t) => `- ${t.id} [${t.source ?? 'hand'}] ${t.title}${t.source_url ? ` (${t.source_url})` : ''}`),
+    '',
+    'Then call save_checks exactly once with one entry per task and stop. Do not use the em dash character.',
+  ].join('\n');
+}
+
+// Closes tasks with a done verdict and an http link; every sent task gets today's checked time.
+export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number) {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  let closed = 0;
+  for (const v of verdicts) {
+    const t = byId.get(v.id);
+    const url = v.url?.trim();
+    if (!t || v.verdict !== 'done' || !url || !/^https?:\/\/\S+$/.test(url)) continue;
+    closeTask(db, t, v.reason?.trim() || 'done', url, now);
+    closed++;
+  }
+  markChecked(db, tasks.map((t) => t.id), now);
+  return closed;
+}
+
+type Runner = (prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile) => Promise<unknown>;
+const haiku: Runner = (prompt, tools, done, profile) => run(prompt, 'haiku', tools, 40, done, READ_TOOLS, undefined, ACCOUNT_OF[profile]);
+
+// One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass.
+export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku) {
+  const picked = pickTasks(db, profile, now);
+  const rest = closeShipped(db, picked, now);
+  const shipped = picked.length - rest.length;
+  if (!rest.length) return { checked: picked.length, closed: shipped };
+  let saved: Verdict[] | null = null;
+  const save = tool('save_checks', 'Save the verdict for every task. Call once at the end.', { checks: z.array(Check) }, async (a) => {
+    saved = a.checks;
+    return { content: [{ type: 'text' as const, text: 'saved' }] };
+  });
+  await model(checkPrompt(rest, now), [save, taskContextTool(db, now, profile)], () => saved != null, profile);
+  if (!saved) throw new Error('Haiku did not save the done check');
+  return { checked: picked.length, closed: shipped + saveChecks(db, rest, saved, now) };
 }

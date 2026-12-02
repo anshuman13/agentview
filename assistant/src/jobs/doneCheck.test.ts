@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY } from '../core/time.js';
-import { closeShipped, markChecked, pickTasks } from './doneCheck.js';
+import { closeShipped, doneCheck, markChecked, pickTasks, type Verdict } from './doneCheck.js';
 
 const NOW = new Date(2026, 11, 2, 9, 30).getTime();
 const OLD = NOW - 3 * DAY;
@@ -55,4 +55,57 @@ test('closes a task whose source or text holds a shipped PR URL, with no model c
   expect(get(db, 'by-url')).toEqual({ status: 'done', text: 'Closed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41', tags: 'review auto-done' });
   expect(get(db, 'by-text')).toEqual({ status: 'dismissed', text: 'Look at https://github.com/org/api/pull/41 today\n\nClosed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41', tags: 'auto-done' });
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['longer']);
+});
+
+type Tools = { name: string; handler: (a: unknown, extra: unknown) => Promise<unknown> }[];
+const stub = (checks: Verdict[], calls: { prompt: string; names: string[] }[] = []) => async (prompt: string, tools: unknown) => {
+  const t = tools as Tools;
+  calls.push({ prompt, names: t.map((x) => x.name) });
+  await t.find((x) => x.name === 'save_checks')!.handler({ checks }, {});
+};
+const seen = (db: Db) => JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'donecheck:seen'").get() as { value: string }).value) as Record<string, number>;
+
+test('a done verdict with a URL closes open tasks as done and suggested ones as dismissed', async () => {
+  const db = openDb(':memory:');
+  item(db, 'open', { title: 'Reply to Kim' });
+  item(db, 'sugg', { status: 'suggested', text: 'from mail' });
+  const calls: { prompt: string; names: string[] }[] = [];
+  const r = await doneCheck(db, 'work', NOW, stub([
+    { id: 'open', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'I replied in the thread' },
+    { id: 'sugg', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/abc', reason: 'Sent the file' },
+  ], calls));
+  expect(r).toEqual({ checked: 2, closed: 2 });
+  expect(calls[0].names).toEqual(['save_checks', 'task_context']);
+  expect(calls[0].prompt).toContain('- open [slack] Reply to Kim');
+  expect(get(db, 'open')).toEqual({ status: 'done', text: 'Closed by the done check: I replied in the thread https://x.slack.com/archives/C1/p1', tags: 'auto-done' });
+  expect(get(db, 'sugg')).toEqual({ status: 'dismissed', text: 'from mail\n\nClosed by the done check: Sent the file https://mail.google.com/mail/u/0/#all/abc', tags: 'auto-done' });
+});
+
+test('done without a URL, unsure and open change nothing but the checked time', async () => {
+  const db = openDb(':memory:');
+  for (const id of ['nourl', 'unsure', 'open']) item(db, id, {});
+  await doneCheck(db, 'work', NOW, stub([
+    { id: 'nourl', verdict: 'done', reason: 'probably' },
+    { id: 'unsure', verdict: 'unsure', url: 'https://example.com' },
+    { id: 'open', verdict: 'open' },
+  ]));
+  for (const id of ['nourl', 'unsure', 'open']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
+  expect(seen(db)).toEqual({ nourl: NOW, unsure: NOW, open: NOW });
+});
+
+test('shipped PR tasks close with no model call', async () => {
+  const db = openDb(':memory:');
+  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'p1', 'Add the gateway', 'org/api', 'https://github.com/org/api/pull/41', NOW - DAY);
+  item(db, 'pr', { source_url: 'https://github.com/org/api/pull/41' });
+  const calls: { prompt: string; names: string[] }[] = [];
+  expect(await doneCheck(db, 'work', NOW, stub([], calls))).toEqual({ checked: 1, closed: 1 });
+  expect(calls).toEqual([]);
+});
+
+test('fails when the model does not save', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  let err = '';
+  await doneCheck(db, 'work', NOW, async () => {}).catch((e: Error) => (err = e.message));
+  expect(err).toBe('Haiku did not save the done check');
 });
