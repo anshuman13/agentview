@@ -17,7 +17,8 @@ import { useView } from './view';
 import { when } from './tasks/time';
 import type { useSplit } from './tasks/split';
 import { UpNext } from './overview/UpNext';
-import { TodayList } from './overview/TodayList';
+import { riskNotes, TodayList } from './overview/TodayList';
+import { live } from './data/wiki/wiki';
 import { PlanDay } from './overview/PlanDay';
 import { GoalsBlock } from './overview/GoalsBlock';
 import { NeedsYouSheet } from './overview/NeedsYouSheet';
@@ -55,6 +56,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   const openCount = new Set([...openDue, ...openLate].map((r) => r.profile + r.id)).size;
   const todo = [...openDue].sort((a, b) => (atTime(a.at) ?? 0) - (atTime(b.at) ?? 0));
   const task = s.next ? undefined : todo[0];
+  const risk = riskNotes([...s.overdue, ...s.today, ...s.later], live(snap.meetings).filter((m) => filter === 'all' || m.profile === filter), minute * 60000);
   const others = s.meetingsToday.filter((m) => m !== s.next && (m.ends_at ?? m.starts_at!) > now);
   const nextHint = () => {
     const later = s.later.filter((r) => atTime(r.at) != null).sort((a, b) => atTime(a.at)! - atTime(b.at)!)[0];
@@ -77,7 +79,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
         </div>
       )}
       <RunningChats />
-      <TodayList meetings={others} overdue={openLate} tasks={task ? todo.filter((r) => r !== task) : todo} now={now} done={s.doneToday.length} open={openCount} />
+      <TodayList meetings={others} overdue={openLate} risk={risk} tasks={task ? todo.filter((r) => r !== task) : todo} now={now} done={s.doneToday.length} open={openCount} />
       {!s.overdue.length && !s.today.length && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
       <PlanDay meetings={s.meetingsToday} tasks={todo} now={now} />
       <GoalsBlock items={snap.items} meetings={snap.meetings} filter={filter} now={now} />

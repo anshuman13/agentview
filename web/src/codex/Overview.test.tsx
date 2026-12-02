@@ -8,7 +8,7 @@ import * as replies from './overview/ReplyQueue';
 import type { ItemRow } from './data/sync';
 import type { Meeting } from './data/wiki/wiki';
 
-const mocks = { needs: [] as unknown[], queue: [] as unknown[] };
+const mocks = { needs: [] as unknown[], queue: [] as unknown[], meetings: [] as unknown[] };
 
 const react = createRequire(import.meta.url)('react') as typeof import('react');
 vi.mock('react', () => {
@@ -16,7 +16,7 @@ vi.mock('react', () => {
   const { useSyncExternalStore } = real;
   return { ...real, useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get) };
 });
-vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: [], briefs: [] }), useAssistantStore: () => ({}), useSyncGate: () => ({ loading: false }) }));
+vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: [], briefs: [], meetings: mocks.meetings }), useAssistantStore: () => ({}), useSyncGate: () => ({ loading: false }) }));
 vi.mock('./useActions', () => ({ ...actions, useActions: () => ({}) }));
 vi.mock('./tasks/AddSheet', () => ({ ...addSheet, AddSheet: () => null }));
 vi.mock('./overview/ReplyQueue', () => ({ ...replies, replyQueue: () => mocks.queue }));
@@ -27,7 +27,8 @@ const realNeedsYou = await import('./NeedsYou');
 vi.mock('./NeedsYou', () => ({ useNeedsYou: () => ({ rows: mocks.needs }) }));
 
 const { Overview } = await import('./Overview');
-const { doneCount } = await import('./overview/TodayList');
+const { doneCount, riskNotes } = await import('./overview/TodayList');
+const { setSystemTime } = await import('../../../testing');
 const { rowCounts } = await import('../app/shell/counts');
 
 const now = Date.now();
@@ -35,7 +36,7 @@ const at = (min: number) => now + min * 60000;
 const task = (id: string, title: string, due: number | null) => ({ id, profile: 'work', title, at: due, status: 'open' }) as unknown as ItemRow;
 const meeting = (id: string, title: string, start: number) => ({ id: `cal:${id}`, profile: 'work', title, starts_at: start, ends_at: start + 1800000, room: 'Room 4', people: 'Ada, Bo' }) as unknown as Meeting;
 
-const render = (over: { next?: Meeting; meetingsToday?: Meeting[]; overdue?: ItemRow[]; doneToday?: ItemRow[]; later?: ItemRow[]; nextLater?: Meeting }, dueToday: ItemRow[] = []) => {
+const render = (over: { next?: Meeting; meetingsToday?: Meeting[]; overdue?: ItemRow[]; today?: ItemRow[]; doneToday?: ItemRow[]; later?: ItemRow[]; nextLater?: Meeting }, dueToday: ItemRow[] = []) => {
   const s = { next: undefined, meetingsToday: [], overdue: [], today: [], doneToday: [], later: [], nextLater: undefined, ...over };
   return renderToStaticMarkup(<Overview s={s as never} dueToday={dueToday} onPrep={() => {}} />);
 };
@@ -94,6 +95,40 @@ describe('Overview', () => {
     expect(html.indexOf('Send invoice')).toBeLessThan(html.indexOf('Call back'));
     expect(html).toContain('badge late');
     expect(html).not.toContain('Nothing today');
+  });
+
+  it('folds three or more overdue tasks into one Today row with Move N overdue to today in the header', () => {
+    mocks.needs = []; mocks.queue = []; mocks.meetings = [];
+    const late = ['a', 'b', 'c'].map((id) => task(id, `Late ${id}`, at(-3000)));
+    const html = render({ overdue: late });
+    expect(html).toContain('>3 overdue<');
+    expect(html).toContain('Move 3 overdue to today');
+    expect(html).not.toContain('Late a');
+    const two = render({ overdue: late.slice(0, 2) });
+    expect(two).toContain('Late a');
+    expect(two).not.toContain('overdue to today');
+  });
+
+  it('shows an at-risk task in Today with At risk leading its meta, and leaves out one with a meeting block ahead', () => {
+    mocks.needs = []; mocks.queue = [];
+    const wed = new Date(2026, 11, 2, 10, 0).getTime();
+    setSystemTime(wed);
+    try {
+      const busy = { ...meeting('m', 'Offsite', wed), ends_at: wed + 7 * 3600_000 } as Meeting;
+      const big = task('big', 'Write report ~3h', wed + 3 * 3600_000), soon = task('soon', 'Call bank', wed + 6 * 3600_000);
+      mocks.meetings = [busy];
+      const html = render({ today: [big, soon] }, [big, soon]);
+      expect(html).toContain('Call bank');
+      expect(html).toContain('>At risk · due 16:00 · 3h30 short<');
+      expect(html).not.toContain('Needs you');
+      const notes = riskNotes([big, soon], [busy, { ...busy, id: 'block:soon', starts_at: wed + 8 * 3600_000, ends_at: wed + 8.5 * 3600_000 } as Meeting], wed);
+      expect(notes.get('workbig')).toStartWith('At risk · due');
+      expect(notes.has('worksoon')).toBe(false);
+      expect(riskNotes([big], [], wed).size).toBe(0);
+    } finally {
+      setSystemTime();
+      mocks.meetings = [];
+    }
   });
 
   it('shows the Needs you count from the counts store, and hides the row at zero', () => {
