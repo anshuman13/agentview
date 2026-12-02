@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY } from '../core/time.js';
-import { closeShipped, doneCheck, markChecked, pickTasks, runDoneChecks, type Verdict } from './doneCheck.js';
+import { checkPrompt, closeShipped, doneCheck, markChecked, pickTasks, runDoneChecks, type Verdict } from './doneCheck.js';
 
 const NOW = new Date(2026, 11, 2, 9, 30).getTime();
 const OLD = NOW - 3 * DAY;
@@ -217,4 +217,15 @@ test('one profile failing does not hide the other', async () => {
   expect(scanOf(db, 'personal').error).toBeUndefined();
   expect(scanOf(db, 'personal').counts?.checked).toBe(1);
   expect(db.prepare("SELECT 1 FROM meta WHERE key = 'scan:donecheck'").get()).toBeNull();
+});
+
+test('checkPrompt searches my Slack by user id and Gmail sent mail', () => {
+  const tasks = [{ id: 't1', title: 'Send the deck', source: 'slack', source_url: null }] as any;
+  const withSlack = checkPrompt(tasks, Date.now(), 'U123');
+  expect(withSlack).toContain('from:<@U123>');
+  expect(withSlack).toContain('in:sent');
+  expect(withSlack).not.toContain('from:me');
+  const noSlack = checkPrompt(tasks, Date.now(), null);
+  expect(noSlack).not.toContain('Slack messages');
+  expect(noSlack).toContain('my sent mail (in:sent)');
 });

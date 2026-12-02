@@ -10,7 +10,7 @@ import { recordScan } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY, inWeekHours, localDate, ymd } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
-import { run } from '../slack/slack.js';
+import { run, slackConfig } from '../slack/slack.js';
 
 export const MAX_CHECKS = 40;
 const SEEN = 'donecheck:seen';
@@ -76,11 +76,12 @@ const Check = z.object({
 });
 export type Verdict = z.infer<typeof Check>;
 
-export function checkPrompt(tasks: CheckTask[], now: number) {
+export function checkPrompt(tasks: CheckTask[], now: number, slackMe: string | null | undefined = slackConfig()?.me) {
+  const own = [slackMe && `my own Slack messages (from:<@${slackMe}>)`, 'my sent mail (in:sent)'].filter(Boolean).join(' and ');
   return [
     `Today is ${localDate(now)}. For each of my tasks below, find out whether I have already done it or the thing it waits for has happened.`,
     'Only read: never send, reply, comment, create or change anything in Slack, Gmail, Linear or anywhere else.',
-    'Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it. Search my own Slack messages (from:me) and my sent mail (from:me) for the task, and Linear issues it names.',
+    `Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it. Search ${own} for the task, and Linear issues it names.`,
     'A task is done only when a tool result shows I did it or the thing it waits for happened. Give that result\'s link as url and one short line as reason. Never make up a link.',
     'Say open when it clearly is not done yet, and unsure when you cannot tell. When in doubt, say unsure.',
     '',
