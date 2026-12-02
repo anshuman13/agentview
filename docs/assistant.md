@@ -108,7 +108,8 @@ Each scan is off until its config file exists in `~/.agentview/assistant`:
 One hub check (`core/seen.ts`) runs before a new Slack ask, Gmail ask, Slack or Gmail promise, job task (`add_task`) or
 meeting action is added. It compares the title with the open and suggested items of every source of the profile and with
 those done or dismissed in the last 30 days: at least two key words in common and most words of the shorter title in the
-other, the person matching when both have one; asks are only matched with asks and promises with promises. A match is
+other, the person matching when both have one; promises of mine are only matched with promises, everything else with
+everything but promises. A match is
 not added, and `add_task` answers "Already tracked: <title>".
 
 ### Done check
@@ -120,8 +121,8 @@ calendar and points that I have not touched in the last day, the ones checked lo
 task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model; the rest go to
 one Haiku pass with read-only Slack, Gmail and Linear tools of the profile's account and a local `task_context` tool (up
 to 3 current wiki claims, Slack decisions and shipped PRs of the last 14 days sharing two key words, and my notes on the
-task). It saves a verdict per task with `save_checks`: `done` closes the task only with an evidence URL from a tool
-result (open becomes done, suggested becomes dismissed, the text gains "Closed by the done check: <reason> <url>" and the
+task). It saves a verdict per task with `save_checks`: `done` closes the task only with an evidence URL that a tool result
+of the pass returned or that is the task's own source link (any other URL leaves the task open; open becomes done, suggested becomes dismissed, the text gains "Closed by the done check: <reason> <url>" and the
 tag `auto-done`); `open` and `unsure` change only the checked time. When I reopen an auto-closed task the apps swap
 `auto-done` for `keep-open`, and the check skips it for 14 days. The apps show such a task as "Closed by Codex" (see
 [codex-flows.md](codex-flows.md)).
