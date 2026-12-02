@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { jsonFile, BadRequest } from '../json.js';
 import { financeData } from './finance.js';
+import { pdfText } from './pdfText.js';
 import { summary } from '../../../shared/finance.js';
 import { addSnapshot, applyChange, emptyPersonal, mergePayslips, netWorth, parseAnnual, parsePayslip, NOT_PAYSLIP, type AnnualStatement, type NetWorth, type Payslip, type PersonalChange, type PersonalData } from '../../../shared/personal.js';
 
@@ -42,24 +43,29 @@ const dayWorth = (data: PersonalData, now: number): NetWorth => {
 
 export type PayslipImport = { added: number; replaced: number; skipped: number; annual: number; refused: string[]; netWorth: NetWorth };
 
-async function payslipFiles(target: string): Promise<string[]> {
+const isPdf = (file: string) => file.toLowerCase().endsWith('.pdf');
+
+async function payslipFiles(target: string, pdf: boolean): Promise<string[]> {
   const info = await stat(target).catch(() => null);
   if (!info) throw new BadRequest(`No such file or folder: ${target}`);
   if (info.isFile()) return [target];
-  const names = (await readdir(target)).filter((n) => /^(\d{4}-\d{2}|annual-\d{4})\.txt$/.test(n)).sort();
-  if (!names.length) throw new BadRequest(`No payslip text files in ${target}`);
+  const names = (await readdir(target)).filter((n) => (pdf ? /^(\d{4}-\d{2}|annual-\d{4})\.pdf$/i : /^(\d{4}-\d{2}|annual-\d{4})\.txt$/).test(n)).sort();
+  if (!names.length) throw new BadRequest(`No payslip ${pdf ? 'PDF' : 'text'} files in ${target}`);
   return names.map((n) => path.join(target, n));
 }
 
 // Reads payslip (YYYY-MM.txt) and annual statement (annual-YYYY.txt) text from a file or folder, by default
-// ~/.agentview/finance/payslips/text. Months edited by hand are kept; annual statements replace the same year.
-export async function importPayslips(body: { path?: string }, now = Date.now()): Promise<PayslipImport> {
+// ~/.agentview/finance/payslips/text. With a password it reads the PDFs instead, in memory; the password is not kept.
+// Months edited by hand are kept; annual statements replace the same year.
+export async function importPayslips(body: { path?: string; password?: string }, now = Date.now()): Promise<PayslipImport> {
   const target = body.path ? path.resolve(body.path.replace(/^~(?=$|\/)/, os.homedir())) : path.join(financeDir, 'payslips', 'text');
   const slips: Payslip[] = [];
   const annual: AnnualStatement[] = [];
   const refused: string[] = [];
-  for (const file of await payslipFiles(target)) {
-    const text = await readFile(file, 'utf8');
+  const password = body.password || '';
+  for (const file of await payslipFiles(target, !!password)) {
+    if (isPdf(file) && !password) throw new BadRequest('A PDF payslip needs password');
+    const text = isPdf(file) ? await pdfText(new Uint8Array(await readFile(file)), password) : await readFile(file, 'utf8');
     const slip = parsePayslip(text, file);
     const year = slip ? null : parseAnnual(text, file);
     if (slip) slips.push(slip); else if (year) annual.push(year); else refused.push(path.basename(file));
