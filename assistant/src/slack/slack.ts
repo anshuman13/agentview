@@ -19,6 +19,7 @@ import { Ask, Chat, Decided, Detail, Ignored, PROFILE, Said, askId, needsMe, sav
 import { noteCost, runScan, startScan } from '../core/scan.js';
 import { COMMAND_STEP, Command, queueCommands } from './commands.js';
 import { applyChanges } from '../core/sync.js';
+import { seenItems } from '../core/seen.js';
 import { DAY, MIN, inWeekHours, localDate, workSlotDue } from '../core/time.js';
 import { dismissedKeys } from '../../../shared/dismissed.js';
 import type { Account } from '../../../shared/protocol.js';
@@ -201,18 +202,22 @@ async function pushUrgent(db: Database, c: SlackConfig, urgent: NewAsk[], mode: 
 }
 
 // The Sonnet summary across all chats since the last one, with the tasks it adds. Runs when I ask for it.
-export async function summarizeSlack(db: Database, now = Date.now()) {
-  const c = slackConfig();
+export async function summarizeSlack(db: Database, now = Date.now(), c = slackConfig(), runner: typeof run = run) {
   if (!c) throw new Error('Slack is not set up: add ~/.agentview/assistant/slack.json');
   const last = db.prepare("SELECT MAX(to_at) AS t FROM briefs WHERE profile = ? AND deleted = 0 AND kind = 'slack'").get(PROFILE) as { t: number | null };
   const from = Math.max(last.t ?? 0, now - 3 * DAY);
   const chats = db.prepare('SELECT name, kind, summary, url FROM chats WHERE profile = ? AND deleted = 0 AND last_at > ? ORDER BY last_at DESC').all(PROFILE, from) as { name: string; kind: string; summary: string; url: string | null }[];
   const added: string[] = [];
+  const seen = seenItems(db, PROFILE, now);
   const suggest = tool('suggest_task', 'Add a task for me.', { title: z.string(), quote: z.string(), url: z.string().describe('Permalink'), from: z.string(), chat: z.string() }, async (a) => {
     const id = askId(a.url);
+    const title = a.title.trim();
+    const people = `${a.from} · ${a.chat}`;
+    if (seen.known(id, title, people)) return { content: [{ type: 'text', text: `Already tracked: ${title}` }] };
     if (!db.prepare('SELECT 1 FROM items WHERE profile = ? AND id = ?').get(PROFILE, id)) {
-      applyChanges(db, [{ table: 'items', id, profile: PROFILE, updated_at: Date.now(), fields: { title: a.title.trim(), text: a.quote.trim(), source: 'slack', source_url: webUrl(a.url), people: `${a.from} · ${a.chat}`, at: null, status: 'open' } }]);
-      added.push(a.title.trim());
+      applyChanges(db, [{ table: 'items', id, profile: PROFILE, updated_at: Date.now(), fields: { title, text: a.quote.trim(), source: 'slack', source_url: webUrl(a.url), people, at: null, status: 'open' } }]);
+      added.push(title);
+      seen.add(id, title, people);
     }
     return { content: [{ type: 'text', text: 'added' }] };
   });
@@ -230,7 +235,7 @@ export async function summarizeSlack(db: Database, now = Date.now()) {
     'Open asks:',
     ...openAsks(db).map((a) => `- ${a.source_url} ${a.people}: ${a.title}`),
   ].join('\n');
-  const text = await run(prompt, 'sonnet', [suggest], 30);
+  const text = await runner(prompt, 'sonnet', [suggest], 30);
   // Bullets dismissed on the last summary stay dismissed when the model repeats them; the last 50 are kept.
   const prev = db.prepare("SELECT dismissed FROM briefs WHERE profile = ? AND kind = 'slack' AND deleted = 0 ORDER BY to_at DESC LIMIT 1").get(PROFILE) as { dismissed: string | null } | undefined;
   const dismissed = dismissedKeys(prev?.dismissed).slice(-50).map((k) => `+${k}\t${now}`).join('\n') || null;

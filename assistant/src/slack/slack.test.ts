@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
-import { askPush, pushHours, scanDue, scanPrompt, sinceOf } from './slack.js';
+import { askPush, pushHours, scanDue, scanPrompt, sinceOf, summarizeSlack } from './slack.js';
 import { DAY } from '../core/time.js';
 import { failedReplies } from './autopilot.js';
 import { acceptAsk, Ask, Ignored, askId, askTags, buildAskText, saveScan, skipAsk, suggestOpenAsks } from './slackSave.js';
@@ -368,5 +368,22 @@ describe('ask steps', () => {
     expect(desc).toContain('Sending the draft is not a step');
     const db = openDb(':memory:');
     expect(scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(27, 10))).toContain('A hold or escalate ask gets at least one step that is not done; an answer ask gets no steps.');
+  });
+});
+
+describe('slack summary', () => {
+  test('adds no task already tracked under another source', async () => {
+    const db = openDb(':memory:');
+    const now = at(28, 10);
+    applyChanges(db, [{ table: 'items', id: 'job1', profile: 'work', updated_at: now - 10 * DAY, fields: { title: 'Review the gateway PR', source: 'job', status: 'dismissed' } }]);
+    const answers: string[] = [];
+    const r = await summarizeSlack(db, now, { me: 'U1', domain: 'x.slack.com', channels: [] }, async (_p, _m, tools) => {
+      const t = tools.find((x) => x.name === 'suggest_task')!;
+      for (const title of ['Review the gateway PR', 'Book the team offsite']) answers.push((await t.handler({ title, quote: 'q', url: `https://x.slack.com/archives/C1/p${answers.length + 1}`, from: 'Kim', chat: '#ai' }, {}) as { content: { text: string }[] }).content[0].text);
+      return 'summary';
+    });
+    expect(answers).toEqual(['Already tracked: Review the gateway PR', 'added']);
+    expect(r.added).toEqual(['Book the team offsite']);
+    expect(db.prepare("SELECT title FROM items WHERE source = 'slack'").all()).toEqual([{ title: 'Book the team offsite' }]);
   });
 });
