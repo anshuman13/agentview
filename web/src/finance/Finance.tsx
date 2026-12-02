@@ -104,6 +104,14 @@ function PortfolioHidden() {
   );
 }
 
+function PersonalHidden() {
+  return (
+    <div className="ui-group">
+      <Row plain leading={<Icon name="eye-closed" />} title="My finances hidden" state={<Button size="sm" onClick={() => setPortfolioShown(true)}>Show</Button>} />
+    </div>
+  );
+}
+
 const qty = (n: number) => n.toLocaleString('nb-NO', { maximumFractionDigits: 4 });
 const SORT_LABEL: Record<HoldingSort, string> = { value: 'Value', gain: 'Gain', weight: 'Weight' };
 
@@ -286,7 +294,7 @@ function DividendsFees({ data }: { data: FinanceData }) {
   );
 }
 
-const VIEW_LABEL: Record<FinanceView, string> = { markets: 'Markets', portfolio: 'Portfolio', watchlist: 'Watchlist' };
+const VIEW_LABEL: Record<FinanceView, string> = { markets: 'Markets', portfolio: 'Portfolio', watchlist: 'Watchlist', personal: 'My finances' };
 
 function ViewControl({ view, onView }: { view: FinanceView; onView: (v: FinanceView) => void }) {
   return (
@@ -362,6 +370,7 @@ export function Finance({ shown }: { shown: boolean }) {
       </div>
       {view === 'markets' ? <Markets world={world.data} error={world.error} watchlist={market.data ? watchMoverRows(market.data) : []} onOpen={setSymbol} />
         : view === 'watchlist' ? <WatchlistScreen market={market.data} mine={mine} onChanged={() => void market.reload()} onOpen={setSymbol} />
+        : view === 'personal' ? (mine ? <EmptyState size="sm" icon="graph-line" title="No personal finance data yet" /> : <PersonalHidden />)
         : portfolio}
       {sheet}
     </div></div></div>

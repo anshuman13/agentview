@@ -22,7 +22,7 @@ type UiState = {
   finance?: { symbol: string | null; view: FinanceView } | null;
 };
 
-export const FINANCE_VIEWS = ['markets', 'portfolio', 'watchlist'] as const;
+export const FINANCE_VIEWS = ['markets', 'portfolio', 'watchlist', 'personal'] as const;
 export type FinanceView = (typeof FINANCE_VIEWS)[number];
 
 // A side chat column (this app in an iframe) or a chat opened in its own window (?alone) shows one chat and nothing else.

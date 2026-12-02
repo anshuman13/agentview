@@ -68,6 +68,10 @@ export function perform(id: string) {
   else if (id === 'repo') setUi({ repoPicker: true });
   else if (id === 'notify') toggleNotify();
   else if (id === 'finance:portfolio') setPortfolioShown(!isPortfolioShown());
+  else if (id === 'finance:personal') {
+    setUi({ finance: { symbol: null, view: 'personal' } });
+    command('page:finance');
+  }
   else if (id === 'shortcuts') window.dispatchEvent(new Event('agentview:shortcuts'));
   window.dispatchEvent(new CustomEvent('agentview:command', { detail: { id } }));
 }
