@@ -1,5 +1,11 @@
 export const CAP = 5;
 
+// A Slack summary bullet whose link is the source of a live item of that profile is already tracked in Tasks.
+export function untracked<B extends { url: string | null }>(bullets: B[], items: { profile: string; source_url?: string | null; deleted?: number | boolean | null }[], profile: string): B[] {
+  const tracked = new Set(items.filter((r) => !r.deleted && r.profile === profile && r.source_url).map((r) => r.source_url));
+  return bullets.filter((x) => !x.url || !tracked.has(x.url));
+}
+
 // Replaces the picked entries with one entry at the first one's place when there are at least min of them.
 export function collapse<T>(rows: T[], pick: (x: T) => boolean, min: number, one: (xs: T[]) => T): T[] {
   const picked = rows.filter(pick);

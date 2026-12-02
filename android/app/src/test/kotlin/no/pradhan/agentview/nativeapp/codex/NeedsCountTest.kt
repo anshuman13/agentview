@@ -39,6 +39,15 @@ class NeedsCountTest {
         assertEquals("Do it now.", briefBullets((st.briefs[0].str("text"))!!)[0].why)
     }
 
+    @Test fun aBulletWithATrackedTaskAddsNothing() {
+        val st = CodexState(briefs = listOf(brief("**Needs you**\n- [Plan](https://x.test/1): Do it now.")))
+        assertEquals(1, needsView(st, null, NOW).total)
+        val tracked = st.copy(items = listOf(item("t", "dismissed", null, WORK, "source_url" to "https://x.test/1")))
+        assertEquals(0, needsView(tracked, null, NOW).total)
+        val gone = st.copy(items = listOf(item("t", "done", null, WORK, "source_url" to "https://x.test/1").copy(deleted = true)))
+        assertEquals(1, needsView(gone, null, NOW).total)
+    }
+
     @Test fun aSlackSummaryOlderThanThreeDaysAddsNothing() {
         val st = CodexState(briefs = listOf(brief("**Needs you**\n- [Plan](https://x.test/1): Do it now.", NOW - 4 * DAY_MS)))
         assertEquals(0, needsView(st, null, NOW).total)

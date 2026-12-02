@@ -102,13 +102,19 @@ fun mergeDismissed(a: String?, b: String?): String? {
 
 fun withDismissal(v: String?, key: String, on: Boolean, at: Long) = mergeDismissed(v, "${if (on) "+" else "-"}$key\t$at")
 
+// web needsYou.ts untracked: a Slack summary bullet whose link is the source of a live item of that profile is already tracked in Tasks.
+fun untracked(bullets: List<Bullet>, items: List<Row>, profile: String): List<Bullet> {
+    val tracked = items.filter { !it.deleted && it.profile == profile }.mapNotNull { it.str("source_url") }.toSet()
+    return bullets.filter { it.url == null || it.url !in tracked }
+}
+
 fun needsYou(items: List<Row>, meetings: List<Row>, chats: List<Row>, profile: String?, now: Long, facts: List<Row> = emptyList(), briefs: List<Row> = emptyList(), jobs: List<Row> = emptyList(), runs: List<Row> = emptyList(), s: Split = split(items, profile, now)): List<Need> {
     val mt = meetingsOf(meetings, profile, now)
     val ended = mt.today.filter { it.endsAt != null && it.endsAt!! <= now && now - it.endsAt!! < JUST_ENDED_MS }
     val dms = chats.filter { !it.deleted && it.str("kind") == "dm" && it.long("waiting") == 1L && matchesProfile(profile, it) }.sortedByDescending { it.long("last_at") ?: 0L }
     // A Slack summary older than the stale-ask age is out of date; its bullets are not shown.
     val brief = briefs.filter { !it.deleted && it.str("kind") == "slack" && matchesProfile(profile, it) && now - (it.long("to_at") ?: 0L) <= STALE_DAYS * DAY_MS }.maxByOrNull { it.long("to_at") ?: 0L }
-    val bullets = brief?.str("text")?.let(::briefBullets)?.filter { it.key !in dismissedOf(brief) } ?: emptyList()
+    val bullets = brief?.str("text")?.let(::briefBullets)?.filter { it.key !in dismissedOf(brief) }?.let { untracked(it, items, brief.profile) } ?: emptyList()
     val old = staleAsks(replyQueue(s.asks, null, now), now)
     val claims = proposals(facts.filter { matchesProfile(profile, it) }).size
     val groups = listOf<List<Need>>(

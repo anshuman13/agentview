@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { collapse, groupNeeds, rankNeeds } from './needsYou';
+import { collapse, groupNeeds, rankNeeds, untracked } from './needsYou';
 
 describe('rankNeeds', () => {
   it('keeps group order and shows an item once, from its earliest group', () => {
@@ -44,5 +44,14 @@ describe('groupNeeds', () => {
     expect(groupNeeds([])).toEqual([]);
     expect(groupNeeds([{ kind: 'dm' }]).map((g) => g.key)).toEqual(['asks']);
     expect(groupNeeds([{ kind: 'justEnded' }]).map((g) => g.key)).toEqual(['meetings']);
+  });
+});
+
+describe('untracked', () => {
+  const b = (url: string | null) => ({ title: 't', url, why: '' });
+  it('drops a bullet whose link is a live task of that profile, in any status', () => {
+    const items = [{ profile: 'work', source_url: 'https://s/1', status: 'dismissed', deleted: 0 }, { profile: 'personal', source_url: 'https://s/2', deleted: 0 }, { profile: 'work', source_url: 'https://s/3', deleted: 1 }];
+    expect(untracked([b('https://s/1')], items, 'work')).toEqual([]);
+    expect(untracked([b('https://s/2'), b('https://s/3'), b(null)], items, 'work').map((x) => x.url)).toEqual(['https://s/2', 'https://s/3', null]);
   });
 });

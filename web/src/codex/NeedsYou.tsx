@@ -7,7 +7,7 @@ import { followUpText } from './data/meetings/meetingMarkdown';
 import { rowKey, type ItemRow } from './data/sync';
 import { canRunNow, runNow } from './jobs/schedule';
 import { failedJobs } from '../../../shared/jobRuns';
-import { CAP, groupNeeds, rankNeeds } from './data/tasks/needsYou';
+import { CAP, groupNeeds, rankNeeds, untracked } from './data/tasks/needsYou';
 import { needsYou } from './summary/needsYou';
 import { ActionRow } from './meetings/ActionRow';
 import { Swipe } from './gestures/Swipe';
@@ -56,7 +56,7 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
     const dms = live(snap.chats).filter((c) => c.kind === 'dm' && c.waiting === 1 && (filter === 'all' || c.profile === filter)).sort((a, b) => (b.last_at ?? 0) - (a.last_at ?? 0));
     // A Slack summary older than the stale-ask age is out of date; its bullets are not shown.
     const brief = snap.briefs.filter((b) => !b.deleted && b.kind === 'slack' && (filter === 'all' || b.profile === filter) && minute * 60000 - (b.to_at ?? 0) <= STALE_DAYS * 86400_000).sort((a, b) => (b.to_at ?? 0) - (a.to_at ?? 0))[0];
-    const bullets = brief?.text ? needsYou(brief.text).filter((x) => !dismissedOf(brief).includes(bulletKey(x))) : [];
+    const bullets = brief?.text ? untracked(needsYou(brief.text).filter((x) => !dismissedOf(brief).includes(bulletKey(x))), snap.items, brief.profile) : [];
     const ended = s.meetingsToday.filter((m) => m.ends_at != null && m.ends_at <= minute * 60000 && minute * 60000 - m.ends_at < JUST_ENDED_MS);
     const old = staleAsks(replyQueue(s.asks, minute * 60000), minute * 60000);
     const failed = failedJobs(snap.jobs.filter((j) => filter === 'all' || j.profile === filter), snap.runs, now);
