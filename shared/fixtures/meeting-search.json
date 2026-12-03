@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "name": "a title match beats a notes match",
+      "now": "2026-12-03T10:05:00",
+      "words": ["vendor"],
+      "meetings": [
+        { "key": "notes", "title": "Weekly sync", "notes": "Talked to the vendor", "starts_at": "2026-12-03T11:00:00" },
+        { "key": "title", "title": "Vendor call", "starts_at": "2026-11-24T11:00:00" }
+      ],
+      "out": ["title", "notes"]
+    },
+    {
+      "name": "every word in the title, then some, then none",
+      "now": "2026-12-03T10:05:00",
+      "words": ["platform", "stand-up"],
+      "meetings": [
+        { "key": "none", "title": "Sprint planning", "decisions": "Move the platform stand-up to 09:30", "starts_at": "2026-12-08T13:00:00" },
+        { "key": "some", "title": "Stand-up retro", "notes": "Keep the platform board on screen", "starts_at": "2026-11-27T14:00:00" },
+        { "key": "all", "title": "Team Platform: Stand-up", "starts_at": "2026-12-01T09:15:00" }
+      ],
+      "out": ["all", "some", "none"]
+    },
+    {
+      "name": "a person match is found",
+      "now": "2026-12-03T10:05:00",
+      "words": ["mira"],
+      "meetings": [
+        { "key": "budget", "title": "Budget review", "people": "[\"Mira Holm\",\"Sam\"]", "starts_at": "2026-11-26T14:00:00" },
+        { "key": "other", "title": "Hiring sync", "people": "[\"Sam\"]", "starts_at": "2026-11-19T10:30:00" },
+        { "key": "one", "title": "1:1 with Mira", "starts_at": "2026-12-04T13:00:00" }
+      ],
+      "out": ["one", "budget"]
+    },
+    {
+      "name": "today by start, then upcoming soonest first, then past newest first",
+      "now": "2026-12-03T10:05:00",
+      "words": ["stand-up"],
+      "meetings": [
+        { "key": "past-old", "title": "Stand-up", "starts_at": "2026-12-01T09:15:00" },
+        { "key": "next-week", "title": "Stand-up", "starts_at": "2026-12-07T09:15:00" },
+        { "key": "today-late", "title": "Stand-up", "starts_at": "2026-12-03T16:00:00" },
+        { "key": "yesterday", "title": "Stand-up", "starts_at": "2026-12-02T09:15:00" },
+        { "key": "tomorrow", "title": "Stand-up", "starts_at": "2026-12-04T09:15:00" },
+        { "key": "today-early", "title": "Stand-up", "starts_at": "2026-12-03T09:15:00", "ends_at": "2026-12-03T09:30:00" }
+      ],
+      "out": ["today-early", "today-late", "tomorrow", "next-week", "yesterday", "past-old"]
+    },
+    {
+      "name": "every word is needed",
+      "now": "2026-12-03T10:05:00",
+      "words": ["vendor", "pricing"],
+      "meetings": [
+        { "key": "both", "title": "Vendor call", "summary": "Pricing for the second year", "starts_at": "2026-12-03T11:00:00" },
+        { "key": "one", "title": "Vendor review", "starts_at": "2026-12-08T09:30:00" }
+      ],
+      "out": ["both"]
+    },
+    {
+      "name": "midnight edges and an undated meeting last",
+      "now": "2026-12-03T10:05:00",
+      "words": ["sync"],
+      "meetings": [
+        { "key": "undated", "title": "Sync", "starts_at": null },
+        { "key": "tomorrow-midnight", "title": "Sync", "starts_at": "2026-12-04T00:00:00" },
+        { "key": "yesterday-late", "title": "Sync", "starts_at": "2026-12-02T23:59:00" },
+        { "key": "today-midnight", "title": "Sync", "starts_at": "2026-12-03T00:00:00" }
+      ],
+      "out": ["today-midnight", "tomorrow-midnight", "yesterday-late", "undated"]
+    },
+    {
+      "name": "words match in any case",
+      "now": "2026-12-03T10:05:00",
+      "words": ["vendor"],
+      "meetings": [{ "key": "a", "title": "VENDOR Call", "starts_at": "2026-12-03T11:00:00" }],
+      "out": ["a"]
+    },
+    {
+      "name": "no words finds nothing",
+      "now": "2026-12-03T10:05:00",
+      "words": [],
+      "meetings": [{ "key": "a", "title": "Vendor call", "starts_at": "2026-12-03T11:00:00" }],
+      "out": []
+    }
+  ]
+}

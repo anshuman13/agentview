@@ -1,6 +1,7 @@
 import { clock } from '../../../../../shared/util';
 import { dayEnd, dayLabel, dayStart } from '../dates';
 import type { ItemRow, Profile } from '../sync';
+import { searchMeetings as rankMeetings } from '../../../../../shared/meetingSearch';
 import { decisionLog, factTime, linksOf, listOf, live, matcher, othersOf, queryWords, rowMatcher, type Decision, type Fact, type Meeting } from '../wiki/wiki';
 
 // Meetings that have started, newest day first and in time order within a day. The future lives in Today and Upcoming.
@@ -276,13 +277,15 @@ export function countdown(m: Meeting, now: number) {
   return `Ends in ${span(m.ends_at - now)}`;
 }
 
-// Meetings whose title, people, notes, summary or decisions hold every word, and those the hub found in the
-// transcript text (said, by profile:id).
-export function searchMeetings<M extends Meeting>(meetings: M[], query: string, said?: ReadonlyMap<string, string>) {
+// The shared meeting search (every word in title, people, notes, summary or decisions, ranked), then those only the
+// hub found in the transcript text (said, by profile:id).
+export function searchMeetings<M extends Meeting>(meetings: M[], query: string, said?: ReadonlyMap<string, string>, now = Date.now()) {
   const words = queryWords(query);
   if (!words.length) return meetings;
-  const hit = rowMatcher<Meeting>(words, 'meeting', (m) => [m.title, m.people, m.notes, m.summary, m.decisions]);
-  return meetings.filter((m) => hit(m) || !!said?.has(`${m.profile}:${m.id}`));
+  const found = rankMeetings(meetings, words, now);
+  if (!said?.size) return found;
+  const hit = new Set(found);
+  return [...found, ...meetings.filter((m) => !hit.has(m) && said.has(`${m.profile}:${m.id}`))];
 }
 
 export const trackedTopics = (m: Meeting, topics: string[]) =>

@@ -1,0 +1,14 @@
+import { expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { searchMeetings } from './meetingSearch';
+
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/meeting-search.json', import.meta.url), 'utf8'));
+
+type Case = { name: string; now: string; words: string[]; meetings: { key: string; starts_at: string | null }[]; out: string[] };
+
+for (const c of fixture.cases as Case[]) {
+  it(`searchMeetings: ${c.name}`, () => {
+    const rows = c.meetings.map((m) => ({ ...m, starts_at: m.starts_at == null ? null : Date.parse(m.starts_at) }));
+    expect(searchMeetings(rows, c.words, Date.parse(c.now)).map((m) => m.key)).toEqual(c.out);
+  });
+}

@@ -28,11 +28,12 @@ export function slots(now = new Date()): { label: string; at: number }[] {
 
 export { clock };
 
-export function when(at: number, now = Date.now(), withTime = false) {
+// clockOnly always shows the clock time, never "morning" or "evening".
+export function when(at: number, now = Date.now(), withTime = false, clockOnly = false) {
   const d = new Date(at);
   const today = new Date(now);
   const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000);
-  const part = d.getMinutes() === 0 && d.getHours() === MORNING ? 'morning' : d.getMinutes() === 0 && d.getHours() === EVENING ? 'evening' : null;
+  const part = clockOnly ? null : d.getMinutes() === 0 && d.getHours() === MORNING ? 'morning' : d.getMinutes() === 0 && d.getHours() === EVENING ? 'evening' : null;
   const time = part ?? clock(at);
   if (days === 0) return part ? `this ${part}` : time;
   if (days === 1) return `tomorrow ${time}`;
@@ -41,6 +42,12 @@ export function when(at: number, now = Date.now(), withTime = false) {
   const date = dayLabel(at);
   return withTime ? `${date} ${time}` : date;
 }
+
+// A meeting's day and time for search hits: a bare clock today, else "Tomorrow 09:15", "Mon 09:15", "1 Dec 09:15".
+export const meetingWhen = (at: number, now = Date.now()) => {
+  const s = when(at, now, true, true);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 
 // A menu of morning and evening slots, plus a day picker that lands on that day's morning.

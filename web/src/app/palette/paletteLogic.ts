@@ -5,8 +5,9 @@ import { UNTITLED, isBlock } from '../../../../shared/util';
 import { codexMeetings } from '../../codex/data';
 import { isTask, searchAll } from '../../codex/data/ask/search';
 import { dayLabel } from '../../codex/data/dates';
-import { when } from '../../codex/tasks/time';
+import { meetingWhen, when } from '../../codex/tasks/time';
 import { hitState, matchHits, parseQuery, searchTasks, type SearchRow } from '../../../../shared/taskSearch';
+import { searchMeetings, type MeetingRow } from '../../../../shared/meetingSearch';
 import { live } from '../../codex/data/wiki/wiki';
 import type { Snapshot } from '../../codex/data/store';
 import { rowKey } from '../../codex/data/sync';
@@ -17,7 +18,7 @@ export type Command = { id: string; label: string; key?: string; pinned?: boolea
 export type Match = { score: number; hits: number[] };
 export type Row = { cmd: Command; hits: number[]; recent: boolean };
 
-export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki'; profile: string; id: string; title: string; at: number | null; state?: string; row?: SearchRow };
+export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki'; profile: string; id: string; title: string; at: number | null; state?: string; row?: SearchRow; meeting?: MeetingRow };
 export type ItemHit = { item: PaletteItem; hits: number[] };
 
 export const KEY = 'agentview.palette';
@@ -145,7 +146,7 @@ export const itemKey = (i: { kind: string; profile: string; id: string }) => `${
 export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages'>, now = Date.now()): PaletteItem[] {
   return [
     ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: r.title || r.text || UNTITLED, at: null, state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined, row: r })),
-    ...live(data.meetings).filter((m) => !isBlock(m.id)).map((m): PaletteItem => ({ kind: 'meeting', profile: m.profile, id: m.id, title: m.title || 'Meeting', at: m.starts_at })),
+    ...live(data.meetings).filter((m) => !isBlock(m.id)).map((m): PaletteItem => ({ kind: 'meeting', profile: m.profile, id: m.id, title: m.title || 'Meeting', at: m.starts_at, state: m.starts_at ? meetingWhen(m.starts_at, now) : undefined, meeting: m })),
     ...live(data.pages).map((p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: p.title || UNTITLED, at: null })),
   ];
 }
@@ -165,11 +166,14 @@ export function rankItems(items: PaletteItem[], query: string, recent: string[],
   const tasks = items.filter((i) => i.kind === 'task');
   const byRow = new Map(tasks.map((i) => [i.row ?? { title: i.title }, i]));
   const found = searchTasks([...byRow.keys()], query, now).map((r) => { const item = byRow.get(r)!; return { item, hits: matchHits(item.title, query) }; });
-  const words = parseQuery(query).words.join(' ');
-  const others = words
-    ? items.flatMap((item) => { const m = item.kind !== 'task' && matchCommand(item.title, words); return m ? [{ item, hits: m.hits, score: m.score }] : []; }).sort((a, b) => b.score - a.score)
+  const plain = parseQuery(query).words;
+  const words = plain.join(' ');
+  const byMeeting = new Map(items.filter((i) => i.kind === 'meeting').map((i) => [i.meeting ?? { title: i.title, starts_at: i.at }, i]));
+  const meetings = searchMeetings([...byMeeting.keys()], plain, now).map((m) => { const item = byMeeting.get(m)!; return { item, hits: matchHits(item.title, words) }; });
+  const wiki = words
+    ? items.flatMap((item) => { const m = item.kind === 'wiki' && matchCommand(item.title, words); return m ? [{ item, hits: m.hits, score: m.score }] : []; }).sort((a, b) => b.score - a.score)
     : [];
-  return firstRecent([...found, ...others.map(({ item, hits }) => ({ item, hits }))], recent, max);
+  return firstRecent([...found, ...meetings, ...wiki.map(({ item, hits }) => ({ item, hits }))], recent, max);
 }
 
 function firstRecent(rows: ItemHit[], recent: string[], max: number): ItemHit[] {

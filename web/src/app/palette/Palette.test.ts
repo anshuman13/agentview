@@ -132,10 +132,25 @@ describe('palette items', () => {
     expect(items.map((i) => i.title)).toEqual(['Ship report', 'Ship done text', 'Ship sync', 'Untitled']);
   });
 
-  it('gives task items the search hit state', () => {
+  it('gives task items the search hit state and meetings their day and time', () => {
     expect(items[0].state).toBeUndefined();
     expect(items[1].state).toStartWith('Done ');
-    expect(items[2].state).toBeUndefined();
+    expect(items[2].state).toMatch(/\d\d:\d\d$/);
+    expect(items[3].state).toBeUndefined();
+  });
+
+  it('lists meetings in the shared search order, also one matching only by a person', () => {
+    const now = new Date(2026, 11, 3, 10, 5).getTime();
+    const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime();
+    const meetings = [
+      { ...base, id: 'b', profile: 'work', title: 'Budget review', people: '["Mira Holm"]', starts_at: at(1, 14), state: null },
+      { ...base, id: 'o', profile: 'work', title: 'Hiring sync', people: '["Sam"]', starts_at: at(2, 10), state: null },
+      { ...base, id: 'm', profile: 'work', title: '1:1 with Mira', starts_at: at(4, 13), state: null },
+    ];
+    const found = rankItems(paletteItems({ items: [], meetings, pages: [] } as unknown as Parameters<typeof paletteItems>[0], now), 'mira', [], 8, now);
+    expect(found.map((r) => r.item.id)).toEqual(['m', 'b']);
+    expect(found[0].item.state).toBe('Tomorrow 13:00');
+    expect(found[0].hits).toEqual([9, 10, 11, 12]);
   });
 
   it('lists a task matching only by its notes, marking the title only', () => {

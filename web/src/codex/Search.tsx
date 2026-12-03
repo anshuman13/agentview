@@ -8,7 +8,7 @@ import { parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/tas
 import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { cx, Hl, save } from '../ui/util';
-import { when } from './tasks/time';
+import { meetingWhen, when } from './tasks/time';
 import { TaskChips } from './tasks/TaskSearch';
 import { Section } from '../ui/Section';
 import { openMeeting, openMeetingAt, openTask, setView, takeSearchQuery, useView } from './view';
@@ -127,7 +127,8 @@ export function Search({ onMenu }: { onMenu: () => void }) {
   const caps = useMemo((): Partial<Record<string, number>> => (scope === 'all' ? {} : { [scope]: shown }), [scope, shown]);
   const r = useMemo(() => {
     const keep = <T extends { profile: string }>(rows: T[]) => rows.filter((x) => filter === 'all' || x.profile === filter);
-    return searchAll({ items: keep(snap.items), meetings: keep(meetings), facts: keep(snap.facts), pages: keep(snap.pages), jobs: keep(snap.jobs) }, query, caps, Date.now(), (at) => when(at));
+    const now = Date.now();
+    return searchAll({ items: keep(snap.items), meetings: keep(meetings), facts: keep(snap.facts), pages: keep(snap.pages), jobs: keep(snap.jobs) }, query, caps, now, (at) => when(at, now), (at) => meetingWhen(at, now));
   }, [snap.items, meetings, snap.facts, snap.pages, snap.jobs, filter, query, caps]);
   const plain = useMemo(() => parseQuery(query).words.join(' '), [query]);
   const said = useTranscriptHits(plain);
