@@ -2,21 +2,23 @@ import type { RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
 import { Row as UiRow } from '../../ui/Row';
 import { Hl } from '../../ui/util';
-import { itemKey, type Command, type ItemHit, type PaletteItem, type Row } from './paletteLogic';
+import { itemKey, type Command, type PaletteEntry, type PaletteItem } from './paletteLogic';
+import { queryTitle } from '../../codex/Search';
 import { itemMeta } from './paletteActions';
 import { keyText } from '../shell/keys';
 
-export type Entry = { row: Row } | { item: ItemHit } | { all: number };
+export type Entry = PaletteEntry;
 
 const entryGroup = (e: Entry, blank: boolean) => {
   if ('all' in e) return '';
+  if ('query' in e) return 'Recent searches';
   if ('item' in e) return blank ? 'Recently opened' : 'Items';
   return e.row.cmd.pinned && blank ? 'pinned chats' : e.row.recent ? 'recently used' : 'other commands';
 };
 
-type Props = { list: RefObject<HTMLUListElement | null>; entries: Entry[]; idx: number; blank: boolean; q: string; run: (cmd: Command) => void; runItem: (i: PaletteItem) => void; runAll: () => void };
+type Props = { list: RefObject<HTMLUListElement | null>; entries: Entry[]; idx: number; blank: boolean; q: string; run: (cmd: Command) => void; runItem: (i: PaletteItem) => void; runAll: () => void; fill: (query: string) => void };
 
-export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, runAll }: Props) {
+export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, runAll, fill }: Props) {
   return (
     <ul ref={list} role="listbox">
       {entries.map((e, i) => {
@@ -27,6 +29,13 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
           return (
             <li key="see-all" {...active} className={`${active.className} palette-item`} onClick={runAll}>
               <UiRow plain title={`See all ${e.all} results`} meta={`"${q.trim()}"`} trailing={<Icon name="chevron-right" />} />
+            </li>
+          );
+        }
+        if ('query' in e) {
+          return (
+            <li key={`query:${e.query}`} {...active} className={`${active.className} palette-item`} onClick={() => fill(e.query)}>
+              <UiRow plain leading={<Icon name="history" />} title={queryTitle(e.query)} lines={1} trailing={group && <span className="palette-group">{group}</span>} />
             </li>
           );
         }

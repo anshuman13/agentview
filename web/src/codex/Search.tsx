@@ -47,7 +47,7 @@ export function Hits({ label, group, open, onAll, said, all = true, scoped }: { 
 }
 
 const TOKEN = /^(is:|due:|@|#)\S/i;
-const queryTitle = (q: string) => q.split(/(\s+)/).map((w, i) => (TOKEN.test(w) ? <span key={i} className="sr-tok">{w}</span> : w));
+export const queryTitle = (q: string) => q.split(/(\s+)/).map((w, i) => (TOKEN.test(w) ? <span key={i} className="sr-tok">{w}</span> : w));
 
 // A blank field: the last queries (a tap fills the field) and the last opened hits with their live state, each with Clear.
 export function SearchStart({ recent, opened, all, onQuery, onOpen, onClear }: { recent: SearchRecent; opened: Opened[]; all: boolean; onQuery: (q: string) => void; onOpen: (h: Opened) => void; onClear: (which: keyof SearchRecent) => void }) {

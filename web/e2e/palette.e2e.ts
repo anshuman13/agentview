@@ -66,3 +66,29 @@ test('A palette open with a query lands in the Search start state', async ({ pag
   await expect(page.getByText('Recently opened')).toBeVisible();
   await expect(page.locator('.sr-hits .ui-row').filter({ hasText: 'Write the rollout plan for the payments API' })).toHaveCount(1);
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Blank palette lists recent searches in ${scheme}`, async ({ page }, info) => {
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes } }));
+    await page.addInitScript(() => localStorage.setItem('codex:search:recent', JSON.stringify({ queries: ['payments is:open', 'rollout'], opened: ['task:work:t1'] })));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    const palette = page.getByRole('dialog', { name: 'Command palette' });
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+      await expect(palette).toBeVisible({ timeout: 500 });
+    }).toPass();
+    const rows = palette.locator('.palette-item');
+    await expect(rows.nth(0)).toContainText('payments is:open');
+    await expect(rows.nth(0).locator('.sr-tok')).toHaveText('is:open');
+    await expect(rows.nth(2)).toContainText('Write the rollout plan');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: info.outputPath(`palette-recent-${scheme}.png`) });
+    await palette.getByRole('tab', { name: 'Tasks' }).click();
+    await expect(palette.getByText('payments is:open')).toHaveCount(0);
+    await palette.getByRole('tab', { name: 'All' }).click();
+    await palette.getByRole('textbox').press('Enter');
+    await expect(palette.getByRole('textbox')).toHaveValue('payments is:open');
+    await expect(palette.getByText('Recent searches')).toHaveCount(0);
+  });
+}

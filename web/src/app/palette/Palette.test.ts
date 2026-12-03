@@ -3,7 +3,7 @@ import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 import { searchAll, transcriptHits } from '../../codex/data/ask/search';
 import { rememberOpen } from '../../../../shared/searchRecent';
 import { carryOver, loadRecent, rememberPicked } from '../../codex/data/ask/recent';
-import { buildCommands, entryKey, itemKey, openedKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
+import { buildCommands, entryKey, itemKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
 
 const storage = () => {
   const data = new Map<string, string>();
@@ -343,6 +343,15 @@ describe('palette tabs', () => {
     expect(tabEntries(entries, 'Meetings')).toEqual([item('meeting')]);
     expect(tabEntries(entries, 'Wiki')).toEqual([item('wiki'), item('claim')]);
     expect(tabEntries(entries, 'Jobs')).toEqual([item('job')]);
+  });
+
+  it('lists up to 5 stored queries first in a blank field, only under All', () => {
+    const queries = ['a', 'b is:open', 'c', 'd', 'e', 'f'];
+    const entries = blankEntries(queries, [item('task').item], [cmd.row]);
+    expect(entries).toEqual([...queries.slice(0, 5).map((query) => ({ query })), item('task'), cmd]);
+    expect(entryKey(entries[1])).toBe('query:b is:open');
+    expect(tabEntries(entries, 'Tasks')).toEqual([item('task')]);
+    expect(tabEntries(entries, 'Commands')).toEqual([cmd]);
   });
 
   it('steps tabs and wraps', () => {

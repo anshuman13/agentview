@@ -12,7 +12,7 @@ import { useTranscriptHits } from '../../codex/meetings/list/useTranscriptHits';
 import { parseQuery } from '../../../../shared/taskSearch';
 import { PINS_URL, get } from '../../sessions/folders';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
-import { KEY, MAX_ROWS, PALETTE_TABS, buildCommands, entryKey, openedKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
+import { KEY, MAX_ROWS, PALETTE_TABS, buildCommands, entryKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
 import { loadRecent, rememberPicked } from '../../codex/data/ask/recent';
 import { appSettings } from '../appSettings';
@@ -46,7 +46,8 @@ export function Palette() {
 
   const { filter } = useView();
   const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot(), filter) : []), [open, filter]);
-  const recentOpened = useMemo(() => (open ? loadRecent().opened : []), [open]);
+  const stored = useMemo(() => (open ? loadRecent() : { queries: [], opened: [] }), [open]);
+  const recentOpened = stored.opened;
   const blank = !q.trim();
   const kinds = tabKinds(tab);
   const plain = useMemo(() => (open ? parseQuery(q).words.join(' ') : ''), [open, q]);
@@ -63,7 +64,7 @@ export function Palette() {
   }, [open, blank, filter, q, heard]);
   const all: Entry[] = total > 0 ? [{ all: total }] : [];
   const entries: Entry[] = tabEntries(blank
-    ? [...itemRows.map((h) => ({ item: h })), ...rows.map((r) => ({ row: r }))]
+    ? blankEntries(stored.queries, itemRows, rows)
     : [...rows.map((r) => ({ row: r })), ...itemRows.map((h) => ({ item: h })), ...all], tab);
   const idx = selIndex(entries, sel);
   const setIdx = (i: number) => setSel(entries[i] ? entryKey(entries[i]) : null);
@@ -132,7 +133,8 @@ export function Palette() {
     e.preventDefault();
     pickTab(nextTab(tab, dir));
   };
-  const enter = (e?: Entry) => e && ('row' in e ? run(e.row.cmd) : 'all' in e ? runAll() : runItem(e.item.item));
+  const fill = (query: string) => { setQ(query); setSel(null); };
+  const enter = (e?: Entry) => e && ('row' in e ? run(e.row.cmd) : 'all' in e ? runAll() : 'query' in e ? fill(e.query) : runItem(e.item.item));
 
   return (
     <div className="overlay" onClick={close}>
@@ -154,7 +156,7 @@ export function Palette() {
             <Chip key={t} size="sm" role="tab" aria-selected={t === tab} on={t === tab} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => pickTab(t)}>{t}</Chip>
           ))}
         </div>
-        <PaletteEntries list={list} entries={entries} idx={idx} blank={blank} q={q} run={run} runItem={runItem} runAll={runAll} />
+        <PaletteEntries list={list} entries={entries} idx={idx} blank={blank} q={q} run={run} runItem={runItem} runAll={runAll} fill={fill} />
         {!entries.length && <div className="palette-empty">Nothing matches</div>}
         <div className="palette-foot">Close <kbd>Esc</kbd> · Change type <kbd>← →</kbd> · Open <kbd>↵</kbd></div>
       </div>

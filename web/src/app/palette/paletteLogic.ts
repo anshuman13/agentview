@@ -226,19 +226,25 @@ export type PaletteTab = (typeof PALETTE_TABS)[number];
 const TAB_KINDS: Partial<Record<PaletteTab, PaletteItem['kind'][]>> = { Tasks: ['task'], Meetings: ['meeting'], Wiki: ['wiki', 'claim'], Jobs: ['job'] };
 export const tabKinds = (tab: PaletteTab) => TAB_KINDS[tab];
 
-export function tabEntries<E extends { row: Row } | { item: ItemHit } | { all: number }>(entries: E[], tab: PaletteTab): E[] {
+export type PaletteEntry = { row: Row } | { item: ItemHit } | { all: number } | { query: string };
+
+// A blank field: up to 5 stored queries, then the recently opened items, then the commands.
+export const blankEntries = (queries: string[], items: ItemHit[], rows: Row[]): PaletteEntry[] =>
+  [...queries.slice(0, 5).map((query) => ({ query })), ...items.map((item) => ({ item })), ...rows.map((row) => ({ row }))];
+
+export function tabEntries<E extends PaletteEntry>(entries: E[], tab: PaletteTab): E[] {
   if (tab === 'All') return entries;
   return entries.filter((e) => {
-    if ('all' in e) return false;
+    if ('all' in e || 'query' in e) return false;
     if ('item' in e) return Boolean(TAB_KINDS[tab]?.includes(e.item.item.kind));
     return tab === 'Chats' ? Boolean(e.row.cmd.pinned) : tab === 'Commands' && !e.row.cmd.pinned;
   });
 }
 
-export const entryKey = (e: { row: Row } | { item: ItemHit } | { all: number }) =>
-  'all' in e ? 'see-all' : 'row' in e ? `cmd:${e.row.cmd.id}` : `${e.item.item.said ? 'said:' : ''}${itemKey(e.item.item)}`;
+export const entryKey = (e: PaletteEntry) =>
+  'all' in e ? 'see-all' : 'query' in e ? `query:${e.query}` : 'row' in e ? `cmd:${e.row.cmd.id}` : `${e.item.item.said ? 'said:' : ''}${itemKey(e.item.item)}`;
 
-export function selIndex(entries: ({ row: Row } | { item: ItemHit } | { all: number })[], key: string | null): number {
+export function selIndex(entries: PaletteEntry[], key: string | null): number {
   const i = key === null ? -1 : entries.findIndex((e) => entryKey(e) === key);
   return i < 0 ? 0 : i;
 }
