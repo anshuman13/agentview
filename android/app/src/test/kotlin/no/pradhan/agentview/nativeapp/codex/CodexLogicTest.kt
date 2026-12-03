@@ -306,6 +306,16 @@ class CodexLogicTest {
         assertNull(doneCount(0, 3))
     }
 
+    @Test fun upNextLeadsWithAnUndatedTaskWhenNoTimedTaskIsLeft() {
+        val s = split(listOf(item("a", at = ms(2026, 11, 7, 9)), item("u1"), item("u2")), null, NOW)
+        val t = overviewToday(s, emptyList(), NOW)
+        assertEquals("u1", t.upNextTask!!.id)
+        assertTrue(t.taskFirst)
+        assertEquals(listOf("u2", "a"), t.todo.map { it.id })
+        assertFalse(overviewToday(s, listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))), NOW).taskFirst)
+        assertEquals(ms(2026, 11, 7, 9), nineToday(NOW))
+    }
+
     @Test fun askTextListsOpenItemsAndTheProfileHint() {
         val text = askText("What is due?", WORK, listOf(item("a", "open", ms(2026, 11, 8, 14, 30), WORK, "source" to "slack"), item("b", "done")), now = NOW)
         assertTrue(text.startsWith("What is due?\n\nMy open items in Codex:\n- [work] task a (slack, due Sun 14:30)"))

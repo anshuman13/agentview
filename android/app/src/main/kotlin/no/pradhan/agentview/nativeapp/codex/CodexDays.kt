@@ -45,6 +45,9 @@ fun nextNine(now: Long, profile: String? = null): Long {
     return atHour(d.plusDays(1L + skip), MORNING)
 }
 
+// Today's 09:00 slot, a date-only due today.
+fun nineToday(now: Long) = atHour(date(now), MORNING)
+
 fun snoozeLaterAt(at: Long?, now: Long, profile: String? = null) = nextNine(maxOf(at ?: 0, now), profile)
 
 // Move-to-today target: today at the task's own time of day, or now when that time has passed.

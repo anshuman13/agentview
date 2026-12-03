@@ -206,6 +206,9 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
         if (any) snack(movedToTodayText(rows.size)) { before.forEach { (r, prev) -> store.update(r, prev) } }
     }
 
+    // web doToday: an undated task gets today's 09:00 slot (date only), as dropping it on Today does.
+    fun doToday(r: Row) = change(r, mapOf("at" to nineToday(now())) + UNROLL, "Moved to Today")
+
     fun move(r: Row, to: String) {
         if (!store.move(r, to)) return
         snack("Moved to ${if (to == WORK) "Work" else "Personal"}") {

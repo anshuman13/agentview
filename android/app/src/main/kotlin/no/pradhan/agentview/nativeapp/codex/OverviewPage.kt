@@ -157,6 +157,15 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
 private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onNotes: (Row) -> Unit) {
     val mt = d.mt
     val task = d.today.upNextTask
+    val nextHint = {
+        val later = d.s.later.filter { it.at != null }.minByOrNull { it.at!! }
+        val none = if (d.today.todo.isNotEmpty() || task != null) "Nothing timed left today" else "Nothing today"
+        when {
+            later != null && (mt.nextLater == null || later.at!! < mt.nextLater.startsAt!!) -> "$none. Next: ${whenText(later.at!!, now)} ${later.title}"
+            mt.nextLater != null -> "$none. Next: ${whenText(mt.nextLater.startsAt!!, now)} ${mt.nextLater.title}"
+            else -> none
+        }
+    }
     if (mt.next != null || task != null) {
         SectionHeader("Up next")
         Group {
@@ -167,21 +176,20 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
                 }
             }
             val taskRow: @Composable () -> Unit = {
-                task?.let { ListRow(it.title ?: "", it.at?.let { a -> clock(a) }, onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) }) }
+                task?.let {
+                    if (it.at == null) ListRow(it.title ?: "", "No date", leading = { CheckCircle(false, "Mark ${it.title} done") { actions.done(it) } }, onClick = { onOpen(it) },
+                        trailing = { Button("Do today", { actions.doToday(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
+                    else ListRow(it.title ?: "", clock(it.at!!), onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
+                }
             }
             val (first, second) = if (d.today.taskFirst) taskRow to meetingRow else meetingRow to taskRow
             first()
             if (mt.next != null && task != null) Hairline()
             second()
         }
+        if (task != null && task.at == null && mt.next == null && d.today.todo.any { it.at != null }) Text(nextHint(), Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp3), style = Type.footnote, color = av.fgMuted)
     } else {
-        val later = d.s.later.filter { it.at != null }.minByOrNull { it.at!! }
-        val none = if (d.today.todo.isNotEmpty()) "Nothing timed left today" else "Nothing today"
-        val title = when {
-            later != null && (mt.nextLater == null || later.at!! < mt.nextLater.startsAt!!) -> "$none. Next: ${whenText(later.at!!, now)} ${later.title}"
-            mt.nextLater != null -> "$none. Next: ${whenText(mt.nextLater.startsAt!!, now)} ${mt.nextLater.title}"
-            else -> none
-        }
+        val title = nextHint()
         if (hasOpenTasks(st.items, d.profile)) EmptyState(title, icon = "pass")
         else EmptyState(title, icon = "pass") { Button("New task", onAdd, variant = ButtonVariant.Filled, size = ButtonSize.Sm) }
     }

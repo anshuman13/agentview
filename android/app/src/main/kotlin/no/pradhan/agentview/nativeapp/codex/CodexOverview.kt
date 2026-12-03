@@ -156,7 +156,7 @@ fun overviewToday(s: Split, meetings: List<Row>, now: Long): Today {
     val pick = upNext(timed.map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map(plain), now)
     val task = todo.firstOrNull { it.key == pick.task }
     val entries = todayRows(late.map(plain), timed.map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map(plain), pick, now)
-    return Today(task, todo.filter { it != task }, pick.lead == "task", entries, (late + todo + timed).associateBy { it.key })
+    return Today(task, todo.filter { it != task }, pick.lead == "task" || pick.lead == "undated", entries, (late + todo + timed).associateBy { it.key })
 }
 
 // web TodayList riskNotes: "At risk · due ... · N short" for each dated task the free time before its due time cannot cover,

@@ -11,11 +11,14 @@ private const val SOON = 60 * 60_000L
 fun hasTime(at: Long?) = at != null && !(hourOf(at) == MORNING && minuteOf(at) == 0)
 
 // Up next: the next meeting today that has not ended leads when it is live or starts within 60 minutes; otherwise the
-// first open task due today with a time at or after now leads and the meeting follows. Undated, date-only and overdue tasks never show.
+// first open task due today with a time at or after now leads and the meeting follows. With no timed task left, the first
+// undated open task in input order takes the task's place. Date-only and overdue tasks never show.
 fun upNext(meetings: List<PlainRow>, tasks: List<PlainRow>, now: Long): UpNextPick {
+    val open = tasks.filter { (it.status ?: "open") == "open" }
     val meeting = meetings.filter { it.at != null && (it.endsAt ?: it.at) > now }.minByOrNull { it.at!! }
-    val task = tasks.filter { (it.status ?: "open") == "open" && hasTime(it.at) && it.at!! >= now }.minByOrNull { it.at!! }
-    val lead = if (meeting != null && (meeting.at!! - now <= SOON || task == null)) "meeting" else if (task != null) "task" else null
+    val timed = open.filter { hasTime(it.at) && it.at!! >= now }.minByOrNull { it.at!! }
+    val task = timed ?: open.firstOrNull { it.at == null }
+    val lead = if (meeting != null && (meeting.at!! - now <= SOON || task == null)) "meeting" else if (timed != null) "task" else if (task != null) "undated" else null
     return UpNextPick(meeting?.key, task?.key, lead)
 }
 
