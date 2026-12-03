@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSyncGate, useAssistantData } from './data';
 import { atTime } from './data/tasks/engine';
 import { ignoredToday } from './data/tasks/review';
@@ -15,7 +15,7 @@ import { useView } from './view';
 import { when } from './tasks/time';
 import type { useSplit } from './tasks/split';
 import { UpNext } from './overview/UpNext';
-import { upNext, upNextRows } from '../../../shared/overview';
+import { needsCap, upNext, upNextRows } from '../../../shared/overview';
 import { unassignedGroups } from '../../../shared/unassigned';
 import { riskNotes, TodayList, todayDone } from './overview/TodayList';
 import { live } from './data/wiki/wiki';
@@ -32,8 +32,13 @@ export { Review } from './overview/Review';
 type Split = ReturnType<typeof useSplit>;
 
 // Now first: Up next with what needs me (more in a sheet) then the next meeting or task, what runs and what is left today; the morning brief folds below.
+const onResize = (cb: () => void) => { addEventListener('resize', cb); return () => removeEventListener('resize', cb); };
+const width = () => (typeof innerWidth === 'number' ? innerWidth : 1280);
+const useNeedsCap = () => useSyncExternalStore(onResize, () => needsCap(width()), () => needsCap(1280));
+
 export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: ItemRow[]; onPrep: () => void; onAsk: (r: ItemRow) => void }) {
   const snap = useAssistantData();
+  const cap = useNeedsCap();
   const { filter } = useView();
   const now = Date.now();
   const needs = useNeedsYou(s, now);
@@ -60,7 +65,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   const pick = upNext(meetings.map((m) => ({ key: key(m), at: m.starts_at ?? null, ends_at: m.ends_at })), todo.map((r) => ({ key: key(r), at: atTime(r.at), status: r.status })), now);
   const next = meetings.find((m) => key(m) === pick.meeting);
   const task = todo.find((r) => key(r) === pick.task);
-  const up = upNextRows(needs.rows.map((x) => ({ key: x.keys[0], kind: x.kind })), queue.map((r) => ({ key: askKey(r) })), pick);
+  const up = upNextRows(needs.rows.map((x) => ({ key: x.keys[0], kind: x.kind })), queue.map((r) => ({ key: askKey(r) })), pick, cap);
   const openSheet = () => { track('sheet:needsYou'); setSheet(true); };
   const risk = riskNotes([...s.overdue, ...s.today, ...s.later], live(snap.meetings).filter((m) => filter === 'all' || m.profile === filter), minute * 60000);
   const recent = unassignedGroups(

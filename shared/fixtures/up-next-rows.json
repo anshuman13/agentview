@@ -1,4 +1,10 @@
 {
+  "caps": [
+    { "width": 390, "out": 2 },
+    { "width": 599, "out": 2 },
+    { "width": 600, "out": 3 },
+    { "width": 1280, "out": 3 }
+  ],
   "cases": [
     {
       "name": "needs only",

@@ -38,7 +38,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('1 without a date')).toBeVisible();
     await expect(page.getByText('Approve the Q1 budget')).toBeVisible();
     await expect(page.getByText('Review onboarding doc')).toHaveCount(0);
-    await expect(page.getByText('1 more', { exact: true })).toBeVisible();
+    await expect(page.getByText(info.project.name === 'phone' ? '2 more' : '1 more', { exact: true })).toBeVisible();
     await expect(page.getByText('Sort travel receipts')).toHaveCount(0);
     if (info.project.name !== 'phone') await expect(page.getByText('Today', { exact: true }).last()).toBeInViewport();
     await expect(page.getByText('4 meetings and 6 tasks today')).toBeVisible();
@@ -125,9 +125,10 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
     const section = page.locator('section', { has: page.getByText('Up next', { exact: true }) }).last();
     await expect(section.getByRole('button', { name: 'Copy follow-up' })).toBeVisible();
-    await expect(section.getByRole('button', { name: 'Run again' })).toBeVisible();
+    const phone = info.project.name === 'phone';
     await expect(section.getByRole('button', { name: 'Dismiss' })).toBeVisible();
-    await expect(section.getByRole('button', { name: '4 more' }).locator('.ui-row-title')).toHaveCSS('color', await section.getByRole('button', { name: 'Copy follow-up' }).evaluate((e) => getComputedStyle(e).color));
+    await expect(section.getByRole('button', { name: 'Run again' })).toHaveCount(phone ? 0 : 1);
+    await expect(section.getByRole('button', { name: phone ? '5 more' : '4 more' }).locator('.ui-row-title')).toHaveCSS('color', await section.getByRole('button', { name: 'Copy follow-up' }).evaluate((e) => getComputedStyle(e).color));
     await section.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`overview-needs-${scheme}.png`) });

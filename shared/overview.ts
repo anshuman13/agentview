@@ -52,6 +52,9 @@ export function todayRows(overdue: PlainRow[], meetings: PlainRow[], tasks: Plai
 export type NeedsPick = { keys: string[]; total: number };
 export const NEEDS_SHOWN = 3;
 
+// A phone narrower than 600 (CSS px on web, dp on Android) shows 2 Needs you rows, so Today's header stays on the first screen.
+export const needsCap = (width: number) => (width < 600 ? 2 : NEEDS_SHOWN);
+
 // Needs you on Overview: meetings that just ended first, then the Needs you list in its rank order, then the Reply queue
 // in queue order, capped; total counts every row so "Show all N" matches the sheet.
 export function needsPreview(needs: { key: string; kind: string }[], queue: { key: string }[], cap = NEEDS_SHOWN): NeedsPick {
