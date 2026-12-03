@@ -275,7 +275,7 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
     val words = parseQuery(query).words
     val found = taskSearchRows(st.items, profile, query, now)
     if (words.isEmpty() && found.isEmpty()) return Hits(emptyList(), emptyList())
-    val tasks = found.map { Hit(it, it.title ?: it.text ?: UNTITLED, searchMarks(it, query).snip?.text ?: "", state = hitState(it, now), done = it.status == "done") }
+    val tasks = found.map { Hit(it, shownTitle(it), searchMarks(it, query).snip?.text ?: "", state = hitState(it, now), done = it.status == "done") }
     val meetings = searchMeetings(st.meetings.filter { !it.deleted && matchesProfile(profile, it) }, words, now)
         .map { Hit(it, it.title ?: "Meeting", snippet(words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people")), state = it.startsAt?.let { at -> meetingWhen(at, now) }) }
     val wikiHits = searchWiki(st.pages.filter { matchesProfile(profile, it) }, st.facts.filter { matchesProfile(profile, it) }, words.joinToString(" "))

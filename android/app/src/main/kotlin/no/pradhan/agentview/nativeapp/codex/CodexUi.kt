@@ -173,7 +173,7 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
     val body = @Composable {
         Box(Modifier.background(av.groupCard)) {
             ListRow(
-                title = (row.title ?: UNTITLED).let { if (plain.isBlank()) it else bolded(it, plain) },
+                title = (row.title?.ifEmpty { null } ?: UNTITLED).let { if (plain.isBlank()) it else bolded(it, plain) },
                 meta = taskMeta(row, now, inDay, snip),
                 leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (row.status == "dismissed") "Restore ${row.title}" else if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
                 state = if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,

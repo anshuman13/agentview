@@ -48,7 +48,7 @@ class Marks(val title: List<Int>, val snip: Snip?)
 
 // web shared/taskSearch.ts searchMarks: the plain words marked in the title the row shows; when it has none, the marked
 // snippet of notes, people, source or #tags. #tag, @person and is:/due: tokens are never marked.
-fun searchMarks(row: Row, query: String, title: String = row.title.orBlank() ?: row.text.orBlank() ?: UNTITLED): Marks {
+fun searchMarks(row: Row, query: String, title: String = shownTitle(row)): Marks {
     val words = parseQuery(query).words
     val plain = words.joinToString(" ")
     val hits = matchHits(title, plain)
@@ -57,6 +57,9 @@ fun searchMarks(row: Row, query: String, title: String = row.title.orBlank() ?: 
 }
 
 private fun String?.orBlank() = takeUnless { it.isNullOrEmpty() }
+
+// The title a search hit shows: title, else text (a titleless note), else Untitled.
+fun shownTitle(row: Row) = row.title.orBlank() ?: row.text.orBlank() ?: UNTITLED
 
 fun searchSnip(row: Row, query: String): String = searchMarks(row, query, row.title.orBlank() ?: UNTITLED).snip?.text ?: ""
 

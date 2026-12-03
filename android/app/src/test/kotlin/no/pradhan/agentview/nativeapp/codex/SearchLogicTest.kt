@@ -127,6 +127,8 @@ class SearchLogicTest {
         val a = Row("items", "a", WORK, f = mapOf("title" to JsonPrimitive("Plan"), "text" to JsonPrimitive("budget review")))
         val b = Row("items", "b", WORK, f = mapOf("title" to JsonPrimitive(""), "text" to JsonPrimitive("budget review notes"), "status" to JsonPrimitive("open")))
         assertEquals(listOf("b", "a"), searchTasks(listOf(a, b), "budget review").map { it.id })
+        assertEquals("budget review notes", shownTitle(b))
+        assertEquals("Plan", shownTitle(a))
     }
 
     @Test fun searchMarksSharedCases() {
