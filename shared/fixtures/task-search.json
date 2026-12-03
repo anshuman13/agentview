@@ -1,0 +1,28 @@
+{
+  "rows": [
+    { "id": "a", "title": "Plan offsite", "text": "", "tags": "travel q1", "status": "open", "at": null, "updated_at": 10 },
+    { "id": "b", "title": "Book flights", "text": "for the offsite trip", "tags": "", "status": "open", "at": 200, "updated_at": 20 },
+    { "id": "c", "title": "Offsite agenda", "text": "", "tags": "", "status": "open", "at": 100, "updated_at": 30 },
+    { "id": "d", "title": "Offsite retro", "text": "", "tags": "", "status": "done", "at": 50, "updated_at": 40 },
+    { "id": "e", "title": "Offsite ideas", "text": "", "tags": "", "status": "note", "at": null, "updated_at": 50 },
+    { "id": "f", "title": "Venue list", "text": "", "tags": "offsite", "status": "suggested", "at": null, "updated_at": 60 },
+    { "id": "g", "title": "Ask Claude about evals", "text": "", "people": "Kari", "source": "slack", "tags": "", "status": "done", "at": null, "updated_at": 70 },
+    { "id": "h", "title": "Try Claude skills", "text": "", "tags": "", "status": "open", "at": null, "updated_at": 5 },
+    { "id": "i", "title": "Claude review", "text": "", "tags": "", "status": "unassigned", "at": 300, "updated_at": 6 },
+    { "id": "j", "title": "Old note", "text": "claude prompts", "tags": "", "status": "note", "at": null, "updated_at": 80 },
+    { "id": "k", "title": "Older note", "text": "claude tips", "tags": "", "status": "note", "at": null, "updated_at": 1 },
+    { "id": "l", "title": "Offsite budget draft", "text": "", "tags": "", "status": "open", "at": null, "updated_at": 90 }
+  ],
+  "cases": [
+    { "name": "tag-only match", "query": "travel", "ids": ["a"] },
+    { "name": "# word matches tags only", "query": "#offsite", "ids": ["f"] },
+    { "name": "# word with a plain word", "query": "#q1 plan", "ids": ["a"] },
+    { "name": "title beats notes, open by due, undated last, then notes, then done", "query": "offsite", "ids": ["c", "a", "l", "b", "f", "e", "d"] },
+    { "name": "every word in title beats some words in title", "query": "offsite budget", "ids": ["l"] },
+    { "name": "some words in title beat none", "query": "offsite flights trip", "ids": ["b"] },
+    { "name": "people and source match", "query": "kari slack", "ids": ["g"] },
+    { "name": "claude: open before notes before done", "query": "claude", "ids": ["i", "h", "j", "k", "g"] },
+    { "name": "every word must match", "query": "offsite nothing", "ids": [] },
+    { "name": "blank query", "query": "  ", "ids": [] }
+  ]
+}
