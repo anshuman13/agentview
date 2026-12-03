@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-// Palette rows for one query: task, meeting, transcript hit, wiki page, claim and job, on All and Meetings.
+// Palette rows for one query: task, task and meeting found outside the title (marked snippet), meeting, transcript hit, wiki page, claim and job, on All and Meetings.
 
 const now = Date.now();
 const row = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: now - 3_600_000, version: 1, deleted: false, field_times: {}, fields });
 const changes = [
   row('items', 't1', { title: 'Write the rollout plan for the payments API', status: 'open', at: now + 26 * 3_600_000 }),
   row('meetings', 'm1', { title: 'Rollout review with the store operations team', starts_at: now + 2 * 3_600_000, ends_at: now + 3 * 3_600_000 }),
+  row('items', 't2', { title: 'Call the store managers', status: 'open', text: 'Ask each store manager when the rollout fits their week' }),
+  row('meetings', 'm3', { title: 'Payments sync', starts_at: now - 26 * 3_600_000, ends_at: now - 25 * 3_600_000, summary: 'Agreed to pause the rollout until the card terminals are updated.' }),
   row('meetings', 'm2', { title: 'Platform weekly', starts_at: now - 50 * 3_600_000, ends_at: now - 49 * 3_600_000 }),
   row('pages', 'p1', { title: 'Payments rollout', section: 'Projects', summary: 'How the payments API reaches the stores' }),
   row('facts', 'f1', { text: 'As of 1 Dec 2026 the payments rollout runs in three stages and starts with ten percent of the stores (PAY-212).', page_id: 'p1', heading: 'Plan', state: 'live', at: now - 86_400_000 }),
@@ -27,6 +29,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(palette.getByText('Transcript · Work', { exact: false })).toBeVisible();
     await expect(palette.getByText('Weekly rollout status', { exact: false })).toBeVisible();
     await expect(palette.getByText('As of 1 Dec 2026', { exact: false })).toBeVisible();
+    await expect(palette.getByText('when the rollout fits', { exact: false })).toBeVisible();
+    await expect(palette.getByText('pause the rollout', { exact: false })).toBeVisible();
     await expect(palette.locator('.palette-item .palette-group')).toHaveCount(1);
     if (info.project.name === 'phone') await expect(palette.locator('.palette-item .palette-group')).toBeHidden();
     await page.waitForTimeout(300);

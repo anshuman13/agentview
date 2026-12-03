@@ -153,8 +153,8 @@ describe('palette items', () => {
     expect(found[0].hits).toEqual([9, 10, 11, 12]);
   });
 
-  it('lists a task matching only by its notes, marking the title only', () => {
-    expect(rankItems(items, 'body', [])).toEqual([{ item: items[0], hits: [] }]);
+  it('lists a task matching only by its notes, marking the notes snippet', () => {
+    expect(rankItems(items, 'body', [])).toEqual([{ item: items[0], hits: [], snip: { text: 'body', hits: [0, 1, 2, 3] } }]);
     expect(rankItems(items, 'report', [])[0].hits).toEqual([5, 6, 7, 8, 9, 10]);
   });
 
@@ -355,5 +355,27 @@ describe('palette transcripts', () => {
     expect(selIndex(after, entryKey(before[1]))).toBe(1);
     expect(selIndex(after, 'meeting:work:gone')).toBe(0);
     expect(new Set(after.map(entryKey)).size).toBe(after.length);
+  });
+});
+
+describe('palette snippets', () => {
+  const base = { deleted: 0, created_at: 0, updated_at: 0, state: null };
+  const data = {
+    items: [
+      { ...base, id: 't1', profile: 'work', status: 'open', title: 'Call the bank', text: 'ask about the walrus fund' },
+      { ...base, id: 't2', profile: 'work', status: 'open', title: 'Walrus plan', text: 'walrus notes' },
+    ],
+    meetings: [{ ...base, id: 'm1', profile: 'work', title: 'Planning', starts_at: 1, summary: 'We agreed the walrus budget.' }],
+    facts: [],
+    pages: [],
+    jobs: [],
+  } as unknown as Parameters<typeof seeAllCount>[0];
+
+  it('shows a marked snippet only when the title has no hit', () => {
+    const rows = rankItems(paletteItems(data), 'walrus', []);
+    const by = new Map(rows.map((r) => [r.item.id, r]));
+    expect(by.get('t2')?.snip).toBeUndefined();
+    expect(by.get('t1')?.snip).toEqual({ text: 'ask about the walrus fund', hits: [14, 15, 16, 17, 18, 19] });
+    expect(by.get('m1')?.snip).toEqual({ text: 'We agreed the walrus budget.', hits: [14, 15, 16, 17, 18, 19] });
   });
 });
