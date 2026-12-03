@@ -1071,7 +1071,9 @@ class SharedCasesTest {
     @Test fun reopenPatch() {
         for (c in cases("reopen-patch")) {
             val expected = c.getValue("expected").jsonObject.mapValues { it.value.jsonPrimitive.content }
-            assertEquals(c.str("name"), expected, reopenPatch(c.prim("tags")?.contentOrNull, c.str("status")))
+            val patch = reopenPatch(c.prim("tags")?.contentOrNull, c.str("status"))
+            assertEquals(c.str("name"), expected, patch)
+            c.prim("toast")?.contentOrNull?.let { assertEquals(c.str("name"), it, restoreToast(patch["status"])) }
         }
     }
 

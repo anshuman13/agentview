@@ -36,6 +36,9 @@ fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     return mapOf("status" to if (back) "unassigned" else status, "tags" to list.filter { it != "was-unassigned" }.map { if (it == "auto-done") "keep-open" else it }.distinct().joinToString(" "))
 }
 
+// shared/autoDone.ts restoreToast: the Restore toast names where the row went.
+fun restoreToast(status: Any?) = if (status == "unassigned") "Back to unassigned" else "Back to review"
+
 fun isAutoDone(tags: String?) = "auto-done" in tags.orEmpty().split(" ")
 fun wasUnassigned(tags: String?) = "was-unassigned" in tags.orEmpty().split(" ")
 
@@ -139,7 +142,7 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     }
     fun delete(r: Row) = change(r, mapOf("deleted" to true), "Deleted")
     fun accept(r: Row) = change(r, acceptPatch(r), "Added to Today")
-    fun restore(r: Row) = change(r, reopenPatch(r.str("tags"), "suggested"), "Back to review")
+    fun restore(r: Row) = reopenPatch(r.str("tags"), "suggested").let { change(r, it, restoreToast(it["status"])) }
     fun dismiss(r: Row, text: String = "Dismissed") = change(r, mapOf("status" to "dismissed"), text)
     fun toNote(r: Row) {
         if (store.update(r, mapOf("status" to "note"))) snack(NOTED) { store.update(r, mapOf("status" to "suggested")) } else say(NOTE_FAILED)

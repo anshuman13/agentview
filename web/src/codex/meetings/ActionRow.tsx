@@ -21,7 +21,7 @@ import { actionMenu } from '../../../../shared/actionMenu';
 import { safeHref } from '../../ui/util';
 import { UNROLL, useActions } from '../useActions';
 import { type BadgeSpec, Badge } from '../../ui/Badge';
-import { reopenPatch } from '../../../../shared/autoDone';
+import { reopenPatch, restoreToast } from '../../../../shared/autoDone';
 
 // Matches STALE in assistant/src/jobs/rollover.ts: at this many rolls a task goes back to review.
 const STALE_ROLLS = 3;
@@ -109,7 +109,7 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
     done: ['Not done', check],
     suggested: ['Mine', accept],
     unassigned: ['Take it', () => change({ status: 'open' }, 'Added to Today')],
-    dismissed: ['Restore', () => change(reopenPatch(row.tags, 'suggested'), 'Back to review')],
+    dismissed: ['Restore', () => { const p = reopenPatch(row.tags, 'suggested'); change(p, restoreToast(p.status)); }],
   }[status] as [string, () => void] | undefined;
   const close = (f: () => void) => () => { setMenu(null); f(); };
   const items = actionMenu(status);

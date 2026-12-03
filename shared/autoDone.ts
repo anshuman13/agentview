@@ -12,6 +12,9 @@ export function reopenPatch(tags: string | null | undefined, status: 'open' | 's
   return { status: back ? 'unassigned' : status, tags: [...new Set(list.filter((t) => t !== WAS_UNASSIGNED).map((t) => (t === AUTO_DONE ? KEEP_OPEN : t)))].join(' ') };
 }
 
+// The Restore toast names where the row went: back to the meeting's Unassigned list or to review.
+export const restoreToast = (status: string) => (status === 'unassigned' ? 'Back to unassigned' : 'Back to review');
+
 export const isAutoDone = (tags: string | null | undefined) => (tags ?? '').split(' ').includes(AUTO_DONE);
 export const wasUnassigned = (tags: string | null | undefined) => (tags ?? '').split(' ').includes(WAS_UNASSIGNED);
 

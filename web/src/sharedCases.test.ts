@@ -82,7 +82,7 @@ import { filterCounts, mcpList, mcpMatches, sourceOf, stateOf, statusCounts, tog
 import { connectorRows } from './ops/mcpRows';
 import { actionCount, displayName, filterMeetings, groupMeetings, inSeries, isEvent, meetingEmpty, meetingState, sameName, seriesTitle, type MeetingChip, type MeetingState, type Question } from './codex/data/meetings/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/dismissed';
-import { closedByCodex, reopenPatch } from '../../shared/autoDone';
+import { closedByCodex, reopenPatch, restoreToast } from '../../shared/autoDone';
 import { isOld } from '../../shared/claimAge';
 import { similarClaim } from '../../shared/claimMatch';
 import { editedClaimText } from '../../shared/claimEdit';
@@ -353,8 +353,9 @@ describe('cases shared with the Android app', () => {
   for (const c of dismissed.keys) it(`dismissedKeys: ${c.name}`, () => expect(dismissedKeys(c.value)).toEqual(c.expected));
   for (const c of dismissed.merge) it(`mergeDismissed: ${c.name}`, () => expect(mergeDismissed(c.a, c.b)).toBe(c.expected));
 
-  for (const c of cases<{ name: string; tags: string | null; status: 'open' | 'suggested'; expected: Record<string, string> }>('reopen-patch')) {
+  for (const c of cases<{ name: string; tags: string | null; status: 'open' | 'suggested'; expected: Record<string, string>; toast?: string }>('reopen-patch')) {
     it(`reopenPatch: ${c.name}`, () => expect(reopenPatch(c.tags, c.status)).toEqual(c.expected));
+    if (c.toast) it(`restoreToast: ${c.name}`, () => expect(restoreToast(reopenPatch(c.tags, c.status).status)).toBe(c.toast));
   }
 
   for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('closed-by-codex')) {
