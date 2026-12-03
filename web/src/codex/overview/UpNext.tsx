@@ -10,14 +10,23 @@ import { Row } from '../../ui/Row';
 import { Section } from '../../ui/Section';
 import { haptic } from '../../ui/haptic';
 import { safeHref } from '../../ui/util';
-import { openMeeting, openMeetingNotes, openTask } from '../view';
-import { useActions } from '../useActions';
+import { openMeeting, openMeetingNotes, openTask, showSnack } from '../view';
+import { UNROLL, useActions } from '../useActions';
 import { clock } from '../tasks/time';
+import { moveTo } from '../tasks/days';
+import { Check } from '../tasks/TaskCheck';
 
 const stop = (e: MouseEvent) => e.stopPropagation();
 
-// What to do now, from upNext: the next meeting today with More (Prep, Open calendar, Notes) and the next timed task with Done, the one that leads first.
-export function UpNext({ meeting, task, taskFirst, now, onPrep }: { meeting?: Meeting; task?: ItemRow; taskFirst?: boolean; now: number; onPrep: () => void }) {
+// Do today gives an undated task today's 09:00 slot (date only), as dropping it on Today does.
+export function doToday(act: Pick<ReturnType<typeof useActions>, 'edit'>, task: ItemRow, now: number) {
+  act.edit(task, { at: moveTo(task, new Date(now).setHours(0, 0, 0, 0)), ...UNROLL });
+  showSnack('Moved to Today', () => act.edit(task, { at: task.at, rolls: task.rolls, rolled_from: task.rolled_from }));
+}
+
+// What to do now, from upNext: the next meeting today with More (Prep, Open calendar, Notes) and the next timed task with
+// Done, or an undated one with Do today, the one that leads first.
+export function UpNext({ meeting, task, taskFirst, undated, hint, now, onPrep }: { meeting?: Meeting; task?: ItemRow; taskFirst?: boolean; undated?: boolean; hint?: string; now: number; onPrep: () => void }) {
   const act = useActions();
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
@@ -43,15 +52,20 @@ export function UpNext({ meeting, task, taskFirst, now, onPrep }: { meeting?: Me
         </span>
       )} />
   );
-  const taskRow = task && (
+  const taskRow = task && (undated ? (
+    <Row plain key="task" className="ov-task" leading={<Check row={task} />} title={<button type="button" className="ov-hit" onClick={() => openTask(task)}>{task.title}</button>}
+      meta="No date"
+      trailing={<Button size="sm" variant="tinted" onClick={() => doToday(act, task, now)}>Do today</Button>} />
+  ) : (
     <Row plain key="task" className="ov-task" title={<button type="button" className="ov-hit" onClick={() => openTask(task)}>{task.title}</button>}
       meta={due != null ? clock(due) : undefined}
       trailing={<Button size="sm" variant="tinted" onClick={() => { haptic('success'); act.done(task); }}>Done</Button>} />
-  );
+  ));
   return (
     <section>
       <Section label="Up next" />
       <div className="as-group">{taskFirst ? [taskRow, meetingRow] : [meetingRow, taskRow]}</div>
+      {hint && <p className="ov-hint">{hint}</p>}
     </section>
   );
 }

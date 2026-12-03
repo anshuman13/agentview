@@ -1,6 +1,6 @@
 // Overview rules shared by web and Android (codex/OverviewLogic.kt), over plain rows; tested from shared/fixtures.
 export type PlainRow = { key: string; at: number | null; ends_at?: number | null; status?: string | null };
-export type UpNextPick = { meeting: string | null; task: string | null; lead: 'meeting' | 'task' | null };
+export type UpNextPick = { meeting: string | null; task: string | null; lead: 'meeting' | 'task' | 'undated' | null };
 
 const SOON = 60 * 60000;
 const SLOT_HOUR = 9;
@@ -9,11 +9,14 @@ const SLOT_HOUR = 9;
 export const hasTime = (at: number | null) => at != null && (new Date(at).getHours() !== SLOT_HOUR || new Date(at).getMinutes() !== 0);
 
 // Up next: the next meeting today that has not ended leads when it is live or starts within 60 minutes; otherwise the
-// first open task due today with a time at or after now leads and the meeting follows. Undated, date-only and overdue tasks never show.
+// first open task due today with a time at or after now leads and the meeting follows. With no timed task left, the first
+// undated open task in input order takes the task's place. Date-only and overdue tasks never show.
 export function upNext(meetings: PlainRow[], tasks: PlainRow[], now: number): UpNextPick {
+  const open = tasks.filter((t) => (t.status ?? 'open') === 'open');
   const meeting = meetings.filter((m) => m.at != null && (m.ends_at ?? m.at) > now).sort((a, b) => a.at! - b.at!)[0];
-  const task = tasks.filter((t) => (t.status ?? 'open') === 'open' && hasTime(t.at) && t.at! >= now).sort((a, b) => a.at! - b.at!)[0];
-  const lead = meeting && (meeting.at! - now <= SOON || !task) ? 'meeting' : task ? 'task' : null;
+  const timed = open.filter((t) => hasTime(t.at) && t.at! >= now).sort((a, b) => a.at! - b.at!)[0];
+  const task = timed ?? open.find((t) => t.at == null);
+  const lead = meeting && (meeting.at! - now <= SOON || !task) ? 'meeting' : timed ? 'task' : task ? 'undated' : null;
   return { meeting: meeting?.key ?? null, task: task?.key ?? null, lead };
 }
 

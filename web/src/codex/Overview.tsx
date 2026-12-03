@@ -71,7 +71,8 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
     <>
       <CalendarSyncBanner />
       {next || task ? (
-        <UpNext meeting={next} task={task} taskFirst={pick.lead === 'task'} now={now} onPrep={onPrep} />
+        <UpNext meeting={next} task={task} taskFirst={pick.lead === 'task' || pick.lead === 'undated'} undated={!!task && atTime(task.at) == null} now={now} onPrep={onPrep}
+          hint={pick.lead === 'undated' && !next && todo.some((r) => atTime(r.at) != null) ? nextHint() : undefined} />
       ) : (
         <EmptyState size="md" icon="pass" title={nextHint()} action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>New task</Button>} />
       )}

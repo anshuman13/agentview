@@ -33,6 +33,7 @@ vi.mock('./overview/NeedsYouSheet', () => ({ ...realSheet, NeedsYouSheet: () => 
 
 const { Overview } = await import('./Overview');
 const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');
+const { doToday } = await import('./overview/UpNext');
 const { setSystemTime } = await import('../../../testing');
 
 const now = Date.now();
@@ -220,8 +221,30 @@ describe('Overview', () => {
       expect(html.slice(html.indexOf('Up next'), html.indexOf('>Today<'))).not.toContain('Date-only chore');
       expect(today).toContain('Date-only chore');
       expect(html).not.toContain('09:00');
-      const empty = render({}, [task('u', 'Undated chore', null)]);
+      const empty = render({}, [task('d', 'Date-only chore', min(30))]);
       expect(empty).toContain('Nothing timed left today');
+    } finally { setSystemTime(); }
+  });
+
+  it('leads Up next with the first undated task, No date and Do today, which moves it to today 09:00', () => {
+    mocks.needs = []; mocks.queue = [];
+    const day = new Date(now); day.setHours(18, 40, 0, 0);
+    const t0 = day.getTime();
+    setSystemTime(t0);
+    try {
+      const html = render({}, [task('u1', 'Write the note', null), task('u2', 'Review the plan', null)]);
+      const up = html.slice(html.indexOf('Up next'), html.indexOf('>Today<'));
+      expect(up).toContain('Write the note');
+      expect(up).not.toContain('Review the plan');
+      expect(up).toContain('No date');
+      expect(up).toContain('Do today');
+      expect(up).not.toContain('Nothing timed left today');
+      expect(html).toContain('2 without a date');
+      const withDated = render({}, [task('u1', 'Write the note', null), task('d', 'Date-only chore', new Date(t0).setHours(9, 0, 0, 0))]);
+      expect(withDated.slice(withDated.indexOf('Up next'), withDated.indexOf('>Today<'))).toContain('Nothing timed left today');
+      const edits: unknown[] = [];
+      doToday({ edit: (_r, p) => { edits.push(p); } }, task('u1', 'Write the note', null), t0);
+      expect(edits).toEqual([{ at: new Date(t0).setHours(9, 0, 0, 0), rolls: null, rolled_from: null }]);
     } finally { setSystemTime(); }
   });
 

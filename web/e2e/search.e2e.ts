@@ -41,7 +41,7 @@ for (const scheme of ['light', 'dark'] as const) {
     if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Search', exact: true }).first().click();
     await expect(page.getByText('Recent searches')).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button')).toHaveCount(7);
+    await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button')).toHaveCount(8);
     await expect(page.locator('.sr-hits .ui-row')).toHaveCount(6);
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`search-start-${scheme}.png`) });

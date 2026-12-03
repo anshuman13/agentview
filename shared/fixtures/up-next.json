@@ -38,7 +38,7 @@
       "out": { "meeting": "m1", "task": null, "lead": "meeting" }
     },
     {
-      "name": "undated, overdue and done tasks are never picked",
+      "name": "a timed task beats an undated one; overdue and done tasks are never picked",
       "now": "2026-12-03T08:30:00",
       "meetings": [],
       "tasks": [
@@ -53,7 +53,7 @@
       "name": "nothing left",
       "now": "2026-12-03T17:00:00",
       "meetings": [{ "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" }],
-      "tasks": [{ "key": "undated", "at": null, "status": "open" }, { "key": "overdue", "at": "2026-12-03T16:00:00", "status": "open" }],
+      "tasks": [{ "key": "overdue", "at": "2026-12-03T16:00:00", "status": "open" }, { "key": "done", "at": null, "status": "done" }],
       "out": { "meeting": null, "task": null, "lead": null }
     },
     {
@@ -72,6 +72,46 @@
         { "key": "t1", "at": "2026-12-03T09:30:00", "status": "open" }
       ],
       "out": { "meeting": "m1", "task": "t1", "lead": "task" }
+    },
+    {
+      "name": "no timed rows left: the first of two undated tasks leads",
+      "now": "2026-12-03T18:40:00",
+      "meetings": [{ "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" }],
+      "tasks": [
+        { "key": "overdue", "at": "2026-12-03T16:00:00", "status": "open" },
+        { "key": "done", "at": null, "status": "done" },
+        { "key": "u1", "at": null, "status": "open" },
+        { "key": "u2", "at": null, "status": "open" }
+      ],
+      "out": { "meeting": null, "task": "u1", "lead": "undated" }
+    },
+    {
+      "name": "a later timed task beats an undated one",
+      "now": "2026-12-03T08:30:00",
+      "meetings": [],
+      "tasks": [{ "key": "u1", "at": null, "status": "open" }, { "key": "t1", "at": "2026-12-03T16:00:00", "status": "open" }],
+      "out": { "meeting": null, "task": "t1", "lead": "task" }
+    },
+    {
+      "name": "a meeting within 60 minutes beats an undated task",
+      "now": "2026-12-03T09:30:00",
+      "meetings": [{ "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" }],
+      "tasks": [{ "key": "u1", "at": null, "status": "open" }],
+      "out": { "meeting": "m1", "task": "u1", "lead": "meeting" }
+    },
+    {
+      "name": "an undated task leads a meeting more than 60 minutes away",
+      "now": "2026-12-03T08:30:00",
+      "meetings": [{ "key": "m1", "at": "2026-12-03T14:00:00", "ends_at": "2026-12-03T15:00:00" }],
+      "tasks": [{ "key": "u1", "at": null, "status": "open" }],
+      "out": { "meeting": "m1", "task": "u1", "lead": "undated" }
+    },
+    {
+      "name": "a date-only task today never leads",
+      "now": "2026-12-03T08:30:00",
+      "meetings": [],
+      "tasks": [{ "key": "d1", "at": "2026-12-03T09:00:00", "status": "open" }],
+      "out": { "meeting": null, "task": null, "lead": null }
     }
   ]
 }

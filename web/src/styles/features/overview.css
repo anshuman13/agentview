@@ -10,6 +10,7 @@
   .ov-today > .ui-section { position: sticky; top: 0; z-index: var(--z-raised); background: var(--bg); }
 }
 .ov-more { align-self: flex-start; }
+.ov-hint { margin: var(--sp-3) 0 0; padding: 0 var(--list-pad); font-size: var(--type-meta-size); line-height: var(--type-meta-line); color: var(--meta-fg); }
 .ov-group { display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--group-card); overflow: hidden; }
 .ov-group:empty { display: none; }
 .ov-group > section + section { border-top: 1px solid var(--border); }
