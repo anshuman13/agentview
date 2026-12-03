@@ -39,6 +39,15 @@ describe('Search hits', () => {
     expect(r.wiki.hits[1].snippetHits?.length).toBe(7);
   });
 
+  it('title a claim hit with the whole claim text and mark the plain words', () => {
+    const text = `${'The platform team owns the rollout plan and reviews it every week. '.repeat(3)}The gateway limits each user.`;
+    const facts = [{ id: 'c', profile: 'work', page_id: 'p', text, state: 'live', deleted: 0, at: 1 }] as never[];
+    const pages = [{ id: 'p', profile: 'work', title: 'Platform', summary: '', deleted: 0, state: 'live', updated_at: 1 }] as never[];
+    const [hit] = searchAll({ ...data([]), facts, pages }, 'gateway').wiki.hits.filter((h) => h.id === 'c');
+    expect(hit.title).toBe(text);
+    expect(hit.titleHits?.[0]).toBe(text.indexOf('gateway'));
+  });
+
   it('show a meeting, page or job snippet only when the title has no hit', () => {
     const base = { profile: 'work', deleted: 0, state: 'live', updated_at: 1 };
     const meetings = [{ ...base, id: 'm', title: 'Gateway sync', notes: 'the gateway notes', starts_at: 1 }] as never[];

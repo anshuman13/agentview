@@ -88,7 +88,7 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
   const found = searchWikiJobs(filtered.pages, filtered.claims, live(data.jobs).filter(hitJob), words);
   const wiki = [
     ...found.pages.map((p) => (): Hit => ({ id: p.id, profile: p.profile, title: p.title || UNTITLED, snippet: hitSnippet(p.title || UNTITLED, words, p.summary), page: p.id })),
-    ...found.claims.slice(0, WIKI_CLAIM_CAP).map((f) => (): Hit => ({ id: f.id, profile: f.profile, title: snippet(words, f.text) || f.text || '', snippet: '', page: f.page_id })),
+    ...found.claims.slice(0, WIKI_CLAIM_CAP).map((f) => (): Hit => ({ id: f.id, profile: f.profile, title: f.text || '', snippet: '', page: f.page_id })),
   ];
   const jobs = found.jobs;
   return {
