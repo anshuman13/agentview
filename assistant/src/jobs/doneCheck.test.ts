@@ -153,7 +153,8 @@ test('unsure and open change nothing but the checked time, done without a URL ke
     { id: 'unsure', verdict: 'unsure', url: 'https://example.com' },
     { id: 'open', verdict: 'open' },
   ]));
-  for (const id of ['nourl', 'unsure', 'open']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
+  for (const id of ['unsure', 'open']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
+  expect(get(db, 'nourl')).toEqual({ status: 'open', text: 'Maybe done: probably', tags: 'maybe-done' });
   expect(seen(db)).toEqual({ unsure: NOW, open: NOW });
 });
 
@@ -178,7 +179,7 @@ test('a done verdict closes only with a URL a tool result showed exactly, the ta
     { id: 'action', verdict: 'done', url: 'https://docs.google.com/document/d/notes', reason: 'finished the message' },
   ], [], ['https://linear.app/x/issue/AIE-1).', 'https://github.com/org/web/pull/12', 'https://linear.app/x/issue/AIE-8', 'https://docs.google.com/document/d/notes']));
   expect(r).toEqual({ checked: 8, closed: 2, saved: 8, unsaved: 0, rejected: 6 });
-  for (const id of ['made-up', 'prefix', 'own-slack', 'own-gmail', 'own-linear', 'action']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
+  for (const id of ['made-up', 'prefix', 'own-slack', 'own-gmail', 'own-linear', 'action']) expect(get(db, id)).toMatchObject({ status: 'open', tags: 'maybe-done' });
   expect(get(db, 'seen').status).toBe('done');
   expect(get(db, 'own-shown').status).toBe('done');
   expect(seen(db)['made-up']).toBeUndefined();
@@ -199,13 +200,30 @@ test('a rejected done verdict is counted and logged, keeps its old checked time 
   ], [], [])).finally(() => (console.error = log));
   expect(r).toEqual({ checked: 3, closed: 0, saved: 3, unsaved: 0, rejected: 1 });
   expect(logged).toEqual(['donecheck rejected rejected: https://x.slack.com/archives/C1/p404 (replied)']);
-  expect(get(db, 'rejected').status).toBe('open');
+  expect(get(db, 'rejected')).toEqual({ status: 'open', text: 'Maybe done: replied https://x.slack.com/archives/C1/p404', tags: 'maybe-done' });
+  expect(pickTasks(db, 'work', NOW + 60_000).map((t) => t.id)).toEqual(['rejected', 'open', 'later']);
   expect(seen(db)).toEqual({ rejected: NOW - 2 * DAY, open: NOW, later: NOW });
   expect(pickTasks(db, 'work', NOW + DAY).map((t) => t.id)).toEqual(['rejected', 'open', 'later']);
   expect(rejectedOf(db, 'work')).toEqual({ rejected: { url: 'https://x.slack.com/archives/C1/p404', reason: 'replied', at: NOW, count: 1 } });
   expect(rejectedOf(db, 'personal')).toEqual({});
   await doneCheck(db, 'work', NOW + DAY, stub([{ id: 'rejected', verdict: 'open' }], [], []));
   expect(rejectedOf(db, 'work')).toEqual({});
+  expect(get(db, 'rejected')).toEqual({ status: 'open', text: '', tags: '' });
+  expect(pickTasks(db, 'work', NOW + DAY + 60_000).map((t) => t.id)).toContain('rejected');
+});
+
+test('a second rejection replaces the Maybe done line and keeps the task text', async () => {
+  const db = openDb(':memory:');
+  item(db, 'notes', { text: 'Call Ola', tags: 'work' });
+  const log = console.error;
+  console.error = () => {};
+  try {
+    await doneCheck(db, 'work', NOW, stub([{ id: 'notes', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'called' }], [], []));
+    await doneCheck(db, 'work', NOW + DAY, stub([{ id: 'notes', verdict: 'done', url: 'https://x.slack.com/archives/C1/p2', reason: 'called back' }], [], []));
+  } finally {
+    console.error = log;
+  }
+  expect(get(db, 'notes')).toEqual({ status: 'open', text: 'Call Ola\n\nMaybe done: called back https://x.slack.com/archives/C1/p2', tags: 'work maybe-done' });
 });
 
 test('a task rejected three passes in a row is marked checked, and another verdict resets the count', async () => {

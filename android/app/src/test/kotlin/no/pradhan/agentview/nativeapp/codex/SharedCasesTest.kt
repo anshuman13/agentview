@@ -1093,6 +1093,17 @@ class SharedCasesTest {
         assertEquals(null, closedMeta(row("open", "auto-done")))
         assertEquals(null, closedMeta(row("done", "keep-open")))
         assertEquals(ClosedMeta("Closed by Codex", null), closedMeta(row("done", "auto-done", "Ship it")))
+        val maybe = "Maybe done: replied https://x.slack.com/archives/C1/p1"
+        assertEquals(ClosedMeta("Maybe done · replied", "https://x.slack.com/archives/C1/p1"), closedMeta(row("open", "maybe-done", maybe)))
+        assertEquals(null, closedMeta(row("done", "maybe-done", maybe)))
+    }
+
+    @Test fun maybeDone() {
+        for (c in cases("maybe-done")) {
+            val e = c.nullable("expected")?.jsonObject
+            val expected = e?.let { ClosedByCodex(it.str("label"), it.str("reason"), it.prim("url")?.contentOrNull) }
+            assertEquals(c.str("name"), expected, maybeDone(c.prim("tags")?.contentOrNull, c.prim("text")?.contentOrNull))
+        }
     }
 
     @Test fun claimAge() {

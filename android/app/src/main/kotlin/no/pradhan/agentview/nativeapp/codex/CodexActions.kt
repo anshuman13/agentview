@@ -47,18 +47,27 @@ data class ClosedByCodex(val label: String, val reason: String, val url: String?
 // shared/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Codex" with the reason and evidence link.
 fun closedByCodex(tags: String?, text: String?): ClosedByCodex? {
     if (!isAutoDone(tags)) return null
-    val prefix = "Closed by the done check: "
+    return noteLine("Closed by Codex", "Closed by the done check: ", text)
+}
+
+// shared/autoDone.ts maybeDone: an open task whose done verdict the evidence rule turned down shows "Maybe done" with the reason and link.
+fun maybeDone(tags: String?, text: String?): ClosedByCodex? {
+    if ("maybe-done" !in tags.orEmpty().split(" ")) return null
+    return noteLine("Maybe done", "Maybe done: ", text)
+}
+
+private fun noteLine(label: String, prefix: String, text: String?): ClosedByCodex {
     val line = text.orEmpty().split("\n").lastOrNull { it.startsWith(prefix) }?.removePrefix(prefix)?.trim().orEmpty()
     val m = Regex("^(.*?)\\s*(https?://\\S+)$").find(line)
-    return ClosedByCodex("Closed by Codex", m?.groupValues?.get(1) ?: line, m?.groupValues?.get(2))
+    return ClosedByCodex(label, m?.groupValues?.get(1) ?: line, m?.groupValues?.get(2))
 }
 
 data class ClosedMeta(val text: String, val url: String?)
 
-// web taskMeta.ts closedMeta: "Closed by Codex · <reason>" and the evidence link on a done or dismissed task the done check closed.
+// web taskMeta.ts closedMeta: "Closed by Codex · <reason>" and the evidence link on a done or dismissed task the done check closed,
+// "Maybe done · <reason>" and the link on an open one whose done verdict the evidence rule turned down.
 fun closedMeta(row: Row): ClosedMeta? {
-    if (row.status != "done" && row.status != "dismissed") return null
-    val c = closedByCodex(row.tags, row.text) ?: return null
+    val c = (if (row.status == "done" || row.status == "dismissed") closedByCodex(row.tags, row.text) else maybeDone(row.tags, row.text)) ?: return null
     return ClosedMeta(if (c.reason.isNotEmpty()) "${c.label} · ${c.reason}" else c.label, c.url)
 }
 

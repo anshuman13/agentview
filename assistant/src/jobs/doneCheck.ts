@@ -9,6 +9,7 @@ import { loop } from '../core/once.js';
 import { runScan, type Counts, type Scanner } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
 import { closeChange, keptOpen } from '../core/autoClose.js';
+import { maybeDone, maybeDonePatch } from '../../../shared/autoDone.js';
 import { DAY, HOUR, inWeekHours, localDate, ymd } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
 import { run, slackConfig } from '../slack/slack.js';
@@ -37,14 +38,17 @@ export function markChecked(db: Database, ids: string[], now: number) {
 
 // Open and suggested tasks of every source but calendar and points, and unassigned meeting actions changed in the last
 // 30 days, that nobody touched since before today's local midnight,
-// so a task touched any time yesterday is checked this morning, oldest check first.
+// so a task touched any time yesterday is checked this morning, oldest check first. The check's own Maybe done writes
+// to text and tags (at the task's checked time or its rejected entry's time) do not count as a touch.
 // A task the user reopened after the check closed it (tag keep-open) is left alone for 14 days.
 export function pickTasks(db: Database, profile: Profile, now: number, max = MAX_CHECKS): CheckTask[] {
   const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND (status IN ('open', 'suggested') OR (status = 'unassigned' AND updated_at > ?)) AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile, now - 30 * DAY) as CheckTask[];
   const times = (r: CheckTask) => JSON.parse(r.field_times ?? '{}') as Record<string, number>;
   const demoted = (r: CheckTask) => r.status === 'suggested' && (r.rolls ?? 0) >= 3;
-  const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f]) => !ROLL_FIELDS.has(f) && !(f === 'status' && demoted(r))).map(([, t]) => t));
   const seen = seenTimes(db);
+  const kept = rejectedOf(db, profile);
+  const ownWrite = (r: CheckTask, f: string, t: number) => (f === 'text' || f === 'tags') && (t === seen[r.id] || t === kept[r.id]?.at);
+  const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f, t]) => !ROLL_FIELDS.has(f) && !(f === 'status' && demoted(r)) && !ownWrite(r, f, t)).map(([, t]) => t));
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   return rows.filter((r) => touched(r) < midnight && !keptOpen(r, now)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
 }
@@ -183,12 +187,14 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
 }
 
 // Keeps each rejected verdict's link, reason, time and run of rejections, and drops a task's entry once a pass gives
-// it another verdict. Returns the tasks rejected MAX_REJECTS or more times in a row.
+// it another verdict. A task with an entry carries the maybe-done tag and its "Maybe done" line; both go when the entry
+// does. Returns the tasks rejected MAX_REJECTS or more times in a row.
 function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rejected: Set<string>, now: number) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const capped = new Set<string>();
   for (const profile of new Set(tasks.map((t) => t.profile))) {
     const kept = rejectedOf(db, profile);
+    const before = new Set(Object.keys(kept));
     for (const v of verdicts) {
       if (byId.get(v.id)?.profile !== profile) continue;
       if (rejected.has(v.id)) {
@@ -199,8 +205,17 @@ function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rej
     }
     for (const [id, r] of Object.entries(kept)) if (r.at < now - 30 * DAY) delete kept[id];
     setMeta(db, rejectedKey(profile), JSON.stringify(kept));
+    for (const id of new Set([...before, ...Object.keys(kept)])) markMaybe(db, profile, id, kept[id], now);
   }
   return capped;
+}
+
+function markMaybe(db: Database, profile: Profile, id: string, entry: Rejected | undefined, now: number) {
+  const row = db.prepare('SELECT text, tags FROM items WHERE profile = ? AND id = ? AND deleted = 0').get(profile, id) as { text: string | null; tags: string | null } | null;
+  if (!row || (!entry && !maybeDone(row.tags, row.text))) return;
+  const next = maybeDonePatch(row.tags, row.text, entry ? { reason: entry.reason, url: entry.url } : null);
+  if (next.tags === (row.tags ?? '') && next.text === (row.text ?? '')) return;
+  applyChanges(db, [{ table: 'items', id, profile, updated_at: now, fields: next }]);
 }
 
 // A runner without servers is taken to have Slack, Linear and Gmail.

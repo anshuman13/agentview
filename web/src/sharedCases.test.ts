@@ -82,7 +82,7 @@ import { filterCounts, mcpList, mcpMatches, sourceOf, stateOf, statusCounts, tog
 import { connectorRows } from './ops/mcpRows';
 import { actionCount, displayName, filterMeetings, groupMeetings, inSeries, isEvent, meetingEmpty, meetingState, sameName, seriesTitle, type MeetingChip, type MeetingState, type Question } from './codex/data/meetings/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/dismissed';
-import { closedByCodex, reopenPatch, restoreToast } from '../../shared/autoDone';
+import { closedByCodex, maybeDone, maybeDonePatch, reopenPatch, restoreToast } from '../../shared/autoDone';
 import { isOld } from '../../shared/claimAge';
 import { similarClaim } from '../../shared/claimMatch';
 import { editedClaimText } from '../../shared/claimEdit';
@@ -368,6 +368,18 @@ describe('cases shared with the Android app', () => {
     expect(closedMeta(row('open', 'auto-done'))).toBeNull();
     expect(closedMeta(row('done', 'keep-open'))).toBeNull();
     expect(closedMeta({ status: 'done', tags: 'auto-done', text: 'Ship it' } as unknown as ItemRow)).toEqual({ text: 'Closed by Codex', url: null });
+    const maybe = (status: string) => ({ status, tags: 'maybe-done', text: 'Maybe done: replied https://x.slack.com/archives/C1/p1' }) as unknown as ItemRow;
+    expect(closedMeta(maybe('open'))).toEqual({ text: 'Maybe done · replied', url: 'https://x.slack.com/archives/C1/p1' });
+    expect(closedMeta(maybe('done'))).toBeNull();
+  });
+  for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('maybe-done')) {
+    it(`maybeDone: ${c.name}`, () => expect(maybeDone(c.tags, c.text)).toEqual(c.expected));
+  }
+  it('maybeDonePatch sets one Maybe done line and drops it with the tag', () => {
+    const set = maybeDonePatch('work', 'Call Ola\n\nMaybe done: old https://a.com/1', { reason: 'called', url: 'https://a.com/2' });
+    expect(set).toEqual({ tags: 'work maybe-done', text: 'Call Ola\n\nMaybe done: called https://a.com/2' });
+    expect(maybeDone(set.tags, set.text)).toEqual({ label: 'Maybe done', reason: 'called', url: 'https://a.com/2' });
+    expect(maybeDonePatch(set.tags, set.text, null)).toEqual({ tags: 'work', text: 'Call Ola' });
   });
 
   for (const c of cases<{ name: string; state: string | null; at: number | null; used_at?: number | null; now: number; expected: boolean }>('claim-age')) {

@@ -1,0 +1,6 @@
+[
+  { "name": "no maybe-done tag", "tags": "work", "text": "Maybe done: replied https://x.slack.com/archives/C1/p1", "expected": null },
+  { "name": "reason and url after the task text", "tags": "work maybe-done", "text": "Call Ola\n\nMaybe done: I replied in the thread https://x.slack.com/archives/C1/p1", "expected": { "label": "Maybe done", "reason": "I replied in the thread", "url": "https://x.slack.com/archives/C1/p1" } },
+  { "name": "no link", "tags": "maybe-done", "text": "Maybe done: probably", "expected": { "label": "Maybe done", "reason": "probably", "url": null } },
+  { "name": "no text", "tags": "maybe-done", "text": null, "expected": { "label": "Maybe done", "reason": "", "url": null } }
+]
