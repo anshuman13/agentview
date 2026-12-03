@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { searchAll } from '../../codex/data/ask/search';
 import { buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, seeAllCount, type PaletteItem } from './paletteLogic';
 
 const models = [{ value: 'claude-opus-4-1', displayName: 'Opus 4.1' }, { value: 'claude-sonnet-4-5', displayName: 'Sonnet 4.5' }];
@@ -137,13 +138,28 @@ describe('palette items', () => {
     expect(items[2].state).toBeUndefined();
   });
 
-  it('matches titles only', () => {
-    expect(rankItems(items, 'body', [])).toEqual([]);
+  it('lists a task matching only by its notes, marking the title only', () => {
+    expect(rankItems(items, 'body', [])).toEqual([{ item: items[0], hits: [] }]);
+    expect(rankItems(items, 'report', [])[0].hits).toEqual([5, 6, 7, 8, 9, 10]);
+  });
+
+  it('lists only done tasks for is:done', () => {
+    expect(rankItems(items, 'is:done', []).map((r) => itemKey(r.item))).toEqual(['task:personal:t4']);
+    expect(rankItems(items, 'ship is:done', []).map((r) => itemKey(r.item))).toEqual(['task:personal:t4', 'meeting:work:m1']);
+  });
+
+  it('lists every item for a blank query, recent first', () => {
+    expect(rankItems(items, '', ['meeting:work:m1']).map((r) => itemKey(r.item))[0]).toBe('meeting:work:m1');
+    expect(rankItems(items, ' ', [], 50)).toHaveLength(items.length);
+  });
+
+  it('keeps the shared search order for tasks, then meetings', () => {
+    expect(rankItems(items, 'ship', []).map((r) => itemKey(r.item))).toEqual(['task:work:t1', 'task:personal:t4', 'meeting:work:m1']);
   });
 
   it('puts recent matches first, then best match, and caps at 8', () => {
     expect(rankItems(items, 'ship', ['meeting:work:m1']).map((r) => r.item.id)[0]).toBe('m1');
-    const many: PaletteItem[] = Array.from({ length: 12 }, (_, i) => ({ kind: 'task', profile: 'work', id: `x${i}`, title: `Task ${i}`, at: null }));
+    const many: PaletteItem[] = Array.from({ length: 12 }, (_, i) => ({ kind: 'task', profile: 'work', id: `x${i}`, title: `Task ${i}`, at: null, row: { title: `Task ${i}`, status: 'open' } }));
     expect(rankItems(many, 'task', [])).toHaveLength(8);
   });
 
@@ -186,6 +202,13 @@ describe('seeAllCount', () => {
   it('respects the profile filter', () => {
     expect(seeAllCount(data, 'personal', 'zebra')).toBe(1);
     expect(seeAllCount(data, 'work', 'zebra')).toBe(3);
+  });
+
+  it('equals the Search page task total and the palette task list', () => {
+    const tasks = { ...data, meetings: [], jobs: [] };
+    const shown = searchAll(tasks, 'zebra').tasks.total;
+    expect(seeAllCount(tasks, 'all', 'zebra')).toBe(shown);
+    expect(rankItems(paletteItems(tasks), 'zebra', []).length).toBe(shown);
   });
 
   it('counts wiki facts', () => {

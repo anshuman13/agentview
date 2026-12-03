@@ -6,7 +6,7 @@ import { codexMeetings } from '../../codex/data';
 import { isTask, searchAll } from '../../codex/data/ask/search';
 import { dayLabel } from '../../codex/data/dates';
 import { when } from '../../codex/tasks/time';
-import { hitState } from '../../../../shared/taskSearch';
+import { hitState, matchHits, parseQuery, searchTasks, type SearchRow } from '../../../../shared/taskSearch';
 import { live } from '../../codex/data/wiki/wiki';
 import type { Snapshot } from '../../codex/data/store';
 import { rowKey } from '../../codex/data/sync';
@@ -17,7 +17,7 @@ export type Command = { id: string; label: string; key?: string; pinned?: boolea
 export type Match = { score: number; hits: number[] };
 export type Row = { cmd: Command; hits: number[]; recent: boolean };
 
-export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki'; profile: string; id: string; title: string; at: number | null; state?: string };
+export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki'; profile: string; id: string; title: string; at: number | null; state?: string; row?: SearchRow };
 export type ItemHit = { item: PaletteItem; hits: number[] };
 
 export const KEY = 'agentview.palette';
@@ -144,7 +144,7 @@ export const itemKey = (i: { kind: string; profile: string; id: string }) => `${
 
 export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages'>, now = Date.now()): PaletteItem[] {
   return [
-    ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: r.title || r.text || UNTITLED, at: null, state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined })),
+    ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: r.title || r.text || UNTITLED, at: null, state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined, row: r })),
     ...live(data.meetings).filter((m) => !isBlock(m.id)).map((m): PaletteItem => ({ kind: 'meeting', profile: m.profile, id: m.id, title: m.title || 'Meeting', at: m.starts_at })),
     ...live(data.pages).map((p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: p.title || UNTITLED, at: null })),
   ];
@@ -160,16 +160,23 @@ export function recentItems(items: PaletteItem[], recent: string[], max = MAX_RE
   return recent.flatMap((k) => byKey.get(k) ?? []).slice(0, max).map((item) => ({ item, hits: [] }));
 }
 
-export function rankItems(items: PaletteItem[], query: string, recent: string[], max = MAX_ITEMS): ItemHit[] {
+export function rankItems(items: PaletteItem[], query: string, recent: string[], max = MAX_ITEMS, now = Date.now()): ItemHit[] {
+  if (!query.trim()) return firstRecent(items.map((item) => ({ item, hits: [] })), recent, max);
+  const tasks = items.filter((i) => i.kind === 'task');
+  const byRow = new Map(tasks.map((i) => [i.row ?? { title: i.title }, i]));
+  const found = searchTasks([...byRow.keys()], query, now).map((r) => { const item = byRow.get(r)!; return { item, hits: matchHits(item.title, query) }; });
+  const words = parseQuery(query).words.join(' ');
+  const others = words
+    ? items.flatMap((item) => { const m = item.kind !== 'task' && matchCommand(item.title, words); return m ? [{ item, hits: m.hits, score: m.score }] : []; }).sort((a, b) => b.score - a.score)
+    : [];
+  return firstRecent([...found, ...others.map(({ item, hits }) => ({ item, hits }))], recent, max);
+}
+
+function firstRecent(rows: ItemHit[], recent: string[], max: number): ItemHit[] {
   const pos = new Map(recent.map((k, i) => [k, i]));
-  const at = (i: PaletteItem) => pos.get(itemKey(i)) ?? Infinity;
-  const rows = items.flatMap((item) => { const m = matchCommand(item.title, query); return m ? [{ item, m }] : []; });
-  rows.sort((a, b) => {
-    const ra = at(a.item), rb = at(b.item);
-    if (isFinite(ra) !== isFinite(rb)) return ra - rb;
-    return (isFinite(ra) ? ra - rb : 0) || b.m.score - a.m.score;
-  });
-  return rows.slice(0, max).map((r) => ({ item: r.item, hits: r.m.hits }));
+  const at = (h: ItemHit) => pos.get(itemKey(h.item)) ?? Infinity;
+  const first = rows.filter((h) => isFinite(at(h))).sort((a, b) => at(a) - at(b));
+  return [...first, ...rows.filter((h) => !isFinite(at(h)))].slice(0, max);
 }
 
 export const PALETTE_TABS = ['All', 'Chats', 'Tasks', 'Meetings', 'Wiki', 'Commands'] as const;
