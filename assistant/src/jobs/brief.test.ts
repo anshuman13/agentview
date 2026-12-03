@@ -25,7 +25,7 @@ function seed() {
 
 it('lists meetings, free time, tasks, Slack asks, my promises and actions left from Friday', () => {
   const b = buildBrief(seed(), 'work', at(MON, 8));
-  expect(b.title).toBe('Morning. 2 meetings and 2 tasks today, 2 need you');
+  expect(b.title).toBe('Morning. 2 meetings and 2 tasks today, 1 needs you');
   expect(b.text.split('\n')).toEqual([
     'Meetings · 2',
     '09:00-09:30 Standup',
@@ -55,9 +55,21 @@ it('lists tasks without a due time after dated ones and never marks them overdue
   item.run('n1', 'No date', null);
   item.run('n2', 'Empty date', '');
   const b = buildBrief(db, 'work', at(MON, 8));
-  expect(b.title).toBe('Morning. 2 meetings and 2 tasks today, 2 need you');
+  expect(b.title).toBe('Morning. 2 meetings and 2 tasks today, 1 needs you');
   expect(b.text).toContain('Tasks · 2 due today, 3 undated, 1 overdue');
   expect(b.text).toContain('- Call bank\n- Share the plan\n- No date\n- Empty date');
+});
+
+it('counts only replies waiting on me as need you', () => {
+  const db = openDb(':memory:');
+  const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, at, rolls) VALUES (?, 'work', 1, 0, ?, ?, ?, ?, ?)");
+  item.run('late', 'Overdue task', 'capture', 'open', at(MON, 7), 0);
+  item.run('took', 'Taken Slack ask', 'slack', 'open', null, 0);
+  item.run('said:p', 'My promise', 'gmail', 'suggested', null, 0);
+  item.run('old', 'Rolled ask', 'gmail', 'suggested', null, 3);
+  expect(buildBrief(db, 'work', at(MON, 8)).title).toBe('Morning. 0 meetings and 1 task today');
+  item.run('ask', 'Reply to Per', 'slack', 'suggested', null, 0);
+  expect(buildBrief(db, 'work', at(MON, 8)).title).toBe('Morning. 0 meetings and 1 task today, 1 needs you');
 });
 
 it('counts tasks this week that will not fit before they are due, leaving out blocked ones', () => {
@@ -78,7 +90,7 @@ it('stores and pushes once per profile and weekday morning', async () => {
   expect(await runBriefs(db, at(MON, 7, 59), push)).toEqual([]);
   expect(await runBriefs(db, at(MON, 8), push)).toEqual(['work']);
   expect(await runBriefs(db, at(MON, 8, 1), push)).toEqual([]);
-  expect(pushed).toEqual(['Morning. 2 meetings and 2 tasks today, 2 need you']);
+  expect(pushed).toEqual(['Morning. 2 meetings and 2 tasks today, 1 needs you']);
   expect(db.prepare('SELECT profile, kind FROM briefs WHERE id = ?').all(briefId(at(MON, 8)))).toEqual([{ profile: 'work', kind: 'morning' }]);
   expect(await runBriefs(seed(), at(MON + 1, 17), push)).toEqual([]);
   expect(await runBriefs(seed(), at(MON - 2, 8), push)).toEqual([]);
@@ -162,7 +174,7 @@ it('stores only the title line as text and the note as the first row, and keeps 
   const push = async () => (pushed++, true);
   await runBriefs(db, at(MON, 8), push);
   const stored = () => db.prepare('SELECT text, rows FROM briefs WHERE id = ?').get(briefId(at(MON, 8))) as { text: string; rows: string };
-  expect(stored().text).toBe('Morning. 2 meetings and 2 tasks today, 2 need you');
+  expect(stored().text).toBe('Morning. 2 meetings and 2 tasks today, 1 needs you');
   expect(JSON.parse(stored().rows)[0]).toEqual({ section: 'note', title: 'start with the invoice', meta: 'Yesterday you noted', item: '', meeting: '' });
   const before = stored();
   note(db, 'wrapup:mon', 'later', at(MON, 0));

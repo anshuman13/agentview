@@ -108,8 +108,8 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   if (left.length) lines.push('', `Still open from last workday · ${left.length}`, ...top(left, (a) => `${a.meeting ? ` (${a.meeting})` : ''}${a.status === 'suggested' ? ' (yours?)' : ''}`));
   if (closed.length) lines.push('', `Closed by Codex · ${closed.length}`, ...top(closed, (c) => (c.reason ? ` (${c.reason})` : '')));
   const orUntitled = (r: Row) => r.title ?? 'Untitled';
-  // Duet's lock-screen line counts what waits on me: overdue and at-risk tasks, late promises and Slack asks.
-  const needs = late + risk + promises + asks.length;
+  // Duet's lock-screen line counts what waits on my reply, as the Reply queue does: suggested Slack and Gmail asks not rolled 3 times.
+  const needs = (db.prepare("SELECT COUNT(*) AS n FROM items WHERE deleted = 0 AND profile = ? AND source IN ('slack', 'gmail') AND status = 'suggested' AND id NOT LIKE 'said:%' AND COALESCE(rolls, 0) < 3").get(profile) as { n: number }).n;
   const rows = [
     ...section('note', noted ? [{ title: noted.text, meta: 'Yesterday you noted' }] : []),
     ...section('meetings', meetings.map((m) => ({ title: m.title ?? 'Meeting', meta: span(m), meeting: m.id }))),
