@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAssistantStore, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
-import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
+import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
 import { IconButton, Button } from '../../ui/Button';
 import { Row } from '../../ui/Row';
@@ -20,7 +20,9 @@ import { usePullSync } from '../gestures/pullSync';
 import { useScrolledHeader } from '../gestures/usePullRefresh';
 import { CodexHead } from '../CodexHead';
 import { MEMORY, shortDate } from './shared';
-import { ago, plural } from '../../ui/util';
+import { ago, Hl, plural } from '../../ui/util';
+import { matchHits, parseQuery } from '../../../../shared/taskSearch';
+import { UNTITLED } from '../../../../shared/util';
 import { Sheet } from '../../ui/Sheet';
 
 const SECTION_ORDER = ['Teams', 'Projects', 'People', 'Practices'];
@@ -47,13 +49,14 @@ export function Overview({ page }: { page: Page }) {
   );
 }
 
-function PageCard({ page, stats }: { page: Page; stats: Map<string | null, PageStats> }) {
+function PageCard({ page, stats, query }: { page: Page; stats: Map<string | null, PageStats>; query: string }) {
   const st = stats.get(page.id) ?? NO_STATS;
+  const m = wikiCardSearch(page, query);
   return (
     <button className="wk-card" onClick={() => setView({ open: page.id, anchor: null })}>
       <PageTile page={page} />
-      <span className="wk-card-title">{page.title}</span>
-      <span className="wk-card-summary">{page.summary}</span>
+      <span className="wk-card-title"><Hl text={page.title || UNTITLED} hits={m.titleHits} /></span>
+      <span className="wk-card-summary"><Hl text={m.summary} hits={m.summaryHits} /></span>
       <span className="wk-card-foot">
         <span>{shortDate(Math.max(page.updated_at, st.updated))}</span>
         <span className="spacer" />
@@ -128,6 +131,7 @@ function Results({ pages, facts, stats, query }: { pages: Page[]; facts: Fact[];
   const r = useMemo(() => searchWiki(pages, facts, query), [pages, facts, query]);
   const [n, more] = useWindow(query);
   const title = new Map(pages.map((p) => [p.id, p.title]));
+  const plain = parseQuery(query).words.join(' ');
   if (!r.pages.length && !r.claims.length) {
     return <EmptyState size="sm" icon="search" title={`Nothing in the wiki matches “${query}”`} hint="Ask sends it to a new chat with every claim"
       action={<Button size="sm" onClick={() => ask(wikiAskText(query.trim(), pages, facts), 'work')}>Ask the wiki</Button>} />;
@@ -137,7 +141,7 @@ function Results({ pages, facts, stats, query }: { pages: Page[]; facts: Fact[];
       {r.pages.length > 0 && (
         <section>
           <Section label="Pages" count={sectionCount(r.pages.length)} />
-          <div className="wk-cards">{r.pages.map((p) => <PageCard key={p.profile + p.id} page={p} stats={stats} />)}</div>
+          <div className="wk-cards">{r.pages.map((p) => <PageCard key={p.profile + p.id} page={p} stats={stats} query={query} />)}</div>
         </section>
       )}
       {r.claims.length > 0 && (
@@ -145,7 +149,7 @@ function Results({ pages, facts, stats, query }: { pages: Page[]; facts: Fact[];
           <Section label="Claims" count={sectionCount(r.claims.length)} />
           <div className="ui-group">
             {r.claims.slice(0, n).map((f) => (
-              <Row key={f.profile + f.id} lines={2} title={f.text} meta={f.page_id ? title.get(f.page_id) : 'Memory'} onClick={() => setView({ open: f.page_id ?? MEMORY, anchor: f.id })} />
+              <Row key={f.profile + f.id} lines={2} title={<Hl text={f.text ?? ''} hits={matchHits(f.text, plain)} />} meta={f.page_id ? title.get(f.page_id) : 'Memory'} onClick={() => setView({ open: f.page_id ?? MEMORY, anchor: f.id })} />
             ))}
           </div>
           <ShowMore shown={n} total={r.claims.length} onMore={more} />

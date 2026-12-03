@@ -4,6 +4,8 @@ import { givenPreferences } from '../../../../../shared/preferences';
 import { decisionKey, keyWords, mayChange, similarClaim, titleWords } from '../../../../../shared/claimMatch';
 import { proposalSource } from '../../../../../shared/proposalSource';
 import { UNTITLED } from '../../../../../shared/util';
+import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
+import { hitSnippet, matchHits, parseQuery } from '../../../../../shared/taskSearch';
 import { newId, rowKey, type Profile } from '../sync';
 import type { AssistantStore } from '../store';
 
@@ -243,12 +245,23 @@ export function saveMemoryClaim(store: AssistantStore, fact: Fact) {
   return { replaced: !!old, undo };
 }
 
-// Pages whose title or summary match every word, then current claims that do.
+// Pages whose title or summary match every word, then current claims that do; title hits first, then newest, as Search.
 export function searchWiki(pages: Page[], facts: Fact[], query: string) {
   const words = queryWords(query);
   const hitPage = rowMatcher<Page>(words, 'page', (p) => [p.title, p.summary]);
   const hitFact = rowMatcher<Fact>(words, 'fact', (f) => [f.text, ...sourcesOf(f).map((s) => s.label)]);
-  return { pages: live(pages).filter(hitPage), claims: wikiClaims(facts).filter(hitFact) };
+  const { pages: ranked, claims } = searchWikiJobs(live(pages).filter(hitPage), wikiClaims(facts).filter(hitFact), [], words);
+  return { pages: ranked, claims };
+}
+
+// A Wiki search card's marks: the plain words in the title; under a title without one, the marked summary snippet.
+export function wikiCardSearch(page: Page, query: string) {
+  const words = parseQuery(query).words;
+  const plain = words.join(' ');
+  const title = page.title || UNTITLED;
+  const snip = hitSnippet(title, words, page.summary);
+  const summary = snip || page.summary || '';
+  return { titleHits: matchHits(title, plain), summary, summaryHits: snip ? matchHits(snip, plain) : [] };
 }
 
 // The claims search shows: retired ones and live current ones.

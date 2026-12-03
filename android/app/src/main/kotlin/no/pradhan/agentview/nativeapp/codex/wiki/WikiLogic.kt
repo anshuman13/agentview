@@ -17,6 +17,10 @@ import no.pradhan.agentview.nativeapp.codex.byDue
 import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.liveRows
+import no.pradhan.agentview.nativeapp.codex.hitSnippet
+import no.pradhan.agentview.nativeapp.codex.parseQuery
+import no.pradhan.agentview.nativeapp.codex.firstLine
+import no.pradhan.agentview.nativeapp.codex.searchWikiJobs
 import no.pradhan.agentview.nativeapp.codex.meetings.Decision
 import no.pradhan.agentview.nativeapp.codex.meetings.decisionLog
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -395,11 +399,17 @@ fun searchWiki(pages: List<Row>, facts: List<Row>, query: String): WikiHits {
     val w = queryWords(query)
     if (w.isEmpty()) return WikiHits(emptyList(), emptyList())
     val current = currentClaims(facts)
-    return WikiHits(
+    val ranked = searchWikiJobs(
         liveRows(pages).filter { matchesWords(w, it.title, it.str("summary")) },
         facts.filter { f -> !f.deleted && (f.str("state") == "retired" || ((f.str("state") ?: "live") == "live" && current(f))) && matchesWords(w, f.str("text"), *sourcesOf(f).map { it.label }.toTypedArray()) },
+        emptyList(), w,
     )
+    return WikiHits(ranked.pages, ranked.claims)
 }
+
+// web wikiCardSearch: under a page title without a plain word, the summary snippet; else the summary's first line.
+fun wikiCardSummary(page: Row, query: String): String? =
+    hitSnippet(page.title ?: UNTITLED, parseQuery(query).words, page.str("summary")).ifEmpty { null } ?: page.str("summary")?.let { firstLine(it) }
 
 fun pageNeedsReview(page: Row, facts: List<Row>) = page.str("state") == "proposed" || facts.any { !it.deleted && it.str("state") == "proposed" && it.str("page_id") == page.id }
 

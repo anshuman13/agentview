@@ -4,7 +4,7 @@ import type { ItemRow } from '../sync';
 import { dayLabel, dayStart } from '../dates';
 import { givenPreferences } from '../../../../../shared/preferences';
 import { clock } from '../../../../../shared/util';
-import { archivedPages, ungivenPreferences, decisionLog, approveAllChanges, approveChanges, similarLive, claimsMentioning, driftFacts, olderClaims, staleClaims, RETIRE_AFTER, pageClaims, pageStats, needsReview, newFact, proposedPageIds, reviewCount, searchWiki, staleFacts, type Fact, type Meeting, type Page } from './wiki';
+import { archivedPages, ungivenPreferences, decisionLog, approveAllChanges, approveChanges, similarLive, claimsMentioning, driftFacts, olderClaims, staleClaims, RETIRE_AFTER, pageClaims, pageStats, needsReview, newFact, proposedPageIds, reviewCount, searchWiki, staleFacts, wikiCardSearch, type Fact, type Meeting, type Page } from './wiki';
 import { briefFor, decisionsWith, commitmentsOf, priorWith, seriesOf, seriesMeetings, seriesRepeats, seriesTitle, joinMinutes, meetingBadge, meetingMeta, openQuestions, searchMeetings, topicTimeline, trackedTopics } from '../meetings/meetings';
 
 const common = (id: string) => ({ id, profile: 'work' as const, version: 0, updated_at: 0, deleted: 0, field_times: '{}', dirty: 0 });
@@ -127,6 +127,21 @@ describe('wiki', () => {
     ];
     expect(searchWiki(pages, mixed, 'omega').claims.map((f) => f.id).sort()).toEqual(['r1', 's1']);
     expect(searchWiki(pages, mixed, 'omega retired').claims.map((f) => f.id)).toEqual(['r1']);
+  });
+
+  it('ranks title hits above newer summary-only hits and marks the plain words', () => {
+    const rows = [
+      { ...page('s', 'Payments'), summary: 'The rollout plan for cards', updated_at: 9 },
+      { ...page('t', 'Rollout'), summary: 'Steps', updated_at: 1 },
+    ];
+    const claims = [fact('n', 'p1', 'One', 'Cards ship', { sources: JSON.stringify([{ kind: 'linear', label: 'rollout' }]), at: 9 }), fact('o', 'p1', 'One', 'The rollout is done', { at: 1 })];
+    const r = searchWiki(rows, claims, 'rollout');
+    expect(r.pages.map((p) => p.id)).toEqual(['t', 's']);
+    expect(r.claims.map((f) => f.id)).toEqual(['o', 'n']);
+    expect(wikiCardSearch(rows[1], 'rollout')).toEqual({ titleHits: [0, 1, 2, 3, 4, 5, 6], summary: 'Steps', summaryHits: [] });
+    const s = wikiCardSearch(rows[0], 'rollout');
+    expect(s.titleHits).toEqual([]);
+    expect([...s.summary].filter((_, i) => s.summaryHits.includes(i)).join('')).toBe('rollout');
   });
 
   it('counts every proposed claim', () => {

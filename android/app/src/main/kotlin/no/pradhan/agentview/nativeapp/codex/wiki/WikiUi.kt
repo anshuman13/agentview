@@ -47,6 +47,8 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.firstLine
+import no.pradhan.agentview.nativeapp.codex.bolded
+import no.pradhan.agentview.nativeapp.codex.parseQuery
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.profileLabel
@@ -111,6 +113,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
     val sections = remember(pages) { wikiSections(pages) }
     val stats = remember(facts) { statsByPage(facts) }
     val hits = remember(pages, facts, query) { searchWiki(pages, facts, query) }
+    val plain = parseQuery(query).words.joinToString(" ")
     val titles = remember(pages) { pages.associate { it.id to it.title } }
     val meetings = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
     val stale = remember(pages, facts, meetings, now / 60_000) { staleFacts(facts, pages, meetings, now) }
@@ -146,11 +149,11 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
             }
             if (hits.pages.isNotEmpty()) {
                 item { SectionHeader("Pages", hits.pages.size.toString()) }
-                item { Group { hits.pages.forEachIndexed { i, p -> if (i > 0) Hairline(); ListRow(p.title ?: "", p.str("summary")?.let { firstLine(it) }, onClick = { onOpen(p) }) } } }
+                item { Group { hits.pages.forEachIndexed { i, p -> if (i > 0) Hairline(); ListRow(bolded(p.title ?: UNTITLED, plain), wikiCardSummary(p, query)?.let { bolded(it, plain) }, onClick = { onOpen(p) }) } } }
             }
             if (hits.claims.isNotEmpty()) {
                 item { SectionHeader("Claims", hits.claims.size.toString()) }
-                item { Group { hits.claims.take(claimsShown).forEachIndexed { i, f -> if (i > 0) Hairline(); ListRow(f.str("text") ?: "", f.str("page_id")?.let { titles[it] } ?: "Memory", onClick = { onClaim(f) }) } } }
+                item { Group { hits.claims.take(claimsShown).forEachIndexed { i, f -> if (i > 0) Hairline(); ListRow(bolded(f.str("text") ?: "", plain), f.str("page_id")?.let { titles[it] } ?: "Memory", onClick = { onClaim(f) }) } } }
                 val left = hits.claims.size - claimsShown
                 if (left > 0) item { Button("Show more ($left)", { claimsShown += CLAIMS_SHOWN }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
             }

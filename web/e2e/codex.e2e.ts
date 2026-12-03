@@ -84,3 +84,39 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`meetings-search-${scheme}.png`) });
   });
 }
+
+// Wiki search for one query: the title hit first and bold, then the newer summary-only hit with its marked snippet, then claims.
+const wikiRow = (table: string, id: string, updated: number, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: updated, version: 1, deleted: false, field_times: {}, fields });
+const wiki = [
+  wikiRow('pages', 'w1', now - 5 * 86_400_000, { title: 'Rollout plan', section: 'Projects', summary: 'Stages, owners and dates for the store launch.' }),
+  wikiRow('pages', 'w2', now - 3_600_000, { title: 'Payments', section: 'Projects', summary: 'How the card terminals take payments, and when the rollout reaches each store.' }),
+  wikiRow('facts', 'wf1', now, { text: 'As of 1 Dec 2026 the rollout starts with ten percent of the stores.', page_id: 'w1', heading: 'Plan', state: 'live', at: now - 86_400_000 }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Wiki search in ${scheme}`, async ({ page }, info) => {
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: wiki } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Wiki', exact: true }).first().click();
+    await page.getByRole('textbox', { name: 'Search the wiki' }).fill('rollout');
+    const cards = page.locator('.wk-cards .wk-card');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0)).toContainText('Rollout plan');
+    await expect(cards.nth(1)).toContainText('Payments');
+    const bold = (l: ReturnType<typeof page.locator>) => l.locator('b').evaluateAll((bs) => bs.map((b) => b.textContent).join(''));
+    expect(await bold(cards.nth(0).locator('.wk-card-title'))).toBe('Rollout');
+    expect(await bold(cards.nth(0).locator('.wk-card-summary'))).toBe('');
+    expect(await bold(cards.nth(1).locator('.wk-card-title'))).toBe('');
+    expect(await bold(cards.nth(1).locator('.wk-card-summary'))).toBe('rollout');
+    const claim = page.locator('.wk-main .ui-group .ui-row-title').filter({ hasText: 'ten percent' });
+    expect(await bold(claim)).toBe('rollout');
+    for (const card of await cards.all()) {
+      const [scrollW, clientW] = await card.evaluate((n) => [n.scrollWidth, n.clientWidth]);
+      expect(scrollW).toBeLessThanOrEqual(clientW + 1);
+    }
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`wiki-search-${scheme}.png`) });
+  });
+}

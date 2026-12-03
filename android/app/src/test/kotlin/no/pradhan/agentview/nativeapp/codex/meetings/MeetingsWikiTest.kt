@@ -45,6 +45,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.olderClaims
 import no.pradhan.agentview.nativeapp.codex.wiki.pageClaims
 import no.pradhan.agentview.nativeapp.codex.wiki.pageNeedsReview
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
+import no.pradhan.agentview.nativeapp.codex.wiki.wikiCardSummary
 import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
 import no.pradhan.agentview.nativeapp.codex.wiki.statsByPage
 import no.pradhan.agentview.nativeapp.codex.wiki.wikiSections
@@ -319,6 +320,18 @@ class MeetingsWikiTest {
         assertEquals(listOf("f1"), searchWiki(emptyList(), listOf(f), "team").claims.map { it.id })
         assertTrue(pageNeedsReview(row("pages", "p1", WORK, "state" to "proposed"), emptyList()))
         assertFalse(pageNeedsReview(row("pages", "p1"), emptyList()))
+    }
+
+    @Test fun wikiSearchRanksTitleHitsFirstAndMarksPlainWords() {
+        val summaryHit = row("pages", "s", WORK, "title" to "Payments", "summary" to "The rollout plan for cards").copy(updatedAt = NOW)
+        val titleHit = row("pages", "t", WORK, "title" to "Rollout", "summary" to "Steps").copy(updatedAt = NOW - 5000)
+        val labelHit = fact("n", "Cards ship", v = arrayOf("sources" to "[{\"kind\":\"linear\",\"label\":\"rollout\"}]", "at" to NOW))
+        val textHit = fact("o", "The rollout is done", v = arrayOf("at" to NOW - 5000))
+        val r = searchWiki(listOf(summaryHit, titleHit), listOf(labelHit, textHit), "rollout")
+        assertEquals(listOf("t", "s"), r.pages.map { it.id })
+        assertEquals(listOf("o", "n"), r.claims.map { it.id })
+        assertEquals("Steps", wikiCardSummary(titleHit, "rollout"))
+        assertEquals("The rollout plan for cards", wikiCardSummary(summaryHit, "rollout"))
     }
 
     @Test fun schedulesReadAsText() {
