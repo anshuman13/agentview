@@ -26,6 +26,9 @@ fun morningLines(rows: List<MorningRow>): List<MorningLine> = LABELS.filterKeys 
     else MorningLine(label, if (section == "plan" || section == "note") of.joinToString(", ") { it.one() } else of[0].one() + if (of.size > 1) " and ${of.size - 1} more" else "")
 }
 
+// The Morning brief section starts open before 12:00 local and folded from 12:00; the user's stored choice for today wins.
+fun morningOpen(now: Long, choice: Boolean?) = choice ?: (java.time.Instant.ofEpochMilli(now).atZone(codexZone).hour < 12)
+
 fun parseMorningRows(json: String?): List<MorningRow> = runCatching {
     (protocolJson.parseToJsonElement(json ?: "[]") as? JsonArray).orEmpty().mapNotNull { e ->
         val o = e as? JsonObject ?: return@mapNotNull null
