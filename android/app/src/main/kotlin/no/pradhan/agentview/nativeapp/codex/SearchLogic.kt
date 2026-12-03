@@ -221,6 +221,8 @@ private fun remember(list: List<String>, v: String): List<String> {
 fun rememberQuery(list: List<String>, q: String) = remember(list, q)
 // key is "<kind>:<profile>:<id>", kind task, meeting, wiki or job.
 fun rememberOpen(list: List<String>, key: String) = remember(list, key)
+// web rememberFound: a task opened from the Tasks search counts as a Search page open; key is "<profile>:<id>".
+fun foundTask(r: SearchRecent, query: String, key: String) = SearchRecent(rememberQuery(r.queries, query), rememberOpen(r.opened, "task:$key"))
 
 fun parseRecent(json: String?): SearchRecent = runCatching {
     val o = protocolJson.parseToJsonElement(json ?: "{}") as? JsonObject ?: return SearchRecent()

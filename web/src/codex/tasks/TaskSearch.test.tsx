@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SearchEverything, slashSearch, TaskChips } from './TaskSearch';
+import { rememberFound, SearchEverything, slashSearch, TaskChips } from './TaskSearch';
 import { searchRun, takeSearchQuery } from '../view';
 import type { ItemRow } from '../data/sync';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
@@ -39,5 +39,19 @@ describe('Tasks / search', () => {
     expect(searchRun()).toBe(run + 1);
     expect(takeSearchQuery()).toBe('invoice');
     unstubAllGlobals();
+  });
+});
+
+describe('Tasks / search recents', () => {
+  it('remembers the query and the opened task in the Search page recents, chip-only queries too', () => {
+    const data = new Map<string, string>();
+    stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });
+    try {
+      rememberFound('invoice ', row('t1', 'work', 'open'));
+      rememberFound('is:overdue', row('t2', 'personal', 'open'));
+      expect(JSON.parse(data.get('codex:search:recent')!)).toEqual({ queries: ['is:overdue', 'invoice'], opened: ['task:personal:t2', 'task:work:t1'] });
+    } finally {
+      unstubAllGlobals();
+    }
   });
 });

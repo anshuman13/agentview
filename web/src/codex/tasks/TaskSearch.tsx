@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
+import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
 import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
 import { Chip } from '../../ui/Button';
 import { useAssistantData } from '../data';
+import { changeRecent } from '../data/ask/recent';
 import { isTask } from '../data/ask/search';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
@@ -52,6 +54,10 @@ export function TaskChips({ query, onChange }: { query: string; onChange: (q: st
 
 // All tasks and notes of the shown profile, ranked, not only the rows on screen.
 export const slashSearch = (items: ItemRow[], filter: string, query: string, now = Date.now()) => searchTasks(items.filter((r) => isTask(r) && (filter === 'all' || r.profile === filter)), query, now);
+
+// A task opened from the / results goes in the Search page recents, like a Search page hit.
+export const rememberFound = (query: string, r: { profile: string; id: string }) =>
+  changeRecent((p) => ({ queries: rememberQuery(p.queries, query), opened: rememberOpen(p.opened, `task:${r.profile}:${r.id}`) }));
 
 export const SearchEverything = ({ query }: { query: string }) => <Row leading={<Icon name="search" />} title={`Search everything for "${query.trim()}"`} onClick={() => openSearch(query.trim())} />;
 

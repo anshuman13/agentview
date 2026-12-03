@@ -29,7 +29,7 @@ import { useSplit } from './tasks/split';
 import { dayGroups } from './tasks/dayGroups';
 import { DoneBadge, todayDone } from './overview/TodayList';
 import { BulkBar } from './tasks/BulkBar';
-import { SearchBar, SearchResults, TaskChips, useTaskSearch } from './tasks/TaskSearch';
+import { rememberFound, SearchBar, SearchResults, TaskChips, useTaskSearch } from './tasks/TaskSearch';
 import { TasksMenu } from './tasks/TasksMenu';
 import { pickable, useTaskSelection } from './tasks/useTaskSelection';
 import { ListsDrawer, LockedCodex } from './CodexChrome';
@@ -127,7 +127,7 @@ export function Assistant() {
   const chosen = picked ? snap.items.filter((r) => pickable(r) && picked.has(r.profile + r.id)) : [];
   const bulk = (kind: BulkKind) => { act.bulk(chosen, kind); setPicked(null); };
   const openRow = (r: ItemRow) => picked ? pickable(r) && toggle(r.profile + r.id) : setView({ open: rowKey(r) });
-  const rows = (rs: ItemRow[], key?: string, droppable = true, mark?: string) => <TaskList rows={rs} sectionKey={key} droppable={droppable} mark={mark} drag={drag} picked={picked} onOpen={openRow} start={start} />;
+  const rows = (rs: ItemRow[], key?: string, droppable = true, mark?: string, onOpen = openRow) => <TaskList rows={rs} sectionKey={key} droppable={droppable} mark={mark} drag={drag} picked={picked} onOpen={onOpen} start={start} />;
   const doneText = todayDone(s.doneToday, dueToday, s.overdue);
   const section = (d: Day) => <DayGroup key={d.key} d={d} action={d.key === 'today' && doneText && <DoneBadge text={doneText} />} drag={drag} picked={picked} onOpen={openRow} start={start} />;
   const review = s.review.filter((r) => !queued(r));
@@ -150,7 +150,7 @@ export function Assistant() {
       <div className={`as-scroll${list === 'today' ? ' ov-page' : ''}${drag ? ' dragging' : ''}`} ref={scroller}>
         {list === 'today' && <Overview s={s} dueToday={[...dueToday, ...nodate]} onAsk={askAbout} onPrep={() => ask(askText(prepText(s.next!), s.next!.profile, snap.items, undefined, codexMeetings(snap.meetings)), s.next!.profile)} />}
         {list === 'tasks' && query != null && <TaskChips query={query} onChange={setQuery} />}
-        {list === 'tasks' && query?.trim() && <SearchResults query={query} rows={rows} />}
+        {list === 'tasks' && query?.trim() && <SearchResults query={query} rows={(rs, key, droppable, mark) => rows(rs, key, droppable, mark, (r) => (picked || rememberFound(query, r), openRow(r)))} />}
         {list === 'tasks' && !query?.trim() && (
           <>
             {s.overdue.length > 0 && (
