@@ -41,6 +41,16 @@ fun matchHits(text: String?, query: String): List<Int> {
     return hits.toList()
 }
 
+// web codex/tasks/Task.tsx searchMarks: the plain words of a query, and the snippet of notes, people or source to mark when
+// the title has none of them ("" when the title has a hit or the query has no plain words).
+fun searchPlain(query: String) = parseQuery(query).words.joinToString(" ")
+
+fun searchSnip(row: Row, query: String): String {
+    val words = parseQuery(query).words
+    if (words.isEmpty() || matchHits(row.title ?: UNTITLED, words.joinToString(" ")).isNotEmpty()) return ""
+    return snippet(words, row.text, row.people, row.source)
+}
+
 private fun dueBefore(due: String, now: Long): Long =
     java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate()
         .plusDays(when (due) { "week" -> 7L; "today" -> 1L; else -> 0L }).atStartOfDay(codexZone).toInstant().toEpochMilli()

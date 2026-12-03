@@ -108,7 +108,7 @@ private val BARE_URL = Regex("^https?://\\S+$")
 
 // The meta line of a task: due text (red when late), then repeat, checklist or priority and the origin, else a note's preview.
 @Composable
-fun taskMeta(row: Row, now: Long, inDay: Boolean): androidx.compose.ui.text.AnnotatedString {
+fun taskMeta(row: Row, now: Long, inDay: Boolean, snip: AnnotatedString? = null): androidx.compose.ui.text.AnnotatedString {
     val due = dueText(row, now, inDay)
     val at = row.at
     val (more, preview, origin) = taskMetaParts(row, LocalMeetingTitles.current)
@@ -123,7 +123,8 @@ fun taskMeta(row: Row, now: Long, inDay: Boolean): androidx.compose.ui.text.Anno
         if (due != null) withStyle(SpanStyle(color = if (at != null && at < now) av.err else av.fgMuted)) { append(due) }
         if (due != null && extra.isNotEmpty()) append(" · ")
         append(extra)
-        if (due == null && extra.isEmpty()) append(preview)
+        if (snip != null) { if (due != null || extra.isNotEmpty()) append(" · "); append(snip) }
+        else if (due == null && extra.isEmpty()) append(preview)
     }
 }
 
@@ -165,12 +166,15 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
         }
     }
     val later = nextNine(now, row.profile)
+    // mark: a search query whose plain words are bold in the title, or in a snippet in the meta when the title has none.
+    val plain = if (mark.isNullOrBlank()) "" else searchPlain(mark)
+    val snip = if (mark.isNullOrBlank()) null else searchSnip(row, mark).ifEmpty { null }?.let { bolded(it, plain) }
     val ring = if (isDone) null else if (row.profile == WORK) av.work else av.personal
     val body = @Composable {
         Box(Modifier.background(av.groupCard)) {
             ListRow(
-                title = (row.title ?: UNTITLED).let { if (mark.isNullOrBlank()) it else bolded(it, mark) },
-                meta = taskMeta(row, now, inDay),
+                title = (row.title ?: UNTITLED).let { if (plain.isBlank()) it else bolded(it, plain) },
+                meta = taskMeta(row, now, inDay, snip),
                 leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (row.status == "dismissed") "Restore ${row.title}" else if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
                 state = if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
                 stateSlot = true,

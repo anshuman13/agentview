@@ -100,6 +100,19 @@ class SearchLogicTest {
         assertEquals(listOf("all" to 124, "tasks" to 120, "meetings" to 3, "jobs" to 1), scopeChips(groups).map { it.first to it.third })
         assertEquals(listOf("all" to 0), scopeChips(groups.map { ScopeGroup(it.key, it.label, emptyList()) }).map { it.first to it.third })
     }
+
+    // web Task.test.tsx searchMarks: the snippet only when the title has none of the plain words; #tag and @person are not marked.
+    @Test fun searchSnipMarksPlainWords() {
+        fun task(title: String, text: String? = null, people: String? = null) =
+            Row("items", "t", WORK, f = listOfNotNull("title" to JsonPrimitive(title), text?.let { "text" to JsonPrimitive(it) }, people?.let { "people" to JsonPrimitive(it) }).toMap())
+        assertEquals("Ask about the rollout plan", searchSnip(task("Weekly sync", "Ask about the rollout plan"), "rollout"))
+        assertEquals("Kari Nordmann", searchSnip(task("Weekly sync", people = "Kari Nordmann"), "kari"))
+        assertEquals("", searchSnip(task("Rollout review", "rollout notes"), "rollout"))
+        assertEquals("", searchSnip(task("Weekly sync", "rollout"), "#work @kari"))
+        assertEquals("rollout", searchPlain("#work rollout @kari is:open"))
+        assertEquals("", searchPlain("#work @kari"))
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), matchHits("Rollout #work", searchPlain("#work rollout")))
+    }
 }
 
 class MeetingSearchTest {
