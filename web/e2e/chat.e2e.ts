@@ -197,6 +197,8 @@ test('top-left button toggles the sidebar', async () => {
 test('session list rows stay one line each with the chat branch only', async () => {
   const rows = page.locator('.chats .chat-row');
   await expect(rows.filter({ hasText: 'Detached checkout' })).toBeVisible();
+  // On the phone the list slides in after the Chats tap; measure once it has stopped.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
   const list = (await page.locator('.chats').boundingBox())!;
   for (const row of await rows.all()) {
     if (!(await row.isVisible())) continue;
