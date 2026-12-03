@@ -17,6 +17,12 @@ describe('staleAsks', () => {
     const rows = [at('a', 4), at('b', 3), at('c', 1), at('d', 9)];
     expect(staleAsks(rows, now).map((r) => r.id)).toEqual(['a', 'd']);
   });
+
+  it('leaves out a task rolled three times, which stays in Tasks review', () => {
+    const rolled = row('r', '', { at: now - 9 * 86400_000, rolls: 3 } as Partial<ItemRow>);
+    expect(staleAsks(replyQueue([rolled, at('a', 4)], now), now).map((r) => r.id)).toEqual(['a']);
+    expect(queued(rolled)).toBe(false);
+  });
 });
 
 describe('snooze', () => {

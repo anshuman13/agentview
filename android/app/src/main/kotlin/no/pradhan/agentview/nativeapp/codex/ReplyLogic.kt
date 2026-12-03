@@ -15,8 +15,10 @@ fun isSaid(r: Row) = r.id.startsWith("said:")
 fun needsMine(r: Row) = "needs-you" in tagList(r.tags)
 fun isFaq(r: Row) = "faq" in tagList(r.tags)
 fun drafted(r: Row) = !r.draft.isNullOrBlank()
+// assistant/src/jobs/rollover.ts STALE: a task rolled this often went back to review, and stays in Tasks.
+private const val ROLLED = 3
 // An ask is a Slack or Gmail row waiting for review; it lives in the reply queue only, so Up next, Today, Tasks and Needs you leave it out.
-fun queued(r: Row) = (r.source == "slack" || r.source == "gmail") && r.status == "suggested" && !r.deleted && !isSaid(r)
+fun queued(r: Row) = (r.source == "slack" || r.source == "gmail") && r.status == "suggested" && !r.deleted && !isSaid(r) && (r.rolls ?: 0) < ROLLED
 
 data class Check(val done: Boolean, val label: String)
 data class AskParts(val quote: String, val steps: List<Check>)

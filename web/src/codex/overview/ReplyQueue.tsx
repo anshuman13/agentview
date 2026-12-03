@@ -28,8 +28,10 @@ const drafted = (r: ItemRow) => !!r.draft?.trim();
 const admin = (r: ItemRow) => tagList(r.tags).some((t) => t === 'access' || t === 'limit');
 const adminList = (rows: ItemRow[]) => rows.filter(admin).map((r) => `- ${r.people || 'Slack'}: ${r.title}${r.source_url ? ` ${r.source_url}` : ''}`).join('\n');
 
+// Matches STALE in assistant/src/jobs/rollover.ts: a task rolled this often went back to review, and stays in Tasks.
+const ROLLED = 3;
 // An ask is a Slack or Gmail row waiting for review; it lives in the reply queue only, so Up next, Today, Tasks and Needs you leave it out.
-export const queued = (r: ItemRow) => (r.source === 'slack' || r.source === 'gmail') && r.status === 'suggested' && !r.deleted && !isSaid(r);
+export const queued = (r: ItemRow) => (r.source === 'slack' || r.source === 'gmail') && r.status === 'suggested' && !r.deleted && !isSaid(r) && (r.rolls ?? 0) < ROLLED;
 // Asks with a draft first, the ones that need me first, then FAQ answers, then oldest first, so a day's asks clear from one screen.
 // A snoozed ask is left out until its time passes; a missing snoozed_until counts as not snoozed.
 export const replyQueue = (review: ItemRow[], now: number) => review
