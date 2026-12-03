@@ -286,13 +286,10 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
     return Hits(tasks, meetings, wiki, jobs)
 }
 
-// web taskTitle: the title an Overview task row shows, else Untitled.
-fun taskTitle(r: Row) = r.title?.ifBlank { null } ?: UNTITLED
-
 // web todayTaskText: an Overview Today task's title, an overdue row's due text, else its risk note or time, extra and origin.
 data class TodayTaskText(val title: String, val due: String?, val meta: String?)
 
 fun todayTaskText(r: Row, late: Boolean, risk: String?, parts: TaskMetaParts, now: Long): TodayTaskText {
     val meta = listOfNotNull(r.at?.takeIf { hasTime(it) }?.let { clock(it) }, parts.extra.ifEmpty { null }, parts.origin.ifEmpty { null }).joinToString(" · ")
-    return TodayTaskText(taskTitle(r), if (late) dueText(r, now) else null, if (late) null else risk ?: meta.ifEmpty { null })
+    return TodayTaskText(shownTitle(r), if (late) dueText(r, now) else null, if (late) null else risk ?: meta.ifEmpty { null })
 }

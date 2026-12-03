@@ -28,8 +28,8 @@ class UnassignedLogicTest {
 
     @Test fun titlelessUnassignedAndReviewRowsReadUntitled() {
         fun row(status: String, title: String?) = Row("items", "u", WORK, f = listOfNotNull("status" to kotlinx.serialization.json.JsonPrimitive(status), title?.let { "title" to kotlinx.serialization.json.JsonPrimitive(it) }).toMap())
-        assertEquals("Untitled", taskTitle(row("unassigned", null)))
-        assertEquals("Untitled", taskTitle(row("suggested", "")))
-        assertEquals("Send deck", taskTitle(row("unassigned", "Send deck")))
+        assertEquals("Untitled", shownTitle(row("unassigned", null)))
+        assertEquals("Untitled", shownTitle(row("suggested", "")))
+        assertEquals("Send deck", shownTitle(row("unassigned", "Send deck")))
     }
 }

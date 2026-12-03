@@ -140,6 +140,14 @@ class SearchLogicTest {
         assertEquals("Plan", shownTitle(a))
     }
 
+    @Test fun shownTitleSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/shown-title.json").readText()).jsonArray
+        for (c in cases.map { it.jsonObject }) {
+            val f = listOf("title", "text").mapNotNull { k -> c[k]?.takeIf { it !is JsonNull }?.let { k to it } }.toMap()
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expected").jsonPrimitive.content, shownTitle(Row("items", "x", WORK, f = f)))
+        }
+    }
+
     @Test fun searchMarksSharedCases() {
         val cases = Json.parseToJsonElement(File("../../shared/fixtures/search-marks.json").readText()).jsonObject.getValue("cases").jsonArray
         for (c in cases.map { it.jsonObject }) {

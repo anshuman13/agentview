@@ -168,7 +168,7 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
         val later = d.s.later.filter { it.at != null }.minByOrNull { it.at!! }
         val none = if (d.today.todo.isNotEmpty() || task != null) "Nothing timed left today" else "Nothing today"
         when {
-            later != null && (mt.nextLater == null || later.at!! < mt.nextLater.startsAt!!) -> "$none. Next: ${whenText(later.at!!, now)} ${later.title}"
+            later != null && (mt.nextLater == null || later.at!! < mt.nextLater.startsAt!!) -> "$none. Next: ${whenText(later.at!!, now)} ${shownTitle(later)}"
             mt.nextLater != null -> "$none. Next: ${whenText(mt.nextLater.startsAt!!, now)} ${mt.nextLater.title}"
             else -> none
         }
@@ -188,9 +188,9 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
                         MeetingRow(m, now, upNext = true, onPrep = prep.takeIf { !hub.readOnly }, onNotes = { onNotes(m) }) { onMeeting(m) }
                     }
                     else -> task?.let {
-                        if (it.at == null) ListRow(taskTitle(it), listOf("No date", taskMetaParts(it, LocalMeetingTitles.current).origin).filter { o -> o.isNotEmpty() }.joinToString(" · "), leading = { CheckCircle(false, "Mark ${taskTitle(it)} done") { actions.done(it) } }, onClick = { onOpen(it) },
+                        if (it.at == null) ListRow(shownTitle(it), listOf("No date", taskMetaParts(it, LocalMeetingTitles.current).origin).filter { o -> o.isNotEmpty() }.joinToString(" · "), leading = { CheckCircle(false, "Mark ${shownTitle(it)} done") { actions.done(it) } }, onClick = { onOpen(it) },
                             trailing = { Button("Do today", { actions.doToday(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
-                        else ListRow(taskTitle(it), clock(it.at!!), onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
+                        else ListRow(shownTitle(it), clock(it.at!!), onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
                     }
                 }
             }
@@ -209,7 +209,7 @@ private fun NeedRow(hub: Hub, d: OverviewData, k: String, asks: Map<String, Row>
     val uri = LocalUriHandler.current
     val clip = LocalClipboardManager.current
     val ask = asks[k]
-    if (ask != null) ListRow(ask.title ?: "", listOfNotNull(ask.people?.ifEmpty { null } ?: if (ask.source == "gmail") "Gmail" else "Slack", agoShort(ask.statusTime, now)).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onOpen(ask) })
+    if (ask != null) ListRow(shownTitle(ask), listOfNotNull(ask.people?.ifEmpty { null } ?: if (ask.source == "gmail") "Gmail" else "Slack", agoShort(ask.statusTime, now)).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onOpen(ask) })
     else when (val n = d.needs.first { it.keys[0] == k }) {
         is Need.JustEnded -> ListRow(n.meeting.title ?: "", "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
             trailing = needButton("Copy follow-up", n) { clip.setText(AnnotatedString(followUpText(n.meeting, n.actions))); actions.say("Follow-up copied") })
@@ -394,7 +394,7 @@ private fun LazyListScope.planDaySection(d: OverviewData, plan: List<PlanSlot>?,
         Group {
             plan.sortedBy { it.span.first }.forEachIndexed { i, x ->
                 if (i > 0) Hairline()
-                ListRow(taskTitle(x.task.row), "${clock(x.span.first)} - ${clock(x.span.second)}", trailing = { Button("Accept", { accept(listOf(x)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
+                ListRow(shownTitle(x.task.row), "${clock(x.span.first)} - ${clock(x.span.second)}", trailing = { Button("Accept", { accept(listOf(x)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
             }
         }
         Button("Accept all", { accept(plan) }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Filled, size = ButtonSize.Sm)

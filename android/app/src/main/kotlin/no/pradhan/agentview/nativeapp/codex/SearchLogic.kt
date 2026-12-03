@@ -62,8 +62,9 @@ fun searchMarks(row: Row, query: String, title: String = shownTitle(row)): Marks
 
 private fun String?.orBlank() = takeUnless { it.isNullOrEmpty() }
 
-// The title a search hit shows: title, else text (a titleless note), else Untitled.
-fun shownTitle(row: Row) = row.title.orBlank() ?: row.text.orBlank() ?: UNTITLED
+// web shared/util.ts shownTitle: the trimmed title, else the first non-blank text line cut to 120, else Untitled.
+fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
+    ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(120) ?: UNTITLED
 
 fun searchSnip(row: Row, query: String): String = searchMarks(row, query, row.title.orBlank() ?: UNTITLED).snip?.text ?: ""
 
@@ -238,7 +239,7 @@ fun openedHits(keys: List<String>, st: CodexState, profile: String?, now: Long =
     fun find(rows: List<Row>) = rows.find { it.key == key }
     val kind = parts[0]
     when (kind) {
-        "task" -> find(st.items.filter(::isTask))?.let { Hit(it, it.title ?: it.text ?: UNTITLED, "", state = hitState(it, now), done = it.status == "done") }
+        "task" -> find(st.items.filter(::isTask))?.let { Hit(it, shownTitle(it), "", state = hitState(it, now), done = it.status == "done") }
         "meeting" -> find(st.meetings.filter { !it.deleted })?.let { m -> Hit(m, m.title ?: "Meeting", listOfNotNull("Meeting", m.startsAt?.let(::dayLabel)).joinToString(" · ")) }
         "wiki" -> find(liveRows(st.pages))?.let { Hit(it, it.title ?: UNTITLED, "Wiki", "wiki:${it.key}") }
         "job" -> find(st.jobs.filter { !it.deleted })?.let { Hit(it, it.str("name") ?: "Untitled job", "Job", "job:${it.key}") }
