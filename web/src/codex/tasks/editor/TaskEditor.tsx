@@ -22,6 +22,7 @@ import { TaskChips } from './TaskChips';
 import { TaskMoreMenu } from './TaskMoreMenu';
 import { TaskTimeLog } from './TaskTimeLog';
 import { closedMeta } from '../taskMeta';
+import { maybeDone, notDonePatch } from '../../../../../shared/autoDone';
 import { UNTITLED } from '../../../../../shared/util';
 
 type Props = { row: ItemRow; onClose: () => void; onAsk: (r: ItemRow) => void };
@@ -64,6 +65,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
             <span className="as-tt-actions">
               {row.status === 'done' && <Button size="sm" variant="gray" icon="check" onClick={() => act.reopen(row)}>Not done</Button>}
               {row.status === 'dismissed' && <Button size="sm" variant="gray" icon="discard" onClick={() => act.restore(row)}>Restore</Button>}
+              {row.status !== 'done' && row.status !== 'dismissed' && maybeDone(row.tags, row.text) && <Button size="sm" variant="gray" icon="discard" onClick={() => { setText(notDonePatch(row.tags, text).text); act.notDone(row, text); }}>Not done</Button>}
               {row.status !== 'done' && row.status !== 'note' && row.status !== 'dismissed' && <Button size="sm" variant="filled" icon="check" onClick={then(() => { haptic('success'); act.done(row); })}>Done</Button>}
               <TaskMoreMenu row={row} draft={draft} suggested={suggested} addEstimate={addEstimate} then={then} onAsk={onAsk} />
             </span>

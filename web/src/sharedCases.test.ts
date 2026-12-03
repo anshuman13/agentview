@@ -82,7 +82,7 @@ import { filterCounts, mcpList, mcpMatches, sourceOf, stateOf, statusCounts, tog
 import { connectorRows } from './ops/mcpRows';
 import { actionCount, displayName, filterMeetings, groupMeetings, inSeries, isEvent, meetingEmpty, meetingState, sameName, seriesTitle, type MeetingChip, type MeetingState, type Question } from './codex/data/meetings/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/dismissed';
-import { closedByCodex, maybeDone, maybeDonePatch, reopenPatch, restoreToast } from '../../shared/autoDone';
+import { closedByCodex, maybeDone, maybeDonePatch, notDonePatch, reopenPatch, restoreToast } from '../../shared/autoDone';
 import { isOld } from '../../shared/claimAge';
 import { similarClaim } from '../../shared/claimMatch';
 import { editedClaimText } from '../../shared/claimEdit';
@@ -381,6 +381,9 @@ describe('cases shared with the Android app', () => {
     expect(maybeDone(set.tags, set.text)).toEqual({ label: 'Maybe done', reason: 'called', url: 'https://a.com/2' });
     expect(maybeDonePatch(set.tags, set.text, null)).toEqual({ tags: 'work', text: 'Call Ola' });
   });
+  for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('not-done')) {
+    it(`notDonePatch: ${c.name}`, () => expect(notDonePatch(c.tags, c.text)).toEqual(c.expected));
+  }
 
   for (const c of cases<{ name: string; state: string | null; at: number | null; used_at?: number | null; now: number; expected: boolean }>('claim-age')) {
     it(`isOld: ${c.name}`, () => expect(isOld(c, c.now)).toBe(c.expected));

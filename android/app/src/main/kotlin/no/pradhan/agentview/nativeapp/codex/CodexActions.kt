@@ -56,6 +56,13 @@ fun maybeDone(tags: String?, text: String?): ClosedByCodex? {
     return noteLine("Maybe done", "Maybe done: ", text)
 }
 
+// shared/autoDone.ts notDonePatch: "Not done" on a Maybe done task drops the tag and line and adds keep-open.
+fun notDonePatch(tags: String?, text: String?): Map<String, Any?> {
+    val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() && it != "maybe-done" }
+    val body = text.orEmpty().split("\n").filterNot { it.startsWith("Maybe done: ") }.joinToString("\n").trim()
+    return mapOf("tags" to (list + "keep-open").distinct().joinToString(" "), "text" to body)
+}
+
 private fun noteLine(label: String, prefix: String, text: String?): ClosedByCodex {
     val line = text.orEmpty().split("\n").lastOrNull { it.startsWith(prefix) }?.removePrefix(prefix)?.trim().orEmpty()
     val m = Regex("^(.*?)\\s*(https?://\\S+)$").find(line)
@@ -102,6 +109,7 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
 
     fun toTask(r: Row) = change(r, mapOf("status" to "open") + unrollFor(r.at, now()), "Moved to Today")
     fun reopen(r: Row) = change(r, reopenPatch(r.str("tags")), "Moved back to Today")
+    fun notDone(r: Row, text: String? = r.str("text")) = change(r, notDonePatch(r.str("tags"), text), "Kept open")
     fun logTime(r: Row, minutes: Long) = change(r, mapOf("spent" to (r.long("spent") ?: 0L) + minutes), "Logged ${minutesText(minutes)}")
     fun snooze(r: Row, at: Long) = change(r, mapOf("at" to at) + unrollFor(at, now()), "Snoozed to ${whenText(at, now())}")
     fun tomorrow(r: Row) { val at = nextNine(now(), r.profile); change(r, mapOf("at" to at, "rolls" to null, "rolled_from" to null), "Moved to ${whenText(at, now())}") }

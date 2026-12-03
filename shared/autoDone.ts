@@ -50,3 +50,9 @@ export function maybeDonePatch(tags: string | null | undefined, text: string | n
   const line = `${MAYBE_LINE}${note.reason} ${note.url}`.trim();
   return { tags: [...list, MAYBE_DONE].join(' '), text: body ? `${body}\n\n${line}` : line };
 }
+
+// "Not done" on a Maybe done task drops the tag and line and adds keep-open, so the done check leaves it open for 14 days.
+export function notDonePatch(tags: string | null | undefined, text: string | null | undefined): { tags: string; text: string } {
+  const next = maybeDonePatch(tags, text, null);
+  return { tags: [...new Set([...next.tags.split(' ').filter(Boolean), KEEP_OPEN])].join(' '), text: next.text };
+}

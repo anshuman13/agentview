@@ -1,0 +1,5 @@
+[
+  { "name": "drops tag and line, adds keep-open", "tags": "work maybe-done", "text": "Call Ola\n\nMaybe done: I replied https://x.slack.com/archives/C1/p1", "expected": { "tags": "work keep-open", "text": "Call Ola" } },
+  { "name": "keep-open once", "tags": "keep-open maybe-done", "text": "Maybe done: probably", "expected": { "tags": "keep-open", "text": "" } },
+  { "name": "no tags or text", "tags": null, "text": null, "expected": { "tags": "keep-open", "text": "" } }
+]

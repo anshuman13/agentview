@@ -59,10 +59,10 @@ const lastBrief = (db: Database, profile: Profile, now: number) =>
   (db.prepare("SELECT MAX(to_at) AS t FROM briefs WHERE deleted = 0 AND profile = ? AND kind = 'morning' AND id <> ? AND to_at < ?").get(profile, briefId(now), now) as { t: number | null }).t ?? now - DAY;
 
 // Tasks the done check called done since the last morning brief without a link the evidence rule accepts, still open,
-// suggested or unassigned, with that link and reason.
+// suggested or unassigned and still tagged maybe-done (Not done drops the tag), with that link and reason.
 function maybeDone(db: Database, profile: Profile, now: number) {
   const since = lastBrief(db, profile, now);
-  const open = db.prepare("SELECT title FROM items WHERE deleted = 0 AND profile = ? AND id = ? AND status IN ('open', 'suggested', 'unassigned')");
+  const open = db.prepare("SELECT title FROM items WHERE deleted = 0 AND profile = ? AND id = ? AND status IN ('open', 'suggested', 'unassigned') AND (' ' || COALESCE(tags, '') || ' ') LIKE '% maybe-done %'");
   return Object.entries(rejectedOf(db, profile))
     .filter(([, r]) => r.at >= since && r.at <= now)
     .sort(([, a], [, b]) => a.at - b.at)

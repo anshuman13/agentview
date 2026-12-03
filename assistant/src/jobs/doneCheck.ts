@@ -188,16 +188,24 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
 
 // Keeps each rejected verdict's link, reason, time and run of rejections, and drops a task's entry once a pass gives
 // it another verdict. A task with an entry carries the maybe-done tag and its "Maybe done" line; both go when the entry
-// does. Returns the tasks rejected MAX_REJECTS or more times in a row.
+// does. An entry whose task lost the tag (the user said Not done, or deleted it) is dropped, and a kept-open task gets
+// none. Returns the tasks rejected MAX_REJECTS or more times in a row.
 function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rejected: Set<string>, now: number) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const capped = new Set<string>();
+  const rowOf = db.prepare('SELECT text, tags, field_times FROM items WHERE profile = ? AND id = ? AND deleted = 0');
   for (const profile of new Set(tasks.map((t) => t.profile))) {
     const kept = rejectedOf(db, profile);
     const before = new Set(Object.keys(kept));
+    const row = (id: string) => rowOf.get(profile, id) as { text: string | null; tags: string | null; field_times: string | null } | null;
+    for (const id of before) {
+      const r = row(id);
+      if (!r || !maybeDone(r.tags, r.text)) delete kept[id];
+    }
     for (const v of verdicts) {
       if (byId.get(v.id)?.profile !== profile) continue;
-      if (rejected.has(v.id)) {
+      const r = row(v.id);
+      if (rejected.has(v.id) && r && !keptOpen(r, now)) {
         const count = kept[v.id] ? (kept[v.id].count ?? 1) + 1 : 1;
         kept[v.id] = { url: trimUrl(v.url?.trim() ?? ''), reason: v.reason?.trim() ?? '', at: now, count };
         if (count >= MAX_REJECTS) capped.add(v.id);

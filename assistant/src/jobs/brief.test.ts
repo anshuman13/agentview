@@ -299,15 +299,18 @@ it('lists tasks Codex closed since the last brief, with their reason', () => {
   expect(buildBrief(seed(), 'work', at(MON, 8)).text).not.toContain('Closed by Codex');
 });
 
-it('lists done verdicts the evidence rule turned down since the last brief while their task is still open', () => {
+it('lists done verdicts the evidence rule turned down since the last brief while their task is still open and tagged', () => {
   const db = seed();
   db.prepare("INSERT INTO briefs (id, profile, version, updated_at, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, 'morning', 'x', ?, ?)").run(briefId(at(MON - 3, 8)), at(MON - 3, 0), at(MON - 3, 8));
   db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status) VALUES ('u1', 'work', 1, 0, 'Book the room', 'action', 'unassigned')").run();
+  db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, tags) VALUES ('n1', 'work', 1, 0, 'Said not done', 'slack', 'open', 'keep-open')").run();
+  db.prepare("UPDATE items SET tags = 'maybe-done' WHERE id IN ('t2', 'u1', 't1', 'x2')").run();
   setMeta(db, 'donecheck:rejected:work', JSON.stringify({
     t2: { url: 'https://x.slack.com/archives/C1/p2', reason: 'Called on Friday', at: at(MON - 1, 9) },
     u1: { url: '', reason: 'Booked', at: at(MON - 1, 10) },
     t1: { url: 'https://x.slack.com/archives/C1/p1', reason: 'Too old', at: at(MON - 4, 9) },
     x2: { url: 'https://x.slack.com/archives/C1/p3', reason: 'Closed since', at: at(MON - 1, 9) },
+    n1: { url: 'https://x.slack.com/archives/C1/p4', reason: 'Replied', at: at(MON - 1, 9) },
   }));
   const b = buildBrief(db, 'work', at(MON, 8));
   expect(b.text).toContain('Maybe done · 2\n- Call bank (Called on Friday · https://x.slack.com/archives/C1/p2)\n- Book the room (Booked)');

@@ -10,7 +10,7 @@ import type { ItemRow, Profile } from './data/sync';
 import { stopFocusFor } from './focus';
 import { FILTER_LABEL, showSnack } from './view';
 import { when } from './tasks/time';
-import { reopenPatch, restoreToast } from '../../../shared/autoDone';
+import { notDonePatch, reopenPatch, restoreToast } from '../../../shared/autoDone';
 
 // A reschedule to a future day starts over, so it clears the rollover history; one to today or earlier keeps it.
 export const UNROLL = { rolls: null, rolled_from: null };
@@ -94,6 +94,7 @@ export function useActions() {
     snoozeAsk: (r: ItemRow, until: number) => change(r, { snoozed_until: until }, `Snoozed to ${when(until)}`),
     tomorrow: (r: ItemRow) => { const at = nextNine(undefined, r.profile); change(r, { at, ...UNROLL }, `Moved to ${when(at)}`); },
     reopen: (r: ItemRow) => change(r, reopenPatch(r.tags), 'Moved back to Today'),
+    notDone: (r: ItemRow, text = r.text) => change(r, notDonePatch(r.tags, text), 'Kept open'),
     restore: (r: ItemRow) => { const p = reopenPatch(r.tags, 'suggested'); change(r, p, restoreToast(p.status)); },
     snooze: (r: ItemRow, at = nextNine(undefined, r.profile)) => change(r, { at, ...unrollFor(at) }, `Snoozed to ${when(at)}`),
     // Tomorrow 09:00, or the next 09:00 after the due time when that is later.

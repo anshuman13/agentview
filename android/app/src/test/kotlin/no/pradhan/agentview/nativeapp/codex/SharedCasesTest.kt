@@ -1106,6 +1106,13 @@ class SharedCasesTest {
         }
     }
 
+    @Test fun notDonePatch() {
+        for (c in cases("not-done")) {
+            val e = c.getValue("expected").jsonObject
+            assertEquals(c.str("name"), mapOf("tags" to e.str("tags"), "text" to e.str("text")), notDonePatch(c.prim("tags")?.contentOrNull, c.prim("text")?.contentOrNull))
+        }
+    }
+
     @Test fun claimAge() {
         for (c in cases("claim-age")) {
             val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()

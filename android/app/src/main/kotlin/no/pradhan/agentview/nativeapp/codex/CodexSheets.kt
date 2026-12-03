@@ -214,6 +214,7 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
                 if (row.status == "done") Button("Not done", { actions.reopen(row) })
                 else if (row.status == "dismissed") Button("Restore", { actions.restore(row) }, icon = "discard")
                 else if (row.status == "open") Button("Done", { commit(); actions.done(row); onDismiss() }, variant = ButtonVariant.Filled)
+                if (row.status != "done" && row.status != "dismissed" && maybeDone(row.tags, row.text) != null) Button("Not done", { actions.notDone(latest, text); text = notDonePatch(null, text)["text"] as String }, icon = "discard")
                 if (row.status == "note") Button("Make task", { commit(); actions.toTask(row); onDismiss() }, icon = "add")
                 Button("Move to ${profileLabel(if (row.profile == WORK) PERSONAL else WORK)}", { actions.move(row, if (row.profile == WORK) PERSONAL else WORK) })
                 if (from != null) Button("Open meeting", { commit(); onDismiss(); onMeeting(from) }, icon = "record")

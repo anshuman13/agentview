@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
+import { notDonePatch } from '../../../shared/autoDone.js';
 import { DAY, HOUR } from '../core/time.js';
 import { checkPrompt, closeShipped, doneCheck, doneCheckScan, markChecked, pickTasks, rejectedOf, runDoneChecks, type Verdict } from './doneCheck.js';
 import { scanRoutes } from '../routes/scan.js';
@@ -245,6 +246,27 @@ test('a task rejected three passes in a row is marked checked, and another verdi
     await doneCheck(db, 'work', NOW + 4 * DAY, stub(reject, [], []));
     expect(rejectedOf(db, 'work').stuck.count).toBe(1);
     expect(seen(db).stuck).toBe(NOW + 3 * DAY);
+  } finally {
+    console.error = log;
+  }
+});
+
+test('Not done drops the rejected entry, and the kept-open task is not picked or tagged again', async () => {
+  const db = openDb(':memory:');
+  item(db, 'said', { text: 'Call Ola', tags: 'work' });
+  item(db, 'other', {});
+  const reject = (id: string) => [{ id, verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' }];
+  const log = console.error;
+  console.error = () => {};
+  try {
+    await doneCheck(db, 'work', NOW, stub([...reject('said'), { id: 'other', verdict: 'open' }], [], []));
+    expect(get(db, 'said').tags).toBe('work maybe-done');
+    const row = get(db, 'said');
+    applyChanges(db, [{ table: 'items', id: 'said', profile: 'work', updated_at: NOW + HOUR, fields: notDonePatch(row.tags, row.text) }]);
+    expect(pickTasks(db, 'work', NOW + DAY).map((t) => t.id)).not.toContain('said');
+    await doneCheck(db, 'work', NOW + DAY, stub(reject('other'), [], []));
+    expect(Object.keys(rejectedOf(db, 'work'))).toEqual(['other']);
+    expect(get(db, 'said')).toEqual({ status: 'open', text: 'Call Ola', tags: 'work keep-open' });
   } finally {
     console.error = log;
   }
