@@ -72,7 +72,7 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
       <Section label="Up next" count={sectionCount(count)} />
       <div className="as-group">
         {rows.map((r) => r.kind === 'need' ? need(r.key)
-          : r.kind === 'more' ? <AskRow key="more" title={`${r.count} more`} onClick={onMore} />
+          : r.kind === 'more' ? <AskRow key="more" data-more="" title={`${r.count} more`} onClick={onMore} />
           : r.kind === 'meeting' ? meetingRow : taskRow)}
       </div>
       {hint && <p className="ov-hint">{hint}</p>}

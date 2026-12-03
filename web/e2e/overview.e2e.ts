@@ -127,6 +127,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(section.getByRole('button', { name: 'Copy follow-up' })).toBeVisible();
     await expect(section.getByRole('button', { name: 'Run again' })).toBeVisible();
     await expect(section.getByRole('button', { name: 'Dismiss' })).toBeVisible();
+    await expect(section.getByRole('button', { name: '4 more' }).locator('.ui-row-title')).toHaveCSS('color', await section.getByRole('button', { name: 'Copy follow-up' }).evaluate((e) => getComputedStyle(e).color));
     await section.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`overview-needs-${scheme}.png`) });
