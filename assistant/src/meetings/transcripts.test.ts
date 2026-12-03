@@ -4,7 +4,7 @@ import path from 'node:path';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { docReader, readSaved } from './transcriptDocs.js';
-import { TRIES, actionId, readable, dueAt, dueMeetings, expireSuggested, markTried, pruneTried, saveNotes, saveTranscripts, searchTranscripts, transcriptText } from './transcripts.js';
+import { TRIES, actionId, dropTwinActions, readable, dueAt, dueMeetings, expireSuggested, markTried, pruneTried, saveNotes, saveTranscripts, searchTranscripts, transcriptText } from './transcripts.js';
 
 const MIN = 60_000;
 const tempRoot = () => {
@@ -122,6 +122,17 @@ describe('transcripts', () => {
     applyChanges(db, [item('old', old), item('new', now - 60 * MIN), item('rolled', old, 3), item('slack', old, null, null)]);
     expect(expireSuggested(db, now)).toBe(1);
     expect(db.prepare('SELECT id, status FROM items ORDER BY id').all()).toEqual([{ id: 'new', status: 'suggested' }, { id: 'old', status: 'unassigned' }, { id: 'rolled', status: 'suggested' }, { id: 'slack', status: 'suggested' }]);
+  });
+
+  it('deletes once the unassigned personal actions of a work twin meeting', () => {
+    const db = openDb(':memory:');
+    const m = (id: string, profile: 'work' | 'personal') => ({ table: 'meetings', id, profile, updated_at: 1, fields: { title: id } });
+    const a = (id: string, meeting_id: string, status: string) => ({ table: 'items', id, profile: 'personal' as const, updated_at: 1, fields: { title: id, source: 'action', status, meeting_id } });
+    applyChanges(db, [m('cal:twin', 'work'), m('cal:twin', 'personal'), m('cal:solo', 'personal'), a('twin-un', 'cal:twin', 'unassigned'), a('twin-open', 'cal:twin', 'open'), a('solo-un', 'cal:solo', 'unassigned')]);
+    expect(dropTwinActions(db, now)).toBe(1);
+    expect(db.prepare("SELECT id, deleted FROM items ORDER BY id").all()).toEqual([{ id: 'solo-un', deleted: 0 }, { id: 'twin-open', deleted: 0 }, { id: 'twin-un', deleted: 1 }]);
+    applyChanges(db, [a('twin-un2', 'cal:twin', 'unassigned')]);
+    expect(dropTwinActions(db, now + MIN)).toBe(0);
   });
 
   it('reads saved tool outputs in chunks and nothing else', () => {

@@ -112,7 +112,9 @@ other, the person matching when both have one; promises of mine are only matched
 everything but promises. A match is
 not added, and `add_task` answers "Already tracked: <title>". The check is per profile, so a calendar meeting that exists
 (not deleted) in both profiles, because the personal calendar lists work events, is read in work only: the transcript
-import skips the personal copy and saving notes for it adds no personal actions.
+import skips the personal copy and saving notes for it adds no personal actions. Once at hub start (meta
+`twin-actions-dropped`), unassigned personal actions saved earlier for such a meeting are deleted through sync, so the
+apps drop them; open, done and dismissed ones stay.
 
 ### Done check
 

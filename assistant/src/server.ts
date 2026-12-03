@@ -9,7 +9,7 @@ import { startJobs } from './jobs/jobs.js';
 import { startReminders } from './jobs/remind.js';
 import { startDoneCheck } from './jobs/doneCheck.js';
 import { startBrief } from './jobs/brief.js';
-import { startTranscripts } from './meetings/transcripts.js';
+import { dropTwinActions, startTranscripts } from './meetings/transcripts.js';
 import { HUB_URL, slackScan, startSlack } from './slack/slack.js';
 import { gmailScan, startGmail } from './calendar/gmail.js';
 import { startStallWatch } from './core/scan.js';
@@ -82,6 +82,7 @@ async function start() {
   const port = Number(process.env.ASSISTANT_PORT ?? 7790);
 
   suggestOpenAsks(getDb());
+  dropTwinActions(getDb());
   startReminders(getDb);
   startBrief(getDb);
   if (process.env.ASSISTANT_CALENDAR !== '0') {

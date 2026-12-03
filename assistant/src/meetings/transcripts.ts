@@ -146,6 +146,17 @@ export function expireSuggested(db: Database, now = Date.now()) {
   return applyChanges(db, rows.map((r) => ({ table: 'items', id: r.id, profile: r.profile, updated_at: now, fields: { status: 'unassigned' } }))).applied;
 }
 
+// Once: deletes the unassigned personal actions saved before twins were read in work only, since work holds the same actions.
+export function dropTwinActions(db: Database, now = Date.now()) {
+  if (getMeta(db, 'twin-actions-dropped')) return 0;
+  const rows = db.prepare(`SELECT items.id FROM items JOIN meetings ON meetings.profile = items.profile AND meetings.id = items.meeting_id WHERE items.profile = 'personal' AND items.deleted = 0 AND items.status = 'unassigned' AND items.source = 'action' AND ${WORK_TWIN}`).all() as { id: string }[];
+  return db.transaction(() => {
+    const { applied } = applyChanges(db, rows.map((r): Change => ({ table: 'items', id: r.id, profile: 'personal', updated_at: now, deleted: true, fields: {} })));
+    setMeta(db, 'twin-actions-dropped', String(now));
+    return applied;
+  })();
+}
+
 export function saveTranscripts(db: Database, profile: Profile, found: { id: string; doc: string; text: string }[], now = Date.now()) {
   const put = db.prepare('INSERT OR REPLACE INTO transcripts (profile, id, doc, text, folded, updated_at) VALUES (?, ?, ?, ?, ?, ?)');
   db.transaction(() => found.forEach((t) => put.run(profile, t.id, t.doc, t.text, t.text.toLowerCase(), now)))();
