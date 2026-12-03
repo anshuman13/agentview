@@ -68,9 +68,10 @@ val SNOOZES = listOf(
 fun snoozeChoices(now: Long) = SNOOZES.filter { it.label != "Tonight" || hourOf(now) < EVENING }
 
 // web/src/codex/time.tsx when: "this morning", "tomorrow 14:30", "Fri 09:00", else the date.
-fun whenText(at: Long, now: Long, withTime: Boolean = false): String {
+// clockOnly always shows the clock time, never "morning" or "evening".
+fun whenText(at: Long, now: Long, withTime: Boolean = false, clockOnly: Boolean = false): String {
     val days = daysFrom(at, now)
-    val part = if (minuteOf(at) == 0 && hourOf(at) == MORNING) "morning" else if (minuteOf(at) == 0 && hourOf(at) == EVENING) "evening" else null
+    val part = if (clockOnly) null else if (minuteOf(at) == 0 && hourOf(at) == MORNING) "morning" else if (minuteOf(at) == 0 && hourOf(at) == EVENING) "evening" else null
     val time = part ?: clock(at)
     return when {
         days == 0L -> if (part != null) "this $part" else time
@@ -80,6 +81,9 @@ fun whenText(at: Long, now: Long, withTime: Boolean = false): String {
         else -> if (withTime) "${dayLabel(at)} $time" else dayLabel(at)
     }
 }
+
+// web meetingWhen: a meeting's day and time for search hits, a bare clock today, else "Tomorrow 09:15", "Mon 09:15", "1 Dec 09:15".
+fun meetingWhen(at: Long, now: Long) = whenText(at, now, withTime = true, clockOnly = true).replaceFirstChar { it.uppercase() }
 
 // The due text of an open task row (web Task.tsx dueText): Nd late, the day and time, or only the time under its day.
 fun dueText(row: Row, now: Long, inDay: Boolean = false): String? {

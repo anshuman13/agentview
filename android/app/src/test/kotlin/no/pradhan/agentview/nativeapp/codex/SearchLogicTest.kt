@@ -102,6 +102,32 @@ class SearchLogicTest {
     }
 }
 
+class MeetingSearchTest {
+    @Test fun searchMeetingsSharedCases() {
+        codexZone = java.time.ZoneId.of("Europe/Oslo")
+        fun time(s: String?) = s?.let { java.time.LocalDateTime.parse(it).atZone(codexZone).toInstant().toEpochMilli() }
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/meeting-search.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val rows = c.getValue("meetings").jsonArray.map { it.jsonObject }.map { o ->
+                val f = o.filterKeys { it != "key" && it != "starts_at" && it != "ends_at" }.filterValues { it != JsonNull }.toMutableMap()
+                time(o["starts_at"]?.jsonPrimitive?.contentOrNull)?.let { f["starts_at"] = JsonPrimitive(it) }
+                Row("meetings", o.getValue("key").jsonPrimitive.content, WORK, f = f)
+            }
+            val words = c.getValue("words").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("out").jsonArray.map { it.jsonPrimitive.content }, searchMeetings(rows, words, time(c.getValue("now").jsonPrimitive.content)!!).map { it.id })
+        }
+    }
+
+    @Test fun meetingWhenShowsDayAndClock() {
+        codexZone = java.time.ZoneId.of("Europe/Oslo")
+        fun t(s: String) = java.time.LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
+        val now = t("2026-12-03T10:05:00")
+        assertEquals("09:00", meetingWhen(t("2026-12-03T09:00:00"), now))
+        assertEquals("Tomorrow 09:00", meetingWhen(t("2026-12-04T09:00:00"), now))
+        assertEquals("24 Nov 09:15", meetingWhen(t("2026-11-24T09:15:00"), now))
+    }
+}
+
 class SearchRecentTest {
     private val fx = Json.parseToJsonElement(File("../../shared/fixtures/search-recent.json").readText()).jsonObject
     private fun strings(e: kotlinx.serialization.json.JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }

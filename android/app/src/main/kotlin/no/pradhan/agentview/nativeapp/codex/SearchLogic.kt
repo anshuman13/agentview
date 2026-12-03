@@ -99,6 +99,24 @@ fun hitState(row: Row, now: Long, due: (Long) -> String = { whenText(it, now) },
     else -> row.at?.let { if (overdue(row, now)) "Overdue" else "Due ${due(it)}" }
 }
 
+// web shared/meetingSearch.ts searchMeetings: every word in the title, people, notes, summary or decisions. Every word in
+// the title first, then some, then the rest; within a tier today by start, upcoming soonest, past newest, then undated.
+fun searchMeetings(rows: List<Row>, words: List<String>, now: Long): List<Row> {
+    val ws = words.map { it.lowercase() }.filter { it.isNotEmpty() }
+    if (ws.isEmpty()) return emptyList()
+    val start = dayStart(now); val end = dayEnd(now)
+    class Scored(val row: Row, val tier: Int, val whenOf: Int, val at: Long)
+    val scored = rows.mapNotNull { row ->
+        val hay = listOf(row.title, row.str("people"), row.str("notes"), row.str("summary"), row.str("decisions")).joinToString(" ") { it.orEmpty().lowercase() }
+        if (!ws.all { hay.contains(it) }) return@mapNotNull null
+        val title = row.title.orEmpty().lowercase()
+        val inTitle = ws.count { title.contains(it) }
+        val at = row.startsAt
+        Scored(row, if (inTitle == ws.size) 0 else if (inTitle > 0) 1 else 2, if (at == null) 3 else if (at < start) 2 else if (at < end) 0 else 1, at ?: 0)
+    }
+    return scored.sortedWith(compareBy<Scored>({ it.tier }, { it.whenOf }, { if (it.whenOf == 2) -it.at else it.at })).map { it.row }
+}
+
 // A search hit's meta parts: the profile only under Show All, then the state, then the snippet.
 fun hitParts(h: Hit, all: Boolean): List<String> = listOfNotNull(profileLabel(h.row.profile).takeIf { all }, h.state, h.snippet).filter { it.isNotEmpty() }
 

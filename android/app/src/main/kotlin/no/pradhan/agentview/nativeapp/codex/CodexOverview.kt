@@ -272,8 +272,8 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
     if (words.isEmpty() && found.isEmpty()) return Hits(emptyList(), emptyList())
     fun hits(vararg texts: String?) = words.isNotEmpty() && texts.joinToString(" ") { it.orEmpty() }.lowercase().let { hay -> words.all { hay.contains(it) } }
     val tasks = found.map { Hit(it, it.title ?: it.text ?: UNTITLED, snippet(words, it.text, it.people, it.source), state = hitState(it, now), done = it.status == "done") }
-    val meetings = st.meetings.filter { !it.deleted && matchesProfile(profile, it) && hits(it.title, it.str("people"), it.str("notes"), it.str("summary"), it.str("decisions")) }
-        .sortedByDescending { it.startsAt ?: 0L }.map { Hit(it, it.title ?: "Meeting", snippet(words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people"))) }
+    val meetings = searchMeetings(st.meetings.filter { !it.deleted && matchesProfile(profile, it) }, words, now)
+        .map { Hit(it, it.title ?: "Meeting", snippet(words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people")), state = it.startsAt?.let { at -> meetingWhen(at, now) }) }
     val wikiHits = searchWiki(st.pages.filter { matchesProfile(profile, it) }, st.facts.filter { matchesProfile(profile, it) }, words.joinToString(" "))
     val wiki = wikiHits.pages.map { Hit(it, it.title ?: UNTITLED, snippet(words, it.str("summary")), "wiki:${it.key}") } +
         wikiHits.claims.take(30).map { Hit(it, it.str("text") ?: "", "", claimRoute(it)) }
