@@ -176,10 +176,11 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
         }
     } else {
         val later = d.s.later.filter { it.at != null }.minByOrNull { it.at!! }
+        val none = if (d.today.todo.isNotEmpty()) "Nothing timed left today" else "Nothing today"
         val title = when {
-            later != null && (mt.nextLater == null || later.at!! < mt.nextLater.startsAt!!) -> "Nothing today. Next: ${whenText(later.at!!, now)} ${later.title}"
-            mt.nextLater != null -> "Nothing today. Next: ${whenText(mt.nextLater.startsAt!!, now)} ${mt.nextLater.title}"
-            else -> "Nothing today"
+            later != null && (mt.nextLater == null || later.at!! < mt.nextLater.startsAt!!) -> "$none. Next: ${whenText(later.at!!, now)} ${later.title}"
+            mt.nextLater != null -> "$none. Next: ${whenText(mt.nextLater.startsAt!!, now)} ${mt.nextLater.title}"
+            else -> none
         }
         if (hasOpenTasks(st.items, d.profile)) EmptyState(title, icon = "pass")
         else EmptyState(title, icon = "pass") { Button("New task", onAdd, variant = ButtonVariant.Filled, size = ButtonSize.Sm) }
@@ -388,7 +389,7 @@ private fun LazyListScope.planDaySection(d: OverviewData, plan: List<PlanSlot>?,
 @Composable
 private fun TodayTaskRow(r: Row, late: Boolean, risk: String?, actions: TaskActions, onOpen: (Row) -> Unit) {
     ListRow(
-        r.title ?: "", if (late) null else risk ?: r.at?.let { clock(it) },
+        r.title ?: "", if (late) null else risk ?: listOfNotNull(r.at?.takeIf { hasTime(it) }?.let { clock(it) }, taskMetaParts(r).extra.ifEmpty { null }).joinToString(" · ").ifEmpty { null },
         leading = { CheckCircle(false, "Mark ${r.title} done") { actions.done(r) } },
         trailing = {
             if (late) Badge("Late", BadgeTone.Failed)

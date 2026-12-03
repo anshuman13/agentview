@@ -5,9 +5,6 @@ internal const val SLOT_MS = 5 * 60_000L
 
 internal fun toSlot(t: Long) = (t + SLOT_MS - 1) / SLOT_MS * SLOT_MS
 
-// True when a due time has a time of day; 09:00 sharp is how a date-only due is stored.
-fun hasTime(at: Long?) = at != null && !(hourOf(at) == MORNING && minuteOf(at) == 0)
-
 class PlanTask(val row: Row, val due: Long?, val timed: Boolean = false, val goal: Boolean = false) { val title get() = row.title }
 
 class PlanSlot(val task: PlanTask, val span: Span)

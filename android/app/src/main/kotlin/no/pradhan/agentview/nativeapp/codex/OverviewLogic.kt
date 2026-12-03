@@ -7,11 +7,14 @@ data class UpNextPick(val meeting: String?, val task: String?, val lead: String?
 
 private const val SOON = 60 * 60_000L
 
+// True when a due time has a time of day; 09:00 sharp is how a date-only due is stored.
+fun hasTime(at: Long?) = at != null && !(hourOf(at) == MORNING && minuteOf(at) == 0)
+
 // Up next: the next meeting today that has not ended leads when it is live or starts within 60 minutes; otherwise the
-// first open task due today with a time at or after now leads and the meeting follows. Undated and overdue tasks never show.
+// first open task due today with a time at or after now leads and the meeting follows. Undated, date-only and overdue tasks never show.
 fun upNext(meetings: List<PlainRow>, tasks: List<PlainRow>, now: Long): UpNextPick {
     val meeting = meetings.filter { it.at != null && (it.endsAt ?: it.at) > now }.minByOrNull { it.at!! }
-    val task = tasks.filter { (it.status ?: "open") == "open" && it.at != null && it.at >= now }.minByOrNull { it.at!! }
+    val task = tasks.filter { (it.status ?: "open") == "open" && hasTime(it.at) && it.at!! >= now }.minByOrNull { it.at!! }
     val lead = if (meeting != null && (meeting.at!! - now <= SOON || task == null)) "meeting" else if (task != null) "task" else null
     return UpNextPick(meeting?.key, task?.key, lead)
 }
@@ -23,15 +26,17 @@ const val TODAY_SHOWN = 5
 const val OVERDUE_FOLD = 3
 
 // Overview Today: overdue first (three or more fold into one row), then today's meetings not yet ended and open timed
-// tasks in time order, minus what Up next shows. Past 5 rows the last is "N more in Tasks"; undated tasks are only counted.
+// tasks in time order, then open date-only tasks in input order, minus what Up next shows. Past 5 rows the last is
+// "N more in Tasks"; undated tasks are only counted.
 fun todayRows(overdue: List<PlainRow>, meetings: List<PlainRow>, tasks: List<PlainRow>, pick: UpNextPick, now: Long): List<TodayEntry> {
     val open = { r: PlainRow -> (r.status ?: "open") == "open" }
     val late = overdue.filter(open)
     val head = if (late.size >= OVERDUE_FOLD) listOf(TodayEntry("fold", keys = late.map { it.key })) else late.map { TodayEntry("late", it.key) }
     val rest = (meetings.filter { it.at != null && it.key != pick.meeting && (it.endsAt ?: it.at) > now }.map { Triple("meeting", it.key, it.at!!) } +
-        tasks.filter { open(it) && it.at != null && it.key != pick.task }.map { Triple("task", it.key, it.at!!) })
+        tasks.filter { open(it) && hasTime(it.at) && it.key != pick.task }.map { Triple("task", it.key, it.at!!) })
         .sortedBy { it.third }.map { TodayEntry(it.first, it.second) }
-    val rows = head + rest
+    val dateOnly = tasks.filter { open(it) && it.at != null && !hasTime(it.at) && it.key != pick.task }.map { TodayEntry("task", it.key) }
+    val rows = head + rest + dateOnly
     val out = rows.take(TODAY_SHOWN).toMutableList()
     if (rows.size > TODAY_SHOWN) out += TodayEntry("more", count = rows.size - TODAY_SHOWN)
     val undated = tasks.count { open(it) && it.at == null }
