@@ -34,7 +34,7 @@ const askRows: { title: string; onClick: () => void }[] = [];
 vi.mock('../ui/AskRow', () => ({ AskRow: (p: { title: string; onClick: () => void }) => { askRows.push(p); return <div className="ov-ask"><button type="button">{p.title}</button></div>; } }));
 
 const { Overview } = await import('./Overview');
-const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');
+const { doneCount, riskNotes, TodayList, todayTaskText } = await import('./overview/TodayList');
 const { doToday, UpNext } = await import('./overview/UpNext');
 const { setSystemTime, stubGlobal, unstubAllGlobals } = await import('../../../testing');
 
@@ -201,6 +201,15 @@ describe('Overview', () => {
     mocks.needs = [{ kind: 'justEnded', meeting: meeting('e', 'Design sync', at(-60)), actions: [], keys: ['meeting:work:e'] }];
     expect(render({ later: [] })).toContain('Copy follow-up');
     mocks.needs = [];
+  });
+
+  it('titles a blank Today task Untitled and gives an overdue row its due text as the meta', () => {
+    const late = todayTaskText(task('l', '', now - 3 * 86400000), true, 'At risk', { origin: 'Slack' }, now);
+    expect(late).toEqual({ title: 'Untitled', due: '3d late', meta: undefined });
+    const today = todayTaskText(task('t', 'Send invoice', null), false, undefined, { origin: 'Slack' }, now);
+    expect(today).toEqual({ title: 'Send invoice', due: null, meta: 'Slack' });
+    const html = render({ overdue: [task('o', 'Renew pass', now - 3 * 86400000)] });
+    expect(html).toContain('as-due late">3d late<');
   });
 
   it('shows 5 rows then N more in Tasks and N without a date, which open Tasks', () => {
