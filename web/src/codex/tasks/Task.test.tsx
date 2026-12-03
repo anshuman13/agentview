@@ -33,3 +33,15 @@ it('puts Move to today after Open on an overdue task and keeps Tomorrow and Dele
   expect(items(false)).toContain('Delete');
   expect(items(false)).not.toContain('Move to today');
 });
+
+it('shows the marked snippet when a search hit is outside the title', async () => {
+  const { searchMarks } = await import('./Task');
+  const notes = row({ status: 'note', text: 'Ask about the walrus fund' });
+  expect(searchMarks(notes, 'walrus #work @ola')).toEqual({ title: [], snip: { text: 'Ask about the walrus fund', hits: [14, 15, 16, 17, 18, 19] } });
+  expect(searchMarks(row({ people: 'Ola Nordmann' }), 'nordmann')).toEqual({ title: [], snip: { text: 'Ola Nordmann', hits: [4, 5, 6, 7, 8, 9, 10, 11] } });
+  expect(searchMarks(row({ text: 'outline draft' }), 'outline')).toEqual({ title: [10, 11, 12, 13, 14, 15, 16], snip: null });
+  expect(searchMarks(row({ title: 'Share #work', text: 'work' }), '#work').title).toEqual([]);
+  const html = renderToStaticMarkup(<TaskRow row={notes} onOpen={() => {}} mark="walrus" />);
+  expect(html).toContain('<b>w</b>');
+  expect(html).not.toContain('>Ask about the walrus fund<');
+});
