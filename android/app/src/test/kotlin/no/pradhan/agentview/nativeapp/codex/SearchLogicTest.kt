@@ -128,6 +128,24 @@ class MeetingSearchTest {
     }
 }
 
+class WikiJobSearchTest {
+    @Test fun searchWikiJobsSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/wiki-job-search.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            fun rows(k: String, table: String) = c.getValue(k).jsonArray.map { it.jsonObject }.map { o ->
+                Row(table, o.getValue("key").jsonPrimitive.content, WORK, updatedAt = o["updated_at"]?.jsonPrimitive?.longOrNull ?: 0, f = o.filterKeys { it != "key" && it != "updated_at" })
+            }
+            val out = c.getValue("out").jsonObject
+            fun ids(k: String) = out.getValue(k).jsonArray.map { it.jsonPrimitive.content }
+            val got = searchWikiJobs(rows("pages", "wiki_pages"), rows("claims", "wiki_facts"), rows("jobs", "jobs"), c.getValue("words").jsonArray.map { it.jsonPrimitive.content })
+            val name = c.getValue("name").jsonPrimitive.content
+            assertEquals(name, ids("pages"), got.pages.map { it.id })
+            assertEquals(name, ids("claims"), got.claims.map { it.id })
+            assertEquals(name, ids("jobs"), got.jobs.map { it.id })
+        }
+    }
+}
+
 class SearchRecentTest {
     private val fx = Json.parseToJsonElement(File("../../shared/fixtures/search-recent.json").readText()).jsonObject
     private fun strings(e: kotlinx.serialization.json.JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }

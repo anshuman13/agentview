@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
@@ -115,6 +116,32 @@ fun searchMeetings(rows: List<Row>, words: List<String>, now: Long): List<Row> {
         Scored(row, if (inTitle == ws.size) 0 else if (inTitle > 0) 1 else 2, if (at == null) 3 else if (at < start) 2 else if (at < end) 0 else 1, at ?: 0)
     }
     return scored.sortedWith(compareBy<Scored>({ it.tier }, { it.whenOf }, { if (it.whenOf == 2) -it.at else it.at })).map { it.row }
+}
+
+// web shared/wikiJobSearch.ts searchWikiJobs: every word in the title or body of the rows the caller may show; every word
+// in the title first, then some, then none; newest first within a tier. Page title over summary, claim text over source
+// labels, job name over prompt.
+class WikiJobHits(val pages: List<Row>, val claims: List<Row>, val jobs: List<Row>)
+
+private fun rankRows(rows: List<Row>, words: List<String>, title: (Row) -> String?, body: (Row) -> String, at: (Row) -> Long): List<Row> {
+    if (words.isEmpty()) return emptyList()
+    class Scored(val row: Row, val tier: Int, val at: Long)
+    return rows.mapNotNull { r ->
+        val t = title(r).orEmpty().lowercase()
+        val hay = "$t ${body(r).lowercase()}"
+        if (!words.all { hay.contains(it) }) return@mapNotNull null
+        val inTitle = words.count { t.contains(it) }
+        Scored(r, if (inTitle == words.size) 0 else if (inTitle > 0) 1 else 2, at(r))
+    }.sortedWith(compareBy<Scored>({ it.tier }, { -it.at })).map { it.row }
+}
+
+fun searchWikiJobs(pages: List<Row>, claims: List<Row>, jobs: List<Row>, words: List<String>): WikiJobHits {
+    val ws = words.map { it.lowercase() }.filter { it.isNotEmpty() }
+    return WikiJobHits(
+        rankRows(pages, ws, { it.title }, { it.str("summary").orEmpty() }, { it.updatedAt }),
+        rankRows(claims, ws, { it.str("text") }, { sourcesOf(it).joinToString(" ") { s -> s.label } }, { it.at ?: it.updatedAt }),
+        rankRows(jobs, ws, { it.str("name") }, { it.str("prompt").orEmpty() }, { it.updatedAt }),
+    )
 }
 
 // A search hit's meta parts: the profile only under Show All, then the state, then the snippet.
