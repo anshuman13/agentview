@@ -84,7 +84,7 @@ export function searchTasks<T extends SearchRow>(rows: T[], query: string, now =
     if (!q.people.every((w) => people.includes(w))) continue;
     const hay = [row.title, row.text, row.people, row.source, tags.join(' ')].map(lower).join(' ');
     if (!plain.every((w) => hay.includes(w))) continue;
-    const title = lower(row.title);
+    const title = lower(row.title || row.text);
     const inTitle = plain.filter((w) => title.includes(w)).length;
     const tier = inTitle === plain.length ? 0 : inTitle > 0 ? 1 : 2;
     scored.push({ row, group: group(row.status), tier });
@@ -108,13 +108,13 @@ export function matchHits(text: string | null | undefined, query: string): numbe
   return [...hits].sort((a, b) => a - b);
 }
 
-// A query's plain words marked in a task's title; when the title has none, the marked snippet of its text, people or source.
+// A query's plain words marked in a task's title; when the title has none, the marked snippet of its text, people, source or #tags.
 // #tag, @person and is:/due: tokens are never marked. title is the text the row shows (title, else text, else Untitled).
 export function searchMarks(row: SearchRow, query: string, title = row.title || row.text || UNTITLED) {
   const words = parseQuery(query).words;
   const plain = words.join(' ');
   const hits = matchHits(title, plain);
-  const text = hits.length || !words.length ? '' : snippet(words, row.text, row.people, row.source);
+  const text = hits.length || !words.length ? '' : snippet(words, row.text, row.people, row.source, tagList(row.tags).map((t) => `#${t}`).join(' '));
   return { title: hits, snip: text ? { text, hits: matchHits(text, plain) } : null };
 }
 

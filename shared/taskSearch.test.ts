@@ -31,6 +31,16 @@ describe('hitState', () => {
   for (const c of fx.states.cases) it(c.name, () => expect(hitState(c.row, fx.states.now, fmt)).toBe(c.state));
 });
 
+describe('searchTasks title tier', () => {
+  it('ranks a titleless note whose text holds every word with title hits', () => {
+    const rows = [
+      { id: 'a', title: 'Plan', text: 'budget review' },
+      { id: 'b', title: '', text: 'budget review notes', status: 'open' },
+    ];
+    expect(searchTasks(rows, 'budget review').map((r) => r.id)).toEqual(['b', 'a']);
+  });
+});
+
 describe('searchMarks', () => {
   const marks = JSON.parse(readFileSync(new URL('./fixtures/search-marks.json', import.meta.url), 'utf8'));
   for (const c of marks.cases) it(c.name, () => expect(searchMarks(c.row, c.query)).toEqual({ title: c.title, snip: c.snip }));
