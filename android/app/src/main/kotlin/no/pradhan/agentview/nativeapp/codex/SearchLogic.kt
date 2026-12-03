@@ -1,17 +1,53 @@
 package no.pradhan.agentview.nativeapp.codex
 
-// web shared/taskSearch.ts searchTasks: every word in title, notes, people, source or tags (a #word in tags only);
-// open, suggested and unassigned first, then notes, then done; every word in the title before some before none;
-// open rows by due time (undated last), notes and done rows newest first.
-fun searchTasks(rows: List<Row>, query: String): List<Row> {
-    val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val tagWords = words.filter { it.startsWith("#") }.map { it.drop(1) }.filter { it.isNotEmpty() }
-    val plain = words.filter { !it.startsWith("#") }
-    if (tagWords.isEmpty() && plain.isEmpty()) return emptyList()
+import no.pradhan.agentview.nativeapp.sessions.queryWords
+
+// web shared/taskSearch.ts parseQuery: plain words, #tags, @people and the is:/due: filters; an unknown is:/due: value stays a word.
+class Query(val words: List<String>, val tags: List<String>, val people: List<String>, val isOf: List<String>, val due: List<String>) {
+    val empty get() = words.isEmpty() && tags.isEmpty() && people.isEmpty() && isOf.isEmpty() && due.isEmpty()
+}
+
+private val IS = mapOf("open" to listOf("open", "suggested", "unassigned"), "done" to listOf("done", "dismissed"), "note" to listOf("note"), "review" to listOf("suggested"))
+private val DUE = listOf("today", "overdue", "week")
+
+fun parseQuery(query: String): Query {
+    val words = mutableListOf<String>(); val tags = mutableListOf<String>(); val people = mutableListOf<String>()
+    val isOf = mutableListOf<String>(); val due = mutableListOf<String>()
+    for (w in queryWords(query)) when {
+        w.startsWith("#") -> if (w.length > 1) tags += w.drop(1)
+        w.startsWith("@") -> if (w.length > 1) people += w.drop(1)
+        w.startsWith("is:") && w.drop(3) in IS -> isOf += w.drop(3)
+        w.startsWith("due:") && w.drop(4) in DUE -> due += w.drop(4)
+        else -> words += w
+    }
+    return Query(words, tags, people, isOf, due)
+}
+
+private fun dueBefore(due: String, now: Long): Long =
+    if (due == "overdue") now
+    else java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate().plusDays(if (due == "week") 7 else 1).atStartOfDay(codexZone).toInstant().toEpochMilli()
+
+private fun passes(q: Query, r: Row, now: Long): Boolean {
+    if (!q.isOf.all { r.status in IS.getValue(it) }) return false
+    if (q.due.isEmpty()) return true
+    val at = r.at ?: return false
+    return r.status in IS.getValue("open") && q.due.all { at < dueBefore(it, now) }
+}
+
+// web shared/taskSearch.ts searchTasks: the filters, then every word in title, notes, people, source or tags (a #word in
+// tags only, an @word in people); open, suggested and unassigned first, then notes, then done; every word in the title
+// before some before none; open rows by due time (undated last), notes and done rows newest first.
+fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMillis()): List<Row> {
+    val q = parseQuery(query)
+    if (q.empty) return emptyList()
+    val plain = q.words
     data class Hit(val row: Row, val group: Int, val tier: Int)
     val hits = rows.mapNotNull { r ->
+        if (!passes(q, r, now)) return@mapNotNull null
         val tags = tagList(r.tags?.lowercase()).map { it.removePrefix("#") }
-        if (!tagWords.all { w -> tags.any { it.contains(w) } }) return@mapNotNull null
+        if (!q.tags.all { w -> tags.any { it.contains(w) } }) return@mapNotNull null
+        val people = (r.people ?: "").lowercase()
+        if (!q.people.all { people.contains(it) }) return@mapNotNull null
         val hay = listOf(r.title, r.text, r.people, r.source, tags.joinToString(" ")).joinToString(" ") { (it ?: "").lowercase() }
         if (!plain.all { hay.contains(it) }) return@mapNotNull null
         val title = (r.title ?: "").lowercase()
@@ -29,8 +65,8 @@ fun searchTasks(rows: List<Row>, query: String): List<Row> {
 }
 
 // The rows Tasks search and Search rank: every live task and note of the shown profile (web isTask), not only those on screen.
-fun taskSearchRows(items: List<Row>, profile: String?, query: String): List<Row> =
-    searchTasks(items.filter { !it.deleted && matchesProfile(profile, it) && it.status !in listOf("dismissed", "point", "raised", GOAL) }, query)
+fun taskSearchRows(items: List<Row>, profile: String?, query: String, now: Long = System.currentTimeMillis()): List<Row> =
+    searchTasks(items.filter { !it.deleted && matchesProfile(profile, it) && it.status !in listOf("dismissed", "point", "raised", GOAL) }, query, now)
 
 // web shared/taskSearch.ts hitState: what a search hit is, in the task row's words.
 fun hitState(row: Row, now: Long, due: (Long) -> String = { whenText(it, now) }, day: (Long) -> String = ::dayLabel): String? = when (row.status) {

@@ -247,9 +247,10 @@ private fun hitMeta(h: Hit, all: Boolean) = buildAnnotatedString {
 internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery: (String) -> Unit, scope: String, onScope: (String) -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onRoute: (String) -> Unit, findSaid: suspend (String, String?) -> List<TranscriptHit>) {
     val settled = rememberSettled(query)
     val hits = remember(st.items, st.meetings, st.pages, st.facts, st.jobs, profile, settled) { searchAll(st, settled, profile) }
-    val said by produceState(emptyList<TranscriptHit>(), settled, profile) {
+    val plain = remember(settled) { parseQuery(settled).words.joinToString(" ") }
+    val said by produceState(emptyList<TranscriptHit>(), plain, profile) {
         value = emptyList()
-        if (settled.isNotBlank()) value = runCatching { findSaid(settled.trim(), profile) }.getOrDefault(emptyList())
+        if (plain.isNotBlank()) value = runCatching { findSaid(plain, profile) }.getOrDefault(emptyList())
     }
     val transcripts = remember(st.meetings, said, profile) { transcriptHits(st.meetings, said, profile) }
     val groups = listOf(

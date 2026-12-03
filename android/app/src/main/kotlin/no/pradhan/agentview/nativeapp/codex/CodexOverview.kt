@@ -18,7 +18,6 @@ import no.pradhan.agentview.nativeapp.codex.jobs.jobsOf
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // The pieces of the Codex Overview (web/src/codex Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts, data/goals.ts).
@@ -273,16 +272,18 @@ fun snippet(words: List<String>, vararg texts: String?): String {
 }
 
 fun searchAll(st: CodexState, query: String, profile: String?, now: Long = System.currentTimeMillis()): Hits {
-    val words = queryWords(query)
-    if (words.isEmpty()) return Hits(emptyList(), emptyList())
-    fun hits(vararg texts: String?) = texts.joinToString(" ") { it.orEmpty() }.lowercase().let { hay -> words.all { hay.contains(it) } }
-    val tasks = taskSearchRows(st.items, profile, query).map { Hit(it, it.title ?: it.text ?: UNTITLED, snippet(words, it.text, it.people, it.source), state = hitState(it, now), done = it.status == "done") }
-    val found = st.meetings.filter { !it.deleted && matchesProfile(profile, it) && hits(it.title, it.str("people"), it.str("notes"), it.str("summary"), it.str("decisions")) }
+    // Filter tokens (is:, due:, @, #) narrow tasks only; the other groups match the plain words.
+    val words = parseQuery(query).words
+    val found = taskSearchRows(st.items, profile, query, now)
+    if (words.isEmpty() && found.isEmpty()) return Hits(emptyList(), emptyList())
+    fun hits(vararg texts: String?) = words.isNotEmpty() && texts.joinToString(" ") { it.orEmpty() }.lowercase().let { hay -> words.all { hay.contains(it) } }
+    val tasks = found.map { Hit(it, it.title ?: it.text ?: UNTITLED, snippet(words, it.text, it.people, it.source), state = hitState(it, now), done = it.status == "done") }
+    val meetings = st.meetings.filter { !it.deleted && matchesProfile(profile, it) && hits(it.title, it.str("people"), it.str("notes"), it.str("summary"), it.str("decisions")) }
         .sortedByDescending { it.startsAt ?: 0L }.map { Hit(it, it.title ?: "Meeting", snippet(words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people"))) }
-    val wikiHits = searchWiki(st.pages.filter { matchesProfile(profile, it) }, st.facts.filter { matchesProfile(profile, it) }, query)
+    val wikiHits = searchWiki(st.pages.filter { matchesProfile(profile, it) }, st.facts.filter { matchesProfile(profile, it) }, words.joinToString(" "))
     val wiki = wikiHits.pages.map { Hit(it, it.title ?: UNTITLED, snippet(words, it.str("summary")), "wiki:${it.key}") } +
         wikiHits.claims.take(30).map { Hit(it, it.str("text") ?: "", "", claimRoute(it)) }
     val jobs = jobsOf(st.jobs, profile).filter { hits(it.str("name"), it.str("prompt")) }
         .map { Hit(it, it.str("name") ?: "Untitled job", snippet(words, it.str("prompt")), "job:${it.key}") }
-    return Hits(tasks, found, wiki, jobs)
+    return Hits(tasks, meetings, wiki, jobs)
 }

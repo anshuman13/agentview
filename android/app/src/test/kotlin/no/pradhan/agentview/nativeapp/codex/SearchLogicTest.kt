@@ -28,6 +28,22 @@ class SearchLogicTest {
         }
     }
 
+    @Test fun searchTasksSharedFilters() {
+        val fl = fx.getValue("filters").jsonObject
+        fun local(s: String) = java.time.LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
+        val now = local(fl.getValue("now").jsonPrimitive.content)
+        val rows = fl.getValue("rows").jsonArray.map { e ->
+            val o = e.jsonObject
+            val f = o.filterValues { it != JsonNull }.toMutableMap()
+            o["at"]?.jsonPrimitive?.contentOrNull?.let { f["at"] = JsonPrimitive(local(it)) }
+            Row("items", o.getValue("id").jsonPrimitive.content, WORK, updatedAt = o["updated_at"]?.jsonPrimitive?.longOrNull ?: 0, f = f)
+        }
+        for (c in fl.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val ids = c.getValue("ids").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(c.getValue("name").jsonPrimitive.content, ids, searchTasks(rows, c.getValue("query").jsonPrimitive.content, now).map { it.id })
+        }
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))
