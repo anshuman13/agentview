@@ -45,7 +45,7 @@
       ],
       "meetings": [],
       "tasks": [
-        { "key": "t1", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "t1", "at": "2026-12-03T09:15:00", "status": "open" },
         { "key": "t2", "at": "2026-12-03T10:00:00", "status": "open" }
       ],
       "out": [
@@ -84,7 +84,7 @@
       ],
       "tasks": [
         { "key": "t4", "at": "2026-12-03T16:00:00", "status": "open" },
-        { "key": "t1", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "t1", "at": "2026-12-03T09:15:00", "status": "open" },
         { "key": "t2", "at": "2026-12-03T11:00:00", "status": "open" },
         { "key": "t3", "at": "2026-12-03T14:00:00", "status": "open" },
         { "key": "u1", "at": null, "status": "open" }
@@ -97,6 +97,51 @@
         { "kind": "task", "key": "t3" },
         { "kind": "more", "count": 1 },
         { "kind": "undated", "count": 1 }
+      ]
+    },
+    {
+      "name": "a date-only task is listed after the 16:00 meeting",
+      "now": "2026-12-03T08:30:00",
+      "pick": { "meeting": "m1", "task": null, "lead": "meeting" },
+      "overdue": [],
+      "meetings": [
+        { "key": "m1", "at": "2026-12-03T09:00:00", "ends_at": "2026-12-03T09:30:00" },
+        { "key": "m2", "at": "2026-12-03T16:00:00", "ends_at": "2026-12-03T16:30:00" }
+      ],
+      "tasks": [
+        { "key": "d1", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "t1", "at": "2026-12-03T11:00:00", "status": "open" },
+        { "key": "d2", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "u1", "at": null, "status": "open" }
+      ],
+      "out": [
+        { "kind": "task", "key": "t1" },
+        { "kind": "meeting", "key": "m2" },
+        { "kind": "task", "key": "d1" },
+        { "kind": "task", "key": "d2" },
+        { "kind": "undated", "count": 1 }
+      ]
+    },
+    {
+      "name": "date-only tasks count toward the five rows",
+      "now": "2026-12-03T08:00:00",
+      "pick": { "meeting": null, "task": null, "lead": null },
+      "overdue": [],
+      "meetings": [{ "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" }],
+      "tasks": [
+        { "key": "d1", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "d2", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "t1", "at": "2026-12-03T12:00:00", "status": "open" },
+        { "key": "d3", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "d4", "at": "2026-12-03T09:00:00", "status": "open" }
+      ],
+      "out": [
+        { "kind": "meeting", "key": "m1" },
+        { "kind": "task", "key": "t1" },
+        { "kind": "task", "key": "d1" },
+        { "kind": "task", "key": "d2" },
+        { "kind": "task", "key": "d3" },
+        { "kind": "more", "count": 1 }
       ]
     }
   ]

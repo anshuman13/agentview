@@ -208,6 +208,23 @@ describe('Overview', () => {
     } finally { setSystemTime(); }
   });
 
+  it('lists a date-only task in Today with no 09:00 and says Nothing timed left today when only undated tasks remain', () => {
+    mocks.needs = []; mocks.queue = [];
+    const day = new Date(now); day.setHours(8, 30, 0, 0);
+    const t0 = day.getTime(), min = (m: number) => t0 + m * 60000;
+    setSystemTime(t0);
+    try {
+      const standup = meeting('a', 'Standup', min(90));
+      const html = render({ next: standup, meetingsToday: [standup] }, [task('d', 'Date-only chore', min(30))]);
+      const today = html.slice(html.indexOf('>Today<'));
+      expect(html.slice(html.indexOf('Up next'), html.indexOf('>Today<'))).not.toContain('Date-only chore');
+      expect(today).toContain('Date-only chore');
+      expect(html).not.toContain('09:00');
+      const empty = render({}, [task('u', 'Undated chore', null)]);
+      expect(empty).toContain('Nothing timed left today');
+    } finally { setSystemTime(); }
+  });
+
   it('shows N of M done in the Today header and only when something is done', () => {
     mocks.needs = []; mocks.queue = [];
     const done = ['a', 'b', 'c'].map((id) => ({ ...task(id, `Done ${id}`, at(-60)), status: 'done' }) as ItemRow);

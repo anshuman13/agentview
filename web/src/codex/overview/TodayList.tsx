@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/overview';
+import { hasTime, todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/overview';
 import type { Meeting } from '../data/wiki/wiki';
 import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
@@ -16,6 +16,7 @@ import { safeHref } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
 import { clock, when } from '../tasks/time';
+import { taskMetaParts } from '../tasks/taskMeta';
 import { Check } from '../tasks/TaskCheck';
 import { todayTaskMenu } from '../../../../shared/actionMenu';
 import { blockId, isBlock } from '../../../../shared/util';
@@ -48,9 +49,10 @@ function TaskRow({ r, late, risk, now }: { r: ItemRow; late: boolean; risk?: str
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   const due = atTime(r.at);
+  const meta = [due != null && hasTime(due) ? clock(due) : '', taskMetaParts(r).extra].filter(Boolean).join(' · ');
   return (
     <Row plain className="ov-task" title={<button type="button" className="ov-hit" onClick={() => openTask(r)}>{r.title}</button>}
-      meta={late ? undefined : risk ?? (due != null ? clock(due) : undefined)}
+      meta={late ? undefined : risk ?? (meta || undefined)}
       onLongPress={() => setMenu(true)}
       leading={<Check row={r} />}
       trailing={(

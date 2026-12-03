@@ -61,10 +61,11 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   const task = todo.find((r) => key(r) === pick.task);
   const risk = riskNotes([...s.overdue, ...s.today, ...s.later], live(snap.meetings).filter((m) => filter === 'all' || m.profile === filter), minute * 60000);
   const nextHint = () => {
+    const none = todo.length ? 'Nothing timed left today' : 'Nothing today';
     const later = s.later.filter((r) => atTime(r.at) != null).sort((a, b) => atTime(a.at)! - atTime(b.at)!)[0];
     const meeting = s.nextLater;
-    if (later && (!meeting || atTime(later.at)! < meeting.starts_at!)) return `Nothing today. Next: ${when(atTime(later.at)!)} ${later.title}`;
-    return meeting ? `Nothing today. Next: ${when(meeting.starts_at!)} ${meeting.title}` : 'Nothing today';
+    if (later && (!meeting || atTime(later.at)! < meeting.starts_at!)) return `${none}. Next: ${when(atTime(later.at)!)} ${later.title}`;
+    return meeting ? `${none}. Next: ${when(meeting.starts_at!)} ${meeting.title}` : none;
   };
   return (
     <>
