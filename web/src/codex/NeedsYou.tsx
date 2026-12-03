@@ -7,9 +7,8 @@ import { followUpText } from './data/meetings/meetingMarkdown';
 import { rowKey, type ItemRow } from './data/sync';
 import { canRunNow, runNow } from './jobs/schedule';
 import { failedJobs } from '../../../shared/jobRuns';
-import { CAP, groupNeeds, rankNeeds, untracked } from './data/tasks/needsYou';
+import { CAP, endedMeetings, groupNeeds, rankNeeds, untracked } from './data/tasks/needsYou';
 import { needsYou } from './summary/needsYou';
-import { ActionRow } from './meetings/ActionRow';
 import { Swipe } from './gestures/Swipe';
 import { ago, firstLine, plural, safeHref } from '../ui/util';
 import { AskRow } from '../ui/AskRow';
@@ -30,7 +29,7 @@ type Need =
   | { kind: 'dm'; chat: Chat; keys: string[] }
   | { kind: 'slack'; x: Bullet; brief: Brief; keys: string[] }
   | { kind: 'failedJob'; job: Job; run: Run; canRun: boolean; keys: string[] }
-  | { kind: 'justEnded'; row: ItemRow; meeting: Meeting; actions: ItemRow[]; keys: string[] }
+  | { kind: 'justEnded'; meeting: Meeting; actions: ItemRow[]; keys: string[] }
   | { kind: 'staleAsks'; count: number; oldest: number; keys: string[] }
   | { kind: 'wiki'; count: number; keys: string[] };
 
@@ -38,13 +37,12 @@ const NOTED = 'Saved as a note';
 const NOTE_FAILED = 'Could not save the note. The item is still here.';
 const JUST_ENDED_MS = 2 * 3600_000;
 
-const taskKey = (r: ItemRow) => `task:${r.profile}:${r.id}`;
 const bulletKey = (x: Bullet) => x.url ?? x.title;
 // Dismissed bullets are stored on the brief row, so every device hides them.
 const dismissedOf = (b: Brief) => dismissedKeys(b.dismissed);
 
 // What waits on my reply or decision, once each: stale Reply queue asks, DMs waiting, the Slack brief's "Needs you" bullets,
-// failed jobs, wiki claims to review and just-ended meetings' actions. Overdue, at-risk and suggested tasks are not here.
+// failed jobs, wiki claims to review and one row per just-ended meeting with open actions. Overdue, at-risk and suggested tasks are not here.
 export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
   const store = useAssistantStore();
   const snap = useAssistantData();
@@ -66,10 +64,7 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
       dms.map((chat) => ({ kind: 'dm', chat, keys: [`chat:${chat.profile}:${chat.id}`, ...urlKey(chat.url)] })),
       bullets.map((x) => ({ kind: 'slack', x, brief: brief!, keys: urlKey(x.url).length ? urlKey(x.url) : [`slack:${x.title}`] })),
       failed.map(({ job, run }) => ({ kind: 'failedJob', job, run, canRun: canRunNow(job, snap.runs, now), keys: [`job:${rowKey(job)}`] })),
-      ended.flatMap((meeting) => {
-        const actions = actionsOf(snap.items, meeting).filter((r) => r.status === 'open');
-        return actions.map((row) => ({ kind: 'justEnded', row, meeting, actions, keys: [taskKey(row)] }));
-      }),
+      endedMeetings(ended, (m) => actionsOf(snap.items, m).filter((r) => r.status === 'open')).map(({ meeting, actions }) => ({ kind: 'justEnded', meeting, actions, keys: [`meeting:${rowKey(meeting)}`] })),
       claims ? [{ kind: 'wiki', count: claims, keys: ['wiki-claims'] }] : [],
     ]);
   }, [snap.chats, snap.briefs, snap.items, snap.jobs, snap.runs, facts, filter, s, minute]);
@@ -121,14 +116,8 @@ export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsY
     switch (x.kind) {
       case 'justEnded': {
         const m = x.meeting;
-        return (
-          <ActionRow key={x.row.profile + x.row.id} row={x.row} noBadge meta={`Just ended · ${m.title}`} extraItems={(close) => (
-            <>
-              <MenuItem icon="mail" onClick={close(() => copyText(followUpText(m, x.actions), 'Follow-up copied'))}>Copy follow-up</MenuItem>
-              <MenuItem icon="edit" onClick={close(() => openMeeting(m))}>Notes</MenuItem>
-            </>
-          )} />
-        );
+        return <CardRow key={x.keys[0]} title={m.title} meta={`Just ended · ${plural(x.actions.length, 'action')} for you`} onOpen={() => openMeeting(m)}
+          menu={<MenuItem icon="mail" onClick={() => copyText(followUpText(m, x.actions), 'Follow-up copied')}>Copy follow-up</MenuItem>} />;
       }
       case 'failedJob': {
         const { job, run } = x;

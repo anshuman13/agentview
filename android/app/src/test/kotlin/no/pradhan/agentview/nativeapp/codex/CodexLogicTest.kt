@@ -278,12 +278,14 @@ class CodexLogicTest {
         assertNull(two[0].fold)
     }
 
-    @Test fun aJustEndedRowCarriesItsMeetingsOpenActions() {
+    @Test fun aJustEndedMeetingIsOneRowWithItsOpenActions() {
         val m = Row("meetings", "m", WORK, f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(ms(2026, 11, 7, 8))) + ("ends_at" to JsonPrimitive(ms(2026, 11, 7, 9))))
-        val items = listOf(item("a", "open", null, WORK, "meeting_id" to "m"), item("b", "open", null, WORK, "meeting_id" to "m"), item("c", "done", null, WORK, "meeting_id" to "m"))
-        val ended = needsYou(items, listOf(m), emptyList(), null, NOW).filterIsInstance<Need.JustEnded>()
-        assertEquals(listOf("a", "b"), ended.map { it.row.id })
-        assertEquals(listOf("a", "b"), ended[0].actions.map { it.id })
+        val items = listOf(item("a", "open", null, WORK, "meeting_id" to "m"), item("b", "open", null, WORK, "meeting_id" to "m"), item("d", "open", null, WORK, "meeting_id" to "m"), item("c", "done", null, WORK, "meeting_id" to "m"))
+        val needs = needsYou(items, listOf(m), emptyList(), null, NOW)
+        val ended = needs.filterIsInstance<Need.JustEnded>()
+        assertEquals(1, needs.size)
+        assertEquals(listOf("a", "b", "d"), ended.single().actions.map { it.id })
+        assertTrue(needsYou(items.filter { it.id == "c" }, listOf(m), emptyList(), null, NOW).isEmpty())
         assertEquals(listOf("Asks", "Meetings"), groupNeeds(listOf(Need.Wiki(1)) + ended).map { it.first })
     }
 

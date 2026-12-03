@@ -42,7 +42,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.codex.jobs.canRunNow
 import no.pradhan.agentview.nativeapp.codex.jobs.runJobNow
-import no.pradhan.agentview.nativeapp.codex.meetings.ActionMenuItems
 import no.pradhan.agentview.nativeapp.codex.meetings.followUpText
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.wiki.agoText
@@ -366,7 +365,7 @@ fun parseCapture(typed: String, pickedAt: Long?, picked: Boolean, now: Long): Ca
 }
 
 @Composable
-fun NeedsSheet(needs: List<Need>, queue: List<Row>, ignored: List<Ignored>, now: Long, actions: TaskActions, replies: ReplyOps, hub: Hub, onOpen: (Row) -> Unit, onAsk: (Row) -> Unit, onReview: () -> Unit, onPerson: (String) -> Unit, onNotes: (Row) -> Unit, onJob: (Row) -> Unit, onDismiss: () -> Unit) {
+fun NeedsSheet(needs: List<Need>, queue: List<Row>, ignored: List<Ignored>, now: Long, actions: TaskActions, replies: ReplyOps, hub: Hub, onOpen: (Row) -> Unit, onAsk: (Row) -> Unit, onReview: () -> Unit, onPerson: (String) -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit, onDismiss: () -> Unit) {
     var all by remember { mutableStateOf(setOf<String>()) }
     var onlyStale by remember { mutableStateOf(false) }
     val old = staleAsks(queue, now)
@@ -380,7 +379,7 @@ fun NeedsSheet(needs: List<Need>, queue: List<Row>, ignored: List<Ignored>, now:
             Group {
                 shown.forEachIndexed { i, n ->
                     if (i > 0) Hairline()
-                    key(n.keys.joinToString()) { NeedRow(n, now, actions, hub, onOpen, { onlyStale = true }, onReview, onPerson, onNotes, onJob) }
+                    key(n.keys.joinToString()) { NeedRow(n, now, actions, hub, onOpen, { onlyStale = true }, onReview, onPerson, onMeeting, onJob) }
                 }
                 if (shown.size < rows.size) { Hairline(); ListRow("Show all ${rows.size}", onClick = { all = all + label }) }
             }
@@ -443,7 +442,7 @@ private fun IgnoredSection(list: List<Ignored>) {
 }
 
 @Composable
-private fun NeedRow(n: Need, now: Long, actions: TaskActions, hub: Hub, onOpen: (Row) -> Unit, onStale: () -> Unit, onReview: () -> Unit, onPerson: (String) -> Unit, onNotes: (Row) -> Unit, onJob: (Row) -> Unit) {
+private fun NeedRow(n: Need, now: Long, actions: TaskActions, hub: Hub, onOpen: (Row) -> Unit, onStale: () -> Unit, onReview: () -> Unit, onPerson: (String) -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit) {
     when (n) {
         is Need.FailedJobRow -> ListRow("${n.job.str("name")?.ifEmpty { null } ?: "Job"} failed", listOfNotNull(firstLine(n.run.str("output")).ifEmpty { null }, n.run.long("finished_at")?.let { agoText(it, now) }).joinToString(" · "), onClick = { onJob(n.job) },
             trailing = { Button("Run again", { runJobNow(hub, actions, n.job) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm, enabled = canRunNow(n.job, listOf(n.run), now)) })
@@ -452,13 +451,10 @@ private fun NeedRow(n: Need, now: Long, actions: TaskActions, hub: Hub, onOpen: 
             trailing = { Button("Review", onReview, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
         is Need.JustEnded -> {
             val clip = LocalClipboardManager.current
-            ListRow(n.row.title ?: "", "Just ended · ${n.meeting.title}", leading = { CheckCircle(false, "Done") { actions.done(n.row) } }, onClick = { onOpen(n.row) },
+            ListRow(n.meeting.title ?: "", "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
                 trailing = {
                     MoreButton { close ->
-                        ActionMenuItems(n.row, n.meeting, now, actions, hub.readOnly, close, onOpen) {
-                            MenuItem("Copy follow-up", "mail", { close(); clip.setText(AnnotatedString(followUpText(n.meeting, n.actions))); actions.say("Follow-up copied") })
-                            MenuItem("Notes", "edit", { close(); onNotes(n.meeting) })
-                        }
+                        MenuItem("Copy follow-up", "mail", { close(); clip.setText(AnnotatedString(followUpText(n.meeting, n.actions))); actions.say("Follow-up copied") })
                     }
                 })
         }

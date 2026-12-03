@@ -39,7 +39,7 @@ of four buckets, so "zero for me" is always explained.
 
 | List | Question | Contents |
 | --- | --- | --- |
-| Overview | How does my day look? | The next meeting or task (Up next), a Needs you row opening the inbox sheet (Reply queue, DMs waiting, the Slack summary's Needs you bullets, failed jobs, wiki claims to review, just-ended meetings' actions), running chats, and today's meetings and tasks with done and open counts; overdue and at-risk tasks show in Today |
+| Overview | How does my day look? | The next meeting or task (Up next), a Needs you row opening the inbox sheet (Reply queue, DMs waiting, the Slack summary's Needs you bullets, failed jobs, wiki claims to review, one row per just-ended meeting with open actions), running chats, and today's meetings and tasks with done and open counts; overdue and at-risk tasks show in Today |
 | Tasks | What needs me? | Overdue, Is this yours?, Today, then dated tasks by day for 7 days and Later, Done today row |
 | Meetings | What happened? | Past meetings only, newest first, with pipeline state; search covers tasks and meetings. Week sets up to 3 goals for the week, and tasks link to one. All goals in Week (or the command palette) opens a history of the last 8 weeks of goals, where a past goal can be reopened into this week as a new goal. Week has a Review: done, slipped and stuck tasks (moved 3+ times or over 30 days old) with Drop and Reschedule, and Waiting on grouped by person (tasks plus sent mail with no reply after 3 workdays, each with Open) with Copy nudge |
 | Jobs | What runs on its own? | Prompts on a schedule (hourly, daily, weekdays, weekly) on the profile's account, read-only tools plus add_task; each run's reply is pushed, and the last 20 runs keep theirs |

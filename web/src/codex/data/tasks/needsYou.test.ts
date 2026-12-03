@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { collapse, groupNeeds, rankNeeds, untracked } from './needsYou';
+import { collapse, endedMeetings, groupNeeds, rankNeeds, untracked } from './needsYou';
 
 describe('rankNeeds', () => {
   it('keeps group order and shows an item once, from its earliest group', () => {
@@ -33,7 +33,7 @@ describe('groupNeeds', () => {
   const kinds = ['dm', 'staleAsks', 'justEnded', 'slack', 'failedJob', 'wiki'];
   const rows = kinds.map((kind, i) => ({ kind, i }));
 
-  it('puts Asks before Meetings, just-ended actions in Meetings, keeping rank order', () => {
+  it('puts Asks before Meetings, just-ended meetings in Meetings, keeping rank order', () => {
     const groups = groupNeeds(rows);
     expect(groups.map((g) => g.label)).toEqual(['Asks', 'Meetings']);
     expect(groups[0].rows.map((x) => x.kind)).toEqual(['dm', 'staleAsks', 'slack', 'failedJob', 'wiki']);
@@ -44,6 +44,15 @@ describe('groupNeeds', () => {
     expect(groupNeeds([])).toEqual([]);
     expect(groupNeeds([{ kind: 'dm' }]).map((g) => g.key)).toEqual(['asks']);
     expect(groupNeeds([{ kind: 'justEnded' }]).map((g) => g.key)).toEqual(['meetings']);
+  });
+});
+
+describe('endedMeetings', () => {
+  it('gives one entry per meeting with open actions and leaves out a meeting with none', () => {
+    const open: Record<string, string[]> = { m: ['a', 'b', 'c'], n: [] };
+    const out = endedMeetings(['m', 'n'], (id) => open[id]);
+    expect(out).toEqual([{ meeting: 'm', actions: ['a', 'b', 'c'] }]);
+    expect(groupNeeds(out.map(() => ({ kind: 'justEnded' })))[0].rows).toHaveLength(1);
   });
 });
 

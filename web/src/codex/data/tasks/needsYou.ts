@@ -25,7 +25,12 @@ export function rankNeeds<T extends { keys: string[]; marks?: string[] }>(groups
   });
 }
 
-// Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then just-ended meetings' actions to confirm.
+// One entry per just-ended meeting that still has open actions for me; a meeting with none is left out.
+export function endedMeetings<M, A>(ended: M[], openActions: (m: M) => A[]): { meeting: M; actions: A[] }[] {
+  return ended.map((meeting) => ({ meeting, actions: openActions(meeting) })).filter((x) => x.actions.length);
+}
+
+// Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then one row per just-ended meeting.
 export function groupNeeds<T extends { kind: string }>(rows: T[]): { key: 'asks' | 'meetings'; label: string; rows: T[] }[] {
   const meetings = rows.filter((x) => x.kind === 'justEnded');
   const asks = rows.filter((x) => x.kind !== 'justEnded');

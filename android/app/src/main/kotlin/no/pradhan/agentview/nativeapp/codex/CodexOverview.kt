@@ -66,12 +66,12 @@ sealed class Need(val keys: List<String>, val marks: List<String> = emptyList())
     class Slack(val bullet: Bullet, val brief: Row) : Need(listOf(bullet.url?.let { "url:$it" } ?: "slack:${bullet.title}")) { val profile get() = brief.profile }
     class Dm(val chat: Row) : Need(listOf("chat:${chat.key}") + listOfNotNull(chat.str("url")?.let { "url:$it" }))
     class FailedJobRow(val job: Row, val run: Row) : Need(listOf("job:${job.key}"))
-    class JustEnded(val row: Row, val meeting: Row, val actions: List<Row>) : Need(listOf("task:${row.key}"))
+    class JustEnded(val meeting: Row, val actions: List<Row>) : Need(listOf("meeting:${meeting.key}"))
     class StaleAsks(val count: Int, val oldest: Long) : Need(listOf("stale-asks"))
     class Wiki(val count: Int) : Need(listOf("wiki-claims"))
 }
 
-// web needsYou.ts groupNeeds: Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then just-ended meetings' actions.
+// web needsYou.ts groupNeeds: Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then one row per just-ended meeting with open actions.
 fun groupNeeds(needs: List<Need>) = listOf("Asks" to needs.filter { it !is Need.JustEnded }, "Meetings" to needs.filter { it is Need.JustEnded }).filter { it.second.isNotEmpty() }
 
 // Dismissed bullets are stored on the brief row, so every device hides them.
@@ -122,7 +122,7 @@ fun needsYou(items: List<Row>, meetings: List<Row>, chats: List<Row>, profile: S
         dms.map { Need.Dm(it) },
         bullets.map { Need.Slack(it, brief!!) },
         failedJobs(jobs.filter { matchesProfile(profile, it) }, runs, now).map { Need.FailedJobRow(it.job, it.run) },
-        ended.flatMap { m -> actionsOf(items, m).filter { it.status == "open" }.let { open -> open.map { Need.JustEnded(it, m, open) } } },
+        ended.mapNotNull { m -> actionsOf(items, m).filter { it.status == "open" }.takeIf { it.isNotEmpty() }?.let { Need.JustEnded(m, it) } },
         if (claims > 0) listOf(Need.Wiki(claims)) else emptyList(),
     )
     val seen = HashSet<String>()
