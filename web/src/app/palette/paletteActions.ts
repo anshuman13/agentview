@@ -4,6 +4,7 @@ import { getState, notice, send, setUi } from '../store';
 import { toggleNotify } from '../runtime/notify';
 import { openMeeting, openTask, setView, type List } from '../../codex/view';
 import { clock } from '../../codex/tasks/time';
+import { MEMORY } from '../../codex/wiki/shared';
 import { ago, command } from '../../ui/util';
 import { forkChat } from '../../chat/chatActions';
 import { specPrompt } from '../../../../shared/specTasks';
@@ -13,7 +14,7 @@ import type { PaletteItem } from './paletteLogic';
 import { newChat, rememberModel } from '../newChat';
 import { isPortfolioShown, setPortfolioShown } from '../../finance/usePortfolioShown';
 
-const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Wiki' };
+const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Wiki', claim: 'Claim', job: 'Job' };
 
 export function itemMeta(i: PaletteItem) {
   const when = i.at == null ? '' : new Date(i.at).toDateString() === new Date().toDateString() ? clock(i.at) : ago(i.at);
@@ -24,6 +25,8 @@ export function openItem(i: PaletteItem) {
   track('palette:open');
   if (i.kind === 'task') openTask(i);
   else if (i.kind === 'meeting') openMeeting(i);
+  else if (i.kind === 'job') setView({ list: 'jobs', open: `${i.profile}:${i.id}` });
+  else if (i.kind === 'claim') setView({ list: 'wiki', open: i.fact?.page_id ?? MEMORY, anchor: i.id });
   else setView({ list: 'wiki', open: i.id, anchor: null });
   command('assistant');
 }

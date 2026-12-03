@@ -248,11 +248,13 @@ export function searchWiki(pages: Page[], facts: Fact[], query: string) {
   const words = queryWords(query);
   const hitPage = rowMatcher<Page>(words, 'page', (p) => [p.title, p.summary]);
   const hitFact = rowMatcher<Fact>(words, 'fact', (f) => [f.text, ...sourcesOf(f).map((s) => s.label)]);
+  return { pages: live(pages).filter(hitPage), claims: wikiClaims(facts).filter(hitFact) };
+}
+
+// The claims search shows: retired ones and live current ones.
+export function wikiClaims(facts: Fact[]) {
   const current = currentClaim(facts);
-  return {
-    pages: live(pages).filter(hitPage),
-    claims: facts.filter((f) => !f.deleted && (f.state === 'retired' || ((f.state ?? 'live') === 'live' && current(f))) && hitFact(f)),
-  };
+  return facts.filter((f) => !f.deleted && (f.state === 'retired' || ((f.state ?? 'live') === 'live' && current(f))));
 }
 
 // Current claims that a later decision (last `days` days) may change: the decision names the claim's page and shares at least two key words with the claim. Claims with a proposed replacement are left to Review. Newest decision first, one per claim.

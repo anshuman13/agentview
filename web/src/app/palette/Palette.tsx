@@ -9,7 +9,7 @@ import { openSearch, useView } from '../../codex/view';
 import { assistantStore } from '../../codex/data';
 import { PINS_URL, get } from '../../sessions/folders';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
-import { ITEMS_KEY, KEY, MAX_RECENT_ITEMS, MAX_ROWS, PALETTE_TABS, buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKind, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
+import { ITEMS_KEY, KEY, MAX_RECENT_ITEMS, MAX_ROWS, PALETTE_TABS, buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
 import { appSettings } from '../appSettings';
 import { PaletteEntries, type Entry } from './PaletteEntries';
@@ -43,11 +43,11 @@ export function Palette() {
 
   const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot()) : []), [open]);
   const blank = !q.trim();
-  const kind = tabKind(tab);
+  const kinds = tabKinds(tab);
   const itemRows = useMemo(() => {
-    if (kind) return rankItems(items.filter((i) => i.kind === kind), q, recentOpened, MAX_ROWS);
+    if (kinds) return rankItems(items.filter((i) => kinds.includes(i.kind)), q, recentOpened, MAX_ROWS);
     return blank ? recentItems(items, recentOpened) : rankItems(items, q, recentOpened);
-  }, [items, q, blank, recentOpened, kind]);
+  }, [items, q, blank, recentOpened, kinds]);
   const { filter } = useView();
   const total = useMemo(() => {
     const snap = assistantStore().snapshot();

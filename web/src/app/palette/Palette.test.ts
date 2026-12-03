@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { searchAll } from '../../codex/data/ask/search';
-import { buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, seeAllCount, type PaletteItem } from './paletteLogic';
+import { buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, seeAllCount, type PaletteItem } from './paletteLogic';
 
 const models = [{ value: 'claude-opus-4-1', displayName: 'Opus 4.1' }, { value: 'claude-sonnet-4-5', displayName: 'Sonnet 4.5' }];
 const cmds = buildCommands(models, true);
@@ -232,12 +232,56 @@ describe('seeAllCount', () => {
   });
 });
 
+describe('palette wiki and jobs', () => {
+  const base = { deleted: 0, created_at: 0 };
+  const data = {
+    items: [],
+    meetings: [],
+    pages: [
+      { ...base, id: 'p1', profile: 'work', title: 'Animals', summary: 'zebra notes', state: null, updated_at: 5 },
+      { ...base, id: 'p2', profile: 'work', title: 'Zebra care', summary: '', state: null, updated_at: 1 },
+    ],
+    facts: [
+      { ...base, id: 'f1', profile: 'work', page_id: 'p1', text: 'Feed at noon', sources: '[{"kind":"doc","label":"zebra guide"}]', state: null, updated_at: 9 },
+      { ...base, id: 'f2', profile: 'work', page_id: 'p1', text: 'The zebra is striped', state: null, updated_at: 2 },
+      { ...base, id: 'f3', profile: 'work', page_id: 'p1', text: 'Old zebra claim', state: null, superseded_by: 'f2', updated_at: 3 },
+    ],
+    jobs: [
+      { ...base, id: 'j1', profile: 'work', name: 'Digest', prompt: 'list each zebra', updated_at: 1 },
+      { ...base, id: 'j2', profile: 'work', name: 'Zebra watch', prompt: '', updated_at: 0 },
+    ],
+  } as unknown as Parameters<typeof seeAllCount>[0];
+  const items = paletteItems(data);
+
+  it('lists pages, current claims and jobs', () => {
+    expect(items.map(itemKey)).toEqual(['wiki:work:p1', 'wiki:work:p2', 'claim:work:f1', 'claim:work:f2', 'job:work:j1', 'job:work:j2']);
+  });
+
+  it('ranks title hits first and marks them like tasks', () => {
+    const found = rankItems(items, 'zebra', [], 50);
+    expect(found.map((r) => itemKey(r.item))).toEqual(['wiki:work:p2', 'wiki:work:p1', 'claim:work:f2', 'claim:work:f1', 'job:work:j2', 'job:work:j1']);
+    expect(found[0].hits).toEqual([0, 1, 2, 3, 4]);
+    expect(found[1].hits).toEqual([]);
+    expect(found[2].hits).toEqual([4, 5, 6, 7, 8]);
+  });
+
+  it('agrees with the see all count', () => {
+    expect(rankItems(items, 'zebra', [], 50).length).toBe(seeAllCount(data, 'all', 'zebra'));
+  });
+
+  it('opens claims under Wiki and jobs under Jobs', () => {
+    const wiki = items.filter((i) => tabKinds('Wiki')!.includes(i.kind)).map((i) => i.id);
+    expect(wiki).toEqual(['p1', 'p2', 'f1', 'f2']);
+    expect(items.filter((i) => tabKinds('Jobs')!.includes(i.kind)).map((i) => i.id)).toEqual(['j1', 'j2']);
+  });
+});
+
 describe('palette tabs', () => {
   const pin = { row: { cmd: { id: 'pin:a', label: 'Chat: A', pinned: true }, hits: [], recent: false } };
   const cmd = { row: { cmd: { id: 'theme', label: 'Preferences: Toggle Theme' }, hits: [], recent: false } };
   const item = (kind: PaletteItem['kind']) => ({ item: { item: { kind, profile: 'work', id: kind, title: kind, at: null }, hits: [] } });
   const all = { all: 3 };
-  const entries = [pin, cmd, item('task'), item('meeting'), item('wiki'), all];
+  const entries = [pin, cmd, item('task'), item('meeting'), item('wiki'), item('claim'), item('job'), all];
 
   it('filters entries by tab', () => {
     expect(tabEntries(entries, 'All')).toEqual(entries);
@@ -245,7 +289,8 @@ describe('palette tabs', () => {
     expect(tabEntries(entries, 'Commands')).toEqual([cmd]);
     expect(tabEntries(entries, 'Tasks')).toEqual([item('task')]);
     expect(tabEntries(entries, 'Meetings')).toEqual([item('meeting')]);
-    expect(tabEntries(entries, 'Wiki')).toEqual([item('wiki')]);
+    expect(tabEntries(entries, 'Wiki')).toEqual([item('wiki'), item('claim')]);
+    expect(tabEntries(entries, 'Jobs')).toEqual([item('job')]);
   });
 
   it('steps tabs and wraps', () => {
