@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
+import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 import { searchAll, transcriptHits } from '../../codex/data/ask/search';
-import { buildCommands, entryKey, itemKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
+import { rememberOpen } from '../../../../shared/searchRecent';
+import { carryOver, loadRecent, rememberOpened } from '../../codex/data/ask/recent';
+import { buildCommands, entryKey, itemKey, openedKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
+
+const storage = () => {
+  const data = new Map<string, string>();
+  stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });
+};
+afterEach(unstubAllGlobals);
 
 const models = [{ value: 'claude-opus-4-1', displayName: 'Opus 4.1' }, { value: 'claude-sonnet-4-5', displayName: 'Sonnet 4.5' }];
 const cmds = buildCommands(models, true);
@@ -172,10 +181,34 @@ describe('palette items', () => {
     expect(rankItems(items, 'ship', []).map((r) => itemKey(r.item))).toEqual(['task:work:t1', 'task:personal:t4', 'meeting:work:m1']);
   });
 
-  it('puts recent matches first, then best match, and caps at 8', () => {
-    expect(rankItems(items, 'ship', ['meeting:work:m1']).map((r) => r.item.id)[0]).toBe('m1');
+  it('keeps the Search page order with a query even for recent items, and caps at 8', () => {
+    expect(rankItems(items, 'ship', ['meeting:work:m1'])).toEqual(rankItems(items, 'ship', []));
     const many: PaletteItem[] = Array.from({ length: 12 }, (_, i) => ({ kind: 'task', profile: 'work', id: `x${i}`, title: `Task ${i}`, at: null, row: { title: `Task ${i}`, status: 'open' } }));
     expect(rankItems(many, 'task', [])).toHaveLength(8);
+  });
+
+  it('lists an item opened on the Search page in a blank palette', () => {
+    storage();
+    localStorage.setItem('codex:search:recent', JSON.stringify({ queries: ['ship'], opened: rememberOpen([], 'meeting:work:m1') }));
+    expect(recentItems(items, loadRecent().opened).map((r) => itemKey(r.item))).toEqual(['meeting:work:m1']);
+    rememberOpened('task:work:t1');
+    expect(loadRecent()).toEqual({ queries: ['ship'], opened: ['task:work:t1', 'meeting:work:m1'] });
+  });
+
+  it('carries the old palette list over once, without claims', () => {
+    storage();
+    localStorage.setItem('codex:search:recent', JSON.stringify({ queries: [], opened: ['task:work:t1'] }));
+    localStorage.setItem('agentview.palette.items', JSON.stringify(['claim:work:f1', 'wiki:work:p1', 'task:work:t1']));
+    expect(loadRecent().opened).toEqual(['task:work:t1', 'wiki:work:p1']);
+    expect(localStorage.getItem('agentview.palette.items')).toBeNull();
+    expect(carryOver(['a:1'], ['task:1', 'meeting:2', 'job:3', 'wiki:4', 'task:5'])).toHaveLength(5);
+  });
+
+  it('remembers a claim as its page and drops a claim with no page', () => {
+    const claim = (page_id: string | null): PaletteItem => ({ kind: 'claim', profile: 'work', id: 'f1', title: 'x', at: null, fact: { page_id } as PaletteItem['fact'] });
+    expect(openedKey(claim('p1'))).toBe('wiki:work:p1');
+    expect(openedKey(claim(null))).toBeNull();
+    expect(openedKey(items[0])).toBe('task:work:t1');
   });
 
   it('lists recent items in order, skipping gone ones, capped at 5', () => {

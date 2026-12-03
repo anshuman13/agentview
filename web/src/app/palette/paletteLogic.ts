@@ -23,7 +23,6 @@ export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki' | 'claim' | 'job';
 export type ItemHit = { item: PaletteItem; hits: number[]; snip?: { text: string; hits: number[] } };
 
 export const KEY = 'agentview.palette';
-export const ITEMS_KEY = 'agentview.palette.items';
 export const MAX_RECENT_ITEMS = 5;
 const MAX_ITEMS = 8;
 export const MAX_ROWS = 12;
@@ -144,6 +143,10 @@ export function remember(recent: string[], id: string, max = MAX_ROWS): string[]
 
 export const itemKey = (i: { kind: string; profile: string; id: string }) => `${i.kind}:${rowKey(i)}`;
 
+// The Search page's recently opened key: a claim counts as its page, a claim with no page is not kept.
+export const openedKey = (i: PaletteItem): string | null =>
+  i.kind !== 'claim' ? itemKey(i) : i.fact?.page_id ? `wiki:${i.profile}:${i.fact.page_id}` : null;
+
 export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages' | 'facts' | 'jobs'>, now = Date.now()): PaletteItem[] {
   return [
     ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: shownTitle(r), at: null, state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined, row: r })),
@@ -174,6 +177,7 @@ export function recentItems(items: PaletteItem[], recent: string[], max = MAX_RE
   return recent.flatMap((k) => byKey.get(k) ?? []).slice(0, max).map((item) => ({ item, hits: [] }));
 }
 
+// recent orders only a blank field; with words the order is the Search page's.
 export function rankItems(items: PaletteItem[], query: string, recent: string[], max = MAX_ITEMS, now = Date.now(), said: PaletteItem[] = []): ItemHit[] {
   if (!query.trim()) return firstRecent(items.map((item) => ({ item, hits: [] })), recent, max);
   const tasks = items.filter((i) => i.kind === 'task');
@@ -191,7 +195,7 @@ export function rankItems(items: PaletteItem[], query: string, recent: string[],
   const hit = <K,>(by: Map<K, PaletteItem>) => (k: K) => { const item = by.get(k)!; return { item, hits: matchHits(item.title, words) }; };
   const listed = new Set(meetings.map((m) => itemKey(m.item)));
   const transcripts = said.filter((i) => !listed.has(itemKey(i)) && listed.add(itemKey(i))).map((item) => ({ item, hits: matchHits(item.title, words) }));
-  const rows = firstRecent([...found, ...meetings, ...transcripts, ...wiki.pages.map(hit(byPage)), ...wiki.claims.map(hit(byFact)), ...wiki.jobs.map(hit(byJob))], recent, max);
+  const rows = [...found, ...meetings, ...transcripts, ...wiki.pages.map(hit(byPage)), ...wiki.claims.map(hit(byFact)), ...wiki.jobs.map(hit(byJob))].slice(0, max);
   return rows.map((h) => (h.item.said || h.item.kind === 'task' ? h : withSnip(h, plain, words)));
 }
 

@@ -12,8 +12,9 @@ import { useTranscriptHits } from '../../codex/meetings/list/useTranscriptHits';
 import { parseQuery } from '../../../../shared/taskSearch';
 import { PINS_URL, get } from '../../sessions/folders';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
-import { ITEMS_KEY, KEY, MAX_RECENT_ITEMS, MAX_ROWS, PALETTE_TABS, buildCommands, entryKey, itemKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
+import { KEY, MAX_ROWS, PALETTE_TABS, buildCommands, entryKey, openedKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
+import { loadRecent, rememberOpened } from '../../codex/data/ask/recent';
 import { appSettings } from '../appSettings';
 import { PaletteEntries, type Entry } from './PaletteEntries';
 import { Chip } from '../../ui/Button';
@@ -34,7 +35,6 @@ export function Palette() {
   const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<PaletteTab>('All');
   const [recent, setRecent] = useState(() => storedStrings(KEY));
-  const [recentOpened, setRecentOpened] = useState(() => storedStrings(ITEMS_KEY));
   const list = useRef<HTMLUListElement>(null);
   const deploy = appSettings.use((s) => s.deploy);
   const providers = appSettings.use((s) => s.providers);
@@ -45,6 +45,7 @@ export function Palette() {
   const rows = useMemo(() => rankCommands(commands, q, recent, MAX_ROWS + pinned.length), [commands, pinned, q, recent]);
 
   const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot()) : []), [open]);
+  const recentOpened = useMemo(() => (open ? loadRecent().opened : []), [open]);
   const blank = !q.trim();
   const kinds = tabKinds(tab);
   const { filter } = useView();
@@ -114,9 +115,8 @@ export function Palette() {
   };
 
   const runItem = (i: PaletteItem) => {
-    const next = remember(recentOpened, itemKey(i), MAX_RECENT_ITEMS);
-    setRecentOpened(next);
-    save(ITEMS_KEY, next);
+    const key = openedKey(i);
+    if (key) rememberOpened(key);
     close();
     openItem(i);
   };

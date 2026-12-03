@@ -3,11 +3,12 @@ import { useAssistantData, useCodex } from './data';
 import { GROUP_CAP, openedHits, searchAll, transcriptHits, type Group, type Hit, type Opened, type OpenedKind } from './data/ask/search';
 import { Button, Chip, ShowAll, ShowToggle } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import { parseRecent, rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
+import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
+import { changeRecent, loadRecent } from './data/ask/recent';
 import { parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
 import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
-import { cx, Hl, save } from '../ui/util';
+import { cx, Hl } from '../ui/util';
 import { meetingWhen, when } from './tasks/time';
 import { TaskChips } from './tasks/TaskSearch';
 import { Section } from '../ui/Section';
@@ -103,11 +104,6 @@ export function nextHit(count: number, active: number, dir: 1 | -1): number {
 
 const HIT = '[data-hit], .sr-more button';
 
-const RECENT = 'codex:search:recent';
-const loadRecent = () => {
-  try { return parseRecent(localStorage.getItem(RECENT)); } catch { return parseRecent(null); }
-};
-
 export function Search({ onMenu }: { onMenu: () => void }) {
   const snap = useAssistantData();
   const { meetings } = useCodex();
@@ -137,11 +133,7 @@ export function Search({ onMenu }: { onMenu: () => void }) {
   const all = filter === 'all';
   const key = (h: Hit) => `${h.profile}:${h.id}`;
   const [recent, setRecent] = useState(loadRecent);
-  const change = (f: (p: SearchRecent) => SearchRecent) => setRecent((p) => {
-    const next = f(p);
-    save(RECENT, next);
-    return next;
-  });
+  const change = (f: (p: SearchRecent) => SearchRecent) => setRecent(changeRecent(f));
   const found = r.total + transcripts.total;
   useEffect(() => {
     if (blank || !found) return;
