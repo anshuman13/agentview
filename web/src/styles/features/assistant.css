@@ -69,6 +69,9 @@
 button.ov-unassigned-title { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
 .ov-unassigned-head > .btn { margin-left: auto; flex: none; }
 .ov-unassigned-day { flex: none; }
+.ov-unassigned-old { border-top: 1px solid var(--border); }
+.ov-unassigned-old .ui-section-label { display: flex; flex-direction: column; white-space: normal; }
+.ov-unassigned-meta { font-size: var(--fs-sm); font-weight: 400; }
 .as-ghost { position: fixed; left: 0; top: 0; z-index: var(--z-raised); max-width: 70vw; margin: -64px 0 0 -40px; padding: var(--sp-4) var(--sp-6); border-radius: var(--radius-sm); background: var(--raised); border: 1px solid var(--accent); box-shadow: var(--shadow-lg); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 
 

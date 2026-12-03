@@ -91,10 +91,16 @@ for (const scheme of ['light', 'dark'] as const) {
     const section = page.locator('#tasks-unassigned');
     await expect(section.getByText('Strategy day')).toBeVisible();
     await expect(section.getByRole('button', { name: 'Not mine for all' })).toHaveCount(2);
-    await expect(section.getByRole('button', { name: 'Take it' })).toHaveCount(3);
-    expect((await section.getByText('Strategy day').boundingBox())!.y).toBeLessThan((await section.getByText('Mgmt training').boundingBox())!.y);
+    await expect(section.getByRole('button', { name: 'Take it' })).toHaveCount(1);
+    const fold = section.getByRole('button', { name: /^Older than a week/ });
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await expect(section.getByText('2 actions from 1 meeting')).toBeVisible();
+    await expect(section.getByText('Mgmt training')).toHaveCount(0);
     await section.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`tasks-unassigned-${scheme}.png`) });
+    await fold.click();
+    await expect(section.getByRole('button', { name: 'Take it' })).toHaveCount(3);
+    expect((await section.getByText('Strategy day').boundingBox())!.y).toBeLessThan((await section.getByText('Mgmt training').boundingBox())!.y);
   });
 }

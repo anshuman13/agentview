@@ -8,7 +8,9 @@ import { Fold } from '../Fold';
 import { Row } from '../../ui/Row';
 import { Button } from '../../ui/Button';
 import { dayLabel } from './days';
-import { unassignedGroups } from '../../../../shared/unassigned';
+import { unassignedGroups, type UnassignedGroup } from '../../../../shared/unassigned';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 type Store = Pick<AssistantStore, 'update' | 'snapshot'>;
 const still = (store: Store, r: ItemRow, status: string) => store.snapshot().items.find((x) => x.profile === r.profile && x.id === r.id)?.status === status;
@@ -45,24 +47,37 @@ export function UnassignedSection({ rows, now = Date.now() }: { rows: ItemRow[];
   const groups = unassignedGroups(
     rows.map((r) => ({ key: rowKey(r), meeting: r.meeting_id ? `${r.profile}:${r.meeting_id}` : null, status: r.status })),
     meetings.map((m) => ({ key: rowKey(m), title: m.title, starts_at: m.starts_at })),
+    now,
   );
+  const group = (g: UnassignedGroup) => {
+    const rs = g.keys.map((k) => byKey.get(k)!);
+    const m = g.meeting ? meetings.find((x) => rowKey(x) === g.meeting) : undefined;
+    return (
+      <div key={g.meeting ?? 'none'} className="ov-unassigned">
+        <div className="ov-unassigned-head">
+          {m ? <button className="ov-unassigned-title" onClick={() => openMeeting(m)}>{g.title || 'Meeting'}</button> : <span className="ov-unassigned-title">No meeting</span>}
+          {g.at != null && <span className="ov-unassigned-day">{dayLabel(g.at, now)}</span>}
+          <Button variant="plain" size="sm" onClick={() => notMineAll(store, rs)}>Not mine for all</Button>
+        </div>
+        {rs.map((r) => <UnassignedRow key={rowKey(r)} row={r} store={store} now={now} />)}
+      </div>
+    );
+  };
+  const old = groups.filter((g) => g.old);
+  const oldRows = old.flatMap((g) => g.keys.map((k) => byKey.get(k)!));
   return (
     <Fold id="tasks-unassigned" title="Unassigned" count={rows.length}>
       <div className="mt-tasks" id="tasks-unassigned">
-        {groups.map((g) => {
-          const rs = g.keys.map((k) => byKey.get(k)!);
-          const m = g.meeting ? meetings.find((x) => rowKey(x) === g.meeting) : undefined;
-          return (
-            <div key={g.meeting ?? 'none'} className="ov-unassigned">
-              <div className="ov-unassigned-head">
-                {m ? <button className="ov-unassigned-title" onClick={() => openMeeting(m)}>{g.title || 'Meeting'}</button> : <span className="ov-unassigned-title">No meeting</span>}
-                {g.at != null && <span className="ov-unassigned-day">{dayLabel(g.at, now)}</span>}
-                <Button variant="plain" size="sm" onClick={() => notMineAll(store, rs)}>Not mine for all</Button>
-              </div>
-              {rs.map((r) => <UnassignedRow key={rowKey(r)} row={r} store={store} now={now} />)}
-            </div>
-          );
-        })}
+        {groups.filter((g) => !g.old).map(group)}
+        {old.length > 0 && (
+          <div className="ov-unassigned-old">
+            <Fold id="tasks-unassigned-old" remember={false} count={oldRows.length}
+              title={<>Older than a week<span className="ov-unassigned-meta">{plural(oldRows.length, 'action')} from {plural(old.length, 'meeting')}</span></>}
+              action={<Button variant="plain" size="sm" onClick={() => notMineAll(store, oldRows)}>Not mine for all</Button>}>
+              {old.map(group)}
+            </Fold>
+          </div>
+        )}
       </div>
     </Fold>
   );

@@ -10,7 +10,7 @@ export function SectionHead({ title, count, action, className = '', id }: { titl
 }
 
 // A folded group: the header shows the title and count, and open or closed is remembered by id unless remember is false.
-export function Fold({ id, title, count, remember = true, action, onOpen, children }: { id: string; title: string; count?: number; remember?: boolean; action?: ReactNode; onOpen?: () => void; children: ReactNode }) {
+export function Fold({ id, title, count, remember = true, action, onOpen, children }: { id: string; title: ReactNode; count?: number; remember?: boolean; action?: ReactNode; onOpen?: () => void; children: ReactNode }) {
   const key = `codex.fold.${id}`;
   const [open, setOpen] = useState(() => remember && stored<boolean>(key, false));
   if (count === 0) return null;

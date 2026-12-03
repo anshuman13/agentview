@@ -6,6 +6,6 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/unassigned-groups.js
 
 for (const c of fixture.cases) {
   it(`unassignedGroups: ${c.name}`, () => {
-    expect(unassignedGroups(c.rows, c.meetings)).toEqual(c.out);
+    expect(unassignedGroups(c.rows, c.meetings, c.now)).toEqual(c.out);
   });
 }
