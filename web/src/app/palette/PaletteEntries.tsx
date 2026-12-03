@@ -16,9 +16,9 @@ const entryGroup = (e: Entry, blank: boolean) => {
   return e.row.cmd.pinned && blank ? 'pinned chats' : e.row.recent ? 'recently used' : 'other commands';
 };
 
-type Props = { list: RefObject<HTMLUListElement | null>; entries: Entry[]; idx: number; blank: boolean; q: string; run: (cmd: Command) => void; runItem: (i: PaletteItem) => void; runAll: () => void; fill: (query: string) => void };
+type Props = { list: RefObject<HTMLUListElement | null>; entries: Entry[]; idx: number; blank: boolean; q: string; run: (cmd: Command) => void; runItem: (i: PaletteItem) => void; runAll: () => void; fill: (query: string) => void; clear: () => void };
 
-export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, runAll, fill }: Props) {
+export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, runAll, fill, clear }: Props) {
   return (
     <ul ref={list} role="listbox">
       {entries.map((e, i) => {
@@ -35,7 +35,7 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
         if ('query' in e) {
           return (
             <li key={`query:${e.query}`} {...active} className={`${active.className} palette-item`} onClick={() => fill(e.query)}>
-              <UiRow plain leading={<Icon name="history" />} title={queryTitle(e.query)} lines={1} trailing={group && <span className="palette-group">{group}</span>} />
+              <UiRow plain leading={<Icon name="history" />} title={queryTitle(e.query)} lines={1} trailing={group && <><span className="palette-group">{group}</span><button type="button" className="palette-clear" tabIndex={-1} onMouseDown={(ev) => ev.preventDefault()} onClick={(ev) => { ev.stopPropagation(); clear(); }}>Clear</button></>} />
             </li>
           );
         }

@@ -14,7 +14,7 @@ import { PINS_URL, get } from '../../sessions/folders';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
 import { KEY, MAX_ROWS, PALETTE_TABS, buildCommands, entryKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
-import { loadRecent, rememberPicked } from '../../codex/data/ask/recent';
+import { clearQueries, loadRecent, rememberPicked } from '../../codex/data/ask/recent';
 import { appSettings } from '../appSettings';
 import { PaletteEntries, type Entry } from './PaletteEntries';
 import { Chip } from '../../ui/Button';
@@ -46,7 +46,8 @@ export function Palette() {
 
   const { filter } = useView();
   const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot(), filter) : []), [open, filter]);
-  const stored = useMemo(() => (open ? loadRecent() : { queries: [], opened: [] }), [open]);
+  const [cleared, setCleared] = useState(0);
+  const stored = useMemo(() => (open ? loadRecent() : { queries: [], opened: [] }), [open, cleared]);
   const recentOpened = stored.opened;
   const blank = !q.trim();
   const kinds = tabKinds(tab);
@@ -156,7 +157,7 @@ export function Palette() {
             <Chip key={t} size="sm" role="tab" aria-selected={t === tab} on={t === tab} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => pickTab(t)}>{t}</Chip>
           ))}
         </div>
-        <PaletteEntries list={list} entries={entries} idx={idx} blank={blank} q={q} run={run} runItem={runItem} runAll={runAll} fill={fill} />
+        <PaletteEntries list={list} entries={entries} idx={idx} blank={blank} q={q} run={run} runItem={runItem} runAll={runAll} fill={fill} clear={() => { clearQueries(); setCleared((n) => n + 1); setSel(null); }} />
         {!entries.length && <div className="palette-empty">Nothing matches</div>}
         <div className="palette-foot">Close <kbd>Esc</kbd> · Change type <kbd>← →</kbd> · Open <kbd>↵</kbd></div>
       </div>

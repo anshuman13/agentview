@@ -53,3 +53,5 @@ export const rememberPicked = (query: string, key: string | null) => changeRecen
   queries: query.trim() ? rememberQuery(p.queries, query.trim()) : p.queries,
   opened: key ? rememberOpen(p.opened, key) : p.opened,
 }));
+
+export const clearQueries = () => changeRecent((p) => ({ ...p, queries: [] }));

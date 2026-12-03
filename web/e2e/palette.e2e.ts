@@ -90,5 +90,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await palette.getByRole('textbox').press('Enter');
     await expect(palette.getByRole('textbox')).toHaveValue('payments is:open');
     await expect(palette.getByText('Recent searches')).toHaveCount(0);
+    await palette.getByRole('textbox').fill('');
+    await palette.getByRole('button', { name: 'Clear' }).click();
+    await expect(palette.getByText('payments is:open')).toHaveCount(0);
+    await expect(rows.nth(0)).toContainText('Write the rollout plan');
+    await expect(palette.getByRole('textbox')).toBeFocused();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('codex:search:recent')!).opened)).toEqual(['task:work:t1']);
   });
 }

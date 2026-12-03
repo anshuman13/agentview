@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 import { searchAll, transcriptHits } from '../../codex/data/ask/search';
 import { rememberOpen } from '../../../../shared/searchRecent';
-import { carryOver, loadRecent, rememberPicked } from '../../codex/data/ask/recent';
+import { carryOver, clearQueries, loadRecent, rememberPicked } from '../../codex/data/ask/recent';
 import { buildCommands, entryKey, itemKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
 
 const storage = () => {
@@ -204,6 +204,13 @@ describe('palette items', () => {
     rememberPicked('  ', 'meeting:work:m1');
     rememberPicked('ship', null);
     expect(loadRecent()).toEqual({ queries: ['ship', 'vet'], opened: ['meeting:work:m1', 'task:work:t1'] });
+  });
+
+  it('Clear empties the stored queries and keeps the opened items', () => {
+    storage();
+    rememberPicked('ship', 'task:work:t1');
+    clearQueries();
+    expect(loadRecent()).toEqual({ queries: [], opened: ['task:work:t1'] });
   });
 
   it('carries the old palette list over once, without claims', () => {
