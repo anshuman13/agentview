@@ -21,14 +21,15 @@ const atMs = (at: SearchRow['at']) => {
   return Number.isFinite(p) ? p : null;
 };
 
-const group = (status: string | null | undefined) => (status === 'done' ? 2 : status === 'note' ? 1 : 0);
+const GROUP: Record<string, number> = { unassigned: 1, note: 2, done: 3 };
+const group = (status: string | null | undefined) => GROUP[status ?? ''] ?? 0;
 
 const byDue = (a: SearchRow, b: SearchRow) => {
   const x = atMs(a.at), y = atMs(b.at);
   return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x - y;
 };
 
-const IS: Record<string, string[]> = { open: ['open', 'suggested', 'unassigned'], done: ['done', 'dismissed'], note: ['note'], review: ['suggested'] };
+const IS: Record<string, string[]> = { open: ['open', 'suggested'], done: ['done', 'dismissed'], note: ['note'], review: ['suggested'] };
 const DUE = ['today', 'overdue', 'week'];
 
 export type Query = { words: string[]; tags: string[]; people: string[]; is: string[]; due: string[] };
@@ -49,18 +50,23 @@ export function parseQuery(query: string): Query {
 const isEmpty = (q: Query) => !q.words.length && !q.tags.length && !q.people.length && !q.is.length && !q.due.length;
 
 function dueBefore(due: string, now: number) {
-  if (due === 'overdue') return now;
   const day = new Date(now);
   day.setHours(0, 0, 0, 0);
-  day.setDate(day.getDate() + (due === 'week' ? 7 : 1));
+  day.setDate(day.getDate() + (due === 'week' ? 7 : due === 'today' ? 1 : 0));
   return day.getTime();
 }
+
+// The rule of the Tasks Overdue section: open and due before the start of today.
+export const overdue = (row: SearchRow, now: number) => {
+  const at = atMs(row.at);
+  return row.status === 'open' && at != null && at < dueBefore('overdue', now);
+};
 
 const passes = (q: Query, row: SearchRow, now: number) => {
   if (!q.is.every((v) => IS[v].includes(row.status ?? ''))) return false;
   if (!q.due.length) return true;
   const at = atMs(row.at);
-  return IS.open.includes(row.status ?? '') && at != null && q.due.every((d) => at < dueBefore(d, now));
+  return row.status === 'open' && at != null && q.due.every((d) => (d === 'overdue' ? overdue(row, now) : at < dueBefore(d, now)));
 };
 
 export function searchTasks<T extends SearchRow>(rows: T[], query: string, now = Date.now()): T[] {
@@ -82,7 +88,7 @@ export function searchTasks<T extends SearchRow>(rows: T[], query: string, now =
     scored.push({ row, group: group(row.status), tier });
   }
   return scored
-    .sort((a, b) => a.group - b.group || a.tier - b.tier || (a.group === 0 ? byDue(a.row, b.row) : (b.row.updated_at ?? 0) - (a.row.updated_at ?? 0)))
+    .sort((a, b) => a.group - b.group || a.tier - b.tier || (a.group <= 1 ? byDue(a.row, b.row) : (b.row.updated_at ?? 0) - (a.row.updated_at ?? 0)))
     .map((s) => s.row);
 }
 
@@ -105,9 +111,10 @@ export function hitState(row: SearchRow, now: number, fmt: { due: (at: number) =
   if (row.status === 'done' || row.status === 'dismissed') return `Done ${fmt.day(row.updated_at ?? 0)}`;
   if (row.status === 'note') return 'Note';
   if (row.status === 'suggested') return 'To review';
+  if (row.status === 'unassigned') return 'Unassigned';
   const at = atMs(row.at);
   if (at == null) return null;
-  return at < now ? 'Overdue' : `Due ${fmt.due(at)}`;
+  return overdue(row, now) ? 'Overdue' : `Due ${fmt.due(at)}`;
 }
 
 // Search page scopes, in chip order; Android mirrors them in SearchLogic.kt.

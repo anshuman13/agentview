@@ -10,7 +10,7 @@ const data = (items: ItemRow[]) => ({ items, meetings: [], facts: [], pages: [],
 
 describe('Search hits', () => {
   it('give task hits their state and mark done ones', () => {
-    const hits = searchAll(data([row('a', 'open', 500), row('b', 'open', 2000), row('c', 'done', null, 900), row('d', 'note', null)]), 'ship', {}, 1000, String).tasks.hits;
+    const hits = searchAll(data([row('a', 'open', -86_400_000), row('b', 'open', 2000), row('c', 'done', null, 900), row('d', 'note', null)]), 'ship', {}, 1000, String).tasks.hits;
     expect(hits.map((h) => [h.id, h.state, h.done])).toEqual([['a', 'Overdue', false], ['b', 'Due 2000', false], ['d', 'Note', false], ['c', expect.stringMatching(/^Done /), true]]);
   });
 
@@ -56,7 +56,7 @@ describe('Search hits', () => {
   });
 
   it('show recent searches and recently opened on a blank field, and a tap fills the field', () => {
-    const items = [row('a', 'open', 500), { ...row('b', 'done', null), profile: 'personal' } as ItemRow];
+    const items = [row('a', 'open', -86_400_000), { ...row('b', 'done', null), profile: 'personal' } as ItemRow];
     const meetings = [{ id: 'm1', profile: 'work', title: 'Rollout check-in', starts_at: 0, deleted: 0 }] as never[];
     const opened = openedHits(['task:work:a', 'task:work:gone', 'meeting:work:m1', 'task:personal:b'], { items, meetings, pages: [], jobs: [] }, 1000, String);
     expect(opened.map((h) => [h.kind, h.id, h.state])).toEqual([['task', 'a', 'Overdue'], ['meeting', 'm1', undefined], ['task', 'b', expect.stringMatching(/^Done /)]]);

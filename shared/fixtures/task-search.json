@@ -11,29 +11,34 @@
     { "id": "i", "title": "Claude review", "text": "", "tags": "", "status": "unassigned", "at": 300, "updated_at": 6 },
     { "id": "j", "title": "Old note", "text": "claude prompts", "tags": "", "status": "note", "at": null, "updated_at": 80 },
     { "id": "k", "title": "Older note", "text": "claude tips", "tags": "", "status": "note", "at": null, "updated_at": 1 },
-    { "id": "l", "title": "Offsite budget draft", "text": "", "tags": "", "status": "open", "at": null, "updated_at": 90 }
+    { "id": "l", "title": "Offsite budget draft", "text": "", "tags": "", "status": "open", "at": null, "updated_at": 90 },
+    { "id": "m", "title": "Offsite photos", "text": "", "tags": "", "status": "unassigned", "at": 50, "updated_at": 95 }
   ],
   "cases": [
     { "name": "tag-only match", "query": "travel", "ids": ["a"] },
     { "name": "# word matches tags only", "query": "#offsite", "ids": ["f"] },
     { "name": "# word with a plain word", "query": "#q1 plan", "ids": ["a"] },
-    { "name": "title beats notes, open by due, undated last, then notes, then done", "query": "offsite", "ids": ["c", "a", "l", "b", "f", "e", "d"] },
+    { "name": "title beats notes, open by due, undated last, then notes, then done", "query": "offsite", "ids": ["c", "a", "l", "b", "f", "m", "e", "d"] },
     { "name": "every word in title beats some words in title", "query": "offsite budget", "ids": ["l"] },
     { "name": "some words in title beat none", "query": "offsite flights trip", "ids": ["b"] },
     { "name": "people and source match", "query": "kari slack", "ids": ["g"] },
-    { "name": "claude: open before notes before done", "query": "claude", "ids": ["i", "h", "j", "k", "g"] },
+    { "name": "unassigned ranks after open, before notes", "query": "claude", "ids": ["h", "i", "j", "k", "g"] },
     { "name": "every word must match", "query": "offsite nothing", "ids": [] },
     { "name": "blank query", "query": "  ", "ids": [] }
   ],
   "states": {
-    "now": 1000,
+    "_times": "local Europe/Oslo: now 2026-12-03 18:00, 1796198400000 = 2 Dec 09:00, 1796284800000 = 3 Dec 09:00, 1796371200000 = 4 Dec 09:00",
+    "now": 1796317200000,
     "cases": [
-      { "name": "overdue", "row": { "status": "open", "at": 500, "updated_at": 1 }, "state": "Overdue" },
-      { "name": "due", "row": { "status": "open", "at": 2000, "updated_at": 1 }, "state": "Due 2000" },
+      { "name": "open due yesterday is overdue", "row": { "status": "open", "at": 1796198400000, "updated_at": 1 }, "state": "Overdue" },
+      { "name": "open due today 09:00 at 18:00 is due", "row": { "status": "open", "at": 1796284800000, "updated_at": 1 }, "state": "Due 1796284800000" },
+      { "name": "due tomorrow", "row": { "status": "open", "at": 1796371200000, "updated_at": 1 }, "state": "Due 1796371200000" },
       { "name": "undated open", "row": { "status": "open", "at": null, "updated_at": 1 }, "state": null },
-      { "name": "to review", "row": { "status": "suggested", "at": 500, "updated_at": 1 }, "state": "To review" },
-      { "name": "note", "row": { "status": "note", "at": 2000, "updated_at": 1 }, "state": "Note" },
-      { "name": "done", "row": { "status": "done", "at": 500, "updated_at": 900 }, "state": "Done 900" }
+      { "name": "to review", "row": { "status": "suggested", "at": 1796198400000, "updated_at": 1 }, "state": "To review" },
+      { "name": "unassigned dated", "row": { "status": "unassigned", "at": 1796198400000, "updated_at": 1 }, "state": "Unassigned" },
+      { "name": "unassigned undated", "row": { "status": "unassigned", "at": null, "updated_at": 1 }, "state": "Unassigned" },
+      { "name": "note", "row": { "status": "note", "at": 1796371200000, "updated_at": 1 }, "state": "Note" },
+      { "name": "done", "row": { "status": "done", "at": 1796198400000, "updated_at": 900 }, "state": "Done 900" }
     ]
   },
   "filters": {
@@ -46,18 +51,21 @@
       { "id": "o5", "title": "Invoice ideas", "text": "", "people": "Ola", "tags": "", "status": "open", "at": null, "updated_at": 5 },
       { "id": "s1", "title": "Approve invoice", "text": "", "people": "Kari Nordmann", "tags": "", "status": "suggested", "at": "2026-12-03T08:00:00", "updated_at": 6 },
       { "id": "d1", "title": "Old invoice", "text": "", "people": "Kari", "tags": "", "status": "done", "at": "2026-12-01T09:00:00", "updated_at": 7 },
-      { "id": "n1", "title": "Invoice notes", "text": "", "people": "", "tags": "", "status": "note", "at": null, "updated_at": 8 }
+      { "id": "n1", "title": "Invoice notes", "text": "", "people": "", "tags": "", "status": "note", "at": null, "updated_at": 8 },
+      { "id": "o6", "title": "Invoice reminder", "text": "", "people": "", "tags": "", "status": "open", "at": "2026-12-03T09:00:00", "updated_at": 9 },
+      { "id": "u1", "title": "Invoice from vendor", "text": "", "people": "", "tags": "", "status": "unassigned", "at": "2026-11-25T09:00:00", "updated_at": 10 }
     ],
     "cases": [
-      { "name": "is:open with a word", "query": "is:open invoice", "ids": ["o1", "s1", "o2", "o3", "o4", "o5"] },
+      { "name": "Open excludes unassigned", "query": "is:open invoice", "ids": ["o1", "s1", "o6", "o2", "o4", "o5"] },
+      { "name": "plain words find unassigned after open, before notes", "query": "invoice", "ids": ["o1", "s1", "o6", "o2", "o4", "o5", "u1", "o3", "n1", "d1"] },
       { "name": "is:done, case-insensitive", "query": "IS:Done invoice", "ids": ["d1"] },
       { "name": "is:note", "query": "is:note", "ids": ["n1"] },
       { "name": "is:review", "query": "is:review", "ids": ["s1"] },
-      { "name": "due:today includes overdue", "query": "due:today", "ids": ["o1", "s1", "o2"] },
-      { "name": "due:overdue", "query": "due:overdue", "ids": ["o1", "s1"] },
-      { "name": "due:week ends with the 7th day", "query": "due:week", "ids": ["o1", "s1", "o2", "o3"] },
+      { "name": "due:today includes overdue, open only", "query": "due:today", "ids": ["o1", "o6", "o2"] },
+      { "name": "Overdue excludes unassigned, suggested and today", "query": "due:overdue", "ids": ["o1"] },
+      { "name": "due:week ends with the 7th day, open only", "query": "due:week", "ids": ["o1", "o6", "o2"] },
       { "name": "@person matches people", "query": "@kari", "ids": ["o1", "s1", "d1"] },
-      { "name": "filters only", "query": "is:open due:today @kari", "ids": ["o1", "s1"] },
+      { "name": "filters only", "query": "is:open due:today @kari", "ids": ["o1"] },
       { "name": "unknown value is a plain word", "query": "is:later", "ids": [] },
       { "name": "bare @ is ignored", "query": "@", "ids": [] }
     ]
