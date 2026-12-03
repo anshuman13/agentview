@@ -101,6 +101,23 @@ fun hitParts(h: Hit, all: Boolean): List<String> = listOfNotNull(profileLabel(h.
 // web shared/taskSearch.ts SEARCH_SCOPES: the Search page chips.
 val SEARCH_SCOPES = listOf("all" to "All", "tasks" to "Tasks", "meetings" to "Meetings", "transcripts" to "Transcripts", "wiki" to "Wiki", "jobs" to "Jobs")
 const val SCOPE_PAGE = 50
+
+// web shared/taskSearch.ts TASK_CHIPS: the filter chips under the Tasks search field and on the Search start, in order.
+val TASK_CHIPS = listOf("is:open" to "Open", "due:today" to "Due today", "due:week" to "This week", "due:overdue" to "Overdue", "is:review" to "Review", "is:note" to "Notes", "is:done" to "Done")
+
+private fun chipWords(query: String) = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
+private fun chipKey(token: String) = token.substring(0, token.indexOf(':') + 1)
+
+// web hasToken: a chip is on when its token is a word of the query, in any case.
+fun hasToken(query: String, token: String) = chipWords(query).any { it.lowercase() == token }
+
+// web toggleToken: removes the token when it is on, else adds it last and drops the other chip tokens with its key.
+fun toggleToken(query: String, token: String): String {
+    val ws = chipWords(query)
+    if (hasToken(query, token)) return ws.filter { it.lowercase() != token }.joinToString(" ")
+    val rivals = TASK_CHIPS.map { it.first }.filter { chipKey(it) == chipKey(token) }
+    return (ws.filter { it.lowercase() !in rivals } + token).joinToString(" ")
+}
 private const val GROUP_CAP = 5
 
 class ScopeGroup(val key: String, val label: String, val hits: List<Hit>)

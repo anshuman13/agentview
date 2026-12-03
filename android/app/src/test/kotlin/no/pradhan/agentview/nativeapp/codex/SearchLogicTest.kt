@@ -51,6 +51,18 @@ class SearchLogicTest {
         }
     }
 
+    @Test fun taskChipsShared() {
+        val ch = fx.getValue("chips").jsonObject
+        val labels = ch.getValue("labels").jsonArray.map { it.jsonObject.getValue("token").jsonPrimitive.content to it.jsonObject.getValue("label").jsonPrimitive.content }
+        assertEquals(labels, TASK_CHIPS)
+        for (c in ch.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val name = c.getValue("name").jsonPrimitive.content
+            val out = toggleToken(c.getValue("query").jsonPrimitive.content, c.getValue("token").jsonPrimitive.content)
+            assertEquals(name, c.getValue("out").jsonPrimitive.content, out)
+            assertEquals(name, c.getValue("on").jsonArray.map { it.jsonPrimitive.content }, TASK_CHIPS.map { it.first }.filter { hasToken(out, it) })
+        }
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))

@@ -82,6 +82,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
         if (searching) item {
             SearchField(query, setQuery, "Search tasks")
         }
+        if (searching) item { TaskChips(query, setQuery) }
         if (searching && query.isNotBlank()) {
             item { SectionHeader("Results", hit.size.takeIf { it > 0 }?.toString()) }
             if (hit.isEmpty()) item { EmptyState("No task matches", icon = "search") } else item { Group { hit.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, mark = query, onOpen = { onOpen(r) }) } } }
@@ -251,6 +252,14 @@ private fun queryTitle(q: String) = buildAnnotatedString {
     Regex("""\s+|\S+""").findAll(q).forEach { m -> if (Regex("""^(is:|due:|@|#)\S""", RegexOption.IGNORE_CASE).containsMatchIn(m.value)) withStyle(SpanStyle(color = av.accent)) { append(m.value) } else append(m.value) }
 }
 
+// web TaskChips: the filter chips, on when the token is in the query; a tap adds or removes it.
+@Composable
+private fun TaskChips(query: String, onChange: (String) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+        TASK_CHIPS.forEach { (token, label) -> Chip(label, { onChange(toggleToken(query, token)) }, on = hasToken(query, token)) }
+    }
+}
+
 @Composable
 internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery: (String) -> Unit, scope: String, onScope: (String) -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onRoute: (String) -> Unit, findSaid: suspend (String, String?) -> List<TranscriptHit>, recent: SearchRecent, onRecent: (SearchRecent) -> Unit) {
     val settled = rememberSettled(query)
@@ -284,6 +293,7 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
     LazyColumn(Modifier.fillMaxSize()) {
         item { SearchField(query, onQuery, "Search tasks, meetings, transcripts, wiki and jobs") }
         if (query.isBlank()) {
+            item { TaskChips(query, onQuery) }
             if (recent.queries.isNotEmpty()) {
                 item { SectionHeader("Recent searches") { Button("Clear", { onRecent(recent.copy(queries = emptyList())) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } }
                 item { Group { recent.queries.forEachIndexed { i, q -> if (i > 0) Hairline(); ListRow(queryTitle(q), leading = { AvIcon("history", null, tint = av.fgMuted) }, lines = 1, onClick = { onQuery(q) }) } } }
