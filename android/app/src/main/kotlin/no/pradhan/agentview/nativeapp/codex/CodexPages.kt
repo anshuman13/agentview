@@ -375,7 +375,7 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
         }
         scopeHits(groups, scope, shown).forEach { (g, rows) ->
             item { SectionHeader(g.label, g.hits.size.toString()) }
-            item { Group { rows.forEachIndexed { i, h -> if (i > 0) Hairline(); val mark = if (g.key == "tasks") settled else plain; ListRow(bolded(h.title, mark), hitMeta(h, profile == null, mark), muted = h.done, onClick = { open.getValue(g.key)(h) }) } } }
+            item { Group { rows.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(bolded(h.title, plain), hitMeta(h, profile == null, plain), muted = h.done, onClick = { open.getValue(g.key)(h) }) } } }
             val left = g.hits.size - rows.size
             if (left > 0) item {
                 val label = if (scope == "all") "Show all ${g.hits.size}" else "Show more ($left)"

@@ -41,15 +41,22 @@ fun matchHits(text: String?, query: String): List<Int> {
     return hits.toList()
 }
 
-// web codex/tasks/Task.tsx searchMarks: the plain words of a query, and the snippet of notes, people or source to mark when
-// the title has none of them ("" when the title has a hit or the query has no plain words).
 fun searchPlain(query: String) = parseQuery(query).words.joinToString(" ")
 
-fun searchSnip(row: Row, query: String): String {
+class Snip(val text: String, val hits: List<Int>)
+class Marks(val title: List<Int>, val snip: Snip?)
+
+// web shared/taskSearch.ts searchMarks: the plain words marked in the title the row shows; when it has none, the marked
+// snippet of notes, people or source. #tag, @person and is:/due: tokens are never marked.
+fun searchMarks(row: Row, query: String, title: String = row.title ?: row.text ?: UNTITLED): Marks {
     val words = parseQuery(query).words
-    if (words.isEmpty() || matchHits(row.title ?: UNTITLED, words.joinToString(" ")).isNotEmpty()) return ""
-    return snippet(words, row.text, row.people, row.source)
+    val plain = words.joinToString(" ")
+    val hits = matchHits(title, plain)
+    val text = if (hits.isNotEmpty() || words.isEmpty()) "" else snippet(words, row.text, row.people, row.source)
+    return Marks(hits, if (text.isEmpty()) null else Snip(text, matchHits(text, plain)))
 }
+
+fun searchSnip(row: Row, query: String): String = searchMarks(row, query, row.title ?: UNTITLED).snip?.text ?: ""
 
 private fun dueBefore(due: String, now: Long): Long =
     java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate()

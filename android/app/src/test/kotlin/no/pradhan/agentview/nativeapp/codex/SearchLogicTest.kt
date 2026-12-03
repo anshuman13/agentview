@@ -122,6 +122,19 @@ class SearchLogicTest {
         assertEquals("", searchPlain("#work @kari"))
         assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), matchHits("Rollout #work", searchPlain("#work rollout")))
     }
+
+    @Test fun searchMarksSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/search-marks.json").readText()).jsonObject.getValue("cases").jsonArray
+        for (c in cases.map { it.jsonObject }) {
+            val name = c.getValue("name").jsonPrimitive.content
+            fun ints(e: kotlinx.serialization.json.JsonElement) = e.jsonArray.map { it.jsonPrimitive.content.toInt() }
+            val m = searchMarks(Row("items", "t", WORK, f = c.getValue("row").jsonObject), c.getValue("query").jsonPrimitive.content)
+            assertEquals(name, ints(c.getValue("title")), m.title)
+            val snip = c.getValue("snip").takeIf { it != JsonNull }?.jsonObject
+            assertEquals(name, snip?.getValue("text")?.jsonPrimitive?.content, m.snip?.text)
+            assertEquals(name, snip?.let { ints(it.getValue("hits")) }, m.snip?.hits)
+        }
+    }
 }
 
 class MeetingSearchTest {
