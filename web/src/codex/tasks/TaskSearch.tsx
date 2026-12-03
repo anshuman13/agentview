@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
-import { searchTasks } from '../../../../shared/taskSearch';
+import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
+import { Chip } from '../../ui/Button';
 import { useAssistantData } from '../data';
 import { isTask } from '../data/ask/search';
 import type { ItemRow } from '../data/sync';
@@ -33,6 +34,18 @@ export function SearchBar({ query, setQuery }: { query: string; setQuery: (q: st
       <Icon name="search" />
       <input autoFocus value={query} placeholder="Search tasks" aria-label="Search tasks" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery(null)} />
       <IconButton icon="close" label="Close search" onClick={() => setQuery(null)} />
+    </div>
+  );
+}
+
+// The filter chips: on when the token is in the query, a tap adds or removes it.
+export function TaskChips({ query, onChange }: { query: string; onChange: (q: string) => void }) {
+  return (
+    <div className="task-chips" role="group" aria-label="Filters">
+      {TASK_CHIPS.map((c) => {
+        const on = hasToken(query, c.token);
+        return <Chip key={c.token} on={on} aria-pressed={on} onClick={() => onChange(toggleToken(query, c.token))}>{c.label}</Chip>;
+      })}
     </div>
   );
 }

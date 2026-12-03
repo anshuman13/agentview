@@ -71,5 +71,28 @@
     { "name": "Norwegian letters", "text": "Kjøp brød", "query": "BRØD", "hits": [5, 6, 7, 8] },
     { "name": "no match", "text": "Send invoice", "query": "rent", "hits": [] },
     { "name": "blank query", "text": "Send invoice", "query": "  ", "hits": [] }
-  ]
+  ],
+  "chips": {
+    "labels": [
+      { "token": "is:open", "label": "Open" },
+      { "token": "due:today", "label": "Due today" },
+      { "token": "due:week", "label": "This week" },
+      { "token": "due:overdue", "label": "Overdue" },
+      { "token": "is:review", "label": "Review" },
+      { "token": "is:note", "label": "Notes" },
+      { "token": "is:done", "label": "Done" }
+    ],
+    "cases": [
+      { "name": "add to a blank query", "query": "", "token": "is:open", "out": "is:open", "on": ["is:open"] },
+      { "name": "add after the words", "query": "invoice", "token": "due:today", "out": "invoice due:today", "on": ["due:today"] },
+      { "name": "remove keeps the words", "query": "invoice due:today", "token": "due:today", "out": "invoice", "on": [] },
+      { "name": "swap within is:", "query": "is:open invoice", "token": "is:done", "out": "invoice is:done", "on": ["is:done"] },
+      { "name": "swap within due:", "query": "invoice due:week @kari", "token": "due:overdue", "out": "invoice @kari due:overdue", "on": ["due:overdue"] },
+      { "name": "is: and due: stay together", "query": "is:open", "token": "due:today", "out": "is:open due:today", "on": ["is:open", "due:today"] },
+      { "name": "remove in any case", "query": "IS:Open Invoice", "token": "is:open", "out": "Invoice", "on": [] },
+      { "name": "swap in any case keeps the word case", "query": "Invoice DUE:Week", "token": "due:today", "out": "Invoice due:today", "on": ["due:today"] },
+      { "name": "extra spaces collapse", "query": "  invoice   is:note ", "token": "is:note", "out": "invoice", "on": [] },
+      { "name": "an unknown value is a word and stays", "query": "is:later", "token": "is:open", "out": "is:later is:open", "on": ["is:open"] }
+    ]
+  }
 }

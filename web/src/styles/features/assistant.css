@@ -255,6 +255,9 @@ textarea.as-draft-text { width: 100%; padding: 0; border: 0; background: transpa
 .as-search:focus-within { border-color: var(--border-strong); }
 .as-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: var(--fs-md); box-shadow: none; }
 .as-search input:focus { outline: none; box-shadow: none; }
+.task-chips { display: flex; gap: var(--sp-3); margin-bottom: calc(-1 * var(--sp-4)); overflow-x: auto; scrollbar-width: none; }
+.task-chips .chip { flex: none; }
+.mt-page .task-chips { margin-top: calc(-1 * var(--sp-4)); }
 /* Floating add, like TickTick: sticks to the bottom right of the task list. */
 .as-fab { display: none; position: sticky; bottom: var(--sp-4); z-index: var(--z-raised); align-self: flex-end; place-items: center; flex: none; width: 56px; height: 56px; margin: auto 0 0; padding: 0; border: 0; border-radius: var(--radius-round); background: var(--accent-fill); color: var(--on-accent); box-shadow: var(--shadow-md); cursor: pointer; }
 .as-fab .codicon { font-size: var(--icon-xl); }

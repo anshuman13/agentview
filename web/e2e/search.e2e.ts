@@ -41,10 +41,32 @@ for (const scheme of ['light', 'dark'] as const) {
     if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Search', exact: true }).first().click();
     await expect(page.getByText('Recent searches')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button')).toHaveCount(7);
     await expect(page.locator('.sr-hits .ui-row')).toHaveCount(6);
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`search-start-${scheme}.png`) });
     await page.getByRole('button', { name: 'rollout plan' }).click();
     await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('rollout plan');
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Tasks search chips in ${scheme}`, async ({ page }, info) => {
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: Array.from({ length: 6 }, (_, i) => task(i, i < 4 ? 'open' : i < 5 ? 'note' : 'done')) } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: /^Tasks/ }).first().click();
+    await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Search tasks' }).click();
+    const field = page.getByRole('textbox', { name: 'Search tasks' });
+    await field.fill('ship');
+    const open = page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'Open' });
+    await open.click();
+    await expect(field).toHaveValue('ship is:open');
+    await expect(open).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Search everything for "ship is:open"')).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`tasks-chips-${scheme}.png`) });
   });
 }

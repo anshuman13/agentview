@@ -9,6 +9,7 @@ import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { cx, Hl, save } from '../ui/util';
 import { when } from './tasks/time';
+import { TaskChips } from './tasks/TaskSearch';
 import { Section } from '../ui/Section';
 import { openMeeting, openMeetingAt, openTask, setView, takeSearchQuery, useView } from './view';
 import { useScrolledHeader } from './gestures/usePullRefresh';
@@ -195,6 +196,7 @@ export function Search({ onMenu }: { onMenu: () => void }) {
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page" onKeyDown={onKey}>
           <input ref={field} autoFocus type="search" enterKeyHint="search" value={query} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" onChange={(e) => setQuery(e.target.value)} />
+          {blank && <TaskChips query="" onChange={setQuery} />}
           {blank && <SearchStart recent={recent} opened={opened} all={all} onQuery={setQuery} onOpen={reopen} onClear={(which) => change((p) => ({ ...p, [which]: [] }))} />}
           {!blank && <SearchResults groups={groups} scope={scope} all={all} onScope={setScope} onMore={() => setShown((n) => n + SCOPE_PAGE)} />}
           {!blank && !r.total && !transcripts.total && <EmptyState size="sm" icon="search" title="No matches" />}

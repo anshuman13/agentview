@@ -120,3 +120,28 @@ export const SEARCH_SCOPES = [
   { key: 'jobs', label: 'Jobs' },
 ] as const;
 export type SearchScope = (typeof SEARCH_SCOPES)[number]['key'];
+
+// Filter chips under the Tasks "/" field and on the Search start, in order; Android mirrors them in SearchLogic.kt.
+export const TASK_CHIPS = [
+  { token: 'is:open', label: 'Open' },
+  { token: 'due:today', label: 'Due today' },
+  { token: 'due:week', label: 'This week' },
+  { token: 'due:overdue', label: 'Overdue' },
+  { token: 'is:review', label: 'Review' },
+  { token: 'is:note', label: 'Notes' },
+  { token: 'is:done', label: 'Done' },
+] as const;
+
+const words = (query: string) => query.split(/\s+/).filter(Boolean);
+const chipKey = (token: string) => token.slice(0, token.indexOf(':') + 1);
+
+// A chip is on when its token is a word of the query, in any case.
+export const hasToken = (query: string, token: string) => words(query).some((w) => w.toLowerCase() === token);
+
+// Removes the token when it is on, else adds it last and drops the other chip tokens with its key; other words stay.
+export function toggleToken(query: string, token: string): string {
+  const ws = words(query);
+  if (hasToken(query, token)) return ws.filter((w) => w.toLowerCase() !== token).join(' ');
+  const rivals: string[] = TASK_CHIPS.map((c) => c.token).filter((t) => chipKey(t) === chipKey(token));
+  return [...ws.filter((w) => !rivals.includes(w.toLowerCase())), token].join(' ');
+}
