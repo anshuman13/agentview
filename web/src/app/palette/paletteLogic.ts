@@ -215,6 +215,14 @@ export function tabEntries<E extends { row: Row } | { item: ItemHit } | { all: n
   });
 }
 
+export const entryKey = (e: { row: Row } | { item: ItemHit } | { all: number }) =>
+  'all' in e ? 'see-all' : 'row' in e ? `cmd:${e.row.cmd.id}` : `${e.item.item.said ? 'said:' : ''}${itemKey(e.item.item)}`;
+
+export function selIndex(entries: ({ row: Row } | { item: ItemHit } | { all: number })[], key: string | null): number {
+  const i = key === null ? -1 : entries.findIndex((e) => entryKey(e) === key);
+  return i < 0 ? 0 : i;
+}
+
 export function nextTab(tab: PaletteTab, dir: 1 | -1): PaletteTab {
   const i = PALETTE_TABS.indexOf(tab);
   return PALETTE_TABS[(i + dir + PALETTE_TABS.length) % PALETTE_TABS.length];

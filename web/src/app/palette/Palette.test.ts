@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { searchAll, transcriptHits } from '../../codex/data/ask/search';
-import { buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
+import { buildCommands, entryKey, itemKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
 
 const models = [{ value: 'claude-opus-4-1', displayName: 'Opus 4.1' }, { value: 'claude-sonnet-4-5', displayName: 'Sonnet 4.5' }];
 const cmds = buildCommands(models, true);
@@ -341,5 +341,19 @@ describe('palette transcripts', () => {
       expect(seeAllCount(data, filter, 'zebra', hits.length)).toBe(page);
     }
     expect(transcriptHits(said, data.meetings, 'work', 'zebra').map((h) => h.id)).toEqual(['m2', 'm1']);
+  });
+
+  it('keeps the selected entry when transcript rows arrive after a move down', () => {
+    const cmd = { row: { cmd: { id: 'theme', label: 'Preferences: Toggle Theme' }, hits: [], recent: false } };
+    const before = [cmd, ...rankItems(items, 'zebra', [], 8, Date.now()).map((h) => ({ item: h })), { all: 1 }];
+    const sel = entryKey(before[selIndex(before, null) + 2]);
+    expect(sel).toBe('see-all');
+    const hits = transcriptHits(said, data.meetings, 'all', 'zebra');
+    const after = [cmd, ...rankItems(items, 'zebra', [], 8, Date.now(), saidItems(items, hits, 'zebra')).map((h) => ({ item: h })), { all: 4 }];
+    expect(after[2]).not.toEqual(before[2]);
+    expect(selIndex(after, sel)).toBe(after.length - 1);
+    expect(selIndex(after, entryKey(before[1]))).toBe(1);
+    expect(selIndex(after, 'meeting:work:gone')).toBe(0);
+    expect(new Set(after.map(entryKey)).size).toBe(after.length);
   });
 });

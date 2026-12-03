@@ -12,7 +12,7 @@ import { useTranscriptHits } from '../../codex/meetings/list/useTranscriptHits';
 import { parseQuery } from '../../../../shared/taskSearch';
 import { PINS_URL, get } from '../../sessions/folders';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
-import { ITEMS_KEY, KEY, MAX_RECENT_ITEMS, MAX_ROWS, PALETTE_TABS, buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
+import { ITEMS_KEY, KEY, MAX_RECENT_ITEMS, MAX_ROWS, PALETTE_TABS, buildCommands, entryKey, itemKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
 import { appSettings } from '../appSettings';
 import { PaletteEntries, type Entry } from './PaletteEntries';
@@ -31,7 +31,7 @@ export function Palette() {
   const [fetched, setFetched] = useState<{ pins: string[]; saved: SavedSession[] }>({ pins: [], saved: [] });
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const [idx, setIdx] = useState(0);
+  const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<PaletteTab>('All');
   const [recent, setRecent] = useState(() => storedStrings(KEY));
   const [recentOpened, setRecentOpened] = useState(() => storedStrings(ITEMS_KEY));
@@ -64,6 +64,8 @@ export function Palette() {
   const entries: Entry[] = tabEntries(blank
     ? [...itemRows.map((h) => ({ item: h })), ...rows.map((r) => ({ row: r }))]
     : [...rows.map((r) => ({ row: r })), ...itemRows.map((h) => ({ item: h })), ...all], tab);
+  const idx = selIndex(entries, sel);
+  const setIdx = (i: number) => setSel(entries[i] ? entryKey(entries[i]) : null);
 
   useEffect(() => {
     if (!open) return;
@@ -81,11 +83,11 @@ export function Palette() {
       e.stopPropagation();
       setOpen((v) => !v);
       setQ('');
-      setIdx(0);
+      setSel(null);
       setTab('All');
       setUi({ switcherOpen: false, repoPicker: false });
     };
-    const onOpen = () => { setOpen(true); setQ(''); setIdx(0); setTab('All'); };
+    const onOpen = () => { setOpen(true); setQ(''); setSel(null); setTab('All'); };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('agentview:palette', onOpen);
     return () => {
@@ -123,7 +125,7 @@ export function Palette() {
     openSearch(q);
     command('assistant');
   };
-  const pickTab = (t: PaletteTab) => { setTab(t); setIdx(0); };
+  const pickTab = (t: PaletteTab) => { setTab(t); setSel(null); };
   const keys = listKeys({ count: entries.length, idx, setIdx, onEnter: () => enter(entries[idx]), onEscape: close });
   const onKeyDown = (e: ReactKeyEvent<HTMLInputElement>) => {
     const dir = tabKeyDir(e.key, q, e.currentTarget.selectionStart, e.currentTarget.selectionEnd);
@@ -144,7 +146,7 @@ export function Palette() {
             value={q}
             placeholder="Type a command"
             spellCheck={false}
-            onChange={(e) => { setQ(e.target.value); setIdx(0); }}
+            onChange={(e) => { setQ(e.target.value); setSel(null); }}
             onKeyDown={onKeyDown}
           />
         </div>
