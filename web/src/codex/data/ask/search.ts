@@ -9,6 +9,7 @@ import { searchMeetings } from '../../../../../shared/meetingSearch';
 import { UNTITLED } from '../../../../../shared/util';
 import { hitState, matchHits, parseQuery, searchTasks } from '../../../../../shared/taskSearch';
 import { dayLabel } from '../dates';
+import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
 
 export { snippet };
 
@@ -68,14 +69,15 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
   const tasks = searchTasks(data.items.filter(isTask), query, now);
   const none = { hits: [], total: 0 };
   if (!words.length && !tasks.length) return { tasks: none, meetings: none, wiki: none, jobs: none, total: 0 };
-  const hitJob = rowMatcher<Job>(words, 'job', (j) => [j.name, j.prompt]);
   const meetings = searchMeetings(live(data.meetings), words, now);
-  const found = words.length ? searchWiki(data.pages, data.facts, plain) : { pages: [], claims: [] };
+  const hitJob = rowMatcher<Job>(words, 'job', (j) => [j.name, j.prompt]);
+  const filtered = words.length ? searchWiki(data.pages, data.facts, plain) : { pages: [], claims: [] };
+  const found = searchWikiJobs(filtered.pages, filtered.claims, live(data.jobs).filter(hitJob), words);
   const wiki = [
     ...found.pages.map((p) => (): Hit => ({ id: p.id, profile: p.profile, title: p.title || UNTITLED, snippet: snippet(words, p.summary), page: p.id })),
     ...found.claims.slice(0, WIKI_CLAIM_CAP).map((f) => (): Hit => ({ id: f.id, profile: f.profile, title: snippet(words, f.text) || f.text || '', snippet: '', page: f.page_id })),
   ];
-  const jobs = words.length ? live(data.jobs).filter((j) => hitJob(j)) : [];
+  const jobs = found.jobs;
   return {
     tasks: group(tasks, (r) => taskHit(r, words, now, due), caps.tasks, query),
     meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', when: m.starts_at ? meetingAt(m.starts_at) : undefined, snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),

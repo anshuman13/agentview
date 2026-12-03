@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "name": "a page title match beats a summary match, then newest first",
+      "words": ["gateway"],
+      "pages": [
+        { "key": "summary", "title": "Platform", "summary": "The API gateway runs in prod", "updated_at": 300 },
+        { "key": "old-title", "title": "Gateway", "updated_at": 100 },
+        { "key": "new-title", "title": "API gateway limits", "updated_at": 200 },
+        { "key": "miss", "title": "Billing", "summary": "Invoices", "updated_at": 400 }
+      ],
+      "claims": [],
+      "jobs": [],
+      "out": { "pages": ["new-title", "old-title", "summary"], "claims": [], "jobs": [] }
+    },
+    {
+      "name": "a claim text match beats a source label match; at goes before updated_at",
+      "words": ["deploy"],
+      "pages": [],
+      "claims": [
+        { "key": "label", "text": "Merges go to main", "sources": "[{\"kind\":\"pr\",\"label\":\"Deploy on merge\"}]", "at": 500, "updated_at": 500 },
+        { "key": "older", "text": "Deploys run at 09:00", "at": 100, "updated_at": 900 },
+        { "key": "newer", "text": "The deploy waits for checks", "at": 200, "updated_at": 200 },
+        { "key": "bad-json", "text": "Unrelated", "sources": "not json", "at": 600 }
+      ],
+      "jobs": [],
+      "out": { "pages": [], "claims": ["newer", "older", "label"], "jobs": [] }
+    },
+    {
+      "name": "a job name match beats a prompt match, and every word must match",
+      "words": ["daily", "digest"],
+      "pages": [],
+      "claims": [],
+      "jobs": [
+        { "key": "prompt", "name": "Morning", "prompt": "Write the daily digest", "updated_at": 300 },
+        { "key": "some", "name": "Digest", "prompt": "Every daily run", "updated_at": 400 },
+        { "key": "all", "name": "Daily digest", "prompt": "", "updated_at": 100 },
+        { "key": "one-word", "name": "Daily standup", "prompt": "Post a note", "updated_at": 500 }
+      ],
+      "out": { "pages": [], "claims": [], "jobs": ["all", "some", "prompt"] }
+    },
+    {
+      "name": "no words find nothing",
+      "words": [],
+      "pages": [{ "key": "p", "title": "Anything", "updated_at": 1 }],
+      "claims": [{ "key": "c", "text": "Anything", "at": 1 }],
+      "jobs": [{ "key": "j", "name": "Anything", "updated_at": 1 }],
+      "out": { "pages": [], "claims": [], "jobs": [] }
+    },
+    {
+      "name": "upper-case words still match",
+      "words": ["OSLO"],
+      "pages": [{ "key": "p", "title": "Oslo office", "updated_at": 1 }],
+      "claims": [{ "key": "c", "text": "The oslo team", "at": 1 }],
+      "jobs": [{ "key": "j", "name": "Sync", "prompt": "Ping Oslo", "updated_at": 1 }],
+      "out": { "pages": ["p"], "claims": ["c"], "jobs": ["j"] }
+    }
+  ]
+}

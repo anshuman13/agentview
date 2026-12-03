@@ -28,6 +28,17 @@ describe('Search hits', () => {
     expect(html).toContain('Work · Tomorrow 09:15');
   });
 
+  it('rank wiki and job hits by title, then newest, and mark them', () => {
+    const base = { profile: 'work', deleted: 0, state: 'live' };
+    const pages = [{ ...base, id: 'body', title: 'Platform', summary: 'the gateway', updated_at: 9 }, { ...base, id: 'title', title: 'Gateway', summary: '', updated_at: 1 }] as never[];
+    const jobs = [{ ...base, id: 'prompt', name: 'Morning', prompt: 'check the gateway', updated_at: 9 }, { ...base, id: 'old', name: 'Gateway sync', prompt: '', updated_at: 1 }, { ...base, id: 'new', name: 'Gateway check', prompt: '', updated_at: 5 }] as never[];
+    const r = searchAll({ ...data([]), pages, jobs }, 'gateway');
+    expect(r.wiki.hits.map((h) => h.id)).toEqual(['title', 'body']);
+    expect(r.jobs.hits.map((h) => h.id)).toEqual(['new', 'old', 'prompt']);
+    expect(r.jobs.hits[0].titleHits).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(r.wiki.hits[1].snippetHits?.length).toBe(7);
+  });
+
   it('bold the matched words in the title and snippet', () => {
     const notes = { ...row('a', 'open', null), title: 'Send invoice', text: 'ask Kari about the invoice' } as ItemRow;
     const group = searchAll(data([notes]), 'invoice is:open', {}, 1000, String).tasks;
