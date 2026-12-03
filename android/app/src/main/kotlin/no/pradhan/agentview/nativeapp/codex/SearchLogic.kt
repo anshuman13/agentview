@@ -23,6 +23,18 @@ fun parseQuery(query: String): Query {
     return Query(words, tags, people, isOf, due)
 }
 
+// web shared/taskSearch.ts matchHits: indexes of every occurrence of each plain word, #tag and @person word, case-insensitive, sorted.
+fun matchHits(text: String?, query: String): List<Int> {
+    val q = parseQuery(query)
+    val t = (text ?: "").lowercase()
+    val hits = sortedSetOf<Int>()
+    for (w in q.words + q.tags + q.people) {
+        var i = t.indexOf(w)
+        while (i >= 0) { hits.addAll(i until i + w.length); i = t.indexOf(w, i + 1) }
+    }
+    return hits.toList()
+}
+
 private fun dueBefore(due: String, now: Long): Long =
     if (due == "overdue") now
     else java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate().plusDays(if (due == "week") 7 else 1).atStartOfDay(codexZone).toInstant().toEpochMilli()

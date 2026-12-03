@@ -82,7 +82,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
         }
         if (searching && query.isNotBlank()) {
             item { SectionHeader("Results", hit.size.takeIf { it > 0 }?.toString()) }
-            if (hit.isEmpty()) item { EmptyState("No task matches", icon = "search") } else item { Group { hit.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, onOpen = { onOpen(r) }) } } }
+            if (hit.isEmpty()) item { EmptyState("No task matches", icon = "search") } else item { Group { hit.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, mark = query, onOpen = { onOpen(r) }) } } }
             item { Group { ListRow("Search everything for \"${query.trim()}\"", leading = { AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted) }, onClick = { onSearchAll(query.trim()) }) } }
             return@LazyColumn
         }
@@ -236,10 +236,10 @@ internal fun GoalsPage(st: CodexState, profile: String?, now: Long, actions: Tas
 
 // Profile only under Show All, then the task state (Overdue in the error colour), then the snippet (web Search.tsx hitMeta).
 @Composable
-private fun hitMeta(h: Hit, all: Boolean) = buildAnnotatedString {
+private fun hitMeta(h: Hit, all: Boolean, mark: String) = buildAnnotatedString {
     hitParts(h, all).forEachIndexed { i, p ->
         if (i > 0) append(" · ")
-        if (p == "Overdue" && p == h.state) withStyle(SpanStyle(color = av.err)) { append(p) } else append(p)
+        if (p == "Overdue" && p == h.state) withStyle(SpanStyle(color = av.err)) { append(p) } else if (p == h.snippet) append(bolded(p, mark)) else append(p)
     }
 }
 
@@ -278,7 +278,7 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
         }
         scopeHits(groups, scope, shown).forEach { (g, rows) ->
             item { SectionHeader(g.label, g.hits.size.toString()) }
-            item { Group { rows.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(h.title, hitMeta(h, profile == null), muted = h.done, onClick = { open.getValue(g.key)(h) }) } } }
+            item { Group { rows.forEachIndexed { i, h -> if (i > 0) Hairline(); val mark = if (g.key == "tasks") settled else plain; ListRow(bolded(h.title, mark), hitMeta(h, profile == null, mark), muted = h.done, onClick = { open.getValue(g.key)(h) }) } } }
             val left = g.hits.size - rows.size
             if (left > 0) item {
                 val label = if (scope == "all") "Show all ${g.hits.size}" else "Show more ($left)"

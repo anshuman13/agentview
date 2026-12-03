@@ -48,6 +48,8 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
@@ -122,13 +124,20 @@ private val SWIPE = 80.dp
 private const val SWIPE_DELETE = 0.55f
 fun deletesOnSwipe(dx: Float, width: Float) = -dx > width * SWIPE_DELETE
 
+// The text with every query match (matchHits) in bold.
+fun bolded(text: String, query: String): AnnotatedString {
+    val hits = matchHits(text, query).toSet()
+    if (hits.isEmpty()) return AnnotatedString(text)
+    return buildAnnotatedString { text.forEachIndexed { i, c -> if (i in hits) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(c) } else append(c) } }
+}
+
 // Selection on a row: picking is on once any row is chosen, toggle chooses or drops this row. A long press toggles.
 class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Unit)
 
 // An open task: tap opens it, the circle checks it off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu, or with pick starts selecting.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, onOpen: () -> Unit) {
+fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, mark: String? = null, onOpen: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val isDone = row.status == "done" || row.status == "dismissed"
     val picking = pick?.picking == true
@@ -152,7 +161,7 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
     val body = @Composable {
         Box(Modifier.background(av.groupCard)) {
             ListRow(
-                title = row.title ?: UNTITLED,
+                title = (row.title ?: UNTITLED).let { if (mark.isNullOrBlank()) it else bolded(it, mark) },
                 meta = taskMeta(row, now, inDay),
                 leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (row.status == "dismissed") "Restore ${row.title}" else if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
                 state = if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,

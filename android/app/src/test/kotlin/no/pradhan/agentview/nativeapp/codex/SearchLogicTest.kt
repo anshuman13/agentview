@@ -44,6 +44,13 @@ class SearchLogicTest {
         }
     }
 
+    @Test fun matchHitsSharedHighlight() {
+        for (c in fx.getValue("highlight").jsonArray.map { it.jsonObject }) {
+            val hits = c.getValue("hits").jsonArray.map { it.jsonPrimitive.content.toInt() }
+            assertEquals(c.getValue("name").jsonPrimitive.content, hits, matchHits(c.getValue("text").jsonPrimitive.content, c.getValue("query").jsonPrimitive.content))
+        }
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))
