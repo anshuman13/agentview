@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "name": "meeting in 30 min leads",
+      "now": "2026-12-03T09:30:00",
+      "meetings": [{ "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" }],
+      "tasks": [{ "key": "t1", "at": "2026-12-03T09:45:00", "status": "open" }],
+      "out": { "meeting": "m1", "task": "t1", "lead": "meeting" }
+    },
+    {
+      "name": "meeting in 90 min with a 09:30 task puts the task first",
+      "now": "2026-12-03T08:30:00",
+      "meetings": [
+        { "key": "m2", "at": "2026-12-03T13:00:00", "ends_at": "2026-12-03T13:30:00" },
+        { "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" }
+      ],
+      "tasks": [
+        { "key": "t2", "at": "2026-12-03T11:00:00", "status": "open" },
+        { "key": "t1", "at": "2026-12-03T09:30:00", "status": "open" }
+      ],
+      "out": { "meeting": "m1", "task": "t1", "lead": "task" }
+    },
+    {
+      "name": "live meeting leads",
+      "now": "2026-12-03T10:10:00",
+      "meetings": [
+        { "key": "m0", "at": "2026-12-03T09:00:00", "ends_at": "2026-12-03T09:30:00" },
+        { "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" }
+      ],
+      "tasks": [{ "key": "t1", "at": "2026-12-03T10:15:00", "status": "open" }],
+      "out": { "meeting": "m1", "task": "t1", "lead": "meeting" }
+    },
+    {
+      "name": "meeting far off leads when no timed task is left",
+      "now": "2026-12-03T08:30:00",
+      "meetings": [{ "key": "m1", "at": "2026-12-03T14:00:00", "ends_at": "2026-12-03T15:00:00" }],
+      "tasks": [],
+      "out": { "meeting": "m1", "task": null, "lead": "meeting" }
+    },
+    {
+      "name": "undated, overdue and done tasks are never picked",
+      "now": "2026-12-03T08:30:00",
+      "meetings": [],
+      "tasks": [
+        { "key": "undated", "at": null, "status": "open" },
+        { "key": "overdue", "at": "2026-12-03T08:00:00", "status": "open" },
+        { "key": "done", "at": "2026-12-03T09:00:00", "status": "done" },
+        { "key": "t1", "at": "2026-12-03T16:00:00", "status": "open" }
+      ],
+      "out": { "meeting": null, "task": "t1", "lead": "task" }
+    },
+    {
+      "name": "nothing left",
+      "now": "2026-12-03T17:00:00",
+      "meetings": [{ "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" }],
+      "tasks": [{ "key": "undated", "at": null, "status": "open" }, { "key": "overdue", "at": "2026-12-03T16:00:00", "status": "open" }],
+      "out": { "meeting": null, "task": null, "lead": null }
+    }
+  ]
+}

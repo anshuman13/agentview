@@ -1,0 +1,10 @@
+import { expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { upNext, type PlainRow } from './overview';
+
+const load = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
+const ms = (s: string | null) => (s == null ? null : Date.parse(s));
+const rows = (list: { key: string; at: string | null; ends_at?: string; status?: string }[]): PlainRow[] =>
+  list.map((r) => ({ ...r, at: ms(r.at), ends_at: ms(r.ends_at ?? null) }));
+
+for (const c of load('up-next.json').cases) it(`upNext: ${c.name}`, () => expect(upNext(rows(c.meetings), rows(c.tasks), Date.parse(c.now))).toEqual(c.out));

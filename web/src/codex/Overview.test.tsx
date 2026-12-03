@@ -167,9 +167,25 @@ describe('Overview', () => {
     const rows = Array.from({ length: 9 }, (_, i) => task(`r${i}`, `Chore ${i}`, at(10 + i)));
     const a = meeting('a', 'Standup', at(5));
     const html = render({ next: a, meetingsToday: [a] }, rows);
-    expect(html).toContain('Show all 9');
-    expect(html).toContain('Chore 4');
-    expect(html).not.toContain('Chore 5');
+    expect(html.indexOf('Standup')).toBeLessThan(html.indexOf('Chore 0'));
+    expect(html).toContain('Show all 8');
+    expect(html).toContain('Chore 5');
+    expect(html).not.toContain('Chore 6');
+  });
+
+  it('puts a timed task before a meeting that is more than 60 minutes away, and never an undated one', () => {
+    mocks.needs = []; mocks.queue = [];
+    const day = new Date(now); day.setHours(8, 30, 0, 0);
+    const t0 = day.getTime(), min = (m: number) => t0 + m * 60000;
+    setSystemTime(t0);
+    try {
+      const standup = meeting('a', 'Standup', min(90));
+      const html = render({ next: standup, meetingsToday: [standup] }, [task('u', 'Undated chore', null), task('t', 'Send invoice', min(60))]);
+      const up = html.slice(html.indexOf('Up next'), html.indexOf('>Today<'));
+      expect(up.indexOf('Send invoice')).toBeGreaterThan(-1);
+      expect(up.indexOf('Send invoice')).toBeLessThan(up.indexOf('Standup'));
+      expect(up).not.toContain('Undated chore');
+    } finally { setSystemTime(); }
   });
 
   it('shows N of M done in the Today header and only when something is done', () => {

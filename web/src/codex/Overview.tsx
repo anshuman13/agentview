@@ -17,6 +17,7 @@ import { useView } from './view';
 import { when } from './tasks/time';
 import type { useSplit } from './tasks/split';
 import { UpNext } from './overview/UpNext';
+import { upNext } from '../../../shared/overview';
 import { riskNotes, TodayList } from './overview/TodayList';
 import { live } from './data/wiki/wiki';
 import { PlanDay } from './overview/PlanDay';
@@ -55,9 +56,14 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   const openLate = s.overdue.filter((r) => r.status === 'open');
   const openCount = new Set([...openDue, ...openLate].map((r) => r.profile + r.id)).size;
   const todo = [...openDue].sort((a, b) => (atTime(a.at) ?? 0) - (atTime(b.at) ?? 0));
-  const task = s.next ? undefined : todo[0];
+  const key = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
+  // s.next can have started before today (a running overnight event), so it joins today's meetings.
+  const meetings = s.next && !s.meetingsToday.includes(s.next) ? [s.next, ...s.meetingsToday] : s.meetingsToday;
+  const pick = upNext(meetings.map((m) => ({ key: key(m), at: m.starts_at ?? null, ends_at: m.ends_at })), todo.map((r) => ({ key: key(r), at: atTime(r.at), status: r.status })), now);
+  const next = meetings.find((m) => key(m) === pick.meeting);
+  const task = todo.find((r) => key(r) === pick.task);
   const risk = riskNotes([...s.overdue, ...s.today, ...s.later], live(snap.meetings).filter((m) => filter === 'all' || m.profile === filter), minute * 60000);
-  const others = s.meetingsToday.filter((m) => m !== s.next && (m.ends_at ?? m.starts_at!) > now);
+  const others = s.meetingsToday.filter((m) => m !== next && (m.ends_at ?? m.starts_at!) > now);
   const nextHint = () => {
     const later = s.later.filter((r) => atTime(r.at) != null).sort((a, b) => atTime(a.at)! - atTime(b.at)!)[0];
     const meeting = s.nextLater;
@@ -67,8 +73,8 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   return (
     <>
       <CalendarSyncBanner />
-      {s.next || task ? (
-        <UpNext meeting={s.next} task={task} now={now} onPrep={onPrep} />
+      {next || task ? (
+        <UpNext meeting={next} task={task} taskFirst={pick.lead === 'task'} now={now} onPrep={onPrep} />
       ) : (
         <EmptyState size="md" icon="pass" title={nextHint()} action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>New task</Button>} />
       )}
