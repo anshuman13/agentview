@@ -38,4 +38,15 @@ class OverviewLogicTest {
             assertEquals(c.getValue("name").jsonPrimitive.content, want, todayRows(rows(c, "overdue"), rows(c, "meetings"), rows(c, "tasks"), pick, time(c, "now")!!))
         }
     }
+
+    @Test fun needsPreviewSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/needs-preview.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val needs = c.getValue("needs").jsonArray.map { it.jsonObject.let { n -> n.getValue("key").jsonPrimitive.content to n.getValue("kind").jsonPrimitive.content } }
+            val queue = c.getValue("queue").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
+            val o = c.getValue("out").jsonObject
+            val want = NeedsPick(o.getValue("keys").jsonArray.map { it.jsonPrimitive.content }, o.getValue("total").jsonPrimitive.content.toInt())
+            assertEquals(c.getValue("name").jsonPrimitive.content, want, needsPreview(needs, queue, c.getValue("cap").jsonPrimitive.content.toInt()))
+        }
+    }
 }

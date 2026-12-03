@@ -297,7 +297,7 @@ private fun CodexBody(hub: Hub, st: CodexState, nav: CodexNav, profile: String?,
         !st.loaded -> Loading("Loading Codex…")
         extra == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
         extra != null -> pages.SaveableStateProvider(extra) { ExtraContent(extra, hub, st, profile, now, actions, ops, nav.chips, nav.decisions, nav::toggleChip, nav::push, nav::pop, { nav.pop(); openNeeds() }, nav::openRow) }
-        page == "overview" -> OverviewPage(hub, st, profile, now, actions, nav::openRow, openNeeds, { nav.page = "goals" }, { nav.page = "tasks" }, { nav.adding = true }, meeting) { nav.push("meeting:${it.key}#notes") }
+        page == "overview" -> OverviewPage(hub, st, profile, now, actions, nav::openRow, openNeeds, { nav.page = "goals" }, { nav.page = "tasks" }, { nav.adding = true }, meeting, { nav.push("job:${it.key}") }) { nav.push("meeting:${it.key}#notes") }
         page == "tasks" -> TasksPage(st, profile, now, actions, nav.searching, nav.query, { nav.query = it }, nav::openRow, { nav.page = "tag:$it" }, nav.picked, { nav.picked = it }, meeting) { searchQuery = it; searchScope = "all"; nav.push("search") }
         page == "goals" -> GoalsPage(st, profile, now, actions, ops.goals, nav::openRow) { nav.addingGoal = it.id; nav.adding = true }
         page == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)

@@ -76,6 +76,8 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.select
+import no.pradhan.agentview.nativeapp.codex.wiki.agoText
+import no.pradhan.agentview.nativeapp.ui.agoShort
 
 @Composable
 fun AskBar(hub: Hub, st: CodexState, profile: String?) {
@@ -111,22 +113,21 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
     }
 }
 
-private class OverviewData(val profile: String?, val s: Split, val mt: Meetings, val needs: List<Need>, val needsTotal: Int, val today: Today, val risk: Map<String, String>)
+private class OverviewData(val profile: String?, val s: Split, val mt: Meetings, val needs: List<Need>, val queue: List<Row>, val today: Today, val risk: Map<String, String>)
 
 @Composable
 private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now: Long): OverviewData {
     val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
     val mt = remember(st.meetings, profile, now / 60_000) { meetingsOf(st.meetings, profile, now) }
-    val counts by hub.counts.collectAsState()
     val needsView by hub.needed.collectAsState()
     val needs = needsView.list
     val today = remember(s, mt) { overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now) }
     val risk = remember(s, st.meetings, profile) { riskNotes(s, st.meetings, profile, now) }
-    return OverviewData(profile, s, mt, needs, counts.needsYou, today, risk)
+    return OverviewData(profile, s, mt, needs, needsView.queue, today, risk)
 }
 
 @Composable
-fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onGoals: () -> Unit, onTasks: () -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onNotes: (Row) -> Unit) {
+fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onGoals: () -> Unit, onTasks: () -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit, onNotes: (Row) -> Unit) {
     val d = rememberOverviewData(hub, st, profile, now)
     val goals = remember(st.items, profile, now / 60_000) { goalsOf(st.items, now, profile) }
     val free = remember(st.meetings, profile, now / 60_000) { weekFreeMinutes(timedMeetings(st.meetings, profile).map { it.startsAt!! to it.endsAt!! }, now) }
@@ -140,7 +141,8 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
         if (failedCalendars.isNotEmpty()) item(key = "failed-calendars") {
             Group { failedCalendars.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(calendarFailText(h, failedCalendars.size), h.ok?.let { "Last synced ${clock(it)}" } ?: "Never synced", trailing = if (hub.readOnly) null else ({ Button("Reconnect", { hub.openConnectors(calendarAccount(h)) {} }, size = ButtonSize.Sm) })) } }
         }
-        item(key = "up-next") { UpNextSection(hub, st, d, now, actions, onOpen, onNeeds, onAdd, onMeeting, onNotes) }
+        item(key = "up-next") { UpNextSection(hub, st, d, now, actions, onOpen, onAdd, onMeeting, onNotes) }
+        if (d.needs.isNotEmpty() || d.queue.isNotEmpty()) item(key = "needs") { needsSection(d, now, onOpen, onNeeds, onMeeting, onJob) }
         agentSections(groups) { hub.link.value = DeepLink(chat = it) }
         if (d.today.entries.isNotEmpty()) todaySection(d, now, actions, onOpen, onMeeting, onTasks)
         morningSection(hub, st, profile, now, onOpen)
@@ -152,7 +154,7 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
 }
 
 @Composable
-private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onNotes: (Row) -> Unit) {
+private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onNotes: (Row) -> Unit) {
     val mt = d.mt
     val task = d.today.upNextTask
     if (mt.next != null || task != null) {
@@ -182,10 +184,35 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
         if (hasOpenTasks(st.items, d.profile)) EmptyState(title, icon = "pass")
         else EmptyState(title, icon = "pass") { Button("New task", onAdd, variant = ButtonVariant.Filled, size = ButtonSize.Sm) }
     }
-    if (d.needsTotal > 0) {
-        Group(Modifier.padding(top = Tokens.sp4)) { ListRow("Needs you", onClick = onNeeds, trailing = { Badge("${d.needsTotal}", BadgeTone.Quiet); Chevron() }) }
+}
+
+// web NeedsPreview: the first rows of Needs you with the sheet row's title and meta, and Show all N opening the sheet.
+@Composable
+private fun needsSection(d: OverviewData, now: Long, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit) {
+    val uri = LocalUriHandler.current
+    val asks = d.queue.associateBy { "ask:${it.key}" }
+    val byKey = d.needs.associateBy { it.keys[0] }
+    val pick = needsPreview(d.needs.map { it.keys[0] to needKind(it) }, asks.keys.toList())
+    SectionHeader("Needs you", pick.total.toString())
+    Group {
+        pick.keys.forEachIndexed { i, k ->
+            if (i > 0) Hairline()
+            val ask = asks[k]
+            if (ask != null) ListRow(ask.title ?: "", listOfNotNull(ask.people?.ifEmpty { null } ?: if (ask.source == "gmail") "Gmail" else "Slack", agoShort(ask.statusTime, now)).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onOpen(ask) })
+            else when (val n = byKey.getValue(k)) {
+                is Need.JustEnded -> ListRow(n.meeting.title ?: "", "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) })
+                is Need.FailedJobRow -> ListRow("${n.job.str("name")?.ifEmpty { null } ?: "Job"} failed", listOfNotNull(firstLine(n.run.str("output")).ifEmpty { null }, n.run.long("finished_at")?.let { agoText(it, now) }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onJob(n.job) })
+                is Need.StaleAsks -> ListRow("${plural(n.count, "ask")} older than $STALE_DAYS days", "oldest ${agoShort(n.oldest, now)}", onClick = onNeeds)
+                is Need.Wiki -> ListRow("${n.count} wiki ${if (n.count == 1) "claim waits" else "claims wait"} for you", "Review all", onClick = onNeeds)
+                is Need.Slack -> ListRow(n.bullet.title, "Slack" + (n.bullet.why.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""), lines = 1, metaLines = 1, onClick = { safeHref(n.bullet.url)?.let { uri.openUri(it) } ?: onNeeds() })
+                is Need.Dm -> ListRow(n.chat.str("name") ?: "DM", listOfNotNull("DM", n.chat.long("last_at")?.let { agoText(it, now) }, n.chat.str("summary")?.ifEmpty { null }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { safeHref(n.chat.str("url"))?.let { uri.openUri(it) } ?: onNeeds() })
+            }
+        }
+        if (pick.total > pick.keys.size) { Hairline(); ListRow("Show all ${pick.total}", onClick = onNeeds, trailing = { Chevron() }) }
     }
 }
+
+private fun needKind(n: Need) = when (n) { is Need.JustEnded -> "justEnded"; is Need.FailedJobRow -> "failedJob"; is Need.StaleAsks -> "staleAsks"; is Need.Wiki -> "wiki"; is Need.Slack -> "slack"; is Need.Dm -> "dm" }
 
 // Today's briefs in one folding Morning brief section, each as Duet writes it: the headline, then one "Topic: status" line each; Close hides one for the day.
 private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: String?, now: Long, onOpen: (Row) -> Unit) {

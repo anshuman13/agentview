@@ -38,3 +38,13 @@ fun todayRows(overdue: List<PlainRow>, meetings: List<PlainRow>, tasks: List<Pla
     if (undated > 0) out += TodayEntry("undated", count = undated)
     return out
 }
+
+// shared/overview.ts needsPreview: just-ended meetings first, then the other needs in rank order, then the reply queue.
+data class NeedsPick(val keys: List<String>, val total: Int)
+
+const val NEEDS_SHOWN = 3
+
+fun needsPreview(needs: List<Pair<String, String>>, queue: List<String>, cap: Int = NEEDS_SHOWN): NeedsPick {
+    val keys = needs.filter { it.second == "justEnded" }.map { it.first } + needs.filter { it.second != "justEnded" }.map { it.first } + queue
+    return NeedsPick(keys.take(cap), keys.size)
+}
