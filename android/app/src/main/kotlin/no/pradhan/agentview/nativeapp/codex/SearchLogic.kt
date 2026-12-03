@@ -38,3 +38,20 @@ fun hitState(row: Row, now: Long, due: (Long) -> String = { whenText(it, now) },
 
 // A search hit's meta parts: the profile only under Show All, then the state, then the snippet.
 fun hitParts(h: Hit, all: Boolean): List<String> = listOfNotNull(profileLabel(h.row.profile).takeIf { all }, h.state, h.snippet).filter { it.isNotEmpty() }
+
+// web shared/taskSearch.ts SEARCH_SCOPES: the Search page chips.
+val SEARCH_SCOPES = listOf("all" to "All", "tasks" to "Tasks", "meetings" to "Meetings", "transcripts" to "Transcripts", "wiki" to "Wiki", "jobs" to "Jobs")
+const val SCOPE_PAGE = 50
+private const val GROUP_CAP = 5
+
+class ScopeGroup(val key: String, val label: String, val hits: List<Hit>)
+
+// The chips with their counts: All always, the rest only with hits.
+fun scopeChips(groups: List<ScopeGroup>): List<Triple<String, String, Int>> = SEARCH_SCOPES.mapNotNull { (k, label) ->
+    val n = if (k == "all") groups.sumOf { it.hits.size } else groups.find { it.key == k }?.hits?.size ?: 0
+    Triple(k, label, n).takeIf { k == "all" || n > 0 }
+}
+
+// The groups a scope shows with the rows on screen: every group 5 at a time under All, the scoped group alone up to shown.
+fun scopeHits(groups: List<ScopeGroup>, scope: String, shown: Int = SCOPE_PAGE): List<Pair<ScopeGroup, List<Hit>>> =
+    groups.filter { it.hits.isNotEmpty() && (scope == "all" || it.key == scope) }.map { it to it.hits.take(if (scope == "all") GROUP_CAP else shown) }

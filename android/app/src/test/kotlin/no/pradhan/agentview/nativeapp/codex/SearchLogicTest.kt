@@ -43,4 +43,16 @@ class SearchLogicTest {
         assertEquals(listOf("Work", "Done 1 Dec", "snip"), hitParts(h, true))
         assertEquals(listOf("Done 1 Dec", "snip"), hitParts(h, false))
     }
+
+    private fun group(key: String, n: Int) = ScopeGroup(key, key, List(n) { Hit(Row("items", "$key$it", WORK), "t$it", "") })
+
+    @Test fun scopeHitsShowsFiveEachUnderAllAndOneGroupInAScope() {
+        val groups = listOf(group("tasks", 120), group("meetings", 3), group("transcripts", 0), group("wiki", 0), group("jobs", 1))
+        assertEquals(listOf("tasks" to 5, "meetings" to 3, "jobs" to 1), scopeHits(groups, "all").map { (g, l) -> g.key to l.size })
+        assertEquals(listOf("tasks" to 50), scopeHits(groups, "tasks").map { (g, l) -> g.key to l.size })
+        assertEquals(listOf("tasks" to 100), scopeHits(groups, "tasks", 100).map { (g, l) -> g.key to l.size })
+        assertEquals(listOf("meetings" to 3), scopeHits(groups, "meetings").map { (g, l) -> g.key to l.size })
+        assertEquals(listOf("all" to 124, "tasks" to 120, "meetings" to 3, "jobs" to 1), scopeChips(groups).map { it.first to it.third })
+        assertEquals(listOf("all" to 0), scopeChips(groups.map { ScopeGroup(it.key, it.label, emptyList()) }).map { it.first to it.third })
+    }
 }

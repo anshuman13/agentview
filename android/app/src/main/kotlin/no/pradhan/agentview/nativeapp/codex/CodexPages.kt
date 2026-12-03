@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -239,7 +242,7 @@ private fun hitMeta(h: Hit, all: Boolean) = buildAnnotatedString {
 }
 
 @Composable
-internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery: (String) -> Unit, opened: Set<String>, onOpened: (Set<String>) -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onRoute: (String) -> Unit, findSaid: suspend (String, String?) -> List<TranscriptHit>) {
+internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery: (String) -> Unit, scope: String, onScope: (String) -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onRoute: (String) -> Unit, findSaid: suspend (String, String?) -> List<TranscriptHit>) {
     val settled = rememberSettled(query)
     val hits = remember(st.items, st.meetings, st.pages, st.facts, st.jobs, profile, settled) { searchAll(st, settled, profile) }
     val said by produceState(emptyList<TranscriptHit>(), settled, profile) {
@@ -247,20 +250,38 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
         if (settled.isNotBlank()) value = runCatching { findSaid(settled.trim(), profile) }.getOrDefault(emptyList())
     }
     val transcripts = remember(st.meetings, said, profile) { transcriptHits(st.meetings, said, profile) }
+    val groups = listOf(
+        ScopeGroup("tasks", "Tasks and notes", hits.tasks),
+        ScopeGroup("meetings", "Meetings", hits.meetings),
+        ScopeGroup("transcripts", "Transcripts", transcripts),
+        ScopeGroup("wiki", "Wiki", hits.wiki),
+        ScopeGroup("jobs", "Jobs", hits.jobs),
+    )
+    val open = mapOf<String, (Hit) -> Unit>(
+        "tasks" to { onOpen(it.row) },
+        "meetings" to { onMeeting(it.row) },
+        "transcripts" to { onRoute(saidRoute(it.row.key, settled)) },
+        "wiki" to { h -> h.route?.let(onRoute) },
+        "jobs" to { h -> h.route?.let(onRoute) },
+    )
+    var shown by remember(settled, scope) { mutableIntStateOf(SCOPE_PAGE) }
     LazyColumn(Modifier.fillMaxSize()) {
         item { SearchField(query, onQuery, "Search tasks, meetings, transcripts, wiki and jobs") }
-        fun section(label: String, list: List<Hit>, open: (Hit) -> Unit) {
-            if (list.isEmpty()) return
-            val all = label in opened
-            item { SectionHeader(label, list.size.toString()) }
-            item { Group { (if (all) list else list.take(5)).forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(h.title, hitMeta(h, profile == null), muted = h.done, onClick = { open(h) }) } } }
-            if (!all && list.size > 5) item { Button("Show all ${list.size}", { onOpened(opened + label) }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
+        if (query.isBlank()) return@LazyColumn
+        item {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+                scopeChips(groups).forEach { (k, label, n) -> Chip("$label $n", { onScope(k) }, on = scope == k) }
+            }
         }
-        section("Tasks and notes", hits.tasks) { onOpen(it.row) }
-        section("Meetings", hits.meetings) { onMeeting(it.row) }
-        section("Transcripts", transcripts) { onRoute(saidRoute(it.row.key, settled)) }
-        section("Wiki", hits.wiki) { h -> h.route?.let(onRoute) }
-        section("Jobs", hits.jobs) { h -> h.route?.let(onRoute) }
+        scopeHits(groups, scope, shown).forEach { (g, rows) ->
+            item { SectionHeader(g.label, g.hits.size.toString()) }
+            item { Group { rows.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(h.title, hitMeta(h, profile == null), muted = h.done, onClick = { open.getValue(g.key)(h) }) } } }
+            val left = g.hits.size - rows.size
+            if (left > 0) item {
+                val label = if (scope == "all") "Show all ${g.hits.size}" else "Show more ($left)"
+                Button(label, { if (scope == "all") onScope(g.key) else shown += SCOPE_PAGE }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            }
+        }
         if (query.isNotBlank() && hits.total == 0 && transcripts.isEmpty()) item { EmptyState("No matches", icon = "search") }
     }
 }
