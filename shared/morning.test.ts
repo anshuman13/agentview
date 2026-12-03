@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { closedRows, morningLines, parseMorningRows } from './morning';
+import { taskRows, morningLines, parseMorningRows } from './morning';
 
 it('turns brief rows into one line per topic, first item and how many more', () => {
   const rows = parseMorningRows(JSON.stringify([
@@ -10,15 +10,17 @@ it('turns brief rows into one line per topic, first item and how many more', () 
     { section: 'plan', title: '1 task at risk', meta: '' },
     { section: 'closed', title: 'Reply to Per', meta: 'Answered', item: 't1' },
     { section: 'closed', title: 'Send deck', meta: 'Sent', item: 't2' },
+    { section: 'maybe', title: 'Book room', meta: 'Booked · https://x.slack.com/p1', item: 't3' },
   ]));
   expect(morningLines(rows)).toEqual([
     { label: 'Meetings', text: 'Standup (09:00-09:30) and 1 more' },
     { label: 'Time', text: 'Free 7h30, 1 task at risk' },
     { label: 'Tasks', text: 'Send invoice (overdue)' },
   ]);
-  expect(closedRows(rows)).toEqual([
+  expect(taskRows(rows, 'closed')).toEqual([
     { title: 'Reply to Per', meta: 'Answered', item: 't1' },
     { title: 'Send deck', meta: 'Sent', item: 't2' },
   ]);
+  expect(taskRows(rows, 'maybe')).toEqual([{ title: 'Book room', meta: 'Booked · https://x.slack.com/p1', item: 't3' }]);
   expect(parseMorningRows('nope')).toEqual([]);
 });

@@ -3,7 +3,7 @@ import { openDb } from '../core/db.js';
 import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY, HOUR } from '../core/time.js';
-import { checkPrompt, closeShipped, doneCheck, doneCheckScan, markChecked, pickTasks, runDoneChecks, type Verdict } from './doneCheck.js';
+import { checkPrompt, closeShipped, doneCheck, doneCheckScan, markChecked, pickTasks, rejectedOf, runDoneChecks, type Verdict } from './doneCheck.js';
 import { scanRoutes } from '../routes/scan.js';
 import { Reply } from '../routes/http.js';
 
@@ -202,6 +202,10 @@ test('a rejected done verdict is counted and logged, keeps its old checked time 
   expect(get(db, 'rejected').status).toBe('open');
   expect(seen(db)).toEqual({ rejected: NOW - 2 * DAY, open: NOW, later: NOW });
   expect(pickTasks(db, 'work', NOW + DAY).map((t) => t.id)).toEqual(['rejected', 'open', 'later']);
+  expect(rejectedOf(db, 'work')).toEqual({ rejected: { url: 'https://x.slack.com/archives/C1/p404', reason: 'replied', at: NOW } });
+  expect(rejectedOf(db, 'personal')).toEqual({});
+  await doneCheck(db, 'work', NOW + DAY, stub([{ id: 'rejected', verdict: 'open' }], [], []));
+  expect(rejectedOf(db, 'work')).toEqual({});
 });
 
 test('a meeting action closes with a later meeting\'s event link from task_context', async () => {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { live, type Brief } from '../data/wiki/wiki';
 import { openTask, type Filter } from '../view';
-import { closedRows, morningLines, parseMorningRows, MORNING_LABELS } from '../../../../shared/morning';
+import { morningLines, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
 import { IconButton } from '../../ui/Button';
 import { save, stored } from '../../ui/util';
 
@@ -24,7 +24,6 @@ export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: 
     <>
       {today.map((b) => {
         const rows = parseMorningRows(b.rows);
-        const closed = closedRows(rows);
         return (
         <section key={b.profile + b.id} className="ov-morning">
           <div className="ov-morning-head">
@@ -33,13 +32,16 @@ export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: 
           </div>
           <ul>
             {morningLines(rows).map((l) => <li key={l.label}><b>{l.label}:</b> {l.text}</li>)}
-            {closed.length > 0 && (
-              <li><b>{MORNING_LABELS.closed}:</b>{' '}
-                {closed.map((c, i) => (
-                  <span key={c.item}>{i > 0 && ', '}<button type="button" className="ov-morning-link" onClick={() => openTask({ profile: b.profile, id: c.item })}>{c.title}</button>{c.meta && ` (${c.meta})`}</span>
-                ))}
-              </li>
-            )}
+            {TASK_SECTIONS.map((s) => {
+              const list = taskRows(rows, s);
+              return list.length > 0 && (
+                <li key={s}><b>{MORNING_LABELS[s]}:</b>{' '}
+                  {list.map((c, i) => (
+                    <span key={c.item}>{i > 0 && ', '}<button type="button" className="ov-morning-link" onClick={() => openTask({ profile: b.profile, id: c.item })}>{c.title}</button>{c.meta && ` (${c.meta})`}</span>
+                  ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
         );

@@ -20,6 +20,11 @@ const ROLL_FIELDS = new Set(['at', 'rolls', 'rolled_from']);
 
 export type CheckTask = { id: string; profile: Profile; title: string; text: string | null; source: string | null; source_url: string | null; status: string; tags: string | null; field_times: string | null; rolls?: number | null };
 
+// Done verdicts the evidence rule turned down, per profile and task, for the morning brief's "Maybe done" rows.
+export type Rejected = { url: string; reason: string; at: number };
+const rejectedKey = (profile: Profile) => `donecheck:rejected:${profile}`;
+export const rejectedOf = (db: Database, profile: Profile) => JSON.parse(getMeta(db, rejectedKey(profile)) ?? '{}') as Record<string, Rejected>;
+
 const seenTimes = (db: Database) => JSON.parse(getMeta(db, SEEN) ?? '{}') as Record<string, number>;
 
 export function markChecked(db: Database, ids: string[], now: number) {
@@ -169,8 +174,26 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
   if (dry) {
     const answered = new Set(verdicts.map((v) => v.id));
     for (const t of tasks) if (!answered.has(t.id)) dry.push({ id: t.id, title: t.title, verdict: 'unsaved', kept: false });
-  } else markChecked(db, tasks.filter((t) => !rejected.has(t.id)).map((t) => t.id), now);
+  } else {
+    markChecked(db, tasks.filter((t) => !rejected.has(t.id)).map((t) => t.id), now);
+    keepRejected(db, tasks, verdicts, rejected, now);
+  }
   return { closed, rejected: rejected.size };
+}
+
+// Keeps each rejected verdict's link, reason and time, and drops a task's entry once a pass gives it another verdict.
+function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rejected: Set<string>, now: number) {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  for (const profile of new Set(tasks.map((t) => t.profile))) {
+    const kept = rejectedOf(db, profile);
+    for (const v of verdicts) {
+      if (byId.get(v.id)?.profile !== profile) continue;
+      if (rejected.has(v.id)) kept[v.id] = { url: trimUrl(v.url?.trim() ?? ''), reason: v.reason?.trim() ?? '', at: now };
+      else delete kept[v.id];
+    }
+    for (const [id, r] of Object.entries(kept)) if (r.at < now - 30 * DAY) delete kept[id];
+    setMeta(db, rejectedKey(profile), JSON.stringify(kept));
+  }
 }
 
 // A runner without servers is taken to have Slack, Linear and Gmail.

@@ -8,19 +8,19 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 
 // shared/morning.ts: today's morning brief rows as Duet's "Topic: status" lines.
 data class MorningRow(val section: String, val title: String, val meta: String, val item: String? = null)
-data class ClosedRow(val title: String, val meta: String, val item: String)
+data class TaskRow(val title: String, val meta: String, val item: String)
 data class MorningLine(val label: String, val text: String)
 
-private val LABELS = linkedMapOf("note" to "Note", "meetings" to "Meetings", "plan" to "Time", "tasks" to "Tasks", "waiting" to "Waiting", "asks" to "Slack asks", "said" to "You said", "left" to "From last workday", "closed" to "Closed by Codex")
+private val LABELS = linkedMapOf("note" to "Note", "meetings" to "Meetings", "plan" to "Time", "tasks" to "Tasks", "waiting" to "Waiting", "asks" to "Slack asks", "said" to "You said", "left" to "From last workday", "closed" to "Closed by Codex", "maybe" to "Maybe done")
 
 private fun MorningRow.one() = if (meta.isNotEmpty()) "$title ($meta)" else title
 
-val CLOSED_LABEL = LABELS.getValue("closed")
+// Sections listed one task per row, with their labels, so each opens its task; morningLines leaves them out.
+val TASK_SECTIONS = listOf("closed", "maybe").associateWith { LABELS.getValue(it) }
 
-// The tasks Codex closed, one per row, so each opens its task; morningLines leaves them out.
-fun closedRows(rows: List<MorningRow>) = rows.filter { it.section == "closed" && it.item != null }.map { ClosedRow(it.title, it.meta, it.item!!) }
+fun taskRows(rows: List<MorningRow>, section: String) = rows.filter { it.section == section && it.item != null }.map { TaskRow(it.title, it.meta, it.item!!) }
 
-fun morningLines(rows: List<MorningRow>): List<MorningLine> = LABELS.filterKeys { it != "closed" }.mapNotNull { (section, label) ->
+fun morningLines(rows: List<MorningRow>): List<MorningLine> = LABELS.filterKeys { it !in TASK_SECTIONS }.mapNotNull { (section, label) ->
     val of = rows.filter { it.section == section }
     if (of.isEmpty()) null
     else MorningLine(label, if (section == "plan" || section == "note") of.joinToString(", ") { it.one() } else of[0].one() + if (of.size > 1) " and ${of.size - 1} more" else "")

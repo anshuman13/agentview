@@ -1,18 +1,19 @@
 // The morning brief card: today's brief per profile and its rows as Duet's "Topic: status" lines.
 export type MorningRow = { section: string; title: string; meta: string; item?: string };
 
-export const MORNING_LABELS: Record<string, string> = { note: 'Note', meetings: 'Meetings', plan: 'Time', tasks: 'Tasks', waiting: 'Waiting', asks: 'Slack asks', said: 'You said', left: 'From last workday', closed: 'Closed by Codex' };
+export const MORNING_LABELS: Record<string, string> = { note: 'Note', meetings: 'Meetings', plan: 'Time', tasks: 'Tasks', waiting: 'Waiting', asks: 'Slack asks', said: 'You said', left: 'From last workday', closed: 'Closed by Codex', maybe: 'Maybe done' };
 const ORDER = Object.keys(MORNING_LABELS);
+// Sections listed one task per row, so each opens its task; morningLines leaves them out.
+export const TASK_SECTIONS = ['closed', 'maybe'];
 
 const one = (r: MorningRow) => (r.meta ? `${r.title} (${r.meta})` : r.title);
 
-// The tasks Codex closed, one per row, so each opens its task; morningLines leaves them out.
-export function closedRows(rows: MorningRow[]) {
-  return rows.filter((r) => r.section === 'closed' && r.item).map((r) => ({ title: r.title, meta: r.meta, item: r.item! }));
+export function taskRows(rows: MorningRow[], section: string) {
+  return rows.filter((r) => r.section === section && r.item).map((r) => ({ title: r.title, meta: r.meta, item: r.item! }));
 }
 
 export function morningLines(rows: MorningRow[]) {
-  return ORDER.filter((s) => s !== 'closed').flatMap((section) => {
+  return ORDER.filter((s) => !TASK_SECTIONS.includes(s)).flatMap((section) => {
     const of = rows.filter((r) => r.section === section);
     if (!of.length) return [];
     const text = section === 'plan' || section === 'note' ? of.map(one).join(', ') : `${one(of[0])}${of.length > 1 ? ` and ${of.length - 1} more` : ''}`;

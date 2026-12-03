@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { openDb } from '../core/db.js';
+import { openDb, setMeta } from '../core/db.js';
 import { aheadDay, briefId, buildBrief, runAhead, runBriefs } from './brief.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime();
@@ -274,4 +274,20 @@ it('lists tasks Codex closed since the last brief, with their reason', () => {
   expect(b.text).toContain('Closed by Codex · 2\n- Send invoice (Sent on Slack)\n- Reply to Per (Answered)');
   expect(b.rows.filter((r) => r.section === 'closed').map((r) => [r.item, r.meta])).toEqual([['c1', 'Sent on Slack'], ['c2', 'Answered']]);
   expect(buildBrief(seed(), 'work', at(MON, 8)).text).not.toContain('Closed by Codex');
+});
+
+it('lists done verdicts the evidence rule turned down since the last brief while their task is still open', () => {
+  const db = seed();
+  db.prepare("INSERT INTO briefs (id, profile, version, updated_at, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, 'morning', 'x', ?, ?)").run(briefId(at(MON - 3, 8)), at(MON - 3, 0), at(MON - 3, 8));
+  db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status) VALUES ('u1', 'work', 1, 0, 'Book the room', 'action', 'unassigned')").run();
+  setMeta(db, 'donecheck:rejected:work', JSON.stringify({
+    t2: { url: 'https://x.slack.com/archives/C1/p2', reason: 'Called on Friday', at: at(MON - 1, 9) },
+    u1: { url: '', reason: 'Booked', at: at(MON - 1, 10) },
+    t1: { url: 'https://x.slack.com/archives/C1/p1', reason: 'Too old', at: at(MON - 4, 9) },
+    x2: { url: 'https://x.slack.com/archives/C1/p3', reason: 'Closed since', at: at(MON - 1, 9) },
+  }));
+  const b = buildBrief(db, 'work', at(MON, 8));
+  expect(b.text).toContain('Maybe done · 2\n- Call bank (Called on Friday · https://x.slack.com/archives/C1/p2)\n- Book the room (Booked)');
+  expect(b.rows.filter((r) => r.section === 'maybe').map((r) => [r.item, r.meta])).toEqual([['t2', 'Called on Friday · https://x.slack.com/archives/C1/p2'], ['u1', 'Booked']]);
+  expect(buildBrief(seed(), 'work', at(MON, 8)).text).not.toContain('Maybe done');
 });

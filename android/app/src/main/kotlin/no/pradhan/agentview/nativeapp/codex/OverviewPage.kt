@@ -205,15 +205,17 @@ private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: Stri
                         buildAnnotatedString { withStyle(SpanStyle(color = av.fg, fontWeight = FontWeight.SemiBold)) { append("${l.label}: ") }; append(l.text) },
                         style = Type.subheadline, color = av.fgMuted, modifier = Modifier.padding(end = Tokens.sp6, top = Tokens.sp1),
                     )
-                    val closed = closedRows(rows[b.key].orEmpty())
-                    if (closed.isNotEmpty()) Text("$CLOSED_LABEL:", style = Type.subheadline, color = av.fg, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Tokens.sp1))
-                    for (c in closed) {
-                        val task = st.items.firstOrNull { it.profile == b.profile && it.id == c.item }
-                        Text(
-                            buildAnnotatedString { withStyle(SpanStyle(color = if (task != null) av.accent else av.fg)) { append(c.title) }; if (c.meta.isNotEmpty()) append(" (${c.meta})") },
-                            style = Type.subheadline, color = av.fgMuted,
-                            modifier = Modifier.fillMaxWidth().then(if (task != null) Modifier.clickable { onOpen(task) } else Modifier).padding(end = Tokens.sp6, top = Tokens.sp2, bottom = Tokens.sp1),
-                        )
+                    for ((section, label) in TASK_SECTIONS) {
+                        val list = taskRows(rows[b.key].orEmpty(), section)
+                        if (list.isNotEmpty()) Text("$label:", style = Type.subheadline, color = av.fg, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Tokens.sp1))
+                        for (c in list) {
+                            val task = st.items.firstOrNull { it.profile == b.profile && it.id == c.item }
+                            Text(
+                                buildAnnotatedString { withStyle(SpanStyle(color = if (task != null) av.accent else av.fg)) { append(c.title) }; if (c.meta.isNotEmpty()) append(" (${c.meta})") },
+                                style = Type.subheadline, color = av.fgMuted,
+                                modifier = Modifier.fillMaxWidth().then(if (task != null) Modifier.clickable { onOpen(task) } else Modifier).padding(end = Tokens.sp6, top = Tokens.sp2, bottom = Tokens.sp1),
+                            )
+                        }
                     }
                 }
             }
