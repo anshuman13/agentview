@@ -44,11 +44,11 @@ export function Palette() {
   const commands = useMemo(() => [...pinned, ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio)], [pinned, models, deploy, efforts, providers, modes, hidden, portfolio]);
   const rows = useMemo(() => rankCommands(commands, q, recent, MAX_ROWS + pinned.length), [commands, pinned, q, recent]);
 
-  const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot()) : []), [open]);
+  const { filter } = useView();
+  const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot(), filter) : []), [open, filter]);
   const recentOpened = useMemo(() => (open ? loadRecent().opened : []), [open]);
   const blank = !q.trim();
   const kinds = tabKinds(tab);
-  const { filter } = useView();
   const plain = useMemo(() => (open ? parseQuery(q).words.join(' ') : ''), [open, q]);
   const said = useTranscriptHits(plain);
   const heard = useMemo(() => (open && plain ? transcriptHits(said, codexMeetings(assistantStore().snapshot().meetings), filter, plain) : []), [open, said, filter, plain]);

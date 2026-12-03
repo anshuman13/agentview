@@ -156,7 +156,7 @@ describe('palette items', () => {
       { ...base, id: 'o', profile: 'work', title: 'Hiring sync', people: '["Sam"]', starts_at: at(2, 10), state: null },
       { ...base, id: 'm', profile: 'work', title: '1:1 with Mira', starts_at: at(4, 13), state: null },
     ];
-    const found = rankItems(paletteItems({ items: [], meetings, pages: [] } as unknown as Parameters<typeof paletteItems>[0], now), 'mira', [], 8, now);
+    const found = rankItems(paletteItems({ items: [], meetings, pages: [] } as unknown as Parameters<typeof paletteItems>[0], 'all', now), 'mira', [], 8, now);
     expect(found.map((r) => r.item.id)).toEqual(['m', 'b']);
     expect(found[0].item.state).toBe('Tomorrow 13:00');
     expect(found[0].hits).toEqual([9, 10, 11, 12]);
@@ -268,6 +268,14 @@ describe('seeAllCount', () => {
     const shown = searchAll(tasks, 'zebra').tasks.total;
     expect(seeAllCount(tasks, 'all', 'zebra')).toBe(shown);
     expect(rankItems(paletteItems(tasks), 'zebra', []).length).toBe(shown);
+  });
+
+  it('lists only the shown profile, as many tasks as See all counts', () => {
+    const tasks = { ...data, meetings: [], jobs: [] };
+    const listed = rankItems(paletteItems(tasks, 'work'), 'zebra', []);
+    expect(listed.some((h) => h.item.profile === 'personal')).toBe(false);
+    expect(listed.length).toBe(searchAll({ ...tasks, items: tasks.items.filter((r) => r.profile === 'work') }, 'zebra').tasks.total);
+    expect(listed.length).toBe(seeAllCount(tasks, 'work', 'zebra'));
   });
 
   it('counts wiki facts', () => {

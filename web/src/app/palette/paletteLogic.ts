@@ -147,14 +147,16 @@ export const itemKey = (i: { kind: string; profile: string; id: string }) => `${
 export const openedKey = (i: PaletteItem): string | null =>
   i.kind !== 'claim' ? itemKey(i) : i.fact?.page_id ? `wiki:${i.profile}:${i.fact.page_id}` : null;
 
-export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages' | 'facts' | 'jobs'>, now = Date.now()): PaletteItem[] {
-  return [
+// Items of the profile Show picks, as the Search page and seeAllCount keep them.
+export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages' | 'facts' | 'jobs'>, filter: Filter = 'all', now = Date.now()): PaletteItem[] {
+  const all: PaletteItem[] = [
     ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: shownTitle(r), at: null, state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined, row: r })),
     ...live(data.meetings).filter((m) => !isBlock(m.id)).map((m): PaletteItem => ({ kind: 'meeting', profile: m.profile, id: m.id, title: m.title || 'Meeting', at: m.starts_at, state: m.starts_at ? meetingWhen(m.starts_at, now) : undefined, meeting: m })),
     ...live(data.pages).map((p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: p.title || UNTITLED, at: null, page: p })),
     ...wikiClaims(data.facts ?? []).filter((f) => f.text).map((f): PaletteItem => ({ kind: 'claim', profile: f.profile, id: f.id, title: f.text!, at: null, fact: f })),
     ...live(data.jobs ?? []).map((j): PaletteItem => ({ kind: 'job', profile: j.profile, id: j.id, title: j.name || 'Untitled job', at: null, job: j })),
   ];
+  return filter === 'all' ? all : all.filter((i) => i.profile === filter);
 }
 
 // Same total as the Search page: its groups plus the transcript hits.
