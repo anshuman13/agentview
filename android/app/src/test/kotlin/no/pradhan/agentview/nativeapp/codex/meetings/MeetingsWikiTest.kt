@@ -15,6 +15,7 @@ import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.SyncPaused
+import no.pradhan.agentview.nativeapp.codex.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
@@ -144,6 +145,14 @@ class MeetingsWikiTest {
         val keys = setOf("${said.profile}:${said.id}", "${title.profile}:${title.id}")
         assertEquals(listOf("cal:t", "cal:n", "cal:s"), searchMeetings(all, "budget", keys, NOW).map { it.id })
         assertEquals(listOf("cal:t", "cal:n"), searchMeetings(all, "budget", emptySet(), NOW).map { it.id })
+    }
+
+    @Test fun transcriptHitRowShowsSaidText() {
+        val title = meeting("cal:t", "Budget review", at(2, 10))
+        val said = meeting("cal:s", "Standup", at(2, 11))
+        val hits = saidByKey(listOf(TranscriptHit(said.profile, said.id, "...the budget is tight...")))
+        assertEquals(meetingMeta(title, NOW, true), meetingRowMeta(title, NOW, true, null, hits[title.key]))
+        assertEquals("...the budget is tight...", meetingRowMeta(said, NOW, true, "Work", hits[said.key]))
     }
 
     @Test fun pageMetaAndActionCounts() {

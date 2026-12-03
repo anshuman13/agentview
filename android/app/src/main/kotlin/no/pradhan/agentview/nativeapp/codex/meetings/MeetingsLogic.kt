@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
+import no.pradhan.agentview.nativeapp.codex.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -228,6 +229,12 @@ fun searchMeetings(meetings: List<Row>, query: String, said: Set<String> = empty
     val hit = found.toSet()
     return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said }
 }
+
+// A listed meeting's meta: the transcript text the search found (web MeetingRow said), else time and profile.
+fun meetingRowMeta(m: Row, now: Long, noDay: Boolean, profile: String?, said: String?): String =
+    said ?: listOfNotNull(meetingMeta(m, now, noDay), profile).joinToString(" · ")
+
+fun saidByKey(hits: List<TranscriptHit>): Map<String, String> = hits.associate { "${it.profile}:${it.id}" to it.snippet }
 
 // The page's meta line: weekday and time span, room, number of people and recorded minutes.
 fun pageMeta(m: Row): String {

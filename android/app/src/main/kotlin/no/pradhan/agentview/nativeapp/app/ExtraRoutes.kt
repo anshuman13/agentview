@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.codex.CodexOps
+import no.pradhan.agentview.nativeapp.codex.saidRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.saidOf
@@ -73,7 +74,7 @@ fun ExtraContent(
     val scope = rememberCoroutineScope()
     val openChat: (String) -> Unit = { id -> scope.launch { if (hub.openSaved(id)) hub.link.value = DeepLink(view = "agents") } }
     when {
-        route == "meetings" -> MeetingsListPage(hub, st, profile, now, chips, decisions, onChip, { push("meeting:${it.key}#notes") }, openMeeting)
+        route == "meetings" -> MeetingsListPage(hub, st, profile, now, chips, decisions, onChip, { push("meeting:${it.key}#notes") }, openMeeting, { m, q -> push(saidRoute(m.key, q)) })
         route.startsWith("meeting:") -> {
             val m = st.meetings.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }
             if (m == null) EmptyState("This meeting is gone", icon = "calendar", small = false, hue = av.cMeeting, action = { Button("Back", pop, size = ButtonSize.Sm) }) else MeetingPage(hub, st, m, now, actions, ops, openMeeting, { push("person:$it") }, { push("series:$it") }, onTask, if (anchor == "notes") ({ pop(); push(wikiRoute) }) else null, saidOf(route))

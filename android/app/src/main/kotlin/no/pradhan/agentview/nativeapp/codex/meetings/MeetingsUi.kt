@@ -66,9 +66,9 @@ import no.pradhan.agentview.nativeapp.ui.av
 private const val PAGE_SIZE = 50
 
 @Composable
-internal fun MeetingListRow(m: Row, now: Long, showProfile: Boolean, noDay: Boolean = false, onNotes: (Row) -> Unit, onClick: () -> Unit) {
+internal fun MeetingListRow(m: Row, now: Long, showProfile: Boolean, noDay: Boolean = false, said: String? = null, onNotes: (Row) -> Unit, onClick: () -> Unit) {
     val live = isLive(m, now)
-    val meta = listOfNotNull(meetingMeta(m, now, noDay), if (showProfile) profileLabel(m.profile) else null).joinToString(" · ")
+    val meta = meetingRowMeta(m, now, noDay, if (showProfile) profileLabel(m.profile) else null, said)
     val calendar = if (m.id.startsWith("cal:")) safeHref(m.str("calendar_url")) else null
     val uri = LocalUriHandler.current
     ListRow(m.title ?: "Meeting", meta, state = if (live) ({ Badge("Live", BadgeTone.Running) }) else null, onClick = onClick, menu = { close ->
@@ -89,18 +89,19 @@ private fun WaitingRowView(g: Waiting, hub: Hub) {
 }
 
 @Composable
-fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set<String>, decisions: Boolean, onChip: (String) -> Unit, onNotes: (Row) -> Unit, onOpen: (Row) -> Unit) {
+fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chips: Set<String>, decisions: Boolean, onChip: (String) -> Unit, onNotes: (Row) -> Unit, onOpen: (Row) -> Unit, onSaid: (Row, String) -> Unit) {
     val resolved by hub.resolvedQuestions.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var shown by rememberSaveable(query, chips.joinToString(), decisions) { mutableIntStateOf(PAGE_SIZE) }
     val minute = now / 60_000
     val mine = remember(st.meetings, profile) { liveRows(st.meetings.filter { matchesProfile(profile, it) }) }
     val settled = rememberSettled(query.trim(), 300)
-    val said by produceState(emptySet<String>(), settled, profile) {
-        value = emptySet()
-        if (settled.isNotEmpty()) value = runCatching { hub.api.searchTranscripts(settled, profile) }.getOrDefault(emptyList()).map { "${it.profile}:${it.id}" }.toSet()
+    val hits by produceState(emptyMap<String, String>(), settled, profile) {
+        value = emptyMap()
+        if (settled.isNotEmpty()) value = runCatching { hub.api.searchTranscripts(settled, profile) }.getOrDefault(emptyList()).let(::saidByKey)
     }
-    val found = remember(mine, st.items, chips, query, settled, said, minute) { searchMeetings(filterMeetings(mine, st.items, chips, now), query, if (settled == query.trim()) said else emptySet(), now) }
+    val said = if (settled == query.trim()) hits else emptyMap()
+    val found = remember(mine, st.items, chips, query, said, minute) { searchMeetings(filterMeetings(mine, st.items, chips, now), query, said.keys, now) }
     val groups = remember(found, minute) { groupMeetings(found, now) }
     val coming = remember(mine, minute) { comingDays(mine, now) }
     val log = remember(mine) { decisionLog(mine) }
@@ -182,7 +183,7 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
             val rows = g.rows.take(left)
             left -= rows.size
             item { SectionHeader(g.label) }
-            item { Group { rows.forEachIndexed { i, m -> if (i > 0) Hairline(); MeetingListRow(m, now, showProfile, noDay = true, onNotes = onNotes) { onOpen(m) } } } }
+            item { Group { rows.forEachIndexed { i, m -> if (i > 0) Hairline(); val hit = said[m.key]; MeetingListRow(m, now, showProfile, noDay = true, said = hit, onNotes = onNotes) { if (hit != null) onSaid(m, settled) else onOpen(m) } } } }
         }
         val total = listed.sumOf { it.rows.size }
         if (total > shown) item { Button("Show more (${total - shown})", { shown += PAGE_SIZE }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
