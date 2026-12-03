@@ -30,6 +30,7 @@ Task: suggested → open → done
       suggested for 7 days → moves to the meeting's Unassigned, leaves Today
       open, rolled to a new day 3 times → suggested again, stays in review (Tasks only)
       open or suggested, finished elsewhere → closed by the daily done check ("Closed by Codex", Not done reopens)
+      open, done check doubts it → "Maybe done" (Done closes it, Not done keeps the check off it)
 ```
 
 One task type. A meeting action is a task with a link to its meeting. Every extracted action lands in exactly one
@@ -61,7 +62,7 @@ Cut: the Notes, Done and Upcoming lists. A dated task stays on Today under its d
 | Counts | "x of y" counts accepted actions only, leaving out those assigned to another attendee (chip on the open row); suggested shown separately as amber "N to review" |
 | Push | Only when there is something to act on. Tapping it opens the meeting page. "Nothing for you" is a muted list badge |
 | Calendar | Sync on app open plus every 30 min, 07:00 to 19:00 |
-| Morning brief | Weekdays from 08:00 until 17:00 the hub writes a brief per profile with no model call: today's meetings and free time 08:00-17:00, tasks due and overdue (top 5), an "At risk: N tasks" line when tasks this week will not fit in the free work time before they are due, Slack asks to review, Slack promises of mine under "You said", meeting actions still open from the last workday and a "Closed by Codex · N" section of tasks tagged auto-done that closed (done or dismissed) since the last morning brief of that profile, each with its reason and task id, then a "Maybe done · N" section of tasks still open that the done check called done without a link it could accept, with that reason and link. It syncs to the phone and pushes "Today: N meetings, M tasks" once a day, retrying a failed push or an empty brief, and skipping a profile with nothing on. The apps show it for 24 hours from the hub's midnight, in any time zone |
+| Morning brief | Weekdays from 08:00 until 17:00 (before 09:00 only once that day's done check has finished or failed, or while the done check is paused at the usage limit) the hub writes a brief per profile with no model call: today's meetings and free time 08:00-17:00, tasks due and overdue (top 5), an "At risk: N tasks" line when tasks this week will not fit in the free work time before they are due, Slack asks to review, Slack promises of mine under "You said", meeting actions still open from the last workday and a "Closed by Codex · N" section of tasks tagged auto-done that closed (done or dismissed) since the last morning brief of that profile, each with its reason and task id, then a "Maybe done · N" section of tasks still open that the done check called done without a link it could accept, with that reason and link. It syncs to the phone and pushes "Today: N meetings, M tasks" once a day, retrying a failed push or an empty brief, and skipping a profile with nothing on. The apps show it for 24 hours from the hub's midnight, in any time zone |
 | Raise next time | A point is an item with status point, the person in people and source raise, so it syncs like any task and stays out of Tasks and Notes. It belongs to the first meeting with that person, same profile, starting after it was raised; the prep card lists it, and when that meeting ends the app marks it raised. Ticking it off does the same. Raise on a task or decision offers that meeting's attendees, then recent ones |
 | Cut for now | "All ▾" filter and "●" on Today, "Missed Slack" chip, meeting-bound chat (a new Ask chat with the meeting attached instead) |
 
@@ -149,6 +150,9 @@ Reply queue asks tagged `needs-you` and Sessions chat states.
 
 A task the hub's done check closed (see assistant.md, Done check) shows "Closed by Codex · <reason>" in Done today and on
 its page, with an Evidence link; Not done reopens it and keeps the check off it for 14 days.
+A task still open that the done check called done without a link it could accept shows "Maybe done · <reason>" in Tasks
+rows, Today and on its page, with an Evidence link to the link it named; "Not done" beside Done drops the tag and keeps
+the check off it for 14 days.
 
 Suggestions are grouped by meeting. Older than a day collapse into "N older to review"; after 7 days they leave
 Today for the meeting's Unassigned.
