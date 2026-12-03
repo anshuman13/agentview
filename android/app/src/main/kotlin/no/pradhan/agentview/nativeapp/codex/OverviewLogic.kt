@@ -57,3 +57,6 @@ fun needsPreview(needs: List<Pair<String, String>>, queue: List<String>, cap: In
     val keys = needs.filter { it.second == "justEnded" }.map { it.first } + needs.filter { it.second != "justEnded" }.map { it.first } + queue
     return NeedsPick(keys.take(cap), keys.size)
 }
+
+// shared/overview.ts needAction: the one safe action a Needs you preview row shows inline; other kinds and asks (null) have none.
+fun needAction(kind: String?): String? = when (kind) { "failedJob" -> "runAgain"; "justEnded" -> "followUp"; "dm" -> "dismiss"; else -> null }

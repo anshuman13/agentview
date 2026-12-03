@@ -468,7 +468,7 @@ private fun NeedRow(n: Need, now: Long, actions: TaskActions, hub: Hub, onOpen: 
     }
 }
 
-private fun dismissNeed(hub: Hub, actions: TaskActions, n: Need) {
+internal fun dismissNeed(hub: Hub, actions: TaskActions, n: Need) {
     if (hub.hideNeed(n)) actions.undoable("Dismissed") { hub.restoreNeed(n) }
 }
 

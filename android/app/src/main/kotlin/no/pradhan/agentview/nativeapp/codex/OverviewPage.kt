@@ -12,6 +12,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,6 +39,11 @@ import no.pradhan.agentview.nativeapp.app.AgentGroup
 import no.pradhan.agentview.nativeapp.app.agentGroup
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import no.pradhan.agentview.nativeapp.codex.jobs.canRunNow
+import no.pradhan.agentview.nativeapp.codex.jobs.runJobNow
+import no.pradhan.agentview.nativeapp.codex.meetings.followUpText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import no.pradhan.agentview.nativeapp.ui.av
@@ -142,7 +148,7 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
             Group { failedCalendars.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(calendarFailText(h, failedCalendars.size), h.ok?.let { "Last synced ${clock(it)}" } ?: "Never synced", trailing = if (hub.readOnly) null else ({ Button("Reconnect", { hub.openConnectors(calendarAccount(h)) {} }, size = ButtonSize.Sm) })) } }
         }
         item(key = "up-next") { UpNextSection(hub, st, d, now, actions, onOpen, onAdd, onMeeting, onNotes) }
-        if (d.needs.isNotEmpty() || d.queue.isNotEmpty()) item(key = "needs") { needsSection(d, now, onOpen, onNeeds, onMeeting, onJob) }
+        if (d.needs.isNotEmpty() || d.queue.isNotEmpty()) item(key = "needs") { needsSection(hub, d, now, actions, onOpen, onNeeds, onMeeting, onJob) }
         agentSections(groups) { hub.link.value = DeepLink(chat = it) }
         if (d.today.entries.isNotEmpty()) todaySection(d, now, actions, onOpen, onMeeting, onTasks)
         morningSection(hub, st, profile, now, onOpen)
@@ -197,8 +203,9 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
 
 // web NeedsPreview: the first rows of Needs you with the sheet row's title and meta, and Show all N opening the sheet.
 @Composable
-private fun needsSection(d: OverviewData, now: Long, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit) {
+private fun needsSection(hub: Hub, d: OverviewData, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit) {
     val uri = LocalUriHandler.current
+    val clip = LocalClipboardManager.current
     val asks = d.queue.associateBy { "ask:${it.key}" }
     val byKey = d.needs.associateBy { it.keys[0] }
     val pick = needsPreview(d.needs.map { it.keys[0] to needKind(it) }, asks.keys.toList())
@@ -209,17 +216,24 @@ private fun needsSection(d: OverviewData, now: Long, onOpen: (Row) -> Unit, onNe
             val ask = asks[k]
             if (ask != null) ListRow(ask.title ?: "", listOfNotNull(ask.people?.ifEmpty { null } ?: if (ask.source == "gmail") "Gmail" else "Slack", agoShort(ask.statusTime, now)).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onOpen(ask) })
             else when (val n = byKey.getValue(k)) {
-                is Need.JustEnded -> ListRow(n.meeting.title ?: "", "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) })
-                is Need.FailedJobRow -> ListRow("${n.job.str("name")?.ifEmpty { null } ?: "Job"} failed", listOfNotNull(firstLine(n.run.str("output")).ifEmpty { null }, n.run.long("finished_at")?.let { agoText(it, now) }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onJob(n.job) })
+                is Need.JustEnded -> ListRow(n.meeting.title ?: "", "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
+                    trailing = needButton("Copy follow-up", n) { clip.setText(AnnotatedString(followUpText(n.meeting, n.actions))); actions.say("Follow-up copied") })
+                is Need.FailedJobRow -> ListRow("${n.job.str("name")?.ifEmpty { null } ?: "Job"} failed", listOfNotNull(firstLine(n.run.str("output")).ifEmpty { null }, n.run.long("finished_at")?.let { agoText(it, now) }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onJob(n.job) },
+                    trailing = needButton("Run again", n, canRunNow(n.job, listOf(n.run), now)) { runJobNow(hub, actions, n.job) })
                 is Need.StaleAsks -> ListRow("${plural(n.count, "ask")} older than $STALE_DAYS days", "oldest ${agoShort(n.oldest, now)}", onClick = onNeeds)
                 is Need.Wiki -> ListRow("${n.count} wiki ${if (n.count == 1) "claim waits" else "claims wait"} for you", "Review all", onClick = onNeeds)
                 is Need.Slack -> ListRow(n.bullet.title, "Slack" + (n.bullet.why.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""), lines = 1, metaLines = 1, onClick = { safeHref(n.bullet.url)?.let { uri.openUri(it) } ?: onNeeds() })
-                is Need.Dm -> ListRow(n.chat.str("name") ?: "DM", listOfNotNull("DM", n.chat.long("last_at")?.let { agoText(it, now) }, n.chat.str("summary")?.ifEmpty { null }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { safeHref(n.chat.str("url"))?.let { uri.openUri(it) } ?: onNeeds() })
+                is Need.Dm -> ListRow(n.chat.str("name") ?: "DM", listOfNotNull("DM", n.chat.long("last_at")?.let { agoText(it, now) }, n.chat.str("summary")?.ifEmpty { null }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { safeHref(n.chat.str("url"))?.let { uri.openUri(it) } ?: onNeeds() },
+                    trailing = needButton("Dismiss", n, !hub.readOnly) { dismissNeed(hub, actions, n) })
             }
         }
         if (pick.total > pick.keys.size) { Hairline(); ListRow("Show all ${pick.total}", onClick = onNeeds, trailing = { Chevron() }) }
     }
 }
+
+// web needButton: the sheet row's main action as a small plain button, only for the kind needAction names.
+private fun needButton(label: String, n: Need, enabled: Boolean = true, run: () -> Unit): (@Composable RowScope.() -> Unit)? =
+    if (needAction(needKind(n)) == null) null else ({ Button(label, run, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = enabled) })
 
 private fun needKind(n: Need) = when (n) { is Need.JustEnded -> "justEnded"; is Need.FailedJobRow -> "failedJob"; is Need.StaleAsks -> "staleAsks"; is Need.Wiki -> "wiki"; is Need.Slack -> "slack"; is Need.Dm -> "dm" }
 

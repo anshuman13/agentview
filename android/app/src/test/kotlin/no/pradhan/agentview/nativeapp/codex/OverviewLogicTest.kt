@@ -59,4 +59,9 @@ class OverviewLogicTest {
             assertEquals(c.getValue("name").jsonPrimitive.content, want, needsPreview(needs, queue, c.getValue("cap").jsonPrimitive.content.toInt()))
         }
     }
+
+    @Test fun needActionSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/needs-action.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) assertEquals(c.toString(), c.getValue("out").jsonPrimitive.contentOrNull, needAction(c.getValue("kind").jsonPrimitive.contentOrNull))
+    }
 }
