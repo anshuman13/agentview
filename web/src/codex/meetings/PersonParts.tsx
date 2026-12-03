@@ -5,7 +5,8 @@ import { MenuItem } from '../../ui/Menu';
 import { Row } from '../../ui/Row';
 import { Section, sectionCount } from '../../ui/Section';
 import { CardRow } from '../overview/CardRow';
-import { dueText, taskMenu } from '../tasks/Task';
+import { dueText } from '../tasks/Task';
+import { isLateRow, TaskMenuItems } from '../tasks/TaskMenu';
 import { openMeeting, openTask, openWikiFrom } from '../view';
 import { ago, safeHref } from '../../ui/util';
 import type { ItemRow } from '../data/sync';
@@ -74,7 +75,7 @@ export function OpenTasks({ name, rows }: { name: string; rows: ItemRow[] }) {
           meta={dueText(r, now)}
           onOpen={() => openTask(r)}
           action={{ icon: 'check', label: 'Done', run: () => act.done(r) }}
-          menu={taskMenu(r, act, () => openTask(r))}
+          menu={<TaskMenuItems row={r} late={isLateRow(r, Date.now())} onOpen={() => openTask(r)} />}
         />
       )} />
     </section>

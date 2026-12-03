@@ -87,7 +87,7 @@ import { isOld } from '../../shared/claimAge';
 import { similarClaim } from '../../shared/claimMatch';
 import { editedClaimText } from '../../shared/claimEdit';
 import { claimActions, replaceTarget } from '../../shared/claimActions';
-import { actionGroups, actionMenu, meetingGroupTitle, todayTaskMenu } from '../../shared/actionMenu';
+import { actionGroups, actionMenu, meetingGroupTitle, taskMenu } from '../../shared/actionMenu';
 import { isLate } from '../../shared/waiting';
 import { goalAtRisk, goalToLink } from './codex/data/tasks/goals';
 import { afterNextMeeting, nextFreeSlot, suggestEstimate, weekFreeMinutes, type Span } from './codex/data/tasks/plan';
@@ -456,8 +456,8 @@ describe('cases shared with the Android app', () => {
     it(`actionMenu: ${status}`, () => expect(actionMenu(status)).toEqual(menu));
   }
 
-  for (const c of cases<{ name: string; late: boolean; items: string[] }>('today-menu')) {
-    it(`todayTaskMenu: ${c.name}`, () => expect(todayTaskMenu(c.late)).toEqual(c.items));
+  for (const c of cases<{ status: string; late: boolean; items: string[] }>('task-menu')) {
+    it(`taskMenu: ${c.status}${c.late ? ' late' : ''}`, () => expect(taskMenu(c.status, c.late)).toEqual(c.items));
   }
 
   for (const c of cases<{ name: string; title: string | null; people: string; expected: string }>('group-title')) {

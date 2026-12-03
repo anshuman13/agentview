@@ -18,7 +18,7 @@ import { useActions } from '../useActions';
 import { clock, when } from '../tasks/time';
 import { taskMetaParts, useMeetingTitles } from '../tasks/taskMeta';
 import { Check } from '../tasks/TaskCheck';
-import { todayTaskMenu } from '../../../../shared/actionMenu';
+import { TaskMenuItems } from '../tasks/TaskMenu';
 import { blockId, isBlock } from '../../../../shared/util';
 
 export const doneCount = (done: number, open: number) => (done > 0 ? `${done} of ${done + open} done` : undefined);
@@ -70,9 +70,7 @@ function TaskRow({ r, late, risk, now }: { r: ItemRow; late: boolean; risk?: str
             <IconButton ref={more} size="sm" icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
             {menu && (
               <Menu trigger={more} onClose={() => setMenu(false)}>
-                {todayTaskMenu(late).includes('moveToday') && <MenuItem icon="calendar" onClick={() => { setMenu(false); haptic('tap'); act.moveToToday([r], now); }}>Move to today</MenuItem>}
-                <MenuItem icon="clock" onClick={() => { setMenu(false); haptic('tap'); act.snoozeLater(r, now); }}>Snooze to tomorrow</MenuItem>
-                <MenuItem icon="arrow-right" onClick={() => { setMenu(false); openTask(r); }}>Open</MenuItem>
+                <TaskMenuItems row={r} late={late} onOpen={() => openTask(r)} onPick={() => { setMenu(false); haptic('tap'); }} />
               </Menu>
             )}
           </span>

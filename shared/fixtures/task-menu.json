@@ -1,0 +1,12 @@
+[
+  { "status": "open", "late": false, "items": ["open", "snooze", "tomorrow", "move", "delete"] },
+  { "status": "open", "late": true, "items": ["open", "moveToday", "snooze", "tomorrow", "move", "delete"] },
+  { "status": "suggested", "late": false, "items": ["open", "snooze", "tomorrow", "move", "delete"] },
+  { "status": "suggested", "late": true, "items": ["open", "moveToday", "snooze", "tomorrow", "move", "delete"] },
+  { "status": "done", "late": false, "items": ["open", "notDone", "move", "delete"] },
+  { "status": "done", "late": true, "items": ["open", "notDone", "move", "delete"] },
+  { "status": "dismissed", "late": false, "items": ["open", "restore", "move", "delete"] },
+  { "status": "dismissed", "late": true, "items": ["open", "restore", "move", "delete"] },
+  { "status": "note", "late": false, "items": ["open", "move", "delete"] },
+  { "status": "note", "late": true, "items": ["open", "move", "delete"] }
+]

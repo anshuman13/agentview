@@ -1,11 +1,9 @@
 import { atTime, nextNine } from '../data/tasks/engine';
-import type { ItemRow, Profile } from '../data/sync';
+import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
 import { Row } from '../../ui/Row';
 import { Hl } from '../../ui/util';
 import { matchHits } from '../../../../shared/taskSearch';
-import { MenuItem } from '../../ui/Menu';
-import { FILTER_LABEL } from '../view';
 import { useActions } from '../useActions';
 import { clock, EVENING, MORNING, when } from './time';
 import { Swipe } from '../gestures/Swipe';
@@ -14,15 +12,12 @@ import { Check } from './TaskCheck';
 import { closedMeta, taskMetaParts, useMeetingTitles } from './taskMeta';
 import { Badge } from '../../ui/Badge';
 import { UNTITLED } from '../../../../shared/util';
+import { lateDays, TaskMenuItems } from './TaskMenu';
 
 export { UNROLL, useActions } from '../useActions';
 
-const DAY = 86400_000;
-
 // A touch hold on a row starts selection (see the drag gesture), so the row's long press does not open its menu.
 const noHold = () => undefined;
-
-const lateDays = (at: number, now: number) => Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / DAY);
 
 // The due text of an open task row: Nd late, the day and time, or only the time when the row sits under its day (inDay). None for notes, done rows, undated tasks and the 09:00 and 19:00 slots.
 export function dueText(row: ItemRow, now: number, inDay?: boolean) {
@@ -31,21 +26,6 @@ export function dueText(row: ItemRow, now: number, inDay?: boolean) {
   const late = lateDays(at, now);
   const slot = new Date(at).getMinutes() === 0 && [MORNING, EVENING].includes(new Date(at).getHours());
   return late > 0 ? `${late}d late` : !inDay ? when(at, now) : slot ? null : clock(at);
-}
-
-// The menu items of an open task: Open, Snooze, Tomorrow, Move to the other profile and Delete.
-export function taskMenu(row: ItemRow, act: ReturnType<typeof useActions>, onOpen: () => void) {
-  const later = nextNine(new Date(Math.max(atTime(row.at) ?? 0, Date.now())), row.profile);
-  const other: Profile = row.profile === 'work' ? 'personal' : 'work';
-  return (
-    <>
-      <MenuItem icon="arrow-right" onClick={onOpen}>Open</MenuItem>
-      <MenuItem icon="clock" onClick={() => act.snooze(row, later)}>Snooze</MenuItem>
-      <MenuItem icon="calendar" onClick={() => act.tomorrow(row)}>Tomorrow</MenuItem>
-      <MenuItem icon="arrow-swap" onClick={() => void act.move(row, other)}>Move to {FILTER_LABEL[other]}</MenuItem>
-      <MenuItem icon="trash" danger onClick={() => act.remove(row)}>Delete</MenuItem>
-    </>
-  );
 }
 
 // inDay: the row sits under its day header, so it shows only an exact clock time.
@@ -81,15 +61,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
       title={mark ? <Hl text={row.title || UNTITLED} hits={matchHits(row.title || UNTITLED, mark)} /> : row.title || UNTITLED}
       meta={meta}
       state={row.status === 'suggested' ? <Badge status="waiting" label="To review" /> : null}
-      menu={!picking && (pickable ? taskMenu(row, act, onOpen) : (
-        <>
-          <MenuItem icon="arrow-right" onClick={onOpen}>Open</MenuItem>
-          {row.status === 'done' && <MenuItem icon="discard" onClick={() => act.reopen(row)}>Not done</MenuItem>}
-          {row.status === 'dismissed' && <MenuItem icon="discard" onClick={() => act.restore(row)}>Restore</MenuItem>}
-          <MenuItem icon="arrow-swap" onClick={() => void act.move(row, row.profile === 'work' ? 'personal' : 'work')}>Move to {FILTER_LABEL[row.profile === 'work' ? 'personal' : 'work']}</MenuItem>
-          <MenuItem icon="trash" danger onClick={() => act.remove(row)}>Delete</MenuItem>
-        </>
-      ))}
+      menu={!picking && <TaskMenuItems row={row} late={late > 0} onOpen={onOpen} />}
     />
   );
   if (picking) return <Swipe>{body}</Swipe>;

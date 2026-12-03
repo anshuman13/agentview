@@ -24,3 +24,12 @@ it('keeps notes and done rows without an origin', () => {
   expect(meta(row({ status: 'done', meeting_id: 'm1' }))).not.toContain('AI training');
   expect(meta(row({ status: 'note', meeting_id: 'm1', text: 'First idea' }))).not.toContain('AI training');
 });
+
+it('puts Move to today after Open on an overdue task and keeps Tomorrow and Delete', async () => {
+  const { TaskMenuItems } = await import('./TaskMenu');
+  const items = (late: boolean) => [...renderToStaticMarkup(<TaskMenuItems row={row({})} late={late} onOpen={() => {}} />).matchAll(/<\/span>([^<]+)<\/button>|>([^<>]+)<\/button>/g)].map((m) => m[1] ?? m[2]);
+  expect(items(true).slice(0, 2)).toEqual(['Open', 'Move to today']);
+  expect(items(false)).toContain('Tomorrow');
+  expect(items(false)).toContain('Delete');
+  expect(items(false)).not.toContain('Move to today');
+});

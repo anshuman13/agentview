@@ -4,9 +4,18 @@ export function actionMenu(status: string): { notMine: boolean; assign: boolean;
   return { notMine: live, assign: status === 'open', snooze: live };
 }
 
-// The More menu items of a task row in the Overview's Today list: an overdue row can move to today.
-export function todayTaskMenu(late: boolean): string[] {
-  return late ? ['moveToday', 'snooze', 'open'] : ['snooze', 'open'];
+// The More menu keys of a task row wherever it shows, in order. late (due before today) only counts for open and suggested rows.
+export function taskMenu(status: string, late: boolean): string[] {
+  const live = status === 'open' || status === 'suggested';
+  return [
+    'open',
+    ...(live && late ? ['moveToday'] : []),
+    ...(live ? ['snooze', 'tomorrow'] : []),
+    ...(status === 'done' ? ['notDone'] : []),
+    ...(status === 'dismissed' ? ['restore'] : []),
+    'move',
+    'delete',
+  ];
 }
 
 // The name after "Is this yours? ·" on a meeting's group: the meeting's title when known, else the first row's people, else "Meeting".
