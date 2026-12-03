@@ -1,0 +1,22 @@
+{
+  "query": [
+    { "name": "adds to the top", "list": ["rollout plan"], "value": "claude is:open", "out": ["claude is:open", "rollout plan"] },
+    { "name": "moves a repeat to the top", "list": ["a", "b", "c"], "value": "c", "out": ["c", "a", "b"] },
+    { "name": "trims before comparing", "list": ["seats @lena", "x"], "value": "  seats @lena ", "out": ["seats @lena", "x"] },
+    { "name": "keeps the newest 5", "list": ["a", "b", "c", "d", "e"], "value": "f", "out": ["f", "a", "b", "c", "d"] },
+    { "name": "ignores a blank query", "list": ["a"], "value": "   ", "out": ["a"] },
+    { "name": "keeps case apart", "list": ["Claude"], "value": "claude", "out": ["claude", "Claude"] }
+  ],
+  "open": [
+    { "name": "adds to the top", "list": ["meeting:work:m1"], "value": "task:work:t1", "out": ["task:work:t1", "meeting:work:m1"] },
+    { "name": "moves a repeat to the top", "list": ["task:work:t1", "job:personal:j1"], "value": "job:personal:j1", "out": ["job:personal:j1", "task:work:t1"] },
+    { "name": "keeps the newest 5", "list": ["task:work:1", "task:work:2", "task:work:3", "task:work:4", "task:work:5"], "value": "wiki:work:p1", "out": ["wiki:work:p1", "task:work:1", "task:work:2", "task:work:3", "task:work:4"] },
+    { "name": "ignores a blank key", "list": ["task:work:1"], "value": "", "out": ["task:work:1"] }
+  ],
+  "parse": [
+    { "name": "reads both lists", "json": "{\"queries\":[\"a\"],\"opened\":[\"task:work:1\"]}", "out": { "queries": ["a"], "opened": ["task:work:1"] } },
+    { "name": "drops non-strings", "json": "{\"queries\":[\"a\",3,null],\"opened\":\"x\"}", "out": { "queries": ["a"], "opened": [] } },
+    { "name": "bad json is empty", "json": "{oops", "out": { "queries": [], "opened": [] } },
+    { "name": "missing is empty", "json": null, "out": { "queries": [], "opened": [] } }
+  ]
+}

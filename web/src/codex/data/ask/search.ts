@@ -27,6 +27,37 @@ const group = <T,>(rows: T[], hit: (r: T) => Hit, cap = GROUP_CAP, query = ''): 
 
 export const isTask = (r: ItemRow) => !r.deleted && !['dismissed', POINT, RAISED, GOAL].includes(r.status ?? '');
 
+const taskHit = (r: ItemRow, words: string[], now: number, due: (at: number) => string): Hit => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' });
+
+export type OpenedKind = 'task' | 'meeting' | 'wiki' | 'job';
+export type Opened = Hit & { kind: OpenedKind };
+
+// Recently opened keys ("<kind>:<profile>:<id>") read back from the current rows, so the state is live; gone rows drop out.
+export function openedHits(keys: string[], data: Omit<SearchData, 'facts'>, now = Date.now(), due: (at: number) => string = dayLabel): Opened[] {
+  return keys.flatMap((k): Opened[] => {
+    const [kind, profile, ...rest] = k.split(':');
+    const id = rest.join(':');
+    const mine = <T extends { profile: string; id: string }>(rows: T[]) => rows.find((r) => r.profile === profile && r.id === id);
+    if (kind === 'task') {
+      const r = mine(data.items.filter(isTask));
+      return r ? [{ ...taskHit(r, [], now, due), page: null, kind }] : [];
+    }
+    if (kind === 'meeting') {
+      const m = mine(live(data.meetings));
+      return m ? [{ id, profile, title: m.title || 'Meeting', snippet: 'Meeting', when: m.starts_at ? dayLabel(m.starts_at) : undefined, kind }] : [];
+    }
+    if (kind === 'wiki') {
+      const p = mine(live(data.pages));
+      return p ? [{ id, profile, title: p.title || UNTITLED, snippet: 'Wiki', page: id, kind }] : [];
+    }
+    if (kind === 'job') {
+      const j = mine(live(data.jobs));
+      return j ? [{ id, profile, title: j.name || 'Untitled job', snippet: 'Job', kind }] : [];
+    }
+    return [];
+  });
+}
+
 // caps sets how many hits a group builds (GROUP_CAP by default); due formats a due time the way the task row does.
 export function searchAll(data: SearchData, query: string, caps: Partial<Record<string, number>> = {}, now = Date.now(), due: (at: number) => string = dayLabel): Results {
   // Filter tokens (is:, due:, @, #) narrow tasks only; the other groups match the plain words.
@@ -44,7 +75,7 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
   ];
   const jobs = words.length ? live(data.jobs).filter((j) => hitJob(j)) : [];
   return {
-    tasks: group(tasks, (r) => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' }), caps.tasks, query),
+    tasks: group(tasks, (r) => taskHit(r, words, now, due), caps.tasks, query),
     meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),
     wiki: group(wiki, (hit) => hit(), caps.wiki, plain),
     jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: snippet(words, j.prompt) }), caps.jobs, plain),

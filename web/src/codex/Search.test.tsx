@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
-import { Hits, SearchResults, SCOPE_PAGE, type ScopeGroup } from './Search';
-import { searchAll } from './data/ask/search';
+import { Hits, SearchResults, SearchStart, SCOPE_PAGE, type ScopeGroup } from './Search';
+import { openedHits, searchAll } from './data/ask/search';
 import type { ItemRow } from './data/sync';
 
 const row = (id: string, status: string, at: number | null, updated_at = 1) => ({ id, profile: 'work', title: `Ship ${id}`, text: '', status, at, updated_at, deleted: 0 }) as unknown as ItemRow;
@@ -53,5 +53,30 @@ describe('Search hits', () => {
     const hits = (out.props.children[1] as unknown as ReactElement<{ label: string; onAll: () => void }>[]).find((h) => h.props.label === 'Meetings')!;
     hits.props.onAll();
     expect(picked).toBe('meetings');
+  });
+
+  it('show recent searches and recently opened on a blank field, and a tap fills the field', () => {
+    const items = [row('a', 'open', 500), { ...row('b', 'done', null), profile: 'personal' } as ItemRow];
+    const meetings = [{ id: 'm1', profile: 'work', title: 'Rollout check-in', starts_at: 0, deleted: 0 }] as never[];
+    const opened = openedHits(['task:work:a', 'task:work:gone', 'meeting:work:m1', 'task:personal:b'], { items, meetings, pages: [], jobs: [] }, 1000, String);
+    expect(opened.map((h) => [h.kind, h.id, h.state])).toEqual([['task', 'a', 'Overdue'], ['meeting', 'm1', undefined], ['task', 'b', expect.stringMatching(/^Done /)]]);
+    let filled = '';
+    const props = { recent: { queries: ['claude is:open', 'rollout plan'], opened: [] }, opened, all: true, onQuery: (q: string) => (filled = q), onOpen: () => {}, onClear: () => {} };
+    const html = renderToStaticMarkup(<SearchStart {...props} />);
+    expect(html).toContain('Recent searches');
+    expect(html).toContain('Recently opened');
+    expect(html).toContain('<span class="sr-tok">is:open</span>');
+    expect(html).toContain('Ship a');
+    expect(html).toContain('Rollout check-in');
+    expect(html.match(/>Clear</g)?.length).toBe(2);
+    const find = (el: unknown): ReactElement<{ 'aria-label'?: string; onClick?: () => void }> | undefined => {
+      if (Array.isArray(el)) return el.map(find).find(Boolean);
+      if (!el || typeof el !== 'object' || !('props' in el)) return undefined;
+      const e = el as ReactElement<{ 'aria-label'?: string; children?: unknown }>;
+      return e.props['aria-label'] === 'rollout plan' ? e : find(e.props.children);
+    };
+    find(SearchStart(props))!.props.onClick!();
+    expect(filled).toBe('rollout plan');
+    expect(renderToStaticMarkup(<SearchStart {...props} recent={{ queries: [], opened: [] }} opened={[]} />)).toBe('');
   });
 });
