@@ -65,3 +65,17 @@ const NEED_ACTIONS: Record<string, NeedAction> = { failedJob: 'runAgain', justEn
 
 // The one safe action a Needs you preview row shows inline; any other kind, a new one or a reply-queue ask has none.
 export const needAction = (kind: string | null): NeedAction | null => (kind != null && NEED_ACTIONS[kind]) || null;
+
+export type UpNextRow = { kind: 'need'; key: string } | { kind: 'more'; count: number } | { kind: 'meeting' | 'task' };
+
+// Overview Up next: the needsPreview rows first, "N more" past the cap, then the upNext meeting and task in lead order
+// (task first when a task or undated task leads), each only when picked; count is the Needs you total.
+export function upNextRows(needs: { key: string; kind: string }[], queue: { key: string }[], pick: UpNextPick, cap = NEEDS_SHOWN): { rows: UpNextRow[]; count: number } {
+  const p = needsPreview(needs, queue, cap);
+  const rows: UpNextRow[] = p.keys.map((key) => ({ kind: 'need', key }));
+  if (p.total > p.keys.length) rows.push({ kind: 'more', count: p.total - p.keys.length });
+  const meeting: UpNextRow[] = pick.meeting ? [{ kind: 'meeting' }] : [];
+  const task: UpNextRow[] = pick.task ? [{ kind: 'task' }] : [];
+  rows.push(...(pick.lead === 'task' || pick.lead === 'undated' ? [...task, ...meeting] : [...meeting, ...task]));
+  return { rows, count: p.total };
+}

@@ -10,7 +10,7 @@ import { CAP } from '../data/tasks/needsYou';
 import type { Ignored } from '../data/tasks/review';
 import { Sheet } from '../../ui/Sheet';
 import { NeedsYou, needLine, type Need, type useNeedsYou } from '../NeedsYou';
-import { needAction, needsPreview } from '../../../../shared/overview';
+import { needAction } from '../../../../shared/overview';
 import { followUpText } from '../data/meetings/meetingMarkdown';
 import { haptic } from '../../ui/haptic';
 import { copyText, openTask } from '../view';
@@ -63,28 +63,15 @@ export function needButton(x: Need, n: Pick<ReturnType<typeof useNeedsYou>, 'run
   return undefined;
 }
 
-// Overview's Needs you: the count, the first 3 rows (ended meetings, then Needs you, then Replies), each opening what its
-// sheet row opens with its main action inline, and "Show all N" opening the sheet. Hidden at 0.
-export function NeedsPreview({ needs, queue, onSheet }: { needs: ReturnType<typeof useNeedsYou>; queue: ItemRow[]; onSheet: () => void }) {
-  const askKey = (r: ItemRow) => `ask:${r.profile}:${r.id}`;
-  const pick = needsPreview(needs.rows.map((x) => ({ key: x.keys[0], kind: x.kind })), queue.map((r) => ({ key: askKey(r) })));
-  if (!pick.total) return null;
-  const rowOf = (key: string) => {
-    const need = needs.rows.find((x) => x.keys[0] === key);
-    if (need) {
-      const l = needLine(need, onSheet);
-      return <Row key={key} lines={1} title={l.title} meta={l.meta} onClick={l.open} action={needButton(need, needs)} />;
-    }
-    const r = queue.find((q) => askKey(q) === key)!;
-    return <Row key={key} lines={1} title={r.title} meta={`${r.people || (r.source === 'gmail' ? 'Gmail' : 'Slack')} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)} />;
-  };
-  return (
-    <section className="ov-needs">
-      <Section label="Needs you" count={sectionCount(pick.total)} />
-      <div className="as-group">
-        {pick.keys.map(rowOf)}
-        {pick.total > pick.keys.length && <AskRow title={`Show all ${pick.total}`} onClick={onSheet} />}
-      </div>
-    </section>
-  );
+export const askKey = (r: ItemRow) => `ask:${r.profile}:${r.id}`;
+
+// One Needs you row in Up next, from its needsPreview key: it opens what its sheet row opens, with its main action inline.
+export function needRow(key: string, needs: ReturnType<typeof useNeedsYou>, queue: ItemRow[], onSheet: () => void) {
+  const need = needs.rows.find((x) => x.keys[0] === key);
+  if (need) {
+    const l = needLine(need, onSheet);
+    return <Row key={key} lines={1} title={l.title} meta={l.meta} onClick={l.open} action={needButton(need, needs)} />;
+  }
+  const r = queue.find((q) => askKey(q) === key)!;
+  return <Row key={key} lines={1} title={r.title} meta={`${r.people || (r.source === 'gmail' ? 'Gmail' : 'Slack')} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)} />;
 }

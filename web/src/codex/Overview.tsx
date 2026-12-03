@@ -15,13 +15,13 @@ import { useView } from './view';
 import { when } from './tasks/time';
 import type { useSplit } from './tasks/split';
 import { UpNext } from './overview/UpNext';
-import { upNext } from '../../../shared/overview';
+import { upNext, upNextRows } from '../../../shared/overview';
 import { unassignedGroups } from '../../../shared/unassigned';
 import { riskNotes, TodayList, todayDone } from './overview/TodayList';
 import { live } from './data/wiki/wiki';
 import { PlanDay } from './overview/PlanDay';
 import { GoalsBlock } from './overview/GoalsBlock';
-import { NeedsPreview, NeedsYouSheet } from './overview/NeedsYouSheet';
+import { NeedsYouSheet, askKey, needRow } from './overview/NeedsYouSheet';
 import { RunningChats } from './overview/RunningChats';
 import { CalendarSyncBanner } from './overview/CalendarSyncBanner';
 import { MorningCard } from './overview/MorningCard';
@@ -31,7 +31,7 @@ export { Review } from './overview/Review';
 
 type Split = ReturnType<typeof useSplit>;
 
-// Now first: the next meeting or task, what needs me (a row opening a sheet), what runs and what is left today; the morning brief folds below.
+// Now first: Up next with what needs me (more in a sheet) then the next meeting or task, what runs and what is left today; the morning brief folds below.
 export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: ItemRow[]; onPrep: () => void; onAsk: (r: ItemRow) => void }) {
   const snap = useAssistantData();
   const { filter } = useView();
@@ -49,7 +49,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   if (loading) return <Skeleton />;
   const closeSheet = () => {
     setSheet(false);
-    requestAnimationFrame(() => needsRow.current?.querySelector('button')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => needsRow.current?.querySelector<HTMLElement>('.ov-ask button')?.focus({ preventScroll: true }));
   };
   const openDue = dueToday.filter((r) => r.status === 'open');
   const openLate = s.overdue.filter((r) => r.status === 'open');
@@ -60,6 +60,8 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   const pick = upNext(meetings.map((m) => ({ key: key(m), at: m.starts_at ?? null, ends_at: m.ends_at })), todo.map((r) => ({ key: key(r), at: atTime(r.at), status: r.status })), now);
   const next = meetings.find((m) => key(m) === pick.meeting);
   const task = todo.find((r) => key(r) === pick.task);
+  const up = upNextRows(needs.rows.map((x) => ({ key: x.keys[0], kind: x.kind })), queue.map((r) => ({ key: askKey(r) })), pick);
+  const openSheet = () => { track('sheet:needsYou'); setSheet(true); };
   const risk = riskNotes([...s.overdue, ...s.today, ...s.later], live(snap.meetings).filter((m) => filter === 'all' || m.profile === filter), minute * 60000);
   const recent = unassignedGroups(
     s.unassigned.map((r) => ({ key: rowKey(r), meeting: r.meeting_id ? `${r.profile}:${r.meeting_id}` : null, status: r.status })),
@@ -76,15 +78,15 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   return (
     <>
       <CalendarSyncBanner />
-      {next || task ? (
-        <UpNext meeting={next} task={task} taskFirst={pick.lead === 'task' || pick.lead === 'undated'} undated={!!task && atTime(task.at) == null} now={now} onPrep={onPrep}
-          hint={pick.lead === 'undated' && !next && todo.some((r) => atTime(r.at) != null) ? nextHint() : undefined} />
+      {up.rows.length ? (
+        <div ref={needsRow}>
+          <UpNext rows={up.rows} count={up.count} need={(k) => needRow(k, needs, queue, openSheet)} onMore={openSheet}
+            meeting={next} task={task} undated={!!task && atTime(task.at) == null} now={now} onPrep={onPrep}
+            hint={!next && !task ? nextHint() : pick.lead === 'undated' && !next && todo.some((r) => atTime(r.at) != null) ? nextHint() : undefined} />
+        </div>
       ) : (
         <EmptyState size="md" icon="pass" title={nextHint()} action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>New task</Button>} />
       )}
-      <div ref={needsRow}>
-        <NeedsPreview needs={needs} queue={queue} onSheet={() => { track('sheet:needsYou'); setSheet(true); }} />
-      </div>
       <RunningChats />
       <TodayList meetings={meetings} overdue={openLate} risk={risk} tasks={todo} pick={pick} now={now} doneText={todayDone(s.doneToday, dueToday, s.overdue)} unassigned={recent} />
       <MorningCard briefs={snap.briefs} filter={filter} now={now} />

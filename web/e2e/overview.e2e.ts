@@ -38,7 +38,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('1 without a date')).toBeVisible();
     await expect(page.getByText('Approve the Q1 budget')).toBeVisible();
     await expect(page.getByText('Review onboarding doc')).toHaveCount(0);
-    await expect(page.getByText('Show all 4')).toBeVisible();
+    await expect(page.getByText('1 more', { exact: true })).toBeVisible();
     await expect(page.getByText('Sort travel receipts')).toHaveCount(0);
     if (info.project.name !== 'phone') await expect(page.getByText('Today', { exact: true }).last()).toBeInViewport();
     await expect(page.getByText('4 meetings and 6 tasks today')).toBeVisible();
@@ -116,14 +116,14 @@ const needs = [
 ];
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`Overview Needs you inline actions in ${scheme}`, async ({ page }, info) => {
+  test(`Overview Up next needs inline actions in ${scheme}`, async ({ page }, info) => {
     await page.clock.install({ time: morning });
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: needs } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
     if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
-    const section = page.locator('.ov-needs');
+    const section = page.locator('section', { has: page.getByText('Up next', { exact: true }) }).last();
     await expect(section.getByRole('button', { name: 'Copy follow-up' })).toBeVisible();
     await expect(section.getByRole('button', { name: 'Run again' })).toBeVisible();
     await expect(section.getByRole('button', { name: 'Dismiss' })).toBeVisible();

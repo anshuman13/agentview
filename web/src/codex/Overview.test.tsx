@@ -30,10 +30,12 @@ const realNeedsYou = await import('./NeedsYou');
 vi.mock('./NeedsYou', () => ({ useNeedsYou: () => ({ rows: mocks.needs }), needLine: realNeedsYou.needLine }));
 const realSheet = await import('./overview/NeedsYouSheet');
 vi.mock('./overview/NeedsYouSheet', () => ({ ...realSheet, NeedsYouSheet: () => null }));
+const askRows: { title: string; onClick: () => void }[] = [];
+vi.mock('../ui/AskRow', () => ({ AskRow: (p: { title: string; onClick: () => void }) => { askRows.push(p); return <div className="ov-ask"><button type="button">{p.title}</button></div>; } }));
 
 const { Overview } = await import('./Overview');
 const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');
-const { doToday } = await import('./overview/UpNext');
+const { doToday, UpNext } = await import('./overview/UpNext');
 const { setSystemTime, stubGlobal, unstubAllGlobals } = await import('../../../testing');
 
 const now = Date.now();
@@ -156,24 +158,32 @@ describe('Overview', () => {
     }
   });
 
-  it('shows the first 3 Needs you rows inline with Show all N opening the sheet, and hides at zero', () => {
+  it('merges Needs you into Up next: needs lead the meeting, 2 more opens the sheet, the hint shows with needs only', () => {
     const chat = (id: string, name: string) => ({ kind: 'dm', chat: { profile: 'work', id, name, last_at: now, summary: 'Ping', url: null }, keys: [`chat:work:${id}`] });
     const ended = { kind: 'justEnded', meeting: meeting('e', 'Design sync', at(-60)), actions: [], keys: ['meeting:work:e'] };
     mocks.needs = [chat('a', 'Ada'), ended, chat('b', 'Bo')];
-    mocks.queue = [{ id: 'q', profile: 'work', title: 'Review PR', people: 'Cy', source: 'slack' }];
-    const html = render({ later: [] });
-    expect(html).toContain('Needs you');
+    mocks.queue = [{ id: 'q', profile: 'work', title: 'Review PR', people: 'Cy', source: 'slack' }, { id: 'r', profile: 'work', title: 'Sign form', people: 'Di', source: 'slack' }];
+    const a = meeting('a', 'Standup', at(30));
+    const html = render({ next: a, meetingsToday: [a] });
+    expect(html).not.toContain('Needs you');
+    expect(html.match(/Up next/g)).toHaveLength(1);
     expect(html.indexOf('Design sync')).toBeLessThan(html.indexOf('Ada'));
-    expect(html).toContain('Bo');
+    expect(html.indexOf('Bo')).toBeLessThan(html.indexOf('2 more'));
+    expect(html.indexOf('2 more')).toBeLessThan(html.indexOf('Standup'));
     expect(html).not.toContain('Review PR');
-    expect(html).toContain('Show all 4');
+    expect(html).toContain('>5<');
     let opened = 0;
-    const tree = realSheet.NeedsPreview({ needs: { rows: mocks.needs } as never, queue: mocks.queue as never, onSheet: () => { opened++; } })!;
-    const group = (tree.props.children as ReactElement[])[1] as ReactElement<{ children: [unknown, ReactElement<{ onClick: () => void }>] }>;
-    group.props.children[1].props.onClick();
+    askRows.length = 0;
+    renderToStaticMarkup(<UpNext rows={[{ kind: 'more', count: 2 }]} count={5} need={() => null} onMore={() => { opened++; }} now={now} onPrep={() => {}} />);
+    askRows.find((r) => r.title === '2 more')!.onClick();
     expect(opened).toBe(1);
-    mocks.needs = []; mocks.queue = [];
-    expect(render({ later: [] })).not.toContain('Needs you');
+    mocks.needs = [{ kind: 'wiki', count: 3, keys: ['wiki-claims'] }]; mocks.queue = [];
+    const only = render({ later: [] });
+    expect(only).toContain('Up next');
+    expect(only).toContain('Nothing today');
+    expect(only).not.toContain('New task');
+    mocks.needs = [];
+    expect(render({ later: [] })).not.toContain('Up next');
   });
 
   it('puts the main action inline: Dismiss dismisses the DM, Run again is off for a job that cannot run, wiki has none', () => {
