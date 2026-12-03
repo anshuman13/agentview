@@ -65,7 +65,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
-internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit, focus: String?, onFocused: () -> Unit, onFound: (Row) -> Unit, onSearchAll: (String) -> Unit) {
+internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, recent: SearchRecent, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit, focus: String?, onFocused: () -> Unit, onFound: (Row) -> Unit, onSearchAll: (String) -> Unit) {
     val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
     val days = remember(s) { taskDays(s, now) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -100,6 +100,11 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
             SearchField(query, setQuery, "Search tasks")
         }
         if (searching) item { TaskChips(query, setQuery) }
+        val recentQueries = if (searching) blankQueries(recent.queries, query, picked != null) else emptyList()
+        if (recentQueries.isNotEmpty()) {
+            item { SectionHeader("Recent searches") }
+            item { Group { recentQueries.forEachIndexed { i, q -> if (i > 0) Hairline(); ListRow(queryTitle(q), leading = { AvIcon("history", null, tint = av.fgMuted) }, lines = 1, onClick = { setQuery(q) }) } } }
+        }
         if (searching && query.isNotBlank()) {
             item { SectionHeader("Results", hit.size.takeIf { it > 0 }?.toString()) }
             if (hit.isEmpty()) item { EmptyState("No task matches", icon = "search") } else item { Group { hit.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, mark = query, onOpen = { onFound(r); onOpen(r) }) } } }

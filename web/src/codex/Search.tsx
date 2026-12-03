@@ -10,7 +10,7 @@ import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { cx, Hl } from '../ui/util';
 import { meetingWhen, when } from './tasks/time';
-import { TaskChips } from './tasks/TaskSearch';
+import { queryTitle, TaskChips } from './tasks/TaskSearch';
 import { Section } from '../ui/Section';
 import { openMeeting, openMeetingAt, openTask, setView, takeSearchQuery, useView } from './view';
 import { useScrolledHeader } from './gestures/usePullRefresh';
@@ -45,9 +45,6 @@ export function Hits({ label, group, open, onAll, said, all = true, scoped }: { 
     </section>
   );
 }
-
-const TOKEN = /^(is:|due:|@|#)\S/i;
-export const queryTitle = (q: string) => q.split(/(\s+)/).map((w, i) => (TOKEN.test(w) ? <span key={i} className="sr-tok">{w}</span> : w));
 
 // A blank field: the last queries (a tap fills the field) and the last opened hits with their live state, each with Clear.
 export function SearchStart({ recent, opened, all, onQuery, onOpen, onClear }: { recent: SearchRecent; opened: Opened[]; all: boolean; onQuery: (q: string) => void; onOpen: (h: Opened) => void; onClear: (which: keyof SearchRecent) => void }) {

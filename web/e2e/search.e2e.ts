@@ -71,6 +71,26 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Tasks search recent searches in ${scheme}`, async ({ page }, info) => {
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: Array.from({ length: 4 }, (_, i) => task(i, 'open')) } }));
+    await page.addInitScript(() => localStorage.setItem('codex:search:recent', JSON.stringify({ queries: ['ship is:open', 'release @lena', 'rollout plan'], opened: [] })));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: /^Tasks/ }).first().click();
+    await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Search tasks' }).click();
+    await expect(page.getByText('Recent searches')).toBeVisible();
+    await expect(page.locator('.sr-hits .ui-row')).toHaveCount(3);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`tasks-recent-${scheme}.png`) });
+    await page.getByRole('button', { name: 'ship is:open' }).click();
+    await expect(page.getByRole('textbox', { name: 'Search tasks' })).toHaveValue('ship is:open');
+    await expect(page.getByText('Recent searches')).toHaveCount(0);
+  });
+}
+
 test('Titleless task reads its first text line in Search and the palette', async ({ page }, info) => {
   const titleless = { ...task(0, 'open'), id: 'tn', fields: { title: '', text: '\nShip the store rollout checklist\nAsk Lena first', status: 'open', at: null } };
   await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: [titleless, task(1, 'open')] } }));

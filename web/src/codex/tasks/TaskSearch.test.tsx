@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { rememberFound, SearchEverything, slashSearch, TaskChips } from './TaskSearch';
+import { blankQueries, queryTitle, rememberFound, SearchEverything, slashSearch, TaskChips } from './TaskSearch';
 import { searchRun, takeSearchQuery } from '../view';
 import type { ItemRow } from '../data/sync';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
@@ -53,5 +53,16 @@ describe('Tasks / search recents', () => {
     } finally {
       unstubAllGlobals();
     }
+  });
+});
+
+describe('Tasks / search blank field', () => {
+  it('lists up to 5 stored queries in a blank field, none with text or in pick mode', () => {
+    const qs = ['a', 'is:overdue', 'c', 'd', 'e', 'f'];
+    expect(blankQueries(qs, ' ', false)).toEqual(['a', 'is:overdue', 'c', 'd', 'e']);
+    expect(blankQueries(qs, 'inv', false)).toEqual([]);
+    expect(blankQueries(qs, '', true)).toEqual([]);
+    expect(blankQueries([], '', false)).toEqual([]);
+    expect(renderToStaticMarkup(<>{queryTitle('pay is:overdue')}</>)).toBe('pay <span class="sr-tok">is:overdue</span>');
   });
 });

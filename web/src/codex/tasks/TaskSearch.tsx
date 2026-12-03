@@ -3,7 +3,7 @@ import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
 import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
 import { Chip } from '../../ui/Button';
 import { useAssistantData } from '../data';
-import { changeRecent } from '../data/ask/recent';
+import { changeRecent, loadRecent, watchRecent } from '../data/ask/recent';
 import { isTask } from '../data/ask/search';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
@@ -12,6 +12,7 @@ import { EmptyState } from '../../ui/Panel';
 import { Row } from '../../ui/Row';
 import { Section, sectionCount } from '../../ui/Section';
 import { openSearch, useView, type List } from '../view';
+import '../../styles/features/meetings.css';
 
 // / on Tasks opens the search when nothing else has focus.
 export function useTaskSearch(list: List, root: RefObject<HTMLElement | null>) {
@@ -37,6 +38,27 @@ export function SearchBar({ query, setQuery }: { query: string; setQuery: (q: st
       <input autoFocus value={query} placeholder="Search tasks" aria-label="Search tasks" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery(null)} />
       <IconButton icon="close" label="Close search" onClick={() => setQuery(null)} />
     </div>
+  );
+}
+
+const TOKEN = /^(is:|due:|@|#)\S/i;
+export const queryTitle = (q: string) => q.split(/(\s+)/).map((w, i) => (TOKEN.test(w) ? <span key={i} className="sr-tok">{w}</span> : w));
+
+// A blank / field lists the last stored queries under the chips; a tap fills the field.
+export const blankQueries = (queries: string[], query: string, picking: boolean) => (picking || query.trim() ? [] : queries.slice(0, 5));
+
+export function RecentQueries({ query, picking, onQuery }: { query: string; picking: boolean; onQuery: (q: string) => void }) {
+  const [recent, setRecent] = useState(loadRecent);
+  useEffect(() => watchRecent(setRecent), []);
+  const qs = blankQueries(recent.queries, query, picking);
+  if (!qs.length) return null;
+  return (
+    <section>
+      <Section label="Recent searches" />
+      <div className="ui-group sr-hits">
+        {qs.map((q) => <Row key={q} data-hit leading={<Icon name="history" />} title={queryTitle(q)} aria-label={q} lines={1} onClick={() => onQuery(q)} />)}
+      </div>
+    </section>
   );
 }
 

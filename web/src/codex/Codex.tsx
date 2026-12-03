@@ -29,7 +29,7 @@ import { useSplit } from './tasks/split';
 import { dayGroups } from './tasks/dayGroups';
 import { DoneBadge, todayDone } from './overview/TodayList';
 import { BulkBar } from './tasks/BulkBar';
-import { rememberFound, SearchBar, SearchResults, TaskChips, useTaskSearch } from './tasks/TaskSearch';
+import { RecentQueries, rememberFound, SearchBar, SearchResults, TaskChips, useTaskSearch } from './tasks/TaskSearch';
 import { TasksMenu } from './tasks/TasksMenu';
 import { pickable, useTaskSelection } from './tasks/useTaskSelection';
 import { ListsDrawer, LockedCodex } from './CodexChrome';
@@ -150,6 +150,7 @@ export function Assistant() {
       <div className={`as-scroll${list === 'today' ? ' ov-page' : ''}${drag ? ' dragging' : ''}`} ref={scroller}>
         {list === 'today' && <Overview s={s} dueToday={[...dueToday, ...nodate]} onAsk={askAbout} onPrep={() => ask(askText(prepText(s.next!), s.next!.profile, snap.items, undefined, codexMeetings(snap.meetings)), s.next!.profile)} />}
         {list === 'tasks' && query != null && <TaskChips query={query} onChange={setQuery} />}
+        {list === 'tasks' && query != null && <RecentQueries query={query} picking={!!picked} onQuery={setQuery} />}
         {list === 'tasks' && query?.trim() && <SearchResults query={query} rows={(rs, key, droppable, mark) => rows(rs, key, droppable, mark, (r) => (picked || rememberFound(query, r), openRow(r)))} />}
         {list === 'tasks' && !query?.trim() && (
           <>
