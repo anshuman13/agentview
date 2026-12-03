@@ -18,6 +18,7 @@ import { useActions } from '../useActions';
 import { Badge } from '../../ui/Badge';
 import { Icon } from '../../ui/Icon';
 import { askParts } from '../tasks/editor/taskChecklist';
+import { taskTitle } from '../tasks/taskMeta';
 
 const mine = (r: ItemRow) => tagList(r.tags).includes('needs-you');
 // The scan tags an answer that rests on a live wiki claim with high confidence as faq: safe to send without reading.
@@ -200,7 +201,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
   };
   return (
     <AskRow data-reply-row={row.profile + row.id} onClick={() => openTask(row)} onKeyDown={key}
-      title={row.title}
+      title={taskTitle(row)}
       meta={<>{row.people || (row.source === 'gmail' ? 'Gmail' : 'Slack')} · {ago(reviewedSince(row))}{row.snoozed_until != null && ' · Snoozed'}{isFaq(row) && ' · FAQ'}</>}
       actions={<>
         {!has && row.source_url && <Button size="sm" icon="link" onClick={open}>Open</Button>}
@@ -222,7 +223,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
         {drafted(row) && (
           <div className="ov-mail">
             <span className="ov-mail-line"><b>To</b>{row.people || (row.source === 'gmail' ? 'Gmail' : 'Slack')}</span>
-            <span className="ov-mail-line"><b>Re</b>{row.title}</span>
+            <span className="ov-mail-line"><b>Re</b>{taskTitle(row)}</span>
             {has && editing
               ? <textarea className="ov-ask-edit" autoFocus rows={3} value={text} aria-label="Reply draft" onChange={(e) => setText(e.target.value)} onBlur={keep} />
               : <span className="ov-ask-draft clamp">{row.draft}</span>}

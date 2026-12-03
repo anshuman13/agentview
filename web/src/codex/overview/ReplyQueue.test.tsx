@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'bun:test';
 import type { ItemRow } from '../data/sync';
 import { readFileSync } from 'node:fs';
-import { askKey, askMenu, askPrimary, askStatus, queued, replyQueue, snoozeOptions, staleAsks } from './ReplyQueue';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ReplyQueue, askKey, askMenu, askPrimary, askStatus, queued, replyQueue, snoozeOptions, staleAsks } from './ReplyQueue';
 
 vi.mock('../data/tasks/engine', () => ({ reviewedSince: (r: { at?: number }) => r.at ?? 0, errorText: String }));
 vi.mock('../data', () => ({ useAssistantStore: () => ({}) }));
@@ -85,4 +86,13 @@ describe('ask rows shared with the phone', () => {
       if (c.status) expect([askStatus(c.row), askPrimary(c.row), askMenu(c.row)]).toEqual([c.status, c.primary, c.menu]);
     });
   }
+});
+
+describe('titleless ask row', () => {
+  it('shows the first text line as the row title and in the Re line', () => {
+    const r = row('t', '', { title: null, text: '\nCan you check the invoice?\nMore detail' } as Partial<ItemRow>);
+    const html = renderToStaticMarkup(<ReplyQueue rows={[r]} onAsk={() => {}} />);
+    expect(html).toContain('title="Can you check the invoice?"');
+    expect(html).toContain('<b>Re</b>Can you check the invoice?');
+  });
 });

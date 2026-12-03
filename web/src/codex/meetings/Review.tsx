@@ -10,6 +10,7 @@ import { nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from
 import type { ItemRow } from '../data/sync';
 import type { Patch } from '../data/store';
 import { PickTime, when } from '../tasks/time';
+import { taskTitle } from '../tasks/taskMeta';
 import { copyText, showSnack, useView } from '../view';
 import { safeHref } from '../../ui/util';
 
@@ -54,7 +55,7 @@ export function Review({ now }: { now: number }) {
   const actions = (row: ItemRow) => (
     <Row
       plain
-      title={row.title}
+      title={taskTitle(row)}
       meta={(row.rolls ?? 0) > 0 ? `Moved ${row.rolls}x` : undefined}
       trailing={<>
         <PickTime className={buttonClass({ size: 'sm' })} title="Reschedule" label="Reschedule" onPick={(t) => reschedule(row, t)} />
@@ -69,7 +70,7 @@ export function Review({ now }: { now: number }) {
   return (
     <>
       <div className="mt-log-bar"><span className="mt-load-share">Weekly review: {r.done.length} done, {r.slipped.length} slipped, {r.stuck.length} stuck</span></div>
-      <Group title="Done this week" rows={r.done}>{(row) => <Row plain title={row.title} />}</Group>
+      <Group title="Done this week" rows={r.done}>{(row) => <Row plain title={taskTitle(row)} />}</Group>
       <Group title="Slipped" rows={r.slipped}>{actions}</Group>
       <Group title="Stuck" rows={r.stuck}>{actions}</Group>
       {waiting.length > 0 && (

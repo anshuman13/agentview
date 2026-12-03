@@ -175,6 +175,8 @@ private fun AskRow(row: Row, now: Long, actions: TaskActions, replies: ReplyOps,
 }
 
 // Duet's email approval card: To and Re lines over the draft, with its buttons under it.
+internal fun mailLines(row: Row) = listOf("To" to (row.people?.ifEmpty { null } ?: if (row.source == "gmail") "Gmail" else "Slack"), "Re" to shownTitle(row))
+
 @Composable
 private fun MailCard(row: Row, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusSm)
@@ -182,7 +184,7 @@ private fun MailCard(row: Row, content: @Composable () -> Unit) {
         Modifier.padding(top = Tokens.sp2).fillMaxWidth().clip(shape).border(BorderStroke(Tokens.hairline, av.border), shape).background(av.bg).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
     ) {
-        listOf("To" to (row.people?.ifEmpty { null } ?: if (row.source == "gmail") "Gmail" else "Slack"), "Re" to (row.title ?: "")).forEach { (k, v) ->
+        mailLines(row).forEach { (k, v) ->
             Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("$k  ") }; append(v) }, style = Type.subheadline, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         HorizontalDivider(color = av.border, thickness = Tokens.hairline)

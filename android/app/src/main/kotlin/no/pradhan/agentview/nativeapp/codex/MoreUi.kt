@@ -90,7 +90,7 @@ fun PointList(points: List<Row>, meetings: List<Row>, now: Long, person: Boolean
         points.forEachIndexed { i, r ->
             if (i > 0) Hairline()
             val m = if (showMeeting) pointMeeting(r, meetings) else null
-            ExpandRow((if (person) "${firstName(r.people ?: "")}: " else "") + (r.title ?: ""), m?.let { "${it.title} · ${whenText(it.startsAt!!, now, true)}" },
+            ExpandRow((if (person) "${firstName(r.people ?: "")}: " else "") + shownTitle(r), m?.let { "${it.title} · ${whenText(it.startsAt!!, now, true)}" },
                 trailing = { Button("Raised", { ops.points.tick(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "check") })
         }
     }
