@@ -3,6 +3,7 @@
 .mt-page section { display: flex; flex-direction: column; gap: var(--sp-2); }
 .mt-page .as-group { display: flex; flex-direction: column; container-type: inline-size; }
 .sr-hits { container-type: inline-size; }
+.sr-hits .ui-row:focus-visible { --state: var(--state-selected); }
 .mt-said { font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
 .sr-said .ui-row-meta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
 .ui-row.past .ui-row-title { color: var(--fg-muted); }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
-import { Hits, SearchResults, SearchStart, SCOPE_PAGE, type ScopeGroup } from './Search';
+import { Hits, nextHit, SearchResults, SearchStart, SCOPE_PAGE, type ScopeGroup } from './Search';
 import { openedHits, searchAll } from './data/ask/search';
 import type { ItemRow } from './data/sync';
 
@@ -78,5 +78,24 @@ describe('Search hits', () => {
     find(SearchStart(props))!.props.onClick!();
     expect(filled).toBe('rollout plan');
     expect(renderToStaticMarkup(<SearchStart {...props} recent={{ queries: [], opened: [] }} opened={[]} />)).toBe('');
+  });
+});
+
+describe('Search keyboard', () => {
+  it('moves through the rows and back to the field', () => {
+    expect(nextHit(3, -1, 1)).toBe(0);
+    expect(nextHit(3, 0, 1)).toBe(1);
+    expect(nextHit(3, 2, 1)).toBe(2);
+    expect(nextHit(3, 1, -1)).toBe(0);
+    expect(nextHit(3, 0, -1)).toBe(-1);
+    expect(nextHit(3, -1, -1)).toBe(-1);
+    expect(nextHit(0, -1, 1)).toBe(-1);
+  });
+
+  it('marks hit rows and the show buttons for the keyboard', () => {
+    const group = { hits: [{ id: 'a', profile: 'work', title: 'Ship a', snippet: '' }], total: 9 };
+    const html = renderToStaticMarkup(<Hits label="Tasks and notes" group={group} open={() => {}} onAll={() => {}} />);
+    expect(html).toContain('data-hit');
+    expect(html).toMatch(/class="sr-more"><button/);
   });
 });

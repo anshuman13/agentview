@@ -38,10 +38,10 @@ export function Hits({ label, group, open, onAll, said, all = true, scoped }: { 
       <Section label={label} count={group.total} />
       <div className="ui-group sr-hits">
         {group.hits.map((h) => (
-          <Row key={h.profile + h.id} className={cx(said && 'sr-said', h.done && 'past')} title={h.titleHits?.length ? <Hl text={h.title} hits={h.titleHits} /> : h.title} meta={hitMeta(h, all)} onClick={() => open(h)} />
+          <Row key={h.profile + h.id} data-hit className={cx(said && 'sr-said', h.done && 'past')} title={h.titleHits?.length ? <Hl text={h.title} hits={h.titleHits} /> : h.title} meta={hitMeta(h, all)} onClick={() => open(h)} />
         ))}
       </div>
-      {left > 0 && (scoped ? <ShowToggle count={left} onClick={onAll} /> : <ShowAll count={group.total} onClick={onAll} />)}
+      {left > 0 && <div className="sr-more">{scoped ? <ShowToggle count={left} onClick={onAll} /> : <ShowAll count={group.total} onClick={onAll} />}</div>}
     </section>
   );
 }
@@ -58,7 +58,7 @@ export function SearchStart({ recent, opened, all, onQuery, onOpen, onClear }: {
         <section>
           <Section label="Recent searches" action={clear('queries')} />
           <div className="ui-group sr-hits">
-            {recent.queries.map((q) => <Row key={q} leading={<Icon name="history" />} title={queryTitle(q)} aria-label={q} lines={1} onClick={() => onQuery(q)} />)}
+            {recent.queries.map((q) => <Row key={q} data-hit leading={<Icon name="history" />} title={queryTitle(q)} aria-label={q} lines={1} onClick={() => onQuery(q)} />)}
           </div>
         </section>
       )}
@@ -66,7 +66,7 @@ export function SearchStart({ recent, opened, all, onQuery, onOpen, onClear }: {
         <section>
           <Section label="Recently opened" action={clear('opened')} />
           <div className="ui-group sr-hits">
-            {opened.map((h) => <Row key={`${h.kind}:${h.profile}:${h.id}`} className={cx(h.done && 'past')} title={h.title} meta={hitMeta(h, all)} onClick={() => onOpen(h)} />)}
+            {opened.map((h) => <Row key={`${h.kind}:${h.profile}:${h.id}`} data-hit className={cx(h.done && 'past')} title={h.title} meta={hitMeta(h, all)} onClick={() => onOpen(h)} />)}
           </div>
         </section>
       )}
@@ -95,6 +95,14 @@ export function SearchResults({ groups, scope, all, onScope, onMore }: { groups:
     </>
   );
 }
+
+// The row index to move to from active (-1 is the field): Down past the last row stays, Up from the first row is the field.
+export function nextHit(count: number, active: number, dir: 1 | -1): number {
+  if (!count) return -1;
+  return Math.max(-1, Math.min(count - 1, active + dir));
+}
+
+const HIT = '[data-hit], .sr-more button';
 
 const RECENT = 'codex:search:recent';
 const loadRecent = () => {
@@ -156,6 +164,24 @@ export function Search({ onMenu }: { onMenu: () => void }) {
     { key: 'wiki', label: 'Wiki', group: r.wiki, open: (h) => (h.page && remember('wiki', h, h.page), setView({ list: 'wiki', open: h.page ?? null, anchor: null })) },
     { key: 'jobs', label: 'Jobs', group: r.jobs, open: (h) => (remember('job', h), setView({ list: 'jobs', open: key(h) })) },
   ];
+  const field = useRef<HTMLInputElement>(null);
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const onField = e.target === field.current;
+    if (e.key === 'Escape') {
+      if (onField && query) setQuery('');
+      else if (!onField) field.current?.focus();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>(HIT)];
+    const active = onField ? -1 : rows.indexOf(e.target as HTMLElement);
+    if (!onField && active < 0) return;
+    e.preventDefault();
+    const next = nextHit(rows.length, active, e.key === 'ArrowDown' ? 1 : -1);
+    (next < 0 ? field.current : rows[next])?.focus();
+  };
   const reopen = (h: Opened) => {
     remember(h.kind, h);
     if (h.kind === 'task') openTask(h);
@@ -167,8 +193,8 @@ export function Search({ onMenu }: { onMenu: () => void }) {
     <div className="wk narrow">
       <CodexHead title="Search" onMenu={onMenu} />
       <div className="wk-scroll" ref={scroller}>
-        <div className="mt-page">
-          <input autoFocus type="search" enterKeyHint="search" value={query} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" onChange={(e) => setQuery(e.target.value)} />
+        <div className="mt-page" onKeyDown={onKey}>
+          <input ref={field} autoFocus type="search" enterKeyHint="search" value={query} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" onChange={(e) => setQuery(e.target.value)} />
           {blank && <SearchStart recent={recent} opened={opened} all={all} onQuery={setQuery} onOpen={reopen} onClear={(which) => change((p) => ({ ...p, [which]: [] }))} />}
           {!blank && <SearchResults groups={groups} scope={scope} all={all} onScope={setScope} onMore={() => setShown((n) => n + SCOPE_PAGE)} />}
           {!blank && !r.total && !transcripts.total && <EmptyState size="sm" icon="search" title="No matches" />}
