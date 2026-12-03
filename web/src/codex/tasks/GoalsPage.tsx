@@ -10,6 +10,7 @@ import { CodexHead } from '../CodexHead';
 import { GoalField, useAddGoal } from './Goals';
 import { useMinute } from './split';
 import { dueText } from './Task';
+import { taskTitle } from './taskMeta';
 import { Button, IconButton } from '../../ui/Button';
 import { AddSheet } from './AddSheet';
 import { Menu, MenuItem, MenuSeparator } from '../../ui/Menu';
@@ -64,7 +65,7 @@ function GoalGroup({ goal, items, showProfile, now, reopen, move, rename, remove
   return (
     <div className="gl-group">
       <Section label={label} count={count} action={action} />
-      {tasks.length ? tasks.map((t) => <Row key={t.id} title={t.title} meta={t.status === 'done' ? 'Done' : dueText(t, now)} onClick={() => openTask(t)} />) : <EmptyState size="sm" icon="target" title="No tasks yet" hint="Tasks linked to this goal show here" action={!past && <Button size="sm" variant="tinted" icon="add" onClick={() => addTask(goal)}>Add task</Button>} />}
+      {tasks.length ? tasks.map((t) => <Row key={t.id} title={taskTitle(t)} meta={t.status === 'done' ? 'Done' : dueText(t, now)} onClick={() => openTask(t)} />) : <EmptyState size="sm" icon="target" title="No tasks yet" hint="Tasks linked to this goal show here" action={!past && <Button size="sm" variant="tinted" icon="add" onClick={() => addTask(goal)}>Add task</Button>} />}
     </div>
   );
 }

@@ -31,3 +31,6 @@ export function chatTitle(prompt: string, max = 80) {
   return mention.startsWith('chat:') ? 'Follow-up chat' : `About ${mention.split('/').filter(Boolean).pop()}`;
 }
 export const UNTITLED = 'Untitled';
+// The title a task shows everywhere: its title, else the first non-blank line of its text (120 chars), else Untitled. Shared with the phone (fixtures/shown-title.json).
+export const shownTitle = (row: { title?: string | null; text?: string | null }) =>
+  row.title?.trim() || (row.text?.split('\n').find((l) => l.trim())?.trim() ?? '').slice(0, 120) || UNTITLED;

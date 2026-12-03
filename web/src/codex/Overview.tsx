@@ -13,6 +13,7 @@ import { useNeedsYou } from './NeedsYou';
 import { AddSheet } from './tasks/AddSheet';
 import { useView } from './view';
 import { when } from './tasks/time';
+import { taskTitle } from './tasks/taskMeta';
 import type { useSplit } from './tasks/split';
 import { UpNext } from './overview/UpNext';
 import { needsCap, upNext, upNextRows } from '../../../shared/overview';
@@ -77,7 +78,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
     const none = todo.length ? 'Nothing timed left today' : 'Nothing today';
     const later = s.later.filter((r) => atTime(r.at) != null).sort((a, b) => atTime(a.at)! - atTime(b.at)!)[0];
     const meeting = s.nextLater;
-    if (later && (!meeting || atTime(later.at)! < meeting.starts_at!)) return `${none}. Next: ${when(atTime(later.at)!)} ${later.title}`;
+    if (later && (!meeting || atTime(later.at)! < meeting.starts_at!)) return `${none}. Next: ${when(atTime(later.at)!)} ${taskTitle(later)}`;
     return meeting ? `${none}. Next: ${when(meeting.starts_at!)} ${meeting.title}` : none;
   };
   return (

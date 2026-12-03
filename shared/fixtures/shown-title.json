@@ -1,0 +1,9 @@
+[
+  { "name": "title", "title": "Send the deck", "text": "Draft first", "expected": "Send the deck" },
+  { "name": "blank title with text", "title": null, "text": "Call Kari about the lease", "expected": "Call Kari about the lease" },
+  { "name": "multi-line text", "title": "", "text": "\n  \n  First real line  \nSecond line", "expected": "First real line" },
+  { "name": "long text is cut to 120", "title": null, "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+  { "name": "blank text", "title": null, "text": "  \n ", "expected": "Untitled" },
+  { "name": "no title or text", "title": null, "text": null, "expected": "Untitled" },
+  { "name": "whitespace title falls back to text", "title": "   ", "text": "From the text", "expected": "From the text" }
+]

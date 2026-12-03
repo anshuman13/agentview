@@ -6,7 +6,7 @@ import { GOAL } from '../tasks/goals';
 import { currentClaim, isOld, live, rowMatcher, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
 import { peopleOf, sameName } from '../meetings/meetings';
 import { searchMeetings } from '../../../../../shared/meetingSearch';
-import { UNTITLED } from '../../../../../shared/util';
+import { UNTITLED, shownTitle } from '../../../../../shared/util';
 import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks } from '../../../../../shared/taskSearch';
 import { dayLabel } from '../dates';
 import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
@@ -41,7 +41,7 @@ export const isTask = (r: ItemRow) => !r.deleted && !['dismissed', POINT, RAISED
 // A task hit marks the query's plain words, with a snippet only when its title has none (searchMarks).
 const taskHit = (r: ItemRow, query: string, now: number, due: (at: number) => string): Hit => {
   const m = searchMarks(r, query);
-  return { id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: m.snip?.text ?? '', titleHits: m.title, snippetHits: m.snip?.hits ?? [], page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' };
+  return { id: r.id, profile: r.profile, title: shownTitle(r), snippet: m.snip?.text ?? '', titleHits: m.title, snippetHits: m.snip?.hits ?? [], page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' };
 };
 
 export type OpenedKind = 'task' | 'meeting' | 'wiki' | 'job';

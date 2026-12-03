@@ -11,7 +11,7 @@ import { rowKey } from './taskKeys';
 import { Check } from './TaskCheck';
 import { closedMeta, taskMetaParts, useMeetingTitles } from './taskMeta';
 import { Badge } from '../../ui/Badge';
-import { UNTITLED } from '../../../../shared/util';
+import { shownTitle } from '../../../../shared/util';
 import { lateDays, TaskMenuItems } from './TaskMenu';
 
 export { UNROLL, useActions } from '../useActions';
@@ -44,7 +44,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
   const { extra, preview, origin } = taskMetaParts(row, useMeetingTitles());
   const later = nextNine(new Date(Math.max(at ?? 0, now)), row.profile);
   const closed = closedMeta(row);
-  const marks = mark ? searchMarks(row, mark, row.title || UNTITLED) : null;
+  const marks = mark ? searchMarks(row, mark, shownTitle(row)) : null;
   const tail = marks?.snip ? <Hl text={marks.snip.text} hits={marks.snip.hits} /> : null;
   const meta = closed ? (
     <>
@@ -63,7 +63,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
   const body = (
     <Row plain className={`tk-row ${row.profile}${isDone ? ' checked' : ''}${lifted ? ' lifted' : ''}${selected ? ' selected' : ''}`} data-row={row.profile + row.id} onPointerDown={picking ? undefined : onGrab} onLongPress={noHold} onClick={picking && !pickable ? undefined : onOpen} role="button" aria-pressed={picking && pickable ? !!selected : undefined} tabIndex={0} onKeyDown={(e) => e.target === e.currentTarget && (picking ? (pickable && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen())) : rowKey(e, row, onOpen, act))}
       leading={picking && !isNote ? <span className={`as-check${isDone ? ' on' : selected ? ' picked' : ''}`}><Icon name={selected || isDone ? 'pass-filled' : 'circle-large-outline'} /></span> : <Check row={row} />}
-      title={marks ? <Hl text={row.title || UNTITLED} hits={marks.title} /> : row.title || UNTITLED}
+      title={marks ? <Hl text={shownTitle(row)} hits={marks.title} /> : shownTitle(row)}
       meta={meta}
       state={row.status === 'suggested' ? <Badge status="waiting" label="To review" /> : null}
       menu={!picking && <TaskMenuItems row={row} late={late > 0} onOpen={onOpen} />}
