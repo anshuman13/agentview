@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "title hit, no snippet",
+      "row": { "title": "Ship the rollout plan", "text": "rollout notes", "people": "Kari" },
+      "query": "rollout",
+      "title": [9, 10, 11, 12, 13, 14, 15],
+      "snip": null
+    },
+    {
+      "name": "notes-only hit",
+      "row": { "title": "Ship it", "text": "Check the budget first" },
+      "query": "budget",
+      "title": [],
+      "snip": { "text": "Check the budget first", "hits": [10, 11, 12, 13, 14, 15] }
+    },
+    {
+      "name": "people-only hit",
+      "row": { "title": "Ship it", "text": "No match here", "people": "Kari Nordmann" },
+      "query": "kari",
+      "title": [],
+      "snip": { "text": "Kari Nordmann", "hits": [0, 1, 2, 3] }
+    },
+    {
+      "name": "tag-only query marks nothing",
+      "row": { "title": "Ship the ops board", "text": "ops notes", "tags": "#ops" },
+      "query": "#ops",
+      "title": [],
+      "snip": null
+    },
+    {
+      "name": "person token plus a word marks only the word",
+      "row": { "title": "Kari reviews the budget", "people": "Kari" },
+      "query": "@kari budget",
+      "title": [17, 18, 19, 20, 21, 22],
+      "snip": null
+    }
+  ]
+}

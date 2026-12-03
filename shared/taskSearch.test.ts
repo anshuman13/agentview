@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { hasToken, hitState, matchHits, searchTasks, TASK_CHIPS, toggleToken } from './taskSearch';
+import { hasToken, hitState, matchHits, searchMarks, searchTasks, TASK_CHIPS, toggleToken } from './taskSearch';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/task-search.json', import.meta.url), 'utf8'));
 
@@ -29,4 +29,9 @@ describe('task chips', () => {
 describe('hitState', () => {
   const fmt = { due: String, day: String };
   for (const c of fx.states.cases) it(c.name, () => expect(hitState(c.row, fx.states.now, fmt)).toBe(c.state));
+});
+
+describe('searchMarks', () => {
+  const marks = JSON.parse(readFileSync(new URL('./fixtures/search-marks.json', import.meta.url), 'utf8'));
+  for (const c of marks.cases) it(c.name, () => expect(searchMarks(c.row, c.query)).toEqual({ title: c.title, snip: c.snip }));
 });

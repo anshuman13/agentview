@@ -7,7 +7,7 @@ import { currentClaim, isOld, live, rowMatcher, searchWiki, type Fact, type Job,
 import { peopleOf, sameName } from '../meetings/meetings';
 import { searchMeetings } from '../../../../../shared/meetingSearch';
 import { UNTITLED } from '../../../../../shared/util';
-import { hitState, matchHits, parseQuery, searchTasks } from '../../../../../shared/taskSearch';
+import { hitState, matchHits, parseQuery, searchMarks, searchTasks } from '../../../../../shared/taskSearch';
 import { dayLabel } from '../dates';
 import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
 
@@ -38,7 +38,11 @@ const group = <T,>(rows: T[], hit: (r: T) => Hit, cap = GROUP_CAP, query = ''): 
 
 export const isTask = (r: ItemRow) => !r.deleted && !['dismissed', POINT, RAISED, GOAL].includes(r.status ?? '');
 
-const taskHit = (r: ItemRow, words: string[], now: number, due: (at: number) => string): Hit => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' });
+// A task hit marks the query's plain words, with a snippet only when its title has none (searchMarks).
+const taskHit = (r: ItemRow, query: string, now: number, due: (at: number) => string): Hit => {
+  const m = searchMarks(r, query);
+  return { id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: m.snip?.text ?? '', titleHits: m.title, snippetHits: m.snip?.hits ?? [], page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' };
+};
 
 export type OpenedKind = 'task' | 'meeting' | 'wiki' | 'job';
 export type Opened = Hit & { kind: OpenedKind };
@@ -51,7 +55,7 @@ export function openedHits(keys: string[], data: Omit<SearchData, 'facts'>, now 
     const mine = <T extends { profile: string; id: string }>(rows: T[]) => rows.find((r) => r.profile === profile && r.id === id);
     if (kind === 'task') {
       const r = mine(data.items.filter(isTask));
-      return r ? [{ ...taskHit(r, [], now, due), page: null, kind }] : [];
+      return r ? [{ ...taskHit(r, '', now, due), page: null, kind }] : [];
     }
     if (kind === 'meeting') {
       const m = mine(live(data.meetings));
@@ -88,7 +92,7 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
   ];
   const jobs = found.jobs;
   return {
-    tasks: group(tasks, (r) => taskHit(r, words, now, due), caps.tasks, query),
+    tasks: { hits: tasks.slice(0, caps.tasks ?? GROUP_CAP).map((r) => taskHit(r, query, now, due)), total: tasks.length },
     meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', when: m.starts_at ? meetingAt(m.starts_at) : undefined, snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),
     wiki: group(wiki, (hit) => hit(), caps.wiki, plain),
     jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: snippet(words, j.prompt) }), caps.jobs, plain),

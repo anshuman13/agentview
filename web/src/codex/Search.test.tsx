@@ -44,8 +44,11 @@ describe('Search hits', () => {
     const group = searchAll(data([notes]), 'invoice is:open', {}, 1000, String).tasks;
     const html = renderToStaticMarkup(<Hits label="Tasks and notes" group={group} open={() => {}} onAll={() => {}} />);
     expect(html).toContain('Send <b>i</b><b>n</b><b>v</b><b>o</b><b>i</b><b>c</b><b>e</b>');
-    expect(html).toContain('the <b>i</b>');
+    expect(html).not.toContain('Kari');
     expect(html).not.toContain('<b>s</b>');
+    const other = { ...notes, title: 'Ask Kari' } as ItemRow;
+    const only = renderToStaticMarkup(<Hits label="Tasks and notes" group={searchAll(data([other]), 'invoice', {}, 1000, String).tasks} open={() => {}} onAll={() => {}} />);
+    expect(only).toContain('the <b>i</b>');
   });
 
   it('show Done in the meta and no profile under Show Work', () => {

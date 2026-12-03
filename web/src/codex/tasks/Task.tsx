@@ -3,8 +3,7 @@ import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
 import { Row } from '../../ui/Row';
 import { Hl } from '../../ui/util';
-import { matchHits, parseQuery } from '../../../../shared/taskSearch';
-import { snippet } from '../../../../shared/snippet';
+import { searchMarks } from '../../../../shared/taskSearch';
 import { useActions } from '../useActions';
 import { clock, EVENING, MORNING, when } from './time';
 import { Swipe } from '../gestures/Swipe';
@@ -16,6 +15,7 @@ import { UNTITLED } from '../../../../shared/util';
 import { lateDays, TaskMenuItems } from './TaskMenu';
 
 export { UNROLL, useActions } from '../useActions';
+export { searchMarks };
 
 // A touch hold on a row starts selection (see the drag gesture), so the row's long press does not open its menu.
 const noHold = () => undefined;
@@ -27,15 +27,6 @@ export function dueText(row: ItemRow, now: number, inDay?: boolean) {
   const late = lateDays(at, now);
   const slot = new Date(at).getMinutes() === 0 && [MORNING, EVENING].includes(new Date(at).getHours());
   return late > 0 ? `${late}d late` : !inDay ? when(at, now) : slot ? null : clock(at);
-}
-
-// A search query's plain words marked in the title; when the title has none, the marked snippet of the notes, people or source that matched. #tag, @person and chip tokens are never marked.
-export function searchMarks(row: ItemRow, query: string) {
-  const words = parseQuery(query).words;
-  const plain = words.join(' ');
-  const title = matchHits(row.title || UNTITLED, plain);
-  const text = title.length || !words.length ? '' : snippet(words, row.text, row.people, row.source);
-  return { title, snip: text ? { text, hits: matchHits(text, plain) } : null };
 }
 
 // inDay: the row sits under its day header, so it shows only an exact clock time.
@@ -53,7 +44,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
   const { extra, preview, origin } = taskMetaParts(row, useMeetingTitles());
   const later = nextNine(new Date(Math.max(at ?? 0, now)), row.profile);
   const closed = closedMeta(row);
-  const marks = mark ? searchMarks(row, mark) : null;
+  const marks = mark ? searchMarks(row, mark, row.title || UNTITLED) : null;
   const tail = marks?.snip ? <Hl text={marks.snip.text} hits={marks.snip.hits} /> : null;
   const meta = closed ? (
     <>

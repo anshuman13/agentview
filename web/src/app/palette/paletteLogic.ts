@@ -6,7 +6,7 @@ import { codexMeetings } from '../../codex/data';
 import { isTask, searchAll, snippet, type Hit } from '../../codex/data/ask/search';
 import { dayLabel } from '../../codex/data/dates';
 import { meetingWhen, when } from '../../codex/tasks/time';
-import { hitState, matchHits, parseQuery, searchTasks, type SearchRow } from '../../../../shared/taskSearch';
+import { hitState, matchHits, parseQuery, searchMarks, searchTasks, type SearchRow } from '../../../../shared/taskSearch';
 import { searchMeetings, type MeetingRow } from '../../../../shared/meetingSearch';
 import { live, wikiClaims, type Fact, type Job, type Page } from '../../codex/data/wiki/wiki';
 import { searchWikiJobs } from '../../../../shared/wikiJobSearch';
@@ -178,7 +178,7 @@ export function rankItems(items: PaletteItem[], query: string, recent: string[],
   if (!query.trim()) return firstRecent(items.map((item) => ({ item, hits: [] })), recent, max);
   const tasks = items.filter((i) => i.kind === 'task');
   const byRow = new Map(tasks.map((i) => [i.row ?? { title: i.title }, i]));
-  const found = searchTasks([...byRow.keys()], query, now).map((r) => { const item = byRow.get(r)!; return { item, hits: matchHits(item.title, query) }; });
+  const found = searchTasks([...byRow.keys()], query, now).map((r): ItemHit => { const item = byRow.get(r)!; const m = searchMarks(r, query, item.title); return m.snip ? { item, hits: m.title, snip: m.snip } : { item, hits: m.title }; });
   const plain = parseQuery(query).words;
   const words = plain.join(' ');
   const byMeeting = new Map(items.filter((i) => i.kind === 'meeting').map((i) => [i.meeting ?? { title: i.title, starts_at: i.at }, i]));
@@ -192,12 +192,11 @@ export function rankItems(items: PaletteItem[], query: string, recent: string[],
   const listed = new Set(meetings.map((m) => itemKey(m.item)));
   const transcripts = said.filter((i) => !listed.has(itemKey(i)) && listed.add(itemKey(i))).map((item) => ({ item, hits: matchHits(item.title, words) }));
   const rows = firstRecent([...found, ...meetings, ...transcripts, ...wiki.pages.map(hit(byPage)), ...wiki.claims.map(hit(byFact)), ...wiki.jobs.map(hit(byJob))], recent, max);
-  return rows.map((h) => (h.hits.length || h.item.said ? h : withSnip(h, plain, h.item.kind === 'task' ? query : words)));
+  return rows.map((h) => (h.hits.length || h.item.said || h.item.kind === 'task' ? h : withSnip(h, plain, words)));
 }
 
 // The fields the Search page snippets for each kind, so a row found outside its title shows why.
 function snipText(i: PaletteItem, words: string[]): string {
-  if (i.kind === 'task') return snippet(words, i.row?.text, i.row?.people, i.row?.source);
   if (i.kind === 'meeting') return snippet(words, i.meeting?.summary, i.meeting?.decisions, i.meeting?.notes, i.meeting?.people);
   if (i.kind === 'wiki') return snippet(words, i.page?.summary);
   if (i.kind === 'job') return snippet(words, i.job?.prompt);

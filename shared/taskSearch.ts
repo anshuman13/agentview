@@ -1,3 +1,5 @@
+import { snippet } from './snippet';
+import { UNTITLED } from './util';
 // One task search for the Search page, the Tasks "/" search and Android (SearchLogic.kt): match every word, then rank.
 export type SearchRow = {
   title?: string | null;
@@ -104,6 +106,16 @@ export function matchHits(text: string | null | undefined, query: string): numbe
     }
   }
   return [...hits].sort((a, b) => a - b);
+}
+
+// A query's plain words marked in a task's title; when the title has none, the marked snippet of its text, people or source.
+// #tag, @person and is:/due: tokens are never marked. title is the text the row shows (title, else text, else Untitled).
+export function searchMarks(row: SearchRow, query: string, title = row.title || row.text || UNTITLED) {
+  const words = parseQuery(query).words;
+  const plain = words.join(' ');
+  const hits = matchHits(title, plain);
+  const text = hits.length || !words.length ? '' : snippet(words, row.text, row.people, row.source);
+  return { title: hits, snip: text ? { text, hits: matchHits(text, plain) } : null };
 }
 
 // What a search hit is, in the task row's words: due and day come from the client's date formatting.
