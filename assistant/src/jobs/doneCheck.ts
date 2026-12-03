@@ -21,7 +21,8 @@ const ROLL_FIELDS = new Set(['at', 'rolls', 'rolled_from']);
 export type CheckTask = { id: string; profile: Profile; title: string; text: string | null; source: string | null; source_url: string | null; status: string; tags: string | null; field_times: string | null; rolls?: number | null };
 
 // Done verdicts the evidence rule turned down, per profile and task, for the morning brief's "Maybe done" rows.
-export type Rejected = { url: string; reason: string; at: number };
+export type Rejected = { url: string; reason: string; at: number; count?: number };
+const MAX_REJECTS = 3;
 const rejectedKey = (profile: Profile) => `donecheck:rejected:${profile}`;
 export const rejectedOf = (db: Database, profile: Profile) => JSON.parse(getMeta(db, rejectedKey(profile)) ?? '{}') as Record<string, Rejected>;
 
@@ -148,7 +149,7 @@ const threadIn = (url: string, text: string) => {
 // and a Slack permalink when a tool result showed the same message's permalink with or without its query. Tool results
 // come JSON-escaped, so escaped slashes are undone first.
 // A done verdict the rule turns down counts as rejected, is logged and keeps its old checked time, so the next pass
-// picks it first; every other sent task gets today's checked time.
+// picks it first, until its third rejection in a row; every other sent task gets today's checked time.
 // A dry run lists every verdict in dry and writes nothing.
 export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, results = '', dry?: DryRow[]) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
@@ -175,25 +176,31 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
     const answered = new Set(verdicts.map((v) => v.id));
     for (const t of tasks) if (!answered.has(t.id)) dry.push({ id: t.id, title: t.title, verdict: 'unsaved', kept: false });
   } else {
-    markChecked(db, tasks.filter((t) => !rejected.has(t.id)).map((t) => t.id), now);
-    keepRejected(db, tasks, verdicts, rejected, now);
+    const capped = keepRejected(db, tasks, verdicts, rejected, now);
+    markChecked(db, tasks.filter((t) => !rejected.has(t.id) || capped.has(t.id)).map((t) => t.id), now);
   }
   return { closed, rejected: rejected.size };
 }
 
-// Keeps each rejected verdict's link, reason and time, and drops a task's entry once a pass gives it another verdict.
+// Keeps each rejected verdict's link, reason, time and run of rejections, and drops a task's entry once a pass gives
+// it another verdict. Returns the tasks rejected MAX_REJECTS or more times in a row.
 function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rejected: Set<string>, now: number) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
+  const capped = new Set<string>();
   for (const profile of new Set(tasks.map((t) => t.profile))) {
     const kept = rejectedOf(db, profile);
     for (const v of verdicts) {
       if (byId.get(v.id)?.profile !== profile) continue;
-      if (rejected.has(v.id)) kept[v.id] = { url: trimUrl(v.url?.trim() ?? ''), reason: v.reason?.trim() ?? '', at: now };
-      else delete kept[v.id];
+      if (rejected.has(v.id)) {
+        const count = kept[v.id] ? (kept[v.id].count ?? 1) + 1 : 1;
+        kept[v.id] = { url: trimUrl(v.url?.trim() ?? ''), reason: v.reason?.trim() ?? '', at: now, count };
+        if (count >= MAX_REJECTS) capped.add(v.id);
+      } else delete kept[v.id];
     }
     for (const [id, r] of Object.entries(kept)) if (r.at < now - 30 * DAY) delete kept[id];
     setMeta(db, rejectedKey(profile), JSON.stringify(kept));
   }
+  return capped;
 }
 
 // A runner without servers is taken to have Slack, Linear and Gmail.

@@ -202,10 +202,34 @@ test('a rejected done verdict is counted and logged, keeps its old checked time 
   expect(get(db, 'rejected').status).toBe('open');
   expect(seen(db)).toEqual({ rejected: NOW - 2 * DAY, open: NOW, later: NOW });
   expect(pickTasks(db, 'work', NOW + DAY).map((t) => t.id)).toEqual(['rejected', 'open', 'later']);
-  expect(rejectedOf(db, 'work')).toEqual({ rejected: { url: 'https://x.slack.com/archives/C1/p404', reason: 'replied', at: NOW } });
+  expect(rejectedOf(db, 'work')).toEqual({ rejected: { url: 'https://x.slack.com/archives/C1/p404', reason: 'replied', at: NOW, count: 1 } });
   expect(rejectedOf(db, 'personal')).toEqual({});
   await doneCheck(db, 'work', NOW + DAY, stub([{ id: 'rejected', verdict: 'open' }], [], []));
   expect(rejectedOf(db, 'work')).toEqual({});
+});
+
+test('a task rejected three passes in a row is marked checked, and another verdict resets the count', async () => {
+  const db = openDb(':memory:');
+  item(db, 'stuck', {});
+  const reject = [{ id: 'stuck', verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' }];
+  const log = console.error;
+  console.error = () => {};
+  try {
+    await doneCheck(db, 'work', NOW, stub(reject, [], []));
+    await doneCheck(db, 'work', NOW + DAY, stub(reject, [], []));
+    expect(seen(db).stuck).toBeUndefined();
+    expect(rejectedOf(db, 'work').stuck.count).toBe(2);
+    await doneCheck(db, 'work', NOW + 2 * DAY, stub(reject, [], []));
+    expect(rejectedOf(db, 'work').stuck.count).toBe(3);
+    expect(seen(db).stuck).toBe(NOW + 2 * DAY);
+    await doneCheck(db, 'work', NOW + 3 * DAY, stub([{ id: 'stuck', verdict: 'unsure' }], [], []));
+    expect(rejectedOf(db, 'work')).toEqual({});
+    await doneCheck(db, 'work', NOW + 4 * DAY, stub(reject, [], []));
+    expect(rejectedOf(db, 'work').stuck.count).toBe(1);
+    expect(seen(db).stuck).toBe(NOW + 3 * DAY);
+  } finally {
+    console.error = log;
+  }
 });
 
 test('a meeting action closes with a later meeting\'s event link from task_context', async () => {
