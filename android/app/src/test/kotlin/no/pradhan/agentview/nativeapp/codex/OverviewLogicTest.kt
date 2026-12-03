@@ -45,7 +45,7 @@ class OverviewLogicTest {
             val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { o ->
                 TodayEntry(o.getValue("kind").jsonPrimitive.content, o["key"]?.jsonPrimitive?.contentOrNull, o["keys"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(), o["count"]?.jsonPrimitive?.content?.toInt() ?: 0)
             }
-            assertEquals(c.getValue("name").jsonPrimitive.content, want, todayRows(rows(c, "overdue"), rows(c, "meetings"), rows(c, "tasks"), pick, time(c, "now")!!))
+            assertEquals(c.getValue("name").jsonPrimitive.content, want, todayRows(rows(c, "overdue"), rows(c, "meetings"), rows(c, "tasks"), pick, time(c, "now")!!, c["unassigned"]?.jsonPrimitive?.content?.toInt() ?: 0))
         }
     }
 

@@ -69,8 +69,10 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
     val days = remember(s) { taskDays(s, now) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    var unassignedOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(focus) {
         if (focus == null) return@LaunchedEffect
+        if (focus == "unassigned") unassignedOpen = true
         repeat(30) {
             val hit = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "tasks-$focus" }
             if (hit != null) { list.scrollToItem(hit.index); onFocused(); return@LaunchedEffect }
@@ -82,7 +84,6 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     val tags = remember(st.items, profile) { allTags(st.items, profile).take(12) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var olderOpen by rememberSaveable { mutableStateOf(false) }
-    var unassignedOpen by rememberSaveable { mutableStateOf(false) }
     var unassignedOldOpen by rememberSaveable { mutableStateOf(false) }
     val showProfile = profile == null
     val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }

@@ -144,10 +144,11 @@ fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} don
 // web todayDone: the "N of M done" badge Overview Today and the Tasks Today header share; undated tasks do not count.
 fun todayDone(s: Split, now: Long) = doneCount(s.doneToday.count { it.status == "done" }, (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size)
 
-// Up next and the Today list for the Overview from upNext and todayRows (shared/overview.ts), with each entry's row by key.
+// Up next and the Today list for the Overview from upNext and todayRows (shared/overview.ts), with each entry's row by key;
+// allMeetings match the unassigned rows, of which only those from recent meetings are counted.
 class Today(val upNextTask: Row?, val todo: List<Row>, val taskFirst: Boolean, val entries: List<TodayEntry>, val rows: Map<String, Row>)
 
-fun overviewToday(s: Split, meetings: List<Row>, now: Long): Today {
+fun overviewToday(s: Split, meetings: List<Row>, now: Long, allMeetings: List<Row> = emptyList()): Today {
     val due = dueToday(s, now).filter { it.status == "open" }
     val late = s.overdue.filter { it.status == "open" }
     val todo = due.sortedBy { it.at ?: 0L }
@@ -155,7 +156,7 @@ fun overviewToday(s: Split, meetings: List<Row>, now: Long): Today {
     val timed = meetings.filter { it.startsAt != null }
     val pick = upNext(timed.map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map(plain), now)
     val task = todo.firstOrNull { it.key == pick.task }
-    val entries = todayRows(late.map(plain), timed.map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map(plain), pick, now)
+    val entries = todayRows(late.map(plain), timed.map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map(plain), pick, now, unassignedRowGroups(s.unassigned, allMeetings, now).filter { !it.first.old }.sumOf { it.first.keys.size })
     return Today(task, todo.filter { it != task }, pick.lead == "task" || pick.lead == "undated", entries, (late + todo + timed).associateBy { it.key })
 }
 

@@ -121,7 +121,7 @@ private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now
     val mt = remember(st.meetings, profile, now / 60_000) { meetingsOf(st.meetings, profile, now) }
     val needsView by hub.needed.collectAsState()
     val needs = needsView.list
-    val today = remember(s, mt) { overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now) }
+    val today = remember(s, mt, st.meetings) { overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now, st.meetings) }
     val risk = remember(s, st.meetings, profile) { riskNotes(s, st.meetings, profile, now) }
     return OverviewData(profile, s, mt, needs, needsView.queue, today, risk)
 }
@@ -351,6 +351,7 @@ private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: Task
                     x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = { onTasks(null) })
                     x.kind == "more" -> ListRow("${x.count} more in Tasks", trailing = { Chevron() }, onClick = { onTasks(null) })
                     x.kind == "undated" -> ListRow("${x.count} without a date", trailing = { Chevron() }, onClick = { onTasks("nodate") })
+                    x.kind == "unassigned" -> ListRow("${x.count} from recent meetings", "Take or drop in Tasks", trailing = { Chevron() }, onClick = { onTasks("unassigned") })
                     row == null -> {}
                     x.kind == "meeting" -> MeetingRow(row, now, upNext = false) { onMeeting(row) }
                     else -> TodayTaskRow(row, x.kind == "late", d.risk[row.key], actions, onOpen)
