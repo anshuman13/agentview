@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -243,8 +245,14 @@ private fun hitMeta(h: Hit, all: Boolean, mark: String) = buildAnnotatedString {
     }
 }
 
+// A recent query with its filter tokens (is:, due:, @, #) in the accent colour (web .sr-tok).
 @Composable
-internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery: (String) -> Unit, scope: String, onScope: (String) -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onRoute: (String) -> Unit, findSaid: suspend (String, String?) -> List<TranscriptHit>) {
+private fun queryTitle(q: String) = buildAnnotatedString {
+    Regex("""\s+|\S+""").findAll(q).forEach { m -> if (Regex("""^(is:|due:|@|#)\S""", RegexOption.IGNORE_CASE).containsMatchIn(m.value)) withStyle(SpanStyle(color = av.accent)) { append(m.value) } else append(m.value) }
+}
+
+@Composable
+internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery: (String) -> Unit, scope: String, onScope: (String) -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onRoute: (String) -> Unit, findSaid: suspend (String, String?) -> List<TranscriptHit>, recent: SearchRecent, onRecent: (SearchRecent) -> Unit) {
     val settled = rememberSettled(query)
     val hits = remember(st.items, st.meetings, st.pages, st.facts, st.jobs, profile, settled) { searchAll(st, settled, profile) }
     val plain = remember(settled) { parseQuery(settled).words.joinToString(" ") }
@@ -260,17 +268,35 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
         ScopeGroup("wiki", "Wiki", hits.wiki),
         ScopeGroup("jobs", "Jobs", hits.jobs),
     )
+    // Opening a hit remembers the query and the hit (a wiki claim its page); a query with hits also after 2 s idle.
+    fun note(kind: String, key: String?) = onRecent(SearchRecent(rememberQuery(recent.queries, query), key?.let { rememberOpen(recent.opened, "$kind:$it") } ?: recent.opened))
+    val latest by rememberUpdatedState(recent)
+    LaunchedEffect(settled, hits.total) { if (hits.total > 0) { delay(2000); onRecent(latest.copy(queries = rememberQuery(latest.queries, settled))) } }
     val open = mapOf<String, (Hit) -> Unit>(
-        "tasks" to { onOpen(it.row) },
-        "meetings" to { onMeeting(it.row) },
-        "transcripts" to { onRoute(saidRoute(it.row.key, settled)) },
-        "wiki" to { h -> h.route?.let(onRoute) },
-        "jobs" to { h -> h.route?.let(onRoute) },
+        "tasks" to { note("task", it.row.key); onOpen(it.row) },
+        "meetings" to { note("meeting", it.row.key); onMeeting(it.row) },
+        "transcripts" to { note("meeting", it.row.key); onRoute(saidRoute(it.row.key, settled)) },
+        "wiki" to { h -> note("wiki", if (h.row.table == "pages") h.row.key else h.row.str("page_id")?.ifEmpty { null }?.let { "${h.row.profile}:$it" }); h.route?.let(onRoute) },
+        "jobs" to { h -> note("job", h.row.key); h.route?.let(onRoute) },
     )
+    val opened = remember(recent.opened, st.items, st.meetings, st.pages, st.jobs, profile, query.isBlank()) { if (query.isBlank()) openedHits(recent.opened, st, profile) else emptyList() }
     var shown by remember(settled, scope) { mutableIntStateOf(SCOPE_PAGE) }
     LazyColumn(Modifier.fillMaxSize()) {
         item { SearchField(query, onQuery, "Search tasks, meetings, transcripts, wiki and jobs") }
-        if (query.isBlank()) return@LazyColumn
+        if (query.isBlank()) {
+            if (recent.queries.isNotEmpty()) {
+                item { SectionHeader("Recent searches") { Button("Clear", { onRecent(recent.copy(queries = emptyList())) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } }
+                item { Group { recent.queries.forEachIndexed { i, q -> if (i > 0) Hairline(); ListRow(queryTitle(q), leading = { AvIcon("history", null, tint = av.fgMuted) }, lines = 1, onClick = { onQuery(q) }) } } }
+            }
+            if (opened.isNotEmpty()) {
+                item { SectionHeader("Recently opened") { Button("Clear", { onRecent(recent.copy(opened = emptyList())) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } }
+                item { Group { opened.forEachIndexed { i, (kind, h) -> if (i > 0) Hairline(); ListRow(h.title, hitMeta(h, profile == null, ""), muted = h.done, onClick = {
+                    note(kind, h.row.key)
+                    when (kind) { "task" -> onOpen(h.row); "meeting" -> onMeeting(h.row); else -> h.route?.let(onRoute) }
+                }) } } }
+            }
+            return@LazyColumn
+        }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                 scopeChips(groups).forEach { (k, label, n) -> Chip("$label $n", { onScope(k) }, on = scope == k) }

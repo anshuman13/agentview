@@ -42,6 +42,10 @@ import no.pradhan.agentview.nativeapp.chat.parseModels
 import kotlinx.coroutines.flow.MutableStateFlow
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.SEARCH_RECENT_KEY
+import no.pradhan.agentview.nativeapp.codex.SearchRecent
+import no.pradhan.agentview.nativeapp.codex.encodeRecent
+import no.pradhan.agentview.nativeapp.codex.parseRecent
 import no.pradhan.agentview.nativeapp.codex.autopilot.stoppedText
 import no.pradhan.agentview.nativeapp.codex.meetings.encodeNotesPicks
 import no.pradhan.agentview.nativeapp.codex.meetings.notesPickKey
@@ -64,6 +68,10 @@ fun Hub.setLastModel(group: String, model: String) { prefs.edit().putString(last
 private const val NOTES_PICKS_KEY = "codex.notesTemplatePicks"
 
 fun Hub.notesTemplatePicks() = parseNotesPicks(prefs.getString(NOTES_PICKS_KEY, null))
+
+fun Hub.searchRecent() = parseRecent(prefs.getString(SEARCH_RECENT_KEY, null))
+
+fun Hub.setSearchRecent(r: SearchRecent) { prefs.edit().putString(SEARCH_RECENT_KEY, encodeRecent(r)).apply() }
 
 fun Hub.rememberNotesTemplate(m: Row, key: String) { prefs.edit().putString(NOTES_PICKS_KEY, encodeNotesPicks(notesTemplatePicks() + (notesPickKey(m) to key))).apply() }
 

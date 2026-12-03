@@ -89,3 +89,37 @@ class SearchLogicTest {
         assertEquals(listOf("all" to 0), scopeChips(groups.map { ScopeGroup(it.key, it.label, emptyList()) }).map { it.first to it.third })
     }
 }
+
+class SearchRecentTest {
+    private val fx = Json.parseToJsonElement(File("../../shared/fixtures/search-recent.json").readText()).jsonObject
+    private fun strings(e: kotlinx.serialization.json.JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }
+
+    @Test fun rememberQueryAndOpenShared() {
+        for ((key, f) in listOf("query" to ::rememberQuery, "open" to ::rememberOpen)) for (c in fx.getValue(key).jsonArray.map { it.jsonObject }) {
+            assertEquals("$key ${c.getValue("name").jsonPrimitive.content}", strings(c.getValue("out")), f(strings(c.getValue("list")), c.getValue("value").jsonPrimitive.content))
+        }
+    }
+
+    @Test fun parseRecentShared() {
+        for (c in fx.getValue("parse").jsonArray.map { it.jsonObject }) {
+            val out = c.getValue("out").jsonObject
+            val r = parseRecent(c.getValue("json").jsonPrimitive.contentOrNull)
+            assertEquals(c.getValue("name").jsonPrimitive.content, SearchRecent(strings(out.getValue("queries")), strings(out.getValue("opened"))), r)
+            assertEquals(r, parseRecent(encodeRecent(r)))
+        }
+    }
+
+    @Test fun openedHitsReadsLiveRowsAndDropsGone() {
+        fun r(table: String, id: String, vararg f: Pair<String, String>, profile: String = WORK, deleted: Boolean = false) =
+            Row(table, id, profile, deleted = deleted, f = f.associate { (k, v) -> k to JsonPrimitive(v) })
+        val st = CodexState(
+            items = listOf(r("items", "t1", "title" to "Budget", "status" to "done"), r("items", "t2", "title" to "Gone", deleted = true)),
+            pages = listOf(r("pages", "p1", "title" to "Rollout")),
+            jobs = listOf(r("jobs", "j1", "name" to "Digest", profile = PERSONAL)),
+        )
+        val keys = listOf("wiki:work:p1", "task:work:t2", "job:personal:j1", "task:work:t1", "meeting:work:nope")
+        assertEquals(listOf("wiki" to "Rollout", "job" to "Digest", "task" to "Budget"), openedHits(keys, st, null).map { (k, h) -> k to h.title })
+        assertEquals(listOf("wiki", "task"), openedHits(keys, st, WORK).map { it.first })
+        assertEquals(true, openedHits(keys, st, WORK)[1].second.done)
+    }
+}

@@ -49,6 +49,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.askCodex
+import no.pradhan.agentview.nativeapp.app.searchRecent
+import no.pradhan.agentview.nativeapp.app.setSearchRecent
 import no.pradhan.agentview.nativeapp.app.EXTRA_ROOTS
 import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.ExtraMenu
@@ -284,6 +286,8 @@ private fun CodexBody(hub: Hub, st: CodexState, nav: CodexNav, profile: String?,
     val openNeeds = { hub.track("sheet:needsYou"); nav.needsOpen = true }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchScope by rememberSaveable { mutableStateOf("all") }
+    var searchRecent by remember { mutableStateOf(hub.searchRecent()) }
+    val setRecent = { r: SearchRecent -> searchRecent = r; hub.setSearchRecent(r) }
     val pages = rememberSaveableStateHolder()
     val kept = remember { mutableSetOf<String>() }
     val live = routesOf(nav.routeText) + page
@@ -291,12 +295,12 @@ private fun CodexBody(hub: Hub, st: CodexState, nav: CodexNav, profile: String?,
     extra?.let { kept += it }
     when {
         !st.loaded -> Loading("Loading Codex…")
-        extra == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts)
+        extra == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
         extra != null -> pages.SaveableStateProvider(extra) { ExtraContent(extra, hub, st, profile, now, actions, ops, nav.chips, nav.decisions, nav::toggleChip, nav::push, nav::pop, { nav.pop(); openNeeds() }, nav::openRow) }
         page == "overview" -> OverviewPage(hub, st, profile, now, actions, nav::openRow, openNeeds, { nav.page = "goals" }, { nav.page = "tasks" }, { nav.adding = true }, meeting) { nav.push("meeting:${it.key}#notes") }
         page == "tasks" -> TasksPage(st, profile, now, actions, nav.searching, nav.query, { nav.query = it }, nav::openRow, { nav.page = "tag:$it" }, nav.picked, { nav.picked = it }, meeting) { searchQuery = it; searchScope = "all"; nav.push("search") }
         page == "goals" -> GoalsPage(st, profile, now, actions, ops.goals, nav::openRow) { nav.addingGoal = it.id; nav.adding = true }
-        page == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts)
+        page == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
         else -> TagPage(st, page.removePrefix("tag:"), now, actions, nav::openRow)
     }
 }

@@ -1,6 +1,11 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.queryWords
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
 
 // web shared/taskSearch.ts parseQuery: plain words, #tags, @people and the is:/due: filters; an unknown is:/due: value stays a word.
 class Query(val words: List<String>, val tags: List<String>, val people: List<String>, val isOf: List<String>, val due: List<String>) {
@@ -77,8 +82,10 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
 }
 
 // The rows Tasks search and Search rank: every live task and note of the shown profile (web isTask), not only those on screen.
+private fun isTask(r: Row) = !r.deleted && r.status !in listOf("dismissed", "point", "raised", GOAL)
+
 fun taskSearchRows(items: List<Row>, profile: String?, query: String, now: Long = System.currentTimeMillis()): List<Row> =
-    searchTasks(items.filter { !it.deleted && matchesProfile(profile, it) && it.status !in listOf("dismissed", "point", "raised", GOAL) }, query, now)
+    searchTasks(items.filter { isTask(it) && matchesProfile(profile, it) }, query, now)
 
 // web shared/taskSearch.ts hitState: what a search hit is, in the task row's words.
 fun hitState(row: Row, now: Long, due: (Long) -> String = { whenText(it, now) }, day: (Long) -> String = ::dayLabel): String? = when (row.status) {
@@ -107,3 +114,42 @@ fun scopeChips(groups: List<ScopeGroup>): List<Triple<String, String, Int>> = SE
 // The groups a scope shows with the rows on screen: every group 5 at a time under All, the scoped group alone up to shown.
 fun scopeHits(groups: List<ScopeGroup>, scope: String, shown: Int = SCOPE_PAGE): List<Pair<ScopeGroup, List<Hit>>> =
     groups.filter { it.hits.isNotEmpty() && (scope == "all" || it.key == scope) }.map { it to it.hits.take(if (scope == "all") GROUP_CAP else shown) }
+
+// web shared/searchRecent.ts: the Search page start state, the last 5 queries and the last 5 opened hits, newest first, per device.
+const val RECENT_CAP = 5
+const val SEARCH_RECENT_KEY = "search:recent"
+data class SearchRecent(val queries: List<String> = emptyList(), val opened: List<String> = emptyList())
+
+private fun remember(list: List<String>, v: String): List<String> {
+    val s = v.trim()
+    return if (s.isEmpty()) list else (listOf(s) + list.filter { it != s }).take(RECENT_CAP)
+}
+
+fun rememberQuery(list: List<String>, q: String) = remember(list, q)
+// key is "<kind>:<profile>:<id>", kind task, meeting, wiki or job.
+fun rememberOpen(list: List<String>, key: String) = remember(list, key)
+
+fun parseRecent(json: String?): SearchRecent = runCatching {
+    val o = protocolJson.parseToJsonElement(json ?: "{}") as? JsonObject ?: return SearchRecent()
+    fun strings(k: String) = (o[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.take(RECENT_CAP)
+    SearchRecent(strings("queries"), strings("opened"))
+}.getOrDefault(SearchRecent())
+
+fun encodeRecent(r: SearchRecent): String =
+    JsonObject(mapOf("queries" to JsonArray(r.queries.map(::JsonPrimitive)), "opened" to JsonArray(r.opened.map(::JsonPrimitive)))).toString()
+
+// web data/ask/search.ts openedHits: the remembered keys read back live from the store; a gone row is dropped.
+fun openedHits(keys: List<String>, st: CodexState, profile: String?, now: Long = System.currentTimeMillis()): List<Pair<String, Hit>> = keys.mapNotNull { k ->
+    val parts = k.split(":", limit = 3)
+    if (parts.size < 3 || (profile != null && profile != parts[1])) return@mapNotNull null
+    val key = "${parts[1]}:${parts[2]}"
+    fun find(rows: List<Row>) = rows.find { it.key == key }
+    val kind = parts[0]
+    when (kind) {
+        "task" -> find(st.items.filter(::isTask))?.let { Hit(it, it.title ?: it.text ?: UNTITLED, "", state = hitState(it, now), done = it.status == "done") }
+        "meeting" -> find(st.meetings.filter { !it.deleted })?.let { m -> Hit(m, m.title ?: "Meeting", listOfNotNull("Meeting", m.startsAt?.let(::dayLabel)).joinToString(" · ")) }
+        "wiki" -> find(liveRows(st.pages))?.let { Hit(it, it.title ?: UNTITLED, "Wiki", "wiki:${it.key}") }
+        "job" -> find(st.jobs.filter { !it.deleted })?.let { Hit(it, it.str("name") ?: "Untitled job", "Job", "job:${it.key}") }
+        else -> null
+    }?.let { kind to it }
+}
