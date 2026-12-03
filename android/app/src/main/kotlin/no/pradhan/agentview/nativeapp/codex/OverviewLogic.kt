@@ -58,5 +58,18 @@ fun needsPreview(needs: List<Pair<String, String>>, queue: List<String>, cap: In
     return NeedsPick(keys.take(cap), keys.size)
 }
 
+// shared/overview.ts upNextRows: the need rows up to cap, "N more" for the rest, then the meeting and task in lead order; count is the Needs you total.
+data class UpNextRow(val kind: String, val key: String? = null, val count: Int = 0)
+
+fun upNextRows(needs: List<Pair<String, String>>, queue: List<String>, pick: UpNextPick, cap: Int = NEEDS_SHOWN): Pair<List<UpNextRow>, Int> {
+    val p = needsPreview(needs, queue, cap)
+    val rows = p.keys.map { UpNextRow("need", it) }.toMutableList()
+    if (p.total > p.keys.size) rows += UpNextRow("more", count = p.total - p.keys.size)
+    val meeting = listOfNotNull(pick.meeting?.let { UpNextRow("meeting") })
+    val task = listOfNotNull(pick.task?.let { UpNextRow("task") })
+    rows += if (pick.lead == "task" || pick.lead == "undated") task + meeting else meeting + task
+    return rows to p.total
+}
+
 // shared/overview.ts needAction: the one safe action a Needs you preview row shows inline; other kinds and asks (null) have none.
 fun needAction(kind: String?): String? = when (kind) { "failedJob" -> "runAgain"; "justEnded" -> "followUp"; "dm" -> "dismiss"; else -> null }

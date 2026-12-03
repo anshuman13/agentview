@@ -60,6 +60,19 @@ class OverviewLogicTest {
         }
     }
 
+    @Test fun upNextRowsSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/up-next-rows.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val needs = c.getValue("needs").jsonArray.map { it.jsonObject.let { n -> n.getValue("key").jsonPrimitive.content to n.getValue("kind").jsonPrimitive.content } }
+            val queue = c.getValue("queue").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
+            val p = c.getValue("pick").jsonObject
+            val pick = UpNextPick(p["meeting"]?.jsonPrimitive?.contentOrNull, p["task"]?.jsonPrimitive?.contentOrNull, p["lead"]?.jsonPrimitive?.contentOrNull)
+            val o = c.getValue("out").jsonObject
+            val rows = o.getValue("rows").jsonArray.map { it.jsonObject }.map { r -> UpNextRow(r.getValue("kind").jsonPrimitive.content, r["key"]?.jsonPrimitive?.contentOrNull, r["count"]?.jsonPrimitive?.content?.toInt() ?: 0) }
+            assertEquals(c.getValue("name").jsonPrimitive.content, rows to o.getValue("count").jsonPrimitive.content.toInt(), upNextRows(needs, queue, pick, c.getValue("cap").jsonPrimitive.content.toInt()))
+        }
+    }
+
     @Test fun needActionSharedCases() {
         val cases = Json.parseToJsonElement(File("../../shared/fixtures/needs-action.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
         for (c in cases) assertEquals(c.toString(), c.getValue("out").jsonPrimitive.contentOrNull, needAction(c.getValue("kind").jsonPrimitive.contentOrNull))
