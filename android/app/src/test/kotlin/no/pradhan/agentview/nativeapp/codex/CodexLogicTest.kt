@@ -94,6 +94,7 @@ class CodexLogicTest {
             item("codex", "dismissed", extra = *arrayOf("tags" to "slack auto-done")).copy(times = today),
             item("mine", "dismissed").copy(times = today),
             item("older", "dismissed", extra = *arrayOf("tags" to "auto-done")).copy(times = mapOf("status" to ms(2026, 11, 5))),
+            item("nobody", "dismissed", extra = *arrayOf("tags" to "auto-done was-unassigned")).copy(times = today),
         )
         assertEquals(listOf("codex"), split(items, WORK, NOW).doneToday.map { it.id })
         assertEquals(mapOf("status" to "suggested", "tags" to "slack keep-open"), reopenPatch("slack auto-done", "suggested"))

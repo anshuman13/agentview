@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { AUTO_DONE, KEEP_OPEN, KEEP_OPEN_DAYS } from '../../../shared/autoDone.js';
+import { AUTO_DONE, KEEP_OPEN, KEEP_OPEN_DAYS, WAS_UNASSIGNED } from '../../../shared/autoDone.js';
 import type { Profile } from './db.js';
 import type { Change } from './sync.js';
 import { DAY } from './time.js';
@@ -14,7 +14,7 @@ export function keptOpen(r: Pick<Closable, 'tags' | 'field_times'>, now: number)
 
 // Closes with the reason and evidence on the task and the auto-done tag, so the app shows "Closed by Codex" and Undo.
 export function closeChange(task: Closable, reason: string, url: string, now: number, status = task.status === 'open' ? 'done' : 'dismissed'): Change {
-  const tags = [...new Set([...(task.tags ?? '').split(' ').filter((t) => t && t !== KEEP_OPEN), AUTO_DONE])].join(' ');
+  const tags = [...new Set([...(task.tags ?? '').split(' ').filter((t) => t && t !== KEEP_OPEN), AUTO_DONE, ...(task.status === 'unassigned' ? [WAS_UNASSIGNED] : [])])].join(' ');
   const note = `Closed by the done check: ${reason} ${url}`.trim();
   return { table: 'items', id: task.id, profile: task.profile, updated_at: now, fields: { status, text: task.text?.trim() ? `${task.text.trim()}\n\n${note}` : note, tags } };
 }

@@ -32,10 +32,12 @@ private fun Row.matches(patch: Map<String, Any?>) = patch.all { (k, v) -> if (k 
 fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() }
     if ("auto-done" !in list) return mapOf("status" to status)
-    return mapOf("status" to status, "tags" to list.map { if (it == "auto-done") "keep-open" else it }.distinct().joinToString(" "))
+    val back = status == "suggested" && "was-unassigned" in list
+    return mapOf("status" to if (back) "unassigned" else status, "tags" to list.filter { it != "was-unassigned" }.map { if (it == "auto-done") "keep-open" else it }.distinct().joinToString(" "))
 }
 
 fun isAutoDone(tags: String?) = "auto-done" in tags.orEmpty().split(" ")
+fun wasUnassigned(tags: String?) = "was-unassigned" in tags.orEmpty().split(" ")
 
 data class ClosedByCodex(val label: String, val reason: String, val url: String?)
 

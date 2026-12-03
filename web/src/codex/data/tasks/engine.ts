@@ -1,4 +1,4 @@
-import { isAutoDone } from '../../../../../shared/autoDone';
+import { isAutoDone, wasUnassigned } from '../../../../../shared/autoDone';
 import { FIELDS, TABLE_FIELDS, newId, parseTimes, rowToChange } from '../sync';
 import type { Change, ItemRow, Merged, Paused, Profile, PulledChange, Reply, ScanHealth, SyncRow } from '../sync';
 
@@ -129,7 +129,7 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
     if (r.status === 'open' && !isCalendar(r)) { open.push(r); due.set(r, atTime(r.at)); }
     else if (r.status === 'suggested') { review.push(r); changed.set(r, statusTime(r)); }
     else if (r.status === 'note') notes.push(r);
-    else if (r.status === 'done' || (r.status === 'dismissed' && isAutoDone(r.tags))) { const t = statusTime(r); if (t >= today) { doneToday.push(r); changed.set(r, t); } }
+    else if (r.status === 'done' || (r.status === 'dismissed' && isAutoDone(r.tags) && !wasUnassigned(r.tags))) { const t = statusTime(r); if (t >= today) { doneToday.push(r); changed.set(r, t); } }
   }
   const at = (r: ItemRow) => due.get(r)!;
   const newest = (a: ItemRow, b: ItemRow) => changed.get(b)! - changed.get(a)!;

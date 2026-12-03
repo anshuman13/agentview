@@ -11,7 +11,7 @@ import { run } from '../slack/slack.js';
 import { scanPaused } from '../core/claude.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { sameEvent, uniqueEvents } from '../../../shared/sameEvent.js';
-import { closedByCodex, isAutoDone } from '../../../shared/autoDone.js';
+import { closedByCodex, isAutoDone, wasUnassigned } from '../../../shared/autoDone.js';
 
 const PROFILES: Profile[] = ['work', 'personal'];
 const TOP = 5;
@@ -60,7 +60,7 @@ function closedSince(db: Database, profile: Profile, now: number) {
   const since = last.t ?? now - DAY;
   const rows = db.prepare("SELECT id, title, text, tags, updated_at, field_times FROM items WHERE deleted = 0 AND profile = ? AND status IN ('done', 'dismissed') AND tags LIKE '%auto-done%' ORDER BY updated_at").all(profile) as (Row & { id: string; text: string | null; tags: string | null; updated_at: number; field_times: string | null })[];
   const closed = (r: (typeof rows)[number]) => (JSON.parse(r.field_times || '{}') as Record<string, number>).status ?? r.updated_at;
-  return rows.filter((r) => isAutoDone(r.tags) && closed(r) >= since && closed(r) <= now).map((r) => ({ ...r, reason: closedByCodex(r.tags, r.text)?.reason ?? '' }));
+  return rows.filter((r) => isAutoDone(r.tags) && !wasUnassigned(r.tags) && closed(r) >= since && closed(r) <= now).map((r) => ({ ...r, reason: closedByCodex(r.tags, r.text)?.reason ?? '' }));
 }
 
 // The note left at the last wrap-up, today's meetings and free time, tasks due, overdue or without a date, tasks at risk this week, Slack asks to review, Slack promises of mine and meeting actions left from the last workday.

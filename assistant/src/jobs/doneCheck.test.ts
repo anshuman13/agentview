@@ -66,6 +66,12 @@ test('leaves a task the user reopened after the check closed it for 14 days', ()
   expect(get(db, 'expired').tags).toBe('auto-done');
 });
 
+test('marks a closed meeting action nobody took as was-unassigned', () => {
+  const c = closeChange({ id: 'a', profile: 'work', status: 'unassigned', text: null, tags: null, field_times: null }, 'Done.', 'https://x/1', NOW);
+  expect(c.fields).toMatchObject({ status: 'dismissed', tags: 'auto-done was-unassigned' });
+  expect(closeChange({ id: 'b', profile: 'work', status: 'suggested', text: null, tags: null, field_times: null }, 'Done.', '', NOW).fields.tags).toBe('auto-done');
+});
+
 test('sends unchecked tasks first, then the oldest check, at most the cap', () => {
   const db = openDb(':memory:');
   for (const id of ['a', 'b', 'c', 'd']) item(db, id, {});
@@ -193,7 +199,7 @@ test('an unassigned action from the last 30 days closes to dismissed with a late
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['unassigned']);
   const r = await doneCheck(db, 'work', NOW, stub([{ id: 'unassigned', verdict: 'done', url: 'https://calendar.google.com/event?eid=later', reason: 'channel made, per the next sync' }], [], ['Later meeting: Slack channel for prompts created (see https://calendar.google.com/event?eid=later)']));
   expect(r.closed).toBe(1);
-  expect(get(db, 'unassigned')).toMatchObject({ status: 'dismissed', tags: 'auto-done' });
+  expect(get(db, 'unassigned')).toMatchObject({ status: 'dismissed', tags: 'auto-done was-unassigned' });
   expect(get(db, 'stale').status).toBe('unassigned');
 });
 

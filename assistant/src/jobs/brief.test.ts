@@ -269,6 +269,7 @@ it('lists tasks Codex closed since the last brief, with their reason', () => {
   item.run('c2', at(MON - 1, 10), 'Reply to Per', 'dismissed', 'auto-done', note('Answered'), '{}');
   item.run('c3', at(MON - 4, 9), 'Old one', 'done', 'auto-done', note('Long ago'), JSON.stringify({ status: at(MON - 4, 9) }));
   item.run('c4', at(MON - 1, 9), 'By hand', 'done', '', null, JSON.stringify({ status: at(MON - 1, 9) }));
+  item.run('c5', at(MON - 1, 11), 'Nobody took it', 'dismissed', 'auto-done was-unassigned', note('Done in the meeting'), '{}');
   const b = buildBrief(db, 'work', at(MON, 8));
   expect(b.text).toContain('Closed by Codex · 2\n- Send invoice (Sent on Slack)\n- Reply to Per (Answered)');
   expect(b.rows.filter((r) => r.section === 'closed').map((r) => [r.item, r.meta])).toEqual([['c1', 'Sent on Slack'], ['c2', 'Answered']]);

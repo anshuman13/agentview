@@ -147,6 +147,7 @@ describe('split done today', () => {
       { ...base, id: 'codex', title: 'codex', status: 'dismissed', tags: 'slack auto-done', field_times: at(26) },
       { ...base, id: 'mine', title: 'mine', status: 'dismissed', tags: null, field_times: at(26) },
       { ...base, id: 'older', title: 'older', status: 'dismissed', tags: 'auto-done', field_times: at(25) },
+      { ...base, id: 'nobody', title: 'nobody', status: 'dismissed', tags: 'auto-done was-unassigned', field_times: at(26) },
     ], 'all', now.getTime());
     expect(s.doneToday.map((r) => r.id)).toEqual(['codex']);
     expect(reopenPatch('slack auto-done', 'suggested')).toEqual({ status: 'suggested', tags: 'slack keep-open' });
