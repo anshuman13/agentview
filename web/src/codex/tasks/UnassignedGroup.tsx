@@ -8,6 +8,7 @@ import { Fold } from '../Fold';
 import { Row } from '../../ui/Row';
 import { Button } from '../../ui/Button';
 import { dayLabel } from './days';
+import { taskTitle } from './taskMeta';
 import { unassignedGroups, type UnassignedGroup } from '../../../../shared/unassigned';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -29,7 +30,7 @@ export function notMineAll(store: Store, rows: ItemRow[]) {
 function UnassignedRow({ row, store, now }: { row: ItemRow; store: Store; now: number }) {
   const at = atTime(row.at);
   return (
-    <Row plain className="mt-act unassigned" title={row.title} meta={at != null ? dayLabel(at, now) : undefined}
+    <Row plain className="mt-act unassigned" title={taskTitle(row)} meta={at != null ? dayLabel(at, now) : undefined}
       trailing={<>
         <Button variant="tinted" size="sm" onClick={() => change(store, row, 'open', 'Added to Today')}>Take it</Button>
         <Button variant="plain" size="sm" onClick={() => change(store, row, 'dismissed', 'Moved to Not mine')}>Not mine</Button>

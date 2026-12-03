@@ -61,3 +61,11 @@ it('puts groups older than a week in a closed fold with one Not mine for all', (
   expect(update).toHaveBeenCalledTimes(11);
   expect(snacks).toEqual(['Moved 11 to Not mine']);
 });
+
+it('titles a titleless Unassigned row and Review row Untitled', async () => {
+  stubGlobal('localStorage', { getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null), setItem: () => {} });
+  const blank = { ...row('u', 'r1'), title: '' } as ItemRow;
+  expect(renderToStaticMarkup(<UnassignedSection rows={[blank]} now={now} />)).toContain('Untitled');
+  const { ActionRow } = await import('../meetings/ActionRow');
+  expect(renderToStaticMarkup(<ActionRow row={{ ...blank, status: 'suggested' } as ItemRow} />)).toContain('Untitled');
+});

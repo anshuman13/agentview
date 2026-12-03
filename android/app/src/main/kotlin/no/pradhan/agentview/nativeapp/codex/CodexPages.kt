@@ -179,7 +179,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.unassignedGroup(g: Un
                 trailing = { Button("Not mine for all", { actions.notMineAll(rs) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
             rs.forEach { r ->
                 Hairline()
-                ListRow(r.title ?: "", r.at?.let { dayHeading(it, now) }, trailing = {
+                ListRow(taskTitle(r), r.at?.let { dayHeading(it, now) }, trailing = {
                     Button("Take it", { actions.accept(r) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
                     Button("Not mine", { actions.dismiss(r, "Moved to Not mine") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
                 })
@@ -209,7 +209,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reviewSection(label: 
                         if (i > 0) Hairline()
                         val meta = actionMeta(r, now, r.text?.takeIf { it.isNotEmpty() }, if (showProfile) profileLabel(r.profile) else null)
                         val inMeeting = !r.meetingId.isNullOrEmpty()
-                        ListRow(r.title ?: "", meta, onClick = { onOpen(r) },
+                        ListRow(taskTitle(r), meta, onClick = { onOpen(r) },
                             state = { Badge("To review", BadgeTone.Waiting) },
                             trailing = { Button("Mine", { actions.accept(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) },
                             menu = { close ->

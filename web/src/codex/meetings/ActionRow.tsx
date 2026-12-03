@@ -9,6 +9,7 @@ import { firstName } from '../data/meetings/points';
 import type { ItemRow } from '../data/sync';
 import type { Meeting } from '../data/wiki/wiki';
 import { PickTime, when } from '../tasks/time';
+import { taskTitle } from '../tasks/taskMeta';
 import { snoozeText, snoozes } from '../AskBar';
 import { Icon } from '../../ui/Icon';
 import { Button, IconButton } from '../../ui/Button';
@@ -118,7 +119,7 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
       plain
       className={`mt-act ${status}`}
       {...(status === 'suggested' && { tabIndex: 0, onKeyDown })}
-      title={row.title}
+      title={taskTitle(row)}
       meta={meta}
       trailing={<>
         {badge && !noBadge && <Badge {...badge} />}
