@@ -70,3 +70,23 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`tasks-chips-${scheme}.png`) });
   });
 }
+
+test('Titleless task reads its first text line in Search and the palette', async ({ page }, info) => {
+  const titleless = { ...task(0, 'open'), id: 'tn', fields: { title: '', text: '\nShip the store rollout checklist\nAsk Lena first', status: 'open', at: null } };
+  await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: [titleless, task(1, 'open')] } }));
+  await page.goto('/?view=assistant');
+  if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+  await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+  await page.getByRole('searchbox', { name: 'Search' }).fill('checklist');
+  await expect(page.locator('.sr-hits .ui-row')).toHaveCount(1);
+  await expect(page.locator('.sr-hits .ui-row').first()).toContainText('Ship the store rollout checklist');
+  await expect(page.locator('.sr-hits .ui-row').first()).not.toContainText('Untitled');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(palette).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await palette.getByRole('textbox').fill('checklist');
+  await expect(palette.locator('.palette-item').filter({ hasText: 'Ship the store rollout checklist' }).first()).toBeVisible();
+  await expect(palette.getByText('Untitled')).toHaveCount(0);
+});
