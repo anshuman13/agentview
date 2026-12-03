@@ -6,6 +6,7 @@ import { GOAL } from '../tasks/goals';
 import { currentClaim, isOld, live, rowMatcher, queryWords, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
 import { peopleOf, sameName, searchMeetings } from '../meetings/meetings';
 import { UNTITLED } from '../../../../../shared/util';
+import { searchTasks } from '../../../../../shared/taskSearch';
 
 export { snippet };
 
@@ -26,9 +27,8 @@ export function searchAll(data: SearchData, query: string, expanded: string[] = 
   const words = queryWords(query);
   const none = { hits: [], total: 0 };
   if (!words.length) return { tasks: none, meetings: none, wiki: none, jobs: none, total: 0 };
-  const hitItem = rowMatcher<SearchData['items'][number]>(words, 'item', (r) => [r.title, r.text, r.people, r.source]);
   const hitJob = rowMatcher<Job>(words, 'job', (j) => [j.name, j.prompt]);
-  const tasks = data.items.filter((r) => isTask(r) && hitItem(r));
+  const tasks = searchTasks(data.items.filter(isTask), query);
   const meetings = searchMeetings(live(data.meetings), query).sort((a, b) => (b.starts_at ?? 0) - (a.starts_at ?? 0));
   const found = searchWiki(data.pages, data.facts, query);
   const wiki = [

@@ -324,6 +324,11 @@ class CodexLogicTest {
         assertEquals(0, searchAll(CodexState(items = items), "  ", null).total)
     }
 
+    @Test fun searchRanksTaskHitsWithTheSharedTaskSearch() {
+        val items = listOf(item("d", "done", null, WORK, "title" to "Budget done"), item("n", "note", null, WORK, "title" to "Budget note"), item("o", "open", null, WORK, "title" to "Plan", "tags" to "#budget"), item("t", "open", null, WORK, "title" to "Budget open"))
+        assertEquals(listOf("t", "o", "n", "d"), searchAll(CodexState(items = items), "budget", null).tasks.map { it.row.id })
+    }
+
     @Test fun searchFindsWikiPagesClaimsAndJobsOfTheProfile() {
         fun row(table: String, id: String, profile: String, vararg v: Pair<String, Any?>) =
             Row(table, id, profile, f = SYNCED_FIELDS.getValue(table).associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + v.map { (k, x) -> k to toJson(x) })

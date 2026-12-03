@@ -6,7 +6,7 @@ export type SearchRow = {
   source?: string | null;
   tags?: string | null;
   status?: string | null;
-  at?: number | null;
+  at?: number | string | null;
   updated_at?: number | null;
 };
 
@@ -15,7 +15,7 @@ const tagList = (tags: string | null | undefined) => lower(tags).split(/\s+/).fi
 
 const group = (status: string | null | undefined) => (status === 'done' ? 2 : status === 'note' ? 1 : 0);
 
-const byDue = (a: SearchRow, b: SearchRow) => (a.at == null ? (b.at == null ? 0 : 1) : b.at == null ? -1 : a.at - b.at);
+const byDue = (a: SearchRow, b: SearchRow) => (a.at == null ? (b.at == null ? 0 : 1) : b.at == null ? -1 : Number(a.at) - Number(b.at));
 
 export function searchTasks<T extends SearchRow>(rows: T[], query: string): T[] {
   const words = lower(query).split(/\s+/).filter(Boolean);
