@@ -38,7 +38,7 @@ export function SearchBar({ query, setQuery }: { query: string; setQuery: (q: st
 }
 
 // All tasks and notes of the shown profile, ranked, not only the rows on screen.
-export const slashSearch = (items: ItemRow[], filter: string, query: string) => searchTasks(items.filter((r) => isTask(r) && (filter === 'all' || r.profile === filter)), query);
+export const slashSearch = (items: ItemRow[], filter: string, query: string, now = Date.now()) => searchTasks(items.filter((r) => isTask(r) && (filter === 'all' || r.profile === filter)), query, now);
 
 export const SearchEverything = ({ query }: { query: string }) => <Row leading={<Icon name="search" />} title={`Search everything for "${query.trim()}"`} onClick={() => openSearch(query.trim())} />;
 

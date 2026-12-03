@@ -13,19 +13,67 @@ export type SearchRow = {
 const lower = (s: string | null | undefined) => (s ?? '').toLowerCase();
 const tagList = (tags: string | null | undefined) => lower(tags).split(/\s+/).filter(Boolean).map((t) => t.replace(/^#/, ''));
 
+const atMs = (at: SearchRow['at']) => {
+  if (at == null || at === '') return null;
+  const n = Number(at);
+  if (Number.isFinite(n)) return n;
+  const p = Date.parse(String(at));
+  return Number.isFinite(p) ? p : null;
+};
+
 const group = (status: string | null | undefined) => (status === 'done' ? 2 : status === 'note' ? 1 : 0);
 
-const byDue = (a: SearchRow, b: SearchRow) => (a.at == null ? (b.at == null ? 0 : 1) : b.at == null ? -1 : Number(a.at) - Number(b.at));
+const byDue = (a: SearchRow, b: SearchRow) => {
+  const x = atMs(a.at), y = atMs(b.at);
+  return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x - y;
+};
 
-export function searchTasks<T extends SearchRow>(rows: T[], query: string): T[] {
-  const words = lower(query).split(/\s+/).filter(Boolean);
-  const tagWords = words.filter((w) => w.startsWith('#')).map((w) => w.slice(1)).filter(Boolean);
-  const plain = words.filter((w) => !w.startsWith('#'));
-  if (!tagWords.length && !plain.length) return [];
+const IS: Record<string, string[]> = { open: ['open', 'suggested', 'unassigned'], done: ['done', 'dismissed'], note: ['note'], review: ['suggested'] };
+const DUE = ['today', 'overdue', 'week'];
+
+export type Query = { words: string[]; tags: string[]; people: string[]; is: string[]; due: string[] };
+
+// Splits a query into plain words, #tags, @people and the is:/due: filters; an unknown is:/due: value stays a plain word.
+export function parseQuery(query: string): Query {
+  const q: Query = { words: [], tags: [], people: [], is: [], due: [] };
+  for (const w of lower(query).split(/\s+/).filter(Boolean)) {
+    if (w.startsWith('#')) { if (w.length > 1) q.tags.push(w.slice(1)); }
+    else if (w.startsWith('@')) { if (w.length > 1) q.people.push(w.slice(1)); }
+    else if (w.startsWith('is:') && Object.hasOwn(IS, w.slice(3))) q.is.push(w.slice(3));
+    else if (w.startsWith('due:') && DUE.includes(w.slice(4))) q.due.push(w.slice(4));
+    else q.words.push(w);
+  }
+  return q;
+}
+
+const isEmpty = (q: Query) => !q.words.length && !q.tags.length && !q.people.length && !q.is.length && !q.due.length;
+
+function dueBefore(due: string, now: number) {
+  if (due === 'overdue') return now;
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() + (due === 'week' ? 7 : 1));
+  return day.getTime();
+}
+
+const passes = (q: Query, row: SearchRow, now: number) => {
+  if (!q.is.every((v) => IS[v].includes(row.status ?? ''))) return false;
+  if (!q.due.length) return true;
+  const at = atMs(row.at);
+  return IS.open.includes(row.status ?? '') && at != null && q.due.every((d) => at < dueBefore(d, now));
+};
+
+export function searchTasks<T extends SearchRow>(rows: T[], query: string, now = Date.now()): T[] {
+  const q = parseQuery(query);
+  if (isEmpty(q)) return [];
+  const plain = q.words;
   const scored: { row: T; group: number; tier: number }[] = [];
   for (const row of rows) {
+    if (!passes(q, row, now)) continue;
     const tags = tagList(row.tags);
-    if (!tagWords.every((w) => tags.some((t) => t.includes(w)))) continue;
+    if (!q.tags.every((w) => tags.some((t) => t.includes(w)))) continue;
+    const people = lower(row.people);
+    if (!q.people.every((w) => people.includes(w))) continue;
     const hay = [row.title, row.text, row.people, row.source, tags.join(' ')].map(lower).join(' ');
     if (!plain.every((w) => hay.includes(w))) continue;
     const title = lower(row.title);
@@ -37,14 +85,6 @@ export function searchTasks<T extends SearchRow>(rows: T[], query: string): T[] 
     .sort((a, b) => a.group - b.group || a.tier - b.tier || (a.group === 0 ? byDue(a.row, b.row) : (b.row.updated_at ?? 0) - (a.row.updated_at ?? 0)))
     .map((s) => s.row);
 }
-
-const atMs = (at: SearchRow['at']) => {
-  if (at == null || at === '') return null;
-  const n = Number(at);
-  if (Number.isFinite(n)) return n;
-  const p = Date.parse(String(at));
-  return Number.isFinite(p) ? p : null;
-};
 
 // What a search hit is, in the task row's words: due and day come from the client's date formatting.
 export function hitState(row: SearchRow, now: number, fmt: { due: (at: number) => string; day: (at: number) => string }): string | null {

@@ -118,4 +118,13 @@ describe('search', () => {
       expect(relatedToTask(data, c.task, c.now).map((h) => h.id), c.name).toEqual(c.expected);
     }
   });
+  it('filter tokens narrow tasks and the other groups match plain words only', () => {
+    const items = [{ ...data.items[0], id: 'x', title: 'Budget', status: 'done' }, { ...data.items[0], id: 'y', title: 'Budget', status: 'open' }];
+    const r = searchAll({ ...data, items }, 'is:done budget');
+    expect(r.tasks.hits.map((h) => h.id)).toEqual(['x']);
+    expect(r.total).toBe(r.tasks.total + r.meetings.total + r.wiki.total + r.jobs.total);
+    const only = searchAll({ ...data, items }, 'is:open');
+    expect(only.tasks.hits.map((h) => h.id)).toEqual(['y']);
+    expect(only.meetings.total + only.wiki.total + only.jobs.total).toBe(0);
+  });
 });

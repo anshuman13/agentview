@@ -35,5 +35,31 @@
       { "name": "note", "row": { "status": "note", "at": 2000, "updated_at": 1 }, "state": "Note" },
       { "name": "done", "row": { "status": "done", "at": 500, "updated_at": 900 }, "state": "Done 900" }
     ]
+  },
+  "filters": {
+    "now": "2026-12-03T10:00:00",
+    "rows": [
+      { "id": "o1", "title": "Send invoice", "text": "", "people": "Kari", "tags": "", "status": "open", "at": "2026-12-02T09:00:00", "updated_at": 1 },
+      { "id": "o2", "title": "Invoice review call", "text": "", "people": "", "tags": "", "status": "open", "at": "2026-12-03T15:00:00", "updated_at": 2 },
+      { "id": "o3", "title": "Pay invoice", "text": "", "people": "", "tags": "", "status": "unassigned", "at": "2026-12-08T09:00:00", "updated_at": 3 },
+      { "id": "o4", "title": "Invoice archive", "text": "", "people": "", "tags": "", "status": "open", "at": "2026-12-12T09:00:00", "updated_at": 4 },
+      { "id": "o5", "title": "Invoice ideas", "text": "", "people": "Ola", "tags": "", "status": "open", "at": null, "updated_at": 5 },
+      { "id": "s1", "title": "Approve invoice", "text": "", "people": "Kari Nordmann", "tags": "", "status": "suggested", "at": "2026-12-03T08:00:00", "updated_at": 6 },
+      { "id": "d1", "title": "Old invoice", "text": "", "people": "Kari", "tags": "", "status": "done", "at": "2026-12-01T09:00:00", "updated_at": 7 },
+      { "id": "n1", "title": "Invoice notes", "text": "", "people": "", "tags": "", "status": "note", "at": null, "updated_at": 8 }
+    ],
+    "cases": [
+      { "name": "is:open with a word", "query": "is:open invoice", "ids": ["o1", "s1", "o2", "o3", "o4", "o5"] },
+      { "name": "is:done, case-insensitive", "query": "IS:Done invoice", "ids": ["d1"] },
+      { "name": "is:note", "query": "is:note", "ids": ["n1"] },
+      { "name": "is:review", "query": "is:review", "ids": ["s1"] },
+      { "name": "due:today includes overdue", "query": "due:today", "ids": ["o1", "s1", "o2"] },
+      { "name": "due:overdue", "query": "due:overdue", "ids": ["o1", "s1"] },
+      { "name": "due:week ends with the 7th day", "query": "due:week", "ids": ["o1", "s1", "o2", "o3"] },
+      { "name": "@person matches people", "query": "@kari", "ids": ["o1", "s1", "d1"] },
+      { "name": "filters only", "query": "is:open due:today @kari", "ids": ["o1", "s1"] },
+      { "name": "unknown value is a plain word", "query": "is:later", "ids": [] },
+      { "name": "bare @ is ignored", "query": "@", "ids": [] }
+    ]
   }
 }

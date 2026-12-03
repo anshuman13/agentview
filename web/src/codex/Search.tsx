@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { useAssistantData, useCodex } from './data';
 import { GROUP_CAP, searchAll, type Group, type Hit } from './data/ask/search';
 import { Chip, ShowAll, ShowToggle } from '../ui/Button';
-import { SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
+import { parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
 import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { cx } from '../ui/util';
@@ -83,7 +83,8 @@ export function Search({ onMenu }: { onMenu: () => void }) {
     const keep = <T extends { profile: string }>(rows: T[]) => rows.filter((x) => filter === 'all' || x.profile === filter);
     return searchAll({ items: keep(snap.items), meetings: keep(meetings), facts: keep(snap.facts), pages: keep(snap.pages), jobs: keep(snap.jobs) }, query, caps, Date.now(), (at) => when(at));
   }, [snap.items, meetings, snap.facts, snap.pages, snap.jobs, filter, query, caps]);
-  const said = useTranscriptHits(query);
+  const plain = useMemo(() => parseQuery(query).words.join(' '), [query]);
+  const said = useTranscriptHits(plain);
   const transcripts = useMemo((): Group => {
     const byKey = new Map(live(meetings).filter((m) => filter === 'all' || m.profile === filter).map((m) => [`${m.profile}:${m.id}`, m]));
     const hits = [...said].flatMap(([k, text]): Hit[] => {
@@ -97,7 +98,7 @@ export function Search({ onMenu }: { onMenu: () => void }) {
   const groups: ScopeGroup[] = [
     { key: 'tasks', label: 'Tasks and notes', group: r.tasks, open: (h) => (h.page ? openMeeting({ profile: h.profile, id: h.page }) : openTask(h)) },
     { key: 'meetings', label: 'Meetings', group: r.meetings, open: openMeeting },
-    { key: 'transcripts', label: 'Transcripts', group: transcripts, said: true, open: (h) => openMeetingAt(h, query) },
+    { key: 'transcripts', label: 'Transcripts', group: transcripts, said: true, open: (h) => openMeetingAt(h, plain) },
     { key: 'wiki', label: 'Wiki', group: r.wiki, open: (h) => setView({ list: 'wiki', open: h.page ?? null, anchor: null }) },
     { key: 'jobs', label: 'Jobs', group: r.jobs, open: (h) => setView({ list: 'jobs', open: key(h) }) },
   ];

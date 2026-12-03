@@ -3,10 +3,10 @@ import { snippet } from '../../../../../shared/snippet';
 import { POINT, RAISED } from '../meetings/points';
 import { keyWords } from '../../../../../shared/claimMatch';
 import { GOAL } from '../tasks/goals';
-import { currentClaim, isOld, live, rowMatcher, queryWords, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
+import { currentClaim, isOld, live, rowMatcher, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
 import { peopleOf, sameName, searchMeetings } from '../meetings/meetings';
 import { UNTITLED } from '../../../../../shared/util';
-import { hitState, searchTasks } from '../../../../../shared/taskSearch';
+import { hitState, parseQuery, searchTasks } from '../../../../../shared/taskSearch';
 import { dayLabel } from '../dates';
 
 export { snippet };
@@ -26,18 +26,20 @@ export const isTask = (r: ItemRow) => !r.deleted && !['dismissed', POINT, RAISED
 
 // caps sets how many hits a group builds (GROUP_CAP by default); due formats a due time the way the task row does.
 export function searchAll(data: SearchData, query: string, caps: Partial<Record<string, number>> = {}, now = Date.now(), due: (at: number) => string = dayLabel): Results {
-  const words = queryWords(query);
+  // Filter tokens (is:, due:, @, #) narrow tasks only; the other groups match the plain words.
+  const words = parseQuery(query).words;
+  const plain = words.join(' ');
+  const tasks = searchTasks(data.items.filter(isTask), query, now);
   const none = { hits: [], total: 0 };
-  if (!words.length) return { tasks: none, meetings: none, wiki: none, jobs: none, total: 0 };
+  if (!words.length && !tasks.length) return { tasks: none, meetings: none, wiki: none, jobs: none, total: 0 };
   const hitJob = rowMatcher<Job>(words, 'job', (j) => [j.name, j.prompt]);
-  const tasks = searchTasks(data.items.filter(isTask), query);
-  const meetings = searchMeetings(live(data.meetings), query).sort((a, b) => (b.starts_at ?? 0) - (a.starts_at ?? 0));
-  const found = searchWiki(data.pages, data.facts, query);
+  const meetings = words.length ? searchMeetings(live(data.meetings), plain).sort((a, b) => (b.starts_at ?? 0) - (a.starts_at ?? 0)) : [];
+  const found = words.length ? searchWiki(data.pages, data.facts, plain) : { pages: [], claims: [] };
   const wiki = [
     ...found.pages.map((p) => (): Hit => ({ id: p.id, profile: p.profile, title: p.title || UNTITLED, snippet: snippet(words, p.summary), page: p.id })),
     ...found.claims.slice(0, WIKI_CLAIM_CAP).map((f) => (): Hit => ({ id: f.id, profile: f.profile, title: snippet(words, f.text) || f.text || '', snippet: '', page: f.page_id })),
   ];
-  const jobs = live(data.jobs).filter((j) => hitJob(j));
+  const jobs = words.length ? live(data.jobs).filter((j) => hitJob(j)) : [];
   return {
     tasks: group(tasks, (r) => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' }), caps.tasks),
     meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings),
