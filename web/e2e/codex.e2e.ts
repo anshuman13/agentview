@@ -48,3 +48,39 @@ test('Lists nav tints area icons only', async ({ page }, info) => {
   expect(await color('Search')).toBe(fg);
   for (const name of ['Overview', 'Tasks', 'Meetings', 'Wiki', 'Jobs', 'Goals']) expect(await color(name), name).not.toBe(fg);
 });
+
+// Meetings search for one query: a title hit (bold), a notes-only hit and a transcript-only meeting showing the said text in place of the meta.
+const now = Date.now();
+const meeting = (id: string, fields: Record<string, unknown>) => ({ table: 'meetings', id, profile: 'work', updated_at: now - 3_600_000, version: 1, deleted: false, field_times: {}, fields });
+const meetings = [
+  meeting('m1', { title: 'Rollout review with the store operations team', starts_at: now - 2 * 86_400_000, ends_at: now - 2 * 86_400_000 + 3_600_000 }),
+  meeting('m3', { title: 'Payments sync', starts_at: now - 3 * 86_400_000, ends_at: now - 3 * 86_400_000 + 3_600_000, notes: 'Pause the rollout until the card terminals are updated.' }),
+  meeting('m2', { title: 'Platform weekly', starts_at: now - 5 * 86_400_000, ends_at: now - 5 * 86_400_000 + 3_600_000 }),
+  meeting('m4', { title: 'Hiring plan', starts_at: now - 6 * 86_400_000, ends_at: now - 6 * 86_400_000 + 3_600_000 }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Meetings search in ${scheme}`, async ({ page }, info) => {
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: meetings } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Meetings', exact: true }).first().click();
+    await page.getByRole('textbox', { name: 'Search meetings' }).fill('rollout');
+    const rows = page.locator('.mt-page-list .as-group > *');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText('Rollout review');
+    await expect(rows.nth(1)).toContainText('Payments sync');
+    await expect(rows.nth(2)).toContainText('so the rollout goes to ten percent');
+    const bold = (n: number) => rows.nth(n).locator('b').evaluateAll((bs) => bs.map((b) => b.textContent).join(''));
+    expect(await bold(0)).toBe('Rollout');
+    expect(await bold(1)).toBe('');
+    expect(await bold(2)).toBe('rollout');
+    for (const row of await rows.all()) {
+      const [scrollW, clientW] = await row.evaluate((n) => [n.scrollWidth, n.clientWidth]);
+      expect(scrollW).toBeLessThanOrEqual(clientW + 1);
+    }
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`meetings-search-${scheme}.png`) });
+  });
+}
