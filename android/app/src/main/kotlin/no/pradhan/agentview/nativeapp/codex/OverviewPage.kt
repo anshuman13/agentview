@@ -111,9 +111,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
     }
 }
 
-private const val TODAY_SHOWN = 5
-
-private class OverviewData(val profile: String?, val s: Split, val mt: Meetings, val needs: List<Need>, val needsTotal: Int, val today: Today, val rows: List<TodayEntry>, val risk: Map<String, String>)
+private class OverviewData(val profile: String?, val s: Split, val mt: Meetings, val needs: List<Need>, val needsTotal: Int, val today: Today, val risk: Map<String, String>)
 
 @Composable
 private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now: Long): OverviewData {
@@ -122,11 +120,9 @@ private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now
     val counts by hub.counts.collectAsState()
     val needsView by hub.needed.collectAsState()
     val needs = needsView.list
-    val today = remember(s, mt) { overviewToday(s, mt.next, now) }
+    val today = remember(s, mt) { overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now) }
     val risk = remember(s, st.meetings, profile) { riskNotes(s, st.meetings, profile, now) }
-    val others = mt.today.filter { it != mt.next && (it.endsAt ?: it.startsAt!!) > now }
-    val rows = remember(today, others) { todayEntries(today, others) }
-    return OverviewData(profile, s, mt, needs, counts.needsYou, today, rows, risk)
+    return OverviewData(profile, s, mt, needs, counts.needsYou, today, risk)
 }
 
 @Composable
@@ -134,7 +130,6 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
     val d = rememberOverviewData(hub, st, profile, now)
     val goals = remember(st.items, profile, now / 60_000) { goalsOf(st.items, now, profile) }
     val free = remember(st.meetings, profile, now / 60_000) { weekFreeMinutes(timedMeetings(st.meetings, profile).map { it.startsAt!! to it.endsAt!! }, now) }
-    var all by remember { mutableStateOf(false) }
     var plan by remember { mutableStateOf<List<PlanSlot>?>(null) }
     val live by hub.store.state.select { it.live }
     val seen by hub.workspace.select { it.seen }
@@ -147,7 +142,7 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
         }
         item(key = "up-next") { UpNextSection(hub, st, d, now, actions, onOpen, onNeeds, onAdd, onMeeting, onNotes) }
         agentSections(groups) { hub.link.value = DeepLink(chat = it) }
-        if (d.rows.isNotEmpty()) todaySection(d, now, actions, all, { all = true }, onOpen, onMeeting, onTasks)
+        if (d.today.entries.isNotEmpty()) todaySection(d, now, actions, onOpen, onMeeting, onTasks)
         morningSection(hub, st, profile, now, onOpen)
         if (d.s.overdue.isEmpty() && d.s.today.isEmpty()) ideasSection(hub, st, d, now)
         planDaySection(d, plan, { plan = it }, now, actions)
@@ -292,10 +287,10 @@ private fun LazyListScope.agentSections(groups: List<Pair<AgentGroup, List<LiveC
     }
 }
 
-private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: TaskActions, all: Boolean, onShowAll: () -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onTasks: () -> Unit) {
-    val rows = d.rows
-    val done = doneCount(d.s.doneToday.count { it.status == "done" }, d.today.openCount)
-    val folded = rows.firstOrNull()?.fold
+private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onTasks: () -> Unit) {
+    val entries = d.today.entries
+    val done = todayDone(d.s, now)
+    val folded = entries.firstOrNull { it.kind == "fold" }?.keys?.mapNotNull { d.today.rows[it] }
     item(key = "today") {
         SectionHeader("Today", action = if (done == null && folded == null) null else ({
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -304,19 +299,21 @@ private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: Task
             }
         }))
     }
-    val shown = if (all) rows else rows.take(TODAY_SHOWN)
     item(key = "today:rows") {
         Group {
-            shown.forEachIndexed { i, x ->
+            entries.forEachIndexed { i, x ->
                 if (i > 0) Hairline()
+                val row = x.key?.let { d.today.rows[it] }
                 when {
-                    x.fold != null -> ListRow("${x.fold.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = onTasks)
-                    x.meeting != null -> MeetingRow(x.meeting, now, upNext = false) { onMeeting(x.meeting) }
-                    x.task != null -> TodayTaskRow(x.task, x.late, d.risk[x.task.key], actions, onOpen)
+                    x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = onTasks)
+                    x.kind == "more" -> ListRow("${x.count} more in Tasks", trailing = { Chevron() }, onClick = onTasks)
+                    x.kind == "undated" -> ListRow("${x.count} without a date", trailing = { Chevron() }, onClick = onTasks)
+                    row == null -> {}
+                    x.kind == "meeting" -> MeetingRow(row, now, upNext = false) { onMeeting(row) }
+                    else -> TodayTaskRow(row, x.kind == "late", d.risk[row.key], actions, onOpen)
                 }
             }
         }
-        if (rows.size > shown.size) Button("Show all ${rows.size}", onShowAll, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
     }
 }
 

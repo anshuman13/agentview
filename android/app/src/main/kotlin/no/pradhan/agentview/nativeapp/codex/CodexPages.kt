@@ -98,7 +98,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
             item { SectionHeader("Overdue", s.overdue.size.toString(), action = if (picked == null) ({ Button("Move all to today", { actions.moveToToday(s.overdue) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
             item { Group { s.overdue.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, pick = pick(r), onOpen = { onOpen(r) }) } } }
         }
-        days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d -> daySection(d, now, actions, pick, onOpen) }
+        days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d -> daySection(d, now, actions, pick, onOpen, if (d.key == "today") todayDone(s, now) else null) }
         reviewSection(null, fresh, st.meetings, now, actions, showProfile, onOpen, onMeeting)
         if (older.isNotEmpty()) {
             item { SectionHeader("Older to review", older.size.toString(), open = olderOpen, onToggle = { olderOpen = !olderOpen }) }
@@ -122,8 +122,8 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.daySection(d: Day, now: Long, actions: TaskActions, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit) {
-    item { SectionHeader(d.label, d.rows.size.toString()) }
+private fun androidx.compose.foundation.lazy.LazyListScope.daySection(d: Day, now: Long, actions: TaskActions, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit, done: String? = null) {
+    item { SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } }) }
     item { Group { d.rows.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) }) } } }
 }
 

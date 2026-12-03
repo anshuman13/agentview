@@ -261,12 +261,11 @@ class CodexLogicTest {
     @Test fun overdueFoldsAtThreeInTheTodayList() {
         val late = (1..3).map { item("o$it", at = ms(2026, 11, 5, 9)) }
         val today = item("a", at = ms(2026, 11, 7, 15))
-        val three = todayEntries(overviewToday(split(late + today, null, NOW), null, NOW), emptyList())
-        assertEquals(3, three[0].fold!!.size)
+        val three = overviewToday(split(late + today, null, NOW), emptyList(), NOW).entries
+        assertEquals(3, three[0].keys.size)
         assertEquals(1, three.size)
-        val two = todayEntries(overviewToday(split(late.take(2) + today + item("c", at = ms(2026, 11, 7, 16)), null, NOW), meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12)), NOW), emptyList())
-        assertEquals(listOf(true, true, false), two.map { it.late })
-        assertNull(two[0].fold)
+        val two = overviewToday(split(late.take(2) + today + item("c", at = ms(2026, 11, 7, 16)), null, NOW), listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))), NOW).entries
+        assertEquals(listOf("late", "late", "task"), two.map { it.kind })
     }
 
     @Test fun aJustEndedMeetingIsOneRowWithItsOpenActions() {
@@ -285,15 +284,15 @@ class CodexLogicTest {
     @Test fun upNextTaskIsTheNextTimedTaskAndLeadsUnlessAMeetingIsSoon() {
         val items = listOf(item("a", at = ms(2026, 11, 7, 9)), item("b", at = ms(2026, 11, 7, 15)), item("late", at = ms(2026, 11, 6, 9)))
         val s = split(items, null, NOW)
-        val t = overviewToday(s, null, NOW)
+        val t = overviewToday(s, emptyList(), NOW)
         assertEquals("b", t.upNextTask!!.id)
         assertTrue(t.taskFirst)
         assertEquals(listOf("a"), t.todo.map { it.id })
-        assertEquals(3, t.openCount)
-        val soon = overviewToday(s, meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12)), NOW)
+        assertEquals("1 of 4 done", todayDone(split(items + item("d", "done"), null, NOW), NOW))
+        val soon = overviewToday(s, listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))), NOW)
         assertEquals("b", soon.upNextTask!!.id)
         assertFalse(soon.taskFirst)
-        assertTrue(overviewToday(s, meeting(ms(2026, 11, 7, 13), ms(2026, 11, 7, 14)), NOW).taskFirst)
+        assertTrue(overviewToday(s, listOf(meeting(ms(2026, 11, 7, 13), ms(2026, 11, 7, 14))), NOW).taskFirst)
         assertEquals("2 of 5 done", doneCount(2, 3))
         assertNull(doneCount(0, 3))
     }

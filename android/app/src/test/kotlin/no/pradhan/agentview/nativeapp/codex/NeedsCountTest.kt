@@ -72,7 +72,7 @@ class NeedsCountTest {
     @Test fun atRiskTasksStayInTheTodayList() {
         val mon = ms(9, 10)
         val big = item("big", "open", ms(9, 11)).copy(f = item("big", "open", ms(9, 11)).f + ("title" to JsonPrimitive("Write ~3h")))
-        val t = overviewToday(split(listOf(big), null, mon), null, mon)
+        val t = overviewToday(split(listOf(big), null, mon), emptyList(), mon)
         assertEquals(big.key, t.upNextTask!!.key)
     }
 }

@@ -141,21 +141,23 @@ fun needsView(st: CodexState, profile: String?, now: Long): NeedsView {
 
 fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} done" else null
 
-// The tasks the Today list shows for the Overview, split the way Overview.tsx does it.
-class Today(val upNextTask: Row?, val todo: List<Row>, val late: List<Row>, val openCount: Int, val taskFirst: Boolean = false)
+// web todayDone: the "N of M done" badge Overview Today and the Tasks Today header share.
+fun todayDone(s: Split, now: Long) = doneCount(s.doneToday.count { it.status == "done" }, (dueToday(s, now) + s.overdue).filter { it.status == "open" }.distinctBy { it.key }.size)
 
-fun overviewToday(s: Split, next: Row?, now: Long): Today {
+// Up next and the Today list for the Overview from upNext and todayRows (shared/overview.ts), with each entry's row by key.
+class Today(val upNextTask: Row?, val todo: List<Row>, val taskFirst: Boolean, val entries: List<TodayEntry>, val rows: Map<String, Row>)
+
+fun overviewToday(s: Split, meetings: List<Row>, now: Long): Today {
     val due = dueToday(s, now).filter { it.status == "open" }
     val late = s.overdue.filter { it.status == "open" }
     val todo = due.sortedBy { it.at ?: 0L }
-    val pick = upNext(listOfNotNull(next).map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map { PlainRow(it.key, it.at, status = it.status) }, now)
+    val plain = { r: Row -> PlainRow(r.key, r.at, status = r.status) }
+    val timed = meetings.filter { it.startsAt != null }
+    val pick = upNext(timed.map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map(plain), now)
     val task = todo.firstOrNull { it.key == pick.task }
-    val open = (due + late).distinctBy { it.key }.size
-    return Today(task, if (task != null) todo.filter { it != task } else todo, late, open, pick.lead == "task")
+    val entries = todayRows(late.map(plain), timed.map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map(plain), pick, now)
+    return Today(task, todo.filter { it != task }, pick.lead == "task", entries, (late + todo + timed).associateBy { it.key })
 }
-
-// web TodayList OVERDUE_FOLD: three or more overdue tasks fold into one row.
-const val OVERDUE_FOLD = 3
 
 // web TodayList riskNotes: "At risk · due ... · N short" for each dated task the free time before its due time cannot cover,
 // keyed by row key. A task whose meeting block is still ahead is planned, so it is left out.
@@ -166,15 +168,6 @@ fun riskNotes(s: Split, meetings: List<Row>, profile: String?, now: Long): Map<S
     val dated = (s.overdue + s.today + s.later).filter { it.at != null && "${it.profile}:block:${it.id}" !in blocked }
     return atRisk(dated.map { it to it.at!! }, timed.map { it.startsAt!! to it.endsAt!! }, minute)
         .associate { (row, short) -> row.key to "At risk · due ${whenText(row.at!!, minute)} · ${minutesText(short)} short" }
-}
-
-// One Today list entry: a meeting, a task (late when overdue) or the fold of all overdue tasks.
-class TodayEntry(val at: Long, val meeting: Row? = null, val task: Row? = null, val late: Boolean = false, val fold: List<Row>? = null)
-
-// Overdue first (folded at OVERDUE_FOLD), then the other meetings and tasks in time order.
-fun todayEntries(today: Today, others: List<Row>): List<TodayEntry> {
-    val late = if (today.late.size >= OVERDUE_FOLD) listOf(TodayEntry(0L, fold = today.late)) else today.late.map { TodayEntry(it.at ?: 0L, task = it, late = true) }
-    return late + (others.map { TodayEntry(it.startsAt!!, meeting = it) } + today.todo.map { TodayEntry(it.at ?: 0L, task = it) }).sortedBy { it.at }
 }
 
 // A weekly goal is an item with status goal whose at is a time in its week; a task links to it by its goal column.

@@ -25,4 +25,17 @@ class OverviewLogicTest {
             assertEquals(c.getValue("name").jsonPrimitive.content, want, upNext(rows(c, "meetings"), rows(c, "tasks"), time(c, "now")!!))
         }
     }
+
+    @Test fun todayRowsSharedCases() {
+        codexZone = ZoneId.of("Europe/Oslo")
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/today-rows.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val p = c.getValue("pick").jsonObject
+            val pick = UpNextPick(p["meeting"]?.jsonPrimitive?.contentOrNull, p["task"]?.jsonPrimitive?.contentOrNull, p["lead"]?.jsonPrimitive?.contentOrNull)
+            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { o ->
+                TodayEntry(o.getValue("kind").jsonPrimitive.content, o["key"]?.jsonPrimitive?.contentOrNull, o["keys"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(), o["count"]?.jsonPrimitive?.content?.toInt() ?: 0)
+            }
+            assertEquals(c.getValue("name").jsonPrimitive.content, want, todayRows(rows(c, "overdue"), rows(c, "meetings"), rows(c, "tasks"), pick, time(c, "now")!!))
+        }
+    }
 }

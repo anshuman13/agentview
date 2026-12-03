@@ -15,3 +15,26 @@ fun upNext(meetings: List<PlainRow>, tasks: List<PlainRow>, now: Long): UpNextPi
     val lead = if (meeting != null && (meeting.at!! - now <= SOON || task == null)) "meeting" else if (task != null) "task" else null
     return UpNextPick(meeting?.key, task?.key, lead)
 }
+
+// One Overview Today entry: kind late, meeting or task with key; fold with keys; more or undated with count.
+data class TodayEntry(val kind: String, val key: String? = null, val keys: List<String> = emptyList(), val count: Int = 0)
+
+const val TODAY_SHOWN = 5
+const val OVERDUE_FOLD = 3
+
+// Overview Today: overdue first (three or more fold into one row), then today's meetings not yet ended and open timed
+// tasks in time order, minus what Up next shows. Past 5 rows the last is "N more in Tasks"; undated tasks are only counted.
+fun todayRows(overdue: List<PlainRow>, meetings: List<PlainRow>, tasks: List<PlainRow>, pick: UpNextPick, now: Long): List<TodayEntry> {
+    val open = { r: PlainRow -> (r.status ?: "open") == "open" }
+    val late = overdue.filter(open)
+    val head = if (late.size >= OVERDUE_FOLD) listOf(TodayEntry("fold", keys = late.map { it.key })) else late.map { TodayEntry("late", it.key) }
+    val rest = (meetings.filter { it.at != null && it.key != pick.meeting && (it.endsAt ?: it.at) > now }.map { Triple("meeting", it.key, it.at!!) } +
+        tasks.filter { open(it) && it.at != null && it.key != pick.task }.map { Triple("task", it.key, it.at!!) })
+        .sortedBy { it.third }.map { TodayEntry(it.first, it.second) }
+    val rows = head + rest
+    val out = rows.take(TODAY_SHOWN).toMutableList()
+    if (rows.size > TODAY_SHOWN) out += TodayEntry("more", count = rows.size - TODAY_SHOWN)
+    val undated = tasks.count { open(it) && it.at == null }
+    if (undated > 0) out += TodayEntry("undated", count = undated)
+    return out
+}
