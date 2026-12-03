@@ -142,15 +142,16 @@ fun needsView(st: CodexState, profile: String?, now: Long): NeedsView {
 fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} done" else null
 
 // The tasks the Today list shows for the Overview, split the way Overview.tsx does it.
-class Today(val upNextTask: Row?, val todo: List<Row>, val late: List<Row>, val openCount: Int)
+class Today(val upNextTask: Row?, val todo: List<Row>, val late: List<Row>, val openCount: Int, val taskFirst: Boolean = false)
 
 fun overviewToday(s: Split, next: Row?, now: Long): Today {
     val due = dueToday(s, now).filter { it.status == "open" }
     val late = s.overdue.filter { it.status == "open" }
     val todo = due.sortedBy { it.at ?: 0L }
-    val task = if (next == null) todo.firstOrNull() else null
+    val pick = upNext(listOfNotNull(next).map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map { PlainRow(it.key, it.at, status = it.status) }, now)
+    val task = todo.firstOrNull { it.key == pick.task }
     val open = (due + late).distinctBy { it.key }.size
-    return Today(task, if (task != null) todo.filter { it != task } else todo, late, open)
+    return Today(task, if (task != null) todo.filter { it != task } else todo, late, open, pick.lead == "task")
 }
 
 // web TodayList OVERDUE_FOLD: three or more overdue tasks fold into one row.

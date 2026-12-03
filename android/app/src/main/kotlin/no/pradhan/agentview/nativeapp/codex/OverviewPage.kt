@@ -163,12 +163,19 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
     if (mt.next != null || task != null) {
         SectionHeader("Up next")
         Group {
-            mt.next?.let { m ->
-                val prep: () -> Unit = { hub.askCodex(askIn(st, prepText(m), m.profile), m.profile) }
-                MeetingRow(m, now, upNext = true, onPrep = prep.takeIf { !hub.readOnly }, onNotes = { onNotes(m) }) { onMeeting(m) }
+            val meetingRow: @Composable () -> Unit = {
+                mt.next?.let { m ->
+                    val prep: () -> Unit = { hub.askCodex(askIn(st, prepText(m), m.profile), m.profile) }
+                    MeetingRow(m, now, upNext = true, onPrep = prep.takeIf { !hub.readOnly }, onNotes = { onNotes(m) }) { onMeeting(m) }
+                }
             }
+            val taskRow: @Composable () -> Unit = {
+                task?.let { ListRow(it.title ?: "", it.at?.let { a -> clock(a) }, onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) }) }
+            }
+            val (first, second) = if (d.today.taskFirst) taskRow to meetingRow else meetingRow to taskRow
+            first()
             if (mt.next != null && task != null) Hairline()
-            task?.let { ListRow(it.title ?: "", it.at?.let { a -> clock(a) }, onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) }) }
+            second()
         }
     } else {
         val later = d.s.later.filter { it.at != null }.minByOrNull { it.at!! }

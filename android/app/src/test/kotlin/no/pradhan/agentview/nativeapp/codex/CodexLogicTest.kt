@@ -264,7 +264,7 @@ class CodexLogicTest {
         val three = todayEntries(overviewToday(split(late + today, null, NOW), null, NOW), emptyList())
         assertEquals(3, three[0].fold!!.size)
         assertEquals(1, three.size)
-        val two = todayEntries(overviewToday(split(late.take(2) + today, null, NOW), item("x"), NOW), emptyList())
+        val two = todayEntries(overviewToday(split(late.take(2) + today + item("c", at = ms(2026, 11, 7, 16)), null, NOW), meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12)), NOW), emptyList())
         assertEquals(listOf(true, true, false), two.map { it.late })
         assertNull(two[0].fold)
     }
@@ -280,14 +280,20 @@ class CodexLogicTest {
         assertEquals(listOf("Asks", "Meetings"), groupNeeds(listOf(Need.Wiki(1)) + ended).map { it.first })
     }
 
-    @Test fun todayShowsTheNextTaskOnlyWithoutAMeeting() {
+    private fun meeting(start: Long, end: Long) = Row("meetings", "m", WORK, f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(start)) + ("ends_at" to JsonPrimitive(end)))
+
+    @Test fun upNextTaskIsTheNextTimedTaskAndLeadsUnlessAMeetingIsSoon() {
         val items = listOf(item("a", at = ms(2026, 11, 7, 9)), item("b", at = ms(2026, 11, 7, 15)), item("late", at = ms(2026, 11, 6, 9)))
         val s = split(items, null, NOW)
         val t = overviewToday(s, null, NOW)
-        assertEquals("a", t.upNextTask!!.id)
-        assertEquals(listOf("b"), t.todo.map { it.id })
+        assertEquals("b", t.upNextTask!!.id)
+        assertTrue(t.taskFirst)
+        assertEquals(listOf("a"), t.todo.map { it.id })
         assertEquals(3, t.openCount)
-        assertNull(overviewToday(s, s.today.first(), NOW).upNextTask)
+        val soon = overviewToday(s, meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12)), NOW)
+        assertEquals("b", soon.upNextTask!!.id)
+        assertFalse(soon.taskFirst)
+        assertTrue(overviewToday(s, meeting(ms(2026, 11, 7, 13), ms(2026, 11, 7, 14)), NOW).taskFirst)
         assertEquals("2 of 5 done", doneCount(2, 3))
         assertNull(doneCount(0, 3))
     }
