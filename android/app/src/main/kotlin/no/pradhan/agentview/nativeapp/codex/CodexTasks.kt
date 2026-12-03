@@ -10,6 +10,19 @@ class Split(
     val asks get() = review
 }
 
+// shared/taskOrigin.ts: the meeting's title when the meeting is known, "Slack · <person>" for a Slack task, where the person is people up to the first " · "; otherwise "".
+fun taskOrigin(meeting: String?, source: String?, people: String?, meetingTitle: (String) -> String?): String {
+    if (meeting != null) meetingTitle(meeting)?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+    val person = if (source == "slack") (people ?: "").split(" · ")[0].trim() else ""
+    return if (person.isNotEmpty()) "Slack · $person" else ""
+}
+
+// Live meeting titles by profile:id (web meetingTitles in codex/tasks/taskMeta.ts).
+fun meetingTitles(meetings: List<Row>): (String) -> String? {
+    val byKey = liveRows(meetings).associate { it.key to it.title }
+    return { byKey[it] }
+}
+
 fun matchesProfile(profile: String?, r: Row) = profile == null || r.profile == profile
 
 // An Overview with no open task shows only its New task pill, no + FAB.

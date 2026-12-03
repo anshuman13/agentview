@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -193,6 +194,8 @@ fun CodexScreen(hub: Hub) {
     val refresh = { scope.launch { refreshing = true; hub.codex.sync(); refreshing = false }; Unit }
     val go = { p: String -> if (p != nav.page) hub.track("list:$p"); nav.go(p); scope.launch { drawerState.close() }; Unit }
 
+    val titles = remember(st.meetings) { meetingTitles(st.meetings) }
+    CompositionLocalProvider(LocalMeetingTitles provides titles) {
     DrawerMotion { keep -> ModalNavigationDrawer(
         drawerContent = { keep { ListsDrawer(hub, st, nav.page, profile, filterKey, go) } },
         modifier = Modifier.clipToBounds(),
@@ -215,6 +218,7 @@ fun CodexScreen(hub: Hub) {
         }
     } } }
     CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing, snack)
+    }
 }
 
 @Composable

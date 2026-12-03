@@ -1006,6 +1006,22 @@ class SharedCasesTest {
         }
     }
 
+    @Test fun taskOrigin() {
+        val fixture = Json.parseToJsonElement(File("../../shared/fixtures/task-origin.json").readText()).jsonObject
+        val titles = fixture.getValue("meetings").jsonObject.mapValues { it.value.jsonPrimitive.content }
+        for (c in fixture.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val r = c.getValue("row").jsonObject
+            assertEquals(c.str("name"), c.str("out"), taskOrigin(r.prim("meeting")?.content, r.prim("source")?.content, r.prim("people")?.content) { titles[it] })
+        }
+    }
+
+    @Test fun taskMetaOrigin() {
+        val f = mapOf("status" to "open", "source" to "slack", "people" to "Ada · DM", "meeting_id" to "m1").mapValues { toJson(it.value) }
+        assertEquals("AI sync", taskMetaParts(Row("items", "t", "work", f = f)) { if (it == "work:m1") "AI sync" else null }.origin)
+        assertEquals("", taskMetaParts(Row("items", "t", "work", f = f)).origin)
+        assertEquals("", taskMetaParts(Row("items", "t", "work", f = f + ("status" to toJson("done")))) { "AI sync" }.origin)
+    }
+
     @Test fun jobSchedule() {
         for (c in cases("job-schedule")) {
             val p = parseSchedule(c.prim("schedule")?.content)

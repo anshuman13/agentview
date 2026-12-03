@@ -21,6 +21,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,10 +80,14 @@ fun CheckCircle(done: Boolean, label: String, ring: Color? = null, onClick: () -
 fun profileLabel(p: String) = if (p == WORK) "Work" else "Personal"
 fun priorityLabel(p: Int) = when (p) { 3 -> "High"; 2 -> "Medium"; 1 -> "Low"; else -> "None" }
 
-data class TaskMetaParts(val extra: String, val preview: String)
+data class TaskMetaParts(val extra: String, val preview: String, val origin: String = "")
+
+// Meeting titles by profile:id for the origin in task meta, provided by CodexScreen.
+val LocalMeetingTitles = compositionLocalOf<(String) -> String?> { { null } }
 
 // web taskMetaParts in codex/tasks/taskMeta.ts: Repeats, the checklist count, or High or Medium on an open row; and a note's first line as its preview, when it has no checklist, no people and is not a bare URL.
-fun taskMetaParts(row: Row): TaskMetaParts {
+// origin: where an open task came from (taskOrigin), when titles is given.
+fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaParts {
     val done = row.status == "done"
     val checks = checkItems(row.text)
     val first = if (isRepeat(row.text)) "" else firstLine(row.text)
@@ -94,17 +99,19 @@ fun taskMetaParts(row: Row): TaskMetaParts {
         else -> ""
     }
     val preview = if (row.status == "note" && checks.isEmpty() && row.people.isNullOrEmpty() && !BARE_URL.matches(first)) first else ""
-    return TaskMetaParts(extra, preview)
+    val origin = if (titles != null && (row.status == "open" || row.status == "suggested")) taskOrigin(row.meetingId?.ifEmpty { null }?.let { "${row.profile}:$it" }, row.source, row.people, titles) else ""
+    return TaskMetaParts(extra, preview, origin)
 }
 
 private val BARE_URL = Regex("^https?://\\S+$")
 
-// The meta line of a task: due text (red when late), then repeat, checklist or priority, else a note's preview.
+// The meta line of a task: due text (red when late), then repeat, checklist or priority and the origin, else a note's preview.
 @Composable
 fun taskMeta(row: Row, now: Long, inDay: Boolean): androidx.compose.ui.text.AnnotatedString {
     val due = dueText(row, now, inDay)
     val at = row.at
-    val (extra, preview) = taskMetaParts(row)
+    val (more, preview, origin) = taskMetaParts(row, LocalMeetingTitles.current)
+    val extra = listOf(more, origin).filter { it.isNotEmpty() }.joinToString(" · ")
     val closed = closedMeta(row)
     return buildAnnotatedString {
         if (closed != null) {

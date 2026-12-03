@@ -177,7 +177,7 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
             }
             val taskRow: @Composable () -> Unit = {
                 task?.let {
-                    if (it.at == null) ListRow(it.title ?: "", "No date", leading = { CheckCircle(false, "Mark ${it.title} done") { actions.done(it) } }, onClick = { onOpen(it) },
+                    if (it.at == null) ListRow(it.title ?: "", listOf("No date", taskMetaParts(it, LocalMeetingTitles.current).origin).filter { o -> o.isNotEmpty() }.joinToString(" · "), leading = { CheckCircle(false, "Mark ${it.title} done") { actions.done(it) } }, onClick = { onOpen(it) },
                         trailing = { Button("Do today", { actions.doToday(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
                     else ListRow(it.title ?: "", clock(it.at!!), onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
                 }
@@ -396,8 +396,9 @@ private fun LazyListScope.planDaySection(d: OverviewData, plan: List<PlanSlot>?,
 
 @Composable
 private fun TodayTaskRow(r: Row, late: Boolean, risk: String?, actions: TaskActions, onOpen: (Row) -> Unit) {
+    val titles = LocalMeetingTitles.current
     ListRow(
-        r.title ?: "", if (late) null else risk ?: listOfNotNull(r.at?.takeIf { hasTime(it) }?.let { clock(it) }, taskMetaParts(r).extra.ifEmpty { null }).joinToString(" · ").ifEmpty { null },
+        r.title ?: "", if (late) null else risk ?: listOfNotNull(r.at?.takeIf { hasTime(it) }?.let { clock(it) }, taskMetaParts(r, titles).let { listOf(it.extra, it.origin) }.filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { null }).joinToString(" · ").ifEmpty { null },
         leading = { CheckCircle(false, "Mark ${r.title} done") { actions.done(r) } },
         trailing = {
             if (late) Badge("Late", BadgeTone.Failed)
