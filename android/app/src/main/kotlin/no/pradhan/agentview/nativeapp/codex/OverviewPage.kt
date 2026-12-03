@@ -214,7 +214,7 @@ private fun needsSection(d: OverviewData, now: Long, onOpen: (Row) -> Unit, onNe
 
 private fun needKind(n: Need) = when (n) { is Need.JustEnded -> "justEnded"; is Need.FailedJobRow -> "failedJob"; is Need.StaleAsks -> "staleAsks"; is Need.Wiki -> "wiki"; is Need.Slack -> "slack"; is Need.Dm -> "dm" }
 
-// Today's briefs in one folding Morning brief section, each as Duet writes it: the headline, then one "Topic: status" line each; Close hides one for the day.
+// Today's briefs in one folding Morning brief section: a live headline, the stored text as a muted "At HH:MM" line, then one "Topic: status" line each without ended meetings and done tasks; Close hides one for the day.
 private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: String?, now: Long, onOpen: (Row) -> Unit) {
     item(key = "morning") {
         var hidden by remember { mutableStateOf(hub.prefs.getStringSet(MORNING_HIDDEN, emptySet()).orEmpty()) }
@@ -230,21 +230,28 @@ private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: Stri
             hub.prefs.edit().putString(MORNING_OPEN, choice).apply()
         })
         if (open) for (b in shown) {
+            val live = liveMorning(
+                rows[b.key].orEmpty(),
+                st.items.filter { it.profile == b.profile }.map { LiveItem(it.id, it.status, it.deleted) },
+                st.meetings.filter { it.profile == b.profile }.map { LiveMeeting(it.id, it.startsAt, it.endsAt, it.deleted) },
+                now,
+            )
             Group {
                 Column(Modifier.padding(start = Tokens.sp8, end = Tokens.sp2, top = Tokens.sp2, bottom = Tokens.sp6)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text((if (profile == null) "${if (b.profile == "work") "Work" else "Personal"} · " else "") + (b.str("text") ?: ""), style = Type.headline, color = av.fg, modifier = Modifier.weight(1f))
+                        Text((if (profile == null) "${if (b.profile == "work") "Work" else "Personal"} · " else "") + live.headline, style = Type.headline, color = av.fg, modifier = Modifier.weight(1f))
                         IconBtn("close", "Close brief", {
                             hidden = morningBriefs(st.briefs, null, now).map { it.key }.filter { it in hidden }.toSet() + b.key
                             hub.prefs.edit().putStringSet(MORNING_HIDDEN, hidden).apply()
                         })
                     }
-                    for (l in morningLines(rows[b.key].orEmpty())) Text(
+                    b.text?.takeIf { it.isNotEmpty() }?.let { t -> Text((b.long("to_at")?.let { "At ${clock(it)}: " } ?: "") + t, style = Type.footnote, color = av.fgMuted, modifier = Modifier.padding(end = Tokens.sp6, top = Tokens.sp1)) }
+                    for (l in morningLines(live.rows)) Text(
                         buildAnnotatedString { withStyle(SpanStyle(color = av.fg, fontWeight = FontWeight.SemiBold)) { append("${l.label}: ") }; append(l.text) },
                         style = Type.subheadline, color = av.fgMuted, modifier = Modifier.padding(end = Tokens.sp6, top = Tokens.sp1),
                     )
                     for ((section, label) in TASK_SECTIONS) {
-                        val list = taskRows(rows[b.key].orEmpty(), section)
+                        val list = taskRows(live.rows, section)
                         if (list.isNotEmpty()) Text("$label:", style = Type.subheadline, color = av.fg, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Tokens.sp1))
                         for (c in list) {
                             val task = st.items.firstOrNull { it.profile == b.profile && it.id == c.item }

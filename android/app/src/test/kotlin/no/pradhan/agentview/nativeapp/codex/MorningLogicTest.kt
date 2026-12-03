@@ -4,7 +4,10 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -37,5 +40,21 @@ class MorningLogicTest {
         assertEquals(listOf(TaskRow("Reply to Per", "Answered", "t1"), TaskRow("Send deck", "Sent", "t2")), taskRows(rows, "closed"))
         assertEquals(listOf(TaskRow("Book room", "Booked", "t3")), taskRows(rows, "maybe"))
         assertEquals(emptyList<MorningRow>(), parseMorningRows("nope"))
+    }
+
+    @Test fun liveMorningSharedCases() {
+        codexZone = ZoneId.of("Europe/Oslo")
+        fun time(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.contentOrNull?.let { LocalDateTime.parse(it).atZone(codexZone).toInstant().toEpochMilli() }
+        fun gone(o: JsonObject) = (o["deleted"]?.jsonPrimitive?.intOrNull ?: 0) != 0
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/morning-live.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val items = c.getValue("items").jsonArray.map { it.jsonObject }.map { LiveItem(it.getValue("id").jsonPrimitive.content, it["status"]?.jsonPrimitive?.contentOrNull, gone(it)) }
+            val meetings = c.getValue("meetings").jsonArray.map { it.jsonObject }.map { LiveMeeting(it.getValue("id").jsonPrimitive.content, time(it, "starts_at"), time(it, "ends_at"), gone(it)) }
+            val out = c.getValue("out").jsonObject
+            val got = liveMorning(parseMorningRows(c.getValue("rows").toString()), items, meetings, time(c, "now")!!)
+            val name = c.getValue("name").jsonPrimitive.content
+            assertEquals(name, out.getValue("headline").jsonPrimitive.content, got.headline)
+            assertEquals(name, parseMorningRows(out.getValue("rows").toString()), got.rows)
+        }
     }
 }
