@@ -188,9 +188,9 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
                         MeetingRow(m, now, upNext = true, onPrep = prep.takeIf { !hub.readOnly }, onNotes = { onNotes(m) }) { onMeeting(m) }
                     }
                     else -> task?.let {
-                        if (it.at == null) ListRow(it.title ?: "", listOf("No date", taskMetaParts(it, LocalMeetingTitles.current).origin).filter { o -> o.isNotEmpty() }.joinToString(" · "), leading = { CheckCircle(false, "Mark ${it.title} done") { actions.done(it) } }, onClick = { onOpen(it) },
+                        if (it.at == null) ListRow(taskTitle(it), listOf("No date", taskMetaParts(it, LocalMeetingTitles.current).origin).filter { o -> o.isNotEmpty() }.joinToString(" · "), leading = { CheckCircle(false, "Mark ${taskTitle(it)} done") { actions.done(it) } }, onClick = { onOpen(it) },
                             trailing = { Button("Do today", { actions.doToday(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
-                        else ListRow(it.title ?: "", clock(it.at!!), onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
+                        else ListRow(taskTitle(it), clock(it.at!!), onClick = { onOpen(it) }, trailing = { Button("Done", { actions.done(it) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
                     }
                 }
             }
@@ -394,7 +394,7 @@ private fun LazyListScope.planDaySection(d: OverviewData, plan: List<PlanSlot>?,
         Group {
             plan.sortedBy { it.span.first }.forEachIndexed { i, x ->
                 if (i > 0) Hairline()
-                ListRow(x.task.title ?: "", "${clock(x.span.first)} - ${clock(x.span.second)}", trailing = { Button("Accept", { accept(listOf(x)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
+                ListRow(taskTitle(x.task.row), "${clock(x.span.first)} - ${clock(x.span.second)}", trailing = { Button("Accept", { accept(listOf(x)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
             }
         }
         Button("Accept all", { accept(plan) }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Filled, size = ButtonSize.Sm)

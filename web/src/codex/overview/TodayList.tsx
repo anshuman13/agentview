@@ -16,13 +16,13 @@ import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
 import { clock, when } from '../tasks/time';
-import { taskMetaParts, useMeetingTitles } from '../tasks/taskMeta';
+import { taskMetaParts, taskTitle, useMeetingTitles } from '../tasks/taskMeta';
 import { Check } from '../tasks/TaskCheck';
 import { TaskMenuItems } from '../tasks/TaskMenu';
 import { dueText } from '../tasks/Task';
 import { rowKey } from '../tasks/taskKeys';
 import { Swipe } from '../gestures/Swipe';
-import { blockId, isBlock, UNTITLED } from '../../../../shared/util';
+import { blockId, isBlock } from '../../../../shared/util';
 
 export const doneCount = (done: number, open: number) => (done > 0 ? `${done} of ${done + open} done` : undefined);
 
@@ -58,7 +58,7 @@ export function riskNotes(tasks: ItemRow[], meetings: Meeting[], now: number): M
 export function todayTaskText(r: ItemRow, late: boolean, risk: string | undefined, parts: { extra?: string; origin?: string }, now: number) {
   const due = atTime(r.at);
   const meta = [due != null && hasTime(due) ? clock(due) : '', parts.extra, parts.origin].filter(Boolean).join(' · ');
-  return { title: r.title || UNTITLED, due: late ? dueText(r, now) : null, meta: late ? undefined : risk ?? (meta || undefined) };
+  return { title: taskTitle(r), due: late ? dueText(r, now) : null, meta: late ? undefined : risk ?? (meta || undefined) };
 }
 
 function TaskRow({ r, late, risk, now }: { r: ItemRow; late: boolean; risk?: string; now: number }) {

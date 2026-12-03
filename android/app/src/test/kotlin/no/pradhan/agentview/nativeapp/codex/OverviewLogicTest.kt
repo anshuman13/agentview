@@ -97,5 +97,7 @@ class OverviewLogicTest {
         fun task(title: String, at: Long?) = Row("items", "t", WORK, f = listOfNotNull("title" to kotlinx.serialization.json.JsonPrimitive(title), "status" to kotlinx.serialization.json.JsonPrimitive("open"), at?.let { "at" to kotlinx.serialization.json.JsonPrimitive(it) }).toMap())
         assertEquals(TodayTaskText("Untitled", "3d late", null), todayTaskText(task("", now - 3 * 86_400_000L), true, "At risk", TaskMetaParts("", "", "Slack"), now))
         assertEquals(TodayTaskText("Send invoice", null, "Slack"), todayTaskText(task("Send invoice", null), false, null, TaskMetaParts("", "", "Slack"), now))
+        assertEquals("Untitled", taskTitle(task(" ", null)))
+        assertEquals("Send invoice", taskTitle(task("Send invoice", null)))
     }
 }

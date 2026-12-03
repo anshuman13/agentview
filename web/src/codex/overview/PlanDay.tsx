@@ -10,6 +10,7 @@ import { plural } from '../../ui/util';
 import { showSnack } from '../view';
 import { useActions } from '../useActions';
 import { clock, hasTime } from '../tasks/time';
+import { taskTitle } from '../tasks/taskMeta';
 
 type Slot = { task: ItemRow; span: Span };
 
@@ -36,7 +37,7 @@ export function PlanDay({ meetings, tasks, now }: { meetings: Meeting[]; tasks: 
       <Section label="Plan my day" action={<Button variant="quiet" size="sm" onClick={() => setPlan(null)}>Close</Button>} />
       <div className="as-group">
         {[...plan].sort((a, b) => a.span[0] - b.span[0]).map((x) => (
-          <Row key={x.task.profile + x.task.id} plain title={x.task.title} meta={`${clock(x.span[0])} - ${clock(x.span[1])}`}
+          <Row key={x.task.profile + x.task.id} plain title={taskTitle(x.task)} meta={`${clock(x.span[0])} - ${clock(x.span[1])}`}
             trailing={<Button variant="quiet" size="sm" onClick={() => accept([x])}>Accept</Button>} />
         ))}
       </div>

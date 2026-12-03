@@ -6,6 +6,7 @@ import { closedByCodex, maybeDone } from '../../../../shared/autoDone';
 import { taskOrigin } from '../../../../shared/taskOrigin';
 import { useAssistantTable } from '../data';
 import { live, type Meeting } from '../data/wiki/wiki';
+import { UNTITLED } from '../../../../shared/util';
 
 type Titles = (key: string) => string | null | undefined;
 const titleCache = new WeakMap<Meeting[], Titles>();
@@ -19,6 +20,9 @@ export function meetingTitles(meetings: Meeting[]): Titles {
   }
   return t;
 }
+
+// The title an Overview task row shows: its title, else Untitled.
+export const taskTitle = (row: ItemRow) => row.title || UNTITLED;
 
 export const useMeetingTitles = () => meetingTitles(useAssistantTable('meetings'));
 

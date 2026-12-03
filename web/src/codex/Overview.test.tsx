@@ -177,6 +177,8 @@ describe('Overview', () => {
     renderToStaticMarkup(<UpNext rows={[{ kind: 'more', count: 2 }]} count={5} need={() => null} onMore={() => { opened++; }} now={now} onPrep={() => {}} />);
     askRows.find((r) => r.title === '2 more')!.onClick();
     expect(opened).toBe(1);
+    const blank = task('b', '', null);
+    expect(renderToStaticMarkup(<UpNext rows={[{ kind: 'task' }]} count={0} need={() => null} onMore={() => {}} task={blank} undated now={now} onPrep={() => {}} />)).toContain('>Untitled</button>');
     mocks.needs = [{ kind: 'wiki', count: 3, keys: ['wiki-claims'] }]; mocks.queue = [];
     const only = render({ later: [] });
     expect(only).toContain('Up next');

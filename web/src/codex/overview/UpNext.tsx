@@ -17,7 +17,7 @@ import { UNROLL, useActions } from '../useActions';
 import { clock } from '../tasks/time';
 import { moveTo } from '../tasks/days';
 import { Check } from '../tasks/TaskCheck';
-import { taskMetaParts, useMeetingTitles } from '../tasks/taskMeta';
+import { taskMetaParts, taskTitle, useMeetingTitles } from '../tasks/taskMeta';
 
 const stop = (e: MouseEvent) => e.stopPropagation();
 
@@ -59,11 +59,11 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
       )} />
   );
   const taskRow = task && (undated ? (
-    <Row plain key="task" className="ov-task" leading={<Check row={task} />} title={<button type="button" className="ov-hit" onClick={() => openTask(task)}>{task.title}</button>}
+    <Row plain key="task" className="ov-task" leading={<Check row={task} />} title={<button type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</button>}
       meta={['No date', origin].filter(Boolean).join(' · ')}
       trailing={<Button size="sm" variant="tinted" onClick={() => doToday(act, task, now)}>Do today</Button>} />
   ) : (
-    <Row plain key="task" className="ov-task" title={<button type="button" className="ov-hit" onClick={() => openTask(task)}>{task.title}</button>}
+    <Row plain key="task" className="ov-task" title={<button type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</button>}
       meta={due != null ? clock(due) : undefined}
       trailing={<Button size="sm" variant="tinted" onClick={() => { haptic('success'); act.done(task); }}>Done</Button>} />
   ));
