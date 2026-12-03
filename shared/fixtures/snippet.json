@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "name": "hit at the start",
+      "words": [
+        "quarterly"
+      ],
+      "texts": [
+        "The quarterly planning notes cover hiring, the office move and a short review of the vendor contracts that end in spring. Budget items close the list."
+      ],
+      "out": "The quarterly planning notes cover hiring, the offic..."
+    },
+    {
+      "name": "hit in the middle",
+      "words": [
+        "review"
+      ],
+      "texts": [
+        "The quarterly planning notes cover hiring, the office move and a short review of the vendor contracts that end in spring. Budget items close the list."
+      ],
+      "out": "...notes cover hiring, the office move and a short review of the vendor contracts that end in sprin..."
+    },
+    {
+      "name": "hit near the end",
+      "words": [
+        "budget"
+      ],
+      "texts": [
+        "The quarterly planning notes cover hiring, the office move and a short review of the vendor contracts that end in spring. Budget items close the list."
+      ],
+      "out": "...iew of the vendor contracts that end in spring. Budget items close the list."
+    },
+    {
+      "name": "short text whole",
+      "words": [
+        "seats"
+      ],
+      "texts": [
+        "Ask about seats"
+      ],
+      "out": "Ask about seats"
+    },
+    {
+      "name": "earliest of several words",
+      "words": [
+        "spring",
+        "office"
+      ],
+      "texts": [
+        "The quarterly planning notes cover hiring, the office move and a short review of the vendor contracts that end in spring. Budget items close the list."
+      ],
+      "out": "The quarterly planning notes cover hiring, the office move and a short review of the vendor con..."
+    },
+    {
+      "name": "hit in the second text",
+      "words": [
+        "lena"
+      ],
+      "texts": [
+        null,
+        "Notes without it",
+        "lena, marco"
+      ],
+      "out": "lena, marco"
+    },
+    {
+      "name": "no hit",
+      "words": [
+        "nothing"
+      ],
+      "texts": [
+        "The quarterly planning notes cover hiring, the office move and a short review of the vendor contracts that end in spring. Budget items close the list.",
+        "other"
+      ],
+      "out": ""
+    },
+    {
+      "name": "newlines and tabs collapse",
+      "words": [
+        "rollout"
+      ],
+      "texts": [
+        "Plan:\n\n- draft\tthe\t rollout\n- ask legal\n"
+      ],
+      "out": "Plan: - draft the rollout - ask legal"
+    }
+  ]
+}

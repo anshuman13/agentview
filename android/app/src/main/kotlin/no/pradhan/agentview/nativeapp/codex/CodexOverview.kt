@@ -257,14 +257,18 @@ fun transcriptHits(meetings: List<Row>, said: List<TranscriptHit>, profile: Stri
 
 fun snippet(words: List<String>, vararg texts: String?): String {
     for (t in texts) {
-        if (t.isNullOrBlank()) continue
+        if (t.isNullOrEmpty()) continue
         val low = t.lowercase()
         val i = words.map { low.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: continue
-        val from = maxOf(0, i - 30)
-        return (if (from > 0) "…" else "") + t.substring(from, minOf(t.length, from + 90)).replace('\n', ' ').trim()
+        val from = maxOf(0, i - SNIPPET)
+        val to = minOf(t.length, i + SNIPPET)
+        return (if (from > 0) "..." else "") + t.substring(from, to).replace(SPACES, " ").trim() + (if (to < t.length) "..." else "")
     }
     return ""
 }
+
+private const val SNIPPET = 48
+private val SPACES = Regex("\\s+")
 
 fun searchAll(st: CodexState, query: String, profile: String?, now: Long = System.currentTimeMillis()): Hits {
     // Filter tokens (is:, due:, @, #) narrow tasks only; the other groups match the plain words.

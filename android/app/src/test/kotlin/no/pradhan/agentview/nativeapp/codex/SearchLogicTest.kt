@@ -21,6 +21,15 @@ class SearchLogicTest {
         Row("items", o.getValue("id").jsonPrimitive.content, WORK, updatedAt = o["updated_at"]?.jsonPrimitive?.longOrNull ?: 0, f = o.filterValues { it != JsonNull })
     }
 
+    @Test fun snippetSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/snippet.json").readText()).jsonObject.getValue("cases").jsonArray
+        for (c in cases.map { it.jsonObject }) {
+            val words = c.getValue("words").jsonArray.map { it.jsonPrimitive.content }
+            val texts = c.getValue("texts").jsonArray.map { it.jsonPrimitive.contentOrNull }.toTypedArray()
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("out").jsonPrimitive.content, snippet(words, *texts))
+        }
+    }
+
     @Test fun searchTasksSharedCases() {
         for (c in fx.getValue("cases").jsonArray.map { it.jsonObject }) {
             val ids = c.getValue("ids").jsonArray.map { it.jsonPrimitive.content }
