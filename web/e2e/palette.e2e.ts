@@ -46,3 +46,23 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`palette-meetings-${scheme}.png`) });
   });
 }
+
+test('A palette open with a query lands in the Search start state', async ({ page }, info) => {
+  await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes } }));
+  await page.goto('/?view=assistant');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(palette).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await palette.getByRole('textbox').fill('payments api');
+  await palette.locator('.palette-item').filter({ hasText: 'Write the rollout plan' }).first().click();
+  await expect(palette).toBeHidden();
+  await page.goto('/?view=assistant');
+  if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+  await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+  await expect(page.getByText('Recent searches')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'payments api', exact: true })).toBeVisible();
+  await expect(page.getByText('Recently opened')).toBeVisible();
+  await expect(page.locator('.sr-hits .ui-row').filter({ hasText: 'Write the rollout plan for the payments API' })).toHaveCount(1);
+});
