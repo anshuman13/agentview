@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import type { LiveChat } from '../../../shared/protocol.js';
 
 const mocks = {
+  helperWorktrees: vi.fn(async (_id: string) => [] as Array<{ path: string; branch: string }>),
+  removeHelperWorktree: vi.fn(),
   scheduleFocus: vi.fn(),
   cancelFocus: vi.fn(),
   listRepos: vi.fn(),
@@ -25,10 +27,10 @@ const mocks = {
 };
 
 vi.mock('../integrations/focus.js', () => ({ scheduleFocus: mocks.scheduleFocus, cancelFocus: mocks.cancelFocus }));
-vi.mock('../workspace/worktrees.js', () => ({ listRepos: mocks.listRepos, isWorkspaceRepo: mocks.isWorkspaceRepo, listWorktrees: vi.fn(), createWorktree: mocks.createWorktree, createFolder: vi.fn(), removeWorktree: vi.fn(), removeRunWorktree: vi.fn(), worktreeBase: async () => { throw new Error('paseo is not installed'); } }));
+vi.mock('../workspace/worktrees.js', () => ({ listRepos: mocks.listRepos, isWorkspaceRepo: mocks.isWorkspaceRepo, listWorktrees: vi.fn(), createWorktree: mocks.createWorktree, createFolder: vi.fn(), removeWorktree: vi.fn(), removeRunWorktree: vi.fn(), removeHelperWorktree: mocks.removeHelperWorktree, worktreeBase: async () => { throw new Error('paseo is not installed'); } }));
 vi.mock('../agent/claude/sessions.js', () => ({ listSessions: mocks.listSessions, savedSession: (x: unknown) => x, sessionInfo: vi.fn(async () => null), renameClaude: vi.fn(async () => false), fileTail: vi.fn() }));
 vi.mock('../agent/claude/pins.js', () => ({ removeChat: mocks.removeChat, pinsRoute: vi.fn() }));
-vi.mock('../agent/claude/bin.js', () => ({ listBin: mocks.listBin, emptyBin: vi.fn(), restoreSession: mocks.restoreSession }));
+vi.mock('../agent/claude/bin.js', () => ({ listBin: mocks.listBin, emptyBin: vi.fn(), restoreSession: mocks.restoreSession, helperWorktrees: mocks.helperWorktrees }));
 const realSub = await import('../session/subChats.js');
 vi.mock('../session/subChats.js', () => ({ listLinks: mocks.listLinks, groupOf: mocks.groupOf, latestOf: async (id: string) => (await mocks.groupOf(id)).at(-1), roundOf: realSub.roundOf }));
 vi.mock('../session/spawned.js', () => ({ listSpawned: mocks.listSpawned, rowOf: (id: string) => mocks.groupOf(id) }));
@@ -62,6 +64,13 @@ beforeEach(() => {
 });
 
 describe('routes', () => {
+  it('removes the worktrees of a deleted chat\'s subagents at once', async () => {
+    mocks.removeChat.mockResolvedValue({ purged: false });
+    mocks.helperWorktrees.mockImplementation(async (id: string) => (id === 's' ? [{ path: '/r/.claude/worktrees/agent-a', branch: 'worktree-agent-a' }] : []));
+    await call('DELETE', '/api/sessions?id=s&archive');
+    expect(mocks.removeHelperWorktree).toHaveBeenCalledWith({ path: '/r/.claude/worktrees/agent-a', branch: 'worktree-agent-a' });
+  });
+
   it('picks the method key before the ANY key', async () => {
     mocks.removeChat.mockResolvedValue({ removed: true });
     mocks.listSessions.mockResolvedValue([{ sessionId: 's' }]);

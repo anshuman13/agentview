@@ -6,7 +6,7 @@ import { openInChrome } from '../chrome/chrome.js';
 import { isProvider, provider, providerOf, providerOptions } from '../agent/registry.js';
 import { cancelFocus, scheduleFocus } from '../integrations/focus.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
-import { emptyBin, listBin, restoreSession } from '../agent/claude/bin.js';
+import { emptyBin, helperWorktrees, listBin, restoreSession } from '../agent/claude/bin.js';
 import { pinsRoute, removeChat } from '../agent/claude/pins.js';
 import { resolvedRoute } from '../agent/claude/resolved.js';
 import { listAll, renameChat, savedChat, searchAll } from '../agent/allChats.js';
@@ -27,7 +27,7 @@ import { specTasks } from '../../../shared/specTasks.js';
 import { STOPPED_BY_YOU } from '../session/runs.js';
 import { clearFeatureUse, featureUseDays, recordRoute } from '../featureUse.js';
 import { loadSettings, publicSettings, saveSettings } from '../settings.js';
-import { createFolder, createWorktree, isWorkspaceRepo, listRepos, listWorktrees, removeRunWorktree, removeWorktree } from '../workspace/worktrees.js';
+import { createFolder, createWorktree, isWorkspaceRepo, listRepos, listWorktrees, removeHelperWorktree, removeRunWorktree, removeWorktree } from '../workspace/worktrees.js';
 import { branchSlug, makeWorktree } from '../workspace/tries.js';
 import { savePaste } from './body.js';
 import { readBody, failed } from '../json.js';
@@ -49,6 +49,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       for (const id of ids) {
         const opened = d.bySession(id);
         if (opened) await d.closeByUser(opened);
+        for (const w of await helperWorktrees(id)) await removeHelperWorktree(w);
         results.push(await removeChat(id, url.searchParams.has('purge'), url.searchParams.has('archive')));
       }
       return results[0];

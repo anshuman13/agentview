@@ -162,6 +162,16 @@ export async function removeRunWorktree(run: { repo?: string; worktree?: string;
   await safeGit(repo, ['branch', '-D', branch]).catch(() => {});
 }
 
+// A subagent's worktree under <repo>/.claude/worktrees goes with its changes; its branch stays while it has commits the checkout lacks.
+export async function removeHelperWorktree(w: { path: string; branch: string }) {
+  const [repo] = w.path.split(`${path.sep}.claude${path.sep}worktrees${path.sep}`);
+  if (repo === w.path || !existsSync(path.join(repo, '.git'))) return;
+  if (existsSync(w.path)) await safeGit(repo, ['worktree', 'remove', '--force', w.path]).catch(() => {});
+  else await safeGit(repo, ['worktree', 'prune']).catch(() => {});
+  const unmerged = await safeGit(repo, ['cherry', 'HEAD', w.branch]).then((out) => /^\+/m.test(out), () => true);
+  if (!unmerged) await safeGit(repo, ['branch', '-D', w.branch]).catch(() => {});
+}
+
 async function paseoProjects() {
   const { stdout } = await paseo(['project', 'ls', '--json'], 30_000).catch(notInstalled);
   return JSON.parse(stdout) as Array<{ projectId: string; name: string; path: string }>;

@@ -2,7 +2,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { deleteSession, getSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import { BIN_MS, type BinnedSession } from '../../../../shared/protocol.js';
-import { jsonFile } from '../../json.js';
+import { readdir } from 'node:fs/promises';
+import { jsonFile, readJson } from '../../json.js';
+import { projectDir } from './history.js';
 import { forgetThread } from '../codex/threads.js';
 import { codexArchive, isCodexId } from '../codex/transcripts.js';
 
@@ -32,6 +34,16 @@ export const removeSession = async (id: string, purge: boolean, archive = false)
     return [...list.filter((b) => b.sessionId !== id), entry];
   });
   return { purged };
+};
+
+// The git worktrees the chat's subagents ran in, from their transcripts' meta files.
+export const helperWorktrees = async (id: string) => {
+  const info = await getSessionInfo(id).catch(() => undefined);
+  if (!info?.cwd) return [];
+  const dir = path.join(projectDir(info.cwd), id, 'subagents');
+  const metas = (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith('.meta.json'));
+  const all = await Promise.all(metas.map((f) => readJson<{ worktreePath?: string; worktreeBranch?: string } | null>(path.join(dir, f), null)));
+  return all.flatMap((m) => (m?.worktreePath && m.worktreeBranch ? [{ path: m.worktreePath, branch: m.worktreeBranch }] : []));
 };
 
 export const emptyBin = async () => {

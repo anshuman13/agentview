@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'bun:test';
@@ -7,7 +7,8 @@ const realExec = await import('../exec.js').then((m) => ({ ...m }));
 
 vi.mock('../exec.js', () => ({
   ...realExec,
-  exec: async () => {
+  exec: async (cmd: string, ...rest: Parameters<typeof realExec.exec> extends [string, ...infer R] ? R : never) => {
+    if (cmd === 'git') return realExec.exec(cmd, ...rest);
     throw Object.assign(new Error('Executable not found in $PATH: "paseo"'), { code: 'ENOENT' });
   },
 }));
@@ -95,5 +96,30 @@ describe('canRemove', () => {
     expect(mod.canRemove({ open: false, dirty: 2, lastActive: now - 1000, merged: 7 }, now)).toBe(false);
     expect(mod.canRemove({ open: true, dirty: 0, lastActive: 0, merged: 7 }, now)).toBe(false);
     expect(mod.canRemove({ open: false, dirty: 3, lastActive: 0 }, now)).toBe(true);
+  });
+});
+
+describe('removeHelperWorktree', () => {
+  const sh = (cwd: string, cmd: string) => Bun.spawnSync(['sh', '-c', cmd], { cwd }).exitCode;
+  const repo = () => {
+    const dir = path.join(os.tmpdir(), `helper-wt-${Math.random().toString(36).slice(2)}`);
+    mkdirSync(dir, { recursive: true });
+    sh(dir, 'git init -q -b main && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m init');
+    return dir;
+  };
+  const branchExists = (dir: string, b: string) => sh(dir, `git rev-parse --verify -q refs/heads/${b}`) === 0;
+
+  it('removes a merged helper worktree and its branch, keeping a branch with commits main lacks', async () => {
+    const dir = repo();
+    const wt = (n: string) => path.join(dir, '.claude', 'worktrees', n);
+    sh(dir, `git worktree add -q -b worktree-agent-a ${wt('agent-a')} && git worktree add -q -b worktree-agent-b ${wt('agent-b')}`);
+    sh(wt('agent-b'), 'echo x > f && git add f && git -c user.name=t -c user.email=t@t commit -q -m b && echo y > dirty');
+    await mod.removeHelperWorktree({ path: wt('agent-a'), branch: 'worktree-agent-a' });
+    await mod.removeHelperWorktree({ path: wt('agent-b'), branch: 'worktree-agent-b' });
+    expect(existsSync(wt('agent-a'))).toBe(false);
+    expect(existsSync(wt('agent-b'))).toBe(false);
+    expect(branchExists(dir, 'worktree-agent-a')).toBe(false);
+    expect(branchExists(dir, 'worktree-agent-b')).toBe(true);
+    rmSync(dir, { recursive: true, force: true });
   });
 });
