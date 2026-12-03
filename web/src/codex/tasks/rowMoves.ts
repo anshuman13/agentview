@@ -13,10 +13,10 @@ const sameRow = (a: ItemRow, b: ItemRow) => a.profile === b.profile && a.id === 
 // Dropping sets the order of the day's rows and moves the task to that day.
 export function dropRow(act: Act, days: Day[], startOfDay: number, row: ItemRow, d: Drop) {
   const target = days.find((x) => x.key === d.section);
-  if (!target || target.day == null) return;
+  if (!target || (target.day == null && target.key !== 'nodate')) return;
   const order = target.rows.filter((r) => !sameRow(r, row));
   order.splice(d.index, 0, row);
-  const at = moveTo(row, target.day, startOfDay);
+  const at = target.day == null ? (row.at == null ? undefined : null) : moveTo(row, target.day);
   order.forEach((r, i) => {
     const patch: Patch = r.rank === i + 1 ? {} : { rank: i + 1 };
     if (sameRow(r, row) && at !== undefined) Object.assign(patch, { at }, UNROLL);
@@ -27,7 +27,7 @@ export function dropRow(act: Act, days: Day[], startOfDay: number, row: ItemRow,
 
 // Overdue tasks move to today at the same time of day, with one undo for all of them.
 export function moveOverdue(act: Act, overdue: ItemRow[], startOfDay: number) {
-  const moved = overdue.map((r) => ({ r, before: { at: r.at, rolls: r.rolls, rolled_from: r.rolled_from } as Patch, at: moveTo(r, startOfDay, startOfDay) }));
+  const moved = overdue.map((r) => ({ r, before: { at: r.at, rolls: r.rolls, rolled_from: r.rolled_from } as Patch, at: moveTo(r, startOfDay) }));
   for (const m of moved) if (m.at !== undefined) act.edit(m.r, { at: m.at, ...UNROLL });
   showSnack(`Moved ${moved.length} to Today`, () => moved.forEach((m) => act.edit(m.r, m.before)));
 }

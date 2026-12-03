@@ -41,10 +41,11 @@ export function TaskList({ rows, sectionKey, droppable = true, inDay = false, ma
 
 export function DayGroup({ d, action, ...list }: Omit<ListProps, 'rows' | 'sectionKey' | 'droppable' | 'inDay'> & { d: Day; action?: React.ReactNode }) {
   if (!d.rows.length && !list.drag) return null;
+  const droppable = d.day != null || d.key === 'nodate';
   return (
-    <section data-day={d.key} className={list.drag?.over?.section === d.key && d.day != null ? 'as-target' : undefined}>
+    <section id={`tasks-${d.key}`} data-day={d.key} className={list.drag?.over?.section === d.key && droppable ? 'as-target' : undefined}>
       <Section label={d.label} count={sectionCount(d.rows.length)} action={action} />
-      <TaskList {...list} rows={d.rows} sectionKey={d.key} droppable={d.day != null} inDay={d.day != null} />
+      <TaskList {...list} rows={d.rows} sectionKey={d.key} droppable={droppable} inDay={d.day != null} />
     </section>
   );
 }

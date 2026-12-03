@@ -41,4 +41,20 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(brief).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText('4 meetings and 6 tasks today')).toHaveCount(0);
   });
+
+  test(`Tasks No date section in ${scheme}`, async ({ page }, info) => {
+    await page.clock.install({ time: morning });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    await page.getByText('1 without a date').click();
+    const nodate = page.locator('#tasks-nodate');
+    await expect(nodate).toBeInViewport();
+    await expect(nodate.getByText('No date')).toBeVisible();
+    await expect(nodate.getByText('Sort travel receipts')).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`tasks-nodate-${scheme}.png`) });
+  });
 }

@@ -119,7 +119,7 @@ export function Assistant() {
   }
 
   const now = Date.now();
-  const { days, dueToday, startOfDay } = dayGroups(s, now, !!drag);
+  const { days, dueToday, nodate, startOfDay } = dayGroups(s, now, !!drag);
   function dropRow(row: ItemRow, d: Drop) {
     dropRowTo(act, days, startOfDay, row, d);
   }
@@ -147,7 +147,7 @@ export function Assistant() {
 
       <div className="as-ptr" ref={ptr} aria-hidden><Icon name="refresh" /></div>
       <div className={`as-scroll${list === 'today' ? ' ov-page' : ''}${drag ? ' dragging' : ''}`} ref={scroller}>
-        {list === 'today' && <Overview s={s} dueToday={dueToday} onAsk={askAbout} onPrep={() => ask(askText(prepText(s.next!), s.next!.profile, snap.items, undefined, codexMeetings(snap.meetings)), s.next!.profile)} />}
+        {list === 'today' && <Overview s={s} dueToday={[...dueToday, ...nodate]} onAsk={askAbout} onPrep={() => ask(askText(prepText(s.next!), s.next!.profile, snap.items, undefined, codexMeetings(snap.meetings)), s.next!.profile)} />}
         {list === 'tasks' && query != null && <TaskChips query={query} onChange={setQuery} />}
         {list === 'tasks' && query?.trim() && <SearchResults query={query} rows={rows} />}
         {list === 'tasks' && !query?.trim() && (

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    { "name": "undated", "now": "2026-12-03T18:10:00", "at": null, "out": "nodate" },
+    { "name": "yesterday is overdue", "now": "2026-12-03T18:10:00", "at": "2026-12-02T09:00:00", "out": "overdue" },
+    { "name": "one minute before midnight is overdue", "now": "2026-12-03T00:00:00", "at": "2026-12-02T23:59:00", "out": "overdue" },
+    { "name": "midnight today is today", "now": "2026-12-03T18:10:00", "at": "2026-12-03T00:00:00", "out": "today" },
+    { "name": "today date-only slot", "now": "2026-12-03T18:10:00", "at": "2026-12-03T09:00:00", "out": "today" },
+    { "name": "today timed", "now": "2026-12-03T08:00:00", "at": "2026-12-03T16:30:00", "out": "today" },
+    { "name": "one minute before midnight is today", "now": "2026-12-03T08:00:00", "at": "2026-12-03T23:59:00", "out": "today" },
+    { "name": "midnight tonight is tomorrow", "now": "2026-12-03T08:00:00", "at": "2026-12-04T00:00:00", "out": "2026-12-04T00:00:00" },
+    { "name": "day 3 is its day", "now": "2026-12-03T18:10:00", "at": "2026-12-06T14:00:00", "out": "2026-12-06T00:00:00" },
+    { "name": "day 7 is its day", "now": "2026-12-03T18:10:00", "at": "2026-12-10T23:00:00", "out": "2026-12-10T00:00:00" },
+    { "name": "day 8 is later", "now": "2026-12-03T18:10:00", "at": "2026-12-11T00:00:00", "out": "later" }
+  ]
+}

@@ -23,10 +23,17 @@ import { blockId, isBlock } from '../../../../shared/util';
 
 export const doneCount = (done: number, open: number) => (done > 0 ? `${done} of ${done + open} done` : undefined);
 
-// "N of M done" for today: tasks done today against those plus the open ones due today or overdue.
+// "N of M done" for today: tasks done today against those plus the open ones due today or overdue; undated ones do not count.
 export function todayDone(doneToday: ItemRow[], dueToday: ItemRow[], overdue: ItemRow[]) {
-  const open = new Set([...dueToday, ...overdue].filter((r) => r.status === 'open').map((r) => r.profile + r.id)).size;
+  const open = new Set([...dueToday, ...overdue].filter((r) => r.status === 'open' && r.at != null).map((r) => r.profile + r.id)).size;
   return doneCount(doneToday.filter((r) => r.status === 'done').length, open);
+}
+
+// Scrolls a Tasks section into view once the page has rendered it.
+function showSection(id: string, tries = 20) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ block: 'start' });
+  else if (tries > 0) requestAnimationFrame(() => showSection(id, tries - 1));
 }
 
 export const DoneBadge = ({ text }: { text?: string }) => (text ? <span className="badge quiet">{text}</span> : null);
@@ -103,11 +110,13 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText 
       {doneText && <span className="badge quiet">{doneText}</span>}
     </>
   );
-  const toTasks = () => setView({ list: 'tasks', open: null });
-  const link = (k: string, title: string, meta?: string, trailing?: React.ReactNode) => (
-    <Row key={k} plain role="button" tabIndex={0} className="ov-task" title={title} meta={meta} trailing={trailing ?? <Icon name="chevron-right" small />} onClick={toTasks}
-      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTasks(); } }} />
-  );
+  const link = (k: string, title: string, meta?: string, trailing?: React.ReactNode) => {
+    const toTasks = () => { setView({ list: 'tasks', open: null }); if (k === 'undated') showSection('tasks-nodate'); };
+    return (
+      <Row key={k} plain role="button" tabIndex={0} className="ov-task" title={title} meta={meta} trailing={trailing ?? <Icon name="chevron-right" small />} onClick={toTasks}
+        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTasks(); } }} />
+    );
+  };
   const rowOf = (x: TodayEntry) => {
     if (x.kind === 'fold') return link('overdue', `${x.keys.length} overdue`, 'Open Tasks to go through them', <Badge status="late" reason="Overdue" />);
     if ('count' in x) return link(x.kind, x.kind === 'more' ? `${x.count} more in Tasks` : `${x.count} without a date`);

@@ -13,12 +13,12 @@ export function dayLabel(at: number, now = Date.now()) {
   return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-// The time on the new day keeps the time of day; a task with no time stays untimed today and gets 09:00 on another day.
+// The time on the new day keeps the time of day; a task with no due date gets the 09:00 date-only slot.
 // undefined means the task is already on that day.
-export function moveTo(r: Pick<ItemRow, 'at'>, day: number, today: number) {
+export function moveTo(r: Pick<ItemRow, 'at'>, day: number) {
   const at = atTime(r.at);
   if (at != null && new Date(at).setHours(0, 0, 0, 0) === day) return undefined;
-  if (at == null) return day === today ? undefined : new Date(day).setHours(9, 0, 0, 0);
+  if (at == null) return new Date(day).setHours(9, 0, 0, 0);
   const t = new Date(at);
   return new Date(day).setHours(t.getHours(), t.getMinutes(), 0, 0);
 }
