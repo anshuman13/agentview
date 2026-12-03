@@ -407,9 +407,13 @@ fun searchWiki(pages: List<Row>, facts: List<Row>, query: String): WikiHits {
     return WikiHits(ranked.pages, ranked.claims)
 }
 
-// web wikiCardSearch: under a page title without a plain word, the summary snippet; else the summary's first line.
-fun wikiCardSummary(page: Row, query: String): String? =
-    hitSnippet(page.title ?: UNTITLED, parseQuery(query).words, page.str("summary")).ifEmpty { null } ?: page.str("summary")?.let { firstLine(it) }
+// web wikiCardSearch: under a page title without a plain word, the summary snippet (marked); else the summary's first line.
+data class WikiCardSummary(val text: String?, val marked: Boolean)
+
+fun wikiCardSummary(page: Row, query: String): WikiCardSummary {
+    val snip = hitSnippet(page.title ?: UNTITLED, parseQuery(query).words, page.str("summary"))
+    return if (snip.isNotEmpty()) WikiCardSummary(snip, true) else WikiCardSummary(page.str("summary")?.let { firstLine(it) }, false)
+}
 
 fun pageNeedsReview(page: Row, facts: List<Row>) = page.str("state") == "proposed" || facts.any { !it.deleted && it.str("state") == "proposed" && it.str("page_id") == page.id }
 

@@ -46,6 +46,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.pageClaims
 import no.pradhan.agentview.nativeapp.codex.wiki.pageNeedsReview
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 import no.pradhan.agentview.nativeapp.codex.wiki.wikiCardSummary
+import no.pradhan.agentview.nativeapp.codex.wiki.WikiCardSummary
 import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
 import no.pradhan.agentview.nativeapp.codex.wiki.statsByPage
 import no.pradhan.agentview.nativeapp.codex.wiki.wikiSections
@@ -330,8 +331,8 @@ class MeetingsWikiTest {
         val r = searchWiki(listOf(summaryHit, titleHit), listOf(labelHit, textHit), "rollout")
         assertEquals(listOf("t", "s"), r.pages.map { it.id })
         assertEquals(listOf("o", "n"), r.claims.map { it.id })
-        assertEquals("Steps", wikiCardSummary(titleHit, "rollout"))
-        assertEquals("The rollout plan for cards", wikiCardSummary(summaryHit, "rollout"))
+        assertEquals(WikiCardSummary("Steps", false), wikiCardSummary(titleHit, "rollout"))
+        assertEquals(WikiCardSummary("The rollout plan for cards", true), wikiCardSummary(summaryHit, "rollout"))
     }
 
     @Test fun schedulesReadAsText() {

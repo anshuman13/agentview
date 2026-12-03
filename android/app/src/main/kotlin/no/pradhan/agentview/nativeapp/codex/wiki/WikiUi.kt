@@ -149,7 +149,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
             }
             if (hits.pages.isNotEmpty()) {
                 item { SectionHeader("Pages", hits.pages.size.toString()) }
-                item { Group { hits.pages.forEachIndexed { i, p -> if (i > 0) Hairline(); ListRow(bolded(p.title ?: UNTITLED, plain), wikiCardSummary(p, query)?.let { bolded(it, plain) }, onClick = { onOpen(p) }) } } }
+                item { Group { hits.pages.forEachIndexed { i, p -> if (i > 0) Hairline(); ListRow(bolded(p.title ?: UNTITLED, plain), wikiCardSummary(p, query).let { c -> c.text?.let { if (c.marked) bolded(it, plain) else it } }, onClick = { onOpen(p) }) } } }
             }
             if (hits.claims.isNotEmpty()) {
                 item { SectionHeader("Claims", hits.claims.size.toString()) }
