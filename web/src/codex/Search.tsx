@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAssistantData, useCodex } from './data';
-import { GROUP_CAP, marked, openedHits, searchAll, type Group, type Hit, type Opened, type OpenedKind } from './data/ask/search';
+import { GROUP_CAP, openedHits, searchAll, transcriptHits, type Group, type Hit, type Opened, type OpenedKind } from './data/ask/search';
 import { Button, Chip, ShowAll, ShowToggle } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { parseRecent, rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
@@ -15,8 +15,6 @@ import { openMeeting, openMeetingAt, openTask, setView, takeSearchQuery, useView
 import { useScrolledHeader } from './gestures/usePullRefresh';
 import { CodexHead } from './CodexHead';
 import { useTranscriptHits } from './meetings/list/useTranscriptHits';
-import { live } from './data/wiki/wiki';
-import { dayLabel } from './data/dates';
 import '../styles/features/wiki.css';
 import '../styles/features/meetings.css';
 
@@ -133,11 +131,7 @@ export function Search({ onMenu }: { onMenu: () => void }) {
   const plain = useMemo(() => parseQuery(query).words.join(' '), [query]);
   const said = useTranscriptHits(plain);
   const transcripts = useMemo((): Group => {
-    const byKey = new Map(live(meetings).filter((m) => filter === 'all' || m.profile === filter).map((m) => [`${m.profile}:${m.id}`, m]));
-    const hits = [...said].flatMap(([k, text]): Hit[] => {
-      const m = byKey.get(k);
-      return m ? [marked({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: text, when: m.starts_at ? dayLabel(m.starts_at) : undefined }, plain)] : [];
-    });
+    const hits = transcriptHits(said, meetings, filter, plain);
     return { hits: hits.slice(0, caps.transcripts ?? GROUP_CAP), total: hits.length };
   }, [said, meetings, filter, caps, plain]);
   const all = filter === 'all';

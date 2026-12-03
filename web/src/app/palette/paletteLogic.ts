@@ -3,7 +3,7 @@ import { providerModes, type ModeOption } from '../../../../shared/providers';
 import { paletteFeature, shownFeature } from '../../../../shared/featureUse';
 import { UNTITLED, isBlock } from '../../../../shared/util';
 import { codexMeetings } from '../../codex/data';
-import { isTask, searchAll } from '../../codex/data/ask/search';
+import { isTask, searchAll, type Hit } from '../../codex/data/ask/search';
 import { dayLabel } from '../../codex/data/dates';
 import { meetingWhen, when } from '../../codex/tasks/time';
 import { hitState, matchHits, parseQuery, searchTasks, type SearchRow } from '../../../../shared/taskSearch';
@@ -19,7 +19,7 @@ export type Command = { id: string; label: string; key?: string; pinned?: boolea
 export type Match = { score: number; hits: number[] };
 export type Row = { cmd: Command; hits: number[]; recent: boolean };
 
-export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki' | 'claim' | 'job'; profile: string; id: string; title: string; at: number | null; state?: string; row?: SearchRow; meeting?: MeetingRow; page?: Page; fact?: Fact; job?: Job };
+export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki' | 'claim' | 'job'; profile: string; id: string; title: string; at: number | null; state?: string; row?: SearchRow; meeting?: MeetingRow; page?: Page; fact?: Fact; job?: Job; said?: { text: string; hits: number[]; query: string } };
 export type ItemHit = { item: PaletteItem; hits: number[] };
 
 export const KEY = 'agentview.palette';
@@ -154,9 +154,19 @@ export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages'
   ];
 }
 
-export function seeAllCount(data: Pick<Snapshot, 'items' | 'meetings' | 'facts' | 'pages' | 'jobs'>, filter: Filter, q: string): number {
+// Same total as the Search page: its groups plus the transcript hits.
+export function seeAllCount(data: Pick<Snapshot, 'items' | 'meetings' | 'facts' | 'pages' | 'jobs'>, filter: Filter, q: string, transcripts = 0): number {
   const keep = <T extends { profile: string }>(rows: T[]) => rows.filter((x) => filter === 'all' || x.profile === filter);
-  return searchAll({ items: keep(data.items), meetings: keep(codexMeetings(data.meetings)), facts: keep(data.facts), pages: keep(data.pages), jobs: keep(data.jobs) }, q).total;
+  return searchAll({ items: keep(data.items), meetings: keep(codexMeetings(data.meetings)), facts: keep(data.facts), pages: keep(data.pages), jobs: keep(data.jobs) }, q).total + transcripts;
+}
+
+// Transcript hits as meeting items carrying the said text, for meetings the palette lists.
+export function saidItems(items: PaletteItem[], hits: Hit[], query: string): PaletteItem[] {
+  const byKey = new Map(items.filter((i) => i.kind === 'meeting').map((i) => [itemKey(i), i]));
+  return hits.flatMap((h) => {
+    const item = byKey.get(`meeting:${h.profile}:${h.id}`);
+    return item ? [{ ...item, said: { text: h.snippet, hits: h.snippetHits ?? [], query } }] : [];
+  });
 }
 
 export function recentItems(items: PaletteItem[], recent: string[], max = MAX_RECENT_ITEMS): ItemHit[] {
@@ -164,7 +174,7 @@ export function recentItems(items: PaletteItem[], recent: string[], max = MAX_RE
   return recent.flatMap((k) => byKey.get(k) ?? []).slice(0, max).map((item) => ({ item, hits: [] }));
 }
 
-export function rankItems(items: PaletteItem[], query: string, recent: string[], max = MAX_ITEMS, now = Date.now()): ItemHit[] {
+export function rankItems(items: PaletteItem[], query: string, recent: string[], max = MAX_ITEMS, now = Date.now(), said: PaletteItem[] = []): ItemHit[] {
   if (!query.trim()) return firstRecent(items.map((item) => ({ item, hits: [] })), recent, max);
   const tasks = items.filter((i) => i.kind === 'task');
   const byRow = new Map(tasks.map((i) => [i.row ?? { title: i.title }, i]));
@@ -179,7 +189,9 @@ export function rankItems(items: PaletteItem[], query: string, recent: string[],
   const byJob = new Map(of('job').map((i) => [i.job ?? { name: i.title }, i]));
   const wiki = searchWikiJobs([...byPage.keys()], [...byFact.keys()], [...byJob.keys()], plain);
   const hit = <K,>(by: Map<K, PaletteItem>) => (k: K) => { const item = by.get(k)!; return { item, hits: matchHits(item.title, words) }; };
-  return firstRecent([...found, ...meetings, ...wiki.pages.map(hit(byPage)), ...wiki.claims.map(hit(byFact)), ...wiki.jobs.map(hit(byJob))], recent, max);
+  const listed = new Set(meetings.map((m) => itemKey(m.item)));
+  const transcripts = said.filter((i) => !listed.has(itemKey(i)) && listed.add(itemKey(i))).map((item) => ({ item, hits: matchHits(item.title, words) }));
+  return firstRecent([...found, ...meetings, ...transcripts, ...wiki.pages.map(hit(byPage)), ...wiki.claims.map(hit(byFact)), ...wiki.jobs.map(hit(byJob))], recent, max);
 }
 
 function firstRecent(rows: ItemHit[], recent: string[], max: number): ItemHit[] {

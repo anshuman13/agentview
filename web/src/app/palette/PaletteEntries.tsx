@@ -34,7 +34,7 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
           const { item, hits } = e.item;
           return (
             <li key={itemKey(item)} {...active} className={`${active.className} palette-item`} onClick={() => runItem(item)}>
-              <UiRow plain title={<Hl text={item.title} hits={hits} />} meta={itemMeta(item)} trailing={group && <span className="palette-group">{group}</span>} />
+              <UiRow plain title={<Hl text={item.title} hits={hits} />} meta={item.said ? <>{itemMeta(item)} · <Hl text={item.said.text} hits={item.said.hits} /></> : itemMeta(item)} trailing={group && <span className="palette-group">{group}</span>} />
             </li>
           );
         }

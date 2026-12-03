@@ -24,6 +24,15 @@ type SearchData = { items: ItemRow[]; meetings: Meeting[]; facts: Fact[]; pages:
 // The query's words marked in a hit's title and snippet.
 export const marked = (h: Hit, query: string): Hit => ({ ...h, titleHits: matchHits(h.title, query), snippetHits: matchHits(h.snippet, query) });
 
+// The hub's transcript hits (profile:id to said text) as marked hits on the filter's live meetings, in the hub's order.
+export function transcriptHits(said: Map<string, string>, meetings: Meeting[], filter: string, plain: string): Hit[] {
+  const byKey = new Map(live(meetings).filter((m) => filter === 'all' || m.profile === filter).map((m) => [`${m.profile}:${m.id}`, m]));
+  return [...said].flatMap(([k, text]): Hit[] => {
+    const m = byKey.get(k);
+    return m ? [marked({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: text, when: m.starts_at ? dayLabel(m.starts_at) : undefined }, plain)] : [];
+  });
+}
+
 // Builds hits only for the rows shown, since a short query can match thousands of rows.
 const group = <T,>(rows: T[], hit: (r: T) => Hit, cap = GROUP_CAP, query = ''): Group => ({ hits: rows.slice(0, cap).map((r) => marked(hit(r), query)), total: rows.length });
 

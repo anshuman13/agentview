@@ -6,10 +6,13 @@ import { Back } from '../touch/back';
 import { effortsFor } from '../../chat/capabilitiesLogic';
 import { useCan } from '../../chat/useCan';
 import { openSearch, useView } from '../../codex/view';
-import { assistantStore } from '../../codex/data';
+import { assistantStore, codexMeetings } from '../../codex/data';
+import { transcriptHits } from '../../codex/data/ask/search';
+import { useTranscriptHits } from '../../codex/meetings/list/useTranscriptHits';
+import { parseQuery } from '../../../../shared/taskSearch';
 import { PINS_URL, get } from '../../sessions/folders';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
-import { ITEMS_KEY, KEY, MAX_RECENT_ITEMS, MAX_ROWS, PALETTE_TABS, buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
+import { ITEMS_KEY, KEY, MAX_RECENT_ITEMS, MAX_ROWS, PALETTE_TABS, buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
 import { appSettings } from '../appSettings';
 import { PaletteEntries, type Entry } from './PaletteEntries';
@@ -44,15 +47,19 @@ export function Palette() {
   const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot()) : []), [open]);
   const blank = !q.trim();
   const kinds = tabKinds(tab);
-  const itemRows = useMemo(() => {
-    if (kinds) return rankItems(items.filter((i) => kinds.includes(i.kind)), q, recentOpened, MAX_ROWS);
-    return blank ? recentItems(items, recentOpened) : rankItems(items, q, recentOpened);
-  }, [items, q, blank, recentOpened, kinds]);
   const { filter } = useView();
+  const plain = useMemo(() => (open ? parseQuery(q).words.join(' ') : ''), [open, q]);
+  const said = useTranscriptHits(plain);
+  const heard = useMemo(() => (open && plain ? transcriptHits(said, codexMeetings(assistantStore().snapshot().meetings), filter, plain) : []), [open, said, filter, plain]);
+  const saidRows = useMemo(() => saidItems(items, heard, plain), [items, heard, plain]);
+  const itemRows = useMemo(() => {
+    if (kinds) return rankItems(items.filter((i) => kinds.includes(i.kind)), q, recentOpened, MAX_ROWS, Date.now(), saidRows.filter((i) => kinds.includes(i.kind)));
+    return blank ? recentItems(items, recentOpened) : rankItems(items, q, recentOpened, undefined, Date.now(), saidRows);
+  }, [items, q, blank, recentOpened, kinds, saidRows]);
   const total = useMemo(() => {
     const snap = assistantStore().snapshot();
-    return open && !blank && snap.phase === 'ready' ? seeAllCount(snap, filter, q) : 0;
-  }, [open, blank, filter, q]);
+    return open && !blank && snap.phase === 'ready' ? seeAllCount(snap, filter, q, heard.length) : 0;
+  }, [open, blank, filter, q, heard]);
   const all: Entry[] = total > 0 ? [{ all: total }] : [];
   const entries: Entry[] = tabEntries(blank
     ? [...itemRows.map((h) => ({ item: h })), ...rows.map((r) => ({ row: r }))]

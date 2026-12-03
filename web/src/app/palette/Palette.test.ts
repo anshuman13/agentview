@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { searchAll } from '../../codex/data/ask/search';
-import { buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, seeAllCount, type PaletteItem } from './paletteLogic';
+import { searchAll, transcriptHits } from '../../codex/data/ask/search';
+import { buildCommands, itemKey, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
 
 const models = [{ value: 'claude-opus-4-1', displayName: 'Opus 4.1' }, { value: 'claude-sonnet-4-5', displayName: 'Sonnet 4.5' }];
 const cmds = buildCommands(models, true);
@@ -306,5 +306,40 @@ describe('palette tabs', () => {
     expect(tabKeyDir('ArrowLeft', 'abc', 2, 2)).toBe(0);
     expect(tabKeyDir('ArrowRight', 'abc', 0, 3)).toBe(0);
     expect(tabKeyDir('ArrowDown', '', 0, 0)).toBe(0);
+  });
+});
+
+describe('palette transcripts', () => {
+  const base = { deleted: 0, created_at: 0, updated_at: 0, state: null };
+  const data = {
+    items: [],
+    meetings: [
+      { ...base, id: 'm1', profile: 'work', title: 'Zebra sync', starts_at: 1 },
+      { ...base, id: 'm2', profile: 'work', title: 'Planning', starts_at: 2 },
+      { ...base, id: 'm3', profile: 'personal', title: 'Dentist', starts_at: 3 },
+      { ...base, id: 'm4', profile: 'work', title: 'Gone', starts_at: 4, deleted: 1 },
+    ],
+    facts: [],
+    pages: [],
+    jobs: [],
+  } as unknown as Parameters<typeof seeAllCount>[0];
+  const said = new Map([['work:m2', 'we saw a zebra'], ['work:m1', 'zebra again'], ['personal:m3', 'zebra teeth'], ['work:m4', 'zebra gone']]);
+  const items = paletteItems(data);
+
+  it('lists transcript hits after meeting title hits, skipping meetings already listed', () => {
+    const hits = transcriptHits(said, data.meetings, 'all', 'zebra');
+    const rows = rankItems(items, 'zebra', [], 8, Date.now(), saidItems(items, hits, 'zebra'));
+    expect(rows.map((r) => [r.item.id, !!r.item.said])).toEqual([['m1', false], ['m2', true], ['m3', true]]);
+    expect(rows[1].item.said).toEqual({ text: 'we saw a zebra', hits: [9, 10, 11, 12, 13], query: 'zebra' });
+  });
+
+  it('counts the transcript hits in See all like the Search page', () => {
+    for (const filter of ['all', 'work', 'personal'] as const) {
+      const hits = transcriptHits(said, data.meetings, filter, 'zebra');
+      const keep = data.meetings.filter((m) => filter === 'all' || m.profile === filter);
+      const page = searchAll({ ...data, meetings: keep }, 'zebra').total + hits.length;
+      expect(seeAllCount(data, filter, 'zebra', hits.length)).toBe(page);
+    }
+    expect(transcriptHits(said, data.meetings, 'work', 'zebra').map((h) => h.id)).toEqual(['m2', 'm1']);
   });
 });

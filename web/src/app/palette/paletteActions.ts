@@ -2,7 +2,7 @@ import { appSettings } from '../appSettings';
 import { track } from '../featureUse';
 import { getState, notice, send, setUi } from '../store';
 import { toggleNotify } from '../runtime/notify';
-import { openMeeting, openTask, setView, type List } from '../../codex/view';
+import { openMeeting, openMeetingAt, openTask, setView, type List } from '../../codex/view';
 import { clock } from '../../codex/tasks/time';
 import { MEMORY } from '../../codex/wiki/shared';
 import { ago, command } from '../../ui/util';
@@ -18,12 +18,13 @@ const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Wiki', claim: 'Cla
 
 export function itemMeta(i: PaletteItem) {
   const when = i.at == null ? '' : new Date(i.at).toDateString() === new Date().toDateString() ? clock(i.at) : ago(i.at);
-  return [KIND_LABEL[i.kind], i.profile === 'work' ? 'Work' : 'Personal', i.state ?? when].filter(Boolean).join(' · ');
+  return [i.said ? 'Transcript' : KIND_LABEL[i.kind], i.profile === 'work' ? 'Work' : 'Personal', i.state ?? when].filter(Boolean).join(' · ');
 }
 
 export function openItem(i: PaletteItem) {
   track('palette:open');
   if (i.kind === 'task') openTask(i);
+  else if (i.said) openMeetingAt(i, i.said.query);
   else if (i.kind === 'meeting') openMeeting(i);
   else if (i.kind === 'job') setView({ list: 'jobs', open: `${i.profile}:${i.id}` });
   else if (i.kind === 'claim') setView({ list: 'wiki', open: i.fact?.page_id ?? MEMORY, anchor: i.id });
