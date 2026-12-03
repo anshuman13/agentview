@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSyncGate, useAssistantData } from './data';
 import { atTime } from './data/tasks/engine';
 import { ignoredToday } from './data/tasks/review';
-import type { ItemRow } from './data/sync';
+import { rowKey, type ItemRow } from './data/sync';
 import { Button } from '../ui/Button';
 import { Skeleton } from '../ui/Skeleton';
 import { EmptyState } from '../ui/Panel';
@@ -16,6 +16,7 @@ import { when } from './tasks/time';
 import type { useSplit } from './tasks/split';
 import { UpNext } from './overview/UpNext';
 import { upNext } from '../../../shared/overview';
+import { unassignedGroups } from '../../../shared/unassigned';
 import { riskNotes, TodayList, todayDone } from './overview/TodayList';
 import { live } from './data/wiki/wiki';
 import { PlanDay } from './overview/PlanDay';
@@ -60,6 +61,11 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   const next = meetings.find((m) => key(m) === pick.meeting);
   const task = todo.find((r) => key(r) === pick.task);
   const risk = riskNotes([...s.overdue, ...s.today, ...s.later], live(snap.meetings).filter((m) => filter === 'all' || m.profile === filter), minute * 60000);
+  const recent = unassignedGroups(
+    s.unassigned.map((r) => ({ key: rowKey(r), meeting: r.meeting_id ? `${r.profile}:${r.meeting_id}` : null, status: r.status })),
+    live(snap.meetings).map((m) => ({ key: rowKey(m), title: m.title, starts_at: m.starts_at })),
+    now,
+  ).filter((g) => !g.old).reduce((n, g) => n + g.keys.length, 0);
   const nextHint = () => {
     const none = todo.length ? 'Nothing timed left today' : 'Nothing today';
     const later = s.later.filter((r) => atTime(r.at) != null).sort((a, b) => atTime(a.at)! - atTime(b.at)!)[0];
@@ -80,7 +86,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
         <NeedsPreview needs={needs} queue={queue} onSheet={() => { track('sheet:needsYou'); setSheet(true); }} />
       </div>
       <RunningChats />
-      <TodayList meetings={meetings} overdue={openLate} risk={risk} tasks={todo} pick={pick} now={now} doneText={todayDone(s.doneToday, dueToday, s.overdue)} />
+      <TodayList meetings={meetings} overdue={openLate} risk={risk} tasks={todo} pick={pick} now={now} doneText={todayDone(s.doneToday, dueToday, s.overdue)} unassigned={recent} />
       <MorningCard briefs={snap.briefs} filter={filter} now={now} />
       {!s.overdue.length && !s.today.length && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
       <PlanDay meetings={s.meetingsToday} tasks={todo} now={now} />

@@ -34,15 +34,15 @@ vi.mock('./overview/NeedsYouSheet', () => ({ ...realSheet, NeedsYouSheet: () => 
 const { Overview } = await import('./Overview');
 const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');
 const { doToday } = await import('./overview/UpNext');
-const { setSystemTime } = await import('../../../testing');
+const { setSystemTime, stubGlobal, unstubAllGlobals } = await import('../../../testing');
 
 const now = Date.now();
 const at = (min: number) => now + min * 60000;
 const task = (id: string, title: string, due: number | null) => ({ id, profile: 'work', title, at: due, status: 'open' }) as unknown as ItemRow;
 const meeting = (id: string, title: string, start: number) => ({ id: `cal:${id}`, profile: 'work', title, starts_at: start, ends_at: start + 1800000, room: 'Room 4', people: 'Ada, Bo' }) as unknown as Meeting;
 
-const render = (over: { next?: Meeting; meetingsToday?: Meeting[]; overdue?: ItemRow[]; today?: ItemRow[]; doneToday?: ItemRow[]; later?: ItemRow[]; nextLater?: Meeting }, dueToday: ItemRow[] = []) => {
-  const s = { next: undefined, meetingsToday: [], overdue: [], today: [], doneToday: [], later: [], nextLater: undefined, ...over };
+const render = (over: { next?: Meeting; meetingsToday?: Meeting[]; overdue?: ItemRow[]; today?: ItemRow[]; doneToday?: ItemRow[]; later?: ItemRow[]; nextLater?: Meeting; unassigned?: ItemRow[] }, dueToday: ItemRow[] = []) => {
+  const s = { next: undefined, meetingsToday: [], overdue: [], today: [], doneToday: [], later: [], nextLater: undefined, unassigned: [], ...over };
   return renderToStaticMarkup(<Overview s={s as never} dueToday={dueToday} onPrep={() => {}} />);
 };
 
@@ -192,6 +192,31 @@ describe('Overview', () => {
     const more = tree.props.children[1].props.children.find((r) => r.props.title === '4 more in Tasks')!;
     more.props.onClick();
     expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
+  });
+
+  it('says how many actions recent meetings left and opens Tasks at the open Unassigned section', () => {
+    mocks.needs = []; mocks.queue = [];
+    const day = 86400000;
+    const act = (id: string, m: string) => ({ id, profile: 'work', title: id, at: null, status: 'unassigned', meeting_id: `cal:${m}` }) as unknown as ItemRow;
+    mocks.meetings = [meeting('new', 'Sync', now - 2 * day), meeting('old', 'Kickoff', now - 10 * day)];
+    try {
+      const html = render({ unassigned: [act('a1', 'new'), act('a2', 'new'), act('a3', 'old')] });
+      expect(html).toContain('2 from recent meetings');
+      expect(html).toContain('Take or drop in Tasks');
+      expect(render({ unassigned: [act('a3', 'old')] })).not.toContain('from recent meetings');
+    } finally { mocks.meetings = []; }
+    const saved: Record<string, string> = {};
+    const scrolled: string[] = [];
+    stubGlobal('localStorage', { getItem: (k: string) => saved[k] ?? null, setItem: (k: string, v: string) => { saved[k] = v; } });
+    stubGlobal('document', { getElementById: (id: string) => ({ scrollIntoView: () => scrolled.push(id) }) });
+    try {
+      view.calls.length = 0;
+      const tree = TodayList({ meetings: [], overdue: [], tasks: [], pick: { meeting: null, task: null, lead: null }, risk: new Map(), now, unassigned: 6 }) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ title: string; onClick: () => void }>[] }>[] }>;
+      tree.props.children[1].props.children.find((r) => r.props.title === '6 from recent meetings')!.props.onClick();
+      expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
+      expect(saved['codex.fold.tasks-unassigned']).toBe('true');
+      expect(scrolled).toEqual(['tasks-unassigned']);
+    } finally { unstubAllGlobals(); }
   });
 
   it('puts a timed task before a meeting that is more than 60 minutes away, and never an undated one', () => {

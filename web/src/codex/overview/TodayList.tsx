@@ -12,7 +12,7 @@ import { Menu, MenuItem } from '../../ui/Menu';
 import { Row } from '../../ui/Row';
 import { Section } from '../../ui/Section';
 import { haptic } from '../../ui/haptic';
-import { safeHref } from '../../ui/util';
+import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
 import { clock, when } from '../tasks/time';
@@ -94,14 +94,15 @@ function MeetingRow({ m, now }: { m: Meeting; now: number }) {
 }
 
 // Overview Today from todayRows: overdue first (three or more fold into one row opening Tasks, with Move N overdue to today in
-// the header), then the rest of today in time order; 5 rows, then "N more in Tasks" and "N without a date", both opening Tasks.
-export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText }: { meetings: Meeting[]; overdue: ItemRow[]; tasks: ItemRow[]; pick: UpNextPick; risk: Map<string, string>; now: number; doneText?: string }) {
+// the header), then the rest of today in time order; 5 rows, then "N more in Tasks", "N without a date" and "N from recent
+// meetings", all opening Tasks; the last opens the Unassigned section.
+export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText, unassigned = 0 }: { meetings: Meeting[]; overdue: ItemRow[]; tasks: ItemRow[]; pick: UpNextPick; risk: Map<string, string>; now: number; doneText?: string; unassigned?: number }) {
   const act = useActions();
   const key = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
   const byKey = new Map<string, ItemRow>([...overdue, ...tasks].map((r) => [key(r), r]));
   const meetingByKey = new Map(meetings.map((m) => [key(m), m]));
   const plain = (r: ItemRow) => ({ key: key(r), at: atTime(r.at), status: r.status });
-  const entries = todayRows(overdue.map(plain), meetings.map((m) => ({ key: key(m), at: m.starts_at ?? null, ends_at: m.ends_at })), tasks.map(plain), pick, now);
+  const entries = todayRows(overdue.map(plain), meetings.map((m) => ({ key: key(m), at: m.starts_at ?? null, ends_at: m.ends_at })), tasks.map(plain), pick, now, unassigned);
   if (!entries.length) return null;
   const fold = entries.find((x) => x.kind === 'fold');
   const folded = fold?.kind === 'fold' ? fold.keys.map((k) => byKey.get(k)!) : undefined;
@@ -112,7 +113,12 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText 
     </>
   );
   const link = (k: string, title: string, meta?: string, trailing?: React.ReactNode) => {
-    const toTasks = () => { setView({ list: 'tasks', open: null }); if (k === 'undated') showSection('tasks-nodate'); };
+    const toTasks = () => {
+      if (k === 'unassigned') save('codex.fold.tasks-unassigned', true);
+      setView({ list: 'tasks', open: null });
+      if (k === 'undated') showSection('tasks-nodate');
+      if (k === 'unassigned') showSection('tasks-unassigned');
+    };
     return (
       <Row key={k} plain role="button" tabIndex={0} className="ov-task" title={title} meta={meta} trailing={trailing ?? <Icon name="chevron-right" small />} onClick={toTasks}
         onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTasks(); } }} />
@@ -120,6 +126,7 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText 
   };
   const rowOf = (x: TodayEntry) => {
     if (x.kind === 'fold') return link('overdue', `${x.keys.length} overdue`, 'Open Tasks to go through them', <Badge status="late" reason="Overdue" />);
+    if (x.kind === 'unassigned') return link(x.kind, `${x.count} from recent meetings`, 'Take or drop in Tasks');
     if ('count' in x) return link(x.kind, x.kind === 'more' ? `${x.count} more in Tasks` : `${x.count} without a date`);
     if (x.kind === 'meeting') return <MeetingRow key={x.key} m={meetingByKey.get(x.key)!} now={now} />;
     const r = byKey.get(x.key)!;

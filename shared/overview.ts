@@ -23,15 +23,15 @@ export function upNext(meetings: PlainRow[], tasks: PlainRow[], now: number): Up
 export type TodayEntry =
   | { kind: 'late' | 'meeting' | 'task'; key: string }
   | { kind: 'fold'; keys: string[] }
-  | { kind: 'more' | 'undated'; count: number };
+  | { kind: 'more' | 'undated' | 'unassigned'; count: number };
 
 export const TODAY_SHOWN = 5;
 export const OVERDUE_FOLD = 3;
 
 // Overview Today: overdue first (three or more fold into one row), then today's meetings not yet ended and open timed
 // tasks in time order, then open date-only tasks in input order, minus what Up next shows. Past 5 rows the last is
-// "N more in Tasks"; undated tasks are only counted.
-export function todayRows(overdue: PlainRow[], meetings: PlainRow[], tasks: PlainRow[], pick: UpNextPick, now: number): TodayEntry[] {
+// "N more in Tasks"; undated tasks and recent unassigned meeting actions are only counted, in that order.
+export function todayRows(overdue: PlainRow[], meetings: PlainRow[], tasks: PlainRow[], pick: UpNextPick, now: number, unassigned = 0): TodayEntry[] {
   const open = (r: PlainRow) => (r.status ?? 'open') === 'open';
   const late = overdue.filter(open);
   const head: TodayEntry[] = late.length >= OVERDUE_FOLD ? [{ kind: 'fold', keys: late.map((r) => r.key) }] : late.map((r) => ({ kind: 'late', key: r.key }));
@@ -45,6 +45,7 @@ export function todayRows(overdue: PlainRow[], meetings: PlainRow[], tasks: Plai
   if (rows.length > TODAY_SHOWN) out.push({ kind: 'more', count: rows.length - TODAY_SHOWN });
   const undated = tasks.filter((t) => open(t) && t.at == null).length;
   if (undated) out.push({ kind: 'undated', count: undated });
+  if (unassigned) out.push({ kind: 'unassigned', count: unassigned });
   return out;
 }
 
