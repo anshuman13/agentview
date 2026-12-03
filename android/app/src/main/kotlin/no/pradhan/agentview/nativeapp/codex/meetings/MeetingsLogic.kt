@@ -18,6 +18,7 @@ import no.pradhan.agentview.nativeapp.codex.actionsOf
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayEnd
+import no.pradhan.agentview.nativeapp.codex.searchMeetings as rankMeetings
 import no.pradhan.agentview.nativeapp.codex.dayPlus
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.edited
@@ -218,10 +219,14 @@ fun filterMeetings(meetings: List<Row>, items: List<Row>, chips: Set<String>, no
     }
 }
 
-fun searchMeetings(meetings: List<Row>, query: String): List<Row> {
+// web searchMeetings in meetings.ts: the shared ranking, then the meetings whose transcript the hub found (said holds profile:id).
+fun searchMeetings(meetings: List<Row>, query: String, said: Set<String> = emptySet(), now: Long = System.currentTimeMillis()): List<Row> {
     val w = queryWords(query)
     if (w.isEmpty()) return meetings
-    return meetings.filter { matchesWords(w, it.title, it.str("people"), it.str("notes"), it.str("summary"), it.str("decisions")) }
+    val found = rankMeetings(meetings, w, now)
+    if (said.isEmpty()) return found
+    val hit = found.toSet()
+    return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said }
 }
 
 // The page's meta line: weekday and time span, room, number of people and recorded minutes.

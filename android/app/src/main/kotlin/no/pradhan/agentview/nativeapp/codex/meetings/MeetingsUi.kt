@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -56,6 +57,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.rememberSettled
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -93,7 +95,12 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
     var shown by rememberSaveable(query, chips.joinToString(), decisions) { mutableIntStateOf(PAGE_SIZE) }
     val minute = now / 60_000
     val mine = remember(st.meetings, profile) { liveRows(st.meetings.filter { matchesProfile(profile, it) }) }
-    val found = remember(mine, st.items, chips, query, minute) { searchMeetings(filterMeetings(mine, st.items, chips, now), query) }
+    val settled = rememberSettled(query.trim(), 300)
+    val said by produceState(emptySet<String>(), settled, profile) {
+        value = emptySet()
+        if (settled.isNotEmpty()) value = runCatching { hub.api.searchTranscripts(settled, profile) }.getOrDefault(emptyList()).map { "${it.profile}:${it.id}" }.toSet()
+    }
+    val found = remember(mine, st.items, chips, query, settled, said, minute) { searchMeetings(filterMeetings(mine, st.items, chips, now), query, if (settled == query.trim()) said else emptySet(), now) }
     val groups = remember(found, minute) { groupMeetings(found, now) }
     val coming = remember(mine, minute) { comingDays(mine, now) }
     val log = remember(mine) { decisionLog(mine) }

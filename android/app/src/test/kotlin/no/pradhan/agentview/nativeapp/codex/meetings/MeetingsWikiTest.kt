@@ -136,6 +136,16 @@ class MeetingsWikiTest {
         assertEquals(2, searchMeetings(listOf(a, b), "").size)
     }
 
+    @Test fun searchRanksTitleThenNotesThenTranscript() {
+        val notes = meeting("cal:n", "Sync", at(2, 9), v = arrayOf("notes" to "Budget for Q3"))
+        val title = meeting("cal:t", "Budget review", at(2, 10))
+        val said = meeting("cal:s", "Standup", at(2, 11))
+        val all = listOf(notes, said, title)
+        val keys = setOf("${said.profile}:${said.id}", "${title.profile}:${title.id}")
+        assertEquals(listOf("cal:t", "cal:n", "cal:s"), searchMeetings(all, "budget", keys, NOW).map { it.id })
+        assertEquals(listOf("cal:t", "cal:n"), searchMeetings(all, "budget", emptySet(), NOW).map { it.id })
+    }
+
     @Test fun pageMetaAndActionCounts() {
         val m = meeting("cal:a", "Sync", at(7, 9), at(7, 9, 30), "room" to "Big room", "people" to "[\"A\",\"B\"]", "recorded_ms" to 1_800_000)
         assertEquals("Sat 09:00-09:30 · Big room · 2 people · Recorded 30 min", pageMeta(m))
