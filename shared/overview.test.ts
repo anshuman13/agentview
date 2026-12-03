@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { todayRows, upNext, type PlainRow } from './overview';
+import { needsPreview, todayRows, upNext, type PlainRow } from './overview';
 
 const load = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 const ms = (s: string | null) => (s == null ? null : Date.parse(s));
@@ -10,3 +10,5 @@ const rows = (list: { key: string; at: string | null; ends_at?: string; status?:
 for (const c of load('up-next.json').cases) it(`upNext: ${c.name}`, () => expect(upNext(rows(c.meetings), rows(c.tasks), Date.parse(c.now))).toEqual(c.out));
 
 for (const c of load('today-rows.json').cases) it(`todayRows: ${c.name}`, () => expect(todayRows(rows(c.overdue), rows(c.meetings), rows(c.tasks), c.pick, Date.parse(c.now))).toEqual(c.out));
+
+for (const c of load('needs-preview.json').cases) it(`needsPreview: ${c.name}`, () => expect(needsPreview(c.needs, c.queue, c.cap)).toEqual(c.out));

@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "name": "just ended meetings lead, then needs in rank order, then the queue",
+      "cap": 3,
+      "needs": [
+        { "key": "dm:a", "kind": "dm" },
+        { "key": "meeting:m1", "kind": "justEnded" },
+        { "key": "job:j1", "kind": "failedJob" }
+      ],
+      "queue": [{ "key": "ask:q1" }, { "key": "ask:q2" }],
+      "out": { "keys": ["meeting:m1", "dm:a", "job:j1"], "total": 5 }
+    },
+    {
+      "name": "queue fills the rows needs leave",
+      "cap": 3,
+      "needs": [{ "key": "wiki-claims", "kind": "wiki" }],
+      "queue": [{ "key": "ask:q1" }, { "key": "ask:q2" }, { "key": "ask:q3" }],
+      "out": { "keys": ["wiki-claims", "ask:q1", "ask:q2"], "total": 4 }
+    },
+    {
+      "name": "two ended meetings keep their order",
+      "cap": 3,
+      "needs": [
+        { "key": "stale-asks", "kind": "staleAsks" },
+        { "key": "meeting:m2", "kind": "justEnded" },
+        { "key": "meeting:m1", "kind": "justEnded" }
+      ],
+      "queue": [],
+      "out": { "keys": ["meeting:m2", "meeting:m1", "stale-asks"], "total": 3 }
+    },
+    {
+      "name": "nothing waits",
+      "cap": 3,
+      "needs": [],
+      "queue": [],
+      "out": { "keys": [], "total": 0 }
+    }
+  ]
+}

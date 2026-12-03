@@ -4,8 +4,6 @@ import { atTime } from './data/tasks/engine';
 import { ignoredToday } from './data/tasks/review';
 import type { ItemRow } from './data/sync';
 import { Button } from '../ui/Button';
-import { Icon } from '../ui/Icon';
-import { Row } from '../ui/Row';
 import { Skeleton } from '../ui/Skeleton';
 import { EmptyState } from '../ui/Panel';
 import { replyQueue } from './overview/ReplyQueue';
@@ -22,7 +20,7 @@ import { riskNotes, TodayList, todayDone } from './overview/TodayList';
 import { live } from './data/wiki/wiki';
 import { PlanDay } from './overview/PlanDay';
 import { GoalsBlock } from './overview/GoalsBlock';
-import { NeedsYouSheet } from './overview/NeedsYouSheet';
+import { NeedsPreview, NeedsYouSheet } from './overview/NeedsYouSheet';
 import { RunningChats } from './overview/RunningChats';
 import { CalendarSyncBanner } from './overview/CalendarSyncBanner';
 import { MorningCard } from './overview/MorningCard';
@@ -76,11 +74,9 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
       ) : (
         <EmptyState size="md" icon="pass" title={nextHint()} action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>New task</Button>} />
       )}
-      {count > 0 && (
-        <div className="as-group" ref={needsRow}>
-          <Row title="Needs you" onClick={() => { track('sheet:needsYou'); setSheet(true); }} trailing={<><span className="badge quiet">{count}</span><Icon name="chevron-right" small /></>} />
-        </div>
-      )}
+      <div ref={needsRow}>
+        <NeedsPreview needs={needs} queue={queue} onSheet={() => { track('sheet:needsYou'); setSheet(true); }} />
+      </div>
       <RunningChats />
       <TodayList meetings={meetings} overdue={openLate} risk={risk} tasks={todo} pick={pick} now={now} doneText={todayDone(s.doneToday, dueToday, s.overdue)} />
       <MorningCard briefs={snap.briefs} filter={filter} now={now} />

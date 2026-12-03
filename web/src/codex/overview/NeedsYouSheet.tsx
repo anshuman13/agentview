@@ -9,7 +9,11 @@ import { Fold } from '../Fold';
 import { CAP } from '../data/tasks/needsYou';
 import type { Ignored } from '../data/tasks/review';
 import { Sheet } from '../../ui/Sheet';
-import { NeedsYou, type useNeedsYou } from '../NeedsYou';
+import { NeedsYou, needLine, type useNeedsYou } from '../NeedsYou';
+import { needsPreview } from '../../../../shared/overview';
+import { openTask } from '../view';
+import { ago } from '../../ui/util';
+import { reviewedSince } from '../data/tasks/engine';
 import { ReplyQueue, staleAsks } from './ReplyQueue';
 
 // What the scan did not take as asks today, folded below Replies: the newest few, then Show all.
@@ -44,5 +48,31 @@ export function NeedsYouSheet({ needs, queue, ignored, now, onClose, onAsk }: { 
       <ReplyQueue rows={filtered ? old : queue} filtered={filtered} onClear={() => setOnlyStale(false)} onAsk={onAsk} />
       {!filtered && <IgnoredToday list={ignored} />}
     </Sheet>
+  );
+}
+
+// Overview's Needs you: the count, the first 3 rows (ended meetings, then Needs you, then Replies), each opening what its
+// sheet row opens, and "Show all N" opening the sheet. Hidden at 0.
+export function NeedsPreview({ needs, queue, onSheet }: { needs: ReturnType<typeof useNeedsYou>; queue: ItemRow[]; onSheet: () => void }) {
+  const askKey = (r: ItemRow) => `ask:${r.profile}:${r.id}`;
+  const pick = needsPreview(needs.rows.map((x) => ({ key: x.keys[0], kind: x.kind })), queue.map((r) => ({ key: askKey(r) })));
+  if (!pick.total) return null;
+  const rowOf = (key: string) => {
+    const need = needs.rows.find((x) => x.keys[0] === key);
+    if (need) {
+      const l = needLine(need, onSheet);
+      return <Row key={key} lines={1} title={l.title} meta={l.meta} onClick={l.open} />;
+    }
+    const r = queue.find((q) => askKey(q) === key)!;
+    return <Row key={key} lines={1} title={r.title} meta={`${r.people || (r.source === 'gmail' ? 'Gmail' : 'Slack')} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)} />;
+  };
+  return (
+    <section className="ov-needs">
+      <Section label="Needs you" count={sectionCount(pick.total)} />
+      <div className="as-group">
+        {pick.keys.map(rowOf)}
+        {pick.total > pick.keys.length && <AskRow title={`Show all ${pick.total}`} onClick={onSheet} />}
+      </div>
+    </section>
   );
 }

@@ -25,7 +25,7 @@ const waitKey = (c: Chat) => `${c.profile}:${c.id}:${c.last_at ?? ''}`;
 const urlKey = (u: string | null | undefined) => (safeHref(u) ? [`url:${safeHref(u)}`] : []);
 
 type Bullet = { title: string; url: string | null; why: string };
-type Need =
+export type Need =
   | { kind: 'dm'; chat: Chat; keys: string[] }
   | { kind: 'slack'; x: Bullet; brief: Brief; keys: string[] }
   | { kind: 'failedJob'; job: Job; run: Run; canRun: boolean; keys: string[] }
@@ -105,6 +105,18 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
   };
   const runAgain = (j: Job) => runNow(store, j);
   return { rows, runAgain, dismissChat, dismissBullet, chatTask, bulletTask, chatNote, bulletNote };
+}
+
+// Title, meta and what opening does for one Needs you row; the sheet adds swipe, menu and action, the Overview preview uses it plain.
+export function needLine(x: Need, onShowOld: () => void): { title: string | null; meta: string; open: () => void } {
+  switch (x.kind) {
+    case 'justEnded': return { title: x.meeting.title, meta: `Just ended · ${plural(x.actions.length, 'action')} for you`, open: () => openMeeting(x.meeting) };
+    case 'failedJob': return { title: `${x.job.name || 'Job'} failed`, meta: [firstLine(x.run.output), ago(x.run.finished_at!, ' ago')].filter(Boolean).join(' · '), open: () => setView({ list: 'jobs', open: rowKey(x.job) }) };
+    case 'staleAsks': return { title: `${plural(x.count, 'ask')} older than ${STALE_DAYS} days`, meta: `oldest ${ago(x.oldest)}`, open: onShowOld };
+    case 'wiki': return { title: `${x.count} wiki ${x.count === 1 ? 'claim waits' : 'claims wait'} for you`, meta: 'Review all', open: () => setView({ list: 'wiki', open: 'review', anchor: null, person: null }) };
+    case 'dm': return { title: x.chat.name ?? 'DM', meta: `DM · ${x.chat.last_at ? `${ago(x.chat.last_at, ' ago')} · ` : ''}${x.chat.summary ?? ''}`, open: () => setView({ person: x.chat.name }) };
+    case 'slack': return { title: x.x.title, meta: `Slack${x.x.why ? ` · ${x.x.why}` : ''}`, open: () => setView({ list: 'summary', open: null }) };
+  }
 }
 
 export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsYou>; now: number; onShowOld: () => void }) {

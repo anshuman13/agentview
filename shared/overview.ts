@@ -38,3 +38,14 @@ export function todayRows(overdue: PlainRow[], meetings: PlainRow[], tasks: Plai
   if (undated) out.push({ kind: 'undated', count: undated });
   return out;
 }
+
+export type NeedsPick = { keys: string[]; total: number };
+export const NEEDS_SHOWN = 3;
+
+// Needs you on Overview: meetings that just ended first, then the Needs you list in its rank order, then the Reply queue
+// in queue order, capped; total counts every row so "Show all N" matches the sheet.
+export function needsPreview(needs: { key: string; kind: string }[], queue: { key: string }[], cap = NEEDS_SHOWN): NeedsPick {
+  const ended = needs.filter((n) => n.kind === 'justEnded');
+  const keys = [...ended, ...needs.filter((n) => n.kind !== 'justEnded'), ...queue].map((r) => r.key);
+  return { keys: keys.slice(0, cap), total: keys.length };
+}

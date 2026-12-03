@@ -22,18 +22,18 @@ vi.mock('./useActions', () => ({ ...actions, useActions: () => ({}) }));
 vi.mock('./tasks/AddSheet', () => ({ ...addSheet, AddSheet: () => null }));
 vi.mock('./overview/ReplyQueue', () => ({ ...replies, replyQueue: () => mocks.queue }));
 vi.mock('./overview/Review', () => ({ Review: () => null }));
-vi.mock('./overview/NeedsYouSheet', () => ({ NeedsYouSheet: () => null }));
 vi.mock('./overview/CalendarSyncBanner', () => ({ CalendarSyncBanner: () => null }));
 const realView = await import('./view');
 const view = { calls: [] as unknown[] };
 vi.mock('./view', () => ({ ...realView, setView: (v: unknown) => { view.calls.push(v); } }));
 const realNeedsYou = await import('./NeedsYou');
-vi.mock('./NeedsYou', () => ({ useNeedsYou: () => ({ rows: mocks.needs }) }));
+vi.mock('./NeedsYou', () => ({ useNeedsYou: () => ({ rows: mocks.needs }), needLine: realNeedsYou.needLine }));
+const realSheet = await import('./overview/NeedsYouSheet');
+vi.mock('./overview/NeedsYouSheet', () => ({ ...realSheet, NeedsYouSheet: () => null }));
 
 const { Overview } = await import('./Overview');
 const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');
 const { setSystemTime } = await import('../../../testing');
-const { rowCounts } = await import('../app/shell/counts');
 
 const now = Date.now();
 const at = (min: number) => now + min * 60000;
@@ -155,14 +155,23 @@ describe('Overview', () => {
     }
   });
 
-  it('shows the Needs you count from the counts store, and hides the row at zero', () => {
-    mocks.needs = [{ kind: 'wiki' }, { kind: 'dm' }]; mocks.queue = [{}];
-    rowCounts.set({ needsYouRows: 2, replyRows: 1 });
+  it('shows the first 3 Needs you rows inline with Show all N opening the sheet, and hides at zero', () => {
+    const chat = (id: string, name: string) => ({ kind: 'dm', chat: { profile: 'work', id, name, last_at: now, summary: 'Ping', url: null }, keys: [`chat:work:${id}`] });
+    const ended = { kind: 'justEnded', meeting: meeting('e', 'Design sync', at(-60)), actions: [], keys: ['meeting:work:e'] };
+    mocks.needs = [chat('a', 'Ada'), ended, chat('b', 'Bo')];
+    mocks.queue = [{ id: 'q', profile: 'work', title: 'Review PR', people: 'Cy', source: 'slack' }];
     const html = render({ later: [] });
     expect(html).toContain('Needs you');
-    expect(html).toContain('<span class="badge quiet">3</span>');
+    expect(html.indexOf('Design sync')).toBeLessThan(html.indexOf('Ada'));
+    expect(html).toContain('Bo');
+    expect(html).not.toContain('Review PR');
+    expect(html).toContain('Show all 4');
+    let opened = 0;
+    const tree = realSheet.NeedsPreview({ needs: { rows: mocks.needs } as never, queue: mocks.queue as never, onSheet: () => { opened++; } })!;
+    const group = (tree.props.children as ReactElement[])[1] as ReactElement<{ children: [unknown, ReactElement<{ onClick: () => void }>] }>;
+    group.props.children[1].props.onClick();
+    expect(opened).toBe(1);
     mocks.needs = []; mocks.queue = [];
-    rowCounts.set({ needsYouRows: 0, replyRows: 0 });
     expect(render({ later: [] })).not.toContain('Needs you');
   });
 

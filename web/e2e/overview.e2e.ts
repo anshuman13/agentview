@@ -10,6 +10,8 @@ const changes = [
   row('items', 't1', { title: 'Review vendor contract draft', status: 'open', at: day + 11 * 3_600_000 }),
   row('items', 't2', { title: 'Send release notes', status: 'open', at: day + 15 * 3_600_000 }),
   row('items', 't3', { title: 'Sort travel receipts', status: 'open' }),
+  ...['Approve the Q1 budget', 'Confirm offsite venue', 'Answer the API limit question', 'Review onboarding doc'].map((title, i) =>
+    row('items', `a${i}`, { title, status: 'suggested', source: 'slack', people: 'Ada', at: day + (8 + i) * 600_000 })),
   row('briefs', 'b1', { kind: 'morning', text: '4 meetings and 6 tasks today', from_at: day, rows: JSON.stringify([{ section: 'meetings', title: 'Platform weekly', meta: '10:00' }]) }),
 ];
 
@@ -27,6 +29,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(brief).toHaveAttribute('aria-expanded', 'true');
     expect((await upNext.boundingBox())!.y).toBeLessThan((await brief.boundingBox())!.y);
     await expect(page.getByText('1 without a date')).toBeVisible();
+    await expect(page.getByText('Approve the Q1 budget')).toBeVisible();
+    await expect(page.getByText('Review onboarding doc')).toHaveCount(0);
+    await expect(page.getByText('Show all 4')).toBeVisible();
     await expect(page.getByText('Sort travel receipts')).toHaveCount(0);
     if (info.project.name !== 'phone') await expect(page.getByText('Today', { exact: true }).last()).toBeInViewport();
     await expect(page.getByText('4 meetings and 6 tasks today')).toBeVisible();
