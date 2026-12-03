@@ -2,6 +2,8 @@ import { atTime, nextNine } from '../data/tasks/engine';
 import type { ItemRow, Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
 import { Row } from '../../ui/Row';
+import { Hl } from '../../ui/util';
+import { matchHits } from '../../../../shared/taskSearch';
 import { MenuItem } from '../../ui/Menu';
 import { FILTER_LABEL } from '../view';
 import { useActions } from '../useActions';
@@ -48,7 +50,8 @@ export function taskMenu(row: ItemRow, act: ReturnType<typeof useActions>, onOpe
 
 // inDay: the row sits under its day header, so it shows only an exact clock time.
 // picking: selection mode, where a tap on a selectable row calls onOpen to toggle it and selected shows it chosen.
-export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected }: { row: ItemRow; onOpen: () => void; onGrab?: (e: React.PointerEvent) => void; lifted?: boolean; inDay?: boolean; picking?: boolean; selected?: boolean }) {
+// mark: a search query whose words are bold in the title.
+export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected, mark }: { row: ItemRow; onOpen: () => void; onGrab?: (e: React.PointerEvent) => void; lifted?: boolean; inDay?: boolean; picking?: boolean; selected?: boolean; mark?: string }) {
   const act = useActions();
   const at = atTime(row.at);
   const now = Date.now();
@@ -75,7 +78,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected 
   const body = (
     <Row plain className={`tk-row ${row.profile}${isDone ? ' checked' : ''}${lifted ? ' lifted' : ''}${selected ? ' selected' : ''}`} data-row={row.profile + row.id} onPointerDown={picking ? undefined : onGrab} onLongPress={noHold} onClick={picking && !pickable ? undefined : onOpen} role="button" aria-pressed={picking && pickable ? !!selected : undefined} tabIndex={0} onKeyDown={(e) => e.target === e.currentTarget && (picking ? (pickable && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen())) : rowKey(e, row, onOpen, act))}
       leading={picking && !isNote ? <span className={`as-check${isDone ? ' on' : selected ? ' picked' : ''}`}><Icon name={selected || isDone ? 'pass-filled' : 'circle-large-outline'} /></span> : <Check row={row} />}
-      title={row.title || UNTITLED}
+      title={mark ? <Hl text={row.title || UNTITLED} hits={matchHits(row.title || UNTITLED, mark)} /> : row.title || UNTITLED}
       meta={meta}
       state={row.status === 'suggested' ? <Badge status="waiting" label="To review" /> : null}
       menu={!picking && (pickable ? taskMenu(row, act, onOpen) : (

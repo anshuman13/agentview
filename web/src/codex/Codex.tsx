@@ -125,7 +125,7 @@ export function Assistant() {
   const chosen = picked ? snap.items.filter((r) => pickable(r) && picked.has(r.profile + r.id)) : [];
   const bulk = (kind: BulkKind) => { act.bulk(chosen, kind); setPicked(null); };
   const openRow = (r: ItemRow) => picked ? pickable(r) && toggle(r.profile + r.id) : setView({ open: rowKey(r) });
-  const rows = (rs: ItemRow[], key?: string, droppable = true) => <TaskList rows={rs} sectionKey={key} droppable={droppable} drag={drag} picked={picked} onOpen={openRow} start={start} />;
+  const rows = (rs: ItemRow[], key?: string, droppable = true, mark?: string) => <TaskList rows={rs} sectionKey={key} droppable={droppable} mark={mark} drag={drag} picked={picked} onOpen={openRow} start={start} />;
   const section = (d: Day) => <DayGroup key={d.key} d={d} drag={drag} picked={picked} onOpen={openRow} start={start} />;
   const review = s.review.filter((r) => !queued(r));
   const fresh = review.filter((r) => now - reviewedSince(r) < DAY);

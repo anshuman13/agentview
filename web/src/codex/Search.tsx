@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAssistantData, useCodex } from './data';
-import { GROUP_CAP, searchAll, type Group, type Hit } from './data/ask/search';
+import { GROUP_CAP, marked, searchAll, type Group, type Hit } from './data/ask/search';
 import { Chip, ShowAll, ShowToggle } from '../ui/Button';
 import { parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
 import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
-import { cx } from '../ui/util';
+import { cx, Hl } from '../ui/util';
 import { when } from './tasks/time';
 import { Section } from '../ui/Section';
 import { openMeeting, openMeetingAt, openTask, setView, takeSearchQuery, useView } from './view';
@@ -19,11 +19,13 @@ import '../styles/features/meetings.css';
 
 const profileName = (p: string) => (p === 'work' ? 'Work' : 'Personal');
 
-// Profile only under Show All, then the task state, then the rest; Overdue in the error colour.
+// Profile only under Show All, then the task state, then the rest; Overdue in the error colour, matched words bold.
 export function hitMeta(h: Hit, all: boolean): ReactNode {
   const parts = [all && profileName(h.profile), h.state, h.when, h.snippet].filter((p): p is string => !!p);
-  if (h.state !== 'Overdue') return parts.join(' \u00b7 ');
-  return parts.map((p, i) => <Fragment key={i}>{i > 0 && ' \u00b7 '}{p === h.state ? <span className="sr-late">{p}</span> : p}</Fragment>);
+  const marks = !!h.snippetHits?.length;
+  if (h.state !== 'Overdue' && !marks) return parts.join(' \u00b7 ');
+  const part = (p: string) => (p === h.state && p === 'Overdue' ? <span className="sr-late">{p}</span> : marks && p === h.snippet ? <Hl text={p} hits={h.snippetHits!} /> : p);
+  return parts.map((p, i) => <Fragment key={i}>{i > 0 && ' \u00b7 '}{part(p)}</Fragment>);
 }
 
 export function Hits({ label, group, open, onAll, said, all = true, scoped }: { label: string; group: Group; open: (h: Hit) => void; onAll: () => void; said?: boolean; all?: boolean; scoped?: boolean }) {
@@ -34,7 +36,7 @@ export function Hits({ label, group, open, onAll, said, all = true, scoped }: { 
       <Section label={label} count={group.total} />
       <div className="ui-group sr-hits">
         {group.hits.map((h) => (
-          <Row key={h.profile + h.id} className={cx(said && 'sr-said', h.done && 'past')} title={h.title} meta={hitMeta(h, all)} onClick={() => open(h)} />
+          <Row key={h.profile + h.id} className={cx(said && 'sr-said', h.done && 'past')} title={h.titleHits?.length ? <Hl text={h.title} hits={h.titleHits} /> : h.title} meta={hitMeta(h, all)} onClick={() => open(h)} />
         ))}
       </div>
       {left > 0 && (scoped ? <ShowToggle count={left} onClick={onAll} /> : <ShowAll count={group.total} onClick={onAll} />)}
@@ -89,10 +91,10 @@ export function Search({ onMenu }: { onMenu: () => void }) {
     const byKey = new Map(live(meetings).filter((m) => filter === 'all' || m.profile === filter).map((m) => [`${m.profile}:${m.id}`, m]));
     const hits = [...said].flatMap(([k, text]): Hit[] => {
       const m = byKey.get(k);
-      return m ? [{ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: text, when: m.starts_at ? dayLabel(m.starts_at) : undefined }] : [];
+      return m ? [marked({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: text, when: m.starts_at ? dayLabel(m.starts_at) : undefined }, plain)] : [];
     });
     return { hits: hits.slice(0, caps.transcripts ?? GROUP_CAP), total: hits.length };
-  }, [said, meetings, filter, caps]);
+  }, [said, meetings, filter, caps, plain]);
   const all = filter === 'all';
   const key = (h: Hit) => `${h.profile}:${h.id}`;
   const groups: ScopeGroup[] = [

@@ -11,13 +11,14 @@ type ListProps = {
   sectionKey?: string;
   droppable?: boolean;
   inDay?: boolean;
+  mark?: string;
   drag: Drag<ItemRow> | null;
   picked: Set<string> | null;
   onOpen: (r: ItemRow) => void;
   start: (item: ItemRow, key: string, title: string) => (e: React.PointerEvent) => void;
 };
 
-export function TaskList({ rows, sectionKey, droppable = true, inDay = false, drag, picked, onOpen, start }: ListProps) {
+export function TaskList({ rows, sectionKey, droppable = true, inDay = false, mark, drag, picked, onOpen, start }: ListProps) {
   const over = sectionKey && droppable && drag?.over?.section === sectionKey ? drag.over.index : -1;
   const shown = rows.filter((r) => r.profile + r.id !== drag?.key);
   return (
@@ -28,7 +29,7 @@ export function TaskList({ rows, sectionKey, droppable = true, inDay = false, dr
         return (
           <Fragment key={k}>
             {line && <div className="as-drop-line" />}
-            <TaskRow row={r} inDay={inDay} picking={!!picked} selected={picked?.has(k)} onOpen={() => onOpen(r)} onGrab={sectionKey ? start(r, k, r.title ?? '') : undefined} lifted={drag?.key === k} />
+            <TaskRow row={r} inDay={inDay} mark={mark} picking={!!picked} selected={picked?.has(k)} onOpen={() => onOpen(r)} onGrab={sectionKey ? start(r, k, r.title ?? '') : undefined} lifted={drag?.key === k} />
           </Fragment>
         );
       })}

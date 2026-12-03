@@ -42,14 +42,14 @@ export const slashSearch = (items: ItemRow[], filter: string, query: string, now
 
 export const SearchEverything = ({ query }: { query: string }) => <Row leading={<Icon name="search" />} title={`Search everything for "${query.trim()}"`} onClick={() => openSearch(query.trim())} />;
 
-export function SearchResults({ query, rows }: { query: string; rows: (rs: ItemRow[], key?: string, droppable?: boolean) => ReactElement }) {
+export function SearchResults({ query, rows }: { query: string; rows: (rs: ItemRow[], key?: string, droppable?: boolean, mark?: string) => ReactElement }) {
   const { items } = useAssistantData();
   const { filter } = useView();
   const found = slashSearch(items, filter, query);
   return (
     <section className="as-results">
       <Section label="Results" count={sectionCount(found.length)} />
-      {found.length ? rows(found, undefined, false) : <EmptyState size="sm" icon="search" title="No task matches" />}
+      {found.length ? rows(found, undefined, false, query) : <EmptyState size="sm" icon="search" title="No task matches" />}
       <SearchEverything query={query} />
     </section>
   );

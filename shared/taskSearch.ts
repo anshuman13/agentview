@@ -86,6 +86,20 @@ export function searchTasks<T extends SearchRow>(rows: T[], query: string, now =
     .map((s) => s.row);
 }
 
+// Code point indexes of every occurrence of every plain word, #tag and @person word in text, for Hl; is:/due: are skipped.
+export function matchHits(text: string | null | undefined, query: string): number[] {
+  const q = parseQuery(query);
+  const chars = [...(text ?? '')].map((c) => c.toLowerCase());
+  const hits = new Set<number>();
+  for (const w of [...q.words, ...q.tags, ...q.people]) {
+    const word = [...w];
+    for (let i = 0; i + word.length <= chars.length; i++) {
+      if (word.every((c, j) => chars[i + j] === c)) word.forEach((_, j) => hits.add(i + j));
+    }
+  }
+  return [...hits].sort((a, b) => a - b);
+}
+
 // What a search hit is, in the task row's words: due and day come from the client's date formatting.
 export function hitState(row: SearchRow, now: number, fmt: { due: (at: number) => string; day: (at: number) => string }): string | null {
   if (row.status === 'done' || row.status === 'dismissed') return `Done ${fmt.day(row.updated_at ?? 0)}`;

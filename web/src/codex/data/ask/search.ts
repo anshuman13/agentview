@@ -6,7 +6,7 @@ import { GOAL } from '../tasks/goals';
 import { currentClaim, isOld, live, rowMatcher, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
 import { peopleOf, sameName, searchMeetings } from '../meetings/meetings';
 import { UNTITLED } from '../../../../../shared/util';
-import { hitState, parseQuery, searchTasks } from '../../../../../shared/taskSearch';
+import { hitState, matchHits, parseQuery, searchTasks } from '../../../../../shared/taskSearch';
 import { dayLabel } from '../dates';
 
 export { snippet };
@@ -14,13 +14,16 @@ export { snippet };
 export const GROUP_CAP = 5;
 const WIKI_CLAIM_CAP = 30;
 
-export type Hit = { id: string; profile: string; title: string; snippet: string; page?: string | null; when?: string; state?: string; done?: boolean };
+export type Hit = { id: string; profile: string; title: string; snippet: string; page?: string | null; when?: string; state?: string; done?: boolean; titleHits?: number[]; snippetHits?: number[] };
 export type Group = { hits: Hit[]; total: number };
 export type Results = { tasks: Group; meetings: Group; wiki: Group; jobs: Group; total: number };
 type SearchData = { items: ItemRow[]; meetings: Meeting[]; facts: Fact[]; pages: Page[]; jobs: Job[] };
 
+// The query's words marked in a hit's title and snippet.
+export const marked = (h: Hit, query: string): Hit => ({ ...h, titleHits: matchHits(h.title, query), snippetHits: matchHits(h.snippet, query) });
+
 // Builds hits only for the rows shown, since a short query can match thousands of rows.
-const group = <T,>(rows: T[], hit: (r: T) => Hit, cap = GROUP_CAP): Group => ({ hits: rows.slice(0, cap).map(hit), total: rows.length });
+const group = <T,>(rows: T[], hit: (r: T) => Hit, cap = GROUP_CAP, query = ''): Group => ({ hits: rows.slice(0, cap).map((r) => marked(hit(r), query)), total: rows.length });
 
 export const isTask = (r: ItemRow) => !r.deleted && !['dismissed', POINT, RAISED, GOAL].includes(r.status ?? '');
 
@@ -41,10 +44,10 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
   ];
   const jobs = words.length ? live(data.jobs).filter((j) => hitJob(j)) : [];
   return {
-    tasks: group(tasks, (r) => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' }), caps.tasks),
-    meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings),
-    wiki: group(wiki, (hit) => hit(), caps.wiki),
-    jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: snippet(words, j.prompt) }), caps.jobs),
+    tasks: group(tasks, (r) => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' }), caps.tasks, query),
+    meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),
+    wiki: group(wiki, (hit) => hit(), caps.wiki, plain),
+    jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: snippet(words, j.prompt) }), caps.jobs, plain),
     total: tasks.length + meetings.length + wiki.length + jobs.length,
   };
 }

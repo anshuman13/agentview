@@ -14,6 +14,15 @@ describe('Search hits', () => {
     expect(hits.map((h) => [h.id, h.state, h.done])).toEqual([['a', 'Overdue', false], ['b', 'Due 2000', false], ['d', 'Note', false], ['c', expect.stringMatching(/^Done /), true]]);
   });
 
+  it('bold the matched words in the title and snippet', () => {
+    const notes = { ...row('a', 'open', null), title: 'Send invoice', text: 'ask Kari about the invoice' } as ItemRow;
+    const group = searchAll(data([notes]), 'invoice is:open', {}, 1000, String).tasks;
+    const html = renderToStaticMarkup(<Hits label="Tasks and notes" group={group} open={() => {}} onAll={() => {}} />);
+    expect(html).toContain('Send <b>i</b><b>n</b><b>v</b><b>o</b><b>i</b><b>c</b><b>e</b>');
+    expect(html).toContain('the <b>i</b>');
+    expect(html).not.toContain('<b>s</b>');
+  });
+
   it('show Done in the meta and no profile under Show Work', () => {
     const group = { hits: [{ id: 'c', profile: 'work', title: 'Ship c', snippet: '', state: 'Done 1 Dec', done: true }], total: 1 };
     const html = renderToStaticMarkup(<Hits label="Tasks and notes" group={group} open={() => {}} onAll={() => {}} all={false} />);
