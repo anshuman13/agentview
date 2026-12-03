@@ -42,6 +42,8 @@
   .palette li { height: var(--touch); font-size: var(--fs-lg); }
   .palette-foot { display: none; }
   .palette-item .palette-group { display: none; }
+  .palette-tabs { gap: var(--sp-1); margin-inline: var(--sp-3); }
+  .palette-tabs .chip.chip-btn { flex: 1 1 auto; justify-content: center; padding: 0 var(--sp-2); }
 }
 
 .shortcuts {

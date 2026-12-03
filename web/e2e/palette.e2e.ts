@@ -37,7 +37,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`palette-all-${scheme}.png`) });
     const tabs = palette.getByRole('tablist', { name: 'Type' });
     const box = (await tabs.boundingBox())!;
-    expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth || getComputedStyle(el).overflowX !== 'visible')).toBe(true);
+    expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(palette.getByRole('tab', { name: 'Commands' })).toBeInViewport({ ratio: 1 });
     expect(box.height).toBeLessThan(48);
     await palette.getByRole('tab', { name: 'Meetings' }).click();
     await expect(palette.getByText('Transcript · Work', { exact: false })).toBeVisible();
