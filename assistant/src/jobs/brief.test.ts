@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
 import { ymd } from '../core/time.js';
+import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { aheadDay, briefId, buildBrief, runAhead, runBriefs } from './brief.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime();
@@ -117,6 +118,16 @@ it('waits for the day\'s done check until 09:00', async () => {
   late.prepare("DELETE FROM meta WHERE key LIKE '%donecheck:%'").run();
   expect(await runBriefs(late, at(MON, 8, 59), push)).toEqual([]);
   expect(await runBriefs(late, at(MON, 9), push)).toEqual(['work']);
+});
+
+it('stops waiting when the done check is paused at the usage limit', async () => {
+  const push = async () => true;
+  const db = seed();
+  db.prepare("DELETE FROM meta WHERE key LIKE '%donecheck:%'").run();
+  setMeta(db, `paused:donecheck:${ACCOUNT_OF.work}`, JSON.stringify({ scan: 'donecheck', reason: 'Claude usage limit', until: at(MON, 8) }));
+  expect(await runBriefs(db, at(MON, 8), push)).toEqual([]);
+  setMeta(db, `paused:donecheck:${ACCOUNT_OF.work}`, JSON.stringify({ scan: 'donecheck', reason: 'Claude usage limit', until: at(MON, 11) }));
+  expect(await runBriefs(db, at(MON, 8, 5), push)).toEqual(['work']);
 });
 
 it('retries a failed push without storing the brief twice', async () => {

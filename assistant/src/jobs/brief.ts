@@ -162,6 +162,8 @@ function pruneBriefs(db: Database, now = Date.now()) {
 // Before 09:00 a profile's brief waits until today's done check has finished or failed, so what it closes is in the brief.
 function waitsForDoneCheck(db: Database, profile: Profile, now: number) {
   if (new Date(now).getHours() >= 9) return false;
+  const paused = JSON.parse(getMeta(db, `paused:donecheck:${ACCOUNT_OF[profile]}`) ?? '{}') as { until?: number };
+  if ((paused.until ?? 0) > now) return false;
   if (getMeta(db, `donecheck:${profile}:${ymd(now)}`) == null) return true;
   const scan = JSON.parse(getMeta(db, `scan:donecheck:${profile}`) ?? '{}') as { ok?: number; failed?: number };
   return Math.max(scan.ok ?? 0, scan.failed ?? 0) < new Date(now).setHours(0, 0, 0, 0);
