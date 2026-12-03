@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
@@ -48,6 +49,7 @@ import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipTone
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
+import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.LocalCardGroups
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.AvIcon
@@ -81,6 +83,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var olderOpen by rememberSaveable { mutableStateOf(false) }
     var unassignedOpen by rememberSaveable { mutableStateOf(false) }
+    var unassignedOldOpen by rememberSaveable { mutableStateOf(false) }
     val showProfile = profile == null
     val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }
     val review = s.review.filter { !queued(it) }
@@ -124,7 +127,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
         }
         if (s.unassigned.isNotEmpty()) {
             item(key = "tasks-unassigned") { SectionHeader("Unassigned", s.unassigned.size.toString(), open = unassignedOpen, onToggle = { unassignedOpen = !unassignedOpen }) }
-            if (unassignedOpen) unassignedSection(s.unassigned, st.meetings, now, actions, onMeeting)
+            if (unassignedOpen) unassignedSection(s.unassigned, st.meetings, now, actions, onMeeting, unassignedOldOpen) { unassignedOldOpen = !unassignedOldOpen }
         }
         if (s.doneToday.isNotEmpty()) {
             item { SectionHeader("Done", s.doneToday.size.toString(), open = doneOpen, onToggle = { doneOpen = !doneOpen }, action = if (doneOpen) ({ Button("Clear", { actions.clear(s.doneToday) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
@@ -145,21 +148,40 @@ private fun androidx.compose.foundation.lazy.LazyListScope.daySection(d: Day, no
 }
 
 // Meeting actions nobody took, one card per meeting (newest first) with Take it, Not mine and Not mine for all.
-private fun androidx.compose.foundation.lazy.LazyListScope.unassignedSection(rows: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit) {
-    unassignedRowGroups(rows, meetings).forEach { (g, rs) ->
-        item(key = "unassigned-${g.meeting ?: "none"}") {
-            val m = g.meeting?.let { k -> meetings.firstOrNull { it.key == k } }
-            Group {
-                ListRow(m?.let { g.title ?: "Meeting" } ?: "No meeting", g.at?.let { dayHeading(it, now) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
-                    onClick = m?.let { { onMeeting(it) } },
-                    trailing = { Button("Not mine for all", { actions.notMineAll(rs) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
-                rs.forEach { r ->
-                    Hairline()
-                    ListRow(r.title ?: "", r.at?.let { dayHeading(it, now) }, trailing = {
-                        Button("Take it", { actions.accept(r) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
-                        Button("Not mine", { actions.dismiss(r, "Moved to Not mine") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                    })
-                }
+// Groups from meetings over a week old sit in a closed "Older than a week" fold at the end.
+private fun androidx.compose.foundation.lazy.LazyListScope.unassignedSection(rows: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit, oldOpen: Boolean, onOldToggle: () -> Unit) {
+    val groups = unassignedRowGroups(rows, meetings, now)
+    val (old, recent) = groups.partition { it.first.old }
+    recent.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
+    if (old.isEmpty()) return
+    val oldRows = old.flatMap { it.second }
+    item(key = "unassigned-old") {
+        Group {
+            ListRow("Older than a week", "${plural(oldRows.size, "action")} from ${plural(old.size, "meeting")}",
+                leading = { AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (oldOpen) 90f else 0f), tint = av.fgMuted) },
+                onClick = onOldToggle,
+                trailing = {
+                    Badge(oldRows.size.toString(), BadgeTone.Quiet)
+                    Button("Not mine for all", { actions.notMineAll(oldRows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                })
+        }
+    }
+    if (oldOpen) old.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.unassignedGroup(g: UnassignedGroup, rs: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit) {
+    item(key = "unassigned-${g.meeting ?: "none"}") {
+        val m = g.meeting?.let { k -> meetings.firstOrNull { it.key == k } }
+        Group {
+            ListRow(m?.let { g.title ?: "Meeting" } ?: "No meeting", g.at?.let { dayHeading(it, now) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
+                onClick = m?.let { { onMeeting(it) } },
+                trailing = { Button("Not mine for all", { actions.notMineAll(rs) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
+            rs.forEach { r ->
+                Hairline()
+                ListRow(r.title ?: "", r.at?.let { dayHeading(it, now) }, trailing = {
+                    Button("Take it", { actions.accept(r) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
+                    Button("Not mine", { actions.dismiss(r, "Moved to Not mine") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                })
             }
         }
     }

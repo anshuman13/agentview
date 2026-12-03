@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -20,8 +21,8 @@ class UnassignedLogicTest {
         for (c in cases) {
             val meetings = c.getValue("meetings").jsonArray.map { it.jsonObject }.map { UnassignedMeeting(str(it, "key")!!, str(it, "title"), long(it, "starts_at")) }
             val rows = c.getValue("rows").jsonArray.map { it.jsonObject }.map { UnassignedRow(str(it, "key")!!, str(it, "meeting"), str(it, "status")) }
-            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { o -> UnassignedGroup(str(o, "meeting"), str(o, "title"), long(o, "at"), o.getValue("keys").jsonArray.map { it.jsonPrimitive.content }) }
-            assertEquals(str(c, "name"), want, unassignedGroups(rows, meetings))
+            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { o -> UnassignedGroup(str(o, "meeting"), str(o, "title"), long(o, "at"), o.getValue("keys").jsonArray.map { it.jsonPrimitive.content }, o.getValue("old").jsonPrimitive.boolean) }
+            assertEquals(str(c, "name"), want, unassignedGroups(rows, meetings, long(c, "now")!!))
         }
     }
 }

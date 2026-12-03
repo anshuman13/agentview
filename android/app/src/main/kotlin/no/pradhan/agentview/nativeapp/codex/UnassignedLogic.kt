@@ -3,10 +3,13 @@ package no.pradhan.agentview.nativeapp.codex
 // shared/unassigned.ts: meeting actions nobody took, one group per meeting for the Tasks Unassigned section.
 data class UnassignedRow(val key: String, val meeting: String?, val status: String?)
 data class UnassignedMeeting(val key: String, val title: String?, val startsAt: Long?)
-data class UnassignedGroup(val meeting: String?, val title: String?, val at: Long?, val keys: List<String>)
+data class UnassignedGroup(val meeting: String?, val title: String?, val at: Long?, val keys: List<String>, val old: Boolean)
+
+private const val WEEK_MS = 7 * 86_400_000L
 
 // Newest meeting first, rows in input order inside a group; rows whose meeting is missing go in a last group.
-fun unassignedGroups(rows: List<UnassignedRow>, meetings: List<UnassignedMeeting>): List<UnassignedGroup> {
+// A group is old when its meeting started more than 7 days before now; the missing-meeting group is old.
+fun unassignedGroups(rows: List<UnassignedRow>, meetings: List<UnassignedMeeting>, now: Long): List<UnassignedGroup> {
     val byKey = meetings.associateBy { it.key }
     val groups = LinkedHashMap<String, Pair<UnassignedMeeting, MutableList<String>>>()
     val lost = ArrayList<String>()
@@ -16,17 +19,18 @@ fun unassignedGroups(rows: List<UnassignedRow>, meetings: List<UnassignedMeeting
         if (m == null) { lost.add(r.key); continue }
         groups.getOrPut(m.key) { m to ArrayList() }.second.add(r.key)
     }
-    val out = groups.values.map { (m, keys) -> UnassignedGroup(m.key, m.title, m.startsAt, keys) }
+    val out = groups.values.map { (m, keys) -> UnassignedGroup(m.key, m.title, m.startsAt, keys, m.startsAt != null && m.startsAt < now - WEEK_MS) }
         .sortedByDescending { it.at ?: Long.MIN_VALUE }
-    return if (lost.isEmpty()) out else out + UnassignedGroup(null, null, null, lost)
+    return if (lost.isEmpty()) out else out + UnassignedGroup(null, null, null, lost, true)
 }
 
 // Groups of Row for the Tasks page; a row's meeting is matched by profile and id.
-fun unassignedRowGroups(rows: List<Row>, meetings: List<Row>): List<Pair<UnassignedGroup, List<Row>>> {
+fun unassignedRowGroups(rows: List<Row>, meetings: List<Row>, now: Long): List<Pair<UnassignedGroup, List<Row>>> {
     val byKey = rows.associateBy { it.key }
     val groups = unassignedGroups(
         rows.map { r -> UnassignedRow(r.key, r.meetingId?.takeIf { it.isNotEmpty() }?.let { "${r.profile}:$it" }, r.status) },
         meetings.filter { !it.deleted }.map { m -> UnassignedMeeting(m.key, m.title, m.startsAt) },
+        now,
     )
     return groups.map { g -> g to g.keys.mapNotNull { byKey[it] } }
 }
