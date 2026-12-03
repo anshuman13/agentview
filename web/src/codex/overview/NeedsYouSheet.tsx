@@ -27,7 +27,7 @@ function IgnoredToday({ list }: { list: Ignored[] }) {
   );
 }
 
-// Needs you total, then Tasks, Asks and Replies in a bottom sheet, a centred dialog from 901px; "asks older than 3 days" narrows the queue to those asks.
+// Needs you total, then Asks, Meetings, Replies and Ignored today in a bottom sheet, a centred dialog from 901px; "asks older than 3 days" narrows the queue to those asks.
 export function NeedsYouSheet({ needs, queue, ignored, now, onClose, onAsk }: { needs: ReturnType<typeof useNeedsYou>; queue: ItemRow[]; ignored: Ignored[]; now: number; onClose: () => void; onAsk: (r: ItemRow) => void }) {
   const [onlyStale, setOnlyStale] = useState(false);
   const old = staleAsks(queue, now);

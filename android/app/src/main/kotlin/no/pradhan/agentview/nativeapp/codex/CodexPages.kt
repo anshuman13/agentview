@@ -87,7 +87,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
             item { Group { s.overdue.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, pick = pick(r), onOpen = { onOpen(r) }) } } }
         }
         days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d -> daySection(d, now, actions, pick, onOpen) }
-        reviewSection("Needs you", fresh, st.meetings, now, actions, showProfile, onOpen, onMeeting)
+        reviewSection(null, fresh, st.meetings, now, actions, showProfile, onOpen, onMeeting)
         if (older.isNotEmpty()) {
             item { SectionHeader("Older to review", older.size.toString(), open = olderOpen, onToggle = { olderOpen = !olderOpen }) }
             if (olderOpen) reviewSection(null, older, st.meetings, now, actions, showProfile, onOpen, onMeeting)
