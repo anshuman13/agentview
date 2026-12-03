@@ -73,6 +73,15 @@ class OverviewLogicTest {
         }
     }
 
+    @Test fun compactPhoneShowsTwoNeedsAndCountsTheRest() {
+        assertEquals(2, needsCap(411))
+        assertEquals(NEEDS_SHOWN, needsCap(800))
+        val needs = listOf("a" to "justEnded", "b" to "dm", "c" to "dm", "d" to "dm")
+        val (rows, count) = upNextRows(needs, emptyList(), UpNextPick("m", "t", "meeting"), needsCap(411))
+        assertEquals(listOf(UpNextRow("need", "a"), UpNextRow("need", "b"), UpNextRow("more", count = 2), UpNextRow("meeting"), UpNextRow("task")), rows)
+        assertEquals(4, count)
+    }
+
     @Test fun needActionSharedCases() {
         val cases = Json.parseToJsonElement(File("../../shared/fixtures/needs-action.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
         for (c in cases) assertEquals(c.toString(), c.getValue("out").jsonPrimitive.contentOrNull, needAction(c.getValue("kind").jsonPrimitive.contentOrNull))

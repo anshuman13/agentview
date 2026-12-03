@@ -53,6 +53,9 @@ data class NeedsPick(val keys: List<String>, val total: Int)
 
 const val NEEDS_SHOWN = 3
 
+// Compact phones show 2 needs so Today's header stays in the first screen on a full day.
+fun needsCap(widthDp: Int): Int = if (widthDp < 600) 2 else NEEDS_SHOWN
+
 fun needsPreview(needs: List<Pair<String, String>>, queue: List<String>, cap: Int = NEEDS_SHOWN): NeedsPick {
     val keys = needs.filter { it.second == "justEnded" }.map { it.first } + needs.filter { it.second != "justEnded" }.map { it.first } + queue
     return NeedsPick(keys.take(cap), keys.size)

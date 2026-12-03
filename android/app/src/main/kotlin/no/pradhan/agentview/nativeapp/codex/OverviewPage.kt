@@ -6,6 +6,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.isLive
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.isSolo
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
 import androidx.compose.foundation.clickable
@@ -171,7 +172,7 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
         }
     }
     val asks = d.queue.associateBy { "ask:${it.key}" }
-    val (rows, count) = upNextRows(d.needs.map { it.keys[0] to needKind(it) }, asks.keys.toList(), UpNextPick(mt.next?.key, task?.key, if (d.today.taskFirst) "task" else "meeting"))
+    val (rows, count) = upNextRows(d.needs.map { it.keys[0] to needKind(it) }, asks.keys.toList(), UpNextPick(mt.next?.key, task?.key, if (d.today.taskFirst) "task" else "meeting"), needsCap(LocalConfiguration.current.screenWidthDp))
     if (rows.isNotEmpty()) {
         SectionHeader("Up next", count.takeIf { it > 0 }?.toString())
         Group {
