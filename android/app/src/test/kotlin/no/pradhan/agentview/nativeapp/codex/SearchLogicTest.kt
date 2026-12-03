@@ -123,6 +123,12 @@ class SearchLogicTest {
         assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), matchHits("Rollout #work", searchPlain("#work rollout")))
     }
 
+    @Test fun searchTasksTitlelessNoteTiersOnText() {
+        val a = Row("items", "a", WORK, f = mapOf("title" to JsonPrimitive("Plan"), "text" to JsonPrimitive("budget review")))
+        val b = Row("items", "b", WORK, f = mapOf("title" to JsonPrimitive(""), "text" to JsonPrimitive("budget review notes"), "status" to JsonPrimitive("open")))
+        assertEquals(listOf("b", "a"), searchTasks(listOf(a, b), "budget review").map { it.id })
+    }
+
     @Test fun searchMarksSharedCases() {
         val cases = Json.parseToJsonElement(File("../../shared/fixtures/search-marks.json").readText()).jsonObject.getValue("cases").jsonArray
         for (c in cases.map { it.jsonObject }) {

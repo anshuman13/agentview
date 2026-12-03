@@ -47,16 +47,18 @@ class Snip(val text: String, val hits: List<Int>)
 class Marks(val title: List<Int>, val snip: Snip?)
 
 // web shared/taskSearch.ts searchMarks: the plain words marked in the title the row shows; when it has none, the marked
-// snippet of notes, people or source. #tag, @person and is:/due: tokens are never marked.
-fun searchMarks(row: Row, query: String, title: String = row.title ?: row.text ?: UNTITLED): Marks {
+// snippet of notes, people, source or #tags. #tag, @person and is:/due: tokens are never marked.
+fun searchMarks(row: Row, query: String, title: String = row.title.orBlank() ?: row.text.orBlank() ?: UNTITLED): Marks {
     val words = parseQuery(query).words
     val plain = words.joinToString(" ")
     val hits = matchHits(title, plain)
-    val text = if (hits.isNotEmpty() || words.isEmpty()) "" else snippet(words, row.text, row.people, row.source)
+    val text = if (hits.isNotEmpty() || words.isEmpty()) "" else snippet(words, row.text, row.people, row.source, tagList(row.tags?.lowercase()).joinToString(" ") { "#" + it.removePrefix("#") })
     return Marks(hits, if (text.isEmpty()) null else Snip(text, matchHits(text, plain)))
 }
 
-fun searchSnip(row: Row, query: String): String = searchMarks(row, query, row.title ?: UNTITLED).snip?.text ?: ""
+private fun String?.orBlank() = takeUnless { it.isNullOrEmpty() }
+
+fun searchSnip(row: Row, query: String): String = searchMarks(row, query, row.title.orBlank() ?: UNTITLED).snip?.text ?: ""
 
 private fun dueBefore(due: String, now: Long): Long =
     java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate()
@@ -73,7 +75,7 @@ private fun passes(q: Query, r: Row, now: Long): Boolean {
 }
 
 // web shared/taskSearch.ts searchTasks: the filters, then every word in title, notes, people, source or tags (a #word in
-// tags only, an @word in people); open and suggested first, then unassigned, then notes, then done; every word in the title
+// tags only, an @word in people); open and suggested first, then unassigned, then notes, then done; every word in the title (text when untitled)
 // before some before none; open and unassigned rows by due time (undated last), notes and done rows newest first.
 fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMillis()): List<Row> {
     val q = parseQuery(query)
@@ -88,7 +90,7 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
         if (!q.people.all { people.contains(it) }) return@mapNotNull null
         val hay = listOf(r.title, r.text, r.people, r.source, tags.joinToString(" ")).joinToString(" ") { (it ?: "").lowercase() }
         if (!plain.all { hay.contains(it) }) return@mapNotNull null
-        val title = (r.title ?: "").lowercase()
+        val title = (r.title.orBlank() ?: r.text ?: "").lowercase()
         val inTitle = plain.count { title.contains(it) }
         val group = when (r.status) { "unassigned" -> 1; "note" -> 2; "done" -> 3; else -> 0 }
         Hit(r, group, if (inTitle == plain.size) 0 else if (inTitle > 0) 1 else 2)
