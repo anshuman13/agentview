@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.Today
 
+import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
@@ -66,12 +67,13 @@ import no.pradhan.agentview.nativeapp.ui.av
 private const val PAGE_SIZE = 50
 
 @Composable
-internal fun MeetingListRow(m: Row, now: Long, showProfile: Boolean, noDay: Boolean = false, said: String? = null, onNotes: (Row) -> Unit, onClick: () -> Unit) {
+internal fun MeetingListRow(m: Row, now: Long, showProfile: Boolean, noDay: Boolean = false, said: String? = null, marks: String = "", onNotes: (Row) -> Unit, onClick: () -> Unit) {
     val live = isLive(m, now)
-    val meta = meetingRowMeta(m, now, noDay, if (showProfile) profileLabel(m.profile) else null, said)
+    val text = meetingRowMeta(m, now, noDay, if (showProfile) profileLabel(m.profile) else null, said)
+    val meta = if (said != null && marks.isNotEmpty()) bolded(text, marks) else text
     val calendar = if (m.id.startsWith("cal:")) safeHref(m.str("calendar_url")) else null
     val uri = LocalUriHandler.current
-    ListRow(m.title ?: "Meeting", meta, state = if (live) ({ Badge("Live", BadgeTone.Running) }) else null, onClick = onClick, menu = { close ->
+    ListRow((m.title ?: "Meeting").let { if (marks.isEmpty()) it else bolded(it, marks) }, meta, state = if (live) ({ Badge("Live", BadgeTone.Running) }) else null, onClick = onClick, menu = { close ->
         if (calendar != null) MenuItem("Open calendar", "calendar", { close(); uri.openUri(calendar) })
         MenuItem("Notes", "edit", { close(); onNotes(m) })
     })
@@ -101,6 +103,7 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
         if (settled.isNotEmpty()) value = runCatching { hub.api.searchTranscripts(settled, profile) }.getOrDefault(emptyList()).let(::saidByKey)
     }
     val said = if (settled == query.trim()) hits else emptyMap()
+    val marks = remember(query) { meetingSearchWords(query) }
     val found = remember(mine, st.items, chips, query, said, minute) { searchMeetings(filterMeetings(mine, st.items, chips, now), query, said.keys, now) }
     val groups = remember(found, minute) { groupMeetings(found, now) }
     val coming = remember(mine, minute) { comingDays(mine, now) }
@@ -183,7 +186,7 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
             val rows = g.rows.take(left)
             left -= rows.size
             item { SectionHeader(g.label) }
-            item { Group { rows.forEachIndexed { i, m -> if (i > 0) Hairline(); val hit = said[m.key]; MeetingListRow(m, now, showProfile, noDay = true, said = hit, onNotes = onNotes) { if (hit != null) onSaid(m, settled) else onOpen(m) } } } }
+            item { Group { rows.forEachIndexed { i, m -> if (i > 0) Hairline(); val hit = said[m.key]; MeetingListRow(m, now, showProfile, noDay = true, said = hit, marks = marks, onNotes = onNotes) { meetingRowOpenAt(hit, settled)?.let { onSaid(m, it) } ?: onOpen(m) } } } }
         }
         val total = listed.sumOf { it.rows.size }
         if (total > shown) item { Button("Show more (${total - shown})", { shown += PAGE_SIZE }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }

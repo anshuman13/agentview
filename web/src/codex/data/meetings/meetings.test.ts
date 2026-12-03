@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { cadenceOf, countdown, isSolo, meetingState, nextInSeries, seriesPeople } from './meetings';
+import { cadenceOf, countdown, isSolo, meetingRowSearch, meetingState, nextInSeries, seriesPeople } from './meetings';
 import type { Meeting } from '../wiki/wiki';
 
 const DAY = 86400000;
@@ -63,4 +63,11 @@ it('treats an attendee-less calendar meeting as solo and past ones as manual', (
   expect(meetingState(solo, now + 60000)).toBe('live');
   expect(meetingState(solo, now + DAY)).toBe('manual');
   expect(meetingState(meeting('cal:b', now, { ends_at: now + 1 }), now + DAY)).toBe('waiting');
+});
+
+it('meetingRowSearch marks plain words and opens transcript rows at the query', () => {
+  const m = { profile: 'work', id: 'm1', title: 'Budget sync' } as Meeting;
+  expect(meetingRowSearch(m, 'budget #x', 'the budget is set')).toEqual({ titleHits: [0, 1, 2, 3, 4, 5], saidHits: [4, 5, 6, 7, 8, 9], openAt: 'budget' });
+  expect(meetingRowSearch(m, 'budget').openAt).toBe('');
+  expect(meetingRowSearch(m, '', 'text')).toEqual({ titleHits: [], saidHits: [], openAt: '' });
 });

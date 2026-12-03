@@ -1,11 +1,11 @@
 import { memo, type CSSProperties } from 'react';
 import { nameHueVar } from '../../../../../shared/nameHue';
 import { type Meeting } from '../../data/wiki/wiki';
-import { meetingBadge, meetingMeta } from '../../data/meetings/meetings';
+import { meetingBadge, meetingMeta, meetingRowSearch } from '../../data/meetings/meetings';
 import { MenuItem } from '../../../ui/Menu';
 import { Row } from '../../../ui/Row';
-import { safeHref } from '../../../ui/util';
-import { openMeeting, openMeetingNotes } from '../../view';
+import { Hl, safeHref } from '../../../ui/util';
+import { openMeeting, openMeetingAt, openMeetingNotes } from '../../view';
 import { ProfileDot } from '../../ProfileDot';
 import { Badge } from '../../../ui/Badge';
 
@@ -22,18 +22,19 @@ export function Avatars({ people, max = 3 }: { people: string[]; max?: number })
   );
 }
 
-export const MeetingRow = memo(function MeetingRow({ m, now, said, noDay }: { m: Meeting; now: number; said?: string; noDay?: boolean }) {
+export const MeetingRow = memo(function MeetingRow({ m, now, said, query = '', noDay }: { m: Meeting; now: number; said?: string; query?: string; noDay?: boolean }) {
   const badge = meetingBadge(m, now);
   const calendar = m.id.startsWith('cal:') ? safeHref(m.calendar_url) : undefined;
-  const open = () => openMeeting(m);
+  const { titleHits, saidHits, openAt } = meetingRowSearch(m, query, said);
+  const open = () => (openAt ? openMeetingAt(m, openAt) : openMeeting(m));
   return (
     <Row
       plain
       role="button"
       tabIndex={0}
       className={(m.ends_at ?? m.starts_at!) <= now ? 'past' : undefined}
-      title={<><ProfileDot profile={m.profile} />{m.title}</>}
-      meta={said ? <span className="mt-said" title="From the transcript">{said}</span> : meetingMeta(m, now, noDay)}
+      title={<><ProfileDot profile={m.profile} />{titleHits.length ? <Hl text={m.title ?? ''} hits={titleHits} /> : m.title}</>}
+      meta={said ? <span className="mt-said" title="From the transcript">{saidHits.length ? <Hl text={said} hits={saidHits} /> : said}</span> : meetingMeta(m, now, noDay)}
       state={badge ? <Badge status="running" label={badge} /> : null}
       menu={(
         <>

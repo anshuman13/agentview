@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.codex.isSaid
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.split
+import no.pradhan.agentview.nativeapp.codex.parseQuery
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.ymd
@@ -233,6 +234,10 @@ fun searchMeetings(meetings: List<Row>, query: String, said: Set<String> = empty
 // A listed meeting's meta: the transcript text the search found (web MeetingRow said), else time and profile.
 fun meetingRowMeta(m: Row, now: Long, noDay: Boolean, profile: String?, said: String?): String =
     said ?: listOfNotNull(meetingMeta(m, now, noDay), profile).joinToString(" · ")
+
+// The plain query words a Meetings page search bolds, and the query a transcript hit row opens at (web meetingRowSearch).
+fun meetingSearchWords(query: String): String = parseQuery(query).words.joinToString(" ")
+fun meetingRowOpenAt(said: String?, query: String): String? = meetingSearchWords(query).takeIf { said != null && it.isNotEmpty() }
 
 fun saidByKey(hits: List<TranscriptHit>): Map<String, String> = hits.associate { "${it.profile}:${it.id}" to it.snippet }
 

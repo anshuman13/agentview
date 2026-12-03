@@ -2,6 +2,7 @@ import { clock } from '../../../../../shared/util';
 import { dayEnd, dayLabel, dayStart } from '../dates';
 import type { ItemRow, Profile } from '../sync';
 import { searchMeetings as rankMeetings } from '../../../../../shared/meetingSearch';
+import { matchHits, parseQuery } from '../../../../../shared/taskSearch';
 import { decisionLog, factTime, linksOf, listOf, live, matcher, othersOf, queryWords, rowMatcher, type Decision, type Fact, type Meeting } from '../wiki/wiki';
 
 // Meetings that have started, newest day first and in time order within a day. The future lives in Today and Upcoming.
@@ -286,6 +287,17 @@ export function searchMeetings<M extends Meeting>(meetings: M[], query: string, 
   if (!said?.size) return found;
   const hit = new Set(found);
   return [...found, ...meetings.filter((m) => !hit.has(m) && said.has(`${m.profile}:${m.id}`))];
+}
+
+// How a Meetings page search row shows: the plain query words marked in its title and transcript text, and the query
+// its transcript opens at when the row was found there.
+export function meetingRowSearch(m: Meeting, query: string, said?: string) {
+  const plain = parseQuery(query).words.join(' ');
+  return {
+    titleHits: plain ? matchHits(m.title, plain) : [],
+    saidHits: plain && said ? matchHits(said, plain) : [],
+    openAt: said && plain ? plain : '',
+  };
 }
 
 export const trackedTopics = (m: Meeting, topics: string[]) =>

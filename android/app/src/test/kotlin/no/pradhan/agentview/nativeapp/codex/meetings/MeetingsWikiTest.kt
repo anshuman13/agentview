@@ -155,6 +155,13 @@ class MeetingsWikiTest {
         assertEquals("...the budget is tight...", meetingRowMeta(said, NOW, true, "Work", hits[said.key]))
     }
 
+    @Test fun searchRowMarksPlainWordsAndOpensSaidAtQuery() {
+        assertEquals("budget plan", meetingSearchWords(" budget #x @ann plan "))
+        assertEquals("budget", meetingRowOpenAt("...the budget...", "budget #x"))
+        assertEquals(null, meetingRowOpenAt(null, "budget"))
+        assertEquals(null, meetingRowOpenAt("...", "#x"))
+    }
+
     @Test fun pageMetaAndActionCounts() {
         val m = meeting("cal:a", "Sync", at(7, 9), at(7, 9, 30), "room" to "Big room", "people" to "[\"A\",\"B\"]", "recorded_ms" to 1_800_000)
         assertEquals("Sat 09:00-09:30 · Big room · 2 people · Recorded 30 min", pageMeta(m))
