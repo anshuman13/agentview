@@ -11,7 +11,7 @@ import { clock, EVENING, MORNING, when } from './time';
 import { Swipe } from '../gestures/Swipe';
 import { rowKey } from './taskKeys';
 import { Check } from './TaskCheck';
-import { closedMeta, taskMetaParts } from './taskMeta';
+import { closedMeta, taskMetaParts, useMeetingTitles } from './taskMeta';
 import { Badge } from '../../ui/Badge';
 import { UNTITLED } from '../../../../shared/util';
 
@@ -60,7 +60,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
   const pickable = !isDone && !isNote;
   const late = at != null ? lateDays(at, now) : 0;
   const due = dueText(row, now, inDay);
-  const { extra, preview } = taskMetaParts(row);
+  const { extra, preview, origin } = taskMetaParts(row, useMeetingTitles());
   const later = nextNine(new Date(Math.max(at ?? 0, now)), row.profile);
   const closed = closedMeta(row);
   const meta = closed ? (
@@ -68,11 +68,11 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
       {closed.text}
       {closed.url && <>{' · '}<a href={closed.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Evidence</a></>}
     </>
-  ) : due || extra ? (
+  ) : due || extra || origin ? (
     <>
       {due && <span className={at! < now ? 'as-due late' : late === 0 ? 'as-due today' : 'as-due'}>{due}{at! < now && late <= 0 && <span className="sr-only"> overdue</span>}</span>}
-      {due && extra && ' · '}
-      {extra}
+      {due && (extra || origin) && ' · '}
+      {[extra, origin].filter(Boolean).join(' · ')}
     </>
   ) : preview;
   const body = (

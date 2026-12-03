@@ -15,6 +15,13 @@ const changes = [
   row('briefs', 'b1', { kind: 'morning', text: '4 meetings and 6 tasks today', from_at: day, rows: JSON.stringify([{ section: 'meetings', title: 'Platform weekly', meta: '10:00' }]) }),
 ];
 
+const origins = [
+  ...changes,
+  row('meetings', 'm9', { title: 'AI training next steps', starts_at: day - 86_400_000 + 10 * 3_600_000, ends_at: day - 86_400_000 + 11 * 3_600_000 }),
+  row('items', 'o1', { title: 'Share the outline of the two sessions', status: 'open', meeting_id: 'm9', source: 'action' }),
+  row('items', 'o2', { title: 'Send the eval numbers', status: 'open', source: 'slack', people: 'Jorinde Stavseng · DM', priority: 3 }),
+];
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`Overview now first in ${scheme}`, async ({ page }, info) => {
     await page.clock.install({ time: morning });
@@ -42,18 +49,20 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('4 meetings and 6 tasks today')).toHaveCount(0);
   });
 
-  test(`Tasks No date section in ${scheme}`, async ({ page }, info) => {
+  test(`Tasks No date section with origins in ${scheme}`, async ({ page }, info) => {
     await page.clock.install({ time: morning });
-    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes } }));
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: origins } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
     if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
-    await page.getByText('1 without a date').click();
+    await page.getByText('3 without a date').click();
     const nodate = page.locator('#tasks-nodate');
     await expect(nodate).toBeInViewport();
     await expect(nodate.getByText('No date')).toBeVisible();
     await expect(nodate.getByText('Sort travel receipts')).toBeVisible();
+    await expect(nodate.getByText('AI training next steps')).toBeVisible();
+    await expect(nodate.getByText('High · Slack · Jorinde Stavseng')).toBeVisible();
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`tasks-nodate-${scheme}.png`) });
   });

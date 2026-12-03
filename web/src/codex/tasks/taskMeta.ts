@@ -3,15 +3,35 @@ import type { ItemRow } from '../data/sync';
 import { firstLine } from '../../ui/util';
 import { checkItems } from './editor/taskChecklist';
 import { closedByCodex, maybeDone } from '../../../../shared/autoDone';
+import { taskOrigin } from '../../../../shared/taskOrigin';
+import { useAssistantTable } from '../data';
+import { live, type Meeting } from '../data/wiki/wiki';
+
+type Titles = (key: string) => string | null | undefined;
+const titleCache = new WeakMap<Meeting[], Titles>();
+
+// Live meeting titles by profile:id, built once per meetings snapshot and shared by every row.
+export function meetingTitles(meetings: Meeting[]): Titles {
+  let t = titleCache.get(meetings);
+  if (!t) {
+    const byKey = new Map(live(meetings).map((m) => [`${m.profile}:${m.id}`, m.title]));
+    titleCache.set(meetings, (t = (k) => byKey.get(k)));
+  }
+  return t;
+}
+
+export const useMeetingTitles = () => meetingTitles(useAssistantTable('meetings'));
 
 // The meta of a task row after the due text: Repeats, the checklist count ("- [x] done" lines in the notes), or High or Medium on an open row; and a note's first line as its preview, when it has no checklist, no people and is not a bare URL. Shared with the phone (shared/fixtures/task-meta.json).
-export function taskMetaParts(row: ItemRow) {
+// origin: where an open task came from (shared/taskOrigin.ts), when titles is given.
+export function taskMetaParts(row: ItemRow, titles?: Titles) {
   const isDone = row.status === 'done';
   const checks = checkItems(row.text);
   const first = isRepeat(row.text) ? '' : firstLine(row.text);
   const extra = isRepeat(row.text) ? 'Repeats' : checks.length > 0 ? `${checks.filter((c) => c.done).length}/${checks.length}` : !isDone && row.priority === 3 ? 'High' : !isDone && row.priority === 2 ? 'Medium' : '';
   const preview = row.status === 'note' && !checks.length && !row.people && !/^https?:\/\/\S+$/.test(first) ? first : '';
-  return { extra, preview };
+  const origin = titles && (row.status === 'open' || row.status === 'suggested') ? taskOrigin({ meeting: row.meeting_id ? `${row.profile}:${row.meeting_id}` : null, source: row.source, people: row.people }, titles) : '';
+  return { extra, preview, origin };
 }
 
 // A done task the done check closed: "Closed by Codex · <reason>" and the evidence link, for its row in Done and its page.

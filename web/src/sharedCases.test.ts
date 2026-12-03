@@ -536,7 +536,7 @@ describe('cases shared with the Android app', () => {
   }
 
   for (const c of cases<{ name: string; status: string; text: string | null; priority: number; people: string | null; extra: string; preview: string }>('task-meta')) {
-    it(`taskMetaParts: ${c.name}`, () => expect(taskMetaParts(c as unknown as ItemRow)).toEqual({ extra: c.extra, preview: c.preview }));
+    it(`taskMetaParts: ${c.name}`, () => expect(taskMetaParts(c as unknown as ItemRow)).toEqual({ extra: c.extra, preview: c.preview, origin: '' }));
   }
 
   for (const c of cases<{ name: string; held: string[] | null; keys: string[]; expected: string[] }>('held-order')) {

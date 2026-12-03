@@ -17,7 +17,7 @@ vi.mock('react', () => {
   const { useSyncExternalStore } = real;
   return { ...real, useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get) };
 });
-vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: mocks.items, briefs: mocks.briefs, meetings: mocks.meetings }), useAssistantStore: () => ({}), useSyncGate: () => ({ loading: false }) }));
+vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: mocks.items, briefs: mocks.briefs, meetings: mocks.meetings }), useAssistantTable: () => mocks.meetings, useAssistantStore: () => ({}), useSyncGate: () => ({ loading: false }) }));
 vi.mock('./useActions', () => ({ ...actions, useActions: () => ({}) }));
 vi.mock('./tasks/AddSheet', () => ({ ...addSheet, AddSheet: () => null }));
 vi.mock('./overview/ReplyQueue', () => ({ ...replies, replyQueue: () => mocks.queue }));
@@ -240,6 +240,10 @@ describe('Overview', () => {
       expect(up).toContain('Do today');
       expect(up).not.toContain('Nothing timed left today');
       expect(html).toContain('2 without a date');
+      mocks.meetings = [{ id: 'm1', profile: 'work', title: 'AI training next steps', starts_at: 0 }];
+      const fromMeeting = render({}, [{ ...task('u1', 'Write the note', null), meeting_id: 'm1' } as ItemRow]);
+      mocks.meetings = [];
+      expect(fromMeeting.slice(fromMeeting.indexOf('Up next'), fromMeeting.indexOf('>Today<'))).toContain('No date · AI training next steps');
       const withDated = render({}, [task('u1', 'Write the note', null), task('d', 'Date-only chore', new Date(t0).setHours(9, 0, 0, 0))]);
       expect(withDated.slice(withDated.indexOf('Up next'), withDated.indexOf('>Today<'))).toContain('Nothing timed left today');
       const edits: unknown[] = [];

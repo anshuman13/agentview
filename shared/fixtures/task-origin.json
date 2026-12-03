@@ -1,0 +1,13 @@
+{
+  "meetings": { "work:m1": "AI training next steps", "work:m2": "  " },
+  "cases": [
+    { "name": "meeting known", "row": { "meeting": "work:m1", "source": "meeting", "people": "Ada · Bo" }, "out": "AI training next steps" },
+    { "name": "meeting missing", "row": { "meeting": "work:gone", "source": "meeting", "people": null }, "out": "" },
+    { "name": "meeting with a blank title", "row": { "meeting": "work:m2", "source": "meeting", "people": null }, "out": "" },
+    { "name": "Slack DM", "row": { "meeting": null, "source": "slack", "people": "Jorinde Stavseng · DM" }, "out": "Slack · Jorinde Stavseng" },
+    { "name": "Slack channel", "row": { "meeting": null, "source": "slack", "people": "Henja Hübert-Lakhmari · #ai-guild" }, "out": "Slack · Henja Hübert-Lakhmari" },
+    { "name": "Slack without people", "row": { "meeting": null, "source": "slack", "people": null }, "out": "" },
+    { "name": "chat", "row": { "meeting": null, "source": "chat", "people": null }, "out": "" },
+    { "name": "capture", "row": { "meeting": null, "source": "capture", "people": "Sam" }, "out": "" }
+  ]
+}
