@@ -159,6 +159,14 @@ function pruneBriefs(db: Database, now = Date.now()) {
   applyChanges(db, old.map((b) => ({ table: 'briefs', id: b.id, profile: b.profile, deleted: true, updated_at: now, fields: { text: null, rows: null } })));
 }
 
+// Before 09:00 a profile's brief waits until today's done check has finished or failed, so what it closes is in the brief.
+function waitsForDoneCheck(db: Database, profile: Profile, now: number) {
+  if (new Date(now).getHours() >= 9) return false;
+  if (getMeta(db, `donecheck:${profile}:${ymd(now)}`) == null) return true;
+  const scan = JSON.parse(getMeta(db, `scan:donecheck:${profile}`) ?? '{}') as { ok?: number; failed?: number };
+  return Math.max(scan.ok ?? 0, scan.failed ?? 0) < new Date(now).setHours(0, 0, 0, 0);
+}
+
 // Weekdays from 08:00 until 17:00 each profile with something on gets one brief stored for the phone and one push; a failed
 // push or an empty brief retries, so a calendar imported later that day still gets one.
 export async function runBriefs(db: Database, now = Date.now(), push = pushNtfy) {
@@ -168,7 +176,7 @@ export async function runBriefs(db: Database, now = Date.now(), push = pushNtfy)
   const sent: Profile[] = [];
   for (const profile of PROFILES) {
     const key = `brief:${profile}:${ymd(now)}`;
-    if (getMeta(db, key) != null) continue;
+    if (getMeta(db, key) != null || waitsForDoneCheck(db, profile, now)) continue;
     const id = briefId(now);
     const b = buildBrief(db, profile, now);
     if (b.empty) continue;

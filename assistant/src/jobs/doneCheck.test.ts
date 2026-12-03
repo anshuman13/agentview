@@ -355,14 +355,14 @@ test('a pass that throws saves what came in and rethrows', async () => {
   expect(seen(db)).toEqual({ a: NOW, b: NOW });
 });
 
-test('runs once per profile on a weekday from 09:00, skips paused profiles and records scan:donecheck:<profile>', async () => {
+test('runs once per profile on a weekday from 07:00, skips paused profiles and records scan:donecheck:<profile>', async () => {
   const db = openDb(':memory:');
   item(db, 'a', {});
   item(db, 'b', {}, OLD, 'personal');
   const calls: { prompt: string; names: string[] }[] = [];
   const model = stub([{ id: 'a', verdict: 'open' }], calls);
   const notPaused = async () => false;
-  expect(await runDoneChecks(db, new Date(2026, 11, 2, 8, 59).getTime(), model, notPaused)).toEqual([]);
+  expect(await runDoneChecks(db, new Date(2026, 11, 2, 6, 59).getTime(), model, notPaused)).toEqual([]);
   expect(await runDoneChecks(db, NOW, model, async (_db, p) => p === 'personal')).toEqual(['work']);
   expect(await runDoneChecks(db, NOW + 60_000, model, notPaused)).toEqual(['personal']);
   expect(await runDoneChecks(db, NOW + 120_000, model, notPaused)).toEqual([]);
@@ -376,7 +376,7 @@ test('personal runs on a Saturday at 10:00, work does not', async () => {
   const db = openDb(':memory:');
   const model = stub([], []);
   const notPaused = async () => false;
-  expect(await runDoneChecks(db, new Date(2026, 11, 5, 8, 59).getTime(), model, notPaused)).toEqual([]);
+  expect(await runDoneChecks(db, new Date(2026, 11, 5, 6, 59).getTime(), model, notPaused)).toEqual([]);
   expect(await runDoneChecks(db, new Date(2026, 11, 5, 10).getTime(), model, notPaused)).toEqual(['personal']);
 });
 

@@ -1,12 +1,19 @@
 import { expect, it } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
+import { ymd } from '../core/time.js';
 import { aheadDay, briefId, buildBrief, runAhead, runBriefs } from './brief.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime();
 const MON = 2;
 
+const doneChecked = (db: ReturnType<typeof openDb>, profile: string, t: number, result: 'ok' | 'failed' = 'ok') => {
+  setMeta(db, `donecheck:${profile}:${ymd(t)}`, JSON.stringify({ tries: 1 }));
+  setMeta(db, `scan:donecheck:${profile}`, JSON.stringify({ scan: `donecheck:${profile}`, [result]: t }));
+};
+
 function seed() {
   const db = openDb(':memory:');
+  for (const profile of ['work', 'personal']) doneChecked(db, profile, at(MON, 7, 5));
   const meeting = db.prepare("INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES (?, 'work', 1, 0, ?, ?, ?)");
   meeting.run('a', 'Standup', at(MON, 9), at(MON, 9, 30));
   meeting.run('b', 'Review', at(MON, 13), at(MON, 14));
@@ -94,6 +101,22 @@ it('stores and pushes once per profile and weekday morning', async () => {
   expect(db.prepare('SELECT profile, kind FROM briefs WHERE id = ?').all(briefId(at(MON, 8)))).toEqual([{ profile: 'work', kind: 'morning' }]);
   expect(await runBriefs(seed(), at(MON + 1, 17), push)).toEqual([]);
   expect(await runBriefs(seed(), at(MON - 2, 8), push)).toEqual([]);
+});
+
+it('waits for the day\'s done check until 09:00', async () => {
+  const push = async () => true;
+  const db = seed();
+  db.prepare("DELETE FROM meta WHERE key LIKE '%donecheck:%'").run();
+  expect(await runBriefs(db, at(MON, 8), push)).toEqual([]);
+  setMeta(db, `donecheck:work:${ymd(at(MON, 8))}`, JSON.stringify({ tries: 1 }));
+  setMeta(db, 'scan:donecheck:work', JSON.stringify({ scan: 'donecheck:work', ok: at(MON - 3, 9) }));
+  expect(await runBriefs(db, at(MON, 8, 10), push)).toEqual([]);
+  doneChecked(db, 'work', at(MON, 8, 15), 'failed');
+  expect(await runBriefs(db, at(MON, 8, 20), push)).toEqual(['work']);
+  const late = seed();
+  late.prepare("DELETE FROM meta WHERE key LIKE '%donecheck:%'").run();
+  expect(await runBriefs(late, at(MON, 8, 59), push)).toEqual([]);
+  expect(await runBriefs(late, at(MON, 9), push)).toEqual(['work']);
 });
 
 it('retries a failed push without storing the brief twice', async () => {

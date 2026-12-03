@@ -57,7 +57,7 @@ usage the same way chats do (see [features.md](features.md#personal-and-work-cla
 | actions | Proposed Slack messages and Linear issues from a meeting; synced but unused, since meeting actions are items with `meeting_id` |
 | jobs, runs | Scheduled jobs (one with a `repo` starts a worktree chat on the AgentView server instead of running here, see autopilot.md) and their run history; a job with Only push when it found something on sends no push for a reply starting with `NOTHING NEW`; a day after a job is deleted its runs are deleted too |
 | chats | Slack channels and DMs the scan read, each with a running summary |
-| briefs | Morning briefs (kind `morning`, title line in `text` whose "N need you" counts what waits on my reply as the Reply queue does: suggested Slack and Gmail asks, not You said rows, rolled fewer than 3 times, one JSON `rows` entry per line: `section, title, meta, item, meeting`), Slack summaries (`slack`) and the unanswered sent mail list (`waiting`) |
+| briefs | Morning briefs (kind `morning`, title line in `text` whose "N need you" counts what waits on my reply as the Reply queue does: suggested Slack and Gmail asks, not You said rows, rolled fewer than 3 times, one JSON `rows` entry per line: `section, title, meta, item, meeting`), Slack summaries (`slack`) and the unanswered sent mail list (`waiting`). A profile's morning brief goes out weekdays from 08:00, but before 09:00 it waits until that day's done check has finished or failed (its `donecheck:<profile>:<ymd>` key is set and `scan:donecheck:<profile>` has an `ok` or `failed` time from today), so what the check closes or calls Maybe done is in the same morning's brief |
 | people, links, embeddings | Planned: people merged across sources, item links and vectors; nothing fills them yet |
 
 ## Slack and Gmail scans
@@ -118,10 +118,10 @@ apps drop them; open, done and dismissed ones stay.
 
 ### Done check
 
-Once a day (work on weekdays only, personal every day), at the first minute tick from 09:00 to 19:00, each profile gets one done check (meta
+Once a day (work on weekdays only, personal every day), at the first minute tick from 07:00 to 19:00, each profile gets one done check (meta
 `donecheck:<profile>:<ymd>` holds the tries and the failure time; a run that failed without saving a verdict gets one
 more try at least an hour later, two tries a day at most), skipped while its account is at the
-usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It picks up to 40 open and suggested tasks of every source but
+usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It starts at 07:00 so it runs before the morning brief, which waits for it until 09:00 at the latest. It picks up to 40 open and suggested tasks of every source but
 calendar and points, and unassigned meeting actions changed in the last 30 days (a done verdict dismisses them with `auto-done` and `was-unassigned`, which keeps them out of Done today and the brief's Closed by Codex list, and Restore puts them back to unassigned), that I have not touched since before local midnight of the run's day, so a task touched any time yesterday is checked this morning (rollover moves, and the rollover's demotion of a thrice-rolled task to suggested, do not count as touches), the ones checked longest ago first (meta `donecheck:seen`,
 task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model, and so does one holding a
 GitHub PR URL that `gh pr view <url> --json state,title` reports as MERGED (one call per URL, reason "PR merged:

@@ -292,12 +292,12 @@ export const doneCheckScan = (profile: Profile, model = haiku, isPaused = paused
   dry: (db) => dryCheck(db, profile, Date.now(), model),
 });
 
-// Weekdays from 09:00 each profile gets one done check a day, skipped while its account is at the usage limit. A run
+// Weekdays from 07:00 each profile gets one done check a day, skipped while its account is at the usage limit. A run
 // that failed without saving any verdict gets one more try at least an hour later; the result is under scan:donecheck:<profile>.
 export async function runDoneChecks(db: Database, now = Date.now(), model = haiku, isPaused = paused) {
   const ran: Profile[] = [];
   for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) {
-    if (!inWeekHours(now, 9, 19, profile === 'personal')) continue;
+    if (!inWeekHours(now, 7, 19, profile === 'personal')) continue;
     const key = `donecheck:${profile}:${ymd(now)}`;
     db.prepare("DELETE FROM meta WHERE substr(key, 1, length(?)) = ? AND key != ?").run(`donecheck:${profile}:`, `donecheck:${profile}:`, key);
     const prev = triesOf(getMeta(db, key));
