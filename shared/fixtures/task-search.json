@@ -67,7 +67,10 @@
       { "name": "@person matches people", "query": "@kari", "ids": ["o1", "s1", "d1"] },
       { "name": "filters only", "query": "is:open due:today @kari", "ids": ["o1"] },
       { "name": "unknown value is a plain word", "query": "is:later", "ids": [] },
-      { "name": "bare @ is ignored", "query": "@", "ids": [] }
+      { "name": "bare @ is ignored", "query": "@", "ids": [] },
+      { "name": "is:unassigned lists only unassigned", "query": "is:unassigned", "ids": ["u1", "o3"] },
+      { "name": "is:unassigned with a word", "query": "is:unassigned pay", "ids": ["o3"] },
+      { "name": "is:unassigned with due:today gives nothing", "query": "is:unassigned due:today", "ids": [] }
     ]
   },
   "highlight": [
@@ -87,6 +90,7 @@
       { "token": "due:week", "label": "This week" },
       { "token": "due:overdue", "label": "Overdue" },
       { "token": "is:review", "label": "Review" },
+      { "token": "is:unassigned", "label": "Unassigned" },
       { "token": "is:note", "label": "Notes" },
       { "token": "is:done", "label": "Done" }
     ],
@@ -100,7 +104,8 @@
       { "name": "remove in any case", "query": "IS:Open Invoice", "token": "is:open", "out": "Invoice", "on": [] },
       { "name": "swap in any case keeps the word case", "query": "Invoice DUE:Week", "token": "due:today", "out": "Invoice due:today", "on": ["due:today"] },
       { "name": "extra spaces collapse", "query": "  invoice   is:note ", "token": "is:note", "out": "invoice", "on": [] },
-      { "name": "an unknown value is a word and stays", "query": "is:later", "token": "is:open", "out": "is:later is:open", "on": ["is:open"] }
+      { "name": "an unknown value is a word and stays", "query": "is:later", "token": "is:open", "out": "is:later is:open", "on": ["is:open"] },
+      { "name": "Unassigned swaps out Review", "query": "invoice is:review", "token": "is:unassigned", "out": "invoice is:unassigned", "on": ["is:unassigned"] }
     ]
   }
 }

@@ -29,7 +29,7 @@ const byDue = (a: SearchRow, b: SearchRow) => {
   return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x - y;
 };
 
-const IS: Record<string, string[]> = { open: ['open', 'suggested'], done: ['done', 'dismissed'], note: ['note'], review: ['suggested'] };
+const IS: Record<string, string[]> = { open: ['open', 'suggested'], done: ['done', 'dismissed'], note: ['note'], review: ['suggested'], unassigned: ['unassigned'] };
 const DUE = ['today', 'overdue', 'week'];
 
 export type Query = { words: string[]; tags: string[]; people: string[]; is: string[]; due: string[] };
@@ -135,6 +135,7 @@ export const TASK_CHIPS = [
   { token: 'due:week', label: 'This week' },
   { token: 'due:overdue', label: 'Overdue' },
   { token: 'is:review', label: 'Review' },
+  { token: 'is:unassigned', label: 'Unassigned' },
   { token: 'is:note', label: 'Notes' },
   { token: 'is:done', label: 'Done' },
 ] as const;
