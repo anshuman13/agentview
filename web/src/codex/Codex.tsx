@@ -23,6 +23,7 @@ import { AddSheet } from './tasks/AddSheet';
 import { TagPage } from './tasks/TagPage';
 import { useActions } from './tasks/Task';
 import { DayGroup, TaskList, type Day } from './tasks/TaskGroup';
+import { UnassignedSection } from './tasks/UnassignedGroup';
 import { Overview, Review } from './Overview';
 import { useSplit } from './tasks/split';
 import { dayGroups } from './tasks/dayGroups';
@@ -167,6 +168,7 @@ export function Assistant() {
               </section>
             )}
             {days.slice(1).map(section)}
+            <UnassignedSection rows={s.unassigned} now={now} />
             {loading ? <Skeleton /> : empty && (
               <EmptyState size="md" icon="pass" title={nextLater ? `All clear. Next: ${when(nextLater.starts_at!)} ${nextLater.title}` : 'All clear'} />
             )}

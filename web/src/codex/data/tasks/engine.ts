@@ -123,12 +123,13 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
   const today = new Date(now).setHours(0, 0, 0, 0);
   const due = new Map<ItemRow, number | null>();
   const changed = new Map<ItemRow, number>();
-  const open: ItemRow[] = [], review: ItemRow[] = [], notes: ItemRow[] = [], doneToday: ItemRow[] = [];
+  const open: ItemRow[] = [], review: ItemRow[] = [], notes: ItemRow[] = [], doneToday: ItemRow[] = [], unassigned: ItemRow[] = [];
   for (const r of items) {
     if (r.deleted || (profile !== 'all' && r.profile !== profile)) continue;
     if (r.status === 'open' && !isCalendar(r)) { open.push(r); due.set(r, atTime(r.at)); }
     else if (r.status === 'suggested') { review.push(r); changed.set(r, statusTime(r)); }
     else if (r.status === 'note') notes.push(r);
+    else if (r.status === 'unassigned') unassigned.push(r);
     else if (r.status === 'done' || (r.status === 'dismissed' && isAutoDone(r.tags) && !wasUnassigned(r.tags))) { const t = statusTime(r); if (t >= today) { doneToday.push(r); changed.set(r, t); } }
   }
   const at = (r: ItemRow) => due.get(r)!;
@@ -142,6 +143,7 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
     asks: review,
     notes: notes.sort((a, b) => b.updated_at - a.updated_at),
     doneToday: doneToday.sort(newest),
+    unassigned,
   };
 }
 

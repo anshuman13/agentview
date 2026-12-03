@@ -62,6 +62,13 @@
 .as-drop-line { height: 2px; margin: -1px 0 -1px 36px; border-radius: var(--radius-pill); background: var(--accent); position: relative; z-index: var(--z-base); }
 .as-drop-empty { padding: var(--sp-5) 36px; font-size: var(--fs-sm); color: var(--fg-faint); }
 .as-target .as-drop-empty { color: var(--accent-text); }
+/* Tasks Unassigned: a sub-header per meeting (title opens it, day, Not mine for all) above its rows. */
+.ov-unassigned + .ov-unassigned, .ov-unassigned > .ui-row { border-top: 1px solid var(--border); }
+.ov-unassigned-head { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-7); font-size: var(--fs-sm); color: var(--fg-muted); }
+.ov-unassigned-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--fg); }
+button.ov-unassigned-title { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.ov-unassigned-head > .btn { margin-left: auto; flex: none; }
+.ov-unassigned-day { flex: none; }
 .as-ghost { position: fixed; left: 0; top: 0; z-index: var(--z-raised); max-width: 70vw; margin: -64px 0 0 -40px; padding: var(--sp-4) var(--sp-6); border-radius: var(--radius-sm); background: var(--raised); border: 1px solid var(--accent); box-shadow: var(--shadow-lg); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 
 

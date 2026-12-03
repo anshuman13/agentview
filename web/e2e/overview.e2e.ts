@@ -58,3 +58,34 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`tasks-nodate-${scheme}.png`) });
   });
 }
+
+const unassigned = [
+  ...changes,
+  row('meetings', 'm1', { title: 'Strategy day', starts_at: day - 2 * 86_400_000 + 10 * 3_600_000, ends_at: day - 2 * 86_400_000 + 11 * 3_600_000 }),
+  row('meetings', 'm2', { title: 'Mgmt training', starts_at: day - 9 * 86_400_000 + 10 * 3_600_000, ends_at: day - 9 * 86_400_000 + 11 * 3_600_000 }),
+  row('items', 'u1', { title: 'Work out what the strategy means for your team', status: 'unassigned', meeting_id: 'm1' }),
+  row('items', 'u2', { title: 'Find admin support for the training', status: 'unassigned', meeting_id: 'm2' }),
+  row('items', 'u3', { title: "Slim down tomorrow's deck", status: 'unassigned', meeting_id: 'm2', at: day - 8 * 86_400_000 + 9 * 3_600_000 }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Tasks Unassigned section in ${scheme}`, async ({ page }, info) => {
+    await page.clock.install({ time: morning });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: unassigned } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: /^Tasks( \d+)?$/ }).first().click();
+    const head = page.getByRole('button', { name: /^Unassigned/ });
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await head.click();
+    const section = page.locator('#tasks-unassigned');
+    await expect(section.getByText('Strategy day')).toBeVisible();
+    await expect(section.getByRole('button', { name: 'Not mine for all' })).toHaveCount(2);
+    await expect(section.getByRole('button', { name: 'Take it' })).toHaveCount(3);
+    expect((await section.getByText('Strategy day').boundingBox())!.y).toBeLessThan((await section.getByText('Mgmt training').boundingBox())!.y);
+    await section.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`tasks-unassigned-${scheme}.png`) });
+  });
+}
