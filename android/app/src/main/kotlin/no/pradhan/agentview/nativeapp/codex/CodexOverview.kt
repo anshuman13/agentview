@@ -277,11 +277,11 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
     if (words.isEmpty() && found.isEmpty()) return Hits(emptyList(), emptyList())
     val tasks = found.map { Hit(it, shownTitle(it), searchMarks(it, query).snip?.text ?: "", state = hitState(it, now), done = it.status == "done") }
     val meetings = searchMeetings(st.meetings.filter { !it.deleted && matchesProfile(profile, it) }, words, now)
-        .map { Hit(it, it.title ?: "Meeting", snippet(words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people")), state = it.startsAt?.let { at -> meetingWhen(at, now) }) }
+        .map { Hit(it, it.title ?: "Meeting", hitSnippet(it.title ?: "Meeting", words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people")), state = it.startsAt?.let { at -> meetingWhen(at, now) }) }
     val wikiHits = searchWiki(st.pages.filter { matchesProfile(profile, it) }, st.facts.filter { matchesProfile(profile, it) }, words.joinToString(" "))
     val ranked = searchWikiJobs(wikiHits.pages, wikiHits.claims, jobsOf(st.jobs, profile), words)
-    val wiki = ranked.pages.map { Hit(it, it.title ?: UNTITLED, snippet(words, it.str("summary")), "wiki:${it.key}") } +
+    val wiki = ranked.pages.map { Hit(it, it.title ?: UNTITLED, hitSnippet(it.title ?: UNTITLED, words, it.str("summary")), "wiki:${it.key}") } +
         ranked.claims.take(30).map { Hit(it, it.str("text") ?: "", "", claimRoute(it)) }
-    val jobs = ranked.jobs.map { Hit(it, it.str("name") ?: "Untitled job", snippet(words, it.str("prompt")), "job:${it.key}") }
+    val jobs = ranked.jobs.map { Hit(it, it.str("name") ?: "Untitled job", hitSnippet(it.str("name") ?: "Untitled job", words, it.str("prompt")), "job:${it.key}") }
     return Hits(tasks, meetings, wiki, jobs)
 }

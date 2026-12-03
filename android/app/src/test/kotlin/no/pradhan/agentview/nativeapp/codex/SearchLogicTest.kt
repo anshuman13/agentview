@@ -30,6 +30,15 @@ class SearchLogicTest {
         }
     }
 
+    @Test fun hitSnippetSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/snippet.json").readText()).jsonObject.getValue("titled").jsonArray
+        for (c in cases.map { it.jsonObject }) {
+            val words = c.getValue("words").jsonArray.map { it.jsonPrimitive.content }
+            val texts = c.getValue("texts").jsonArray.map { it.jsonPrimitive.contentOrNull }.toTypedArray()
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("out").jsonPrimitive.content, hitSnippet(c.getValue("title").jsonPrimitive.content, words, *texts))
+        }
+    }
+
     @Test fun searchTasksSharedCases() {
         for (c in fx.getValue("cases").jsonArray.map { it.jsonObject }) {
             val ids = c.getValue("ids").jsonArray.map { it.jsonPrimitive.content }

@@ -358,7 +358,7 @@ class CodexLogicTest {
         val hits = searchAll(st, "roadmap", WORK)
         assertEquals(listOf("p1", "f1"), hits.wiki.map { it.row.id })
         assertEquals(listOf("Roadmap", "The roadmap is set each quarter"), hits.wiki.map { it.title })
-        assertEquals("What ships when on the roadmap", hits.wiki[0].snippet)
+        assertEquals("", hits.wiki[0].snippet)
         assertEquals(listOf("wiki:$WORK:p1", "wiki:$WORK:p1#f1"), hits.wiki.map { it.route })
         assertEquals(listOf("j2", "j1"), hits.jobs.map { it.row.id })
         assertEquals(listOf("Untitled job", "Weekly digest"), hits.jobs.map { it.title })

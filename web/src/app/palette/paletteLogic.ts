@@ -3,10 +3,10 @@ import { providerModes, type ModeOption } from '../../../../shared/providers';
 import { paletteFeature, shownFeature } from '../../../../shared/featureUse';
 import { UNTITLED, isBlock } from '../../../../shared/util';
 import { codexMeetings } from '../../codex/data';
-import { isTask, searchAll, snippet, type Hit } from '../../codex/data/ask/search';
+import { isTask, searchAll, type Hit } from '../../codex/data/ask/search';
 import { dayLabel } from '../../codex/data/dates';
 import { meetingWhen, when } from '../../codex/tasks/time';
-import { hitState, matchHits, parseQuery, searchMarks, searchTasks, type SearchRow } from '../../../../shared/taskSearch';
+import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks, type SearchRow } from '../../../../shared/taskSearch';
 import { searchMeetings, type MeetingRow } from '../../../../shared/meetingSearch';
 import { live, wikiClaims, type Fact, type Job, type Page } from '../../codex/data/wiki/wiki';
 import { searchWikiJobs } from '../../../../shared/wikiJobSearch';
@@ -192,14 +192,14 @@ export function rankItems(items: PaletteItem[], query: string, recent: string[],
   const listed = new Set(meetings.map((m) => itemKey(m.item)));
   const transcripts = said.filter((i) => !listed.has(itemKey(i)) && listed.add(itemKey(i))).map((item) => ({ item, hits: matchHits(item.title, words) }));
   const rows = firstRecent([...found, ...meetings, ...transcripts, ...wiki.pages.map(hit(byPage)), ...wiki.claims.map(hit(byFact)), ...wiki.jobs.map(hit(byJob))], recent, max);
-  return rows.map((h) => (h.hits.length || h.item.said || h.item.kind === 'task' ? h : withSnip(h, plain, words)));
+  return rows.map((h) => (h.item.said || h.item.kind === 'task' ? h : withSnip(h, plain, words)));
 }
 
-// The fields the Search page snippets for each kind, so a row found outside its title shows why.
+// The fields the Search page snippets for each kind, only when the title has no hit (hitSnippet), as on the Search page.
 function snipText(i: PaletteItem, words: string[]): string {
-  if (i.kind === 'meeting') return snippet(words, i.meeting?.summary, i.meeting?.decisions, i.meeting?.notes, i.meeting?.people);
-  if (i.kind === 'wiki') return snippet(words, i.page?.summary);
-  if (i.kind === 'job') return snippet(words, i.job?.prompt);
+  if (i.kind === 'meeting') return hitSnippet(i.title, words, i.meeting?.summary, i.meeting?.decisions, i.meeting?.notes, i.meeting?.people);
+  if (i.kind === 'wiki') return hitSnippet(i.title, words, i.page?.summary);
+  if (i.kind === 'job') return hitSnippet(i.title, words, i.job?.prompt);
   return '';
 }
 

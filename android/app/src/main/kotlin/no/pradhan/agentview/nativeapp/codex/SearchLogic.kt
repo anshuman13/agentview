@@ -43,6 +43,10 @@ fun matchHits(text: String?, query: String): List<Int> {
 
 fun searchPlain(query: String) = parseQuery(query).words.joinToString(" ")
 
+// web shared/taskSearch.ts hitSnippet: a meeting, wiki page or job hit's snippet only when its title has none of the plain words.
+fun hitSnippet(title: String, words: List<String>, vararg texts: String?): String =
+    if (matchHits(title, words.joinToString(" ")).isNotEmpty()) "" else snippet(words, *texts)
+
 class Snip(val text: String, val hits: List<Int>)
 class Marks(val title: List<Int>, val snip: Snip?)
 

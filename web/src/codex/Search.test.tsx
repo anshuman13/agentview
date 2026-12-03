@@ -39,6 +39,15 @@ describe('Search hits', () => {
     expect(r.wiki.hits[1].snippetHits?.length).toBe(7);
   });
 
+  it('show a meeting, page or job snippet only when the title has no hit', () => {
+    const base = { profile: 'work', deleted: 0, state: 'live', updated_at: 1 };
+    const meetings = [{ ...base, id: 'm', title: 'Gateway sync', notes: 'the gateway notes', starts_at: 1 }] as never[];
+    const pages = [{ ...base, id: 'title', title: 'Gateway', summary: 'the gateway' }, { ...base, id: 'body', title: 'Platform', summary: 'the gateway' }] as never[];
+    const jobs = [{ ...base, id: 'j', name: 'Gateway check', prompt: 'check the gateway' }] as never[];
+    const r = searchAll({ ...data([]), meetings, pages, jobs }, 'gateway');
+    expect([...r.meetings.hits, ...r.wiki.hits, ...r.jobs.hits].map((h) => [h.id, h.snippet])).toEqual([['m', ''], ['title', ''], ['body', 'the gateway'], ['j', '']]);
+  });
+
   it('bold the matched words in the title and snippet', () => {
     const notes = { ...row('a', 'open', null), title: 'Send invoice', text: 'ask Kari about the invoice' } as ItemRow;
     const group = searchAll(data([notes]), 'invoice is:open', {}, 1000, String).tasks;

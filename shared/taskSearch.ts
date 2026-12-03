@@ -108,6 +108,9 @@ export function matchHits(text: string | null | undefined, query: string): numbe
   return [...hits].sort((a, b) => a - b);
 }
 
+// A meeting, wiki page or job hit's snippet: only when its title has none of the plain words, as a task hit's.
+export const hitSnippet = (title: string, words: string[], ...texts: (string | null | undefined)[]) => (matchHits(title, words.join(' ')).length ? '' : snippet(words, ...texts));
+
 // A query's plain words marked in a task's title; when the title has none, the marked snippet of its text, people, source or #tags.
 // #tag, @person and is:/due: tokens are never marked. title is the text the row shows (title, else text, else Untitled).
 export function searchMarks(row: SearchRow, query: string, title = row.title || row.text || UNTITLED) {

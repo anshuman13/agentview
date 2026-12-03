@@ -84,5 +84,64 @@
       ],
       "out": "Plan: - draft the rollout - ask legal"
     }
+  ],
+  "titled": [
+    {
+      "name": "title hit, no snippet",
+      "title": "Rollout plan",
+      "words": [
+        "rollout"
+      ],
+      "texts": [
+        "The rollout starts Monday"
+      ],
+      "out": ""
+    },
+    {
+      "name": "body-only hit shows the snippet",
+      "title": "Weekly sync",
+      "words": [
+        "budget"
+      ],
+      "texts": [
+        null,
+        "Agreed the budget for Q1"
+      ],
+      "out": "Agreed the budget for Q1"
+    },
+    {
+      "name": "one of two words in the title, no snippet",
+      "title": "Budget review",
+      "words": [
+        "budget",
+        "legal"
+      ],
+      "texts": [
+        "Ask legal first"
+      ],
+      "out": ""
+    },
+    {
+      "name": "title match is case-insensitive",
+      "title": "ROLLOUT",
+      "words": [
+        "rollout"
+      ],
+      "texts": [
+        "rollout notes"
+      ],
+      "out": ""
+    },
+    {
+      "name": "no hit anywhere",
+      "title": "Weekly sync",
+      "words": [
+        "zebra"
+      ],
+      "texts": [
+        "Nothing here"
+      ],
+      "out": ""
+    }
   ]
 }

@@ -7,7 +7,7 @@ import { currentClaim, isOld, live, rowMatcher, searchWiki, type Fact, type Job,
 import { peopleOf, sameName } from '../meetings/meetings';
 import { searchMeetings } from '../../../../../shared/meetingSearch';
 import { UNTITLED } from '../../../../../shared/util';
-import { hitState, matchHits, parseQuery, searchMarks, searchTasks } from '../../../../../shared/taskSearch';
+import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks } from '../../../../../shared/taskSearch';
 import { dayLabel } from '../dates';
 import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
 
@@ -87,15 +87,15 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
   const filtered = words.length ? searchWiki(data.pages, data.facts, plain) : { pages: [], claims: [] };
   const found = searchWikiJobs(filtered.pages, filtered.claims, live(data.jobs).filter(hitJob), words);
   const wiki = [
-    ...found.pages.map((p) => (): Hit => ({ id: p.id, profile: p.profile, title: p.title || UNTITLED, snippet: snippet(words, p.summary), page: p.id })),
+    ...found.pages.map((p) => (): Hit => ({ id: p.id, profile: p.profile, title: p.title || UNTITLED, snippet: hitSnippet(p.title || UNTITLED, words, p.summary), page: p.id })),
     ...found.claims.slice(0, WIKI_CLAIM_CAP).map((f) => (): Hit => ({ id: f.id, profile: f.profile, title: snippet(words, f.text) || f.text || '', snippet: '', page: f.page_id })),
   ];
   const jobs = found.jobs;
   return {
     tasks: { hits: tasks.slice(0, caps.tasks ?? GROUP_CAP).map((r) => taskHit(r, query, now, due)), total: tasks.length },
-    meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', when: m.starts_at ? meetingAt(m.starts_at) : undefined, snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),
+    meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', when: m.starts_at ? meetingAt(m.starts_at) : undefined, snippet: hitSnippet(m.title || 'Meeting', words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),
     wiki: group(wiki, (hit) => hit(), caps.wiki, plain),
-    jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: snippet(words, j.prompt) }), caps.jobs, plain),
+    jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: hitSnippet(j.name || 'Untitled job', words, j.prompt) }), caps.jobs, plain),
     total: tasks.length + meetings.length + wiki.length + jobs.length,
   };
 }
