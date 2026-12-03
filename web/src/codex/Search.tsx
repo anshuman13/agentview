@@ -4,7 +4,7 @@ import { GROUP_CAP, openedHits, searchAll, transcriptHits, type Group, type Hit,
 import { Button, Chip, ShowAll, ShowToggle } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
-import { changeRecent, loadRecent } from './data/ask/recent';
+import { changeRecent, loadRecent, watchRecent } from './data/ask/recent';
 import { parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
 import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
@@ -134,6 +134,7 @@ export function Search({ onMenu }: { onMenu: () => void }) {
   const key = (h: Hit) => `${h.profile}:${h.id}`;
   const [recent, setRecent] = useState(loadRecent);
   const change = (f: (p: SearchRecent) => SearchRecent) => setRecent(changeRecent(f));
+  useEffect(() => watchRecent(setRecent), []);
   const found = r.total + transcripts.total;
   useEffect(() => {
     if (blank || !found) return;

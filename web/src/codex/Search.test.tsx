@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
+import { stubGlobal, unstubAllGlobals } from '../../../testing';
+import { RECENT, loadRecent, rememberOpened, watchRecent } from './data/ask/recent';
+import type { SearchRecent } from '../../../shared/searchRecent';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { Hits, nextHit, SearchResults, SearchStart, SCOPE_PAGE, type ScopeGroup } from './Search';
@@ -124,6 +127,31 @@ describe('Search hits', () => {
     find(SearchStart(props))!.props.onClick!();
     expect(filled).toBe('rollout plan');
     expect(renderToStaticMarkup(<SearchStart {...props} recent={{ queries: [], opened: [] }} opened={[]} />)).toBe('');
+  });
+});
+
+describe('Search recents live', () => {
+  afterEach(() => unstubAllGlobals());
+
+  it('follow a palette open in this tab and a change from another tab', () => {
+    const data = new Map<string, string>();
+    stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });
+    stubGlobal('window', new EventTarget());
+    stubGlobal('StorageEvent', class extends Event { key: string | null; constructor(t: string, i: { key?: string } = {}) { super(t); this.key = i.key ?? null; } });
+    const items = [row('a', 'open', null), row('b', 'open', null)];
+    let recent: SearchRecent = loadRecent();
+    const start = () => renderToStaticMarkup(<SearchStart recent={recent} opened={openedHits(recent.opened, { items, meetings: [], pages: [], jobs: [] }, 1000, String)} all onQuery={() => {}} onOpen={() => {}} onClear={() => {}} />);
+    const stop = watchRecent((r) => (recent = r));
+    expect(start()).toBe('');
+    rememberOpened('task:work:a');
+    expect(start()).toContain('Recently opened');
+    expect(start()).toContain('Ship a');
+    data.set(RECENT, JSON.stringify({ queries: [], opened: ['task:work:b'] }));
+    window.dispatchEvent(new StorageEvent('storage', { key: RECENT }));
+    expect(start()).toContain('Ship b');
+    stop();
+    rememberOpened('task:work:a');
+    expect(start()).not.toContain('Ship a');
   });
 });
 

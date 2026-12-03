@@ -4,6 +4,24 @@ import { save, storedStrings } from '../../../ui/util';
 // The Search page start state, also the palette's recently opened list.
 export const RECENT = 'codex:search:recent';
 const OLD_PALETTE = 'agentview.palette.items';
+const CHANGED = 'codex:search:recent-changed';
+
+function store(next: SearchRecent) {
+  save(RECENT, next);
+  try { window.dispatchEvent(new Event(CHANGED)); } catch {}
+}
+
+// Calls f with the list whenever this tab or another one changes it.
+export function watchRecent(f: (r: SearchRecent) => void): () => void {
+  const local = () => f(loadRecent());
+  const other = (e: StorageEvent) => { if (e.key === RECENT) local(); };
+  window.addEventListener(CHANGED, local);
+  window.addEventListener('storage', other);
+  return () => {
+    window.removeEventListener(CHANGED, local);
+    window.removeEventListener('storage', other);
+  };
+}
 
 // The palette's old list goes after the Search page's once: its task, meeting, wiki and job keys.
 export function carryOver(opened: string[], old: string[]): string[] {
@@ -26,7 +44,7 @@ export function loadRecent(): SearchRecent {
 
 export function changeRecent(f: (p: SearchRecent) => SearchRecent): SearchRecent {
   const next = f(loadRecent());
-  save(RECENT, next);
+  store(next);
   return next;
 }
 
