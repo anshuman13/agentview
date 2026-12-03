@@ -1,11 +1,14 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
-import { taskMatches } from '../data/ask/match';
+import { searchTasks } from '../../../../shared/taskSearch';
+import { useAssistantData } from '../data';
+import { isTask } from '../data/ask/search';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/Button';
 import { EmptyState } from '../../ui/Panel';
+import { Row } from '../../ui/Row';
 import { Section, sectionCount } from '../../ui/Section';
-import type { List } from '../view';
+import { openSearch, useView, type List } from '../view';
 
 // / on Tasks opens the search when nothing else has focus.
 export function useTaskSearch(list: List, root: RefObject<HTMLElement | null>) {
@@ -34,14 +37,20 @@ export function SearchBar({ query, setQuery }: { query: string; setQuery: (q: st
   );
 }
 
-export function SearchResults({ query, candidates, rows }: { query: string; candidates: ItemRow[]; rows: (rs: ItemRow[], key?: string, droppable?: boolean) => ReactElement }) {
-  const q = query.trim().toLowerCase();
-  const seen = new Set<string>();
-  const found = candidates.filter((r) => taskMatches(r, q) && !seen.has(r.profile + r.id) && seen.add(r.profile + r.id));
+// All tasks and notes of the shown profile, ranked, not only the rows on screen.
+export const slashSearch = (items: ItemRow[], filter: string, query: string) => searchTasks(items.filter((r) => isTask(r) && (filter === 'all' || r.profile === filter)), query);
+
+export const SearchEverything = ({ query }: { query: string }) => <Row leading={<Icon name="search" />} title={`Search everything for "${query.trim()}"`} onClick={() => openSearch(query.trim())} />;
+
+export function SearchResults({ query, rows }: { query: string; rows: (rs: ItemRow[], key?: string, droppable?: boolean) => ReactElement }) {
+  const { items } = useAssistantData();
+  const { filter } = useView();
+  const found = slashSearch(items, filter, query);
   return (
     <section className="as-results">
       <Section label="Results" count={sectionCount(found.length)} />
       {found.length ? rows(found, undefined, false) : <EmptyState size="sm" icon="search" title="No task matches" />}
+      <SearchEverything query={query} />
     </section>
   );
 }
