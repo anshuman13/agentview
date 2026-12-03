@@ -12,7 +12,7 @@ class Query(val words: List<String>, val tags: List<String>, val people: List<St
     val empty get() = words.isEmpty() && tags.isEmpty() && people.isEmpty() && isOf.isEmpty() && due.isEmpty()
 }
 
-private val IS = mapOf("open" to listOf("open", "suggested", "unassigned"), "done" to listOf("done", "dismissed"), "note" to listOf("note"), "review" to listOf("suggested"))
+private val IS = mapOf("open" to listOf("open", "suggested"), "done" to listOf("done", "dismissed"), "note" to listOf("note"), "review" to listOf("suggested"))
 private val DUE = listOf("today", "overdue", "week")
 
 fun parseQuery(query: String): Query {
@@ -41,19 +41,22 @@ fun matchHits(text: String?, query: String): List<Int> {
 }
 
 private fun dueBefore(due: String, now: Long): Long =
-    if (due == "overdue") now
-    else java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate().plusDays(if (due == "week") 7 else 1).atStartOfDay(codexZone).toInstant().toEpochMilli()
+    java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate()
+        .plusDays(when (due) { "week" -> 7L; "today" -> 1L; else -> 0L }).atStartOfDay(codexZone).toInstant().toEpochMilli()
+
+// web shared/taskSearch.ts overdue: the rule of the Tasks Overdue section, open and due before the start of today.
+fun overdue(r: Row, now: Long): Boolean = r.status == "open" && r.at.let { it != null && it < dueBefore("overdue", now) }
 
 private fun passes(q: Query, r: Row, now: Long): Boolean {
     if (!q.isOf.all { r.status in IS.getValue(it) }) return false
     if (q.due.isEmpty()) return true
     val at = r.at ?: return false
-    return r.status in IS.getValue("open") && q.due.all { at < dueBefore(it, now) }
+    return r.status == "open" && q.due.all { if (it == "overdue") overdue(r, now) else at < dueBefore(it, now) }
 }
 
 // web shared/taskSearch.ts searchTasks: the filters, then every word in title, notes, people, source or tags (a #word in
-// tags only, an @word in people); open, suggested and unassigned first, then notes, then done; every word in the title
-// before some before none; open rows by due time (undated last), notes and done rows newest first.
+// tags only, an @word in people); open and suggested first, then unassigned, then notes, then done; every word in the title
+// before some before none; open and unassigned rows by due time (undated last), notes and done rows newest first.
 fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMillis()): List<Row> {
     val q = parseQuery(query)
     if (q.empty) return emptyList()
@@ -69,11 +72,11 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
         if (!plain.all { hay.contains(it) }) return@mapNotNull null
         val title = (r.title ?: "").lowercase()
         val inTitle = plain.count { title.contains(it) }
-        val group = when (r.status) { "done" -> 2; "note" -> 1; else -> 0 }
+        val group = when (r.status) { "unassigned" -> 1; "note" -> 2; "done" -> 3; else -> 0 }
         Hit(r, group, if (inTitle == plain.size) 0 else if (inTitle > 0) 1 else 2)
     }
     return hits.sortedWith(compareBy<Hit>({ it.group }, { it.tier }).then { a, b ->
-        if (a.group == 0) {
+        if (a.group <= 1) {
             val x = a.row.at
             val y = b.row.at
             if (x == null) (if (y == null) 0 else 1) else if (y == null) -1 else x.compareTo(y)
@@ -92,7 +95,8 @@ fun hitState(row: Row, now: Long, due: (Long) -> String = { whenText(it, now) },
     "done", "dismissed" -> "Done ${day(row.updatedAt)}"
     "note" -> "Note"
     "suggested" -> "To review"
-    else -> row.at?.let { if (it < now) "Overdue" else "Due ${due(it)}" }
+    "unassigned" -> "Unassigned"
+    else -> row.at?.let { if (overdue(row, now)) "Overdue" else "Due ${due(it)}" }
 }
 
 // A search hit's meta parts: the profile only under Show All, then the state, then the snippet.
