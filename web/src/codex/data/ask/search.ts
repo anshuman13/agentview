@@ -20,12 +20,12 @@ export type Results = { tasks: Group; meetings: Group; wiki: Group; jobs: Group;
 type SearchData = { items: ItemRow[]; meetings: Meeting[]; facts: Fact[]; pages: Page[]; jobs: Job[] };
 
 // Builds hits only for the rows shown, since a short query can match thousands of rows.
-const group = <T,>(rows: T[], hit: (r: T) => Hit, all = false): Group => ({ hits: (all ? rows : rows.slice(0, GROUP_CAP)).map(hit), total: rows.length });
+const group = <T,>(rows: T[], hit: (r: T) => Hit, cap = GROUP_CAP): Group => ({ hits: rows.slice(0, cap).map(hit), total: rows.length });
 
 export const isTask = (r: ItemRow) => !r.deleted && !['dismissed', POINT, RAISED, GOAL].includes(r.status ?? '');
 
-// due formats a due time the way the task row does; Search passes the task row's when.
-export function searchAll(data: SearchData, query: string, expanded: string[] = [], now = Date.now(), due: (at: number) => string = dayLabel): Results {
+// caps sets how many hits a group builds (GROUP_CAP by default); due formats a due time the way the task row does.
+export function searchAll(data: SearchData, query: string, caps: Partial<Record<string, number>> = {}, now = Date.now(), due: (at: number) => string = dayLabel): Results {
   const words = queryWords(query);
   const none = { hits: [], total: 0 };
   if (!words.length) return { tasks: none, meetings: none, wiki: none, jobs: none, total: 0 };
@@ -39,10 +39,10 @@ export function searchAll(data: SearchData, query: string, expanded: string[] = 
   ];
   const jobs = live(data.jobs).filter((j) => hitJob(j));
   return {
-    tasks: group(tasks, (r) => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' }), expanded.includes('tasks')),
-    meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), expanded.includes('meetings')),
-    wiki: group(wiki, (hit) => hit(), expanded.includes('wiki')),
-    jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: snippet(words, j.prompt) }), expanded.includes('jobs')),
+    tasks: group(tasks, (r) => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' }), caps.tasks),
+    meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings),
+    wiki: group(wiki, (hit) => hit(), caps.wiki),
+    jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: snippet(words, j.prompt) }), caps.jobs),
     total: tasks.length + meetings.length + wiki.length + jobs.length,
   };
 }

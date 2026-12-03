@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Hits } from './Search';
+import type { ReactElement } from 'react';
+import { Hits, SearchResults, SCOPE_PAGE, type ScopeGroup } from './Search';
 import { searchAll } from './data/ask/search';
 import type { ItemRow } from './data/sync';
 
@@ -9,7 +10,7 @@ const data = (items: ItemRow[]) => ({ items, meetings: [], facts: [], pages: [],
 
 describe('Search hits', () => {
   it('give task hits their state and mark done ones', () => {
-    const hits = searchAll(data([row('a', 'open', 500), row('b', 'open', 2000), row('c', 'done', null, 900), row('d', 'note', null)]), 'ship', [], 1000, String).tasks.hits;
+    const hits = searchAll(data([row('a', 'open', 500), row('b', 'open', 2000), row('c', 'done', null, 900), row('d', 'note', null)]), 'ship', {}, 1000, String).tasks.hits;
     expect(hits.map((h) => [h.id, h.state, h.done])).toEqual([['a', 'Overdue', false], ['b', 'Due 2000', false], ['d', 'Note', false], ['c', expect.stringMatching(/^Done /), true]]);
   });
 
@@ -20,5 +21,28 @@ describe('Search hits', () => {
     expect(html).not.toContain('Work');
     expect(html).toContain('past');
     expect(renderToStaticMarkup(<Hits label="Tasks and notes" group={group} open={() => {}} onAll={() => {}} />)).toContain('Work');
+  });
+
+  it('show one scope at a time and pick a scope from Show all', () => {
+    const tasks = Array.from({ length: 12 }, (_, i) => row(`t${i}`, 'open', null));
+    const meetings = Array.from({ length: 7 }, (_, i) => ({ id: `m${i}`, profile: 'work', title: `Ship review ${i}`, starts_at: i, deleted: 0 })) as never[];
+    const groups = (scope: string): ScopeGroup[] => {
+      const r = searchAll({ ...data(tasks), meetings }, 'ship', scope === 'all' ? {} : { [scope]: SCOPE_PAGE });
+      return [
+        { key: 'tasks', label: 'Tasks and notes', group: r.tasks, open: () => {} },
+        { key: 'meetings', label: 'Meetings', group: r.meetings, open: () => {} },
+        { key: 'jobs', label: 'Jobs', group: r.jobs, open: () => {} },
+      ];
+    };
+    const html = renderToStaticMarkup(<SearchResults groups={groups('tasks')} scope="tasks" all={false} onScope={() => {}} onMore={() => {}} />);
+    expect(html.match(/ui-row-title/g)?.length).toBe(12);
+    expect(html).not.toContain('Ship review');
+    expect(html).toContain('All<span class="sr-n">19</span>');
+    expect(html).not.toContain('Jobs');
+    let picked = '';
+    const out = SearchResults({ groups: groups('all'), scope: 'all', all: false, onScope: (s) => (picked = s), onMore: () => {} }) as ReactElement<{ children: ReactElement[] }>;
+    const hits = (out.props.children[1] as unknown as ReactElement<{ label: string; onAll: () => void }>[]).find((h) => h.props.label === 'Meetings')!;
+    hits.props.onAll();
+    expect(picked).toBe('meetings');
   });
 });

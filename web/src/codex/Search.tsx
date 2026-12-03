@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAssistantData, useCodex } from './data';
 import { GROUP_CAP, searchAll, type Group, type Hit } from './data/ask/search';
-import { ShowAll } from '../ui/Button';
+import { Chip, ShowAll, ShowToggle } from '../ui/Button';
+import { SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
 import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { cx } from '../ui/util';
@@ -25,8 +26,9 @@ export function hitMeta(h: Hit, all: boolean): ReactNode {
   return parts.map((p, i) => <Fragment key={i}>{i > 0 && ' \u00b7 '}{p === h.state ? <span className="sr-late">{p}</span> : p}</Fragment>);
 }
 
-export function Hits({ label, group, open, onAll, said, all = true }: { label: string; group: Group; open: (h: Hit) => void; onAll: () => void; said?: boolean; all?: boolean }) {
+export function Hits({ label, group, open, onAll, said, all = true, scoped }: { label: string; group: Group; open: (h: Hit) => void; onAll: () => void; said?: boolean; all?: boolean; scoped?: boolean }) {
   if (!group.total) return null;
+  const left = group.total - group.hits.length;
   return (
     <section>
       <Section label={label} count={group.total} />
@@ -35,8 +37,30 @@ export function Hits({ label, group, open, onAll, said, all = true }: { label: s
           <Row key={h.profile + h.id} className={cx(said && 'sr-said', h.done && 'past')} title={h.title} meta={hitMeta(h, all)} onClick={() => open(h)} />
         ))}
       </div>
-      {group.total > group.hits.length && <ShowAll count={group.total} onClick={onAll} />}
+      {left > 0 && (scoped ? <ShowToggle count={left} onClick={onAll} /> : <ShowAll count={group.total} onClick={onAll} />)}
     </section>
+  );
+}
+
+export const SCOPE_PAGE = 50;
+export type ScopeGroup = { key: Exclude<SearchScope, 'all'>; label: string; group: Group; open: (h: Hit) => void; said?: boolean };
+
+// The scope chips (All always, the rest only with hits), then every group 5 at a time under All, or the scoped group alone.
+export function SearchResults({ groups, scope, all, onScope, onMore }: { groups: ScopeGroup[]; scope: SearchScope; all: boolean; onScope: (s: SearchScope) => void; onMore: () => void }) {
+  const total = (k: SearchScope) => (k === 'all' ? groups.reduce((n, g) => n + g.group.total, 0) : (groups.find((g) => g.key === k)?.group.total ?? 0));
+  return (
+    <>
+      <div className="sr-scopes" role="tablist" aria-label="Search scope">
+        {SEARCH_SCOPES.filter((s) => s.key === 'all' || total(s.key) > 0).map((s) => (
+          <Chip key={s.key} role="tab" aria-selected={scope === s.key} on={scope === s.key} onClick={() => onScope(s.key)}>
+            {s.label}<span className="sr-n">{total(s.key)}</span>
+          </Chip>
+        ))}
+      </div>
+      {groups.filter((g) => scope === 'all' || g.key === scope).map((g) => (
+        <Hits key={g.key} label={g.label} group={g.group} open={g.open} said={g.said} all={all} scoped={scope !== 'all'} onAll={scope === 'all' ? () => onScope(g.key) : onMore} />
+      ))}
+    </>
   );
 }
 
@@ -47,13 +71,18 @@ export function Search({ onMenu }: { onMenu: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   useScrolledHeader(scroller, true);
   const [query, setQuery] = useState(takeSearchQuery);
-  const [expanded, setExpanded] = useState<string[]>([]);
-  useEffect(() => setExpanded([]), [query]);
-  const more = (g: string) => () => setExpanded((e) => [...e, g]);
+  const [scope, setScope] = useState<SearchScope>('all');
+  const [shown, setShown] = useState(SCOPE_PAGE);
+  const blank = !query.trim();
+  useEffect(() => setShown(SCOPE_PAGE), [query, scope]);
+  useEffect(() => {
+    if (blank) setScope('all');
+  }, [blank]);
+  const caps = useMemo((): Partial<Record<string, number>> => (scope === 'all' ? {} : { [scope]: shown }), [scope, shown]);
   const r = useMemo(() => {
     const keep = <T extends { profile: string }>(rows: T[]) => rows.filter((x) => filter === 'all' || x.profile === filter);
-    return searchAll({ items: keep(snap.items), meetings: keep(meetings), facts: keep(snap.facts), pages: keep(snap.pages), jobs: keep(snap.jobs) }, query, expanded, Date.now(), (at) => when(at));
-  }, [snap.items, meetings, snap.facts, snap.pages, snap.jobs, filter, query, expanded]);
+    return searchAll({ items: keep(snap.items), meetings: keep(meetings), facts: keep(snap.facts), pages: keep(snap.pages), jobs: keep(snap.jobs) }, query, caps, Date.now(), (at) => when(at));
+  }, [snap.items, meetings, snap.facts, snap.pages, snap.jobs, filter, query, caps]);
   const said = useTranscriptHits(query);
   const transcripts = useMemo((): Group => {
     const byKey = new Map(live(meetings).filter((m) => filter === 'all' || m.profile === filter).map((m) => [`${m.profile}:${m.id}`, m]));
@@ -61,22 +90,25 @@ export function Search({ onMenu }: { onMenu: () => void }) {
       const m = byKey.get(k);
       return m ? [{ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: text, when: m.starts_at ? dayLabel(m.starts_at) : undefined }] : [];
     });
-    return { hits: expanded.includes('transcripts') ? hits : hits.slice(0, GROUP_CAP), total: hits.length };
-  }, [said, meetings, filter, expanded]);
+    return { hits: hits.slice(0, caps.transcripts ?? GROUP_CAP), total: hits.length };
+  }, [said, meetings, filter, caps]);
   const all = filter === 'all';
   const key = (h: Hit) => `${h.profile}:${h.id}`;
+  const groups: ScopeGroup[] = [
+    { key: 'tasks', label: 'Tasks and notes', group: r.tasks, open: (h) => (h.page ? openMeeting({ profile: h.profile, id: h.page }) : openTask(h)) },
+    { key: 'meetings', label: 'Meetings', group: r.meetings, open: openMeeting },
+    { key: 'transcripts', label: 'Transcripts', group: transcripts, said: true, open: (h) => openMeetingAt(h, query) },
+    { key: 'wiki', label: 'Wiki', group: r.wiki, open: (h) => setView({ list: 'wiki', open: h.page ?? null, anchor: null }) },
+    { key: 'jobs', label: 'Jobs', group: r.jobs, open: (h) => setView({ list: 'jobs', open: key(h) }) },
+  ];
   return (
     <div className="wk narrow">
       <CodexHead title="Search" onMenu={onMenu} />
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page">
           <input autoFocus type="search" enterKeyHint="search" value={query} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" onChange={(e) => setQuery(e.target.value)} />
-          <Hits label="Tasks and notes" group={r.tasks} all={all} onAll={more('tasks')} open={(h) => (h.page ? openMeeting({ profile: h.profile, id: h.page }) : openTask(h))} />
-          <Hits label="Meetings" group={r.meetings} all={all} onAll={more('meetings')} open={openMeeting} />
-          <Hits label="Transcripts" group={transcripts} all={all} said onAll={more('transcripts')} open={(h) => openMeetingAt(h, query)} />
-          <Hits label="Wiki" group={r.wiki} all={all} onAll={more('wiki')} open={(h) => setView({ list: 'wiki', open: h.page ?? null, anchor: null })} />
-          <Hits label="Jobs" group={r.jobs} all={all} onAll={more('jobs')} open={(h) => setView({ list: 'jobs', open: key(h) })} />
-          {query.trim() && !r.total && !transcripts.total && <EmptyState size="sm" icon="search" title="No matches" />}
+          {!blank && <SearchResults groups={groups} scope={scope} all={all} onScope={setScope} onMore={() => setShown((n) => n + SCOPE_PAGE)} />}
+          {!blank && !r.total && !transcripts.total && <EmptyState size="sm" icon="search" title="No matches" />}
         </div>
       </div>
     </div>

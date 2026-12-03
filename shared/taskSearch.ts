@@ -55,3 +55,14 @@ export function hitState(row: SearchRow, now: number, fmt: { due: (at: number) =
   if (at == null) return null;
   return at < now ? 'Overdue' : `Due ${fmt.due(at)}`;
 }
+
+// Search page scopes, in chip order; Android mirrors them in SearchLogic.kt.
+export const SEARCH_SCOPES = [
+  { key: 'all', label: 'All' },
+  { key: 'tasks', label: 'Tasks' },
+  { key: 'meetings', label: 'Meetings' },
+  { key: 'transcripts', label: 'Transcripts' },
+  { key: 'wiki', label: 'Wiki' },
+  { key: 'jobs', label: 'Jobs' },
+] as const;
+export type SearchScope = (typeof SEARCH_SCOPES)[number]['key'];

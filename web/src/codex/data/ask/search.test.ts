@@ -55,12 +55,12 @@ describe('search', () => {
     const r = searchAll(d, 'budget');
     expect(r.wiki.total).toBe(30);
     expect(r.wiki.hits).toHaveLength(GROUP_CAP);
-    expect(searchAll(d, 'budget', ['wiki']).wiki.hits).toHaveLength(30);
+    expect(searchAll(d, 'budget', { wiki: 50 }).wiki.hits).toHaveLength(30);
   });
 
   it('returns every hit for an expanded group', () => {
     const items = Array.from({ length: 12 }, (_, i) => item(`n${i}`, 'Budget note'));
-    expect(searchAll({ ...data, items }, 'budget', ['tasks']).tasks.hits).toHaveLength(12);
+    expect(searchAll({ ...data, items }, 'budget', { tasks: 50 }).tasks.hits).toHaveLength(12);
   });
 
   it('cuts a snippet around the first match', () => {

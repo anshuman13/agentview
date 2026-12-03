@@ -152,3 +152,6 @@
   .mt-page-list > section > .ui-section { position: sticky; top: 0; z-index: var(--z-raised); background: var(--bg); }
 }
 .sr-late { color: var(--err); }
+.sr-scopes { display: flex; gap: var(--sp-3); margin-block: calc(-1 * var(--sp-4)); overflow-x: auto; scrollbar-width: none; }
+.sr-scopes .chip { flex: none; gap: var(--sp-3); }
+.sr-n { color: var(--fg-muted); font-variant-numeric: tabular-nums; }
