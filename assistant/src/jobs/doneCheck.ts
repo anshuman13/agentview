@@ -112,13 +112,14 @@ export function checkSources(servers: string[], slackMe: string | null | undefin
 export function checkPrompt(tasks: CheckTask[], now: number, servers: string[], slackMe: string | null | undefined = slackConfig()?.me) {
   const has = checkSources(servers, slackMe);
   const own = [has.slack && `my own Slack messages (from:<@${slackMe}>)`, has.gmail && 'my sent mail (in:sent)'].filter(Boolean).join(' and ');
-  const search = [own && `Search ${own} for the task`, has.linear && 'read Linear issues it names'].filter(Boolean).join(', and ');
+  const search = [own && `Search ${own} for the task${has.slack ? ' with slack_search_public_and_private' : ''}`, has.linear && 'read Linear issues it names'].filter(Boolean).join(', and ');
   const names = [has.slack && 'Slack', has.gmail && 'Gmail', has.linear && 'Linear'].filter(Boolean).join(', ');
   return [
     `Today is ${localDate(now)}. For each of my tasks below, find out whether I have already done it or the thing it waits for has happened.`,
     `Only read: never send, reply, comment, create or change anything in ${names} or anywhere else.`,
     `Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it.${search ? ` ${search}.` : ''}`,
     'A task is done only when a tool result shows I did it or the thing it waits for happened. Give that result\'s link as url and one short line as reason. Never make up a link.',
+    ...(has.slack ? ['For Slack give the permalink of the message that shows it, copied from the search result, not a link built from a thread or channel.'] : []),
     ...(has.gmail ? [`For a Gmail thread give its viewUrl, or ${GMAIL_THREAD}<thread id> when the result has no link.`] : []),
     'Say open when it clearly is not done yet, and unsure when you cannot tell. When in doubt, say unsure.',
     '',
@@ -131,24 +132,29 @@ export function checkPrompt(tasks: CheckTask[], now: number, servers: string[], 
 
 const trimUrl = (url: string) => url.replace(/[.,;:!?'"`)\]}>]+$/, '');
 const urlsIn = (text: string) => new Set((text.match(/https?:\/\/[^\s"'`<>\\]+/g) ?? []).map(trimUrl));
+const slackMessage = (url: string) => url.match(/^https:\/\/[\w-]+\.slack\.com\/archives\/[A-Z0-9]+\/p\d+(?=$|\?)/)?.[0];
 const threadIn = (url: string, text: string) => {
   const id = url.startsWith(GMAIL_THREAD) ? url.slice(GMAIL_THREAD.length) : '';
   return /^[A-Za-z0-9_-]+$/.test(id) && new RegExp(`(^|[^A-Za-z0-9_-])${id}($|[^A-Za-z0-9_-])`).test(text);
 };
 
 // Closes tasks with a done verdict and an http link that a tool result of the pass showed exactly; the task's own link
-// counts only when a tool result returned it. A Gmail thread link also counts when a tool result named its thread id.
+// counts only when a tool result returned it. A Gmail thread link also counts when a tool result named its thread id,
+// and a Slack permalink when a tool result showed the same message's permalink with or without its query. Tool results
+// come JSON-escaped, so escaped slashes are undone first.
 // Every sent task gets today's checked time.
 // A dry run lists every verdict in dry and writes nothing.
-export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, seen = '', dry?: DryRow[]) {
+export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, results = '', dry?: DryRow[]) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
+  const seen = results.replace(/\\+\//g, '/');
   const shown = urlsIn(seen);
+  const shownSlack = new Set([...shown].map(slackMessage).filter(Boolean));
   let closed = 0;
   for (const v of verdicts) {
     const t = byId.get(v.id);
     if (!t) continue;
     const url = trimUrl(v.url?.trim() ?? '');
-    const kept = v.verdict === 'done' && /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen)) && !(t.source === 'action' && url === trimUrl(t.source_url ?? ''));
+    const kept = v.verdict === 'done' && /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url))) && !(t.source === 'action' && url === trimUrl(t.source_url ?? ''));
     if (dry) dry.push({ id: t.id, title: t.title, verdict: v.verdict, url: v.url, reason: v.reason, kept });
     if (!kept || dry) continue;
     closeTask(db, t, v.reason?.trim() || 'done', url, now);

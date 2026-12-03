@@ -203,6 +203,21 @@ test('an unassigned action from the last 30 days closes to dismissed with a late
   expect(get(db, 'stale').status).toBe('unassigned');
 });
 
+test('a Slack permalink closes when an escaped tool result showed that message, with or without its thread query', async () => {
+  const db = openDb(':memory:');
+  for (const id of ['bare', 'query', 'parent']) item(db, id, {});
+  const reply = 'https://x.slack.com/archives/C1/p1796209452406059';
+  const r = await doneCheck(db, 'work', NOW, stub([
+    { id: 'bare', verdict: 'done', url: reply, reason: 'I enabled it' },
+    { id: 'query', verdict: 'done', url: `${reply}?thread_ts=1796202550.837169&cid=C1`, reason: 'I enabled it' },
+    { id: 'parent', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1796202550837169?thread_ts=1796202550.837169&cid=C1', reason: 'I enabled it' },
+  ], [], [`Permalink: [link](${reply.replaceAll('/', '\\\\/')}?thread_ts=1796202550.837169&cid=C1)\\nMessage TS: 1796202550.837169`]));
+  expect(r.closed).toBe(2);
+  expect(get(db, 'bare').status).toBe('done');
+  expect(get(db, 'query').status).toBe('done');
+  expect(get(db, 'parent').status).toBe('open');
+});
+
 test('a Gmail thread link closes when a tool result named its thread id', async () => {
   const db = openDb(':memory:');
   item(db, 'sent', {});
@@ -370,6 +385,8 @@ test('checkPrompt searches my Slack by user id and Gmail sent mail', () => {
   expect(withSlack).toContain('in:sent');
   expect(withSlack).toContain('Linear issues');
   expect(withSlack).not.toContain('from:me');
+  expect(withSlack).toContain('with slack_search_public_and_private');
+  expect(withSlack).toContain('permalink of the message');
   const noSlack = checkPrompt(tasks, Date.now(), work, null);
   expect(noSlack).not.toContain('Slack messages');
   expect(noSlack).toContain('my sent mail (in:sent)');
