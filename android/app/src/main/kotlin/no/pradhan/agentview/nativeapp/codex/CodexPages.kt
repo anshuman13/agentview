@@ -28,6 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 import no.pradhan.agentview.nativeapp.ui.Badge
@@ -50,6 +53,7 @@ import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
 internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit) {
@@ -225,6 +229,15 @@ internal fun GoalsPage(st: CodexState, profile: String?, now: Long, actions: Tas
     renaming?.let { g -> TextDialog("Rename goal", g.title ?: "", "Save", { goals.rename(g, it) }, { renaming = null }, maxLength = 120) }
 }
 
+// Profile only under Show All, then the task state (Overdue in the error colour), then the snippet (web Search.tsx hitMeta).
+@Composable
+private fun hitMeta(h: Hit, all: Boolean) = buildAnnotatedString {
+    hitParts(h, all).forEachIndexed { i, p ->
+        if (i > 0) append(" · ")
+        if (p == "Overdue" && p == h.state) withStyle(SpanStyle(color = av.err)) { append(p) } else append(p)
+    }
+}
+
 @Composable
 internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery: (String) -> Unit, opened: Set<String>, onOpened: (Set<String>) -> Unit, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onRoute: (String) -> Unit, findSaid: suspend (String, String?) -> List<TranscriptHit>) {
     val settled = rememberSettled(query)
@@ -240,7 +253,7 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
             if (list.isEmpty()) return
             val all = label in opened
             item { SectionHeader(label, list.size.toString()) }
-            item { Group { (if (all) list else list.take(5)).forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(h.title, listOf(profileLabel(h.row.profile), h.snippet).filter { it.isNotEmpty() }.joinToString(" · "), onClick = { open(h) }) } } }
+            item { Group { (if (all) list else list.take(5)).forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(h.title, hitMeta(h, profile == null), muted = h.done, onClick = { open(h) }) } } }
             if (!all && list.size > 5) item { Button("Show all ${list.size}", { onOpened(opened + label) }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
         }
         section("Tasks and notes", hits.tasks) { onOpen(it.row) }

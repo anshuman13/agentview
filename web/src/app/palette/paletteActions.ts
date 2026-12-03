@@ -17,7 +17,7 @@ const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Wiki' };
 
 export function itemMeta(i: PaletteItem) {
   const when = i.at == null ? '' : new Date(i.at).toDateString() === new Date().toDateString() ? clock(i.at) : ago(i.at);
-  return [KIND_LABEL[i.kind], i.profile === 'work' ? 'Work' : 'Personal', when].filter(Boolean).join(' · ');
+  return [KIND_LABEL[i.kind], i.profile === 'work' ? 'Work' : 'Personal', i.state ?? when].filter(Boolean).join(' · ');
 }
 
 export function openItem(i: PaletteItem) {

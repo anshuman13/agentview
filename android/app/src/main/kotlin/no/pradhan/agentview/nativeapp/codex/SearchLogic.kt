@@ -27,3 +27,14 @@ fun searchTasks(rows: List<Row>, query: String): List<Row> {
         } else b.row.updatedAt.compareTo(a.row.updatedAt)
     }).map { it.row }
 }
+
+// web shared/taskSearch.ts hitState: what a search hit is, in the task row's words.
+fun hitState(row: Row, now: Long, due: (Long) -> String = { whenText(it, now) }, day: (Long) -> String = ::dayLabel): String? = when (row.status) {
+    "done", "dismissed" -> "Done ${day(row.updatedAt)}"
+    "note" -> "Note"
+    "suggested" -> "To review"
+    else -> row.at?.let { if (it < now) "Overdue" else "Due ${due(it)}" }
+}
+
+// A search hit's meta parts: the profile only under Show All, then the state, then the snippet.
+fun hitParts(h: Hit, all: Boolean): List<String> = listOfNotNull(profileLabel(h.row.profile).takeIf { all }, h.state, h.snippet).filter { it.isNotEmpty() }

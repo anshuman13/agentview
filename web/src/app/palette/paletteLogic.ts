@@ -4,6 +4,9 @@ import { paletteFeature, shownFeature } from '../../../../shared/featureUse';
 import { UNTITLED, isBlock } from '../../../../shared/util';
 import { codexMeetings } from '../../codex/data';
 import { isTask, searchAll } from '../../codex/data/ask/search';
+import { dayLabel } from '../../codex/data/dates';
+import { when } from '../../codex/tasks/time';
+import { hitState } from '../../../../shared/taskSearch';
 import { live } from '../../codex/data/wiki/wiki';
 import type { Snapshot } from '../../codex/data/store';
 import { rowKey } from '../../codex/data/sync';
@@ -14,7 +17,7 @@ export type Command = { id: string; label: string; key?: string; pinned?: boolea
 export type Match = { score: number; hits: number[] };
 export type Row = { cmd: Command; hits: number[]; recent: boolean };
 
-export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki'; profile: string; id: string; title: string; at: number | null };
+export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki'; profile: string; id: string; title: string; at: number | null; state?: string };
 export type ItemHit = { item: PaletteItem; hits: number[] };
 
 export const KEY = 'agentview.palette';
@@ -139,9 +142,9 @@ export function remember(recent: string[], id: string, max = MAX_ROWS): string[]
 
 export const itemKey = (i: { kind: string; profile: string; id: string }) => `${i.kind}:${rowKey(i)}`;
 
-export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages'>): PaletteItem[] {
+export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages'>, now = Date.now()): PaletteItem[] {
   return [
-    ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: r.title || r.text || UNTITLED, at: null })),
+    ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: r.title || r.text || UNTITLED, at: null, state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined })),
     ...live(data.meetings).filter((m) => !isBlock(m.id)).map((m): PaletteItem => ({ kind: 'meeting', profile: m.profile, id: m.id, title: m.title || 'Meeting', at: m.starts_at })),
     ...live(data.pages).map((p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: p.title || UNTITLED, at: null })),
   ];

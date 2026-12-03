@@ -131,6 +131,12 @@ describe('palette items', () => {
     expect(items.map((i) => i.title)).toEqual(['Ship report', 'Ship done text', 'Ship sync', 'Untitled']);
   });
 
+  it('gives task items the search hit state', () => {
+    expect(items[0].state).toBeUndefined();
+    expect(items[1].state).toStartWith('Done ');
+    expect(items[2].state).toBeUndefined();
+  });
+
   it('matches titles only', () => {
     expect(rankItems(items, 'body', [])).toEqual([]);
   });
