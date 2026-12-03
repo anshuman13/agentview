@@ -12,7 +12,7 @@ class Query(val words: List<String>, val tags: List<String>, val people: List<St
     val empty get() = words.isEmpty() && tags.isEmpty() && people.isEmpty() && isOf.isEmpty() && due.isEmpty()
 }
 
-private val IS = mapOf("open" to listOf("open", "suggested"), "done" to listOf("done", "dismissed"), "note" to listOf("note"), "review" to listOf("suggested"))
+private val IS = mapOf("open" to listOf("open", "suggested"), "done" to listOf("done", "dismissed"), "note" to listOf("note"), "review" to listOf("suggested"), "unassigned" to listOf("unassigned"))
 private val DUE = listOf("today", "overdue", "week")
 
 fun parseQuery(query: String): Query {
@@ -125,7 +125,7 @@ val SEARCH_SCOPES = listOf("all" to "All", "tasks" to "Tasks", "meetings" to "Me
 const val SCOPE_PAGE = 50
 
 // web shared/taskSearch.ts TASK_CHIPS: the filter chips under the Tasks search field and on the Search start, in order.
-val TASK_CHIPS = listOf("is:open" to "Open", "due:today" to "Due today", "due:week" to "This week", "due:overdue" to "Overdue", "is:review" to "Review", "is:note" to "Notes", "is:done" to "Done")
+val TASK_CHIPS = listOf("is:open" to "Open", "due:today" to "Due today", "due:week" to "This week", "due:overdue" to "Overdue", "is:review" to "Review", "is:unassigned" to "Unassigned", "is:note" to "Notes", "is:done" to "Done")
 
 private fun chipWords(query: String) = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
 private fun chipKey(token: String) = token.substring(0, token.indexOf(':') + 1)
