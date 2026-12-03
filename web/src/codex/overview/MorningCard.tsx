@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { live, type Brief } from '../data/wiki/wiki';
 import { openTask, type Filter } from '../view';
-import { morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
+import { liveMorning, morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
+import { clock } from '../../../../shared/util';
 import { Section } from '../../ui/Section';
+import { useAssistantData } from '../data';
 import { IconButton } from '../../ui/Button';
 import { save, stored } from '../../ui/util';
 
 const DISMISSED = 'codex:morning:dismissed';
 const OPEN = 'codex:morning:open';
 
-// Today's morning briefs below Today on Overview, in one folding section; each as Duet writes it: the headline, then one "Topic: status" line each; Close hides it for the day.
+// Today's morning briefs below Today on Overview, in one folding section; each a live headline, the text stored at brief time as a muted line,
+// then one "Topic: status" line each without ended meetings and done tasks; Close hides it for the day.
 export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: Filter; now: number }) {
   const [hidden, setHidden] = useState(() => stored<string[]>(DISMISSED, []));
+  const snap = useAssistantData();
   const day = new Date(now).setHours(0, 0, 0, 0);
   const [choice, setChoice] = useState(() => stored<{ day: number; open: boolean } | null>(OPEN, null));
   const open = morningOpen(new Date(now), choice?.day === day ? choice.open : null);
@@ -33,13 +37,14 @@ export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: 
     <>
       <Section label="Morning brief" count={today.length} open={open} onToggle={toggle} />
       {open && today.map((b) => {
-        const rows = parseMorningRows(b.rows);
+        const { headline, rows } = liveMorning(parseMorningRows(b.rows), snap.items.filter((i) => i.profile === b.profile), snap.meetings.filter((m) => m.profile === b.profile), now);
         return (
         <section key={b.profile + b.id} className="ov-morning">
           <div className="ov-morning-head">
-            <strong>{filter === 'all' && `${b.profile === 'work' ? 'Work' : 'Personal'} · `}{b.text}</strong>
+            <strong>{filter === 'all' && `${b.profile === 'work' ? 'Work' : 'Personal'} · `}{headline}</strong>
             <IconButton size="sm" icon="close" label="Close brief" onClick={() => close(b)} />
           </div>
+          {b.text && <p className="ov-morning-at">{b.to_at ? `At ${clock(b.to_at)}: ` : ''}{b.text}</p>}
           <ul>
             {morningLines(rows).map((l) => <li key={l.label}><b>{l.label}:</b> {l.text}</li>)}
             {TASK_SECTIONS.map((s) => {

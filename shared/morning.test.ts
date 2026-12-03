@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { taskRows, morningLines, morningOpen, parseMorningRows } from './morning';
+import { taskRows, morningLines, morningOpen, parseMorningRows, liveMorning } from './morning';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/morning-open.json', import.meta.url), 'utf8'));
 
@@ -29,3 +29,16 @@ it('turns brief rows into one line per topic, first item and how many more', () 
   expect(taskRows(rows, 'maybe')).toEqual([{ title: 'Book room', meta: 'Booked · https://x.slack.com/p1', item: 't3' }]);
   expect(parseMorningRows('nope')).toEqual([]);
 });
+
+it('keeps the meeting id on a meetings row', () => {
+  expect(parseMorningRows(JSON.stringify([{ section: 'meetings', title: 'Standup', meta: '09:00-09:30', meeting: 'm1', item: '' }]))).toEqual([{ section: 'meetings', title: 'Standup', meta: '09:00-09:30', meeting: 'm1' }]);
+});
+
+const live = JSON.parse(readFileSync(new URL('./fixtures/morning-live.json', import.meta.url), 'utf8'));
+const at = (s: string | null) => (s ? new Date(s).getTime() : null);
+for (const c of live.cases) {
+  it(`liveMorning: ${c.name}`, () => {
+    const meetings = c.meetings.map((m: { starts_at: string; ends_at: string | null }) => ({ ...m, starts_at: at(m.starts_at), ends_at: at(m.ends_at) }));
+    expect(liveMorning(parseMorningRows(JSON.stringify(c.rows)), c.items, meetings, at(c.now)!)).toEqual(c.out);
+  });
+}

@@ -9,7 +9,7 @@ import type { ReactElement } from 'react';
 import type { ItemRow } from './data/sync';
 import type { Meeting } from './data/wiki/wiki';
 
-const mocks = { needs: [] as unknown[], queue: [] as unknown[], meetings: [] as unknown[], briefs: [] as unknown[] };
+const mocks = { needs: [] as unknown[], queue: [] as unknown[], meetings: [] as unknown[], items: [] as unknown[], briefs: [] as unknown[] };
 
 const react = createRequire(import.meta.url)('react') as typeof import('react');
 vi.mock('react', () => {
@@ -17,7 +17,7 @@ vi.mock('react', () => {
   const { useSyncExternalStore } = real;
   return { ...real, useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get) };
 });
-vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: [], briefs: mocks.briefs, meetings: mocks.meetings }), useAssistantStore: () => ({}), useSyncGate: () => ({ loading: false }) }));
+vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: mocks.items, briefs: mocks.briefs, meetings: mocks.meetings }), useAssistantStore: () => ({}), useSyncGate: () => ({ loading: false }) }));
 vi.mock('./useActions', () => ({ ...actions, useActions: () => ({}) }));
 vi.mock('./tasks/AddSheet', () => ({ ...addSheet, AddSheet: () => null }));
 vi.mock('./overview/ReplyQueue', () => ({ ...replies, replyQueue: () => mocks.queue }));
@@ -224,6 +224,32 @@ describe('Overview', () => {
     const html = render({}, [finished]);
     expect(html).not.toContain('Finished job');
     expect(html).toContain('Nothing today');
+  });
+
+  it('heads the morning brief with what is left now and keeps the stored text as the At 08:00 line', () => {
+    mocks.needs = []; mocks.queue = [];
+    const afternoon = new Date(2026, 11, 3, 11, 20).getTime(), day = new Date(2026, 11, 3).getTime(), hour = (h: number) => day + h * 3600_000;
+    setSystemTime(afternoon);
+    try {
+      mocks.meetings = [{ ...meeting('m1', 'Standup', hour(10)), id: 'm1' }, { ...meeting('m2', 'Retro', hour(15)), id: 'm2' }];
+      mocks.items = [{ ...task('t1', 'Send invoice', null), status: 'done' }, task('t2', 'Write plan', null)];
+      const rows = [
+        { section: 'meetings', title: 'Standup', meta: '10:00-10:30', meeting: 'm1' },
+        { section: 'meetings', title: 'Retro', meta: '15:00-15:30', meeting: 'm2' },
+        { section: 'tasks', title: 'Send invoice', meta: '', item: 't1' },
+        { section: 'tasks', title: 'Write plan', meta: '', item: 't2' },
+      ];
+      mocks.briefs = [{ id: 'b', profile: 'work', kind: 'morning', text: 'Morning. 2 meetings and 2 tasks today', rows: JSON.stringify(rows), from_at: day, to_at: hour(8), deleted: 0 }];
+      const html = render({});
+      expect(html).toContain('Now: 1 meeting left, 1 task open');
+      expect(html).toContain('At 08:00: Morning. 2 meetings and 2 tasks today');
+      expect(html).toContain('Retro (15:00-15:30)');
+      expect(html).not.toContain('Standup (');
+      expect(html).not.toContain('Send invoice');
+    } finally {
+      setSystemTime();
+      mocks.meetings = []; mocks.items = []; mocks.briefs = [];
+    }
   });
 
   it('renders no row badge in the Needs you sheet', async () => {

@@ -1,0 +1,83 @@
+{
+  "cases": [
+    {
+      "name": "an ended meeting is dropped",
+      "now": "2026-12-03T14:20:00",
+      "rows": [
+        { "section": "meetings", "title": "Standup", "meta": "10:00-10:30", "meeting": "m1" },
+        { "section": "meetings", "title": "Sprint retro", "meta": "14:00-15:00", "meeting": "m2" },
+        { "section": "tasks", "title": "Post the release summary", "meta": "", "item": "t1" }
+      ],
+      "items": [{ "id": "t1", "status": "open", "deleted": 0 }],
+      "meetings": [
+        { "id": "m1", "starts_at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00", "deleted": 0 },
+        { "id": "m2", "starts_at": "2026-12-03T14:00:00", "ends_at": "2026-12-03T15:00:00", "deleted": 0 }
+      ],
+      "out": {
+        "headline": "Now: 1 meeting left, 1 task open",
+        "rows": [
+          { "section": "meetings", "title": "Sprint retro", "meta": "14:00-15:00", "meeting": "m2" },
+          { "section": "tasks", "title": "Post the release summary", "meta": "", "item": "t1" }
+        ]
+      }
+    },
+    {
+      "name": "done, dismissed and deleted tasks are dropped, Closed by Codex stays",
+      "now": "2026-12-03T12:00:00",
+      "rows": [
+        { "section": "tasks", "title": "Send invoice", "meta": "overdue", "item": "t1" },
+        { "section": "tasks", "title": "Write the Q1 hiring plan", "meta": "", "item": "t2" },
+        { "section": "tasks", "title": "Book room", "meta": "", "item": "t3" },
+        { "section": "tasks", "title": "Old draft", "meta": "", "item": "t4" },
+        { "section": "tasks", "title": "Read the RFC", "meta": "", "item": "t5" },
+        { "section": "closed", "title": "Reply to Per", "meta": "Answered", "item": "t6" }
+      ],
+      "items": [
+        { "id": "t1", "status": "done", "deleted": 0 },
+        { "id": "t2", "status": "open", "deleted": 0 },
+        { "id": "t3", "status": "dismissed", "deleted": 0 },
+        { "id": "t4", "status": "open", "deleted": 1 },
+        { "id": "t5", "status": "open", "deleted": 0 },
+        { "id": "t6", "status": "done", "deleted": 0 }
+      ],
+      "meetings": [],
+      "out": {
+        "headline": "Now: 2 tasks open",
+        "rows": [
+          { "section": "tasks", "title": "Write the Q1 hiring plan", "meta": "", "item": "t2" },
+          { "section": "tasks", "title": "Read the RFC", "meta": "", "item": "t5" },
+          { "section": "closed", "title": "Reply to Per", "meta": "Answered", "item": "t6" }
+        ]
+      }
+    },
+    {
+      "name": "a meetings row without a meeting id is kept",
+      "now": "2026-12-03T18:00:00",
+      "rows": [
+        { "section": "meetings", "title": "Standup", "meta": "09:00-09:30" },
+        { "section": "meetings", "title": "Review", "meta": "13:00-14:00", "meeting": "m1" },
+        { "section": "plan", "title": "Free 7h30", "meta": "" }
+      ],
+      "items": [],
+      "meetings": [{ "id": "m1", "starts_at": "2026-12-03T13:00:00", "ends_at": "2026-12-03T14:00:00", "deleted": 0 }],
+      "out": {
+        "headline": "Now: 1 meeting left",
+        "rows": [
+          { "section": "meetings", "title": "Standup", "meta": "09:00-09:30" },
+          { "section": "plan", "title": "Free 7h30", "meta": "" }
+        ]
+      }
+    },
+    {
+      "name": "all clear",
+      "now": "2026-12-03T17:10:00",
+      "rows": [
+        { "section": "meetings", "title": "Sprint retro", "meta": "14:00-15:00", "meeting": "m1" },
+        { "section": "tasks", "title": "Post the release summary", "meta": "", "item": "t1" }
+      ],
+      "items": [{ "id": "t1", "status": "done", "deleted": 0 }],
+      "meetings": [{ "id": "m1", "starts_at": "2026-12-03T14:00:00", "ends_at": "2026-12-03T15:00:00", "deleted": 0 }],
+      "out": { "headline": "Now: all clear", "rows": [] }
+    }
+  ]
+}
