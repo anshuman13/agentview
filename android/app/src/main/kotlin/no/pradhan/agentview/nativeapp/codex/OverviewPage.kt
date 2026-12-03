@@ -354,7 +354,7 @@ private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: Task
                 if (i > 0) Hairline()
                 val row = x.key?.let { d.today.rows[it] }
                 when {
-                    x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Overdue", BadgeTone.Failed) }, onClick = { onTasks(null) })
+                    x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = { onTasks(null) })
                     x.kind == "more" -> ListRow("${x.count} more in Tasks", trailing = { Chevron() }, onClick = { onTasks(null) })
                     x.kind == "undated" -> ListRow("${x.count} without a date", trailing = { Chevron() }, onClick = { onTasks("nodate") })
                     x.kind == "unassigned" -> ListRow("${x.count} from recent meetings", "Take or drop in Tasks", trailing = { Chevron() }, onClick = { onTasks("unassigned") })
@@ -410,7 +410,7 @@ private fun TodayTaskRow(r: Row, late: Boolean, risk: String?, now: Long, action
                 text.title, text.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: text.meta,
                 leading = { CheckCircle(false, "Mark ${text.title} done") { actions.done(r) } },
                 trailing = {
-                    if (late) Badge("Overdue", BadgeTone.Failed)
+                    if (late) Badge("Late", BadgeTone.Failed)
                     MoreButton { close -> TaskMenu(r, late, close, actions) { onOpen(r) } }
                 },
                 onClick = { onOpen(r) },

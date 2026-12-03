@@ -157,3 +157,34 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(box.y + box.height).toBeLessThan((await page.getByLabel('Add a task or ask anything').boundingBox())!.y);
   });
 }
+
+const lateDay = [
+  ...changes,
+  row('items', 'l1', { title: 'File the expense report', status: 'open', at: day - 86_400_000 + 15 * 3_600_000 }),
+  row('items', 'l2', { title: '', status: 'open', at: day + 13 * 3_600_000 }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Overview Today overdue and untitled rows in ${scheme}`, async ({ page }, info) => {
+    await page.clock.install({ time: morning });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: lateDay } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    const today = page.locator('.ov-today');
+    const late = today.locator('.ov-task', { hasText: 'File the expense report' });
+    await expect(late.locator('.badge.late')).toHaveText('Late');
+    await expect(late.locator('.badge.late')).toHaveAttribute('aria-label', 'Overdue');
+    const due = late.locator('.as-due.late');
+    await expect(due).toBeVisible();
+    await expect(today.getByRole('button', { name: 'Untitled', exact: true })).toBeVisible();
+    const plain = today.locator('.ov-task', { hasText: 'Untitled' }).getByText('13:00');
+    const err = await page.evaluate(() => { const s = document.createElement('span'); s.style.color = 'var(--err)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; });
+    await expect(due).toHaveCSS('color', err);
+    expect(await plain.evaluate((e) => getComputedStyle(e).color)).not.toBe(err);
+    await today.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`overview-late-${scheme}.png`) });
+  });
+}

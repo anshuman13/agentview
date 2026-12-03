@@ -221,7 +221,7 @@ button.ov-unassigned-title { padding: 0; border: 0; background: none; font: inhe
 .tasks .tk-row.work:not(.checked) .as-check:not(.on), .tasks .tk-row.work:not(.checked) .as-check:not(.on) .codicon.icon { color: var(--work); }
 .tasks .tk-row.personal:not(.checked) .as-check:not(.on), .tasks .tk-row.personal:not(.checked) .as-check:not(.on) .codicon.icon { color: var(--personal); }
 .tk-row .as-due.today { color: var(--accent-text); }
-.tk-row .as-due.late { color: var(--err); }
+.tk-row .as-due.late, .ov-task .as-due.late { color: var(--err); }
 .tasks .ui-row-wrap { padding-right: var(--sp-2); }
 .tasks .ui-row-wrap:last-child::after { display: block; left: var(--tk-indent); }
 .tasks .ui-row-wrap > .tk-row::after { display: none; }
