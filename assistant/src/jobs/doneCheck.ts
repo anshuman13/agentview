@@ -10,7 +10,7 @@ import { runScan, type Counts, type Scanner } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
 import { closeChange, keptOpen } from '../core/autoClose.js';
 import { maybeDone, maybeDonePatch } from '../../../shared/autoDone.js';
-import { DAY, HOUR, inWeekHours, localDate, ymd } from '../core/time.js';
+import { DAY, HOUR, MIN, inWeekHours, localDate, ymd } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
 import { run, slackConfig } from '../slack/slack.js';
 
@@ -262,24 +262,32 @@ export async function doneCheck(db: Database, profile: Profile, now = Date.now()
 type Paused = (db: Database, profile: Profile, now: number) => Promise<boolean>;
 const paused: Paused = (db, profile, now) => scanPaused(db, ACCOUNT_OF[profile], 'donecheck', now);
 
-type Tries = { tries: number; failed?: number };
-const triesOf = (value: string | null): Tries | null => {
+type Tries = { tries: number; started?: number; failed?: number };
+const HUB_START = Date.now();
+const PASS_MAX = 30 * MIN;
+// The day's tries for a profile. A pass with no failure that started before this hub process or longer ago than any
+// pass runs was cut off (the hub was killed mid-pass), so it counts as failed at its start.
+export function doneCheckTries(value: string | null, now: number, hubStart = HUB_START): Tries | null {
   if (value == null) return null;
   const v = JSON.parse(value) as Tries | number;
-  return typeof v === 'object' ? v : { tries: 2 };
-};
+  if (typeof v !== 'object') return { tries: 2 };
+  if (v.failed == null && v.started != null && (v.started < hubStart || now - v.started > PASS_MAX)) return { ...v, failed: v.started };
+  return v;
+}
 
-// One recorded done check for a profile, counted as one of that day's tries; a call while it runs joins it. A run that
-// failed without saving any verdict notes the failure time for the retry.
+// One recorded done check for a profile, counted as one of that day's tries; a call while it runs joins it. The day key
+// holds the start time while the pass runs. A run that failed without saving any verdict notes the failure time for the retry.
 export function checkProfile(db: Database, profile: Profile, now = Date.now(), model = haiku) {
   return runScan(db, `donecheck:${profile}`, async () => {
     const key = `donecheck:${profile}:${ymd(now)}`;
-    const tries = (triesOf(getMeta(db, key))?.tries ?? 0) + 1;
-    setMeta(db, key, JSON.stringify({ tries }));
+    const tries = (doneCheckTries(getMeta(db, key), now)?.tries ?? 0) + 1;
+    setMeta(db, key, JSON.stringify({ tries, started: now }));
     try {
-      return await doneCheck(db, profile, now, model);
+      const counts = await doneCheck(db, profile, now, model);
+      setMeta(db, key, JSON.stringify({ tries }));
+      return counts;
     } catch (err) {
-      if (!(err as { saved?: number } | null)?.saved) setMeta(db, key, JSON.stringify({ tries, failed: now }));
+      setMeta(db, key, JSON.stringify((err as { saved?: number } | null)?.saved ? { tries } : { tries, failed: now }));
       throw err;
     }
   });
@@ -301,14 +309,14 @@ export const doneCheckScan = (profile: Profile, model = haiku, isPaused = paused
 });
 
 // Weekdays from 07:00 each profile gets one done check a day, skipped while its account is at the usage limit. A run
-// that failed without saving any verdict gets one more try at least an hour later; the result is under scan:donecheck:<profile>.
-export async function runDoneChecks(db: Database, now = Date.now(), model = haiku, isPaused = paused) {
+// that failed without saving any verdict, or was cut off by a hub restart, gets one more try at least an hour later; the result is under scan:donecheck:<profile>.
+export async function runDoneChecks(db: Database, now = Date.now(), model = haiku, isPaused = paused, hubStart = HUB_START) {
   const ran: Profile[] = [];
   for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) {
     if (!inWeekHours(now, 7, 19, profile === 'personal')) continue;
     const key = `donecheck:${profile}:${ymd(now)}`;
     db.prepare("DELETE FROM meta WHERE substr(key, 1, length(?)) = ? AND key != ?").run(`donecheck:${profile}:`, `donecheck:${profile}:`, key);
-    const prev = triesOf(getMeta(db, key));
+    const prev = doneCheckTries(getMeta(db, key), now, hubStart);
     if (prev && (prev.tries >= 2 || prev.failed == null || now - prev.failed < HOUR)) continue;
     if (await isPaused(db, profile, now)) continue;
     ran.push(profile);

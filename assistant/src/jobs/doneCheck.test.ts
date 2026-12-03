@@ -4,7 +4,7 @@ import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
 import { notDonePatch } from '../../../shared/autoDone.js';
 import { DAY, HOUR } from '../core/time.js';
-import { checkPrompt, closeShipped, doneCheck, doneCheckScan, markChecked, pickTasks, rejectedOf, runDoneChecks, type Verdict } from './doneCheck.js';
+import { checkPrompt, closeShipped, doneCheck, doneCheckScan, doneCheckTries, markChecked, pickTasks, rejectedOf, runDoneChecks, type Verdict } from './doneCheck.js';
 import { scanRoutes } from '../routes/scan.js';
 import { Reply } from '../routes/http.js';
 
@@ -426,6 +426,20 @@ test('a failed run is retried once, at least an hour later', async () => {
   expect(scanOf(db, 'work').counts?.saved).toBe(1);
   expect(await runDoneChecks(db, NOW + 3 * 60 * 60_000, fail, onlyWork)).toEqual([]);
   expect(runs).toBe(1);
+});
+
+test('a pass cut off by a hub restart counts as failed at its start and is retried an hour later', async () => {
+  const db = openDb(':memory:');
+  item(db, 'a', {});
+  const key = 'donecheck:work:2026-12-02';
+  const onlyWork = async (_db: unknown, p: string) => p === 'personal';
+  db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(key, JSON.stringify({ tries: 1, started: NOW }));
+  expect(doneCheckTries(JSON.stringify({ tries: 1, started: NOW }), NOW + 10 * 60_000, NOW - HOUR)).toEqual({ tries: 1, started: NOW });
+  expect(doneCheckTries(JSON.stringify({ tries: 1, started: NOW }), NOW + 31 * 60_000, NOW - HOUR)).toEqual({ tries: 1, started: NOW, failed: NOW });
+  expect(doneCheckTries(JSON.stringify({ tries: 1, started: NOW }), NOW + 60_000, NOW + 30_000)?.failed).toBe(NOW);
+  expect(await runDoneChecks(db, NOW + 30 * 60_000, stub([{ id: 'a', verdict: 'open' }]), onlyWork, NOW + 60_000)).toEqual([]);
+  expect(await runDoneChecks(db, NOW + HOUR, stub([{ id: 'a', verdict: 'open' }]), onlyWork, NOW + 60_000)).toEqual(['work']);
+  expect(JSON.parse((db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string }).value)).toEqual({ tries: 2 });
 });
 
 test('no more than two tries a day', async () => {

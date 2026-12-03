@@ -12,7 +12,7 @@ import { scanPaused } from '../core/claude.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { sameEvent, uniqueEvents } from '../../../shared/sameEvent.js';
 import { closedByCodex, isAutoDone, wasUnassigned } from '../../../shared/autoDone.js';
-import { rejectedOf } from './doneCheck.js';
+import { doneCheckTries, rejectedOf } from './doneCheck.js';
 
 const PROFILES: Profile[] = ['work', 'personal'];
 const TOP = 5;
@@ -159,12 +159,15 @@ function pruneBriefs(db: Database, now = Date.now()) {
   applyChanges(db, old.map((b) => ({ table: 'briefs', id: b.id, profile: b.profile, deleted: true, updated_at: now, fields: { text: null, rows: null } })));
 }
 
-// Before 09:00 a profile's brief waits until today's done check has finished or failed, so what it closes is in the brief.
-function waitsForDoneCheck(db: Database, profile: Profile, now: number) {
+// Before 09:00 a profile's brief waits until today's done check has finished, failed or been cut off by a hub restart,
+// so what it closes is in the brief.
+export function waitsForDoneCheck(db: Database, profile: Profile, now: number, hubStart?: number) {
   if (new Date(now).getHours() >= 9) return false;
   const paused = JSON.parse(getMeta(db, `paused:donecheck:${ACCOUNT_OF[profile]}`) ?? '{}') as { until?: number };
   if ((paused.until ?? 0) > now) return false;
-  if (getMeta(db, `donecheck:${profile}:${ymd(now)}`) == null) return true;
+  const tries = doneCheckTries(getMeta(db, `donecheck:${profile}:${ymd(now)}`), now, hubStart);
+  if (tries == null) return true;
+  if (tries.failed != null) return false;
   const scan = JSON.parse(getMeta(db, `scan:donecheck:${profile}`) ?? '{}') as { ok?: number; failed?: number };
   return Math.max(scan.ok ?? 0, scan.failed ?? 0) < new Date(now).setHours(0, 0, 0, 0);
 }

@@ -119,8 +119,8 @@ apps drop them; open, done and dismissed ones stay.
 ### Done check
 
 Once a day (work on weekdays only, personal every day), at the first minute tick from 07:00 to 19:00, each profile gets one done check (meta
-`donecheck:<profile>:<ymd>` holds the tries and the failure time; a run that failed without saving a verdict gets one
-more try at least an hour later, two tries a day at most), skipped while its account is at the
+`donecheck:<profile>:<ymd>` holds the tries, the start time while a pass runs and the failure time; a run that failed without saving a verdict gets one
+more try at least an hour later, two tries a day at most, and a pass cut off by a hub restart (started before this hub process or over 30 minutes ago) counts as failed at its start, for the retry and the brief's wait), skipped while its account is at the
 usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It starts at 07:00 so it runs before the morning brief, which waits for it until 09:00 at the latest. It picks up to 40 open and suggested tasks of every source but
 calendar and points, and unassigned meeting actions changed in the last 30 days (a done verdict dismisses them with `auto-done` and `was-unassigned`, which keeps them out of Done today and the brief's Closed by Codex list, and Restore puts them back to unassigned), that I have not touched since before local midnight of the run's day, so a task touched any time yesterday is checked this morning (rollover moves, and the rollover's demotion of a thrice-rolled task to suggested, do not count as touches), the ones checked longest ago first (meta `donecheck:seen`,
 task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model, and so does one holding a

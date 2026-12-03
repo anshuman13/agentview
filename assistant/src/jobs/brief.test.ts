@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
 import { ymd } from '../core/time.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
-import { aheadDay, briefId, buildBrief, runAhead, runBriefs } from './brief.js';
+import { aheadDay, briefId, buildBrief, runAhead, runBriefs, waitsForDoneCheck } from './brief.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime();
 const MON = 2;
@@ -118,6 +118,15 @@ it('waits for the day\'s done check until 09:00', async () => {
   late.prepare("DELETE FROM meta WHERE key LIKE '%donecheck:%'").run();
   expect(await runBriefs(late, at(MON, 8, 59), push)).toEqual([]);
   expect(await runBriefs(late, at(MON, 9), push)).toEqual(['work']);
+});
+
+it('stops waiting when the done check was cut off by a hub restart', () => {
+  const db = seed();
+  db.prepare("DELETE FROM meta WHERE key LIKE '%donecheck:%'").run();
+  setMeta(db, `donecheck:work:${ymd(at(MON, 8))}`, JSON.stringify({ tries: 1, started: at(MON, 7) }));
+  expect(waitsForDoneCheck(db, 'work', at(MON, 7, 10), at(MON, 6))).toBe(true);
+  expect(waitsForDoneCheck(db, 'work', at(MON, 7, 10), at(MON, 7, 5))).toBe(false);
+  expect(waitsForDoneCheck(db, 'work', at(MON, 7, 31), at(MON, 6))).toBe(false);
 });
 
 it('stops waiting when the done check is paused at the usage limit', async () => {
