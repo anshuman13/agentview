@@ -145,10 +145,10 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
         if (failedCalendars.isNotEmpty()) item(key = "failed-calendars") {
             Group { failedCalendars.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(calendarFailText(h, failedCalendars.size), h.ok?.let { "Last synced ${clock(it)}" } ?: "Never synced", trailing = if (hub.readOnly) null else ({ Button("Reconnect", { hub.openConnectors(calendarAccount(h)) {} }, size = ButtonSize.Sm) })) } }
         }
-        morningSection(hub, st, profile, now, onOpen)
         item(key = "up-next") { UpNextSection(hub, st, d, now, actions, onOpen, onNeeds, onAdd, onMeeting, onNotes) }
         agentSections(groups) { hub.link.value = DeepLink(chat = it) }
         if (d.rows.isNotEmpty()) todaySection(d, now, actions, all, { all = true }, onOpen, onMeeting, onTasks)
+        morningSection(hub, st, profile, now, onOpen)
         if (d.s.overdue.isEmpty() && d.s.today.isEmpty()) ideasSection(hub, st, d, now)
         planDaySection(d, plan, { plan = it }, now, actions)
         if (goals.isNotEmpty()) goalsSection(st, profile, goals, free, onGoals)
@@ -185,13 +185,22 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
     }
 }
 
-// Today's morning brief, as Duet writes it: the headline, then one "Topic: status" line each; Close hides it for the day.
+// Today's briefs in one folding Morning brief section, each as Duet writes it: the headline, then one "Topic: status" line each; Close hides one for the day.
 private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: String?, now: Long, onOpen: (Row) -> Unit) {
     item(key = "morning") {
         var hidden by remember { mutableStateOf(hub.prefs.getStringSet(MORNING_HIDDEN, emptySet()).orEmpty()) }
+        var choice by remember { mutableStateOf(hub.prefs.getString(MORNING_OPEN, null)) }
         val all = remember(st.briefs, profile, now / 60_000) { morningBriefs(st.briefs, profile, now) }
         val rows = remember(all) { all.associate { it.key to parseMorningRows(it.str("rows")) } }
-        for (b in all.filter { it.key !in hidden }) {
+        val shown = all.filter { it.key !in hidden }
+        if (shown.isEmpty()) return@item
+        val day = dayStart(now)
+        val open = morningOpen(now, morningChoice(choice, day))
+        SectionHeader("Morning brief", count = "${shown.size}", open = open, onToggle = {
+            choice = morningChoiceText(day, !open)
+            hub.prefs.edit().putString(MORNING_OPEN, choice).apply()
+        })
+        if (open) for (b in shown) {
             Group {
                 Column(Modifier.padding(start = Tokens.sp8, end = Tokens.sp2, top = Tokens.sp2, bottom = Tokens.sp6)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -224,6 +233,7 @@ private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: Stri
 }
 
 private const val MORNING_HIDDEN = "morning:hidden"
+private const val MORNING_OPEN = "morning:open"
 private const val IDEAS_HIDDEN = "ideas:hidden:list"
 
 // Muse's Ideas: up to three open tasks an agent could take on, each as "I can help: …"; Start asks Codex about it, Not now hides it.

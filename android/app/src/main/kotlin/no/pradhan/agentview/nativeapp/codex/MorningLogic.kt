@@ -29,6 +29,11 @@ fun morningLines(rows: List<MorningRow>): List<MorningLine> = LABELS.filterKeys 
 // The Morning brief section starts open before 12:00 local and folded from 12:00; the user's stored choice for today wins.
 fun morningOpen(now: Long, choice: Boolean?) = choice ?: (java.time.Instant.ofEpochMilli(now).atZone(codexZone).hour < 12)
 
+// The stored fold choice is "<day start>:<1|0>" and counts only on that day.
+fun morningChoice(stored: String?, day: Long): Boolean? = stored?.split(":")?.takeIf { it.size == 2 && it[0] == day.toString() }?.let { it[1] == "1" }
+
+fun morningChoiceText(day: Long, open: Boolean) = "$day:${if (open) 1 else 0}"
+
 fun parseMorningRows(json: String?): List<MorningRow> = runCatching {
     (protocolJson.parseToJsonElement(json ?: "[]") as? JsonArray).orEmpty().mapNotNull { e ->
         val o = e as? JsonObject ?: return@mapNotNull null
