@@ -18,7 +18,7 @@ import { when } from './tasks/time';
 import type { useSplit } from './tasks/split';
 import { UpNext } from './overview/UpNext';
 import { upNext } from '../../../shared/overview';
-import { riskNotes, TodayList } from './overview/TodayList';
+import { riskNotes, TodayList, todayDone } from './overview/TodayList';
 import { live } from './data/wiki/wiki';
 import { PlanDay } from './overview/PlanDay';
 import { GoalsBlock } from './overview/GoalsBlock';
@@ -54,7 +54,6 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   };
   const openDue = dueToday.filter((r) => r.status === 'open');
   const openLate = s.overdue.filter((r) => r.status === 'open');
-  const openCount = new Set([...openDue, ...openLate].map((r) => r.profile + r.id)).size;
   const todo = [...openDue].sort((a, b) => (atTime(a.at) ?? 0) - (atTime(b.at) ?? 0));
   const key = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
   // s.next can have started before today (a running overnight event), so it joins today's meetings.
@@ -63,7 +62,6 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   const next = meetings.find((m) => key(m) === pick.meeting);
   const task = todo.find((r) => key(r) === pick.task);
   const risk = riskNotes([...s.overdue, ...s.today, ...s.later], live(snap.meetings).filter((m) => filter === 'all' || m.profile === filter), minute * 60000);
-  const others = s.meetingsToday.filter((m) => m !== next && (m.ends_at ?? m.starts_at!) > now);
   const nextHint = () => {
     const later = s.later.filter((r) => atTime(r.at) != null).sort((a, b) => atTime(a.at)! - atTime(b.at)!)[0];
     const meeting = s.nextLater;
@@ -84,7 +82,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
         </div>
       )}
       <RunningChats />
-      <TodayList meetings={others} overdue={openLate} risk={risk} tasks={task ? todo.filter((r) => r !== task) : todo} now={now} done={s.doneToday.filter((r) => r.status === 'done').length} open={openCount} />
+      <TodayList meetings={meetings} overdue={openLate} risk={risk} tasks={todo} pick={pick} now={now} doneText={todayDone(s.doneToday, dueToday, s.overdue)} />
       <MorningCard briefs={snap.briefs} filter={filter} now={now} />
       {!s.overdue.length && !s.today.length && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
       <PlanDay meetings={s.meetingsToday} tasks={todo} now={now} />

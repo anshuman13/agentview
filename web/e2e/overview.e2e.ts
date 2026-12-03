@@ -9,6 +9,7 @@ const row = (table: string, id: string, fields: Record<string, unknown>) => ({ t
 const changes = [
   row('items', 't1', { title: 'Review vendor contract draft', status: 'open', at: day + 11 * 3_600_000 }),
   row('items', 't2', { title: 'Send release notes', status: 'open', at: day + 15 * 3_600_000 }),
+  row('items', 't3', { title: 'Sort travel receipts', status: 'open' }),
   row('briefs', 'b1', { kind: 'morning', text: '4 meetings and 6 tasks today', from_at: day, rows: JSON.stringify([{ section: 'meetings', title: 'Platform weekly', meta: '10:00' }]) }),
 ];
 
@@ -25,6 +26,9 @@ for (const scheme of ['light', 'dark'] as const) {
     const brief = page.getByRole('button', { name: /Morning brief/ });
     await expect(brief).toHaveAttribute('aria-expanded', 'true');
     expect((await upNext.boundingBox())!.y).toBeLessThan((await brief.boundingBox())!.y);
+    await expect(page.getByText('1 without a date')).toBeVisible();
+    await expect(page.getByText('Sort travel receipts')).toHaveCount(0);
+    if (info.project.name !== 'phone') await expect(page.getByText('Today', { exact: true }).last()).toBeInViewport();
     await expect(page.getByText('4 meetings and 6 tasks today')).toBeVisible();
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`overview-${scheme}.png`) });

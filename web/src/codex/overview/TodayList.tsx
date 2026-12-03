@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
+import { todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/overview';
 import type { Meeting } from '../data/wiki/wiki';
 import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import { atRisk, minutesText, type Span } from '../data/tasks/plan';
-import { collapse } from '../data/tasks/needsYou';
 import type { ItemRow } from '../data/sync';
 import { Badge } from '../../ui/Badge';
-import { Button, IconButton, ShowAll } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { Menu, MenuItem } from '../../ui/Menu';
 import { Row } from '../../ui/Row';
 import { Section } from '../../ui/Section';
@@ -19,12 +20,15 @@ import { Check } from '../tasks/TaskCheck';
 import { todayTaskMenu } from '../../../../shared/actionMenu';
 import { blockId, isBlock } from '../../../../shared/util';
 
-const SHOWN = 5;
-
 export const doneCount = (done: number, open: number) => (done > 0 ? `${done} of ${done + open} done` : undefined);
 
-// Three or more overdue tasks fold into one row.
-export const OVERDUE_FOLD = 3;
+// "N of M done" for today: tasks done today against those plus the open ones due today or overdue.
+export function todayDone(doneToday: ItemRow[], dueToday: ItemRow[], overdue: ItemRow[]) {
+  const open = new Set([...dueToday, ...overdue].filter((r) => r.status === 'open').map((r) => r.profile + r.id)).size;
+  return doneCount(doneToday.filter((r) => r.status === 'done').length, open);
+}
+
+export const DoneBadge = ({ text }: { text?: string }) => (text ? <span className="badge quiet">{text}</span> : null);
 
 // "At risk · due ... · N short" for each dated task the free time before its due time cannot cover, keyed by profile + id.
 // A task whose meeting block is still ahead is planned, so it is left out.
@@ -79,43 +83,40 @@ function MeetingRow({ m, now }: { m: Meeting; now: number }) {
   );
 }
 
-// Overdue tasks first (three or more fold into one row opening Tasks, with Move N overdue to today in the header), then the
-// rest of today's meetings and tasks in time order; 5 rows, then Show all. At-risk tasks lead their meta with At risk.
-export function TodayList({ meetings, overdue, tasks, risk, now, done, open }: { meetings: Meeting[]; overdue: ItemRow[]; tasks: ItemRow[]; risk: Map<string, string>; now: number; done: number; open: number }) {
+// Overview Today from todayRows: overdue first (three or more fold into one row opening Tasks, with Move N overdue to today in
+// the header), then the rest of today in time order; 5 rows, then "N more in Tasks" and "N without a date", both opening Tasks.
+export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText }: { meetings: Meeting[]; overdue: ItemRow[]; tasks: ItemRow[]; pick: UpNextPick; risk: Map<string, string>; now: number; doneText?: string }) {
   const act = useActions();
-  const [all, setAll] = useState(false);
-  type Entry = { key: string; at: number; late?: true; r?: ItemRow; m?: Meeting; fold?: ItemRow[] };
-  const late = collapse<Entry>(overdue.map((r) => ({ key: r.profile + r.id, at: atTime(r.at) ?? 0, late: true, r })), () => true, OVERDUE_FOLD,
-    (xs) => ({ key: 'overdue', at: 0, fold: xs.map((x) => x.r!) }));
-  const rows: Entry[] = [
-    ...late,
-    ...[
-      ...meetings.map((m) => ({ key: `${m.profile}:${m.id}`, at: m.starts_at!, m })),
-      ...tasks.map((r) => ({ key: r.profile + r.id, at: atTime(r.at) ?? 0, r })),
-    ].sort((a, b) => a.at - b.at),
-  ];
-  if (!rows.length) return null;
-  const shown = all ? rows : rows.slice(0, SHOWN);
-  const doneText = doneCount(done, open);
-  const folded = late[0]?.fold;
+  const key = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
+  const byKey = new Map<string, ItemRow>([...overdue, ...tasks].map((r) => [key(r), r]));
+  const meetingByKey = new Map(meetings.map((m) => [key(m), m]));
+  const plain = (r: ItemRow) => ({ key: key(r), at: atTime(r.at), status: r.status });
+  const entries = todayRows(overdue.map(plain), meetings.map((m) => ({ key: key(m), at: m.starts_at ?? null, ends_at: m.ends_at })), tasks.map(plain), pick, now);
+  if (!entries.length) return null;
+  const fold = entries.find((x) => x.kind === 'fold');
+  const folded = fold?.kind === 'fold' ? fold.keys.map((k) => byKey.get(k)!) : undefined;
   const header = (doneText || folded) && (
     <>
       {folded && <Button variant="quiet" size="sm" onClick={() => { haptic('success'); act.moveToToday(folded, now); }}>Move {folded.length} overdue to today</Button>}
       {doneText && <span className="badge quiet">{doneText}</span>}
     </>
   );
-  const rowOf = (x: Entry) => {
-    if (x.fold) return <Row key={x.key} plain role="button" tabIndex={0} className="ov-task" title={`${x.fold.length} overdue`} meta="Open Tasks to go through them"
-      trailing={<Badge status="late" reason="Overdue" />} onClick={() => setView({ list: 'tasks', open: null })}
-      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setView({ list: 'tasks', open: null }); } }} />;
-    if (x.m) return <MeetingRow key={x.key} m={x.m} now={now} />;
-    return <TaskRow key={x.key} r={x.r!} late={!!x.late} risk={risk.get(x.key)} now={now} />;
+  const toTasks = () => setView({ list: 'tasks', open: null });
+  const link = (k: string, title: string, meta?: string, trailing?: React.ReactNode) => (
+    <Row key={k} plain role="button" tabIndex={0} className="ov-task" title={title} meta={meta} trailing={trailing ?? <Icon name="chevron-right" small />} onClick={toTasks}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTasks(); } }} />
+  );
+  const rowOf = (x: TodayEntry) => {
+    if (x.kind === 'fold') return link('overdue', `${x.keys.length} overdue`, 'Open Tasks to go through them', <Badge status="late" reason="Overdue" />);
+    if ('count' in x) return link(x.kind, x.kind === 'more' ? `${x.count} more in Tasks` : `${x.count} without a date`);
+    if (x.kind === 'meeting') return <MeetingRow key={x.key} m={meetingByKey.get(x.key)!} now={now} />;
+    const r = byKey.get(x.key)!;
+    return <TaskRow key={x.key} r={r} late={x.kind === 'late'} risk={risk.get(r.profile + r.id)} now={now} />;
   };
   return (
     <section className="ov-today">
       <Section label="Today" action={header || undefined} />
-      <div className="as-group">{shown.map(rowOf)}</div>
-      {rows.length > shown.length && <ShowAll count={rows.length} className="ov-more" onClick={() => setAll(true)} />}
+      <div className="as-group">{entries.map(rowOf)}</div>
     </section>
   );
 }

@@ -26,6 +26,7 @@ import { DayGroup, TaskList, type Day } from './tasks/TaskGroup';
 import { Overview, Review } from './Overview';
 import { useSplit } from './tasks/split';
 import { dayGroups } from './tasks/dayGroups';
+import { DoneBadge, todayDone } from './overview/TodayList';
 import { BulkBar } from './tasks/BulkBar';
 import { SearchBar, SearchResults, TaskChips, useTaskSearch } from './tasks/TaskSearch';
 import { TasksMenu } from './tasks/TasksMenu';
@@ -126,7 +127,8 @@ export function Assistant() {
   const bulk = (kind: BulkKind) => { act.bulk(chosen, kind); setPicked(null); };
   const openRow = (r: ItemRow) => picked ? pickable(r) && toggle(r.profile + r.id) : setView({ open: rowKey(r) });
   const rows = (rs: ItemRow[], key?: string, droppable = true, mark?: string) => <TaskList rows={rs} sectionKey={key} droppable={droppable} mark={mark} drag={drag} picked={picked} onOpen={openRow} start={start} />;
-  const section = (d: Day) => <DayGroup key={d.key} d={d} drag={drag} picked={picked} onOpen={openRow} start={start} />;
+  const doneText = todayDone(s.doneToday, dueToday, s.overdue);
+  const section = (d: Day) => <DayGroup key={d.key} d={d} action={d.key === 'today' && doneText && <DoneBadge text={doneText} />} drag={drag} picked={picked} onOpen={openRow} start={start} />;
   const review = s.review.filter((r) => !queued(r));
   const fresh = review.filter((r) => now - reviewedSince(r) < DAY);
   const older = review.filter((r) => now - reviewedSince(r) >= DAY);

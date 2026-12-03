@@ -5,6 +5,7 @@ import * as data from './data';
 import * as addSheet from './tasks/AddSheet';
 import * as actions from './useActions';
 import * as replies from './overview/ReplyQueue';
+import type { ReactElement } from 'react';
 import type { ItemRow } from './data/sync';
 import type { Meeting } from './data/wiki/wiki';
 
@@ -23,11 +24,14 @@ vi.mock('./overview/ReplyQueue', () => ({ ...replies, replyQueue: () => mocks.qu
 vi.mock('./overview/Review', () => ({ Review: () => null }));
 vi.mock('./overview/NeedsYouSheet', () => ({ NeedsYouSheet: () => null }));
 vi.mock('./overview/CalendarSyncBanner', () => ({ CalendarSyncBanner: () => null }));
+const realView = await import('./view');
+const view = { calls: [] as unknown[] };
+vi.mock('./view', () => ({ ...realView, setView: (v: unknown) => { view.calls.push(v); } }));
 const realNeedsYou = await import('./NeedsYou');
 vi.mock('./NeedsYou', () => ({ useNeedsYou: () => ({ rows: mocks.needs }) }));
 
 const { Overview } = await import('./Overview');
-const { doneCount, riskNotes } = await import('./overview/TodayList');
+const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');
 const { setSystemTime } = await import('../../../testing');
 const { rowCounts } = await import('../app/shell/counts');
 
@@ -162,15 +166,22 @@ describe('Overview', () => {
     expect(render({ later: [] })).not.toContain('Needs you');
   });
 
-  it('shows 5 rows then Show all N', () => {
+  it('shows 5 rows then N more in Tasks and N without a date, which open Tasks', () => {
     mocks.needs = []; mocks.queue = [];
     const rows = Array.from({ length: 9 }, (_, i) => task(`r${i}`, `Chore ${i}`, at(10 + i)));
     const a = meeting('a', 'Standup', at(5));
-    const html = render({ next: a, meetingsToday: [a] }, rows);
+    const html = render({ next: a, meetingsToday: [a] }, [...rows, task('u', 'Undated chore', null)]);
     expect(html.indexOf('Standup')).toBeLessThan(html.indexOf('Chore 0'));
-    expect(html).toContain('Show all 8');
+    expect(html).toContain('3 more in Tasks');
+    expect(html).toContain('1 without a date');
+    expect(html).not.toContain('Undated chore');
     expect(html).toContain('Chore 5');
     expect(html).not.toContain('Chore 6');
+    view.calls.length = 0;
+    const tree = TodayList({ meetings: [], overdue: [], tasks: rows, pick: { meeting: null, task: null, lead: null }, risk: new Map(), now }) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ title: string; onClick: () => void }>[] }>[] }>;
+    const more = tree.props.children[1].props.children.find((r) => r.props.title === '4 more in Tasks')!;
+    more.props.onClick();
+    expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
   });
 
   it('puts a timed task before a meeting that is more than 60 minutes away, and never an undated one', () => {

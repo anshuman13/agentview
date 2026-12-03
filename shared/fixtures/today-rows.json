@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "name": "undated tasks are left out and counted last",
+      "now": "2026-12-03T08:30:00",
+      "pick": { "meeting": "m1", "task": null, "lead": "meeting" },
+      "overdue": [],
+      "meetings": [
+        { "key": "m1", "at": "2026-12-03T09:00:00", "ends_at": "2026-12-03T09:30:00" },
+        { "key": "m2", "at": "2026-12-03T13:00:00", "ends_at": "2026-12-03T13:30:00" }
+      ],
+      "tasks": [
+        { "key": "u1", "at": null, "status": "open" },
+        { "key": "t1", "at": "2026-12-03T11:00:00", "status": "open" },
+        { "key": "u2", "at": null, "status": "open" },
+        { "key": "d1", "at": null, "status": "done" }
+      ],
+      "out": [
+        { "kind": "task", "key": "t1" },
+        { "kind": "meeting", "key": "m2" },
+        { "kind": "undated", "count": 2 }
+      ]
+    },
+    {
+      "name": "three overdue fold into one row",
+      "now": "2026-12-03T08:30:00",
+      "pick": { "meeting": null, "task": null, "lead": null },
+      "overdue": [
+        { "key": "o1", "at": "2026-12-01T10:00:00", "status": "open" },
+        { "key": "o2", "at": "2026-12-02T10:00:00", "status": "open" },
+        { "key": "o3", "at": "2026-12-02T12:00:00", "status": "open" }
+      ],
+      "meetings": [],
+      "tasks": [],
+      "out": [{ "kind": "fold", "keys": ["o1", "o2", "o3"] }]
+    },
+    {
+      "name": "two overdue are listed one by one before today",
+      "now": "2026-12-03T08:30:00",
+      "pick": { "meeting": null, "task": "t1", "lead": "task" },
+      "overdue": [
+        { "key": "o1", "at": "2026-12-01T10:00:00", "status": "open" },
+        { "key": "o2", "at": "2026-12-02T10:00:00", "status": "open" },
+        { "key": "o3", "at": "2026-12-02T12:00:00", "status": "done" }
+      ],
+      "meetings": [],
+      "tasks": [
+        { "key": "t1", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "t2", "at": "2026-12-03T10:00:00", "status": "open" }
+      ],
+      "out": [
+        { "kind": "late", "key": "o1" },
+        { "kind": "late", "key": "o2" },
+        { "kind": "task", "key": "t2" }
+      ]
+    },
+    {
+      "name": "the Up next task and meeting and ended meetings are left out",
+      "now": "2026-12-03T10:10:00",
+      "pick": { "meeting": "m1", "task": "t1", "lead": "meeting" },
+      "overdue": [],
+      "meetings": [
+        { "key": "m0", "at": "2026-12-03T09:00:00", "ends_at": "2026-12-03T09:30:00" },
+        { "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" },
+        { "key": "m2", "at": "2026-12-03T14:00:00", "ends_at": "2026-12-03T15:00:00" }
+      ],
+      "tasks": [
+        { "key": "t1", "at": "2026-12-03T10:45:00", "status": "open" },
+        { "key": "t2", "at": "2026-12-03T12:00:00", "status": "open" }
+      ],
+      "out": [
+        { "kind": "task", "key": "t2" },
+        { "kind": "meeting", "key": "m2" }
+      ]
+    },
+    {
+      "name": "six dated rows give five and 1 more in Tasks, undated after it",
+      "now": "2026-12-03T08:00:00",
+      "pick": { "meeting": null, "task": null, "lead": null },
+      "overdue": [],
+      "meetings": [
+        { "key": "m1", "at": "2026-12-03T10:00:00", "ends_at": "2026-12-03T10:30:00" },
+        { "key": "m2", "at": "2026-12-03T13:00:00", "ends_at": "2026-12-03T13:30:00" }
+      ],
+      "tasks": [
+        { "key": "t4", "at": "2026-12-03T16:00:00", "status": "open" },
+        { "key": "t1", "at": "2026-12-03T09:00:00", "status": "open" },
+        { "key": "t2", "at": "2026-12-03T11:00:00", "status": "open" },
+        { "key": "t3", "at": "2026-12-03T14:00:00", "status": "open" },
+        { "key": "u1", "at": null, "status": "open" }
+      ],
+      "out": [
+        { "kind": "task", "key": "t1" },
+        { "kind": "meeting", "key": "m1" },
+        { "kind": "task", "key": "t2" },
+        { "kind": "meeting", "key": "m2" },
+        { "kind": "task", "key": "t3" },
+        { "kind": "more", "count": 1 },
+        { "kind": "undated", "count": 1 }
+      ]
+    }
+  ]
+}
