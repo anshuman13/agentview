@@ -285,3 +285,11 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
     val jobs = ranked.jobs.map { Hit(it, it.str("name") ?: "Untitled job", hitSnippet(it.str("name") ?: "Untitled job", words, it.str("prompt")), "job:${it.key}") }
     return Hits(tasks, meetings, wiki, jobs)
 }
+
+// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its risk note or time, extra and origin.
+data class TodayTaskText(val title: String, val due: String?, val meta: String?)
+
+fun todayTaskText(r: Row, late: Boolean, risk: String?, parts: TaskMetaParts, now: Long): TodayTaskText {
+    val meta = listOfNotNull(r.at?.takeIf { hasTime(it) }?.let { clock(it) }, parts.extra.ifEmpty { null }, parts.origin.ifEmpty { null }).joinToString(" · ")
+    return TodayTaskText(r.title?.ifBlank { null } ?: UNTITLED, if (late) dueText(r, now) else null, if (late) null else risk ?: meta.ifEmpty { null })
+}

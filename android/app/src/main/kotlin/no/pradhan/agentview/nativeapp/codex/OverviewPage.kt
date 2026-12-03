@@ -9,7 +9,9 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -352,13 +354,13 @@ private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: Task
                 if (i > 0) Hairline()
                 val row = x.key?.let { d.today.rows[it] }
                 when {
-                    x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = { onTasks(null) })
+                    x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Overdue", BadgeTone.Failed) }, onClick = { onTasks(null) })
                     x.kind == "more" -> ListRow("${x.count} more in Tasks", trailing = { Chevron() }, onClick = { onTasks(null) })
                     x.kind == "undated" -> ListRow("${x.count} without a date", trailing = { Chevron() }, onClick = { onTasks("nodate") })
                     x.kind == "unassigned" -> ListRow("${x.count} from recent meetings", "Take or drop in Tasks", trailing = { Chevron() }, onClick = { onTasks("unassigned") })
                     row == null -> {}
                     x.kind == "meeting" -> MeetingRow(row, now, upNext = false) { onMeeting(row) }
-                    else -> TodayTaskRow(row, x.kind == "late", d.risk[row.key], actions, onOpen)
+                    else -> TodayTaskRow(row, x.kind == "late", d.risk[row.key], now, actions, onOpen)
                 }
             }
         }
@@ -400,17 +402,21 @@ private fun LazyListScope.planDaySection(d: OverviewData, plan: List<PlanSlot>?,
 }
 
 @Composable
-private fun TodayTaskRow(r: Row, late: Boolean, risk: String?, actions: TaskActions, onOpen: (Row) -> Unit) {
-    val titles = LocalMeetingTitles.current
-    ListRow(
-        r.title ?: "", if (late) null else risk ?: listOfNotNull(r.at?.takeIf { hasTime(it) }?.let { clock(it) }, taskMetaParts(r, titles).let { listOf(it.extra, it.origin) }.filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { null }).joinToString(" · ").ifEmpty { null },
-        leading = { CheckCircle(false, "Mark ${r.title} done") { actions.done(r) } },
-        trailing = {
-            if (late) Badge("Late", BadgeTone.Failed)
-            MoreButton { close -> TaskMenu(r, late, close, actions) { onOpen(r) } }
-        },
-        onClick = { onOpen(r) },
-    )
+private fun TodayTaskRow(r: Row, late: Boolean, risk: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit) {
+    val text = todayTaskText(r, late, risk, taskMetaParts(r, LocalMeetingTitles.current), now)
+    TaskSwipe(r, now, actions, r.status == "open") {
+        Box(Modifier.background(av.groupCard)) {
+            ListRow(
+                text.title, text.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: text.meta,
+                leading = { CheckCircle(false, "Mark ${text.title} done") { actions.done(r) } },
+                trailing = {
+                    if (late) Badge("Overdue", BadgeTone.Failed)
+                    MoreButton { close -> TaskMenu(r, late, close, actions) { onOpen(r) } }
+                },
+                onClick = { onOpen(r) },
+            )
+        }
+    }
 }
 
 private fun LazyListScope.goalsSection(st: CodexState, profile: String?, goals: List<Row>, free: Long, onGoals: () -> Unit) {

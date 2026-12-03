@@ -147,25 +147,9 @@ class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Uni
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, mark: String? = null, onOpen: () -> Unit) {
-    val haptic = LocalHapticFeedback.current
     val isDone = row.status == "done" || row.status == "dismissed"
     val picking = pick?.picking == true
     val swipeable = row.status == "open" && !picking
-    val current by rememberUpdatedState(row)
-    var width by remember { mutableFloatStateOf(1f) }
-    val swipeAt = with(LocalDensity.current) { SWIPE.toPx() }
-    val state = rememberSwipeToDismissBoxState(positionalThreshold = { it / 2 })
-    val scope = rememberCoroutineScope()
-    // Where the finger let go, which picks the action; the row only slides back or off after.
-    var released by remember { mutableFloatStateOf(0f) }
-    var pressed by remember { mutableStateOf(false) }
-    val onRelease by rememberUpdatedState { dx: Float ->
-        when {
-            dx >= swipeAt -> { haptic.performHapticFeedback(HapticFeedbackType.Confirm); actions.done(current) }
-            dx <= -swipeAt -> if (deletesOnSwipe(dx, width)) actions.delete(current) else actions.snooze(current, nextNine(now, current.profile))
-        }
-    }
-    val later = nextNine(now, row.profile)
     // mark: a search query whose plain words are bold in the title, or in a snippet in the meta when the title has none.
     val plain = if (mark.isNullOrBlank()) "" else searchPlain(mark)
     val snip = if (mark.isNullOrBlank()) null else searchSnip(row, mark).ifEmpty { null }?.let { bolded(it, plain) }
@@ -186,7 +170,30 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
             )
         }
     }
-    if (!swipeable) { body(); return }
+    TaskSwipe(row, now, actions, swipeable, body)
+}
+
+// A right swipe marks the task done, a left swipe snoozes it to the next 09:00, a long left swipe deletes it.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body: @Composable () -> Unit) {
+    if (!enabled) { body(); return }
+    val haptic = LocalHapticFeedback.current
+    val current by rememberUpdatedState(row)
+    var width by remember { mutableFloatStateOf(1f) }
+    val swipeAt = with(LocalDensity.current) { SWIPE.toPx() }
+    val state = rememberSwipeToDismissBoxState(positionalThreshold = { it / 2 })
+    val scope = rememberCoroutineScope()
+    // Where the finger let go, which picks the action; the row only slides back or off after.
+    var released by remember { mutableFloatStateOf(0f) }
+    var pressed by remember { mutableStateOf(false) }
+    val onRelease by rememberUpdatedState { dx: Float ->
+        when {
+            dx >= swipeAt -> { haptic.performHapticFeedback(HapticFeedbackType.Confirm); actions.done(current) }
+            dx <= -swipeAt -> if (deletesOnSwipe(dx, width)) actions.delete(current) else actions.snooze(current, nextNine(now, current.profile))
+        }
+    }
+    val later = nextNine(now, row.profile)
     SwipeToDismissBox(
         state = state,
         modifier = Modifier.onSizeChanged { width = it.width.toFloat() }.pointerInput(Unit) {
