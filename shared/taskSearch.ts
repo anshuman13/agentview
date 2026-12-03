@@ -37,3 +37,21 @@ export function searchTasks<T extends SearchRow>(rows: T[], query: string): T[] 
     .sort((a, b) => a.group - b.group || a.tier - b.tier || (a.group === 0 ? byDue(a.row, b.row) : (b.row.updated_at ?? 0) - (a.row.updated_at ?? 0)))
     .map((s) => s.row);
 }
+
+const atMs = (at: SearchRow['at']) => {
+  if (at == null || at === '') return null;
+  const n = Number(at);
+  if (Number.isFinite(n)) return n;
+  const p = Date.parse(String(at));
+  return Number.isFinite(p) ? p : null;
+};
+
+// What a search hit is, in the task row's words: due and day come from the client's date formatting.
+export function hitState(row: SearchRow, now: number, fmt: { due: (at: number) => string; day: (at: number) => string }): string | null {
+  if (row.status === 'done' || row.status === 'dismissed') return `Done ${fmt.day(row.updated_at ?? 0)}`;
+  if (row.status === 'note') return 'Note';
+  if (row.status === 'suggested') return 'To review';
+  const at = atMs(row.at);
+  if (at == null) return null;
+  return at < now ? 'Overdue' : `Due ${fmt.due(at)}`;
+}

@@ -24,5 +24,16 @@
     { "name": "claude: open before notes before done", "query": "claude", "ids": ["i", "h", "j", "k", "g"] },
     { "name": "every word must match", "query": "offsite nothing", "ids": [] },
     { "name": "blank query", "query": "  ", "ids": [] }
-  ]
+  ],
+  "states": {
+    "now": 1000,
+    "cases": [
+      { "name": "overdue", "row": { "status": "open", "at": 500, "updated_at": 1 }, "state": "Overdue" },
+      { "name": "due", "row": { "status": "open", "at": 2000, "updated_at": 1 }, "state": "Due 2000" },
+      { "name": "undated open", "row": { "status": "open", "at": null, "updated_at": 1 }, "state": null },
+      { "name": "to review", "row": { "status": "suggested", "at": 500, "updated_at": 1 }, "state": "To review" },
+      { "name": "note", "row": { "status": "note", "at": 2000, "updated_at": 1 }, "state": "Note" },
+      { "name": "done", "row": { "status": "done", "at": 500, "updated_at": 900 }, "state": "Done 900" }
+    ]
+  }
 }

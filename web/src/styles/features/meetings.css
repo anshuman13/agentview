@@ -151,3 +151,4 @@
 @media (max-width: 480px) {
   .mt-page-list > section > .ui-section { position: sticky; top: 0; z-index: var(--z-raised); background: var(--bg); }
 }
+.sr-late { color: var(--err); }

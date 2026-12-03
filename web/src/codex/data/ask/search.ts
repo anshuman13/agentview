@@ -6,14 +6,15 @@ import { GOAL } from '../tasks/goals';
 import { currentClaim, isOld, live, rowMatcher, queryWords, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
 import { peopleOf, sameName, searchMeetings } from '../meetings/meetings';
 import { UNTITLED } from '../../../../../shared/util';
-import { searchTasks } from '../../../../../shared/taskSearch';
+import { hitState, searchTasks } from '../../../../../shared/taskSearch';
+import { dayLabel } from '../dates';
 
 export { snippet };
 
 export const GROUP_CAP = 5;
 const WIKI_CLAIM_CAP = 30;
 
-export type Hit = { id: string; profile: string; title: string; snippet: string; page?: string | null; when?: string };
+export type Hit = { id: string; profile: string; title: string; snippet: string; page?: string | null; when?: string; state?: string; done?: boolean };
 export type Group = { hits: Hit[]; total: number };
 export type Results = { tasks: Group; meetings: Group; wiki: Group; jobs: Group; total: number };
 type SearchData = { items: ItemRow[]; meetings: Meeting[]; facts: Fact[]; pages: Page[]; jobs: Job[] };
@@ -23,7 +24,8 @@ const group = <T,>(rows: T[], hit: (r: T) => Hit, all = false): Group => ({ hits
 
 export const isTask = (r: ItemRow) => !r.deleted && !['dismissed', POINT, RAISED, GOAL].includes(r.status ?? '');
 
-export function searchAll(data: SearchData, query: string, expanded: string[] = []): Results {
+// due formats a due time the way the task row does; Search passes the task row's when.
+export function searchAll(data: SearchData, query: string, expanded: string[] = [], now = Date.now(), due: (at: number) => string = dayLabel): Results {
   const words = queryWords(query);
   const none = { hits: [], total: 0 };
   if (!words.length) return { tasks: none, meetings: none, wiki: none, jobs: none, total: 0 };
@@ -37,7 +39,7 @@ export function searchAll(data: SearchData, query: string, expanded: string[] = 
   ];
   const jobs = live(data.jobs).filter((j) => hitJob(j));
   return {
-    tasks: group(tasks, (r) => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id }), expanded.includes('tasks')),
+    tasks: group(tasks, (r) => ({ id: r.id, profile: r.profile, title: r.title || r.text || UNTITLED, snippet: snippet(words, r.text, r.people, r.source), page: r.meeting_id, state: hitState(r, now, { due, day: dayLabel }) ?? undefined, done: r.status === 'done' }), expanded.includes('tasks')),
     meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: snippet(words, m.summary, m.decisions, m.notes, m.people) }), expanded.includes('meetings')),
     wiki: group(wiki, (hit) => hit(), expanded.includes('wiki')),
     jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: snippet(words, j.prompt) }), expanded.includes('jobs')),
