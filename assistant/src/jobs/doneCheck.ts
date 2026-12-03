@@ -29,11 +29,12 @@ export function markChecked(db: Database, ids: string[], now: number) {
   setMeta(db, SEEN, JSON.stringify(seen));
 }
 
-// Open and suggested tasks of every source but calendar and points that nobody touched since before today's local midnight,
+// Open and suggested tasks of every source but calendar and points, and unassigned meeting actions changed in the last
+// 30 days, that nobody touched since before today's local midnight,
 // so a task touched any time yesterday is checked this morning, oldest check first.
 // A task the user reopened after the check closed it (tag keep-open) is left alone for 14 days.
 export function pickTasks(db: Database, profile: Profile, now: number, max = MAX_CHECKS): CheckTask[] {
-  const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile) as CheckTask[];
+  const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND (status IN ('open', 'suggested') OR (status = 'unassigned' AND updated_at > ?)) AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile, now - 30 * DAY) as CheckTask[];
   const times = (r: CheckTask) => JSON.parse(r.field_times ?? '{}') as Record<string, number>;
   const demoted = (r: CheckTask) => r.status === 'suggested' && (r.rolls ?? 0) >= 3;
   const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f]) => !ROLL_FIELDS.has(f) && !(f === 'status' && demoted(r))).map(([, t]) => t));
@@ -42,7 +43,7 @@ export function pickTasks(db: Database, profile: Profile, now: number, max = MAX
   return rows.filter((r) => touched(r) < midnight && !keptOpen(r, now)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
 }
 
-// Open becomes done and suggested dismissed, with the reason and evidence on the task and the auto-done tag.
+// Open becomes done and suggested or unassigned dismissed, with the reason and evidence on the task and the auto-done tag.
 export function closeTask(db: Database, task: CheckTask, reason: string, url: string, now: number) {
   applyChanges(db, [closeChange(task, reason, url, now)]);
 }

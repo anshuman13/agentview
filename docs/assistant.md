@@ -106,8 +106,8 @@ Each scan is off until its config file exists in `~/.agentview/assistant`:
 ### Cross-source dedupe
 
 One hub check (`core/seen.ts`) runs before a new Slack ask, Gmail ask, Slack or Gmail promise, job task (`add_task`) or
-meeting action is added. It compares the title with the open and suggested items of every source of the profile and with
-those done or dismissed in the last 30 days: at least two key words in common and most words of the shorter title in the
+meeting action is added. It compares the title with the open, suggested and unassigned items of every source of the profile and with
+those done or dismissed in the last 30 days (the chat `data_write` check uses the same statuses): at least two key words in common and most words of the shorter title in the
 other, the person matching when both have one; promises of mine are only matched with promises, everything else with
 everything but promises. A match is
 not added, and `add_task` answers "Already tracked: <title>". The check is per profile, so a calendar meeting that exists
@@ -120,7 +120,7 @@ Once a day (work on weekdays only, personal every day), at the first minute tick
 `donecheck:<profile>:<ymd>` holds the tries and the failure time; a run that failed without saving a verdict gets one
 more try at least an hour later, two tries a day at most), skipped while its account is at the
 usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It picks up to 40 open and suggested tasks of every source but
-calendar and points that I have not touched since before local midnight of the run's day, so a task touched any time yesterday is checked this morning (rollover moves, and the rollover's demotion of a thrice-rolled task to suggested, do not count as touches), the ones checked longest ago first (meta `donecheck:seen`,
+calendar and points, and unassigned meeting actions changed in the last 30 days (a done verdict dismisses them with `auto-done`), that I have not touched since before local midnight of the run's day, so a task touched any time yesterday is checked this morning (rollover moves, and the rollover's demotion of a thrice-rolled task to suggested, do not count as touches), the ones checked longest ago first (meta `donecheck:seen`,
 task id to time). A task whose source or text holds a PR URL from `shipped_prs` closes without the model, and so does one holding a
 GitHub PR URL that `gh pr view <url> --json state,title` reports as MERGED (one call per URL, reason "PR merged:
 <title>"; a failing call leaves the task for the model); the rest go to

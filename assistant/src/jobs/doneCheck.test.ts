@@ -186,6 +186,17 @@ test('a meeting action closes with a later meeting\'s event link from task_conte
   expect(get(db, 'act').status).toBe('done');
 });
 
+test('an unassigned action from the last 30 days closes to dismissed with a later meeting decision, an older one is not picked', async () => {
+  const db = openDb(':memory:');
+  item(db, 'unassigned', { title: 'Create the Slack channel for prompts', source: 'action', status: 'unassigned' });
+  item(db, 'stale', { source: 'action', status: 'unassigned' }, NOW - 31 * DAY);
+  expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['unassigned']);
+  const r = await doneCheck(db, 'work', NOW, stub([{ id: 'unassigned', verdict: 'done', url: 'https://calendar.google.com/event?eid=later', reason: 'channel made, per the next sync' }], [], ['Later meeting: Slack channel for prompts created (see https://calendar.google.com/event?eid=later)']));
+  expect(r.closed).toBe(1);
+  expect(get(db, 'unassigned')).toMatchObject({ status: 'dismissed', tags: 'auto-done' });
+  expect(get(db, 'stale').status).toBe('unassigned');
+});
+
 test('a Gmail thread link closes when a tool result named its thread id', async () => {
   const db = openDb(':memory:');
   item(db, 'sent', {});

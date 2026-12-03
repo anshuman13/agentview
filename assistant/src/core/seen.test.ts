@@ -48,3 +48,11 @@ test('skips other profiles and remembers added items', () => {
   seen.add('slack:x', 'Send the budget sheet', null);
   expect(seen.known('gmail:x', 'Send budget sheet', null)).toBe(true);
 });
+
+test('matches unassigned meeting actions however old, not long-deleted ones', () => {
+  item('action:a', { source: 'action', title: 'Create the Slack channel for prompts', status: 'unassigned' }, 40);
+  applyChanges(db, [{ table: 'items', id: 'action:b', profile: 'work', updated_at: NOW - 40 * DAY, deleted: true, fields: { status: 'unassigned', title: 'Book the offsite venue' } } as any]);
+  const seen = seenItems(db, 'work', NOW);
+  expect(seen.known('slack:x', 'Create Slack channel for prompts', 'Kim')).toBe(true);
+  expect(seen.known('slack:y', 'Book offsite venue', null)).toBe(false);
+});

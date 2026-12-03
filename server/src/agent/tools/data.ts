@@ -39,12 +39,12 @@ const own = async (cwd: string, table: string) => (await hubRows(table)).filter(
 
 const CLOSED_MS = 30 * 86_400_000;
 
-// A new task whose title matches an open or suggested task, or one done or dismissed in the last 30 days, so a scheduled
+// A new task whose title matches an open, suggested or unassigned task, or one done or dismissed in the last 30 days, so a scheduled
 // or unattended chat does not add it again.
 export function trackedAs(rows: Record<string, any>[], fields: Record<string, unknown>, now = Date.now()) {
   if (!['open', 'suggested', undefined, null].includes(fields.status as string) || typeof fields.title !== 'string') return undefined;
   const title = fields.title;
-  return rows.find((r) => (['open', 'suggested'].includes(r.status) || (['done', 'dismissed'].includes(r.status) && r.updated_at > now - CLOSED_MS)) && sameAsk(r.title ?? '', title));
+  return rows.find((r) => (['open', 'suggested', 'unassigned'].includes(r.status) || (['done', 'dismissed'].includes(r.status) && r.updated_at > now - CLOSED_MS)) && sameAsk(r.title ?? '', title));
 }
 
 export const dataFindTool = defineTool({
