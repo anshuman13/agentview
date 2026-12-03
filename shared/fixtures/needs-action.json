@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "kind": "failedJob", "out": "runAgain" },
+    { "kind": "justEnded", "out": "followUp" },
+    { "kind": "dm", "out": "dismiss" },
+    { "kind": "wiki", "out": null },
+    { "kind": "staleAsks", "out": null },
+    { "kind": "slack", "out": null },
+    { "kind": null, "out": null },
+    { "kind": "somethingNew", "out": null }
+  ]
+}

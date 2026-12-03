@@ -104,3 +104,31 @@ for (const scheme of ['light', 'dark'] as const) {
     expect((await section.getByText('Strategy day').boundingBox())!.y).toBeLessThan((await section.getByText('Mgmt training').boundingBox())!.y);
   });
 }
+
+const needs = [
+  ...changes,
+  row('meetings', 'm5', { title: 'AI training next steps', starts_at: day + 8.5 * 3_600_000, ends_at: day + 9.5 * 3_600_000 }),
+  row('items', 'e1', { title: 'Share the outline of the two sessions', status: 'open', meeting_id: 'm5', source: 'action' }),
+  row('items', 'e2', { title: 'Send the eval numbers', status: 'open', meeting_id: 'm5', source: 'action' }),
+  row('jobs', 'j1', { name: 'Daily digest', schedule: 'daily 07:00', enabled: 1, next_run_at: day + 31 * 3_600_000 }),
+  row('runs', 'r1', { job_id: 'j1', started_at: day + 9.4 * 3_600_000, finished_at: day + 9.45 * 3_600_000, status: 'error', output: 'Slack token expired' }),
+  row('chats', 'c1', { name: 'Jorinde Stavseng', kind: 'dm', summary: 'asks for the session outline', last_at: day + 8.6 * 3_600_000, waiting: 1 }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Overview Needs you inline actions in ${scheme}`, async ({ page }, info) => {
+    await page.clock.install({ time: morning });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: needs } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    const section = page.locator('.ov-needs');
+    await expect(section.getByRole('button', { name: 'Copy follow-up' })).toBeVisible();
+    await expect(section.getByRole('button', { name: 'Run again' })).toBeVisible();
+    await expect(section.getByRole('button', { name: 'Dismiss' })).toBeVisible();
+    await section.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`overview-needs-${scheme}.png`) });
+  });
+}

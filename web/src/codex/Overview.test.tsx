@@ -176,6 +176,23 @@ describe('Overview', () => {
     expect(render({ later: [] })).not.toContain('Needs you');
   });
 
+  it('puts the main action inline: Dismiss dismisses the DM, Run again is off for a job that cannot run, wiki has none', () => {
+    const calls: string[] = [];
+    const n = { runAgain: () => calls.push('run'), dismissChat: (c: { id: string }) => calls.push(`dismiss:${c.id}`) } as never;
+    type Btn = ReactElement<{ children: string; disabled?: boolean; onClick: () => void }>;
+    const dm = realSheet.needButton({ kind: 'dm', chat: { profile: 'work', id: 'a', name: 'Ada' }, keys: ['chat:work:a'] } as never, n) as Btn;
+    expect(dm.props.children).toBe('Dismiss');
+    dm.props.onClick();
+    expect(calls).toEqual(['dismiss:a']);
+    const job = (canRun: boolean) => realSheet.needButton({ kind: 'failedJob', job: { name: 'Digest' }, run: {}, canRun, keys: ['job:j'] } as never, n) as Btn;
+    expect(job(false).props).toMatchObject({ children: 'Run again', disabled: true });
+    expect(job(true).props.disabled).toBe(false);
+    expect(realSheet.needButton({ kind: 'wiki', count: 2, keys: ['wiki-claims'] } as never, n)).toBeUndefined();
+    mocks.needs = [{ kind: 'justEnded', meeting: meeting('e', 'Design sync', at(-60)), actions: [], keys: ['meeting:work:e'] }];
+    expect(render({ later: [] })).toContain('Copy follow-up');
+    mocks.needs = [];
+  });
+
   it('shows 5 rows then N more in Tasks and N without a date, which open Tasks', () => {
     mocks.needs = []; mocks.queue = [];
     const rows = Array.from({ length: 9 }, (_, i) => task(`r${i}`, `Chore ${i}`, at(10 + i)));

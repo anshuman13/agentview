@@ -59,3 +59,9 @@ export function needsPreview(needs: { key: string; kind: string }[], queue: { ke
   const keys = [...ended, ...needs.filter((n) => n.kind !== 'justEnded'), ...queue].map((r) => r.key);
   return { keys: keys.slice(0, cap), total: keys.length };
 }
+
+export type NeedAction = 'runAgain' | 'followUp' | 'dismiss';
+const NEED_ACTIONS: Record<string, NeedAction> = { failedJob: 'runAgain', justEnded: 'followUp', dm: 'dismiss' };
+
+// The one safe action a Needs you preview row shows inline; any other kind, a new one or a reply-queue ask has none.
+export const needAction = (kind: string | null): NeedAction | null => (kind != null && NEED_ACTIONS[kind]) || null;

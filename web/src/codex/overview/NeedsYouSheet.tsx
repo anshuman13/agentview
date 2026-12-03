@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ItemRow } from '../data/sync';
 import { Section, sectionCount } from '../../ui/Section';
-import { IconButton } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { AskRow } from '../../ui/AskRow';
 import { Row } from '../../ui/Row';
 import { safeHref } from '../../ui/util';
@@ -9,9 +9,11 @@ import { Fold } from '../Fold';
 import { CAP } from '../data/tasks/needsYou';
 import type { Ignored } from '../data/tasks/review';
 import { Sheet } from '../../ui/Sheet';
-import { NeedsYou, needLine, type useNeedsYou } from '../NeedsYou';
-import { needsPreview } from '../../../../shared/overview';
-import { openTask } from '../view';
+import { NeedsYou, needLine, type Need, type useNeedsYou } from '../NeedsYou';
+import { needAction, needsPreview } from '../../../../shared/overview';
+import { followUpText } from '../data/meetings/meetingMarkdown';
+import { haptic } from '../../ui/haptic';
+import { copyText, openTask } from '../view';
 import { ago } from '../../ui/util';
 import { reviewedSince } from '../data/tasks/engine';
 import { ReplyQueue, staleAsks } from './ReplyQueue';
@@ -51,8 +53,18 @@ export function NeedsYouSheet({ needs, queue, ignored, now, onClose, onAsk }: { 
   );
 }
 
+// The quiet inline button for a preview row's main action, from the shared needAction map; none for other kinds.
+export function needButton(x: Need, n: Pick<ReturnType<typeof useNeedsYou>, 'runAgain' | 'dismissChat'>) {
+  const act = needAction(x.kind);
+  const button = (label: string, run: () => void, disabled = false) => <Button variant="plain" size="sm" disabled={disabled} onClick={run}>{label}</Button>;
+  if (act === 'runAgain' && x.kind === 'failedJob') return button('Run again', () => { haptic('tap'); n.runAgain(x.job); }, !x.canRun);
+  if (act === 'followUp' && x.kind === 'justEnded') return button('Copy follow-up', () => copyText(followUpText(x.meeting, x.actions), 'Follow-up copied'));
+  if (act === 'dismiss' && x.kind === 'dm') return button('Dismiss', () => n.dismissChat(x.chat));
+  return undefined;
+}
+
 // Overview's Needs you: the count, the first 3 rows (ended meetings, then Needs you, then Replies), each opening what its
-// sheet row opens, and "Show all N" opening the sheet. Hidden at 0.
+// sheet row opens with its main action inline, and "Show all N" opening the sheet. Hidden at 0.
 export function NeedsPreview({ needs, queue, onSheet }: { needs: ReturnType<typeof useNeedsYou>; queue: ItemRow[]; onSheet: () => void }) {
   const askKey = (r: ItemRow) => `ask:${r.profile}:${r.id}`;
   const pick = needsPreview(needs.rows.map((x) => ({ key: x.keys[0], kind: x.kind })), queue.map((r) => ({ key: askKey(r) })));
@@ -61,7 +73,7 @@ export function NeedsPreview({ needs, queue, onSheet }: { needs: ReturnType<type
     const need = needs.rows.find((x) => x.keys[0] === key);
     if (need) {
       const l = needLine(need, onSheet);
-      return <Row key={key} lines={1} title={l.title} meta={l.meta} onClick={l.open} />;
+      return <Row key={key} lines={1} title={l.title} meta={l.meta} onClick={l.open} action={needButton(need, needs)} />;
     }
     const r = queue.find((q) => askKey(q) === key)!;
     return <Row key={key} lines={1} title={r.title} meta={`${r.people || (r.source === 'gmail' ? 'Gmail' : 'Slack')} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)} />;
