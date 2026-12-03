@@ -1,4 +1,4 @@
-import { RECENT_CAP, parseRecent, rememberOpen, type SearchRecent } from '../../../../../shared/searchRecent';
+import { RECENT_CAP, parseRecent, rememberOpen, rememberQuery, type SearchRecent } from '../../../../../shared/searchRecent';
 import { save, storedStrings } from '../../../ui/util';
 
 // The Search page start state, also the palette's recently opened list.
@@ -48,4 +48,8 @@ export function changeRecent(f: (p: SearchRecent) => SearchRecent): SearchRecent
   return next;
 }
 
-export const rememberOpened = (key: string) => changeRecent((p) => ({ ...p, opened: rememberOpen(p.opened, key) }));
+// A palette open: the query when it has words, and the opened key when there is one.
+export const rememberPicked = (query: string, key: string | null) => changeRecent((p) => ({
+  queries: query.trim() ? rememberQuery(p.queries, query.trim()) : p.queries,
+  opened: key ? rememberOpen(p.opened, key) : p.opened,
+}));

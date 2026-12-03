@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 import { searchAll, transcriptHits } from '../../codex/data/ask/search';
 import { rememberOpen } from '../../../../shared/searchRecent';
-import { carryOver, loadRecent, rememberOpened } from '../../codex/data/ask/recent';
+import { carryOver, loadRecent, rememberPicked } from '../../codex/data/ask/recent';
 import { buildCommands, entryKey, itemKey, openedKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
 
 const storage = () => {
@@ -191,8 +191,19 @@ describe('palette items', () => {
     storage();
     localStorage.setItem('codex:search:recent', JSON.stringify({ queries: ['ship'], opened: rememberOpen([], 'meeting:work:m1') }));
     expect(recentItems(items, loadRecent().opened).map((r) => itemKey(r.item))).toEqual(['meeting:work:m1']);
-    rememberOpened('task:work:t1');
+    rememberPicked('', 'task:work:t1');
     expect(loadRecent()).toEqual({ queries: ['ship'], opened: ['task:work:t1', 'meeting:work:m1'] });
+  });
+
+  it('remembers the query with an item opened from the palette', () => {
+    storage();
+    rememberPicked('  vet ', 'task:work:t1');
+    const r = JSON.parse(localStorage.getItem('codex:search:recent')!);
+    expect(r.queries[0]).toBe('vet');
+    expect(r.opened[0]).toBe('task:work:t1');
+    rememberPicked('  ', 'meeting:work:m1');
+    rememberPicked('ship', null);
+    expect(loadRecent()).toEqual({ queries: ['ship', 'vet'], opened: ['meeting:work:m1', 'task:work:t1'] });
   });
 
   it('carries the old palette list over once, without claims', () => {

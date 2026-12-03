@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { stubGlobal, unstubAllGlobals } from '../../../testing';
-import { RECENT, loadRecent, rememberOpened, watchRecent } from './data/ask/recent';
+import { RECENT, loadRecent, rememberPicked, watchRecent } from './data/ask/recent';
 import type { SearchRecent } from '../../../shared/searchRecent';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
@@ -143,14 +143,14 @@ describe('Search recents live', () => {
     const start = () => renderToStaticMarkup(<SearchStart recent={recent} opened={openedHits(recent.opened, { items, meetings: [], pages: [], jobs: [] }, 1000, String)} all onQuery={() => {}} onOpen={() => {}} onClear={() => {}} />);
     const stop = watchRecent((r) => (recent = r));
     expect(start()).toBe('');
-    rememberOpened('task:work:a');
+    rememberPicked('', 'task:work:a');
     expect(start()).toContain('Recently opened');
     expect(start()).toContain('Ship a');
     data.set(RECENT, JSON.stringify({ queries: [], opened: ['task:work:b'] }));
     window.dispatchEvent(new StorageEvent('storage', { key: RECENT }));
     expect(start()).toContain('Ship b');
     stop();
-    rememberOpened('task:work:a');
+    rememberPicked('', 'task:work:a');
     expect(start()).not.toContain('Ship a');
   });
 });

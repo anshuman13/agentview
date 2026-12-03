@@ -14,7 +14,7 @@ import { PINS_URL, get } from '../../sessions/folders';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
 import { KEY, MAX_ROWS, PALETTE_TABS, buildCommands, entryKey, openedKey, selIndex, nextTab, tabEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
-import { loadRecent, rememberOpened } from '../../codex/data/ask/recent';
+import { loadRecent, rememberPicked } from '../../codex/data/ask/recent';
 import { appSettings } from '../appSettings';
 import { PaletteEntries, type Entry } from './PaletteEntries';
 import { Chip } from '../../ui/Button';
@@ -115,8 +115,7 @@ export function Palette() {
   };
 
   const runItem = (i: PaletteItem) => {
-    const key = openedKey(i);
-    if (key) rememberOpened(key);
+    rememberPicked(q, openedKey(i));
     close();
     openItem(i);
   };
