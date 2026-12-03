@@ -26,6 +26,16 @@ class OverviewLogicTest {
         }
     }
 
+    @Test fun taskDaySharedCases() {
+        codexZone = ZoneId.of("Europe/Oslo")
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/task-days.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val out = c.getValue("out").jsonPrimitive.content
+            val want = if (out[0].isDigit()) time(c, "out").toString() else out
+            assertEquals(c.getValue("name").jsonPrimitive.content, want, taskDay(time(c, "at"), time(c, "now")!!))
+        }
+    }
+
     @Test fun todayRowsSharedCases() {
         codexZone = ZoneId.of("Europe/Oslo")
         val cases = Json.parseToJsonElement(File("../../shared/fixtures/today-rows.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }

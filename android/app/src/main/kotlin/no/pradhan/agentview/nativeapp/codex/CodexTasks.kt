@@ -54,23 +54,31 @@ fun partOf(r: Row): Int {
 
 fun dueToday(s: Split, now: Long) = s.today + s.later.filter { it.at!! < dayEnd(now) }
 
-// Today holds everything due before midnight; later tasks follow by day, then Later after a week.
+// shared/taskDays.ts: "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days, then "later".
+fun taskDay(at: Long?, now: Long): String = when {
+    at == null -> "nodate"
+    at < dayStart(now) -> "overdue"
+    at < dayEnd(now) -> "today"
+    at >= dayPlus(now, (UPCOMING_DAYS + 1).toLong()) -> "later"
+    else -> dayStart(at).toString()
+}
+
+// Today holds what is due before midnight, later tasks follow by day, then Later, then No date for undated tasks.
 fun taskDays(s: Split, now: Long): List<Day> {
-    val endOfDay = dayEnd(now)
-    val horizon = dayPlus(now, (UPCOMING_DAYS + 1).toLong())
     val groups = linkedMapOf<String, Pair<Pair<String, Long?>, ArrayList<Row>>>()
-    groups["today"] = ("Today" to dayStart(now)) to ArrayList(dueToday(s, now))
-    for (r in s.later.filter { it.at!! >= endOfDay }) {
-        val at = r.at!!
-        val later = at >= horizon
-        val day = if (later) null else dayStart(at)
-        val key = if (later) "later" else day.toString()
-        groups.getOrPut(key) { ((if (later) "Later" else dayHeading(at, now)) to day) to ArrayList() }.second.add(r)
+    groups["today"] = ("Today" to dayStart(now)) to ArrayList()
+    val nodate = ArrayList<Row>()
+    for (r in s.today + s.later) {
+        val g = taskDay(r.at, now)
+        if (g == "nodate") { nodate.add(r); continue }
+        val key = if (g == "today" || g == "overdue") "today" else g
+        groups.getOrPut(key) { ((if (g == "later") "Later" else dayHeading(r.at!!, now)) to (if (g == "later") null else g.toLong())) to ArrayList() }.second.add(r)
     }
-    return groups.map { (key, g) ->
+    val days = groups.map { (key, g) ->
         val rows = if (g.first.second == null) ranked(g.second) else ranked(g.second).sortedBy(::partOf)
         Day(key, g.first.first, g.first.second, rows)
-    }
+    }.sortedBy { it.day ?: Long.MAX_VALUE }
+    return days + Day("nodate", "No date", null, ranked(nodate))
 }
 
 fun tagList(tags: String?) = (tags ?: "").split(Regex("\\s+")).filter { it.isNotEmpty() }

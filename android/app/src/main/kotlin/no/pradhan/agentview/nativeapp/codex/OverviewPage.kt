@@ -127,7 +127,7 @@ private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now
 }
 
 @Composable
-fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onGoals: () -> Unit, onTasks: () -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit, onNotes: (Row) -> Unit) {
+fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onGoals: () -> Unit, onTasks: (String?) -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit, onNotes: (Row) -> Unit) {
     val d = rememberOverviewData(hub, st, profile, now)
     val goals = remember(st.items, profile, now / 60_000) { goalsOf(st.items, now, profile) }
     val free = remember(st.meetings, profile, now / 60_000) { weekFreeMinutes(timedMeetings(st.meetings, profile).map { it.startsAt!! to it.endsAt!! }, now) }
@@ -322,7 +322,7 @@ private fun LazyListScope.agentSections(groups: List<Pair<AgentGroup, List<LiveC
     }
 }
 
-private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onTasks: () -> Unit) {
+private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit, onTasks: (String?) -> Unit) {
     val entries = d.today.entries
     val done = todayDone(d.s, now)
     val folded = entries.firstOrNull { it.kind == "fold" }?.keys?.mapNotNull { d.today.rows[it] }
@@ -340,9 +340,9 @@ private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: Task
                 if (i > 0) Hairline()
                 val row = x.key?.let { d.today.rows[it] }
                 when {
-                    x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = onTasks)
-                    x.kind == "more" -> ListRow("${x.count} more in Tasks", trailing = { Chevron() }, onClick = onTasks)
-                    x.kind == "undated" -> ListRow("${x.count} without a date", trailing = { Chevron() }, onClick = onTasks)
+                    x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = { onTasks(null) })
+                    x.kind == "more" -> ListRow("${x.count} more in Tasks", trailing = { Chevron() }, onClick = { onTasks(null) })
+                    x.kind == "undated" -> ListRow("${x.count} without a date", trailing = { Chevron() }, onClick = { onTasks("nodate") })
                     row == null -> {}
                     x.kind == "meeting" -> MeetingRow(row, now, upNext = false) { onMeeting(row) }
                     else -> TodayTaskRow(row, x.kind == "late", d.risk[row.key], actions, onOpen)

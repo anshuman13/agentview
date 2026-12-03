@@ -12,6 +12,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -62,9 +63,20 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
-internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit, onSearchAll: (String) -> Unit) {
+internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit, focus: String?, onFocused: () -> Unit, onSearchAll: (String) -> Unit) {
     val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
     val days = remember(s) { taskDays(s, now) }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(focus) {
+        if (focus == null) return@LaunchedEffect
+        repeat(30) {
+            val hit = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "tasks-$focus" }
+            if (hit != null) { list.scrollToItem(hit.index); onFocused(); return@LaunchedEffect }
+            if (!list.canScrollForward) { onFocused(); return@LaunchedEffect }
+            list.scrollBy(list.layoutInfo.viewportSize.height.toFloat())
+        }
+        onFocused()
+    }
     val tags = remember(st.items, profile) { allTags(st.items, profile).take(12) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var olderOpen by rememberSaveable { mutableStateOf(false) }
@@ -78,7 +90,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     LaunchedEffect(chosen.size, picked?.size) { if (picked != null && chosen.size != picked.size) setPicked(chosen.map { it.key }.toSet()) }
     val pick = { r: Row -> if (searching) null else RowPick(picked != null, picked?.contains(r.key) == true) { setPicked(((picked ?: emptySet()).let { if (r.key in it) it - r.key else it + r.key })) } }
     Box(Modifier.fillMaxSize()) {
-    CompositionLocalProvider(LocalCardGroups provides true) { LazyColumn(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalCardGroups provides true) { LazyColumn(Modifier.fillMaxSize(), state = list) {
         if (searching) item {
             SearchField(query, setQuery, "Search tasks")
         }
@@ -123,7 +135,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.daySection(d: Day, now: Long, actions: TaskActions, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit, done: String? = null) {
-    item { SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } }) }
+    item(key = "tasks-${d.key}") { SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } }) }
     item { Group { d.rows.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) }) } } }
 }
 

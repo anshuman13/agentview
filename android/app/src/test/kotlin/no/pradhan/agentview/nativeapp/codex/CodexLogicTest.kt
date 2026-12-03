@@ -114,10 +114,19 @@ class CodexLogicTest {
             item("tue", at = ms(2026, 11, 10, 9)), item("far", at = ms(2026, 11, 20, 9)),
         )
         val days = taskDays(split(items, null, NOW), NOW)
-        assertEquals(listOf("Today", "Tomorrow", "Tue, 10 Nov", "Later"), days.map { it.label })
-        assertEquals(listOf("untimed", "pm"), days[0].rows.map { it.id })
+        assertEquals(listOf("Today", "Tomorrow", "Tue, 10 Nov", "Later", "No date"), days.map { it.label })
+        assertEquals(listOf("pm"), days[0].rows.map { it.id })
         assertEquals(listOf("t2", "t1"), days[1].rows.map { it.id })
         assertNull(days[3].day)
+        assertEquals("nodate", days[4].key)
+        assertEquals(listOf("untimed"), days[4].rows.map { it.id })
+    }
+
+    @Test fun undatedTasksDoNotCountAsDueToday() {
+        val items = (1..6).map { item("u$it") } + item("t", at = ms(2026, 11, 7, 15)) + (1..13).map { item("d$it", "done") }
+        val s = split(items, null, NOW)
+        assertEquals("13 of 14 done", todayDone(s, NOW))
+        assertEquals(6, taskDays(s, NOW).last().rows.size)
     }
 
     @Test fun rankedRowsKeepTheirDraggedOrder() {

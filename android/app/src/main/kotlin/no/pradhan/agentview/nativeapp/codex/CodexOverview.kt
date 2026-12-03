@@ -141,8 +141,8 @@ fun needsView(st: CodexState, profile: String?, now: Long): NeedsView {
 
 fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} done" else null
 
-// web todayDone: the "N of M done" badge Overview Today and the Tasks Today header share.
-fun todayDone(s: Split, now: Long) = doneCount(s.doneToday.count { it.status == "done" }, (dueToday(s, now) + s.overdue).filter { it.status == "open" }.distinctBy { it.key }.size)
+// web todayDone: the "N of M done" badge Overview Today and the Tasks Today header share; undated tasks do not count.
+fun todayDone(s: Split, now: Long) = doneCount(s.doneToday.count { it.status == "done" }, (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size)
 
 // Up next and the Today list for the Overview from upNext and todayRows (shared/overview.ts), with each entry's row by key.
 class Today(val upNextTask: Row?, val todo: List<Row>, val taskFirst: Boolean, val entries: List<TodayEntry>, val rows: Map<String, Row>)
