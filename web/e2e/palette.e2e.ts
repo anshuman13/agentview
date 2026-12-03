@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+
+// Palette rows for one query: task, meeting, transcript hit, wiki page, claim and job, on All and Meetings.
+
+const now = Date.now();
+const row = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: now - 3_600_000, version: 1, deleted: false, field_times: {}, fields });
+const changes = [
+  row('items', 't1', { title: 'Write the rollout plan for the payments API', status: 'open', at: now + 26 * 3_600_000 }),
+  row('meetings', 'm1', { title: 'Rollout review with the store operations team', starts_at: now + 2 * 3_600_000, ends_at: now + 3 * 3_600_000 }),
+  row('meetings', 'm2', { title: 'Platform weekly', starts_at: now - 50 * 3_600_000, ends_at: now - 49 * 3_600_000 }),
+  row('pages', 'p1', { title: 'Payments rollout', section: 'Projects', summary: 'How the payments API reaches the stores' }),
+  row('facts', 'f1', { text: 'As of 1 Dec 2026 the payments rollout runs in three stages and starts with ten percent of the stores (PAY-212).', page_id: 'p1', heading: 'Plan', state: 'live', at: now - 86_400_000 }),
+  row('jobs', 'j1', { name: 'Weekly rollout status to the platform channel', schedule: 'weekly mon 09:00', prompt: 'Sum up the rollout', enabled: 1 }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Palette rows in ${scheme}`, async ({ page }, info) => {
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    const palette = page.getByRole('dialog', { name: 'Command palette' });
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+      await expect(palette).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await palette.getByRole('textbox').fill('rollout');
+    await expect(palette.getByText('Transcript · Work', { exact: false })).toBeVisible();
+    await expect(palette.getByText('Weekly rollout status', { exact: false })).toBeVisible();
+    await expect(palette.getByText('As of 1 Dec 2026', { exact: false })).toBeVisible();
+    await expect(palette.locator('.palette-item .palette-group')).toHaveCount(1);
+    if (info.project.name === 'phone') await expect(palette.locator('.palette-item .palette-group')).toBeHidden();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: info.outputPath(`palette-all-${scheme}.png`) });
+    const tabs = palette.getByRole('tablist', { name: 'Type' });
+    const box = (await tabs.boundingBox())!;
+    expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth || getComputedStyle(el).overflowX !== 'visible')).toBe(true);
+    expect(box.height).toBeLessThan(48);
+    await palette.getByRole('tab', { name: 'Meetings' }).click();
+    await expect(palette.getByText('Transcript · Work', { exact: false })).toBeVisible();
+    await expect(palette.getByText('Weekly rollout status', { exact: false })).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`palette-meetings-${scheme}.png`) });
+  });
+}

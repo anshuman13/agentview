@@ -217,6 +217,9 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/chat/spawned': (u) => (u.searchParams.get('session') === 's1' ? spawned : []),
   '/api/chat/subchats': () => [],
   '/api/assistant/changes': () => ({ version: 1, changes: [] }),
+  '/api/assistant/transcripts/search': (u) => ({
+    hits: /rollout/i.test(u.searchParams.get('q') ?? '') ? [{ profile: 'work', id: 'm2', snippet: 'so the rollout goes to ten percent of the stores first, then we wait a full week before the rest' }] : [],
+  }),
   '/api/assistant/autopilot': () => ({
     config: { enabled: false, dry_run: false, away: { from: '', to: '', backup: '', note: '' }, escalate: [], manager: '', dms: false, min_confidence: 0.8, model: 'sonnet' },
     mode: 'off', watched: [], covered: [], push: { from: 0, to: 0 }, texts: null, scan: null, cost: null, replies: [],

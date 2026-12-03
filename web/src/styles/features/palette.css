@@ -41,6 +41,7 @@
   .palette-input input, .palette-prefix { font-size: var(--fs-2xl); }
   .palette li { height: var(--touch); font-size: var(--fs-lg); }
   .palette-foot { display: none; }
+  .palette-item .palette-group { display: none; }
 }
 
 .shortcuts {
