@@ -180,6 +180,14 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
             done.forEach { r -> val cur = store.current(r); if (cur.status == "dismissed") store.update(cur, mapOf("status" to r.status)) }
         }
     }
+    // A meeting's unassigned rows go to Not mine with one snack; undo puts back each row still dismissed.
+    fun notMineAll(rows: List<Row>) {
+        val done = rows.filter { store.update(it, mapOf("status" to "dismissed")) }
+        if (done.isEmpty()) return
+        snack(if (done.size == 1) "Moved to Not mine" else "Moved ${done.size} to Not mine") {
+            done.forEach { r -> val cur = store.current(r); if (cur.status == "dismissed") store.update(cur, mapOf("status" to "unassigned")) }
+        }
+    }
     fun acceptAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, acceptPatch(it)) }
         if (done.isEmpty()) return

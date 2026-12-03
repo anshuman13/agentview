@@ -80,6 +80,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     val tags = remember(st.items, profile) { allTags(st.items, profile).take(12) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var olderOpen by rememberSaveable { mutableStateOf(false) }
+    var unassignedOpen by rememberSaveable { mutableStateOf(false) }
     val showProfile = profile == null
     val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }
     val review = s.review.filter { !queued(it) }
@@ -121,6 +122,10 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
             val next = meetingsOf(st.meetings, profile, now).nextLater
             EmptyState(next?.let { "All clear. Next: ${whenText(it.startsAt!!, now)} ${it.title}" } ?: "All clear", icon = "pass", small = false)
         }
+        if (s.unassigned.isNotEmpty()) {
+            item(key = "tasks-unassigned") { SectionHeader("Unassigned", s.unassigned.size.toString(), open = unassignedOpen, onToggle = { unassignedOpen = !unassignedOpen }) }
+            if (unassignedOpen) unassignedSection(s.unassigned, st.meetings, now, actions, onMeeting)
+        }
         if (s.doneToday.isNotEmpty()) {
             item { SectionHeader("Done", s.doneToday.size.toString(), open = doneOpen, onToggle = { doneOpen = !doneOpen }, action = if (doneOpen) ({ Button("Clear", { actions.clear(s.doneToday) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
             if (doneOpen) item { Group { s.doneToday.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, onOpen = { onOpen(r) }) } } }
@@ -137,6 +142,27 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
 private fun androidx.compose.foundation.lazy.LazyListScope.daySection(d: Day, now: Long, actions: TaskActions, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit, done: String? = null) {
     item(key = "tasks-${d.key}") { SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } }) }
     item { Group { d.rows.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) }) } } }
+}
+
+// Meeting actions nobody took, one card per meeting (newest first) with Take it, Not mine and Not mine for all.
+private fun androidx.compose.foundation.lazy.LazyListScope.unassignedSection(rows: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit) {
+    unassignedRowGroups(rows, meetings).forEach { (g, rs) ->
+        item(key = "unassigned-${g.meeting ?: "none"}") {
+            val m = g.meeting?.let { k -> meetings.firstOrNull { it.key == k } }
+            Group {
+                ListRow(m?.let { g.title ?: "Meeting" } ?: "No meeting", g.at?.let { dayHeading(it, now) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
+                    onClick = m?.let { { onMeeting(it) } },
+                    trailing = { Button("Not mine for all", { actions.notMineAll(rs) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
+                rs.forEach { r ->
+                    Hairline()
+                    ListRow(r.title ?: "", r.at?.let { dayHeading(it, now) }, trailing = {
+                        Button("Take it", { actions.accept(r) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
+                        Button("Not mine", { actions.dismiss(r, "Moved to Not mine") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                    })
+                }
+            }
+        }
+    }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.reviewSection(label: String?, rows: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit) {

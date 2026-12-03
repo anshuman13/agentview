@@ -5,6 +5,7 @@ package no.pradhan.agentview.nativeapp.codex
 class Split(
     val overdue: List<Row>, val today: List<Row>, val later: List<Row>,
     val review: List<Row>, val notes: List<Row>, val doneToday: List<Row>,
+    val unassigned: List<Row> = emptyList(),
 ) {
     val asks get() = review
 }
@@ -16,13 +17,14 @@ fun hasOpenTasks(items: List<Row>, profile: String?) = items.any { !it.deleted &
 
 fun split(items: List<Row>, profile: String?, now: Long): Split {
     val today = dayStart(now)
-    val open = ArrayList<Row>(); val review = ArrayList<Row>(); val notes = ArrayList<Row>(); val done = ArrayList<Row>()
+    val open = ArrayList<Row>(); val review = ArrayList<Row>(); val notes = ArrayList<Row>(); val done = ArrayList<Row>(); val unassigned = ArrayList<Row>()
     for (r in items) {
         if (r.deleted || !matchesProfile(profile, r)) continue
         when (r.status) {
             "open" -> if (r.source != "calendar") open.add(r)
             "suggested" -> review.add(r)
             "note" -> notes.add(r)
+            "unassigned" -> unassigned.add(r)
             "done" -> if (r.statusTime >= today) done.add(r)
             "dismissed" -> if (isAutoDone(r.str("tags")) && !wasUnassigned(r.str("tags")) && r.statusTime >= today) done.add(r)
         }
@@ -35,6 +37,7 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
         review = review.sortedByDescending { it.statusTime },
         notes = notes.sortedByDescending { it.updatedAt },
         doneToday = done.sortedByDescending { it.statusTime },
+        unassigned = unassigned,
     )
 }
 

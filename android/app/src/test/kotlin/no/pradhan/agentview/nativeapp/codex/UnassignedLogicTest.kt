@@ -1,0 +1,27 @@
+package no.pradhan.agentview.nativeapp.codex
+
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class UnassignedLogicTest {
+    private fun str(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.contentOrNull
+    private fun long(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.longOrNull
+
+    @Test fun unassignedGroupsSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/unassigned-groups.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val meetings = c.getValue("meetings").jsonArray.map { it.jsonObject }.map { UnassignedMeeting(str(it, "key")!!, str(it, "title"), long(it, "starts_at")) }
+            val rows = c.getValue("rows").jsonArray.map { it.jsonObject }.map { UnassignedRow(str(it, "key")!!, str(it, "meeting"), str(it, "status")) }
+            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { o -> UnassignedGroup(str(o, "meeting"), str(o, "title"), long(o, "at"), o.getValue("keys").jsonArray.map { it.jsonPrimitive.content }) }
+            assertEquals(str(c, "name"), want, unassignedGroups(rows, meetings))
+        }
+    }
+}
