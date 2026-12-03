@@ -372,8 +372,19 @@ fun actionMenu(status: String): ActionMenu {
     return ActionMenu(live, status == "open", live)
 }
 
-// The More menu items of a task row in the Overview's Today list (shared/actionMenu.ts, checked by shared/fixtures/today-menu.json).
-fun todayTaskMenu(late: Boolean) = if (late) listOf("moveToday", "snooze", "open") else listOf("snooze", "open")
+// The More menu keys of a task row wherever it shows, in order; late (due before today) only counts for open and suggested rows (shared/actionMenu.ts, checked by shared/fixtures/task-menu.json).
+fun taskMenu(status: String, late: Boolean): List<String> {
+    val live = status == "open" || status == "suggested"
+    return buildList {
+        add("open")
+        if (live && late) add("moveToday")
+        if (live) { add("snooze"); add("tomorrow") }
+        if (status == "done") add("notDone")
+        if (status == "dismissed") add("restore")
+        add("move")
+        add("delete")
+    }
+}
 
 // The name after "Is this yours? ·" on a meeting's group (shared/actionMenu.ts, checked by shared/fixtures/group-title.json).
 fun meetingGroupTitle(title: String?, people: String?) = title?.takeIf { it.isNotEmpty() } ?: people?.takeIf { it.isNotEmpty() } ?: "Meeting"

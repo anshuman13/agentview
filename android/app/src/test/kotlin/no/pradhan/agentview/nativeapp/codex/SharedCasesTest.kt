@@ -1322,8 +1322,8 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun todayTaskMenu() {
-        for (c in cases("today-menu")) assertEquals(c.str("name"), c.getValue("items").jsonArray.map { it.jsonPrimitive.content }, no.pradhan.agentview.nativeapp.codex.meetings.todayTaskMenu(c.getValue("late").jsonPrimitive.boolean))
+    @Test fun taskMenu() {
+        for (c in cases("task-menu")) assertEquals(c.toString(), c.getValue("items").jsonArray.map { it.jsonPrimitive.content }, no.pradhan.agentview.nativeapp.codex.meetings.taskMenu(c.str("status"), c.getValue("late").jsonPrimitive.boolean))
     }
 
     @Test fun meetingGroupTitle() {

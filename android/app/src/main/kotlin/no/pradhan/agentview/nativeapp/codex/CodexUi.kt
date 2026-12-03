@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
+import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.toggleable
@@ -173,7 +174,7 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
                 leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (row.status == "dismissed") "Restore ${row.title}" else if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
                 state = if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
                 stateSlot = true,
-                menu = { dismiss -> TaskMenu(row, dismiss, actions, onOpen) },
+                menu = { dismiss -> TaskMenu(row, isLateRow(row, now), dismiss, actions, onOpen) },
                 strike = isDone,
                 selected = pick?.selected == true,
                 onClick = if (picking) pick!!.toggle else onOpen,
@@ -210,18 +211,22 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
 }
 
 @Composable
-fun ColumnScope.TaskMenu(row: Row, dismiss: () -> Unit, actions: TaskActions, onOpen: () -> Unit) {
+fun ColumnScope.TaskMenu(row: Row, late: Boolean, dismiss: () -> Unit, actions: TaskActions, onOpen: () -> Unit) {
     val other = if (row.profile == WORK) PERSONAL else WORK
-    MenuItem("Open", "arrow-right", { dismiss(); onOpen() })
-    if (row.status == "open") {
-        MenuItem("Snooze", "clock", { dismiss(); actions.snoozeLater(row) })
-        MenuItem("Tomorrow", "calendar", { dismiss(); actions.tomorrow(row) })
+    for (k in taskMenu(row.status ?: "", late)) when (k) {
+        "open" -> MenuItem("Open", "arrow-right", { dismiss(); onOpen() })
+        "moveToday" -> MenuItem("Move to today", "arrow-up", { dismiss(); actions.moveToToday(listOf(row)) })
+        "snooze" -> MenuItem("Snooze", "clock", { dismiss(); actions.snoozeLater(row) })
+        "tomorrow" -> MenuItem("Tomorrow", "calendar", { dismiss(); actions.tomorrow(row) })
+        "notDone" -> MenuItem("Not done", "discard", { dismiss(); actions.reopen(row) })
+        "restore" -> MenuItem("Restore", "discard", { dismiss(); actions.restore(row) })
+        "move" -> MenuItem("Move to ${profileLabel(other)}", "arrow-swap", { dismiss(); actions.move(row, other) })
+        "delete" -> MenuItem("Delete", "trash", { dismiss(); actions.delete(row) }, danger = true)
     }
-    if (row.status == "done") MenuItem("Not done", "discard", { dismiss(); actions.reopen(row) })
-    if (row.status == "dismissed") MenuItem("Restore", "discard", { dismiss(); actions.restore(row) })
-    MenuItem("Move to ${profileLabel(other)}", "arrow-swap", { dismiss(); actions.move(row, other) })
-    MenuItem("Delete", "trash", { dismiss(); actions.delete(row) }, danger = true)
 }
+
+// A row's due day is before today (web isLateRow).
+fun isLateRow(row: Row, now: Long) = row.at?.let { daysFrom(it, now) < 0 } == true
 
 // The bar over a task selection: the count, done, tomorrow, snooze and delete on all chosen rows, the row menu when one is chosen, and an X that exits.
 @Composable

@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.codex.meetings.todayTaskMenu
 import no.pradhan.agentview.nativeapp.codex.meetings.countdown
 import no.pradhan.agentview.nativeapp.codex.meetings.isLive
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
@@ -417,11 +416,7 @@ private fun TodayTaskRow(r: Row, late: Boolean, risk: String?, actions: TaskActi
         leading = { CheckCircle(false, "Mark ${r.title} done") { actions.done(r) } },
         trailing = {
             if (late) Badge("Late", BadgeTone.Failed)
-            MoreButton { close ->
-                if ("moveToday" in todayTaskMenu(late)) MenuItem("Move to today", "calendar", { close(); actions.moveToToday(listOf(r)) })
-                MenuItem("Snooze to tomorrow", "clock", { close(); actions.snoozeLater(r) })
-                MenuItem("Open", "arrow-right", { close(); onOpen(r) })
-            }
+            MoreButton { close -> TaskMenu(r, late, close, actions) { onOpen(r) } }
         },
         onClick = { onOpen(r) },
     )

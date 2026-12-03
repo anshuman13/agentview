@@ -138,7 +138,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     } }
     if (picked != null && !searching) SelectionBar(
         chosen.size, { kind -> actions.bulk(chosen, kind); setPicked(null) }, { setPicked(null) }, Modifier.align(Alignment.BottomCenter),
-        menu = chosen.singleOrNull()?.let { r -> { close -> TaskMenu(r, { close(); setPicked(null) }, actions) { onOpen(r) } } },
+        menu = chosen.singleOrNull()?.let { r -> { close -> TaskMenu(r, isLateRow(r, now), { close(); setPicked(null) }, actions) { onOpen(r) } } },
     )
     }
 }
