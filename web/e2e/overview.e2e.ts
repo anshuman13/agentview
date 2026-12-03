@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test';
+
+// Overview puts now first: Up next is in the first screen and the morning brief folds below Today.
+
+const morning = new Date();
+morning.setHours(9, 40, 0, 0);
+const day = new Date(morning).setHours(0, 0, 0, 0);
+const row = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: day, version: 1, deleted: false, field_times: {}, fields });
+const changes = [
+  row('items', 't1', { title: 'Review vendor contract draft', status: 'open', at: day + 11 * 3_600_000 }),
+  row('items', 't2', { title: 'Send release notes', status: 'open', at: day + 15 * 3_600_000 }),
+  row('briefs', 'b1', { kind: 'morning', text: '4 meetings and 6 tasks today', from_at: day, rows: JSON.stringify([{ section: 'meetings', title: 'Platform weekly', meta: '10:00' }]) }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Overview now first in ${scheme}`, async ({ page }, info) => {
+    await page.clock.install({ time: morning });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    const upNext = page.getByText('Up next', { exact: true }).first();
+    await expect(upNext).toBeInViewport();
+    const brief = page.getByRole('button', { name: /Morning brief/ });
+    await expect(brief).toHaveAttribute('aria-expanded', 'true');
+    expect((await upNext.boundingBox())!.y).toBeLessThan((await brief.boundingBox())!.y);
+    await expect(page.getByText('4 meetings and 6 tasks today')).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`overview-${scheme}.png`) });
+    await brief.click();
+    await expect(brief).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('4 meetings and 6 tasks today')).toHaveCount(0);
+  });
+}

@@ -8,7 +8,7 @@ import * as replies from './overview/ReplyQueue';
 import type { ItemRow } from './data/sync';
 import type { Meeting } from './data/wiki/wiki';
 
-const mocks = { needs: [] as unknown[], queue: [] as unknown[], meetings: [] as unknown[] };
+const mocks = { needs: [] as unknown[], queue: [] as unknown[], meetings: [] as unknown[], briefs: [] as unknown[] };
 
 const react = createRequire(import.meta.url)('react') as typeof import('react');
 vi.mock('react', () => {
@@ -16,7 +16,7 @@ vi.mock('react', () => {
   const { useSyncExternalStore } = real;
   return { ...real, useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get) };
 });
-vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: [], briefs: [], meetings: mocks.meetings }), useAssistantStore: () => ({}), useSyncGate: () => ({ loading: false }) }));
+vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: [], briefs: mocks.briefs, meetings: mocks.meetings }), useAssistantStore: () => ({}), useSyncGate: () => ({ loading: false }) }));
 vi.mock('./useActions', () => ({ ...actions, useActions: () => ({}) }));
 vi.mock('./tasks/AddSheet', () => ({ ...addSheet, AddSheet: () => null }));
 vi.mock('./overview/ReplyQueue', () => ({ ...replies, replyQueue: () => mocks.queue }));
@@ -95,6 +95,26 @@ describe('Overview', () => {
     expect(html.indexOf('Send invoice')).toBeLessThan(html.indexOf('Call back'));
     expect(html).toContain('badge late');
     expect(html).not.toContain('Nothing today');
+  });
+
+  it('puts Up next before the Morning brief section, open before 12:00 and folded from 12:00', () => {
+    const at9 = new Date(); at9.setHours(9, 0, 0, 0);
+    setSystemTime(at9);
+    try {
+      mocks.briefs = [{ id: 'b1', profile: 'work', kind: 'morning', from_at: new Date(at9).setHours(0, 0, 0, 0), text: '4 meetings and 6 tasks today', rows: '[]' }];
+      const first = task('1', 'Send invoice', Date.now() + 600000);
+      const html = render({}, [first]);
+      expect(html.indexOf('Up next')).toBeGreaterThan(-1);
+      expect(html.indexOf('Up next')).toBeLessThan(html.indexOf('Morning brief'));
+      expect(html).toContain('4 meetings and 6 tasks today');
+      setSystemTime(new Date(at9).setHours(12, 0, 0, 0));
+      const after = render({}, [first]);
+      expect(after).toContain('Morning brief');
+      expect(after).not.toContain('4 meetings and 6 tasks today');
+    } finally {
+      mocks.briefs = [];
+      setSystemTime();
+    }
   });
 
   it('folds three or more overdue tasks into one Today row with Move N overdue to today in the header', () => {

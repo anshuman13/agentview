@@ -31,7 +31,7 @@ export { Review } from './overview/Review';
 
 type Split = ReturnType<typeof useSplit>;
 
-// The day in three blocks: the next meeting or task, what needs me (a row opening a sheet), and what is left today.
+// Now first: the next meeting or task, what needs me (a row opening a sheet), what runs and what is left today; the morning brief folds below.
 export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: ItemRow[]; onPrep: () => void; onAsk: (r: ItemRow) => void }) {
   const snap = useAssistantData();
   const { filter } = useView();
@@ -67,7 +67,6 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   return (
     <>
       <CalendarSyncBanner />
-      <MorningCard briefs={snap.briefs} filter={filter} now={now} />
       {s.next || task ? (
         <UpNext meeting={s.next} task={task} now={now} onPrep={onPrep} />
       ) : (
@@ -80,6 +79,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
       )}
       <RunningChats />
       <TodayList meetings={others} overdue={openLate} risk={risk} tasks={task ? todo.filter((r) => r !== task) : todo} now={now} done={s.doneToday.filter((r) => r.status === 'done').length} open={openCount} />
+      <MorningCard briefs={snap.briefs} filter={filter} now={now} />
       {!s.overdue.length && !s.today.length && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
       <PlanDay meetings={s.meetingsToday} tasks={todo} now={now} />
       <GoalsBlock items={snap.items} meetings={snap.meetings} filter={filter} now={now} />

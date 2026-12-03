@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { live, type Brief } from '../data/wiki/wiki';
 import { openTask, type Filter } from '../view';
-import { morningLines, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
+import { morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
+import { Section } from '../../ui/Section';
 import { IconButton } from '../../ui/Button';
 import { save, stored } from '../../ui/util';
 
 const DISMISSED = 'codex:morning:dismissed';
+const OPEN = 'codex:morning:open';
 
-// Today's morning brief at the top of Overview, as Duet writes it: the headline, then one "Topic: status" line each; Close hides it for the day.
+// Today's morning briefs below Today on Overview, in one folding section; each as Duet writes it: the headline, then one "Topic: status" line each; Close hides it for the day.
 export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: Filter; now: number }) {
   const [hidden, setHidden] = useState(() => stored<string[]>(DISMISSED, []));
   const day = new Date(now).setHours(0, 0, 0, 0);
+  const [choice, setChoice] = useState(() => stored<{ day: number; open: boolean } | null>(OPEN, null));
+  const open = morningOpen(new Date(now), choice?.day === day ? choice.open : null);
   const mornings = live(briefs).filter((b) => b.kind === 'morning' && b.from_at === day);
   const all = mornings.filter((b) => filter === 'all' || b.profile === filter);
   const today = all.filter((b) => !hidden.includes(b.profile + b.id));
@@ -20,9 +24,15 @@ export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: 
     save(DISMISSED, next);
     setHidden(next);
   };
+  const toggle = () => {
+    const next = { day, open: !open };
+    save(OPEN, next);
+    setChoice(next);
+  };
   return (
     <>
-      {today.map((b) => {
+      <Section label="Morning brief" count={today.length} open={open} onToggle={toggle} />
+      {open && today.map((b) => {
         const rows = parseMorningRows(b.rows);
         return (
         <section key={b.profile + b.id} className="ov-morning">
