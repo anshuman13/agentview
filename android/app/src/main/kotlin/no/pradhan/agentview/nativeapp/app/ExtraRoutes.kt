@@ -54,6 +54,7 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route == "autopilot" -> "Reply for me in Slack"
     route == "wiki" || route.startsWith("wiki:") -> "Wiki"
     route == "jobs" -> "Jobs"
+    route == "search" -> "Search"
     else -> "Job"
 }
 

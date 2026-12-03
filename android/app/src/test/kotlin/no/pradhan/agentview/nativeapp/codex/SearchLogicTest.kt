@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -25,6 +26,15 @@ class SearchLogicTest {
             val ids = c.getValue("ids").jsonArray.map { it.jsonPrimitive.content }
             assertEquals(c.getValue("name").jsonPrimitive.content, ids, searchTasks(rows, c.getValue("query").jsonPrimitive.content).map { it.id })
         }
+    }
+
+    @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
+        fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
+            Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))
+        val items = listOf(r("open", "open"), r("note", "note"), r("old", "done"), r("gone", "open", deleted = true), r("home", "open", PERSONAL), r("no", "dismissed"))
+        assertEquals(listOf("open", "note", "old"), taskSearchRows(items, WORK, "budget").map { it.id })
+        assertEquals(listOf("open", "home", "note", "old"), taskSearchRows(items, null, "budget").map { it.id })
+        assertEquals(emptyList<String>(), taskSearchRows(items, WORK, " ").map { it.id })
     }
 
     @Test fun hitStateSharedCases() {

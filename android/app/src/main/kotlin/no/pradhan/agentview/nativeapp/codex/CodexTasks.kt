@@ -92,19 +92,6 @@ fun tagTasks(items: List<Row>, tag: String): List<Row> {
 fun allTags(items: List<Row>, profile: String?) = items.filter { !it.deleted && it.status == "open" && matchesProfile(profile, it) }
     .flatMap { tagList(it.tags).map(String::lowercase) }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
 
-fun taskMatches(r: Row, q: String): Boolean {
-    if (listOf(r.title, r.text, r.people).any { it?.lowercase()?.contains(q) == true }) return true
-    val tag = (if (q.startsWith("#")) q.drop(1) else q).trim()
-    return tag.isNotEmpty() && tagList(r.tags).any { it.contains(tag) }
-}
-
-// The tasks the Tasks search lists: every open, review and done-today row that matches, once.
-fun searchTasks(s: Split, days: List<Day>, query: String): List<Row> {
-    val q = query.trim().lowercase()
-    if (q.isEmpty()) return emptyList()
-    return (s.overdue + days.flatMap { it.rows } + s.review.filter { !queued(it) } + s.doneToday).filter { taskMatches(it, q) }.distinctBy { it.key }
-}
-
 fun isRepeat(text: String?) = text != null && Regex("^\\s*Repeats:").containsMatchIn(text)
 
 fun firstLine(text: String?) = text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: ""

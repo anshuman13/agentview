@@ -187,16 +187,6 @@ class CodexLogicTest {
         assertEquals(listOf("home", "x", "homework"), allTags(items, null).sortedBy { listOf("home", "x", "homework").indexOf(it) })
     }
 
-    @Test fun searchMatchesTitleNotesPeopleAndTags() {
-        val a = item("a", "open", null, WORK, "text" to "about the Budget")
-        val b = item("b", "open", null, WORK, "tags" to "finance")
-        val s = split(listOf(a, b, item("c")), null, NOW)
-        val days = taskDays(s, NOW)
-        assertEquals(listOf("a"), searchTasks(s, days, " budget ").map { it.id })
-        assertEquals(listOf("b"), searchTasks(s, days, "#fin").map { it.id })
-        assertTrue(searchTasks(s, days, "").isEmpty())
-    }
-
     @Test fun repeatingTaskCreatesItsNextCopy() {
         val r = item("a", "open", ms(2026, 11, 6, 9), WORK, "text" to "Repeats: every monday 09:00")
         val next = nextRepeat(r, NOW, listOf(r))!!

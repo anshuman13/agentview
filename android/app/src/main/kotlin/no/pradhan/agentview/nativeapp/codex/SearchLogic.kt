@@ -28,6 +28,10 @@ fun searchTasks(rows: List<Row>, query: String): List<Row> {
     }).map { it.row }
 }
 
+// The rows Tasks search and Search rank: every live task and note of the shown profile (web isTask), not only those on screen.
+fun taskSearchRows(items: List<Row>, profile: String?, query: String): List<Row> =
+    searchTasks(items.filter { !it.deleted && matchesProfile(profile, it) && it.status !in listOf("dismissed", "point", "raised", GOAL) }, query)
+
 // web shared/taskSearch.ts hitState: what a search hit is, in the task row's words.
 fun hitState(row: Row, now: Long, due: (Long) -> String = { whenText(it, now) }, day: (Long) -> String = ::dayLabel): String? = when (row.status) {
     "done", "dismissed" -> "Done ${day(row.updatedAt)}"
