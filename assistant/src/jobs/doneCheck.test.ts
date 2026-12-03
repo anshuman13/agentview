@@ -138,14 +138,14 @@ test('a done verdict with a URL closes open tasks as done and suggested ones as 
     { id: 'open', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'I replied in the thread' },
     { id: 'sugg', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/abc', reason: 'Sent the file' },
   ], calls));
-  expect(r).toEqual({ checked: 2, closed: 2, saved: 2, unsaved: 0 });
+  expect(r).toEqual({ checked: 2, closed: 2, saved: 2, unsaved: 0, rejected: 0 });
   expect(calls[0].names).toEqual(['save_checks', 'task_context']);
   expect(calls[0].prompt).toContain('- open [slack] Reply to Kim');
   expect(get(db, 'open')).toEqual({ status: 'done', text: 'Closed by the done check: I replied in the thread https://x.slack.com/archives/C1/p1', tags: 'auto-done' });
   expect(get(db, 'sugg')).toEqual({ status: 'dismissed', text: 'from mail\n\nClosed by the done check: Sent the file https://mail.google.com/mail/u/0/#all/abc', tags: 'auto-done' });
 });
 
-test('done without a URL, unsure and open change nothing but the checked time', async () => {
+test('unsure and open change nothing but the checked time, done without a URL keeps its old one', async () => {
   const db = openDb(':memory:');
   for (const id of ['nourl', 'unsure', 'open']) item(db, id, {});
   await doneCheck(db, 'work', NOW, stub([
@@ -154,7 +154,7 @@ test('done without a URL, unsure and open change nothing but the checked time', 
     { id: 'open', verdict: 'open' },
   ]));
   for (const id of ['nourl', 'unsure', 'open']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
-  expect(seen(db)).toEqual({ nourl: NOW, unsure: NOW, open: NOW });
+  expect(seen(db)).toEqual({ unsure: NOW, open: NOW });
 });
 
 test('a done verdict closes only with a URL a tool result showed exactly, the task\'s own link included', async () => {
@@ -177,11 +177,31 @@ test('a done verdict closes only with a URL a tool result showed exactly, the ta
     { id: 'own-shown', verdict: 'done', url: 'https://linear.app/x/issue/AIE-8', reason: 'closed' },
     { id: 'action', verdict: 'done', url: 'https://docs.google.com/document/d/notes', reason: 'finished the message' },
   ], [], ['https://linear.app/x/issue/AIE-1).', 'https://github.com/org/web/pull/12', 'https://linear.app/x/issue/AIE-8', 'https://docs.google.com/document/d/notes']));
-  expect(r).toEqual({ checked: 8, closed: 2, saved: 8, unsaved: 0 });
+  expect(r).toEqual({ checked: 8, closed: 2, saved: 8, unsaved: 0, rejected: 6 });
   for (const id of ['made-up', 'prefix', 'own-slack', 'own-gmail', 'own-linear', 'action']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
   expect(get(db, 'seen').status).toBe('done');
   expect(get(db, 'own-shown').status).toBe('done');
-  expect(seen(db)['made-up']).toBe(NOW);
+  expect(seen(db)['made-up']).toBeUndefined();
+});
+
+test('a rejected done verdict is counted and logged, keeps its old checked time and is picked first next time', async () => {
+  const db = openDb(':memory:');
+  for (const id of ['rejected', 'open', 'later']) item(db, id, {});
+  markChecked(db, ['rejected'], NOW - 2 * DAY);
+  markChecked(db, ['later'], NOW - DAY);
+  const logged: string[] = [];
+  const log = console.error;
+  console.error = (...a: unknown[]) => logged.push(a.join(' '));
+  const r = await doneCheck(db, 'work', NOW, stub([
+    { id: 'rejected', verdict: 'done', url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
+    { id: 'open', verdict: 'open' },
+    { id: 'later', verdict: 'unsure' },
+  ], [], [])).finally(() => (console.error = log));
+  expect(r).toEqual({ checked: 3, closed: 0, saved: 3, unsaved: 0, rejected: 1 });
+  expect(logged).toEqual(['donecheck rejected rejected: https://x.slack.com/archives/C1/p404 (replied)']);
+  expect(get(db, 'rejected').status).toBe('open');
+  expect(seen(db)).toEqual({ rejected: NOW - 2 * DAY, open: NOW, later: NOW });
+  expect(pickTasks(db, 'work', NOW + DAY).map((t) => t.id)).toEqual(['rejected', 'open', 'later']);
 });
 
 test('a meeting action closes with a later meeting\'s event link from task_context', async () => {
@@ -268,7 +288,7 @@ test('saves in batches merged by id and keeps what came in when the pass ends wi
   };
   const r = await doneCheck(db, 'work', NOW, model);
   expect(answers).toEqual(['saved, 20 tasks left', 'saved, 15 tasks left']);
-  expect(r).toEqual({ checked: 25, closed: 2, saved: 10, unsaved: 15 });
+  expect(r).toEqual({ checked: 25, closed: 2, saved: 10, unsaved: 15, rejected: 0 });
   expect(get(db, 't0').status).toBe('done');
   expect(get(db, 't2').status).toBe('open');
   expect(Object.keys(seen(db)).length).toBe(25);
@@ -301,7 +321,7 @@ test('runs once per profile on a weekday from 09:00, skips paused profiles and r
   expect(await runDoneChecks(db, NOW + 60_000, model, notPaused)).toEqual(['personal']);
   expect(await runDoneChecks(db, NOW + 120_000, model, notPaused)).toEqual([]);
   expect(calls.length).toBe(2);
-  expect(scanOf(db, 'work').counts).toEqual({ checked: 1, closed: 0, saved: 1, unsaved: 0 });
+  expect(scanOf(db, 'work').counts).toEqual({ checked: 1, closed: 0, saved: 1, unsaved: 0, rejected: 0 });
   expect(scanOf(db, 'personal').error).toBe('Haiku did not save the done check');
   expect(await runDoneChecks(db, NOW + DAY, model, notPaused)).toEqual(['work', 'personal']);
 });
@@ -426,7 +446,7 @@ test('Check now runs one profile, records its scan, counts as the day\'s try and
     const r = await res.response;
     return { status: r.status, body: await r.json() };
   };
-  expect(await call()).toEqual({ status: 200, body: { counts: { checked: 1, closed: 0, saved: 1, unsaved: 0 } } });
+  expect(await call()).toEqual({ status: 200, body: { counts: { checked: 1, closed: 0, saved: 1, unsaved: 0, rejected: 0 } } });
   expect(scanOf(db, 'work').counts?.saved).toBe(1);
   expect(db.prepare("SELECT value FROM meta WHERE key LIKE 'donecheck:work:%'").all()).toEqual([{ value: '{"tries":1}' }]);
   limit = true;

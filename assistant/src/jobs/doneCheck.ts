@@ -142,7 +142,8 @@ const threadIn = (url: string, text: string) => {
 // counts only when a tool result returned it. A Gmail thread link also counts when a tool result named its thread id,
 // and a Slack permalink when a tool result showed the same message's permalink with or without its query. Tool results
 // come JSON-escaped, so escaped slashes are undone first.
-// Every sent task gets today's checked time.
+// A done verdict the rule turns down counts as rejected, is logged and keeps its old checked time, so the next pass
+// picks it first; every other sent task gets today's checked time.
 // A dry run lists every verdict in dry and writes nothing.
 export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, results = '', dry?: DryRow[]) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
@@ -150,12 +151,17 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
   const shown = urlsIn(seen);
   const shownSlack = new Set([...shown].map(slackMessage).filter(Boolean));
   let closed = 0;
+  const rejected = new Set<string>();
   for (const v of verdicts) {
     const t = byId.get(v.id);
     if (!t) continue;
     const url = trimUrl(v.url?.trim() ?? '');
     const kept = v.verdict === 'done' && /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url))) && !(t.source === 'action' && url === trimUrl(t.source_url ?? ''));
     if (dry) dry.push({ id: t.id, title: t.title, verdict: v.verdict, url: v.url, reason: v.reason, kept });
+    if (v.verdict === 'done' && !kept) {
+      rejected.add(t.id);
+      console.error(`donecheck rejected ${t.id}: ${url || 'no link'} (${v.reason?.trim() || 'no reason'})`);
+    }
     if (!kept || dry) continue;
     closeTask(db, t, v.reason?.trim() || 'done', url, now);
     closed++;
@@ -163,8 +169,8 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
   if (dry) {
     const answered = new Set(verdicts.map((v) => v.id));
     for (const t of tasks) if (!answered.has(t.id)) dry.push({ id: t.id, title: t.title, verdict: 'unsaved', kept: false });
-  } else markChecked(db, tasks.map((t) => t.id), now);
-  return closed;
+  } else markChecked(db, tasks.filter((t) => !rejected.has(t.id)).map((t) => t.id), now);
+  return { closed, rejected: rejected.size };
 }
 
 // A runner without servers is taken to have Slack, Linear and Gmail.
@@ -194,10 +200,10 @@ export async function doneCheck(db: Database, profile: Profile, now = Date.now()
   let results = '';
   let failed: unknown = null;
   await model(checkPrompt(rest, now, servers), [save, taskContextTool(db, now, profile)], () => saved.size >= rest.length, profile, (text) => (results += `${text}\n`)).catch((err) => (failed = err));
-  const closed = saveChecks(db, rest, [...saved.values()], now, results, dry);
+  const { closed, rejected } = saveChecks(db, rest, [...saved.values()], now, results, dry);
   if (failed) throw Object.assign(failed instanceof Error ? failed : new Error(String(failed)), { saved: saved.size });
   if (!saved.size) throw new Error('Haiku did not save the done check');
-  return { checked: picked.length, closed: shipped + closed, saved: saved.size, unsaved: rest.length - saved.size };
+  return { checked: picked.length, closed: shipped + closed, saved: saved.size, unsaved: rest.length - saved.size, rejected };
 }
 
 type Paused = (db: Database, profile: Profile, now: number) => Promise<boolean>;
