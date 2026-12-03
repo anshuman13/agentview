@@ -63,7 +63,8 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
           <Section label={title.trim() || UNTITLED} action={
             <span className="as-tt-actions">
               {row.status === 'done' && <Button size="sm" variant="gray" icon="check" onClick={() => act.reopen(row)}>Not done</Button>}
-              {row.status !== 'done' && row.status !== 'note' && <Button size="sm" variant="filled" icon="check" onClick={then(() => { haptic('success'); act.done(row); })}>Done</Button>}
+              {row.status === 'dismissed' && <Button size="sm" variant="gray" icon="discard" onClick={() => act.restore(row)}>Restore</Button>}
+              {row.status !== 'done' && row.status !== 'note' && row.status !== 'dismissed' && <Button size="sm" variant="filled" icon="check" onClick={then(() => { haptic('success'); act.done(row); })}>Done</Button>}
               <TaskMoreMenu row={row} draft={draft} suggested={suggested} addEstimate={addEstimate} then={then} onAsk={onAsk} />
             </span>
           } />

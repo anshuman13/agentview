@@ -213,6 +213,7 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 if (row.status == "done") Button("Not done", { actions.reopen(row) })
+                else if (row.status == "dismissed") Button("Restore", { actions.restore(row) }, icon = "discard")
                 else if (row.status == "open") Button("Done", { commit(); actions.done(row); onDismiss() }, variant = ButtonVariant.Filled)
                 if (row.status == "note") Button("Make task", { commit(); actions.toTask(row); onDismiss() }, icon = "add")
                 Button("Move to ${profileLabel(if (row.profile == WORK) PERSONAL else WORK)}", { actions.move(row, if (row.profile == WORK) PERSONAL else WORK) })
