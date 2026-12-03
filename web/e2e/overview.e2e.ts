@@ -133,3 +133,26 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`overview-needs-${scheme}.png`) });
   });
 }
+
+const fullDay = [...changes, row('meetings', 'm7', { title: 'Platform weekly', starts_at: day + 10 * 3_600_000, ends_at: day + 10.5 * 3_600_000 })];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Overview full day keeps Today in the first screen in ${scheme}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'phone first screen');
+    await page.clock.install({ time: morning });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: fullDay } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    await expect(page.getByText('Up next', { exact: true }).first()).toBeInViewport();
+    await expect(page.getByText('Platform weekly').first()).toBeVisible();
+    await expect(page.getByText('Build: e2e suite').filter({ visible: true }).first()).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`overview-fullday-${scheme}.png`) });
+    const today = page.getByText('Today', { exact: true }).last();
+    await expect(today).toBeInViewport();
+    const box = (await today.boundingBox())!;
+    expect(box.y + box.height).toBeLessThan((await page.getByLabel('Add a task or ask anything').boundingBox())!.y);
+  });
+}
