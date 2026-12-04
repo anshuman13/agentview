@@ -36,6 +36,15 @@ class OverviewLogicTest {
         }
     }
 
+    @Test fun weekStripSharedCases() {
+        codexZone = ZoneId.of("Europe/Oslo")
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/week-strip.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { WeekCell(time(it, "day")!!, it.getValue("tasks").jsonPrimitive.content.toInt(), it.getValue("meetings").jsonPrimitive.content.toInt()) }
+            assertEquals(c.getValue("name").jsonPrimitive.content, want, weekStrip(rows(c, "tasks"), rows(c, "meetings"), time(c, "now")!!))
+        }
+    }
+
     @Test fun todayRowsSharedCases() {
         codexZone = ZoneId.of("Europe/Oslo")
         val cases = Json.parseToJsonElement(File("../../shared/fixtures/today-rows.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }

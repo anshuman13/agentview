@@ -79,6 +79,27 @@ fun taskDay(at: Long?, now: Long): String = when {
     else -> dayStart(at).toString()
 }
 
+data class WeekCell(val day: Long, val tasks: Int, val meetings: Int)
+
+// shared/taskDays.ts weekStrip: today then the next 6 days, open tasks whose taskDay is that day and meetings starting that day.
+fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> {
+    val days = (0L until 7L).map { dayPlus(now, it) }
+    val t = IntArray(7); val m = IntArray(7)
+    for (r in tasks) {
+        if ((r.status ?: "open") != "open") continue
+        val d = taskDay(r.at, now)
+        val i = if (d == "today") 0 else d.toLongOrNull()?.let { days.indexOf(it) } ?: -1
+        if (i >= 0) t[i]++
+    }
+    for (r in meetings) {
+        val at = r.at ?: continue
+        if (at < days[0]) continue
+        val i = days.indexOf(dayStart(at))
+        if (i >= 0) m[i]++
+    }
+    return days.mapIndexed { i, d -> WeekCell(d, t[i], m[i]) }
+}
+
 // Today holds what is due before midnight, later tasks follow by day, then Later, then No date for undated tasks.
 fun taskDays(s: Split, now: Long): List<Day> {
     val groups = linkedMapOf<String, Pair<Pair<String, Long?>, ArrayList<Row>>>()
