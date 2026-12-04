@@ -15,6 +15,7 @@ import { Voice, useDictation } from '../chat/composer/Voice';
 import { readFlag, reveal } from '../ui/util';
 import { FILTER_LABEL, type Filter } from './view';
 import { EVENING, PickTime, clock, muted, when } from './tasks/time';
+import { meetingTitle } from '../../../shared/util';
 
 type Mode = 'task' | 'ask';
 
@@ -54,7 +55,7 @@ export const recipes = (next: Meeting | undefined, now = new Date()): Chip[] => 
   ];
 };
 
-export const prepText = (m: Meeting) => `Prepare me for "${m.title}" at ${clock(m.starts_at!)}: who is in it, related Slack threads, Linear issues and docs, and what is still open from the last time we met.`;
+export const prepText = (m: Meeting) => `Prepare me for "${meetingTitle(m)}" at ${clock(m.starts_at!)}: who is in it, related Slack threads, Linear issues and docs, and what is still open from the last time we met.`;
 
 export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Meeting; filter: Filter }) {
   const store = useAssistantStore();

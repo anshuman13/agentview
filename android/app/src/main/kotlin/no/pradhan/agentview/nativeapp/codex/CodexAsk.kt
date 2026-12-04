@@ -85,7 +85,7 @@ fun meetingAskText(question: String, m: Row, actions: List<Row>): String {
 }
 
 // web codex/AskBar.tsx prepText: Prep on the Up next meeting; shared/fixtures/prep-text.json holds the texts.
-fun prepText(m: Row) = "Prepare me for \"${m.title}\" at ${clock(m.startsAt!!)}: who is in it, related Slack threads, Linear issues and docs, and what is still open from the last time we met."
+fun prepText(m: Row) = "Prepare me for \"${meetingTitle(m)}\" at ${clock(m.startsAt!!)}: who is in it, related Slack threads, Linear issues and docs, and what is still open from the last time we met."
 
 // shared/taskChat.ts taskChatPrompt: the first message of a chat started from a task.
 fun taskChatPrompt(id: String?, status: String?, title: String?, text: String?, sourceUrl: String?, sameProfile: Boolean = false) =
