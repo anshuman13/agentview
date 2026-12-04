@@ -28,7 +28,7 @@ const isFaq = (r: ItemRow) => tagList(r.tags).includes('faq');
 const drafted = (r: ItemRow) => !!r.draft?.trim();
 // Invites, seats and limit bumps: I grant these in an admin console, so the queue offers them as one list.
 const admin = (r: ItemRow) => tagList(r.tags).some((t) => t === 'access' || t === 'limit');
-const adminList = (rows: ItemRow[]) => rows.filter(admin).map((r) => `- ${r.people || 'Slack'}: ${r.title}${r.source_url ? ` ${r.source_url}` : ''}`).join('\n');
+export const adminList = (rows: ItemRow[]) => rows.filter(admin).map((r) => `- ${r.people || 'Slack'}: ${taskTitle(r)}${r.source_url ? ` ${r.source_url}` : ''}`).join('\n');
 
 // Matches STALE in assistant/src/jobs/rollover.ts: a task rolled this often went back to review, and stays in Tasks.
 const ROLLED = 3;

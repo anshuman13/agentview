@@ -2,13 +2,25 @@ import { describe, expect, it, vi } from 'bun:test';
 import type { ItemRow } from '../data/sync';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReplyQueue, askKey, askMenu, askPrimary, askStatus, queued, replyQueue, snoozeOptions, staleAsks } from './ReplyQueue';
+import { ReplyQueue, adminList, askKey, askMenu, askPrimary, askStatus, queued, replyQueue, snoozeOptions, staleAsks } from './ReplyQueue';
 
 vi.mock('../data/tasks/engine', () => ({ reviewedSince: (r: { at?: number }) => r.at ?? 0, errorText: String }));
 vi.mock('../data', () => ({ useAssistantStore: () => ({}) }));
 vi.mock('../useActions', () => ({ useActions: () => ({}) }));
 
 const row = (id: string, tags: string, extra: Partial<ItemRow> = {}) => ({ id, profile: 'work', title: `Ask ${id}`, people: 'Ada', source: 'slack', status: 'suggested', tags, draft: 'Hello\nthere', source_url: 'https://x.test/t', ...extra }) as ItemRow;
+
+describe('adminList', () => {
+  it('copies the shown title of access and limit asks', () => {
+    const rows = [
+      row('a', 'access', { title: null, text: 'Add Kim to Linear\nplease', people: 'Kim', source_url: null }),
+      row('b', 'access', { title: '  ', text: null, people: '', source_url: null }),
+      row('c', 'limit', { title: "Raise Ana's limit", people: 'Ana' }),
+      row('d', 'faq'),
+    ];
+    expect(adminList(rows)).toBe("- Kim: Add Kim to Linear\n- Slack: Untitled\n- Ana: Raise Ana's limit https://x.test/t");
+  });
+});
 
 describe('staleAsks', () => {
   const now = 10 * 86400_000;
