@@ -21,4 +21,9 @@ describe('buildReport', () => {
     const r = buildReport(items, 'week', 'all', now);
     expect(r.markdown).toBe(`## ${r.title}\n\n### Completed\n- [${new Date(at(28)).toLocaleDateString([], { day: 'numeric', month: 'short' })}] Shipped\n\n### Not completed\n- [${new Date(at(20)).toLocaleDateString([], { day: 'numeric', month: 'short' })}] Overdue\n- [${new Date(at(30)).toLocaleDateString([], { day: 'numeric', month: 'short' })}] Later`);
   });
+
+  it('lists a text-only task by its first line', () => {
+    const r = buildReport([row({ title: null, text: 'Send the deck\nto Ada', at: at(29) })], 'week', 'open', now);
+    expect(r.markdown).toContain(`- [${new Date(at(29)).toLocaleDateString([], { day: 'numeric', month: 'short' })}] Send the deck`);
+  });
 });

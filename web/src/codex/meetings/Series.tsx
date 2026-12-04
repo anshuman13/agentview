@@ -7,6 +7,7 @@ import { listOf, type Meeting } from '../data/wiki/wiki';
 import { Row } from '../../ui/Row';
 import { Section, sectionCount } from '../../ui/Section';
 import { openMeeting } from '../view';
+import { shownTitle } from '../../../../shared/util';
 
 export function Series({ m, prior }: { m: Meeting; prior: Meeting[] }) {
   const snap = useAssistantData();
@@ -31,7 +32,7 @@ export function Series({ m, prior }: { m: Meeting; prior: Meeting[] }) {
         <Row key={i} lines={2} title={text} meta={`Decided ${date(x)}`} onClick={() => openMeeting(x)} />
       ))}</div>}
       {undone.length > 0 && <div className="as-group">{undone.map(({ x, r }) => (
-        <Row key={r.profile + r.id} lines={2} title={r.title || r.text} meta={`Still open from ${date(x)}`} onClick={() => openMeeting(x)} />
+        <Row key={r.profile + r.id} lines={2} title={shownTitle(r)} meta={`Still open from ${date(x)}`} onClick={() => openMeeting(x)} />
       ))}</div>}
     </section>
   );

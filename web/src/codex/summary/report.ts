@@ -1,6 +1,7 @@
 import { atTime, statusTime } from '../data/tasks/engine';
 import { dayLabel, dayStart, weekStart } from '../data/dates';
 import type { ItemRow } from '../data/sync';
+import { shownTitle } from '../../../../shared/util';
 
 export type DateRange = 'today' | 'week' | 'last' | 'month';
 export type StatusFilter = 'all' | 'done' | 'open';
@@ -20,13 +21,13 @@ export function buildReport(items: ItemRow[], range: DateRange, status: StatusFi
   const done: Line[] = [];
   const open: Line[] = [];
   for (const r of items) {
-    if (r.deleted || !r.title) continue;
+    if (r.deleted) continue;
     if (r.status === 'done') {
       const t = statusTime(r);
-      if (t >= from && t < to) done.push({ row: r, at: t, text: r.title });
+      if (t >= from && t < to) done.push({ row: r, at: t, text: shownTitle(r) });
     } else if (r.status === 'open') {
       const t = atTime(r.at);
-      if (t != null && t < to) open.push({ row: r, at: t, text: r.title });
+      if (t != null && t < to) open.push({ row: r, at: t, text: shownTitle(r) });
     }
   }
   done.sort((a, b) => a.at - b.at);

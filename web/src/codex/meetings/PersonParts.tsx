@@ -14,7 +14,7 @@ import type { commitmentsOf } from '../data/meetings/meetings';
 import type { Fact } from '../data/wiki/wiki';
 import { MEMORY } from '../wiki/shared';
 import type { personInbox } from '../data/tasks/review';
-import { UNTITLED } from '../../../../shared/util';
+import { shownTitle } from '../../../../shared/util';
 
 const FIRST = 5;
 const firstRows = <T,>(rows: T[], all: boolean) => (all ? rows : rows.slice(0, FIRST));
@@ -43,7 +43,7 @@ export function Asks({ name, rows }: { name: string; rows: ItemRow[] }) {
         return (
           <CardRow
             key={r.profile + r.id}
-            title={r.title || UNTITLED}
+            title={shownTitle(r)}
             meta={`${gmail ? 'Gmail' : 'Slack'} · ${ago(r.updated_at, ' ago')}`}
             badge={r.status === 'suggested' ? { status: 'waiting', label: 'To review' } : null}
             onOpen={() => openTask(r)}
@@ -71,7 +71,7 @@ export function OpenTasks({ name, rows }: { name: string; rows: ItemRow[] }) {
       <Group rows={rows} name={name} row={(r) => (
         <CardRow
           key={r.profile + r.id}
-          title={r.title || UNTITLED}
+          title={shownTitle(r)}
           meta={dueText(r, now)}
           onOpen={() => openTask(r)}
           action={{ icon: 'check', label: 'Done', run: () => act.done(r) }}

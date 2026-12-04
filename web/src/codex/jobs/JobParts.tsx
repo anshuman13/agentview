@@ -15,7 +15,7 @@ import { ago } from '../../ui/util';
 import { madeAt, type ItemRow } from '../data/sync';
 import { Group } from '../meetings/PersonParts';
 import { openTask } from '../view';
-import { UNTITLED } from '../../../../shared/util';
+import { shownTitle } from '../../../../shared/util';
 import { jobProvider, pickedAccount } from '../../../../shared/jobRuns';
 import { ACCOUNT_LABEL, type Account, type Provider } from '../../../../shared/protocol';
 import { providerLabel } from '../../../../shared/providers';
@@ -193,7 +193,7 @@ export function JobTasks({ tasks, id }: { tasks: ItemRow[]; id: string }) {
     <section className="mt-sec">
       <Section label="Tasks it added" count={sectionCount(tasks.length)} />
       <Group rows={tasks} name={id} row={(r) => (
-        <Row key={r.profile + r.id} title={r.title || UNTITLED} meta={[r.status === 'done' ? 'Done' : null, ago(madeAt(r), ' ago')].filter(Boolean).join(' · ')} onClick={() => openTask(r)} />
+        <Row key={r.profile + r.id} title={shownTitle(r)} meta={[r.status === 'done' ? 'Done' : null, ago(madeAt(r), ' ago')].filter(Boolean).join(' · ')} onClick={() => openTask(r)} />
       )} />
     </section>
   );
