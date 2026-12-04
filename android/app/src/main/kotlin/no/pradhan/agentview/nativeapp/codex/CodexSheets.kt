@@ -71,6 +71,7 @@ import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.TextField
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -452,7 +453,7 @@ private fun NeedRow(n: Need, now: Long, actions: TaskActions, hub: Hub, onOpen: 
             trailing = { Button("Review", onReview, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
         is Need.JustEnded -> {
             val clip = LocalClipboardManager.current
-            ListRow(n.meeting.title ?: "", "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
+            ListRow(n.meeting.title?.takeIf { it.isNotBlank() } ?: UNTITLED, "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
                 trailing = {
                     MoreButton { close ->
                         MenuItem("Copy follow-up", "mail", { close(); clip.setText(AnnotatedString(followUpText(n.meeting, n.actions))); actions.say("Follow-up copied") })
