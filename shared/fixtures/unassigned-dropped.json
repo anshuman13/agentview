@@ -1,0 +1,16 @@
+{
+  "now": 1796000000000,
+  "due": [
+    { "name": "meeting 15 days old is due", "meetings": [{ "key": "m", "title": "Sync", "starts_at": 1794704000000 }], "rows": [{ "key": "a", "meeting": "m", "status": "unassigned", "tags": null, "since": 1795000000000 }], "out": ["a"] },
+    { "name": "meeting 13 days old is not due", "meetings": [{ "key": "m", "title": "Sync", "starts_at": 1794876800000 }], "rows": [{ "key": "a", "meeting": "m", "status": "unassigned", "tags": null, "since": 1795000000000 }], "out": [] },
+    { "name": "keep-open is never due", "meetings": [{ "key": "m", "title": "Sync", "starts_at": 1790000000000 }], "rows": [{ "key": "a", "meeting": "m", "status": "unassigned", "tags": "keep-open", "since": 1791000000000 }], "out": [] },
+    { "name": "unassigned 2 days ago from a 20-day-old meeting is not due yet", "meetings": [{ "key": "m", "title": "Sync", "starts_at": 1794272000000 }], "rows": [{ "key": "a", "meeting": "m", "status": "unassigned", "tags": null, "since": 1795827200000 }], "out": [] },
+    { "name": "no meeting uses since", "meetings": [], "rows": [{ "key": "old", "meeting": null, "status": "unassigned", "tags": null, "since": 1794704000000 }, { "key": "gone", "meeting": "gone", "status": "unassigned", "tags": null, "since": 1794704000000 }, { "key": "new", "meeting": null, "status": "unassigned", "tags": null, "since": 1795000000000 }], "out": ["old", "gone"] },
+    { "name": "non-unassigned statuses skipped", "meetings": [{ "key": "m", "title": "Sync", "starts_at": 1790000000000 }], "rows": [{ "key": "o", "meeting": "m", "status": "open", "tags": null, "since": 1791000000000 }, { "key": "s", "meeting": "m", "status": "suggested", "tags": null, "since": 1791000000000 }, { "key": "d", "meeting": "m", "status": "dismissed", "tags": null, "since": 1791000000000 }], "out": [] }
+  ],
+  "recent": [
+    { "name": "6 days ago in, 8 days ago out", "rows": [{ "key": "in", "meeting": "m", "status": "dismissed", "tags": "auto-done was-unassigned aged-out", "since": 1795481600000 }, { "key": "out", "meeting": "m", "status": "dismissed", "tags": "auto-done was-unassigned aged-out", "since": 1795308800000 }], "out": ["in"] },
+    { "name": "a user dismissal without the tag is out", "rows": [{ "key": "user", "meeting": "m", "status": "dismissed", "tags": null, "since": 1795900000000 }, { "key": "restored", "meeting": "m", "status": "unassigned", "tags": "keep-open", "since": 1795900000000 }], "out": [] },
+    { "name": "newest drop first", "rows": [{ "key": "a", "meeting": "m", "status": "dismissed", "tags": "auto-done was-unassigned aged-out", "since": 1795500000000 }, { "key": "b", "meeting": null, "status": "dismissed", "tags": "aged-out", "since": 1795900000000 }, { "key": "c", "meeting": "m", "status": "dismissed", "tags": "aged-out", "since": 1795700000000 }], "out": ["b", "c", "a"] }
+  ]
+}

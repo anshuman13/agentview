@@ -5,5 +5,6 @@
   { "name": "auto-done among others", "tags": "work auto-done urgent", "status": "open", "expected": { "status": "open", "tags": "work keep-open urgent" } },
   { "name": "already keep-open", "tags": "keep-open auto-done", "status": "open", "expected": { "status": "open", "tags": "keep-open" } },
   { "name": "restore a dismissed suggestion", "tags": "auto-done", "status": "suggested", "expected": { "status": "suggested", "tags": "keep-open" }, "toast": "Back to review" },
-  { "name": "restore an action nobody took", "tags": "auto-done was-unassigned", "status": "suggested", "expected": { "status": "unassigned", "tags": "keep-open" }, "toast": "Back to unassigned" }
+  { "name": "restore an action nobody took", "tags": "auto-done was-unassigned", "status": "suggested", "expected": { "status": "unassigned", "tags": "keep-open" }, "toast": "Back to unassigned" },
+  { "name": "restore an action the hub dropped after 14 days", "tags": "auto-done was-unassigned aged-out", "status": "suggested", "expected": { "status": "unassigned", "tags": "keep-open" }, "toast": "Back to unassigned" }
 ]

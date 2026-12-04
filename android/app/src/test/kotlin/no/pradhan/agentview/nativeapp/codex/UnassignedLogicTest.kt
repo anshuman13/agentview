@@ -26,6 +26,14 @@ class UnassignedLogicTest {
         }
     }
 
+    @Test fun recentDropsSharedCases() {
+        val d = Json.parseToJsonElement(File("../../shared/fixtures/unassigned-dropped.json").readText()).jsonObject
+        for (c in d.getValue("recent").jsonArray.map { it.jsonObject }) {
+            val rows = c.getValue("rows").jsonArray.map { it.jsonObject }.map { DroppedRow(str(it, "key")!!, str(it, "status"), str(it, "tags"), long(it, "since")) }
+            assertEquals(str(c, "name"), c.getValue("out").jsonArray.map { it.jsonPrimitive.content }, recentDrops(rows, long(d, "now")!!))
+        }
+    }
+
     @Test fun titlelessUnassignedAndReviewRowsReadUntitled() {
         fun row(status: String, title: String?) = Row("items", "u", WORK, f = listOfNotNull("status" to kotlinx.serialization.json.JsonPrimitive(status), title?.let { "title" to kotlinx.serialization.json.JsonPrimitive(it) }).toMap())
         assertEquals("Untitled", shownTitle(row("unassigned", null)))

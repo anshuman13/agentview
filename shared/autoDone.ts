@@ -9,7 +9,7 @@ export function reopenPatch(tags: string | null | undefined, status: 'open' | 's
   const list = (tags ?? '').split(' ').filter(Boolean);
   if (!list.includes(AUTO_DONE)) return { status };
   const back = status === 'suggested' && list.includes(WAS_UNASSIGNED);
-  return { status: back ? 'unassigned' : status, tags: [...new Set(list.filter((t) => t !== WAS_UNASSIGNED).map((t) => (t === AUTO_DONE ? KEEP_OPEN : t)))].join(' ') };
+  return { status: back ? 'unassigned' : status, tags: [...new Set(list.filter((t) => t !== WAS_UNASSIGNED && t !== 'aged-out').map((t) => (t === AUTO_DONE ? KEEP_OPEN : t)))].join(' ') };
 }
 
 // The Restore toast names where the row went: back to the meeting's Unassigned list or to review.

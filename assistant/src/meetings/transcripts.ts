@@ -5,6 +5,8 @@ import path from 'node:path';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { snippet } from '../../../shared/snippet.js';
+import { AUTO_DONE, WAS_UNASSIGNED } from '../../../shared/autoDone.js';
+import { DROPPED, dropDue } from '../../../shared/unassigned.js';
 import { errText } from '../../../shared/util.js';
 import { configDir, isLimited } from '../../../server/src/agent/claude/accounts.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
@@ -144,6 +146,23 @@ export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[],
 export function expireSuggested(db: Database, now = Date.now()) {
   const rows = db.prepare("SELECT id, profile FROM items WHERE deleted = 0 AND status = 'suggested' AND meeting_id IS NOT NULL AND COALESCE(rolls, 0) = 0 AND CAST(COALESCE(json_extract(field_times, '$.status'), updated_at) AS INTEGER) < ?").all(now - EXPIRE) as { id: string; profile: Profile }[];
   return applyChanges(db, rows.map((r) => ({ table: 'items', id: r.id, profile: r.profile, updated_at: now, fields: { status: 'unassigned' } }))).applied;
+}
+
+// Meeting actions nobody took for 14 days are dismissed with tags that say so; Restore brings them back as keep-open.
+export function dropStaleUnassigned(db: Database, now = Date.now()) {
+  const rows = db.prepare(`SELECT items.id, items.profile, items.meeting_id, items.tags, meetings.starts_at, CAST(COALESCE(json_extract(items.field_times, '$.status'), items.updated_at) AS INTEGER) AS since
+    FROM items LEFT JOIN meetings ON meetings.profile = items.profile AND meetings.id = items.meeting_id AND meetings.deleted = 0
+    WHERE items.deleted = 0 AND items.status = 'unassigned'`).all() as { id: string; profile: Profile; meeting_id: string | null; tags: string | null; starts_at: number | null; since: number }[];
+  const key = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
+  const due = new Set(dropDue(
+    rows.map((r) => ({ key: key(r), meeting: r.meeting_id ? `${r.profile}:${r.meeting_id}` : null, status: 'unassigned', tags: r.tags, since: r.since })),
+    rows.filter((r) => r.meeting_id).map((r) => ({ key: `${r.profile}:${r.meeting_id}`, title: null, starts_at: r.starts_at })),
+    now,
+  ));
+  return applyChanges(db, rows.filter((r) => due.has(key(r))).map((r): Change => ({
+    table: 'items', id: r.id, profile: r.profile, updated_at: now,
+    fields: { status: 'dismissed', tags: [...new Set([...(r.tags ?? '').split(' ').filter(Boolean), AUTO_DONE, WAS_UNASSIGNED, DROPPED])].join(' ') },
+  }))).applied;
 }
 
 // Once: deletes the unassigned personal actions saved before twins were read in work only, since work holds the same actions.
@@ -317,6 +336,7 @@ export function startTranscripts(db: () => Database, every = 5 * MIN) {
       }));
     }
     await step('expire suggested', () => expireSuggested(db()));
+    await step('drop stale unassigned', () => dropStaleUnassigned(db()));
     await step('prune tries', () => pruneTried(db()));
     await step('wiki updates', () => proposeWikiUpdates(db()));
   }, true);

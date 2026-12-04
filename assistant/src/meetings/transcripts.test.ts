@@ -4,7 +4,8 @@ import path from 'node:path';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { docReader, readSaved } from './transcriptDocs.js';
-import { TRIES, actionId, dropTwinActions, readable, dueAt, dueMeetings, expireSuggested, markTried, pruneTried, saveNotes, saveTranscripts, searchTranscripts, transcriptText } from './transcripts.js';
+import { reopenPatch } from '../../../shared/autoDone.js';
+import { TRIES, actionId, dropStaleUnassigned, dropTwinActions, readable, dueAt, dueMeetings, expireSuggested, markTried, pruneTried, saveNotes, saveTranscripts, searchTranscripts, transcriptText } from './transcripts.js';
 
 const MIN = 60_000;
 const tempRoot = () => {
@@ -122,6 +123,26 @@ describe('transcripts', () => {
     applyChanges(db, [item('old', old), item('new', now - 60 * MIN), item('rolled', old, 3), item('slack', old, null, null)]);
     expect(expireSuggested(db, now)).toBe(1);
     expect(db.prepare('SELECT id, status FROM items ORDER BY id').all()).toEqual([{ id: 'new', status: 'suggested' }, { id: 'old', status: 'unassigned' }, { id: 'rolled', status: 'suggested' }, { id: 'slack', status: 'suggested' }]);
+  });
+
+  it('dismisses unassigned actions of meetings older than 14 days, once, and leaves restored ones', () => {
+    const db = openDb(':memory:');
+    const day = 24 * 60 * MIN;
+    const m = (id: string, ago: number) => ({ table: 'meetings', id, profile: 'work' as const, updated_at: 1, fields: { title: id, starts_at: now - ago * day } });
+    const a = (id: string, meeting_id: string, status: string, tags: string | null = null) => ({ table: 'items', id, profile: 'work' as const, updated_at: now - 10 * day, fields: { title: id, text: 'ctx', source: 'action', status, meeting_id, tags } });
+    applyChanges(db, [m('old', 15), m('recent', 13), a('stale', 'old', 'unassigned'), a('fresh', 'recent', 'unassigned'), a('kept', 'old', 'unassigned', 'keep-open'), a('mine', 'old', 'open')]);
+    expect(dropStaleUnassigned(db, now)).toBe(1);
+    const rows = () => db.prepare('SELECT id, status, tags, text FROM items ORDER BY id').all();
+    expect(rows()).toEqual([
+      { id: 'fresh', status: 'unassigned', tags: null, text: 'ctx' },
+      { id: 'kept', status: 'unassigned', tags: 'keep-open', text: 'ctx' },
+      { id: 'mine', status: 'open', tags: null, text: 'ctx' },
+      { id: 'stale', status: 'dismissed', tags: 'auto-done was-unassigned aged-out', text: 'ctx' },
+    ]);
+    expect(dropStaleUnassigned(db, now + MIN)).toBe(0);
+    applyChanges(db, [{ table: 'items', id: 'stale', profile: 'work', updated_at: now + 2 * MIN, fields: reopenPatch('auto-done was-unassigned aged-out', 'suggested') }]);
+    expect(dropStaleUnassigned(db, now + 4 * day)).toBe(1);
+    expect(db.prepare("SELECT id, status, tags FROM items WHERE id IN ('fresh', 'stale') ORDER BY id").all()).toEqual([{ id: 'fresh', status: 'dismissed', tags: 'auto-done was-unassigned aged-out' }, { id: 'stale', status: 'unassigned', tags: 'keep-open' }]);
   });
 
   it('deletes once the unassigned personal actions of a work twin meeting', () => {

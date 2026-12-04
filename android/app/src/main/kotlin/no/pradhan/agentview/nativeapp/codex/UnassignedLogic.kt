@@ -7,6 +7,13 @@ data class UnassignedGroup(val meeting: String?, val title: String?, val at: Lon
 
 private const val WEEK_MS = 7 * 86_400_000L
 
+// shared/unassigned.ts recentDrops: rows the hub dropped (dismissed, tag aged-out) in the last 7 days, newest drop first.
+data class DroppedRow(val key: String, val status: String?, val tags: String?, val since: Long?)
+
+fun recentDrops(rows: List<DroppedRow>, now: Long): List<String> =
+    rows.filter { it.status == "dismissed" && "aged-out" in it.tags.orEmpty().split(" ") && it.since != null && it.since >= now - WEEK_MS }
+        .sortedByDescending { it.since }.map { it.key }
+
 // Newest meeting first, rows in input order inside a group; rows whose meeting is missing go in a last group.
 // A group is old when its meeting started more than 7 days before now; the missing-meeting group is old.
 fun unassignedGroups(rows: List<UnassignedRow>, meetings: List<UnassignedMeeting>, now: Long): List<UnassignedGroup> {
