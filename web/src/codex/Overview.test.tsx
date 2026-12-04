@@ -60,6 +60,19 @@ describe('Overview', () => {
     expect(html).not.toContain('Needs you');
   });
 
+  it('names the next meeting by clock time and a dated task by morning in the empty-day hint', () => {
+    mocks.needs = []; mocks.queue = [];
+    const ten = new Date(); ten.setHours(10, 0, 0, 0);
+    setSystemTime(ten);
+    try {
+      const nine = new Date(ten); nine.setDate(nine.getDate() + 1); nine.setHours(9, 0, 0, 0);
+      const standup = meeting('s', 'Standup', nine.getTime());
+      expect(render({ nextLater: standup })).toContain('Nothing today. Next: tomorrow 09:00 Standup');
+      const early = { ...standup, starts_at: nine.getTime() + 3600000 } as Meeting;
+      expect(render({ nextLater: early, later: [task('t', 'Pay rent', nine.getTime())] })).toContain('Nothing today. Next: tomorrow morning Pay rent');
+    } finally { setSystemTime(); }
+  });
+
   it('puts the next meeting in Up next and the later ones in Today', () => {
     const a = meeting('a', 'Standup', at(30)), b = meeting('b', 'Review', at(120));
     const html = render({ next: a, meetingsToday: [a, b] });

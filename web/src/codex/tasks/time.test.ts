@@ -37,4 +37,10 @@ describe('all clear text', () => {
     expect(allClearText([{ starts_at: at(4, 9), title: 'Done' }], now)).toBe('All clear');
     expect(allClearText([], now)).toBe('All clear');
   });
+  it('names a meeting by its clock time, never morning or evening', () => {
+    expect(allClearText([{ starts_at: at(5, 9), title: 'Standup' }], now)).toBe('All clear. Next: tomorrow 09:00 Standup');
+    expect(allClearText([{ starts_at: at(4, 18), title: 'Review' }], now)).toBe('All clear. Next: 18:00 Review');
+    const wd = new Date(at(7, 9)).toLocaleDateString([], { weekday: 'short' });
+    expect(allClearText([{ starts_at: at(7, 9), title: 'Plan' }], now)).toBe(`All clear. Next: ${wd} 09:00 Plan`);
+  });
 });
