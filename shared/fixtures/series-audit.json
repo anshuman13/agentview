@@ -30,5 +30,37 @@
       {"title": "Retro", "quiet": false, "count": 2, "hours": 2, "recentHours": 2, "decisions": 1, "actions": 0, "latest": "r1"},
       {"title": "Demo", "quiet": false, "count": 2, "hours": 1, "recentHours": 1, "decisions": 0, "actions": 1, "latest": "d1"}
     ]
+  },
+  {
+    "name": "spaced latest title is trimmed",
+    "zone": "Europe/Oslo",
+    "now": 1793271600000,
+    "meetings": [
+      {
+        "id": "w1",
+        "title": " Weekly sync ",
+        "starts_at": 1793088000000,
+        "ends_at": 1793091600000
+      },
+      {
+        "id": "w2",
+        "title": "Weekly sync",
+        "starts_at": 1792479600000,
+        "ends_at": 1792483200000
+      }
+    ],
+    "items": [],
+    "expected": [
+      {
+        "title": "Weekly sync",
+        "quiet": true,
+        "count": 2,
+        "hours": 2,
+        "recentHours": 2,
+        "decisions": 0,
+        "actions": 0,
+        "latest": "w1"
+      }
+    ]
   }
 ]

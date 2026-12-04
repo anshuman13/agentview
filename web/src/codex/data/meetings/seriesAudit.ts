@@ -2,6 +2,7 @@ import { isAllDay } from '../load';
 import { listOf, live, type Meeting } from '../wiki/wiki';
 import { seriesTitle } from './meetings';
 import type { ItemRow } from '../sync';
+import { meetingTitle } from '../../../../../shared/util';
 
 const HOUR = 3600_000;
 const WEEK = 7 * 24 * HOUR;
@@ -38,6 +39,6 @@ export function seriesAudit(meetings: Meeting[], items: ItemRow[], now: number):
   }
   return [...rows.values()]
     .filter((r) => r.count > 1)
-    .map(({ recentValue, ...r }) => ({ ...r, title: r.latest.title ?? r.title, quiet: r.recentHours > 0 && recentValue === 0 }))
+    .map(({ recentValue, ...r }) => ({ ...r, title: meetingTitle(r.latest), quiet: r.recentHours > 0 && recentValue === 0 }))
     .sort((a, b) => Number(b.quiet) - Number(a.quiet) || (a.quiet ? b.recentHours - a.recentHours : b.hours - a.hours) || a.title.localeCompare(b.title));
 }

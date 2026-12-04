@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { meetingTitle } from '../../../../shared/util';
 import { useAssistantData, useCodex } from '../data';
 import { dayLabel } from '../data/dates';
 import { cadenceOf, meetingState, nextInSeries, parseSeriesKey, seriesMeetings, seriesPeople } from '../data/meetings/meetings';
@@ -58,7 +59,7 @@ export function SeriesPage({ series }: { series: string }) {
         <article className="mt-page">
           {!members.length ? <EmptyState size="md" icon="calendar" area="meetings" title="No meetings" /> : (
             <>
-              <div className="mt-title"><Section label={members[0].title} action={(
+              <div className="mt-title"><Section label={meetingTitle(members[0])} action={(
                 <>
                   {next && <Button variant="filled" size="sm" onClick={() => openMeeting(next)}>Open next</Button>}
                   <span className="mt-series-more"><IconButton ref={more} icon="kebab-vertical" label="More" size="sm" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />

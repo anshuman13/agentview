@@ -7,6 +7,7 @@ import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +82,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
         item {
             Column(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 LRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    Text(members[0].title ?: "Meeting", Modifier.weight(1f), style = SerifTitle)
+                    Text(meetingTitle(members[0]), Modifier.weight(1f), style = SerifTitle)
                     if (next != null) Button("Open next", { onMeeting(next) }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
                     MoreButton { close ->
                         if (calendar != null) MenuItem("Open calendar", "calendar", { close(); uri.openUri(calendar) })

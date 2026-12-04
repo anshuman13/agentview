@@ -11,6 +11,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.hourOf
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.minuteOf
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
@@ -72,7 +73,7 @@ fun seriesAudit(meetings: List<Row>, items: List<Row>, now: Long): List<SeriesVa
         if (start >= row.latest.startsAt!!) row.latest = m
     }
     return rows.filter { it.value.count > 1 }.values.map { r ->
-        SeriesValue(r.latest.title ?: "", r.latest, r.count, r.hours, r.decisions, r.actions, r.recentHours, r.recentHours > 0 && r.recentValue == 0)
+        SeriesValue(meetingTitle(r.latest), r.latest, r.count, r.hours, r.decisions, r.actions, r.recentHours, r.recentHours > 0 && r.recentValue == 0)
     }.sortedWith(compareByDescending<SeriesValue> { it.quiet }.thenByDescending { if (it.quiet) it.recentHours else it.hours }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
 }
 
