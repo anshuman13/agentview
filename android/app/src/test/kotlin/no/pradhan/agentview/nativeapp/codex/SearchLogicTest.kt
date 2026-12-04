@@ -97,6 +97,11 @@ class SearchLogicTest {
         assertEquals(listOf("Untitled", "Untitled", "Ship v2"), listOf(null, " ", " Ship v2 ").map { goalTitle(g(it)) })
     }
 
+    @Test fun pinTextUsesTextThenTitleThenUntitled() {
+        fun p(text: String?, title: String?) = Row("items", "x", WORK, f = listOfNotNull(text?.let { "text" to JsonPrimitive(it) }, title?.let { "title" to JsonPrimitive(it) }).toMap())
+        assertEquals(listOf("Budget", "Untitled", "Ship it"), listOf(p("  ", " Budget "), p(null, " "), p(" Ship it ", "x")).map(::pinText))
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))

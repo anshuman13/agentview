@@ -5,6 +5,7 @@ import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/Button';
 import { showSnack } from '../view';
+import { pinText } from '../../../../shared/util';
 
 type Sel = { text: string; x: number; y: number };
 
@@ -62,7 +63,7 @@ export function PinList({ pins, onOpen }: { pins: ItemRow[]; onOpen?: (r: ItemRo
     <ul className="wk-claims mt-pins">
       {pins.map((r) => (
         <li key={r.profile + r.id} className="wk-claim">
-          <span className="wk-claim-text">{r.text || r.title}</span>
+          <span className="wk-claim-text">{pinText(r)}</span>
           <span className="wk-claim-foot">
             {onOpen && r.people && <button className="mt-person" onClick={() => onOpen(r)}>{r.people}</button>}
             <Button variant="plain" size="sm" icon="close" title="Remove this pin" onClick={() => unpin(r)}>Unpin</Button>

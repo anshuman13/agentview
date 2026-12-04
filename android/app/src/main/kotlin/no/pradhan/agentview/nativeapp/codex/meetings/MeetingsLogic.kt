@@ -31,6 +31,7 @@ import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.split
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.pinText
 import no.pradhan.agentview.nativeapp.codex.parseQuery
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
@@ -376,7 +377,7 @@ fun personMarkdown(name: String, commitments: List<Commitment>, questions: List<
         "Open questions" to questions.map { it.text },
         "Open tasks" to tasks.map { shownTitle(it) },
         "To raise" to points.map { shownTitle(it) },
-        "Pinned" to pins.map { it.text?.trim()?.ifEmpty { null } ?: it.title ?: "" },
+        "Pinned" to pins.map { pinText(it) },
         "Meetings" to meetings.map { m -> "${meetingTitle(m)}${m.startsAt?.let { " (${ymd(it)})" } ?: ""}" },
         "In the wiki" to claims.map { it.text ?: "" },
     )

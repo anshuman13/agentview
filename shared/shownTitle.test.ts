@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import cases from './fixtures/shown-title.json';
-import { goalTitle, jobName, meetingTitle, pageTitle, shownTitle } from './util';
+import { goalTitle, jobName, meetingTitle, pageTitle, pinText, shownTitle } from './util';
 
 for (const c of cases) {
   it(`shownTitle: ${c.name}`, () => {
@@ -19,4 +19,8 @@ it('pageTitle and jobName trim and fall back for a null or blank name', () => {
 
 it('goalTitle trims and falls back to Untitled for a null or blank title', () => {
   expect([null, ' ', ' Ship v2 '].map((title) => goalTitle({ title }))).toEqual(['Untitled', 'Untitled', 'Ship v2']);
+});
+
+it('pinText uses the trimmed text, else the trimmed title, else Untitled', () => {
+  expect([{ text: '  ', title: ' Budget ' }, { text: null, title: ' ' }, { text: ' Ship it ', title: 'x' }].map(pinText)).toEqual(['Budget', 'Untitled', 'Ship it']);
 });

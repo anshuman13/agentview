@@ -1,4 +1,4 @@
-import { meetingTitle, shownTitle } from '../../../../../shared/util';
+import { meetingTitle, pinText, shownTitle } from '../../../../../shared/util';
 import { ymd } from '../dates';
 import { atTime } from '../tasks/engine';
 import type { ItemRow } from '../sync';
@@ -47,7 +47,7 @@ export function personMarkdown(name: string, parts: PersonParts) {
     ['Open questions', parts.questions.map((q) => q.text)],
     ['Open tasks', (parts.tasks ?? []).map(shownTitle)],
     ['To raise', parts.points.map(shownTitle)],
-    ['Pinned', parts.pins.map((p) => p.text?.trim() || p.title || '')],
+    ['Pinned', parts.pins.map(pinText)],
     ['Meetings', parts.meetings.map((m) => `${meetingTitle(m)}${dateOf(m) ? ` (${dateOf(m)})` : ''}`)],
     ['In the wiki', parts.claims.map((c) => c.text ?? '')],
   ];
