@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { isBlock } from '../../../shared/util.js';
+import { isBlock, shownTitle } from '../../../shared/util.js';
 import { pushNtfy } from '../../../server/src/integrations/notify.js';
 import { deleteMeta, getMeta, pruneMeta, setMeta, textList, type Profile } from '../core/db.js';
 import { rollOver } from './rollover.js';
@@ -79,7 +79,7 @@ export function dueReminders(db: Database, now = Date.now()): Reminder[] {
     if (seen.has(key) || sent(key)) continue;
     seen.add(key);
     const mins = Math.round((m.starts_at! - now) / 60_000);
-    const open = db.prepare("SELECT title FROM items WHERE deleted = 0 AND status = 'open' AND profile = ? AND meeting_id IN (SELECT id FROM meetings WHERE profile = ? AND title = ? AND id != ?)").all(m.profile, m.profile, m.title, m.id) as { title: string | null }[];
+    const open = db.prepare("SELECT title, text FROM items WHERE deleted = 0 AND status = 'open' AND profile = ? AND meeting_id IN (SELECT id FROM meetings WHERE profile = ? AND title = ? AND id != ?)").all(m.profile, m.profile, m.title, m.id) as { title: string | null; text: string | null }[];
     const people = (() => { try { return (JSON.parse(m.people ?? '[]') as string[]).join(', '); } catch { return m.people; } })();
     const prev = db.prepare('SELECT summary, notes, decisions FROM meetings WHERE deleted = 0 AND profile = ? AND title = ? AND id != ? AND starts_at < ? ORDER BY starts_at DESC LIMIT 1').get(m.profile, m.title, m.id, m.starts_at) as { summary: string | null; notes: string | null; decisions: string | null } | null;
     const decided = prev ? textList(prev.decisions) : [];
@@ -88,7 +88,7 @@ export function dueReminders(db: Database, now = Date.now()): Reminder[] {
     if (!open.length && !decided.length && !questions.length && !url) continue;
     const body = [
       people && `With ${people}`,
-      section('Open from last time', open.map((a) => a.title ?? '')),
+      section('Open from last time', open.map(shownTitle)),
       section('Decided last time', decided),
       section('Open questions', questions),
     ].filter(Boolean).join('\n');
@@ -98,10 +98,10 @@ export function dueReminders(db: Database, now = Date.now()): Reminder[] {
   for (const m of read) {
     const key = `actions:${m.profile}:${m.id}`;
     if (sent(key)) continue;
-    const open = db.prepare("SELECT title, status FROM items WHERE deleted = 0 AND status IN ('open', 'suggested') AND profile = ? AND meeting_id = ?").all(m.profile, m.id) as { title: string | null; status: string }[];
+    const open = db.prepare("SELECT title, text, status FROM items WHERE deleted = 0 AND status IN ('open', 'suggested') AND profile = ? AND meeting_id = ?").all(m.profile, m.id) as { title: string | null; text: string | null; status: string }[];
     if (!open.length) continue;
     const review = open.filter((a) => a.status === 'suggested').length;
-    out.push({ key, title: `${open.length} for you from ${m.title ?? 'a meeting'}${review ? ` · ${review} to confirm` : ''}`, body: open.map((a) => `- ${a.title}${a.status === 'suggested' ? ' (yours?)' : ''}`).join('\n'), url: '' });
+    out.push({ key, title: `${open.length} for you from ${m.title ?? 'a meeting'}${review ? ` · ${review} to confirm` : ''}`, body: open.map((a) => `- ${shownTitle(a)}${a.status === 'suggested' ? ' (yours?)' : ''}`).join('\n'), url: '' });
   }
   const tasks = db.prepare(`SELECT id, profile, title, text, at FROM items WHERE deleted = 0 AND status = 'open' AND COALESCE(source, '') NOT IN ('calendar', 'meeting') AND ${EARLY} >= 0 AND ((${ALERT} > ?1 AND ${ALERT} <= ?2) OR (?4 AND rolled_from IS NOT NULL AND ${ALERT} - ?3 > ?1 AND ${ALERT} - ?3 <= ?2))`).all(taskSince(now), now, DAY, inWeekHours(now, 0, 24) ? 1 : 0) as { id: string; profile: string; title: string | null; text: string | null; at: number }[];
   const byProfile = new Map<string, Reminder[]>();
@@ -110,7 +110,7 @@ export function dueReminders(db: Database, now = Date.now()): Reminder[] {
     if (sent(key)) continue;
     const first = (t.text ?? '').split('\n').map((l) => l.trim()).find(Boolean);
     const time = new Date(Number(t.at)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    byProfile.set(t.profile, [...(byProfile.get(t.profile) ?? []), { key, title: t.title ?? 'Task', body: [`Due ${time}`, first && clip(first, 120)].filter(Boolean).join('\n'), url: '', actions: [!repeats(t.text) && hubAction('Done', '/task/done', t.profile, t.id), hubAction('Snooze 1h', '/task/snooze', t.profile, t.id)].filter(Boolean).join('; ') }]);
+    byProfile.set(t.profile, [...(byProfile.get(t.profile) ?? []), { key, title: shownTitle(t), body: [`Due ${time}`, first && clip(first, 120)].filter(Boolean).join('\n'), url: '', actions: [!repeats(t.text) && hubAction('Done', '/task/done', t.profile, t.id), hubAction('Snooze 1h', '/task/snooze', t.profile, t.id)].filter(Boolean).join('; ') }]);
   }
   for (const [profile, group] of byProfile) {
     if (group.length < 2) { out.push(...group); continue; }

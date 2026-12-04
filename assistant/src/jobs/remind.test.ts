@@ -168,3 +168,13 @@ it('does not repeat a rolled evening task on weekend mornings', () => {
   db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, at, rolled_from) VALUES ('a', 'personal', 1, 0, 'Rolled', 'capture', 'open', ?, ?)").run(new Date(2026, 9, 31, 22, 0).getTime(), new Date(2026, 9, 30, 22, 0).getTime());
   expect(dueReminders(db, new Date(2026, 9, 31, 8, 30).getTime())).toEqual([]);
 });
+
+it('names text-only tasks and actions by their first line', () => {
+  const db = openDb(':memory:');
+  const now = 1_000_000_000;
+  db.prepare("INSERT INTO items (id, profile, version, updated_at, text, source, status, at) VALUES ('t', 'personal', 1, 0, 'Send the deck\nto Ada', 'capture', 'open', ?)").run(now - 60_000);
+  expect(dueReminders(db, now).map((r) => r.title)).toEqual(['Send the deck']);
+  db.prepare("INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at, transcript, field_times) VALUES ('m', 'work', 1, 0, 'Planning', ?, ?, 'done', ?)").run(now - 2 * 3600_000, now - 3600_000, `{"transcript":${now - 60_000}}`);
+  db.prepare("INSERT INTO items (id, profile, version, updated_at, meeting_id, text, source, status) VALUES ('a', 'work', 1, 0, 'm', 'Send the deck\nto Ada', 'action', 'open')").run();
+  expect(dueReminders(db, now).find((r) => r.title.includes('for you from'))?.body).toBe('- Send the deck');
+});
