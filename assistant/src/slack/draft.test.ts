@@ -34,6 +34,12 @@ test('askContext keeps live claims and recent decisions that share two key words
   expect(askContext(db, 'invoices?', now).claims.map((c) => c.id)).toEqual(['f4', 'f1']);
 });
 
+test('askContext names a text-only task by its first line', () => {
+  const db = openDb(':memory:');
+  applyChanges(db, [{ table: 'items', id: 't1', profile: 'work', updated_at: now, fields: { title: null, text: 'Fix invoices export to finance\nsee thread', status: 'open' } }]);
+  expect(askContext(db, 'why did the invoices export to finance fail?', now).tasks).toEqual(['Fix invoices export to finance']);
+});
+
 test('askContext ranks the claim with the most shared rare words first and needs two of a long ask', () => {
   const db = openDb(':memory:');
   const row = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work' as const, updated_at: now, fields });

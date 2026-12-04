@@ -3,7 +3,7 @@ import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { keyWords } from '../../../shared/claimMatch.js';
 import { workGaps, type Span } from '../../../shared/plan.js';
-import { clock } from '../../../shared/util.js';
+import { clock, shownTitle } from '../../../shared/util.js';
 import { textList } from '../core/db.js';
 import { words } from '../core/seen.js';
 import { ftsQuery } from '../wiki/wikiSearch.js';
@@ -74,7 +74,7 @@ export function askContext(db: Database, ask: string, now = Date.now(), from = '
     .map((r) => r.x);
   const meetings = db.prepare("SELECT title, decisions FROM meetings WHERE profile = ? AND deleted = 0 AND starts_at BETWEEN ? AND ? AND decisions IS NOT NULL AND decisions NOT IN ('', '[]')").all(PROFILE, now - RECENT, now) as { title: string | null; decisions: string }[];
   const slack = db.prepare('SELECT text, channel, url, at FROM slack_decisions WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC').all(PROFILE, now - SLACK_RECENT, now) as { text: string; channel: string; url: string; at: number }[];
-  const tasks = db.prepare("SELECT title, at, status FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('slack', 'calendar') AND title IS NOT NULL ORDER BY updated_at DESC LIMIT 200").all(PROFILE) as { title: string; at: number | null; status: string }[];
+  const tasks = db.prepare("SELECT title, text, at, status FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('slack', 'calendar') AND TRIM(COALESCE(title, '') || COALESCE(text, '')) != '' ORDER BY updated_at DESC LIMIT 200").all(PROFILE) as { title: string | null; text: string | null; at: number | null; status: string }[];
   const decided = [
     ...meetings.flatMap((m) => textList(m.decisions).map((d) => ({ hay: keyWords(d), line: `${d} (${m.title ?? 'meeting'})` }))),
     ...slack.map((d) => ({ hay: keyWords(d.text), line: `${d.text} (#${d.channel}, ${ymd(d.at)}, see ${d.url})` })),
@@ -82,7 +82,7 @@ export function askContext(db: Database, ask: string, now = Date.now(), from = '
   return {
     claims: claimsFor(db, ask, words, need),
     decisions: best(decided).map((d) => d.line),
-    tasks: best(tasks.map((t) => ({ hay: keyWords(t.title), line: `${t.title}${t.at ? `, due ${ymd(t.at)}` : ''}${t.status === 'suggested' ? ', not accepted yet' : ''}` }))).map((t) => t.line),
+    tasks: best(tasks.map((t) => ({ hay: keyWords(shownTitle(t)), line: `${shownTitle(t)}${t.at ? `, due ${ymd(t.at)}` : ''}${t.status === 'suggested' ? ', not accepted yet' : ''}` }))).map((t) => t.line),
     person: from.trim() ? personContext(db, from) : undefined,
   };
 }
