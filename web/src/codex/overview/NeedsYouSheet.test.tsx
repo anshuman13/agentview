@@ -69,3 +69,13 @@ describe('Up next ask Send', () => {
     for (const r of [ask({ tags: 'needs-you' }), ask({ source: 'gmail' }), ask({ draft: '' })]) expect(t.html(r)).not.toContain('>Send</button>');
   });
 });
+
+describe('Up next ask title', () => {
+  it('shows the first text line for an untitled ask and Untitled for a blank one', () => {
+    const t = setup();
+    expect(t.html(ask({ title: null as never, text: 'Call Ana\nabout beta' }))).toContain('Call Ana');
+    expect(t.html(ask({ title: null as never, text: 'Call Ana\nabout beta' }))).not.toContain('about beta');
+    expect(t.html(ask({ title: '  ', text: '' }))).toContain('Untitled');
+    expect(t.html(ask({ title: 'Reply to Kim' }))).toContain('Reply to Kim');
+  });
+});

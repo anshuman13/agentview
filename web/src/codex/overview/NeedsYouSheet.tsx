@@ -19,6 +19,7 @@ import { copyText, openTask, showSnack } from '../view';
 import { ago } from '../../ui/util';
 import { reviewedSince } from '../data/tasks/engine';
 import { ReplyQueue, staleAsks } from './ReplyQueue';
+import { taskTitle } from '../tasks/taskMeta';
 
 // What the scan did not take as asks today, folded below Replies: the newest few, then Show all.
 function IgnoredToday({ list }: { list: Ignored[] }) {
@@ -125,7 +126,7 @@ export function needRow(key: string, needs: ReturnType<typeof useNeedsYou>, queu
   const r = queue.find((q) => askKey(q) === key)!;
   const open = c.key === key;
   const send = ops && askAction(r) === 'send';
-  const row = <Row key={key} lines={1} title={r.title} meta={`${r.people || (r.source === 'gmail' ? 'Gmail' : 'Slack')} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)}
+  const row = <Row key={key} lines={1} title={taskTitle(r)} meta={`${r.people || (r.source === 'gmail' ? 'Gmail' : 'Slack')} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)}
     action={send && !open ? <Button variant="plain" size="sm" onClick={() => { haptic('tap'); ops.open(key); }}>Send</Button> : undefined} />;
   return open && send ? <Fragment key={key}>{row}<AskConfirm row={r} c={c} ops={ops} /></Fragment> : row;
 }
