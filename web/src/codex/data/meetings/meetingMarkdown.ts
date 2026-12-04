@@ -1,3 +1,4 @@
+import { shownTitle } from '../../../../../shared/util';
 import { ymd } from '../dates';
 import { atTime } from '../tasks/engine';
 import type { ItemRow } from '../sync';
@@ -20,7 +21,7 @@ export function toMarkdown(m: Meeting, actions: ItemRow[]) {
   if (people.length) out.push(`Attendees: ${people.join(', ')}`);
   if (m.summary?.trim()) out.push(`## Summary\n\n${m.summary.trim()}`);
   if (decisions.length) out.push(`## Decisions\n\n${decisions.map((d) => `- ${d}`).join('\n')}`);
-  if (todo.length) out.push(`## Actions\n\n${todo.map((a) => `- [ ] ${a.title ?? ''}`).join('\n')}`);
+  if (todo.length) out.push(`## Actions\n\n${todo.map((a) => `- [ ] ${shownTitle(a)}`).join('\n')}`);
   return out.join('\n\n') + '\n';
 }
 
@@ -60,7 +61,7 @@ export function followUpText(m: Meeting, actions: ItemRow[]) {
   const decisions = listOf(m.decisions);
   const who = [
     ...othersOf(m).map((o) => `- ${first(o.who)}: ${o.what}`),
-    ...mine(actions).filter((a) => a.status === 'open').map((a) => `- I will ${a.title ?? ''}`),
+    ...mine(actions).filter((a) => a.status === 'open').map((a) => `- I will ${shownTitle(a)}`),
   ];
   const out = [`Hi ${people.length ? people.join(', ') : 'all'},`, `Thanks for the time on ${m.title ?? 'our meeting'}.`];
   if (decisions.length) out.push(`What we decided:\n${decisions.map((d) => `- ${d}`).join('\n')}`);

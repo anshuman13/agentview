@@ -593,7 +593,7 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  type CopyCase = { name: string; meeting: Record<string, unknown>; actions: { title: string; status: string }[]; hasContent: boolean; followUp: string; markdown: string };
+  type CopyCase = { name: string; meeting: Record<string, unknown>; actions: { title: string | null; text?: string; status: string }[]; hasContent: boolean; followUp: string; markdown: string };
   for (const c of cases<CopyCase>('meeting-copy')) {
     it(`meeting copy: ${c.name}`, () => {
       const m = { id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting;
