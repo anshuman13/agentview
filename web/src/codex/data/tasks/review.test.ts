@@ -83,6 +83,15 @@ describe('unanswered', () => {
     const b = { id: 'b', profile: 'work', version: 0, updated_at: 0, deleted: 0, kind: 'waiting', text } as unknown as Brief;
     expect(unanswered([b]).map((w) => w.subject)).toEqual(['Budget Q1']);
   });
+
+  it('trims the recipient so mail groups with the same person', () => {
+    const now = new Date(2026, 9, 30).getTime();
+    const text = JSON.stringify([{ thread: 't1', url: 'u', to: ' Ana ', subject: 'Budget', sent_at: now - 86400000 }]);
+    const b = { id: 'b', profile: 'work', version: 0, updated_at: 0, deleted: 0, kind: 'waiting', text } as unknown as Brief;
+    const g = waitingByPerson([row({ id: '1', title: 'waiting on Ana: contract', updated_at: now })], now, unanswered([b]));
+    expect(g.map((x) => x.name)).toEqual(['Ana']);
+    expect(nudgeText(g[0]).startsWith('Hi Ana,')).toBe(true);
+  });
 });
 
 describe('openTasksOf', () => {

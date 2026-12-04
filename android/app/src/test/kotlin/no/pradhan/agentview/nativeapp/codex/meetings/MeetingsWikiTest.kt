@@ -213,6 +213,14 @@ class MeetingsWikiTest {
         assertEquals(listOf("Budget Q1"), unanswered(listOf(mail)).map { it.subject })
     }
 
+    @Test fun unansweredTrimsRecipientSoMailGroupsWithTasks() {
+        val a = item("a", "open", null, WORK, "title" to "waiting on Ana: contract").copy(updatedAt = NOW)
+        val mail = Row("briefs", "m", WORK, f = mapOf("kind" to JsonPrimitive("waiting"), "text" to JsonPrimitive("[{\"thread\":\"t\",\"to\":\" Ana \",\"subject\":\"Budget\",\"sent_at\":${NOW - DAY_MS}}]")))
+        val g = waitingByPerson(listOf(a), listOf(mail), null, NOW)
+        assertEquals(listOf("Ana"), g.map { it.name })
+        assertTrue(nudgeText(g[0]).startsWith("Hi Ana,"))
+    }
+
     @Test fun waitingStripsTheShownFirstLineOfATextOnlyTask() {
         val a = item("a", "open", null, WORK, "title" to null, "text" to "Waiting on Ada: the deck\nsent Monday", "people" to "Ada")
         val g = waitingByPerson(listOf(a), emptyList(), null, NOW)
