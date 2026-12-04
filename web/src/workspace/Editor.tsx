@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type MouseEvent, type MutableRefObject, type PointerEvent } from 'react';
-import { EditorState, type Extension } from '@codemirror/state';
+import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { syntaxHighlighting } from '@codemirror/language';
 import { MergeView, unifiedMergeView } from '@codemirror/merge';
-import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
+import { classHighlighter } from '@lezer/highlight';
 import { showChat } from '../ui/util';
 import { touch } from '../app/touch/touch';
 import { isDark, useThemeName } from '../app/theme';
@@ -12,19 +12,9 @@ import { Confirm, type ConfirmRequest } from '../ui/Confirm';
 import { Menu, MenuItem } from '../ui/Menu';
 import { Button } from '../ui/Button';
 import { linesQuote } from '../../../shared/linesQuote';
+import { languageFor } from '../ui/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './revertBlock';
 import { lineComments } from './lineComment';
-
-async function lang(path: string): Promise<Extension> {
-  const ext = path.split('.').pop()?.toLowerCase() ?? '';
-  if (['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs'].includes(ext)) return (await import('@codemirror/lang-javascript')).javascript({ typescript: ext.startsWith('ts'), jsx: ext.endsWith('x') });
-  if (ext === 'py') return (await import('@codemirror/lang-python')).python();
-  if (ext === 'json') return (await import('@codemirror/lang-json')).json();
-  if (ext === 'md') return (await import('@codemirror/lang-markdown')).markdown();
-  if (ext === 'html') return (await import('@codemirror/lang-html')).html();
-  if (ext === 'css') return (await import('@codemirror/lang-css')).css();
-  return [];
-}
 
 export type FileData = { path: string; content: string; original: string; image?: boolean; binary?: boolean; error?: string };
 
@@ -133,7 +123,7 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
     let scroller: HTMLElement | null = null;
     const drop = () => setPick(null);
     setPick(null);
-    lang(file.path).then((language) => {
+    languageFor(file.path).then((language) => {
       if (cancelled) return;
       const collapse = changesOnly ? { margin: 3, minSize: 4 } : undefined;
       const extensions = [
@@ -142,8 +132,8 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
         EditorState.readOnly.of(!edit),
         edit ? [history(), keymap.of([{ key: 'Mod-s', run: (v) => { save.current?.(v.state.doc.toString()); return true; } }, indentWithTab, ...defaultKeymap, ...historyKeymap]), EditorView.updateListener.of((u) => { if (u.docChanged) dirty.current?.(u.state.doc.toString() !== file.content); })] : [],
         EditorView.theme({}, { dark }),
-        syntaxHighlighting(dark ? oneDarkHighlightStyle : defaultHighlightStyle),
-        language,
+        syntaxHighlighting(classHighlighter),
+        language ?? [],
         wrap ? EditorView.lineWrapping : [],
         diff && !split ? [unifiedMergeView({ original: file.original, mergeControls: false, collapseUnchanged: collapse }), edit ? [] : lineComments(file.path)] : [],
         EditorState.phrases.of({ '$ unchanged lines': '⋯ $ unchanged lines' }),

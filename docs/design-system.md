@@ -177,6 +177,19 @@ Work and info stay blue beside the blue accent; Work is a dot next to a "Work" l
 Chrome behind content is `--surface` (a step from `--bg`). Soft tints are the role
 colour at 14% (`--warn-soft`). Selected is neutral `--selected`, not blue `--accent-soft` (26 Nov 2026).
 
+### Code colours (4 Dec 2026)
+
+All code (chat code blocks, tool input and output, edit and review diffs, Read output, the web editor and its diff
+views, the phone's file view) is coloured in nine kinds, one `--syn-*` token each: keyword, string, operator, number
+(also booleans), comment (italic), type, property, definition (the name a `function`, `fun`, `def`, `fn` or `func`
+defines; YAML and INI keys), invalid. Web maps CodeMirror's `.tok-*` classes to the tokens in `base.css` (`kindOf` in
+`ui/codeHighlight.tsx`); the editor uses the same classes, with no CodeMirror theme. Android maps its `Syn` kinds in
+`synStyles` (`workspace/PagesUi.kt`). Fence tags and file names resolve to about 30 language ids through
+`shared/codeLangs.ts` (Android `codeLang`), checked by `shared/fixtures/code-langs.json`; `shared/fixtures/code-colors.json`
+holds one sample per language with the kinds both sides must give. Tool output that is a unified diff
+(`shared/diffLines.ts`) shows added lines as string, removed as property and headers as comment. Text over 100 000
+characters stays plain outside the editor.
+
 ## Components
 
 `/design` is the visual review of every primitive, in every state, at desktop and phone width. It is opened from Settings, About, in dev mode or when the hub reports debug. A new primitive in `web/src/ui` gets its story added in `web/src/design/Stories.tsx`. The URL carries the state: `/design?theme=light|dark&width=phone|desktop#<primitive>`, all three optional and unknown values ignored, for example `/design?theme=light&width=phone#chip`. A query theme is not saved as the app theme. Each Block has a link button that copies its URL. A Block's name lowercased is its anchor, so a new primitive's Block name is its anchor.

@@ -125,7 +125,7 @@ class PagesLogicTest {
         assertEquals(Syn.Comment, block[1][0].syn)
         assertEquals(Syn.Keyword, block[1][1].syn)
         assertEquals(listOf(Syn.Property, Syn.Num), highlightLine("""  "port": 80,""", Lang.Json).first.map { it.syn })
-        assertEquals(listOf(Syn.Property, Syn.Str), highlightLine("name: 'x'", Lang.Yaml).first.map { it.syn })
+        assertEquals(listOf(Syn.Definition, Syn.Str), highlightLine("name: 'x'", Lang.Yaml).first.map { it.syn })
         assertEquals(listOf(Syn.Keyword, Syn.Keyword), highlightLine("SELECT 1 x FROM t", Lang.Sql).first.filter { it.syn == Syn.Keyword }.map { it.syn })
         assertEquals(Lang.CLike, langOf("a/b.tsx"))
         assertEquals(Lang.Plain, langOf("notes.txt"))

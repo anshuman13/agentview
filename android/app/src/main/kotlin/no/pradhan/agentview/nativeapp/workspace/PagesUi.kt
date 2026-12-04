@@ -116,14 +116,23 @@ fun synColor(s: Syn): Color = when (s) {
     Syn.Comment -> av.synComment
     Syn.Type -> av.synType
     Syn.Property -> av.synProperty
+    Syn.Definition -> av.synDefinition
+    Syn.Operator -> av.synOperator
+    Syn.Invalid -> av.synInvalid
+}
+
+// Each kind's colour; comments are italic, as on web (base.css).
+@Composable
+fun synStyles(): Map<Syn, SpanStyle> = Syn.entries.associateWith {
+    SpanStyle(color = synColor(it), fontStyle = if (it == Syn.Comment) androidx.compose.ui.text.font.FontStyle.Italic else null)
 }
 
 @Composable
 fun highlighted(line: String, spans: List<SynSpan>): AnnotatedString {
-    val colors = Syn.entries.associateWith { synColor(it) }
+    val styles = synStyles()
     return buildAnnotatedString {
         append(line)
-        for (s in spans) if (s.end <= line.length) addStyle(SpanStyle(color = colors.getValue(s.syn)), s.start, s.end)
+        for (s in spans) if (s.end <= line.length) addStyle(styles.getValue(s.syn), s.start, s.end)
     }
 }
 

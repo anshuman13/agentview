@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { highlightLines, langOf, parserFor } from './codeHighlight';
+import { highlightLines, parserFor } from './codeHighlight';
 
 describe('codeHighlight', () => {
-  it('takes the language from the file extension', () => {
-    expect(langOf('/a/b/Step.TSX')).toBe('tsx');
-    expect(langOf('Makefile')).toBe('');
+  it('finds the parser from a fence tag or a path', async () => {
+    expect(await parserFor('/a/b/Step.TSX')).not.toBeNull();
+    expect(await parserFor('typescript')).not.toBeNull();
+    expect(await parserFor('notes')).toBeNull();
   });
 
   it('splits highlighted code into lines that keep the text', async () => {

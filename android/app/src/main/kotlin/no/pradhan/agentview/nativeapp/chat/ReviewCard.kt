@@ -14,6 +14,7 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DiffLine
+import no.pradhan.agentview.nativeapp.workspace.langOf
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -36,7 +37,7 @@ private fun ReviewActions(keep: String, undo: String?, state: String?, onKeep: (
 private fun ReviewHunkRow(h: ReviewHunk, id: String, file: String, k: Int, hub: Hub) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Text("Line ${h.line}", style = Type.footnote, color = av.fgMuted)
-        DiffView(h.del.map { DiffLine('-', it) } + h.add.map { DiffLine('+', it) })
+        DiffView(h.del.map { DiffLine('-', it) } + h.add.map { DiffLine('+', it) }, langOf(file))
         ReviewActions("Keep", "Undo", h.state, { hub.review(id, "keep", file, k) }, { hub.review(id, "undo", file, k) })
     }
 }

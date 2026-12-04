@@ -76,10 +76,8 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.workspace.CopyPathItems
-import no.pradhan.agentview.nativeapp.workspace.Syn
 import no.pradhan.agentview.nativeapp.workspace.highlight
 import no.pradhan.agentview.nativeapp.workspace.langOf
-import no.pradhan.agentview.nativeapp.workspace.synColor
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MonoFont
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -226,7 +224,7 @@ private fun readText(text: String, path: String): androidx.compose.ui.text.Annot
     val lang = langOf(path)
     val rows = remember(text) { readRows(text) }
     val spans = remember(rows, lang) { highlight(rows.joinToString("\n") { it.second }, lang) }
-    val colors = Syn.entries.associateWith { synColor(it) }
+    val styles = no.pradhan.agentview.nativeapp.workspace.synStyles()
     val muted = av.fgMuted
     return androidx.compose.ui.text.buildAnnotatedString {
         rows.forEachIndexed { i, (num, code) ->
@@ -234,7 +232,7 @@ private fun readText(text: String, path: String): androidx.compose.ui.text.Annot
             if (num != null) withStyle(androidx.compose.ui.text.SpanStyle(color = muted)) { append(num) }
             val start = length
             append(code)
-            for (s in spans.getOrNull(i).orEmpty()) if (s.end <= code.length) addStyle(androidx.compose.ui.text.SpanStyle(color = colors.getValue(s.syn)), start + s.start, start + s.end)
+            for (s in spans.getOrNull(i).orEmpty()) if (s.end <= code.length) addStyle(styles.getValue(s.syn), start + s.start, start + s.end)
         }
     }
 }

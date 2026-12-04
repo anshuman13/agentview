@@ -108,6 +108,23 @@ test('reply code blocks use the code font size at a code line height', async () 
   expect(line).toBeLessThanOrEqual(size * 1.7);
 });
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`reply code keywords read the keyword token in ${scheme}`, async () => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const kw = tr().locator('pre code[data-lang] .tok-keyword').first();
+    await kw.scrollIntoViewIfNeeded();
+    const [own, syn] = await kw.evaluate((n) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--syn-keyword)';
+      n.parentElement!.append(probe);
+      const want = getComputedStyle(probe).color;
+      probe.remove();
+      return [getComputedStyle(n).color, want];
+    });
+    expect(own).toBe(syn);
+  });
+}
+
 test('jump to latest shows after scrolling up and returns to the end', async () => {
   const jump = page.locator('.tr-jump');
   await tr().evaluate((el) => el.scrollTo(0, 0));

@@ -1,0 +1,8 @@
+[
+  {"text": "diff --git a/x.ts b/x.ts\nindex 1..2 100644\n--- a/x.ts\n+++ b/x.ts\n@@ -1,2 +1,2 @@\n keep\n-old\n+new", "diff": true, "kinds": ["meta", "meta", "meta", "meta", "meta", "plain", "del", "add"]},
+  {"text": "--- a.txt\n+++ b.txt\n@@ -1 +1 @@\n-a\n+b", "diff": true, "kinds": ["meta", "meta", "meta", "del", "add"]},
+  {"text": "@@ -3,1 +3,1 @@\n-x\n+y", "diff": true, "kinds": ["meta", "del", "add"]},
+  {"text": "\n\ndiff --git a/b b/b\n+z", "diff": true, "kinds": ["plain", "plain", "meta", "add"]},
+  {"text": "total 3\n+ added a thing\n- removed", "diff": false, "kinds": ["plain", "add", "del"]},
+  {"text": "--- not a diff", "diff": false, "kinds": ["del"]}
+]
