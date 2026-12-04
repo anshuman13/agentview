@@ -376,7 +376,7 @@ private fun makeAction(c: MeetingCtx, t: String): Row? {
 
 @Composable
 private fun NotesHeader(c: MeetingCtx, all: List<Row>) {
-    val titles = all.filter { it.status == "open" || it.status == "done" }.map { it.title ?: "" }
+    val titles = all.filter { it.status == "open" || it.status == "done" }.map { shownTitle(it) }
     val lines = unmadeActions(c.m.str("notes") ?: "", titles) { t -> stripWhen(t, parseWhen(t, c.now)) }
     val label = if (lines.size == 1) "Add 1 action" else "Add ${lines.size} actions"
     SectionHeader("My notes", action = if (lines.isEmpty()) null else { {
