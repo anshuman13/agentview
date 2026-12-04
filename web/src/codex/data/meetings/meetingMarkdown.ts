@@ -45,8 +45,8 @@ export function personMarkdown(name: string, parts: PersonParts) {
   const sections: [string, string[]][] = [
     ['Commitments', parts.commitments.map((c) => `${c.what} (${c.meeting.title ?? 'Meeting'})`)],
     ['Open questions', parts.questions.map((q) => q.text)],
-    ['Open tasks', (parts.tasks ?? []).map((t) => t.title ?? '')],
-    ['To raise', parts.points.map((p) => p.title ?? '')],
+    ['Open tasks', (parts.tasks ?? []).map(shownTitle)],
+    ['To raise', parts.points.map(shownTitle)],
     ['Pinned', parts.pins.map((p) => p.text?.trim() || p.title || '')],
     ['Meetings', parts.meetings.map((m) => `${m.title ?? 'Meeting'}${dateOf(m) ? ` (${dateOf(m)})` : ''}`)],
     ['In the wiki', parts.claims.map((c) => c.text ?? '')],
@@ -72,7 +72,7 @@ export function followUpText(m: Meeting, actions: ItemRow[]) {
 
 export function draftFor(a: ItemRow, m: Meeting) {
   const due = atTime(a.at);
-  const out = [a.title ?? ''];
+  const out = [shownTitle(a)];
   if (a.people?.trim()) out.push(`Owner: ${a.people.trim()}`);
   out.push(`From: ${m.title ?? 'Meeting'}${dateOf(m) ? ` (${dateOf(m)})` : ''}`);
   if (due != null) out.push(`Due: ${ymd(due)}`);
@@ -80,7 +80,7 @@ export function draftFor(a: ItemRow, m: Meeting) {
 }
 
 // Opens Linear's new-issue form filled in; nothing is created until you submit it there.
-export const linearIssue = (a: ItemRow, m: Meeting) => `https://linear.app/new?${new URLSearchParams({ title: a.title ?? '', description: draftFor(a, m).split('\n').slice(1).join('\n') })}`;
+export const linearIssue = (a: ItemRow, m: Meeting) => `https://linear.app/new?${new URLSearchParams({ title: shownTitle(a), description: draftFor(a, m).split('\n').slice(1).join('\n') })}`;
 
 type AgendaParts = { points: ItemRow[]; actions: string[]; questions: string[] };
 
