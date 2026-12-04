@@ -210,6 +210,9 @@ fun scopeChips(groups: List<ScopeGroup>): List<Triple<String, String, Int>> = SE
     Triple(k, label, n).takeIf { k == "all" || n > 0 }
 }
 
+// web filterChipsShown: the filter chips row sits under the scope chips in All and Tasks, and whenever nothing matches.
+fun filterChipsShown(scope: String, total: Int = 1) = scope == "all" || scope == "tasks" || total == 0
+
 // The groups a scope shows with the rows on screen: every group 5 at a time under All, the scoped group alone up to shown.
 fun scopeHits(groups: List<ScopeGroup>, scope: String, shown: Int = SCOPE_PAGE): List<Pair<ScopeGroup, List<Hit>>> =
     groups.filter { it.hits.isNotEmpty() && (scope == "all" || it.key == scope) }.map { it to it.hits.take(if (scope == "all") GROUP_CAP else shown) }

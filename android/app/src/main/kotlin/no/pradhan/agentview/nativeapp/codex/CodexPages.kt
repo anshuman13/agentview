@@ -397,6 +397,7 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
                 scopeChips(groups).forEach { (k, label, n) -> Chip("$label $n", { onScope(k) }, on = scope == k) }
             }
         }
+        if (filterChipsShown(scope, groups.sumOf { it.hits.size })) item { TaskChips(query, onQuery) }
         scopeHits(groups, scope, shown).forEach { (g, rows) ->
             item { SectionHeader(g.label, g.hits.size.toString()) }
             item { Group { rows.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(bolded(h.title, plain), hitMeta(h, profile == null, plain), muted = h.done, onClick = { open.getValue(g.key)(h) }) } } }

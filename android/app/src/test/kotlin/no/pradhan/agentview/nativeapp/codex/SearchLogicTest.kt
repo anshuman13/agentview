@@ -119,6 +119,11 @@ class SearchLogicTest {
         assertEquals(listOf("all" to 0), scopeChips(groups.map { ScopeGroup(it.key, it.label, emptyList()) }).map { it.first to it.third })
     }
 
+    @Test fun filterChipsShowInAllAndTasksOrWithNoMatches() {
+        assertEquals(listOf(true, true, false, false), listOf("all", "tasks", "meetings", "wiki").map { filterChipsShown(it, 3) })
+        assertEquals(true, filterChipsShown("meetings", 0))
+    }
+
     // web Task.test.tsx searchMarks: the snippet only when the title has none of the plain words; #tag and @person are not marked.
     @Test fun searchSnipMarksPlainWords() {
         fun task(title: String, text: String? = null, people: String? = null) =
