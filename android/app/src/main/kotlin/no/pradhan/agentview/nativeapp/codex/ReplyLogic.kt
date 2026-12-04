@@ -66,7 +66,7 @@ fun askMenu(r: Row) = listOfNotNull(
 ) + listOf("Done", "Make task", "Snooze", "Ask Claude", "Skip")
 private fun isAdmin(r: Row) = tagList(r.tags).any { it == "access" || it == "limit" }
 
-fun adminList(rows: List<Row>) = rows.filter(::isAdmin).joinToString("\n") { "- ${it.people?.ifEmpty { null } ?: "Slack"}: ${it.title}${it.sourceUrl?.takeIf { u -> u.isNotEmpty() }?.let { u -> " $u" } ?: ""}" }
+fun adminList(rows: List<Row>) = rows.filter(::isAdmin).joinToString("\n") { "- ${it.people?.ifEmpty { null } ?: "Slack"}: ${shownTitle(it)}${it.sourceUrl?.takeIf { u -> u.isNotEmpty() }?.let { u -> " $u" } ?: ""}" }
 fun adminCount(rows: List<Row>) = rows.count(::isAdmin)
 
 // Asks with a draft first, the ones that need me first, then FAQ answers, then oldest first.

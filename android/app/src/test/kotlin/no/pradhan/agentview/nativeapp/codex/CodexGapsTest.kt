@@ -117,6 +117,11 @@ class CodexGapsTest {
         assertEquals("- Ada Lovelace: Seat https://s/1\n- Ada Lovelace: Limit", adminList(rows))
     }
 
+    @Test fun adminListCopiesTheShownTitle() {
+        val rows = listOf(ask("a", "x", "tags" to "access", "title" to null, "text" to "Add Kim to Linear\nplease"), ask("b", "x", "tags" to "access", "title" to "  ", "people" to null))
+        assertEquals("- Ada Lovelace: Add Kim to Linear\n- Slack: Untitled", adminList(rows))
+    }
+
     @Test fun sendingPostsTheTextAndSyncsAndAReadOnlyRunSendsNothing() = runTest {
         val remote = FakeRemote()
         val snacks = mutableListOf<String>()
