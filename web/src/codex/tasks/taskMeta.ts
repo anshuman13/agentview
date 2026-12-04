@@ -6,7 +6,7 @@ import { closedByCodex, maybeDone } from '../../../../shared/autoDone';
 import { taskOrigin } from '../../../../shared/taskOrigin';
 import { useAssistantTable } from '../data';
 import { live, type Meeting } from '../data/wiki/wiki';
-import { shownTitle } from '../../../../shared/util';
+import { meetingTitle, shownTitle } from '../../../../shared/util';
 
 type Titles = (key: string) => string | null | undefined;
 const titleCache = new WeakMap<Meeting[], Titles>();
@@ -15,7 +15,7 @@ const titleCache = new WeakMap<Meeting[], Titles>();
 export function meetingTitles(meetings: Meeting[]): Titles {
   let t = titleCache.get(meetings);
   if (!t) {
-    const byKey = new Map(live(meetings).map((m) => [`${m.profile}:${m.id}`, m.title]));
+    const byKey = new Map(live(meetings).map((m) => [`${m.profile}:${m.id}`, meetingTitle(m)]));
     titleCache.set(meetings, (t = (k) => byKey.get(k)));
   }
   return t;

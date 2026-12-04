@@ -23,7 +23,7 @@ fun taskOrigin(meeting: String?, source: String?, people: String?, meetingTitle:
 
 // Live meeting titles by profile:id (web meetingTitles in codex/tasks/taskMeta.ts).
 fun meetingTitles(meetings: List<Row>): (String) -> String? {
-    val byKey = liveRows(meetings).associate { it.key to it.title }
+    val byKey = liveRows(meetings).associate { it.key to meetingTitle(it) }
     return { byKey[it] }
 }
 

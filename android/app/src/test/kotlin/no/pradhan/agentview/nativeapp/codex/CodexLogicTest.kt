@@ -354,6 +354,15 @@ class CodexLogicTest {
         assertEquals("All clear", allClearText(emptyList(), NOW))
     }
 
+    @Test fun meetingTitlesNameAnUntitledMeetingUntitled() {
+        val titles = meetingTitles(listOf(titled("a", NOW, null), titled("b", NOW, "  "), titled("c", NOW, "Sync")))
+        assertEquals("Untitled", titles("$WORK:a"))
+        assertEquals("Untitled", titles("$WORK:b"))
+        assertEquals("Sync", titles("$WORK:c"))
+        assertNull(titles("$WORK:x"))
+        assertEquals("Untitled", taskOrigin("$WORK:a", null, null, titles))
+    }
+
     @Test fun allClearShowsAMeetingByClockTime() {
         val ten = ms(2026, 11, 7, 10)
         assertEquals("All clear. Next: tomorrow 09:00 Standup", allClearText(listOf(titled("s", ms(2026, 11, 8, 9), "Standup")), ten))
