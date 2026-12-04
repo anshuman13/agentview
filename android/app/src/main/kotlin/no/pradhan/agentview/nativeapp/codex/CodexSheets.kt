@@ -187,11 +187,11 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
                 FieldLabel("Goal")
                 var open by remember { mutableStateOf(false) }
                 Column {
-                    Chip(linked?.title ?: "No goal", { open = true }, on = linked != null, quiet = linked == null, trailingIcon = "chevron-down")
+                    Chip(linked?.let { goalTitle(it) } ?: "No goal", { open = true }, on = linked != null, quiet = linked == null, trailingIcon = "chevron-down")
                     Menu(open, { open = false }) {
                         MenuItem("No goal", "close", { open = false; actions.edit(row, mapOf("goal" to null)) })
                         (if (linked != null && linked !in goals) listOf(linked) + goals else goals).forEach { g ->
-                            MenuItem(g.title ?: "", "target", { open = false; actions.edit(row, mapOf("goal" to g.id)) })
+                            MenuItem(goalTitle(g), "target", { open = false; actions.edit(row, mapOf("goal" to g.id)) })
                         }
                     }
                 }

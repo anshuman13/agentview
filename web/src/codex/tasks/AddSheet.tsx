@@ -12,6 +12,7 @@ import { Menu } from '../../ui/Menu';
 import { haptic } from '../../ui/haptic';
 import { readFlag } from '../../ui/util';
 import { Sheet } from '../../ui/Sheet';
+import { goalTitle } from '../../../../shared/util';
 import { FILTER_LABEL, type Filter } from '../view';
 import { ProfileDot } from '../ProfileDot';
 import { Voice, useDictation } from '../../chat/composer/Voice';
@@ -152,7 +153,7 @@ export function AddSheet({ filter, voice, goal, onClose }: { filter: Filter; voi
             <ParsedChips chips={chips} />
           </div>
         )}
-        {linked && <div className="as-quick-goal"><Chip on icon="target" title="Remove the goal" onClick={() => setGoalId(undefined)}>Goal: {linked.title} <Icon name="close" small /></Chip></div>}
+        {linked && <div className="as-quick-goal"><Chip on icon="target" title="Remove the goal" onClick={() => setGoalId(undefined)}>Goal: {goalTitle(linked)} <Icon name="close" small /></Chip></div>}
         <div className="as-quick-bar">
           <button className={`as-quick-tool${pick ? ' on' : ''}`} aria-label="Date" onMouseDown={(e) => e.preventDefault()} onClick={() => setDating(true)}>
             <Icon name="calendar" />{pick && <span>{pick.at == null ? 'Today' : cap(when(pick.at))}</span>}{pick && pick.cadence !== 'never' && <Icon name="sync" small />}{pick?.remind != null && <Icon name={pick.remind < 0 ? 'bell-slash' : 'bell'} small />}

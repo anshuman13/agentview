@@ -18,6 +18,7 @@ import { EmptyState } from '../../ui/Panel';
 import { Row } from '../../ui/Row';
 import { Section } from '../../ui/Section';
 import { Skeleton } from '../../ui/Skeleton';
+import { goalTitle } from '../../../../shared/util';
 
 const BLOCK_TEXT = { full: `This week is full (${MAX_GOALS} goals)`, same: 'Already this week' };
 const MOVE_TEXT = { full: `Next week is full (${MAX_GOALS} goals)`, same: 'Already a goal next week with this title' };
@@ -46,7 +47,7 @@ function GoalGroup({ goal, items, showProfile, now, reopen, move, rename, remove
     <input ref={input} className="gl-input" defaultValue={goal.title ?? ''} maxLength={120} aria-label="Goal" autoFocus onFocus={(e) => e.currentTarget.select()}
       onBlur={() => finish(true)} onKeyDown={(e) => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') { e.stopPropagation(); finish(false); } }} />
   );
-  const label = editing ? edit : <>{goal.title}{showProfile && ` · ${goal.profile === 'work' ? 'Work' : 'Personal'}`}</>;
+  const label = editing ? edit : <>{goalTitle(goal)}{showProfile && ` · ${goal.profile === 'work' ? 'Work' : 'Personal'}`}</>;
   const action = (
     <>
       <IconButton ref={btn} icon="kebab-vertical" label="More" size="sm" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />

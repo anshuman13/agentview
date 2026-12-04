@@ -37,4 +37,5 @@ export const shownTitle = (row: { title?: string | null; text?: string | null })
 
 export const meetingTitle = (m: { title?: string | null }) => m.title?.trim() || UNTITLED;
 export const pageTitle = (p: { title?: string | null }) => p.title?.trim() || UNTITLED;
+export const goalTitle = (g: { title?: string | null }) => g.title?.trim() || UNTITLED;
 export const jobName = (j: { name?: string | null }) => j.name?.trim() || 'Untitled job';

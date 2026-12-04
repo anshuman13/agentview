@@ -5,6 +5,7 @@ import { live, type Meeting } from '../data/wiki/wiki';
 import { openWeekGoals, type Filter } from '../view';
 import { Icon } from '../../ui/Icon';
 import { Row } from '../../ui/Row';
+import { goalTitle } from '../../../../shared/util';
 
 // This week's goals with their progress; At risk leads the meta when the open tasks need more than the free work minutes left.
 export function GoalsBlock({ items, meetings, filter, now }: { items: ItemRow[]; meetings: Meeting[]; filter: Filter; now: number }) {
@@ -20,5 +21,5 @@ export function GoalsBlock({ items, meetings, filter, now }: { items: ItemRow[];
   const g = goals[0];
   const { done, total } = goalProgress(items, g);
   const meta = [goalAtRisk(items, g, free) && 'At risk', total ? `${done}/${total} done` : 'No tasks yet', total > 0 && (done === total ? 'All done' : `Next: ${goalNext(items, g)}`)].filter(Boolean).join(' · ');
-  return <div className="ui-group"><Row title={g.title} meta={meta} onClick={openWeekGoals} trailing={<Icon name="chevron-right" small />} /></div>;
+  return <div className="ui-group"><Row title={goalTitle(g)} meta={meta} onClick={openWeekGoals} trailing={<Icon name="chevron-right" small />} /></div>;
 }

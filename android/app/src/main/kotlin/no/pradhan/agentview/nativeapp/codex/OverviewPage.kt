@@ -426,7 +426,7 @@ private fun LazyListScope.goalsSection(st: CodexState, profile: String?, goals: 
                 listOfNotNull("At risk".takeIf { goalAtRisk(st.items, g, free) }, if (p.total > 0) "${p.done}/${p.total} done" else "No tasks yet", if (p.total == 0) null else if (p.done == p.total) "All done" else "Next: ${goalNext(st.items, g)}").joinToString(" · ")
             }
         }
-        Group { ListRow(if (goals.size > 1) "Goals this week" else goals[0].title ?: "", meta, onClick = onGoals, trailing = { Chevron() }) }
+        Group { ListRow(if (goals.size > 1) "Goals this week" else goalTitle(goals[0]), meta, onClick = onGoals, trailing = { Chevron() }) }
     }
 }
 

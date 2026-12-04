@@ -66,6 +66,7 @@ fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
 
 fun meetingTitle(m: Row) = m.title?.trim()?.ifEmpty { null } ?: UNTITLED
 fun pageTitle(p: Row) = p.title?.trim()?.ifEmpty { null } ?: UNTITLED
+fun goalTitle(g: Row) = g.title?.trim()?.ifEmpty { null } ?: UNTITLED
 fun jobName(j: Row) = j.str("name")?.trim()?.ifEmpty { null } ?: "Untitled job"
 
 // The task check circle's spoken label, named by the shown title.

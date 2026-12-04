@@ -322,7 +322,7 @@ internal fun GoalsPage(st: CodexState, profile: String?, now: Long, actions: Tas
                 val blocked = if (thisWeek) moveBlock(st.items, g, now) else if (past) reopenBlock(st.items, g, now) else null
                 item {
                     Group(Modifier.padding(bottom = Tokens.sp4)) {
-                        ListRow(g.title ?: "", listOfNotNull(if (profile == null) profileLabel(g.profile) else null, if (p.total > 0) "${p.done}/${p.total}" else null).joinToString(" · ").ifEmpty { null }, trailing = {
+                        ListRow(goalTitle(g), listOfNotNull(if (profile == null) profileLabel(g.profile) else null, if (p.total > 0) "${p.done}/${p.total}" else null).joinToString(" · ").ifEmpty { null }, trailing = {
                             MoreButton { close ->
                                 if (!past) MenuItem("Add task", "add", { close(); onAddTask(g) })
                                 MenuItem("Rename", "edit", { close(); renaming = g })

@@ -6,6 +6,7 @@ import type { ItemRow, Profile } from '../data/sync';
 import { attempt, openWeekGoals, showSnack, useView } from '../view';
 import { Section } from '../../ui/Section';
 import { Button, Chip, IconButton, chipClass } from '../../ui/Button';
+import { goalTitle } from '../../../../shared/util';
 
 function GoalInput({ row }: { row: ItemRow }) {
   const store = useAssistantStore();
@@ -84,7 +85,7 @@ export function GoalPick({ row, onPick }: { row: ItemRow; onPick: (goal: string 
   return (
     <select className={chipClass({ quiet: !linked })} value={linked?.id ?? ''} aria-label="Goal" onChange={(e) => onPick(e.target.value || null)}>
       <option value="">No goal</option>
-      {options.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+      {options.map((g) => <option key={g.id} value={g.id}>{goalTitle(g)}</option>)}
     </select>
   );
 }

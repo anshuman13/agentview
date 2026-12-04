@@ -92,6 +92,11 @@ class SearchLogicTest {
         assertEquals(listOf("Untitled job", "Untitled job", "Nightly"), listOf(null, " ", " Nightly ").map { jobName(r("jobs", "name", it)) })
     }
 
+    @Test fun goalTitleTrimsAndFallsBack() {
+        fun g(v: String?) = Row("items", "x", WORK, f = if (v == null) emptyMap() else mapOf("title" to JsonPrimitive(v)))
+        assertEquals(listOf("Untitled", "Untitled", "Ship v2"), listOf(null, " ", " Ship v2 ").map { goalTitle(g(it)) })
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))
