@@ -188,6 +188,14 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
             done.forEach { r -> val cur = store.current(r); if (cur.status == "dismissed") store.update(cur, mapOf("status" to "unassigned")) }
         }
     }
+    // Rows the hub dropped go back to Unassigned with one snack; undo puts back status and tags of each row still unassigned.
+    fun restoreAll(rows: List<Row>) {
+        val done = rows.filter { store.update(it, reopenPatch(it.str("tags"), "suggested")) }
+        if (done.isEmpty()) return
+        snack(if (done.size == 1) "Back to unassigned" else "${done.size} back to unassigned") {
+            done.forEach { r -> val cur = store.current(r); if (cur.status == "unassigned") store.update(cur, mapOf("status" to r.status, "tags" to r.str("tags"))) }
+        }
+    }
     fun acceptAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, acceptPatch(it)) }
         if (done.isEmpty()) return

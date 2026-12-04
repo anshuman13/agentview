@@ -40,4 +40,22 @@ class UnassignedLogicTest {
         assertEquals("Untitled", shownTitle(row("suggested", "")))
         assertEquals("Send deck", shownTitle(row("unassigned", "Send deck")))
     }
+
+    @Test fun splitListsThisWeeksDropsNewestFirstWithTheirMeta() {
+        val now = 20 * 86_400_000L
+        fun row(id: String, status: String, tags: String?, t: Long) = Row("items", id, WORK, updatedAt = t, f = listOfNotNull("status" to kotlinx.serialization.json.JsonPrimitive(status), tags?.let { "tags" to kotlinx.serialization.json.JsonPrimitive(it) }).toMap())
+        val rows = listOf(
+            row("old", "dismissed", "auto-done was-unassigned aged-out", now - 8 * 86_400_000L),
+            row("a", "dismissed", "auto-done was-unassigned aged-out", now - 2 * 86_400_000L),
+            row("mine", "dismissed", null, now - 86_400_000L),
+            row("b", "dismissed", "auto-done was-unassigned aged-out", now - 86_400_000L),
+        )
+        val s = split(rows, null, now)
+        assertEquals(listOf("b", "a"), s.dropped.map { it.id })
+        assertEquals(emptyList<Row>(), s.doneToday)
+        assertEquals(true, isDropped(rows[1]))
+        assertEquals(false, isDropped(rows[2]))
+        assertEquals("Standup", droppedMeta("Standup", null, now, now))
+        assertEquals("No meeting · ${dayHeading(now, now)}", droppedMeta(null, null, now, now))
+    }
 }

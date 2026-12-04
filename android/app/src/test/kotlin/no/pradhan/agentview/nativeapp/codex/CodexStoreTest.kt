@@ -375,4 +375,20 @@ class CodexStoreTest {
         snacks[0].second!!()
         assertEquals(listOf(null, null), s.state.value.items.map { it.at })
     }
+
+    @Test fun restoreAllBringsDroppedRowsBackWithOneUndo() = runTest {
+        val fake = Fake(mutableListOf(reply(5, change("a", "one", "dismissed", 100, 1), change("b", "two", "dismissed", 100, 1))))
+        val s = store(this, fake)
+        s.sync()
+        s.state.value.items.forEach { s.update(it, mapOf("tags" to "auto-done was-unassigned aged-out")) }
+        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
+        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { 5000L })
+        actions.restoreAll(s.state.value.items)
+        assertEquals(listOf("unassigned", "unassigned"), s.state.value.items.map { it.status })
+        assertEquals(listOf("keep-open", "keep-open"), s.state.value.items.map { it.str("tags") })
+        assertEquals("2 back to unassigned", snacks.single().first)
+        snacks[0].second!!()
+        assertEquals(listOf("dismissed", "dismissed"), s.state.value.items.map { it.status })
+        assertEquals("auto-done was-unassigned aged-out", s.state.value.items[0].str("tags"))
+    }
 }

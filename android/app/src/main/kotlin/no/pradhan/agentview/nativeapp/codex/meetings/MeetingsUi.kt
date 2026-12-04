@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.DROPPED_META
+import no.pradhan.agentview.nativeapp.codex.isDropped
 import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -203,7 +205,7 @@ fun ActionLine(r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolea
     val status = r.status ?: ""
     val at = r.at
     val late = status == "open" && at != null && at < now
-    val rest = actionMeta(r, now, from)
+    val rest = if (isDropped(r)) DROPPED_META else actionMeta(r, now, from)
     val meta = buildAnnotatedString {
         if (late) { pushStyle(SpanStyle(color = av.err)); append("Late"); pop(); if (rest.isNotEmpty()) append(" · ") }
         append(rest)

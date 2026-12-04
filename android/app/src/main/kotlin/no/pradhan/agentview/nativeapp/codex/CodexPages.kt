@@ -87,6 +87,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var olderOpen by rememberSaveable { mutableStateOf(false) }
     var unassignedOldOpen by rememberSaveable { mutableStateOf(false) }
+    var droppedOpen by remember { mutableStateOf(false) }
     val showProfile = profile == null
     val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }
     val review = s.review.filter { !queued(it) }
@@ -143,9 +144,9 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
             val next = meetingsOf(st.meetings, profile, now).nextLater
             EmptyState(next?.let { "All clear. Next: ${whenText(it.startsAt!!, now)} ${it.title}" } ?: "All clear", icon = "pass", small = false)
         }
-        if (s.unassigned.isNotEmpty()) {
-            item(key = "tasks-unassigned") { SectionHeader("Unassigned", s.unassigned.size.toString(), open = unassignedOpen, onToggle = { unassignedOpen = !unassignedOpen }) }
-            if (unassignedOpen) unassignedSection(s.unassigned, st.meetings, now, actions, onMeeting, unassignedOldOpen) { unassignedOldOpen = !unassignedOldOpen }
+        if (s.unassigned.isNotEmpty() || s.dropped.isNotEmpty()) {
+            item(key = "tasks-unassigned") { SectionHeader("Unassigned", s.unassigned.size.takeIf { it > 0 }?.toString(), open = unassignedOpen, onToggle = { unassignedOpen = !unassignedOpen }) }
+            if (unassignedOpen) unassignedSection(s.unassigned, s.dropped, st.meetings, now, actions, onMeeting, unassignedOldOpen, { unassignedOldOpen = !unassignedOldOpen }, droppedOpen) { droppedOpen = !droppedOpen }
         }
         if (s.doneToday.isNotEmpty()) {
             item { SectionHeader("Done", s.doneToday.size.toString(), open = doneOpen, onToggle = { doneOpen = !doneOpen }, action = if (doneOpen) ({ Button("Clear", { actions.clear(s.doneToday) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
@@ -176,12 +177,38 @@ private fun androidx.compose.foundation.lazy.LazyListScope.daySection(d: Day, no
 }
 
 // Meeting actions nobody took, one card per meeting (newest first) with Take it, Not mine and Not mine for all.
-// Groups from meetings over a week old sit in a closed "Older than a week" fold at the end.
-private fun androidx.compose.foundation.lazy.LazyListScope.unassignedSection(rows: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit, oldOpen: Boolean, onOldToggle: () -> Unit) {
+// Groups from meetings over a week old sit in a closed "Older than a week" fold, then rows the hub dropped this week in a "Dropped after 14 days" fold.
+private fun androidx.compose.foundation.lazy.LazyListScope.unassignedSection(rows: List<Row>, dropped: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit, oldOpen: Boolean, onOldToggle: () -> Unit, droppedOpen: Boolean, onDroppedToggle: () -> Unit) {
     val groups = unassignedRowGroups(rows, meetings, now)
     val (old, recent) = groups.partition { it.first.old }
     recent.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
-    if (old.isEmpty()) return
+    if (old.isNotEmpty()) unassignedOld(old, meetings, now, actions, onMeeting, oldOpen, onOldToggle)
+    if (dropped.isEmpty()) return
+    item(key = "unassigned-dropped") {
+        Group {
+            ListRow("Dropped after 14 days", "${dropped.size} this week",
+                leading = { AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (droppedOpen) 90f else 0f), tint = av.fgMuted) },
+                onClick = onDroppedToggle,
+                trailing = {
+                    Badge(dropped.size.toString(), BadgeTone.Quiet)
+                    Button("Restore all", { actions.restoreAll(dropped) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                })
+        }
+    }
+    if (droppedOpen) item(key = "unassigned-dropped-rows") {
+        Group {
+            dropped.forEachIndexed { i, r ->
+                if (i > 0) Hairline()
+                val m = r.meetingId?.takeIf { it.isNotEmpty() }?.let { id -> meetings.firstOrNull { !it.deleted && it.profile == r.profile && it.id == id } }
+                ListRow(shownTitle(r), droppedMeta(m?.let { it.title ?: "Meeting" }, m?.startsAt, r.statusTime, now), trailing = {
+                    Button("Restore", { actions.restore(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                })
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.unassignedOld(old: List<Pair<UnassignedGroup, List<Row>>>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit, oldOpen: Boolean, onOldToggle: () -> Unit) {
     val oldRows = old.flatMap { it.second }
     item(key = "unassigned-old") {
         Group {

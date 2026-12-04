@@ -14,6 +14,14 @@ fun recentDrops(rows: List<DroppedRow>, now: Long): List<String> =
     rows.filter { it.status == "dismissed" && "aged-out" in it.tags.orEmpty().split(" ") && it.since != null && it.since >= now - WEEK_MS }
         .sortedByDescending { it.since }.map { it.key }
 
+const val DROPPED_META = "Dropped after 14 days"
+
+fun isDropped(r: Row) = r.status == "dismissed" && "aged-out" in r.str("tags").orEmpty().split(" ")
+
+// A dropped row's meta: "<meeting> · <day>", or "No meeting · <drop day>" when the meeting is gone.
+fun droppedMeta(meetingTitle: String?, meetingAt: Long?, droppedAt: Long, now: Long) =
+    if (meetingTitle != null) meetingTitle + (meetingAt?.let { " · ${dayHeading(it, now)}" } ?: "") else "No meeting · ${dayHeading(droppedAt, now)}"
+
 // Newest meeting first, rows in input order inside a group; rows whose meeting is missing go in a last group.
 // A group is old when its meeting started more than 7 days before now; the missing-meeting group is old.
 fun unassignedGroups(rows: List<UnassignedRow>, meetings: List<UnassignedMeeting>, now: Long): List<UnassignedGroup> {

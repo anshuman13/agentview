@@ -8,6 +8,7 @@ class Split(
     val overdue: List<Row>, val today: List<Row>, val later: List<Row>,
     val review: List<Row>, val notes: List<Row>, val doneToday: List<Row>,
     val unassigned: List<Row> = emptyList(),
+    val dropped: List<Row> = emptyList(),
 ) {
     val asks get() = review
 }
@@ -32,7 +33,7 @@ fun hasOpenTasks(items: List<Row>, profile: String?) = items.any { !it.deleted &
 
 fun split(items: List<Row>, profile: String?, now: Long): Split {
     val today = dayStart(now)
-    val open = ArrayList<Row>(); val review = ArrayList<Row>(); val notes = ArrayList<Row>(); val done = ArrayList<Row>(); val unassigned = ArrayList<Row>()
+    val open = ArrayList<Row>(); val review = ArrayList<Row>(); val notes = ArrayList<Row>(); val done = ArrayList<Row>(); val unassigned = ArrayList<Row>(); val dismissed = ArrayList<Row>()
     for (r in items) {
         if (r.deleted || !matchesProfile(profile, r)) continue
         when (r.status) {
@@ -41,7 +42,7 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
             "note" -> notes.add(r)
             "unassigned" -> unassigned.add(r)
             "done" -> if (r.statusTime >= today) done.add(r)
-            "dismissed" -> if (isAutoDone(r.str("tags")) && !wasUnassigned(r.str("tags")) && r.statusTime >= today) done.add(r)
+            "dismissed" -> { dismissed.add(r); if (isAutoDone(r.str("tags")) && !wasUnassigned(r.str("tags")) && r.statusTime >= today) done.add(r) }
         }
     }
     open.sortWith(compareBy<Row> { it.at ?: 0L }.thenBy { it.updatedAt })
@@ -53,6 +54,7 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
         notes = notes.sortedByDescending { it.updatedAt },
         doneToday = done.sortedByDescending { it.statusTime },
         unassigned = unassigned,
+        dropped = dismissed.associateBy { it.key }.let { byKey -> recentDrops(dismissed.map { DroppedRow(it.key, it.status, it.str("tags"), it.statusTime) }, now).mapNotNull { byKey[it] } },
     )
 }
 
