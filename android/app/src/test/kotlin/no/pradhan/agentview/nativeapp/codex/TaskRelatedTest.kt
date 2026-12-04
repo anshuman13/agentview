@@ -3,6 +3,8 @@ package no.pradhan.agentview.nativeapp.codex
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -17,6 +19,14 @@ fun fixtureRow(table: String, e: JsonElement): Row {
 }
 
 class TaskRelatedTest {
+    @Test fun relatedTitleFallsBackToUntitled() {
+        fun m(t: String?) = Row("meetings", "m1", WORK, f = if (t == null) buildJsonObject {} else buildJsonObject { put("title", t) })
+        assertEquals("Untitled", relatedTitle(m(null)))
+        assertEquals("Untitled", relatedTitle(m("")))
+        assertEquals("Untitled", relatedTitle(m("  ")))
+        assertEquals("Budget sync", relatedTitle(m("Budget sync")))
+    }
+
     @Test fun sharedCases() {
         for (c in Json.parseToJsonElement(File("../../shared/fixtures/related-to-task.json").readText()).jsonArray.map { it.jsonObject }) {
             val items = c.getValue("items").jsonArray.map { fixtureRow("items", it) }

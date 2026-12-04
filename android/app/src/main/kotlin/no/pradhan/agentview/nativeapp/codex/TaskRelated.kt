@@ -3,8 +3,11 @@ package no.pradhan.agentview.nativeapp.codex
 import no.pradhan.agentview.nativeapp.codex.meetings.peopleOf
 import no.pradhan.agentview.nativeapp.codex.meetings.sameName
 import no.pradhan.agentview.nativeapp.codex.wiki.keyWords
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
 
 private fun peopleList(s: String?) = (s ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+fun relatedTitle(r: Row) = r.title?.takeIf { it.isNotBlank() } ?: UNTITLED
 
 private fun relatedAt(r: Row) = if (r.table == "meetings") r.startsAt ?: 0 else r.updatedAt
 
