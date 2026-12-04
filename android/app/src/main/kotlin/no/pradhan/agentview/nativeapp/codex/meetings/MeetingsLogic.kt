@@ -43,6 +43,7 @@ import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // The Meetings list and page, person page and wiki lookups of web/src/codex (data/meetings.ts, data/wiki.ts).
@@ -407,7 +408,7 @@ fun taskMenu(status: String, late: Boolean): List<String> {
 }
 
 // The name after "Is this yours? ·" on a meeting's group (shared/actionMenu.ts, checked by shared/fixtures/group-title.json).
-fun meetingGroupTitle(title: String?, people: String?) = title?.takeIf { it.isNotEmpty() } ?: people?.takeIf { it.isNotEmpty() } ?: "Meeting"
+fun meetingGroupTitle(title: String?, people: String?) = title?.trim()?.ifEmpty { null } ?: people?.trim()?.ifEmpty { null } ?: UNTITLED
 
 class ActionGroup(val key: String, val rows: List<Row>)
 
