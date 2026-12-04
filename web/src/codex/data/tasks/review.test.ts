@@ -61,6 +61,13 @@ describe('waitingByPerson', () => {
     expect(g.map((x) => [x.name, x.rows.map((y) => [y.title, y.days])])).toEqual([['Sara', [['Budget', 5], ['contract', 3]]]]);
     expect(nudgeText(g[0])).toBe('Hi Sara, a quick nudge on Budget; contract. Any update when you have a moment? Thanks!');
   });
+
+  it('strips the prefix from the shown first line of a text-only task', () => {
+    const now = new Date(2026, 9, 30).getTime();
+    const g = waitingByPerson([row({ id: '1', title: null, text: 'Waiting on Ada: the deck\nsent Monday', people: 'Ada', updated_at: now })], now);
+    expect(g.map((x) => [x.name, x.rows.map((y) => y.title)])).toEqual([['Ada', ['the deck']]]);
+    expect(nudgeText(g[0])).toBe('Hi Ada, a quick nudge on the deck. Any update when you have a moment? Thanks!');
+  });
 });
 
 describe('openTasksOf', () => {

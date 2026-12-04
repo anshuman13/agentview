@@ -1,4 +1,4 @@
-import { blockId, isBlock } from '../../../../../shared/util';
+import { blockId, isBlock, shownTitle } from '../../../../../shared/util';
 import { isLate, nameRe, waitingOn } from '../../../../../shared/waiting';
 import { dayEnd, dayStart, pad, weekStart, ymd } from '../dates';
 import { atTime, statusTime } from './engine';
@@ -82,7 +82,8 @@ export function waitingByPerson(items: ItemRow[], now: number, mail: Unanswered[
     if (!isOpen(row)) continue;
     const name = waitingOn(row);
     if (!name) continue;
-    const title = (row.title ?? '').replace(nameRe, '').replace(/^[\s:,\-]+/, '').trim() || row.title || '';
+    const shown = shownTitle(row);
+    const title = shown.replace(nameRe, '').replace(/^[\s:,\-]+/, '').trim() || shown;
     add(name, { key: row.profile + row.id, title, days: ageDays(row, now), late: isLate(createdAt(row), now), row });
   }
   for (const w of mail) add(w.to, { key: `mail:${w.thread}`, title: w.subject, days: Math.max(0, Math.floor((now - w.sent_at) / DAY)), late: isLate(w.sent_at, now), url: w.url });
