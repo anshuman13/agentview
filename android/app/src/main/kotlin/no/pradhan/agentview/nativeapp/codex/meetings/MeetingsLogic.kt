@@ -372,8 +372,8 @@ fun personMarkdown(name: String, commitments: List<Commitment>, questions: List<
     val sections = listOf(
         "Commitments" to commitments.map { "${it.what} (${it.meeting.title ?: "Meeting"})" },
         "Open questions" to questions.map { it.text },
-        "Open tasks" to tasks.map { it.title ?: "" },
-        "To raise" to points.map { it.title ?: "" },
+        "Open tasks" to tasks.map { shownTitle(it) },
+        "To raise" to points.map { shownTitle(it) },
         "Pinned" to pins.map { it.text?.trim()?.ifEmpty { null } ?: it.title ?: "" },
         "Meetings" to meetings.map { m -> "${m.title ?: "Meeting"}${m.startsAt?.let { " (${ymd(it)})" } ?: ""}" },
         "In the wiki" to claims.map { it.text ?: "" },
@@ -434,7 +434,7 @@ fun followUpText(m: Row, actions: List<Row>): String {
 // Mirrors draftFor of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.
 fun draftFor(a: Row, m: Row): String {
     val date = m.startsAt?.let(::ymd)
-    val out = mutableListOf(a.title ?: "")
+    val out = mutableListOf(shownTitle(a))
     a.people?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add("Owner: $it") }
     out.add("From: ${m.title ?: "Meeting"}${if (date != null) " ($date)" else ""}")
     a.at?.let { out.add("Due: ${ymd(it)}") }
@@ -443,7 +443,7 @@ fun draftFor(a: Row, m: Row): String {
 
 // Mirrors linearIssue of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.
 fun linearIssue(a: Row, m: Row): String =
-    "https://linear.app/new?title=${enc(a.title ?: "")}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
+    "https://linear.app/new?title=${enc(shownTitle(a))}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
 
 // Mirrors agendaMarkdown of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.
 fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: List<String>): String {
