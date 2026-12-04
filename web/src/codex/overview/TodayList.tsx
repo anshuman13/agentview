@@ -15,7 +15,7 @@ import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
 import { clock, when } from '../tasks/time';
 import { TaskRow } from '../tasks/Task';
-import { blockId, isBlock } from '../../../../shared/util';
+import { blockId, isBlock, UNTITLED } from '../../../../shared/util';
 
 export const doneCount = (done: number, open: number) => (done > 0 ? `${done} of ${done + open} done` : undefined);
 
@@ -52,7 +52,7 @@ function MeetingRow({ m, now }: { m: Meeting; now: number }) {
   const link = m.calendar_url ? safeHref(m.calendar_url) : '';
   const soon = link ? joinMinutes(m, now) : null;
   return (
-    <Row plain role="button" tabIndex={0} title={m.title} meta={soon ? `Starts in ${soon} min` : clock(m.starts_at!)}
+    <Row plain role="button" tabIndex={0} title={m.title || UNTITLED} meta={soon ? `Starts in ${soon} min` : clock(m.starts_at!)}
       trailing={live ? <Badge status="running" label="Live" /> : soon ? <Button variant="filled" size="sm" icon="device-camera-video" href={link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Join</Button> : undefined}
       onClick={() => openMeeting(m)}
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(m); } }} />

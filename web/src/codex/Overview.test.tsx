@@ -84,6 +84,13 @@ describe('Overview', () => {
     } finally { setSystemTime(); }
   });
 
+  it('titles an untitled Up next meeting Untitled', () => {
+    const m = { ...meeting('u', '', at(30)), title: null } as unknown as Meeting;
+    const html = render({ next: m, meetingsToday: [m] });
+    expect(html).toContain('Untitled');
+    expect(html).not.toContain('>Meeting<');
+  });
+
   it('puts the next meeting in Up next and the later ones in Today', () => {
     const a = meeting('a', 'Standup', at(30)), b = meeting('b', 'Review', at(120));
     const html = render({ next: a, meetingsToday: [a, b] });

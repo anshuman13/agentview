@@ -9,6 +9,7 @@ const daysAgo = (n: number) => now - n * 86_400_000;
 const meetings = [
   { id: 'm1', profile: 'work', title: 'Mgmt ai training', starts_at: daysAgo(9) },
   { id: 'r1', profile: 'work', title: 'AI training next steps', starts_at: daysAgo(2) },
+  { id: 'n1', profile: 'work', title: null, starts_at: daysAgo(1) },
   ...[10, 12, 15, 20].map((d, i) => ({ id: `o${i}`, profile: 'work', title: `Old ${i}`, starts_at: daysAgo(d) })),
 ];
 vi.mock('../data', () => ({ ...data, useAssistantData: () => ({ items: [], meetings }), useAssistantStore: () => ({}) }));
@@ -68,6 +69,13 @@ it('titles a titleless Unassigned row and Review row Untitled', async () => {
   expect(renderToStaticMarkup(<UnassignedSection rows={[blank]} now={now} />)).toContain('Untitled');
   const { ActionRow } = await import('../meetings/ActionRow');
   expect(renderToStaticMarkup(<ActionRow row={{ ...blank, status: 'suggested' } as ItemRow} />)).toContain('Untitled');
+});
+
+it('titles an untitled meeting group Untitled', () => {
+  stubGlobal('localStorage', { getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null), setItem: () => {} });
+  const html = renderToStaticMarkup(<UnassignedSection rows={[row('n', 'n1')]} now={now} />);
+  expect(html).toContain('>Untitled</button>');
+  expect(html).not.toContain('Meeting<');
 });
 
 const dropped = (id: string, meeting: string | null) => ({ ...row(id, meeting), status: 'dismissed', tags: 'auto-done was-unassigned aged-out' }) as unknown as ItemRow;
