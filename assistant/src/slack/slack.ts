@@ -22,6 +22,7 @@ import { applyChanges } from '../core/sync.js';
 import { seenItems } from '../core/seen.js';
 import { DAY, MIN, inWeekHours, localDate, workSlotDue } from '../core/time.js';
 import { dismissedKeys } from '../../../shared/dismissed.js';
+import { shownTitle } from '../../../shared/util.js';
 import type { Account } from '../../../shared/protocol.js';
 
 const EVERY = 15 * MIN;
@@ -89,9 +90,9 @@ const openAsks = (db: Database, cap = 60) =>
 const openPromises = (db: Database, cap = 40) =>
   db.prepare("SELECT id, title, source_url FROM items WHERE profile = ? AND deleted = 0 AND id LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?").all(PROFILE, cap) as { id: string; title: string; source_url: string | null }[];
 const closedAsks = (db: Database, since: number) =>
-  db.prepare("SELECT id, title FROM items WHERE profile = ? AND COALESCE(source, '') NOT IN ('calendar', 'points') AND id NOT LIKE 'said:%' AND (deleted = 1 OR status IN ('done', 'dismissed')) AND updated_at > ? ORDER BY updated_at DESC LIMIT 40").all(PROFILE, since) as { id: string; title: string }[];
+  db.prepare("SELECT id, title, text FROM items WHERE profile = ? AND COALESCE(source, '') NOT IN ('calendar', 'points') AND id NOT LIKE 'said:%' AND (deleted = 1 OR status IN ('done', 'dismissed')) AND updated_at > ? ORDER BY updated_at DESC LIMIT 40").all(PROFILE, since) as { id: string; title: string | null; text: string | null }[];
 const tracked = (db: Database) =>
-  db.prepare("SELECT id, title FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('slack', 'calendar') ORDER BY updated_at DESC LIMIT 60").all(PROFILE) as { id: string; title: string }[];
+  db.prepare("SELECT id, title, text FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('slack', 'calendar') ORDER BY updated_at DESC LIMIT 60").all(PROFILE) as { id: string; title: string | null; text: string | null }[];
 
 export const channelIds = (db: Database): Record<string, string> => {
   try {
@@ -151,10 +152,10 @@ export function scanPrompt(db: Database, c: SlackConfig, since: number, now: num
     ...openPromises(db).map((a) => `- [${a.id}] ${a.source_url ?? ''}: ${a.title}`),
     '',
     'Recently closed asks and tasks from any source (done, dismissed or deleted in the last 30 days); do not add these again unless a new message changes the request:',
-    ...closedAsks(db, now - 30 * DAY).map((a) => `- [${a.id}] ${a.title}`),
+    ...closedAsks(db, now - 30 * DAY).map((a) => `- [${a.id}] ${shownTitle(a)}`),
     '',
     'Tracked tasks:',
-    ...tracked(db).map((t) => `- [${t.id}] ${t.title}`),
+    ...tracked(db).map((t) => `- [${t.id}] ${shownTitle(t)}`),
     '',
     'Then call save_scan exactly once and stop. Do not use the em dash character.',
   ].join('\n');

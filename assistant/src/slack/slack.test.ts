@@ -41,6 +41,15 @@ describe('scan prompt and counts', () => {
     expect(closed).not.toContain('[cal1]');
   });
 
+  test('lists text-only tasks by their first line', () => {
+    const db = openDb(':memory:');
+    const now = at(28, 10);
+    applyChanges(db, [{ table: 'items', id: 'h1', profile: 'work', updated_at: now, fields: { text: 'Send the deck\nto Ada', status: 'open' } }]);
+    const tracked = scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), now).split('Tracked tasks:')[1];
+    expect(tracked).toContain('[h1] Send the deck');
+    expect(tracked).not.toContain('] null');
+  });
+
   test('lists open asks of any age', () => {
     const db = openDb(':memory:');
     saveScan(db, { chats: [], asks: [ask('old')], answered: [] }, at(27, 10));
