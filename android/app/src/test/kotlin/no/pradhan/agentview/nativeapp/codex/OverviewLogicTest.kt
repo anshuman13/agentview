@@ -144,4 +144,11 @@ class OverviewLogicTest {
         assertEquals("Nothing today. Next: tomorrow morning Pay rent", overviewNextText("Nothing today", task, later, now))
         assertEquals("Nothing today", overviewNextText("Nothing today", null, null, now))
     }
+
+    @Test fun overviewNextTextNamesAnUntitledMeeting() {
+        codexZone = ZoneId.of("Europe/Oslo")
+        fun t(s: String) = LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
+        val m = Row("meetings", "m", WORK, f = mapOf("starts_at" to kotlinx.serialization.json.JsonPrimitive(t("2026-12-04T14:00"))))
+        assertEquals("Nothing today. Next: 14:00 Untitled", overviewNextText("Nothing today", null, m, t("2026-12-04T10:00")))
+    }
 }
