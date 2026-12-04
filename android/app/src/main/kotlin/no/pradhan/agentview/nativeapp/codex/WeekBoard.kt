@@ -53,7 +53,7 @@ internal fun WeekBoard(board: BoardRows, now: Long, actions: TaskActions, pick: 
                         d.tasks.forEachIndexed { j, r ->
                             if (j > 0) Hairline()
                             val late = taskDay(r.at, now) == "overdue"
-                            TaskRowView(r, now, actions, inDay = !late, pick = pick(r), today = if (late) TodayRowText(true, null) else null, onOpen = { onOpen(r) })
+                            TaskRowView(r, now, actions, inDay = !late, pick = pick(r), today = if (late) TodayRowText(true, null) else null, stacked = true, onOpen = { onOpen(r) })
                         }
                     }
                     if (d.tasks.isEmpty() && d.meetings.isEmpty()) Text("Nothing planned", Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), style = Type.footnote, color = av.fgMuted)

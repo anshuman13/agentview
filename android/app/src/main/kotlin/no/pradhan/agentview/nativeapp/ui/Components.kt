@@ -172,6 +172,7 @@ fun ListRow(
     lines: Int = 2,
     metaLines: Int = 2,
     below: (@Composable RowScope.() -> Unit)? = null,
+    belowGap: Dp = Tokens.sp3,
     strike: Boolean = false,
     muted: Boolean = false,
     selected: Boolean = false,
@@ -201,7 +202,7 @@ fun ListRow(
             val deco = if (strike) TextDecoration.LineThrough else null
             WordClamp(title.toAnnotated(), Type.body, color, lines, deco)
             if (!meta.isNullOrEmpty()) WordClamp(meta.toAnnotated(), Type.meta, if (selected) av.fgMutedSelected else av.metaFg, metaLines, null)
-            if (below != null) Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+            if (below != null) Row(Modifier.fillMaxWidth().padding(top = belowGap), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
                 CompositionLocalProvider(LocalContentColor provides av.fgMuted) { below() }
             }
         }

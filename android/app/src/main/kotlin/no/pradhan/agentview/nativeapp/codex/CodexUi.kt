@@ -145,7 +145,7 @@ class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Uni
 // An open task (today: an Overview Today row, with its own meta and Overdue badge): tap opens it, the circle checks it off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu, or with pick starts selecting.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, mark: String? = null, today: TodayRowText? = null, onOpen: () -> Unit) {
+fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, mark: String? = null, today: TodayRowText? = null, stacked: Boolean = false, onOpen: () -> Unit) {
     val isDone = row.status == "done" || row.status == "dismissed"
     val picking = pick?.picking == true
     val swipeable = row.status == "open" && !picking
@@ -157,14 +157,18 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
     val day = today?.let { todayTaskText(row, it.late, it.risk, taskMetaParts(row, titles), now) }
     val meta: CharSequence? = if (day == null) taskMeta(row, now, inDay, snip)
         else day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
+    // On a board column the badge goes under the title so the title keeps the column width.
+    val badge: (@Composable () -> Unit)? = if (day?.badge != null) ({ Badge(day.badge, BadgeTone.Failed) }) else if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null
     val body = @Composable {
         Box(Modifier.background(av.groupCard)) {
             ListRow(
                 title = shownTitle(row).let { if (plain.isBlank()) it else bolded(it, plain) },
                 meta = meta,
                 leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (row.status == "dismissed") "Restore ${row.title}" else if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
-                state = if (day?.badge != null) ({ Badge(day.badge, BadgeTone.Failed) }) else if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
-                stateSlot = true,
+                state = if (stacked || badge == null) null else ({ badge() }),
+                stateSlot = !stacked,
+                below = if (stacked && badge != null) ({ badge() }) else null,
+                belowGap = Tokens.sp2,
                 menu = { dismiss -> TaskMenu(row, today?.late ?: isLateRow(row, now), dismiss, actions, onOpen) },
                 strike = isDone,
                 selected = pick?.selected == true,
