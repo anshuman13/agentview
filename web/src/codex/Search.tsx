@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useAssistantData, useCodex } from './data';
 import { GROUP_CAP, openedHits, searchAll, transcriptHits, type Group, type Hit, type Opened, type OpenedKind } from './data/ask/search';
 import { Button, Chip, ShowAll, ShowToggle } from '../ui/Button';
@@ -101,13 +101,14 @@ export function nextHit(count: number, active: number, dir: 1 | -1): number {
 
 const HIT = '[data-hit], .sr-more button';
 
-export function Search({ onMenu }: { onMenu: () => void }) {
+type PanelProps = { query: string; setQuery: (q: string) => void; field: RefObject<HTMLInputElement | null>; onEscape?: () => void; onPick?: () => void };
+type Key = { key: string; target: EventTarget | null; preventDefault: () => void };
+
+// Everything under a search field: the chips and recents of a blank field, the scoped results, arrow keys and Escape.
+export function SearchPanel({ query, setQuery, field, onEscape, onPick }: PanelProps) {
   const snap = useAssistantData();
   const { meetings } = useCodex();
   const { filter } = useView();
-  const scroller = useRef<HTMLDivElement>(null);
-  useScrolledHeader(scroller, true);
-  const [query, setQuery] = useState(takeSearchQuery);
   const [scope, setScope] = useState<SearchScope>('all');
   const [shown, setShown] = useState(SCOPE_PAGE);
   const blank = !query.trim();
@@ -144,48 +145,73 @@ export function Search({ onMenu }: { onMenu: () => void }) {
     const keep = <T extends { profile: string }>(rows: T[]) => rows.filter((x) => filter === 'all' || x.profile === filter);
     return blank ? openedHits(recent.opened, { items: keep(snap.items), meetings: keep(meetings), pages: keep(snap.pages), jobs: keep(snap.jobs) }, Date.now(), (at) => when(at)) : [];
   }, [blank, recent.opened, snap.items, meetings, snap.pages, snap.jobs, filter]);
+  const pick = <T,>(f: (h: T) => void) => (h: T) => {
+    f(h);
+    onPick?.();
+  };
   const groups: ScopeGroup[] = [
-    { key: 'tasks', label: 'Tasks and notes', group: r.tasks, open: (h) => (h.page ? (remember('meeting', h, h.page), openMeeting({ profile: h.profile, id: h.page })) : (remember('task', h), openTask(h))) },
-    { key: 'meetings', label: 'Meetings', group: r.meetings, open: (h) => (remember('meeting', h), openMeeting(h)) },
-    { key: 'transcripts', label: 'Transcripts', group: transcripts, said: true, open: (h) => (remember('meeting', h), openMeetingAt(h, plain)) },
-    { key: 'wiki', label: 'Wiki', group: r.wiki, open: (h) => (h.page && remember('wiki', h, h.page), setView({ list: 'wiki', open: h.page ?? null, anchor: null })) },
-    { key: 'jobs', label: 'Jobs', group: r.jobs, open: (h) => (remember('job', h), setView({ list: 'jobs', open: key(h) })) },
+    { key: 'tasks', label: 'Tasks and notes', group: r.tasks, open: pick((h: Hit) => (h.page ? (remember('meeting', h, h.page), openMeeting({ profile: h.profile, id: h.page })) : (remember('task', h), openTask(h)))) },
+    { key: 'meetings', label: 'Meetings', group: r.meetings, open: pick((h: Hit) => (remember('meeting', h), openMeeting(h))) },
+    { key: 'transcripts', label: 'Transcripts', group: transcripts, said: true, open: pick((h: Hit) => (remember('meeting', h), openMeetingAt(h, plain))) },
+    { key: 'wiki', label: 'Wiki', group: r.wiki, open: pick((h: Hit) => (h.page && remember('wiki', h, h.page), setView({ list: 'wiki', open: h.page ?? null, anchor: null }))) },
+    { key: 'jobs', label: 'Jobs', group: r.jobs, open: pick((h: Hit) => (remember('job', h), setView({ list: 'jobs', open: key(h) }))) },
   ];
-  const field = useRef<HTMLInputElement>(null);
-  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const onField = e.target === field.current;
+  const root = useRef<HTMLDivElement>(null);
+  const onKey = (e: Key, onField: boolean) => {
     if (e.key === 'Escape') {
-      if (onField && query) setQuery('');
-      else if (!onField) field.current?.focus();
+      if (!onField) field.current?.focus();
+      else if (onEscape) onEscape();
+      else if (query) setQuery('');
       else return;
       e.preventDefault();
       return;
     }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>(HIT)];
+    const rows = [...(root.current?.querySelectorAll<HTMLElement>(HIT) ?? [])];
     const active = onField ? -1 : rows.indexOf(e.target as HTMLElement);
     if (!onField && active < 0) return;
     e.preventDefault();
     const next = nextHit(rows.length, active, e.key === 'ArrowDown' ? 1 : -1);
     (next < 0 ? field.current : rows[next])?.focus();
   };
-  const reopen = (h: Opened) => {
+  const keys = useRef(onKey);
+  keys.current = onKey;
+  useEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    const h = (e: KeyboardEvent) => keys.current(e, true);
+    el.addEventListener('keydown', h);
+    return () => el.removeEventListener('keydown', h);
+  }, [field]);
+  const reopen = pick((h: Opened) => {
     remember(h.kind, h);
     if (h.kind === 'task') openTask(h);
     else if (h.kind === 'meeting') openMeeting(h);
     else if (h.kind === 'wiki') setView({ list: 'wiki', open: h.id, anchor: null });
     else setView({ list: 'jobs', open: key(h) });
-  };
+  });
+  return (
+    <div className="sr-panel" ref={root} onKeyDown={(e) => e.target !== field.current && onKey(e, false)}>
+      {blank && <TaskChips query="" onChange={setQuery} />}
+      {blank && <SearchStart recent={recent} opened={opened} all={all} onQuery={setQuery} onOpen={reopen} onClear={(which) => change((p) => ({ ...p, [which]: [] }))} />}
+      {!blank && <SearchResults groups={groups} scope={scope} all={all} onScope={setScope} onMore={() => setShown((n) => n + SCOPE_PAGE)} />}
+      {!blank && !r.total && !transcripts.total && <EmptyState size="sm" icon="search" title="No matches" />}
+    </div>
+  );
+}
+
+export function Search({ onMenu }: { onMenu: () => void }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useScrolledHeader(scroller, true);
+  const [query, setQuery] = useState(takeSearchQuery);
+  const field = useRef<HTMLInputElement>(null);
   return (
     <div className="wk narrow">
       <CodexHead title="Search" onMenu={onMenu} />
       <div className="wk-scroll" ref={scroller}>
-        <div className="mt-page" onKeyDown={onKey}>
+        <div className="mt-page">
           <input ref={field} autoFocus type="search" enterKeyHint="search" value={query} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" onChange={(e) => setQuery(e.target.value)} />
-          {blank && <TaskChips query="" onChange={setQuery} />}
-          {blank && <SearchStart recent={recent} opened={opened} all={all} onQuery={setQuery} onOpen={reopen} onClear={(which) => change((p) => ({ ...p, [which]: [] }))} />}
-          {!blank && <SearchResults groups={groups} scope={scope} all={all} onScope={setScope} onMore={() => setShown((n) => n + SCOPE_PAGE)} />}
-          {!blank && !r.total && !transcripts.total && <EmptyState size="sm" icon="search" title="No matches" />}
+          <SearchPanel query={query} setQuery={setQuery} field={field} />
         </div>
       </div>
     </div>

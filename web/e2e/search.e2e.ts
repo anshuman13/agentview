@@ -117,3 +117,23 @@ test('Titleless task reads its first text line in Search and the palette', async
   await expect(palette.locator('.palette-item').filter({ hasText: 'Ship the store rollout checklist' }).first()).toBeVisible();
   await expect(palette.getByText('Untitled')).toHaveCount(0);
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Header search layer in ${scheme}`, async ({ page }, info) => {
+    test.skip(info.project.name === 'phone', 'the phone keeps the Search page');
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: Array.from({ length: 12 }, (_, i) => task(i, i < 6 ? 'open' : i < 9 ? 'note' : 'done')) } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    await page.getByRole('button', { name: 'Tasks' }).first().click();
+    const field = page.getByRole('searchbox', { name: 'Search everything' });
+    await field.click();
+    await expect(page.locator('.hs-layer .task-chips')).toBeVisible();
+    await field.fill('ship');
+    await expect(page.locator('.hs-layer').getByRole('tab', { name: /^Tasks/ })).toContainText('12');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: info.outputPath(`head-search-${scheme}.png`) });
+    await field.press('Escape');
+    await expect(page.locator('.hs-layer')).toHaveCount(0);
+    await expect(field).toHaveValue('');
+  });
+}

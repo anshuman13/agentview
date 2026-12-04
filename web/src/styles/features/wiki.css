@@ -210,3 +210,7 @@
 .wk .mt-page .as-group { border: 0; border-radius: var(--radius-lg); background: var(--group-card); overflow: hidden; }
 .wk .mt-page section > .ui-section .ui-section-head { padding: var(--sp-3) var(--sp-8); font-size: var(--type-footnote-size); font-weight: 400; }
 
+
+:is(.assistant, .wk):has(> .hs-layer) { position: relative; }
+.hs-layer { position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised); background: var(--bg); }
+.sr-panel { display: contents; }
