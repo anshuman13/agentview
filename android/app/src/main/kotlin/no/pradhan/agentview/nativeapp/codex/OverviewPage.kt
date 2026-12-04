@@ -154,7 +154,7 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
         agentSections(groups) { hub.link.value = DeepLink(chat = it) }
         if (d.today.entries.isNotEmpty()) todaySection(d, now, actions, onOpen, onMeeting, onTasks)
         morningSection(hub, st, profile, now, onOpen)
-        if (d.s.overdue.isEmpty() && d.s.today.isEmpty()) ideasSection(hub, st, d, now)
+        if (ideasShown(d.s)) ideasSection(hub, st, d, now)
         planDaySection(d, plan, { plan = it }, now, actions)
         if (goals.isNotEmpty()) goalsSection(st, profile, goals, free, onGoals)
         item(key = "end") { androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Tokens.fab + Tokens.sp20)) }
