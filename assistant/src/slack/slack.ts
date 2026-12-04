@@ -86,9 +86,9 @@ export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', to
 }
 
 const openAsks = (db: Database, cap = 60) =>
-  db.prepare("SELECT id, title, source_url, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'slack' AND id NOT LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?").all(PROFILE, cap) as { id: string; title: string; source_url: string; people: string }[];
+  db.prepare("SELECT id, title, text, source_url, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'slack' AND id NOT LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?").all(PROFILE, cap) as { id: string; title: string | null; text: string | null; source_url: string; people: string }[];
 const openPromises = (db: Database, cap = 40) =>
-  db.prepare("SELECT id, title, source_url FROM items WHERE profile = ? AND deleted = 0 AND id LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?").all(PROFILE, cap) as { id: string; title: string; source_url: string | null }[];
+  db.prepare("SELECT id, title, text, source_url FROM items WHERE profile = ? AND deleted = 0 AND id LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?").all(PROFILE, cap) as { id: string; title: string | null; text: string | null; source_url: string | null }[];
 const closedAsks = (db: Database, since: number) =>
   db.prepare("SELECT id, title, text FROM items WHERE profile = ? AND COALESCE(source, '') NOT IN ('calendar', 'points') AND id NOT LIKE 'said:%' AND (deleted = 1 OR status IN ('done', 'dismissed')) AND updated_at > ? ORDER BY updated_at DESC LIMIT 40").all(PROFILE, since) as { id: string; title: string | null; text: string | null }[];
 const tracked = (db: Database) =>
@@ -146,10 +146,10 @@ export function scanPrompt(db: Database, c: SlackConfig, since: number, now: num
     ...(chats.length ? chats.map((x) => `- ${x.id} ${x.name}: ${x.summary ?? ''}`) : ['(none)']),
     '',
     'Open asks:',
-    ...openAsks(db).map((a) => `- [${a.id}] ${a.source_url} ${a.people}: ${a.title}`),
+    ...openAsks(db).map((a) => `- [${a.id}] ${a.source_url} ${a.people}: ${shownTitle(a)}`),
     '',
     'Open promises:',
-    ...openPromises(db).map((a) => `- [${a.id}] ${a.source_url ?? ''}: ${a.title}`),
+    ...openPromises(db).map((a) => `- [${a.id}] ${a.source_url ?? ''}: ${shownTitle(a)}`),
     '',
     'Recently closed asks and tasks from any source (done, dismissed or deleted in the last 30 days); do not add these again unless a new message changes the request:',
     ...closedAsks(db, now - 30 * DAY).map((a) => `- [${a.id}] ${shownTitle(a)}`),
@@ -234,7 +234,7 @@ export async function summarizeSlack(db: Database, now = Date.now(), c = slackCo
     ...(chats.length ? chats.map((x) => `- ${x.name} (${x.kind}${x.url ? `, ${x.url}` : ''}): ${x.summary}`) : ['(nothing new)']),
     '',
     'Open asks:',
-    ...openAsks(db).map((a) => `- ${a.source_url} ${a.people}: ${a.title}`),
+    ...openAsks(db).map((a) => `- ${a.source_url} ${a.people}: ${shownTitle(a)}`),
   ].join('\n');
   const text = await runner(prompt, 'sonnet', [suggest], 30);
   // Bullets dismissed on the last summary stay dismissed when the model repeats them; the last 50 are kept.
