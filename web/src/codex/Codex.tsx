@@ -8,6 +8,7 @@ import { queued } from './overview/ReplyQueue';
 import { greeting } from './tasks/days';
 import { dropOnDay, dropRow as dropRowTo, moveOverdue } from './tasks/rowMoves';
 import { STRIP, WeekStrip } from './tasks/WeekStrip';
+import { WeekBoard } from './tasks/WeekBoard';
 import { weekStrip } from '../../../shared/taskDays';
 import { atTime } from './data/tasks/engine';
 import { dayLabel } from './tasks/days';
@@ -20,7 +21,7 @@ import { EmptyState } from '../ui/Panel';
 import { Button, IconButton } from '../ui/Button';
 import { Section, sectionCount } from '../ui/Section';
 import { haptic } from '../ui/haptic';
-import { openSearch, searchRun, setView, takeSearchQuery, showSnack, useSpotBack, useView } from './view';
+import { openSearch, searchRun, setTasksLayout, setView, tasksLayout, takeSearchQuery, showSnack, useSpotBack, useView } from './view';
 import { when } from './tasks/time';
 import { Composer, prepText } from './AskBar';
 import { AddSheet } from './tasks/AddSheet';
@@ -67,6 +68,7 @@ export function Assistant() {
   const { store, snap } = useAssistant();
   const { list, filter, open, tag } = useView();
   const isNarrow = useNarrow();
+  const layout = tasksLayout.use();
   // Desktop has no Search page: a stored or picked Search list opens the header field on Overview.
   useLayoutEffect(() => {
     if (list === 'search' && !isNarrow) openSearch(takeSearchQuery());
@@ -149,9 +151,14 @@ export function Assistant() {
   const older = review.filter((r) => now - reviewedSince(r) >= DAY);
   const empty = !s.overdue.length && days.every((d) => !d.rows.length) && !review.length;
   const nextLater = s.nextLater;
+  const board = list === 'tasks' && layout === 'board' && query == null && !picked;
+  const showRest = (key: 'later' | 'nodate') => {
+    setTasksLayout('list');
+    requestAnimationFrame(() => scroller.current?.querySelector(`#tasks-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const synced = <span className="as-synced">{syncedAt(gate.last, now)}</span>;
   return (
-    <div className={`assistant${list === 'tasks' ? ' tasks' : ''}`} ref={root}>
+    <div className={`assistant${list === 'tasks' ? ' tasks' : ''}${board ? ' board' : ''}`} ref={root}>
       <CodexHead title={heading} area={list} greeting={list === 'today'} onMenu={() => setDrawer('open')}
         search={list === 'tasks' && query != null && <SearchBar query={query} setQuery={setQuery} />}
         action={list === 'tasks' && query == null && !picked && <IconButton className="desktop-only" icon="add" label="Add task" onClick={() => setAdding(true)} />}
@@ -160,7 +167,7 @@ export function Assistant() {
       {gate.error && !gate.reconnecting && <button className="as-error" onClick={() => store.syncNow()}><Icon name="warning" small /> Sync failed: {gate.error}. Your changes are kept on this device.{synced}</button>}
       {calError && <div className="as-error"><Icon name="warning" small /> Calendar not updated <span title={calError} aria-label={calError}><Icon name="info" small /></span> · <Button variant="plain" size="sm" onClick={() => void retryCalendar()}>Retry</Button></div>}
 
-      {list === 'tasks' && query == null && !picked && <WeekStrip cells={cells} days={days} drag={drag} scroller={scroller} />}
+      {list === 'tasks' && query == null && !picked && !board && <WeekStrip cells={cells} days={days} drag={drag} scroller={scroller} />}
       <div className="as-ptr" ref={ptr} aria-hidden><Icon name="refresh" /></div>
       <div className={`as-scroll${list === 'today' ? ' ov-page' : ''}${drag ? ' dragging' : ''}`} ref={scroller}>
         {list === 'today' && <Overview s={s} dueToday={[...dueToday, ...nodate]} onAsk={askAbout} onPrep={() => ask(askText(prepText(s.next!), s.next!.profile, snap.items, undefined, codexMeetings(snap.meetings)), s.next!.profile)} />}
@@ -169,13 +176,14 @@ export function Assistant() {
         {list === 'tasks' && query?.trim() && <SearchResults query={query} rows={(rs, key, droppable, mark) => rows(rs, key, droppable, mark, (r) => (picked || rememberFound(query, r), openRow(r)))} />}
         {list === 'tasks' && !query?.trim() && (
           <>
-            {s.overdue.length > 0 && (
+            {board && <WeekBoard tasks={[...s.overdue, ...s.today, ...s.later]} meetings={s.meetings} now={now} drag={drag} onOpen={openRow} start={start} onRest={showRest} />}
+            {!board && s.overdue.length > 0 && (
               <section>
                 <Section label="Overdue" count={sectionCount(s.overdue.length)} action={!picked && <Button variant="quiet" size="sm" onClick={() => moveOverdue(act, s.overdue, startOfDay)}>Move all to today</Button>} />
                 {rows(s.overdue, 'overdue', false)}
               </section>
             )}
-            {section(days[0])}
+            {!board && section(days[0])}
             <Review rows={fresh} />
             {older.length > 0 && (
               <section>
@@ -183,7 +191,7 @@ export function Assistant() {
                 {olderOpen && <Review rows={older} />}
               </section>
             )}
-            {days.slice(1).map(section)}
+            {!board && days.slice(1).map(section)}
             <UnassignedSection rows={s.unassigned} now={now} />
             {loading ? <Skeleton /> : empty && (
               <EmptyState size="md" icon="pass" title={nextLater ? `All clear. Next: ${when(nextLater.starts_at!)} ${nextLater.title}` : 'All clear'} />

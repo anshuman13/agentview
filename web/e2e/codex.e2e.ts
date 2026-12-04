@@ -160,3 +160,37 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('Later task 3')).toBeInViewport();
   });
 }
+
+// Tasks board: More > Board view shows 7 day columns with the same tasks and meetings, kept after a reload; List view brings the list back.
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Tasks board view in ${scheme}`, async ({ page }, info) => {
+    await page.clock.install({ time: stripNoon });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: stripChanges } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    const openTasks = async () => {
+      if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+      await page.getByRole('button', { name: /^Tasks( \d+)?$/ }).first().click();
+    };
+    await openTasks();
+    await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Board view' }).click();
+    const cols = page.locator('.tk-col');
+    await expect(cols).toHaveCount(7);
+    await expect(page.locator('.tk-strip')).toHaveCount(0);
+    await expect(cols.nth(0)).toContainText('Today task 6');
+    await expect(cols.nth(0)).toContainText('Platform weekly');
+    await expect(cols.nth(2)).toContainText('Design review');
+    await expect(cols.nth(5)).toContainText('Later task 1');
+    await expect(cols.nth(1)).toContainText('Nothing planned');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`tasks-board-${scheme}.png`) });
+    await page.goto('/?view=assistant');
+    await openTasks();
+    await expect(cols).toHaveCount(7);
+    await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'List view' }).click();
+    await expect(cols).toHaveCount(0);
+    await expect(page.locator('.tk-strip-cell')).toHaveCount(7);
+  });
+}

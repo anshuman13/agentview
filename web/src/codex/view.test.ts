@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import * as React from 'react';
 import { stubGlobal } from '../../../testing';
 
+const stored = new Map([['codex.tasksLayout', 'board']]);
+stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
 stubGlobal('document', { documentElement: { dataset: {} }, activeElement: null });
 vi.mock('react', () => ({ ...React, useSyncExternalStore: (_sub: unknown, get: () => unknown) => get() }));
 
-const { headQuery, openSearch, openWikiFrom, searchRun, setView, showHeadSearch, takeSearchQuery, useView, wikiBack } = await import('./view');
+const { headQuery, openSearch, setTasksLayout, tasksLayout, openWikiFrom, searchRun, setView, showHeadSearch, takeSearchQuery, useView, wikiBack } = await import('./view');
 const current = () => useView();
 
 describe('wiki back', () => {
@@ -88,4 +90,11 @@ describe('openSearch', () => {
     expect(current().list).toBe('today');
     expect(headQuery.get()).toEqual({ query: 'vet' });
   });
+});
+
+it('reads the stored Tasks layout and keeps a change', () => {
+  expect(tasksLayout.get()).toBe('board');
+  setTasksLayout('list');
+  expect(tasksLayout.get()).toBe('list');
+  expect(stored.get('codex.tasksLayout')).toBe('list');
 });

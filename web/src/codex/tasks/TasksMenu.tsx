@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import { IconButton } from '../../ui/Button';
 import { Menu, MenuItem } from '../../ui/Menu';
+import { setTasksLayout, tasksLayout } from '../view';
 
 export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSelect: () => void }) {
   const [open, setOpen] = useState(false);
+  const layout = tasksLayout.use();
   const more = useRef<HTMLButtonElement>(null);
   const pick = (act: () => void) => () => { setOpen(false); act(); };
   return (
@@ -13,6 +15,9 @@ export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSele
         <Menu trigger={more} onClose={() => setOpen(false)}>
           <MenuItem icon="search" onClick={pick(onSearch)}>Search tasks</MenuItem>
           <MenuItem icon="tasklist" onClick={pick(onSelect)}>Select tasks</MenuItem>
+          {layout === 'board'
+            ? <MenuItem icon="list-unordered" onClick={pick(() => setTasksLayout('list'))}>List view</MenuItem>
+            : <MenuItem icon="project" onClick={pick(() => setTasksLayout('board'))}>Board view</MenuItem>}
         </Menu>
       )}
     </>

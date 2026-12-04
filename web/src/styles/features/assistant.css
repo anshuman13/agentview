@@ -214,6 +214,20 @@ button.ov-unassigned-title { padding: 0; border: 0; background: none; font: inhe
 .tk-strip-counts { min-height: 16px; display: flex; align-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tk-strip-counts > span { display: inline-flex; align-items: center; }
 .tk-strip-counts .codicon.icon { font-size: 11px; }
+.assistant.tasks.board { max-width: none; }
+.tk-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 1fr); gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-2); }
+.tk-col { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); padding-bottom: var(--sp-2); border: var(--hairline); border-radius: var(--radius-sm); background: var(--surface); }
+.tk-col.over { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tk-col-head { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: var(--sp-3) 0 var(--sp-2); border-bottom: var(--hairline); }
+.tk-col:first-child .tk-strip-day { color: var(--accent-text); font-weight: 600; }
+.tk-col-meeting { display: block; padding: var(--sp-1) var(--sp-3); border: 0; background: none; color: var(--fg-muted); font: inherit; font-size: var(--fs-sm); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+@media (hover: hover) { .tk-col-meeting:hover { background: var(--hover); } }
+.tk-col-clock { font-variant-numeric: tabular-nums; }
+.tk-col-empty { margin: var(--sp-3); color: var(--fg-muted); font-size: var(--fs-sm); text-align: center; }
+.tk-board-rest { margin: var(--sp-2) 0 0; color: var(--fg-muted); font-size: var(--fs-sm); }
+.tk-board-rest button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+@media (hover: hover) { .tk-board-rest button:hover { color: var(--fg); text-decoration: underline; } }
+@media (max-width: 480px) { .tk-board { grid-auto-columns: 280px; scroll-snap-type: x mandatory; } .tk-col { scroll-snap-align: start; } }
 @media (max-width: 480px) { .tk-strip { gap: var(--sp-1); } }
 .as-error > span { display: inline-flex; }
 .as-error > .as-synced { flex-basis: 100%; color: var(--fg-muted); }

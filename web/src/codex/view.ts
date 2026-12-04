@@ -153,6 +153,18 @@ export const openTask = (t: MeetingRef) => setView({ list: 'tasks', open: rowKey
 export const openSeries = (m: Meeting) => setView({ list: 'meetings', series: seriesKey(m.profile, seriesTitleOf(m)), person: null, tag: null });
 export const useView = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => view);
 
+// Tasks shows the day groups (list) or the 7-day board, kept on this device.
+export type TasksLayout = 'list' | 'board';
+const LAYOUT_KEY = 'codex.tasksLayout';
+const storedLayout = (): TasksLayout => {
+  try { return localStorage.getItem(LAYOUT_KEY) === 'board' ? 'board' : 'list'; } catch { return 'list'; }
+};
+export const tasksLayout = createStore<TasksLayout>(storedLayout());
+export function setTasksLayout(l: TasksLayout) {
+  tasksLayout.set(l);
+  try { localStorage.setItem(LAYOUT_KEY, l); } catch { /* private mode */ }
+}
+
 // Snackbar with Undo, one at a time.
 const SNACK_MS = 5000;
 type Snack = { text: string; undo?: () => void; id: number };
