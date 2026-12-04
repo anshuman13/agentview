@@ -47,6 +47,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
   const editNotes = () => setEditing(true);
   const estimate = estimateMin(title);
   const spent = Number(row.spent) || 0;
+  const who = row.people?.trim();
   const history = historyOf(row);
   const closed = closedMeta(row);
   const addEstimate = (n: number) => putTitle(`${title.trim()} ~${minutesText(n)}`);
@@ -106,7 +107,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
             {typed === null && <RelatedToTask row={row} />}
             <TaskChecks text={text} putText={putText} scroller={scroller} />
             {row.draft && row.source === 'slack' && (row.status === 'suggested' || row.status === 'open') && <Draft row={row} store={store} onEdit={(d) => act.edit(row, { draft: d })} />}
-            {(row.people || estimate != null || spent > 0) && <div className="as-tt-fine">{estimate != null && <span>~{minutesText(estimate)}</span>}{spent > 0 && <span>{minutesText(spent)} spent</span>}{row.people && <span>{row.people}</span>}</div>}
+            {(who || estimate != null || spent > 0) && <div className="as-tt-fine">{estimate != null && <span>~{minutesText(estimate)}</span>}{spent > 0 && <span>{minutesText(spent)} spent</span>}{who && <span>{who}</span>}</div>}
             <TaskTimeLog row={row} />
             <Fold id="task-history" title="History" count={history.length} remember={false}>
               <div className="as-tt-hist">

@@ -33,7 +33,7 @@ export function taskMetaParts(row: ItemRow, titles?: Titles) {
   const checks = checkItems(row.text);
   const first = isRepeat(row.text) ? '' : firstLine(row.text);
   const extra = isRepeat(row.text) ? 'Repeats' : checks.length > 0 ? `${checks.filter((c) => c.done).length}/${checks.length}` : !isDone && row.priority === 3 ? 'High' : !isDone && row.priority === 2 ? 'Medium' : '';
-  const preview = row.status === 'note' && !checks.length && !row.people && !/^https?:\/\/\S+$/.test(first) ? first : '';
+  const preview = row.status === 'note' && !checks.length && !row.people?.trim() && !/^https?:\/\/\S+$/.test(first) ? first : '';
   const origin = titles && (row.status === 'open' || row.status === 'suggested') ? taskOrigin({ meeting: row.meeting_id ? `${row.profile}:${row.meeting_id}` : null, source: row.source, people: row.people }, titles) : '';
   return { extra, preview, origin };
 }

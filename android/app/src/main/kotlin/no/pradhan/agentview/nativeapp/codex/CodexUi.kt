@@ -98,7 +98,7 @@ fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaPart
         !done && row.priority == 2 -> "Medium"
         else -> ""
     }
-    val preview = if (row.status == "note" && checks.isEmpty() && row.people.isNullOrEmpty() && !BARE_URL.matches(first)) first else ""
+    val preview = if (row.status == "note" && checks.isEmpty() && row.people.isNullOrBlank() && !BARE_URL.matches(first)) first else ""
     val origin = if (titles != null && (row.status == "open" || row.status == "suggested")) taskOrigin(row.meetingId?.ifEmpty { null }?.let { "${row.profile}:$it" }, row.source, row.people, titles) else ""
     return TaskMetaParts(extra, preview, origin)
 }

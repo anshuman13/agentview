@@ -5,5 +5,6 @@
   { "name": "medium on a done row", "status": "done", "text": null, "priority": 2, "people": null, "extra": "", "preview": "" },
   { "name": "note with a preview", "status": "note", "text": "\n  First idea  \nmore", "priority": 0, "people": null, "extra": "", "preview": "First idea" },
   { "name": "note with a bare URL", "status": "note", "text": "https://example.com/a", "priority": 0, "people": null, "extra": "", "preview": "" },
-  { "name": "note with people", "status": "note", "text": "Talked about the plan", "priority": 0, "people": "Sam", "extra": "", "preview": "" }
+  { "name": "note with people", "status": "note", "text": "Talked about the plan", "priority": 0, "people": "Sam", "extra": "", "preview": "" },
+  { "name": "note with blank people keeps its preview", "status": "note", "text": "Call Ada\nabout the lease", "priority": 0, "people": "  ", "extra": "", "preview": "Call Ada" }
 ]
