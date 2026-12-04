@@ -8,6 +8,7 @@ import { ago } from '../../ui/util';
 import { setView } from '../view';
 import { MEMORY, SOURCE_ICON } from './shared';
 import { Badge } from '../../ui/Badge';
+import { pageTitle } from '../../../../shared/util';
 
 type FeedKind = 'added' | 'updated' | 'contested';
 
@@ -19,7 +20,7 @@ export function Feed({ pages, facts }: { pages: Page[]; facts: Fact[] }) {
       .map((f) => ({ fact: f, kind: (f.contested ? 'contested' : replaced.has(f.id) ? 'updated' : 'added') as FeedKind, at: factTime(f) }))
       .sort((a, b) => b.at - a.at);
   }, [facts]);
-  const title = new Map(pages.map((p) => [`${p.profile}:${p.id}`, p.title]));
+  const title = new Map(pages.map((p) => [`${p.profile}:${p.id}`, pageTitle(p)]));
   const shown = entries.slice(0, 5);
   return (
     <aside className="wk-feed">

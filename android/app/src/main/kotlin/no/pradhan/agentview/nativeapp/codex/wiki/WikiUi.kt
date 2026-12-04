@@ -117,7 +117,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
     val stats = remember(facts) { statsByPage(facts) }
     val hits = remember(pages, facts, query) { searchWiki(pages, facts, query) }
     val plain = parseQuery(query).words.joinToString(" ")
-    val titles = remember(pages) { pages.associate { it.id to it.title } }
+    val titles = remember(pages) { pages.associate { it.id to pageTitle(it) } }
     val meetings = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
     val stale = remember(pages, facts, meetings, now / 60_000) { staleFacts(facts, pages, meetings, now) }
     val drift = remember(pages, facts, meetings, now / 60_000) { driftFacts(facts, pages, meetings, now) }
@@ -196,7 +196,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
             if (!allDrift && drift.size > 3) item { Button("Show all ${drift.size}", { allDrift = true }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
         }
         overview?.let { o ->
-            item { Group(Modifier.padding(top = Tokens.sp4)) { ListRow(o.title ?: "Overview", o.str("summary")?.let { firstLine(it) }, onClick = { onOpen(o) }) } }
+            item { Group(Modifier.padding(top = Tokens.sp4)) { ListRow(pageTitle(o), o.str("summary")?.let { firstLine(it) }, onClick = { onOpen(o) }) } }
         }
         if (sections.isEmpty() && overview == null) item {
             EmptyState("No pages yet", icon = "book", hue = av.cKnowledge, action = if (readOnly) null else ({ Button("New page", { creating = true }, variant = ButtonVariant.Tinted) }))
@@ -290,7 +290,7 @@ private fun NoteSheet(r: Row, actions: TaskActions, onDismiss: () -> Unit) {
 @Composable
 private fun FeedSheet(facts: List<Row>, pages: List<Row>, now: Long, onDismiss: () -> Unit, onClaim: (Row) -> Unit) {
     val entries = remember(facts) { wikiFeed(facts) }
-    val titles = remember(pages) { pages.associate { it.key to it.title } }
+    val titles = remember(pages) { pages.associate { it.key to pageTitle(it) } }
     Sheet(onDismiss, "Recently updated", padded = false, count = entries.size.toString()) {
         if (entries.isEmpty()) EmptyState("No claims yet", "New and changed claims show here", icon = "book", hue = av.cKnowledge)
         else Group {
@@ -465,8 +465,8 @@ fun WikiPageView(st: CodexState, page: Row, profile: String?, now: Long, actions
     var decided by remember(page.key) { mutableStateOf<String?>(null) }
     var rejecting by remember(page.key) { mutableStateOf(false) }
     val clip = LocalClipboardManager.current
-    if (renaming) TextDialog("Rename page", page.title ?: "", "Save", { t -> editedClaimText(page.title, t)?.let { actions.change(page, mapOf("title" to it), "Renamed") } }, { renaming = false }, maxLength = 120)
-    if (rejecting) ConfirmDialog("Reject ${plural(proposed.size, "claim")}?", page.title ?: "", "Reject all", { review.reject(proposed); decided = "Rejected ${plural(proposed.size, "claim")}" }) { rejecting = false }
+    if (renaming) TextDialog("Rename page", pageTitle(page), "Save", { t -> editedClaimText(page.title, t)?.let { actions.change(page, mapOf("title" to it), "Renamed") } }, { renaming = false }, maxLength = 120)
+    if (rejecting) ConfirmDialog("Reject ${plural(proposed.size, "claim")}?", pageTitle(page), "Reject all", { review.reject(proposed); decided = "Rejected ${plural(proposed.size, "claim")}" }) { rejecting = false }
     if (asking && onAsk != null) ClaimTextSheet("Ask", "", "Ask", { asking = false }, "Ask about ${pageTitle(page)}") { q -> onAsk(wikiAskText(q, st.pages, facts, page.id, now)) }
     val listState = rememberLazyListState()
     var seek by remember(page.key, anchor) { mutableStateOf(anchor) }
@@ -519,7 +519,7 @@ fun WikiPageView(st: CodexState, page: Row, profile: String?, now: Long, actions
         groups.forEach { g ->
             val open = g.claims.map { it.fact }.filter { it.str("state") == "proposed" }
             item { SectionHeader(g.heading, g.claims.size.toString(), serif = true, action = if (readOnly || open.size < 2) null else ({ Button("Approve ${open.size}", { review.approve(open) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })) }
-            lazyGroup(g.claims, key = { it.fact.key }) { ClaimRow(it, now, actions, review, page.title ?: "", onOpenChat, ungiven = it.fact.key in ungiven, flash = it.fact.id == flash,
+            lazyGroup(g.claims, key = { it.fact.key }) { ClaimRow(it, now, actions, review, pageTitle(page), onOpenChat, ungiven = it.fact.key in ungiven, flash = it.fact.id == flash,
                 mentions = mentions[it.fact.key].orEmpty(), onTask = onTask, onMeeting = onMeeting) }
         }
         if (older.isNotEmpty()) {
@@ -529,7 +529,7 @@ fun WikiPageView(st: CodexState, page: Row, profile: String?, now: Long, actions
                     if (showOlder) Text("Retired or over 90 days old. The agent does not use these.", Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4), style = Type.footnote, color = av.fgMuted)
                 }
             }
-            if (showOlder) lazyGroup(older, key = { "old:${it.key}" }) { ClaimRow(Claim(it, emptyList()), now, actions, review, page.title ?: "", onOpenChat, stale = it.id in staleIds, flash = it.id == flash) }
+            if (showOlder) lazyGroup(older, key = { "old:${it.key}" }) { ClaimRow(Claim(it, emptyList()), now, actions, review, pageTitle(page), onOpenChat, stale = it.id in staleIds, flash = it.id == flash) }
         }
         if (groups.isEmpty() && older.isEmpty()) item {
             if (memory) EmptyState("Nothing remembered yet", "Use Remember to add one", icon = "book", hue = av.cKnowledge)

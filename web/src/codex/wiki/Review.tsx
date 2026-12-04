@@ -11,7 +11,7 @@ import { Fold } from '../Fold';
 import { setView, showSnack } from '../view';
 import { useClaimEdits } from './useClaimEdits';
 import { REVIEW, shortDate } from './shared';
-import { meetingTitle } from '../../../../shared/util';
+import { meetingTitle, pageTitle } from '../../../../shared/util';
 
 // On phones the replaced claim is clamped to two lines; a tap shows all of it.
 export function Replaces({ old, similar }: { old: Fact; similar?: boolean }) {
@@ -77,7 +77,7 @@ function useLook() {
   const { pages, facts, meetings } = useCodex();
   const stale = useMemo(() => staleFacts(facts, pages, meetings), [pages, facts, meetings]);
   const drift = useMemo(() => driftFacts(facts, pages, meetings), [pages, facts, meetings]);
-  const title = useMemo(() => new Map(pages.map((p) => [`${p.profile}:${p.id}`, p.title])), [pages]);
+  const title = useMemo(() => new Map(pages.map((p) => [`${p.profile}:${p.id}`, pageTitle(p)])), [pages]);
   return { stale, drift, title };
 }
 

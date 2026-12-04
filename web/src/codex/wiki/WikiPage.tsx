@@ -82,9 +82,9 @@ export function WikiPage({ id }: { id: string }) {
               {pid && <PageTile page={page} />}
               {page.summary && <p className="wk-lede">{page.summary}</p>}
               <PendingBanner pending={pending} page={page} decided={decided} setDecided={setDecided} review={review} setConfirm={setConfirm} />
-              <ClaimGroups groups={visible} page={page.title ?? ''} flash={flash} mentions={mentions} review={review} ungiven={ungiven} />
+              <ClaimGroups groups={visible} page={pageTitle(page)} flash={flash} mentions={mentions} review={review} ungiven={ungiven} />
               <ShowMore shown={shown} total={total} onMore={more} />
-              <OlderClaims older={older} stale={stale} open={showOlder} toggle={() => setShowOlder((v) => !v)} page={page.title ?? ''} flash={flash} />
+              <OlderClaims older={older} stale={stale} open={showOlder} toggle={() => setShowOlder((v) => !v)} page={pageTitle(page)} flash={flash} />
               {!groups.length && !older.length && (pid ? <EmptyState size="sm" icon="book" area="wiki" title="No claims yet" hint={`They appear here as meetings, Slack threads and issues mention ${pageTitle(page)}`} />
                 : <EmptyState size="sm" icon="book" area="wiki" title="Nothing remembered yet" hint="Use Remember to add one" />)}
             </article>

@@ -130,7 +130,7 @@ function NewPageField({ sort, onDone }: { sort: number; onDone: () => void }) {
 function Results({ pages, facts, stats, query }: { pages: Page[]; facts: Fact[]; stats: Map<string | null, PageStats>; query: string }) {
   const r = useMemo(() => searchWiki(pages, facts, query), [pages, facts, query]);
   const [n, more] = useWindow(query);
-  const title = new Map(pages.map((p) => [p.id, p.title]));
+  const title = new Map(pages.map((p) => [p.id, pageTitle(p)]));
   const plain = parseQuery(query).words.join(' ');
   if (!r.pages.length && !r.claims.length) {
     return <EmptyState size="sm" icon="search" title={`Nothing in the wiki matches “${query}”`} hint="Ask sends it to a new chat with every claim"

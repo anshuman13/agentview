@@ -6,6 +6,7 @@ import type { ConfirmRequest } from '../../ui/Confirm';
 import { plural } from '../../ui/util';
 import type { Fact, Page, pageClaims } from '../data/wiki/wiki';
 import { rowKey } from '../data/sync';
+import { pageTitle } from '../../../../shared/util';
 import type { Mentions } from '../data/meetings/mentions';
 import { Claim } from './Claim';
 import type { useReview } from './Review';
@@ -36,7 +37,7 @@ export function PendingBanner({ pending, page, decided, setDecided, review, setC
     <div className="wk-pending">
       <span>{page.state === 'proposed' ? 'New page with ' : ''}{pending.length} proposed {pending.length === 1 ? 'claim' : 'claims'}</span>
       <span className="spacer" />
-      <Button onClick={() => setConfirm({ title: `Reject ${plural(pending.length, 'claim')}?`, detail: page.title ?? '', action: 'Reject all', run: async () => { review.reject(pending); setDecided(`Rejected ${plural(pending.length, 'claim')}`); } })}>Reject all</Button>
+      <Button onClick={() => setConfirm({ title: `Reject ${plural(pending.length, 'claim')}?`, detail: pageTitle(page), action: 'Reject all', run: async () => { review.reject(pending); setDecided(`Rejected ${plural(pending.length, 'claim')}`); } })}>Reject all</Button>
       <Button variant="primary" icon="check" onClick={() => { review.approve(pending); setDecided(`Approved ${plural(pending.length, 'claim')}`); }}>Approve all</Button>
     </div>
   );
