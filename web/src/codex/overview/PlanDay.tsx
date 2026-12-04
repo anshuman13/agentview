@@ -11,6 +11,7 @@ import { showSnack } from '../view';
 import { useActions } from '../useActions';
 import { clock, hasTime } from '../tasks/time';
 import { taskTitle } from '../tasks/taskMeta';
+import { shownTitle } from '../../../../shared/util';
 
 type Slot = { task: ItemRow; span: Span };
 
@@ -26,12 +27,12 @@ export function PlanDay({ meetings, tasks, now }: { meetings: Meeting[]; tasks: 
   };
   const propose = () => {
     const busy = timedMeetings(meetings).map((m) => [m.starts_at!, m.ends_at!] as Span);
-    const slots = planToday(tasks.map((task) => ({ task, title: task.title, due: atTime(task.at), timed: hasTime(atTime(task.at)) })), busy, now).map((p) => ({ task: p.task.task, span: p.span }));
+    const slots = planToday(tasks.map((task) => ({ task, title: shownTitle(task), due: atTime(task.at), timed: hasTime(atTime(task.at)) })), busy, now).map((p) => ({ task: p.task.task, span: p.span }));
     if (slots.length) setPlan(slots);
     else showSnack('No estimated task fits the free time today');
   };
   // The offer shows in the morning only; later the day is already planned or gone.
-  if (!plan) return new Date(now).getHours() < 12 && tasks.some((r) => !hasTime(atTime(r.at)) && estimateMin(r.title) != null) ? <Button variant="quiet" size="sm" onClick={propose}>Plan my day</Button> : null;
+  if (!plan) return new Date(now).getHours() < 12 && tasks.some((r) => !hasTime(atTime(r.at)) && estimateMin(shownTitle(r)) != null) ? <Button variant="quiet" size="sm" onClick={propose}>Plan my day</Button> : null;
   return (
     <section>
       <Section label="Plan my day" action={<Button variant="quiet" size="sm" onClick={() => setPlan(null)}>Close</Button>} />
