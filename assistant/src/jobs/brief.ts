@@ -1,7 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { pushNtfy } from '../../../server/src/integrations/notify.js';
 import { atRisk, minutesText, workGaps, type Span } from '../../../shared/plan.js';
-import { blockId, clock, isBlock } from '../../../shared/util.js';
+import { blockId, clock, isBlock, shownTitle } from '../../../shared/util.js';
 import { isLate, waitingOn } from '../../../shared/waiting.js';
 import { deleteMeta, getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
 import { loop } from '../core/once.js';
@@ -20,7 +20,7 @@ const ROWS = 20;
 const LONG = 20 * 3600_000;
 const KEEP = 60 * DAY;
 
-type Row = { title: string | null };
+type Row = { title: string | null; text?: string | null };
 type BriefRow = { section: string; title: string; meta: string; item: string; meeting: string };
 export type Brief = { title: string; text: string; rows: BriefRow[]; empty: boolean };
 
@@ -29,14 +29,14 @@ const dated = (t: { at: number | null }) => t.at != null && (t.at as unknown) !=
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const age = (ms: number) => (ms < DAY ? 'today' : plural(Math.floor(ms / DAY), 'day'));
 const section = (name: string, rows: Partial<BriefRow>[]) => rows.slice(0, ROWS).map((r) => ({ title: '', meta: '', item: '', meeting: '', ...r, section: name }));
-const top = <T extends Row>(rows: T[], tag: (r: T) => string = () => '') => [...rows.slice(0, TOP).map((r) => `- ${r.title ?? 'Untitled'}${tag(r)}`), ...(rows.length > TOP ? [`- +${rows.length - TOP} more`] : [])];
+const top = <T extends Row>(rows: T[], tag: (r: T) => string = () => '') => [...rows.slice(0, TOP).map((r) => `- ${shownTitle(r)}${tag(r)}`), ...(rows.length > TOP ? [`- +${rows.length - TOP} more`] : [])];
 
 // Open tasks due this week that will not fit in the free work time before they are due; tasks with a focus block ahead are covered.
 function riskCount(db: Database, profile: Profile, now: number) {
   const week = new Date(now).setHours(24 * 7, 0, 0, 0);
   const busy = db.prepare('SELECT starts_at, ends_at FROM meetings WHERE deleted = 0 AND profile = ? AND starts_at < ? AND ends_at > ? AND ends_at - starts_at < ?').all(profile, week, now, LONG) as { starts_at: number; ends_at: number }[];
-  const tasks = db.prepare("SELECT i.title, CAST(i.at AS INTEGER) AS due FROM items i WHERE i.deleted = 0 AND i.profile = ? AND i.status = 'open' AND COALESCE(i.source, '') NOT IN ('calendar', 'meeting') AND i.at IS NOT NULL AND i.at <> '' AND CAST(i.at AS INTEGER) < ? AND NOT EXISTS (SELECT 1 FROM meetings m WHERE m.profile = i.profile AND m.id = ? || i.id AND m.deleted = 0 AND m.ends_at > ?)").all(profile, week, blockId(''), now) as { title: string | null; due: number }[];
-  return atRisk(tasks, busy.map((m) => [m.starts_at, m.ends_at] as Span), now).length;
+  const tasks = db.prepare("SELECT i.title, i.text, CAST(i.at AS INTEGER) AS due FROM items i WHERE i.deleted = 0 AND i.profile = ? AND i.status = 'open' AND COALESCE(i.source, '') NOT IN ('calendar', 'meeting') AND i.at IS NOT NULL AND i.at <> '' AND CAST(i.at AS INTEGER) < ? AND NOT EXISTS (SELECT 1 FROM meetings m WHERE m.profile = i.profile AND m.id = ? || i.id AND m.deleted = 0 AND m.ends_at > ?)").all(profile, week, blockId(''), now) as { title: string | null; text: string | null; due: number }[];
+  return atRisk(tasks.map((t) => ({ ...t, title: shownTitle(t) })), busy.map((m) => [m.starts_at, m.ends_at] as Span), now).length;
 }
 
 // Open items that wait on a person, and sent mail with no reply, that have waited over 3 workdays.
@@ -62,13 +62,13 @@ const lastBrief = (db: Database, profile: Profile, now: number) =>
 // suggested or unassigned and still tagged maybe-done (Not done drops the tag), with that link and reason.
 function maybeDone(db: Database, profile: Profile, now: number) {
   const since = lastBrief(db, profile, now);
-  const open = db.prepare("SELECT title FROM items WHERE deleted = 0 AND profile = ? AND id = ? AND status IN ('open', 'suggested', 'unassigned') AND (' ' || COALESCE(tags, '') || ' ') LIKE '% maybe-done %'");
+  const open = db.prepare("SELECT title, text FROM items WHERE deleted = 0 AND profile = ? AND id = ? AND status IN ('open', 'suggested', 'unassigned') AND (' ' || COALESCE(tags, '') || ' ') LIKE '% maybe-done %'");
   return Object.entries(rejectedOf(db, profile))
     .filter(([, r]) => r.at >= since && r.at <= now)
     .sort(([, a], [, b]) => a.at - b.at)
     .flatMap(([id, r]) => {
       const row = open.get(profile, id) as Row | null;
-      return row ? [{ id, title: row.title, meta: [r.reason, r.url].filter(Boolean).join(' · ') }] : [];
+      return row ? [{ id, title: shownTitle(row), meta: [r.reason, r.url].filter(Boolean).join(' · ') }] : [];
     });
 }
 
@@ -90,18 +90,18 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   const meetings = uniqueEvents(busy.filter((m) => !isBlock(m.id) && (m.ends_at ?? m.starts_at) >= now)).filter((m) => !work.some((w) => sameEvent(w, m)));
   const timed = busy.filter((m) => m.ends_at != null && m.ends_at > m.starts_at && m.ends_at - m.starts_at < LONG);
   const gaps = workGaps(timed.map((m) => [m.starts_at, m.ends_at!] as Span), now);
-  const tasks = db.prepare("SELECT id, title, at, rolls FROM items WHERE deleted = 0 AND profile = ? AND status = 'open' AND COALESCE(source, '') NOT IN ('calendar', 'meeting', 'slack') AND (at IS NULL OR at = '' OR CAST(at AS INTEGER) < ?) ORDER BY at IS NULL OR at = '', CAST(at AS INTEGER)").all(profile, end) as (Row & { id: string; at: number | null; rolls: number | null })[];
+  const tasks = db.prepare("SELECT id, title, text, at, rolls FROM items WHERE deleted = 0 AND profile = ? AND status = 'open' AND COALESCE(source, '') NOT IN ('calendar', 'meeting', 'slack') AND (at IS NULL OR at = '' OR CAST(at AS INTEGER) < ?) ORDER BY at IS NULL OR at = '', CAST(at AS INTEGER)").all(profile, end) as (Row & { id: string; at: number | null; rolls: number | null })[];
   const late = tasks.filter((t) => dated(t) && Number(t.at) < now).length;
   const due = tasks.filter(dated).length;
   const rolled = tasks.filter((t) => (t.rolls ?? 0) > 0).length;
-  const slack = db.prepare("SELECT i.id, i.title, i.people, COALESCE(r.at, i.updated_at) AS since FROM items i LEFT JOIN replies r ON r.profile = i.profile AND r.id = i.id WHERE i.deleted = 0 AND i.profile = ? AND i.source = 'slack' AND i.status IN ('suggested', 'open') ORDER BY since").all(profile) as (Row & { id: string; people: string | null; since: number })[];
+  const slack = db.prepare("SELECT i.id, i.title, i.text, i.people, COALESCE(r.at, i.updated_at) AS since FROM items i LEFT JOIN replies r ON r.profile = i.profile AND r.id = i.id WHERE i.deleted = 0 AND i.profile = ? AND i.source = 'slack' AND i.status IN ('suggested', 'open') ORDER BY since").all(profile) as (Row & { id: string; people: string | null; since: number })[];
   const said = slack.filter((r) => r.id.startsWith('said:')).reverse();
   const asks = slack.filter((r) => !r.id.startsWith('said:'));
   const older = asks.filter((a) => a.since < start);
   const today = asks.filter((a) => a.since >= start);
   const who = (a: (typeof asks)[number]) => (a.people ?? '').split(' · ')[0] || '?';
   const askTag = (a: (typeof asks)[number]) => ` (${who(a)}, ${age(now - a.since)})`;
-  const left = db.prepare("SELECT i.id, i.title, i.status, m.title AS meeting FROM items i JOIN meetings m ON m.profile = i.profile AND m.id = i.meeting_id WHERE i.deleted = 0 AND i.profile = ? AND i.status IN ('open', 'suggested') AND m.deleted = 0 AND m.starts_at >= ? AND m.starts_at < ? ORDER BY m.starts_at").all(profile, addWorkdays(start, -1), start) as (Row & { id: string; status: string; meeting: string | null })[];
+  const left = db.prepare("SELECT i.id, i.title, i.text, i.status, m.title AS meeting FROM items i JOIN meetings m ON m.profile = i.profile AND m.id = i.meeting_id WHERE i.deleted = 0 AND i.profile = ? AND i.status IN ('open', 'suggested') AND m.deleted = 0 AND m.starts_at >= ? AND m.starts_at < ? ORDER BY m.starts_at").all(profile, addWorkdays(start, -1), start) as (Row & { id: string; status: string; meeting: string | null })[];
   const closed = closedSince(db, profile, now);
   const maybe = maybeDone(db, profile, now);
   const noted = db.prepare("SELECT text FROM briefs WHERE deleted = 0 AND profile = ? AND kind = 'wrapup' AND text <> '' AND from_at >= ? AND from_at < ? ORDER BY from_at DESC LIMIT 1").get(profile, addWorkdays(start, -1), start) as { text: string } | null;
@@ -126,7 +126,7 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   if (left.length) lines.push('', `Still open from last workday · ${left.length}`, ...top(left, (a) => `${a.meeting ? ` (${a.meeting})` : ''}${a.status === 'suggested' ? ' (yours?)' : ''}`));
   if (closed.length) lines.push('', `Closed by Codex · ${closed.length}`, ...top(closed, (c) => (c.reason ? ` (${c.reason})` : '')));
   if (maybe.length) lines.push('', `Maybe done · ${maybe.length}`, ...top(maybe, (m) => (m.meta ? ` (${m.meta})` : '')));
-  const orUntitled = (r: Row) => r.title ?? 'Untitled';
+  const orUntitled = (r: Row) => shownTitle(r);
   // Duet's lock-screen line counts what waits on my reply, as the Reply queue does: suggested Slack and Gmail asks not rolled 3 times.
   const needs = (db.prepare("SELECT COUNT(*) AS n FROM items WHERE deleted = 0 AND profile = ? AND source IN ('slack', 'gmail') AND status = 'suggested' AND id NOT LIKE 'said:%' AND COALESCE(rolls, 0) < 3").get(profile) as { n: number }).n;
   const rows = [
@@ -205,7 +205,7 @@ export function aheadDay(db: Database, now = Date.now()) {
   const day = new Date(first.t).setHours(0, 0, 0, 0), after = new Date(day).setHours(24);
   const tasks = db.prepare(`SELECT title, text, people FROM items WHERE ${open} AND CAST(at AS INTEGER) >= ? AND CAST(at AS INTEGER) < ? ORDER BY COALESCE(CAST(priority AS INTEGER), 0) DESC, CAST(at AS INTEGER)`).all(day, after) as (Row & { text: string | null; people: string | null })[];
   const meetings = db.prepare("SELECT id, title, starts_at, ends_at FROM meetings WHERE deleted = 0 AND profile = 'work' AND starts_at >= ? AND starts_at < ? ORDER BY starts_at").all(day, after) as (Row & { id: string; starts_at: number; ends_at: number | null })[];
-  const asks = db.prepare("SELECT title FROM items WHERE deleted = 0 AND profile = 'work' AND source = 'slack' AND status IN ('open', 'suggested') ORDER BY updated_at DESC LIMIT 10").all() as Row[];
+  const asks = db.prepare("SELECT title, text FROM items WHERE deleted = 0 AND profile = 'work' AND source = 'slack' AND status IN ('open', 'suggested') ORDER BY updated_at DESC LIMIT 10").all() as Row[];
   return { day, tasks, meetings: meetings.filter((m) => !isBlock(m.id)), asks };
 }
 
@@ -213,9 +213,9 @@ function aheadPrompt(a: NonNullable<ReturnType<typeof aheadDay>>) {
   return [
     `Write a short summary of my work day on ${localDate(a.day)}: what I need to get done and what it is for, in 2 or 3 plain sentences addressed to me ("You need to ...").`,
     'Group related tasks into one point and lead with the most important. Name people only when a task is for them. Do not list every task, do not add advice, headings, bullets or em dashes. Reply with the summary only.',
-    '', 'Tasks:', ...a.tasks.map((t) => `- ${t.title ?? 'Untitled'}${t.people ? ` (with ${t.people})` : ''}${t.text ? `: ${t.text.slice(0, 300).replace(/\s+/g, ' ')}` : ''}`),
+    '', 'Tasks:', ...a.tasks.map((t) => `- ${shownTitle(t)}${t.people ? ` (with ${t.people})` : ''}${t.text ? `: ${t.text.slice(0, 300).replace(/\s+/g, ' ')}` : ''}`),
     '', 'Meetings:', ...(a.meetings.length ? a.meetings.map((m) => `- ${clock(m.starts_at)} ${m.title ?? 'Meeting'}`) : ['(none)']),
-    '', 'Slack asks still open:', ...(a.asks.length ? a.asks.map((t) => `- ${t.title}`) : ['(none)']),
+    '', 'Slack asks still open:', ...(a.asks.length ? a.asks.map((t) => `- ${shownTitle(t)}`) : ['(none)']),
   ].join('\n');
 }
 

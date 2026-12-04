@@ -68,6 +68,15 @@ it('lists tasks without a due time after dated ones and never marks them overdue
   expect(b.text).toContain('- Call bank\n- Share the plan\n- No date\n- Empty date');
 });
 
+it('names a text-only task by the first line of its text', () => {
+  const db = seed();
+  db.prepare("INSERT INTO items (id, profile, version, updated_at, title, text, source, status, at) VALUES ('n1', 'work', 1, 0, NULL, ?, 'capture', 'open', NULL)").run('Send the deck\nto Ada');
+  const b = buildBrief(db, 'work', at(MON, 8));
+  expect(b.rows.find((r) => r.item === 'n1')).toMatchObject({ section: 'tasks', title: 'Send the deck' });
+  expect(b.text).toContain('- Send the deck');
+  expect(b.text).not.toContain('Untitled');
+});
+
 it('counts only replies waiting on me as need you', () => {
   const db = openDb(':memory:');
   const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, at, rolls) VALUES (?, 'work', 1, 0, ?, ?, ?, ?, ?)");
