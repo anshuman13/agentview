@@ -11,6 +11,7 @@ import type { Ignored } from '../data/tasks/review';
 import { Sheet } from '../../ui/Sheet';
 import { NeedsYou, needLine, type Need, type useNeedsYou } from '../NeedsYou';
 import { askAction, needAction, sentText } from '../../../../shared/overview';
+import { replyTo } from '../../../../shared/util';
 import { clearHistory } from '../replyHistory';
 import type { SentReply } from '../data/store';
 import { followUpText } from '../data/meetings/meetingMarkdown';
@@ -104,7 +105,7 @@ export function AskConfirm({ row, c, ops }: { row: ItemRow; c: Confirm; ops: Ops
   }, [c.busy, ops]);
   return (
     <div className="ov-confirm" role="group" aria-label="Confirm reply">
-      <span className="ov-mail-line"><b>To</b>{row.people || 'Slack'}</span>
+      <span className="ov-mail-line"><b>To</b>{replyTo(row)}</span>
       <span className="ov-ask-draft ov-confirm-draft">{row.draft}</span>
       {c.error && <span className="ov-ask-err">Not sent: {c.error}</span>}
       <span className="ov-mail-foot">
@@ -126,7 +127,7 @@ export function needRow(key: string, needs: ReturnType<typeof useNeedsYou>, queu
   const r = queue.find((q) => askKey(q) === key)!;
   const open = c.key === key;
   const send = ops && askAction(r) === 'send';
-  const row = <Row key={key} lines={1} title={taskTitle(r)} meta={`${r.people || (r.source === 'gmail' ? 'Gmail' : 'Slack')} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)}
+  const row = <Row key={key} lines={1} title={taskTitle(r)} meta={`${replyTo(r)} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)}
     action={send && !open ? <Button variant="plain" size="sm" onClick={() => { haptic('tap'); ops.open(key); }}>Send</Button> : undefined} />;
   return open && send ? <Fragment key={key}>{row}<AskConfirm row={r} c={c} ops={ops} /></Fragment> : row;
 }

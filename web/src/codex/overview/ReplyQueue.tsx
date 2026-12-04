@@ -20,6 +20,7 @@ import { Icon } from '../../ui/Icon';
 import { askParts } from '../tasks/editor/taskChecklist';
 import { taskTitle } from '../tasks/taskMeta';
 import { sentText } from '../../../../shared/overview';
+import { replyTo } from '../../../../shared/util';
 
 const mine = (r: ItemRow) => tagList(r.tags).includes('needs-you');
 // The scan tags an answer that rests on a live wiki claim with high confidence as faq: safe to send without reading.
@@ -28,7 +29,7 @@ const isFaq = (r: ItemRow) => tagList(r.tags).includes('faq');
 const drafted = (r: ItemRow) => !!r.draft?.trim();
 // Invites, seats and limit bumps: I grant these in an admin console, so the queue offers them as one list.
 const admin = (r: ItemRow) => tagList(r.tags).some((t) => t === 'access' || t === 'limit');
-export const adminList = (rows: ItemRow[]) => rows.filter(admin).map((r) => `- ${r.people || 'Slack'}: ${taskTitle(r)}${r.source_url ? ` ${r.source_url}` : ''}`).join('\n');
+export const adminList = (rows: ItemRow[]) => rows.filter(admin).map((r) => `- ${replyTo(r)}: ${taskTitle(r)}${r.source_url ? ` ${r.source_url}` : ''}`).join('\n');
 
 // Matches STALE in assistant/src/jobs/rollover.ts: a task rolled this often went back to review, and stays in Tasks.
 const ROLLED = 3;
@@ -203,7 +204,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
   return (
     <AskRow data-reply-row={row.profile + row.id} onClick={() => openTask(row)} onKeyDown={key}
       title={taskTitle(row)}
-      meta={<>{row.people || (row.source === 'gmail' ? 'Gmail' : 'Slack')} · {ago(reviewedSince(row))}{row.snoozed_until != null && ' · Snoozed'}{isFaq(row) && ' · FAQ'}</>}
+      meta={<>{replyTo(row)} · {ago(reviewedSince(row))}{row.snoozed_until != null && ' · Snoozed'}{isFaq(row) && ' · FAQ'}</>}
       actions={<>
         {!has && row.source_url && <Button size="sm" icon="link" onClick={open}>Open</Button>}
         <span className="ov-more">
@@ -223,7 +224,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
         {steps.map((st, i) => <span key={i} className={st.done ? 'ov-ask-step' : 'ov-ask-step ov-ask-wait'}>{st.done && <Icon name="check" small />}{st.label}</span>)}
         {drafted(row) && (
           <div className="ov-mail">
-            <span className="ov-mail-line"><b>To</b>{row.people || (row.source === 'gmail' ? 'Gmail' : 'Slack')}</span>
+            <span className="ov-mail-line"><b>To</b>{replyTo(row)}</span>
             <span className="ov-mail-line"><b>Re</b>{taskTitle(row)}</span>
             {has && editing
               ? <textarea className="ov-ask-edit" autoFocus rows={3} value={text} aria-label="Reply draft" onChange={(e) => setText(e.target.value)} onBlur={keep} />

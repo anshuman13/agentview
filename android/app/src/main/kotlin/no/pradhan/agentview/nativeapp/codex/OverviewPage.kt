@@ -219,7 +219,7 @@ private fun NeedRow(hub: Hub, d: OverviewData, k: String, asks: Map<String, Row>
     if (ask != null) {
         val send = askAction(ask.source, ask.draft, ask.tags) == "send"
         val open = send && c.key == k
-        ListRow(shownTitle(ask), listOfNotNull(ask.people?.ifEmpty { null } ?: if (ask.source == "gmail") "Gmail" else "Slack", agoShort(ask.statusTime, now)).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onOpen(ask) },
+        ListRow(shownTitle(ask), listOfNotNull(replyTo(ask), agoShort(ask.statusTime, now)).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onOpen(ask) },
             trailing = if (send && !open) ({ Button("Send", { c.open(k) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !c.busy) }) else null)
         if (open) AskConfirm(ask, c.busy, c.error, c.cancel) { c.send(ask) }
     }

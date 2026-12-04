@@ -40,4 +40,5 @@ export const pageTitle = (p: { title?: string | null }) => p.title?.trim() || UN
 export const goalTitle = (g: { title?: string | null }) => g.title?.trim() || UNTITLED;
 export const pinText = (p: { text?: string | null; title?: string | null }) => p.text?.trim() || p.title?.trim() || UNTITLED;
 export const chatName = (c: { name?: string | null }) => c.name?.trim() || 'DM';
+export const replyTo = (r: { people?: string | null; source?: string | null }) => r.people?.trim() || (r.source === 'gmail' ? 'Gmail' : 'Slack');
 export const jobName = (j: { name?: string | null }) => j.name?.trim() || 'Untitled job';

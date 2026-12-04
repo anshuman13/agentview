@@ -107,6 +107,11 @@ class SearchLogicTest {
         assertEquals(listOf("DM", "DM", "Ana"), listOf(c(null), c("  "), c(" Ana ")).map(::chatName))
     }
 
+    @Test fun replyToUsesTheTrimmedPeopleElseGmailOrSlack() {
+        fun r(people: String?, source: String) = Row("items", "x", WORK, f = listOfNotNull(people?.let { "people" to JsonPrimitive(it) }, "source" to JsonPrimitive(source)).toMap())
+        assertEquals(listOf("Ana", "Gmail", "Slack"), listOf(r(" Ana ", "slack"), r("  ", "gmail"), r(null, "slack")).map(::replyTo))
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))

@@ -122,7 +122,7 @@ private fun AskRow(row: Row, now: Long, actions: TaskActions, replies: ReplyOps,
     val link = safeHref(row.sourceUrl)
     Column {
         ListRow(
-            shownTitle(row), listOfNotNull(row.people?.ifEmpty { null } ?: if (row.source == "gmail") "Gmail" else "Slack", agoShort(row.statusTime, now), if (row.snoozedUntil != null) "Snoozed" else null, if (isFaq(row)) "FAQ" else null).joinToString(" · "),
+            shownTitle(row), listOfNotNull(replyTo(row), agoShort(row.statusTime, now), if (row.snoozedUntil != null) "Snoozed" else null, if (isFaq(row)) "FAQ" else null).joinToString(" · "),
             onClick = onOpen,
             trailing = {
                 if (!has && link != null) Button("Open", { uri.openUri(link) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
@@ -179,7 +179,7 @@ private fun AskRow(row: Row, now: Long, actions: TaskActions, replies: ReplyOps,
 }
 
 // Duet's email approval card: To and Re lines over the draft, with its buttons under it.
-internal fun mailLines(row: Row) = listOf("To" to (row.people?.ifEmpty { null } ?: if (row.source == "gmail") "Gmail" else "Slack"), "Re" to shownTitle(row))
+internal fun mailLines(row: Row) = listOf("To" to (replyTo(row)), "Re" to shownTitle(row))
 
 @Composable
 private fun MailCard(row: Row, lines: List<Pair<String, String>> = mailLines(row), content: @Composable () -> Unit) {
