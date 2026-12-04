@@ -1,3 +1,4 @@
+import { shownTitle } from '../../../../../shared/util';
 import { weekStart } from '../dates';
 import { atTime } from './engine';
 import { taskMin } from './plan';
@@ -35,7 +36,8 @@ export function goalProgress(items: ItemRow[], goal: ItemRow) {
 // Muse's next step for a goal: its open task due soonest, undated ones last.
 export function goalNext(items: ItemRow[], goal: ItemRow) {
   const open = linkedTo(items, goal).filter((r) => r.status === 'open');
-  return open.sort((a, b) => (atTime(a.at) ?? Infinity) - (atTime(b.at) ?? Infinity))[0]?.title ?? null;
+  const next = open.sort((a, b) => (atTime(a.at) ?? Infinity) - (atTime(b.at) ?? Infinity))[0];
+  return next ? shownTitle(next) : null;
 }
 
 // A goal's tasks, open ones first then done, and its done/total count (undefined when it has no tasks).

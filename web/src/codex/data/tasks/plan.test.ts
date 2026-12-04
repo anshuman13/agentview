@@ -116,6 +116,9 @@ describe('weekly goals', () => {
     expect(goalsOf([goal, shifted, nextWeek], at(10))).toEqual([goal, shifted]);
     expect(goalProgress(items, goal)).toEqual({ done: 1, total: 2 });
     expect(goalNext(items, goal)).toBe('Fix login');
+    expect(goalNext([goal], goal)).toBeNull();
+    expect(goalNext([goal, item('a', { goal: goal.id, title: null, text: 'Call Ana\nabout beta' })], goal)).toBe('Call Ana');
+    expect(goalNext([goal, item('b', { goal: goal.id, title: '  ' })], goal)).toBe('Untitled');
     const tasks = [{ title: 'Tidy inbox', due: at(11) }, { title: 'Fix login', due: null, goal: true }];
     expect(packDay(tasks, [[at(10), at(10, 30)]]).map((p) => p.task.title)).toEqual(['Fix login']);
   });
