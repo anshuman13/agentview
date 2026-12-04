@@ -494,6 +494,13 @@ test('checkPrompt searches my Slack by user id and Gmail sent mail', () => {
   expect(noSlack).toContain('my sent mail (in:sent)');
 });
 
+test('checkPrompt names a text-only task by its first line', () => {
+  const tasks = [{ id: 't1', title: null, text: 'Send the deck\nto Ada', source: null, source_url: null }] as any;
+  const prompt = checkPrompt(tasks, Date.now(), ['claude_ai_Gmail'], null);
+  expect(prompt).toContain('] Send the deck');
+  expect(prompt).not.toContain('null');
+});
+
 test('checkPrompt names only the sources the profile has connected', () => {
   const tasks = [{ id: 't1', title: 'Send the deck', source: 'gmail', source_url: null }] as any;
   const personal = checkPrompt(tasks, Date.now(), ['claude_ai_Gmail', 'claude_ai_Google_Calendar'], 'U123');

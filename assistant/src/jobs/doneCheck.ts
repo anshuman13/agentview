@@ -12,6 +12,7 @@ import { closeChange, keptOpen } from '../core/autoClose.js';
 import { maybeDone, maybeDonePatch } from '../../../shared/autoDone.js';
 import { DAY, HOUR, MIN, inWeekHours, localDate, ymd } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
+import { shownTitle } from '../../../shared/util.js';
 import { run, slackConfig } from '../slack/slack.js';
 
 export const MAX_CHECKS = 40;
@@ -19,7 +20,7 @@ const SEEN = 'donecheck:seen';
 // Rollover moves these every morning; they do not count as the user touching a task.
 const ROLL_FIELDS = new Set(['at', 'rolls', 'rolled_from']);
 
-export type CheckTask = { id: string; profile: Profile; title: string; text: string | null; source: string | null; source_url: string | null; status: string; tags: string | null; field_times: string | null; rolls?: number | null };
+export type CheckTask = { id: string; profile: Profile; title: string | null; text: string | null; source: string | null; source_url: string | null; status: string; tags: string | null; field_times: string | null; rolls?: number | null };
 
 // Done verdicts the evidence rule turned down, per profile and task, for the morning brief's "Maybe done" rows.
 export type Rejected = { url: string; reason: string; at: number; count?: number };
@@ -91,7 +92,7 @@ export async function closeShipped(db: Database, tasks: CheckTask[], now: number
         }
       }
     }
-    if (pr && dry) dry.push({ id: t.id, title: t.title, verdict: 'done', url: pr.url, reason: `PR merged: ${pr.title}`, kept: true });
+    if (pr && dry) dry.push({ id: t.id, title: shownTitle(t), verdict: 'done', url: pr.url, reason: `PR merged: ${pr.title}`, kept: true });
     else if (pr) {
       closeTask(db, t, `PR merged: ${pr.title}`, pr.url, now);
       markChecked(db, [t.id], now);
@@ -134,7 +135,7 @@ export function checkPrompt(tasks: CheckTask[], now: number, servers: string[], 
     'Say open when it clearly is not done yet, and unsure when you cannot tell. When in doubt, say unsure.',
     '',
     'Tasks:',
-    ...tasks.map((t) => `- ${t.id} [${t.source ?? 'hand'}] ${t.title}${t.source_url ? ` (${t.source_url})` : ''}`),
+    ...tasks.map((t) => `- ${t.id} [${t.source ?? 'hand'}] ${shownTitle(t)}${t.source_url ? ` (${t.source_url})` : ''}`),
     '',
     'Call save_checks after every 10 tasks with their verdicts, and once more for the rest, so every task gets one entry. Stop when all are saved. Do not use the em dash character.',
   ].join('\n');
@@ -167,7 +168,7 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
     if (!t) continue;
     const url = trimUrl(v.url?.trim() ?? '');
     const kept = v.verdict === 'done' && /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url))) && !(t.source === 'action' && url === trimUrl(t.source_url ?? ''));
-    if (dry) dry.push({ id: t.id, title: t.title, verdict: v.verdict, url: v.url, reason: v.reason, kept });
+    if (dry) dry.push({ id: t.id, title: shownTitle(t), verdict: v.verdict, url: v.url, reason: v.reason, kept });
     if (v.verdict === 'done' && !kept) {
       rejected.add(t.id);
       console.error(`donecheck rejected ${t.id}: ${url || 'no link'} (${v.reason?.trim() || 'no reason'})`);
@@ -178,7 +179,7 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
   }
   if (dry) {
     const answered = new Set(verdicts.map((v) => v.id));
-    for (const t of tasks) if (!answered.has(t.id)) dry.push({ id: t.id, title: t.title, verdict: 'unsaved', kept: false });
+    for (const t of tasks) if (!answered.has(t.id)) dry.push({ id: t.id, title: shownTitle(t), verdict: 'unsaved', kept: false });
   } else {
     const capped = keepRejected(db, tasks, verdicts, rejected, now);
     markChecked(db, tasks.filter((t) => !rejected.has(t.id) || capped.has(t.id)).map((t) => t.id), now);
