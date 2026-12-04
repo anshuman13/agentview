@@ -7,7 +7,7 @@ import { showSnack } from '../../codex/view';
 import { clock } from '../../codex/tasks/time';
 import { readFlag } from '../../ui/util';
 import type { Meeting } from '../../codex/data/wiki/wiki';
-import { errText } from '../../../../shared/util';
+import { errText, meetingTitle } from '../../../../shared/util';
 import { append, currentMeeting, sharedTask } from './composerLogic';
 
 type SetText = Dispatch<SetStateAction<string>>;
@@ -70,7 +70,7 @@ export function SharedConfirm({ shared, setShared, setText }: { shared: string; 
   return (
     <Confirm
       title="Shared text"
-      detail={meeting ? `${shared}\n\nMeeting: ${meeting.title}, ${clock(meeting.starts_at!)}` : shared}
+      detail={meeting ? `${shared}\n\nMeeting: ${meetingTitle(meeting)}, ${clock(meeting.starts_at!)}` : shared}
       icon="add"
       neutral
       action="Add as task"

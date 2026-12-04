@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.codex.PinList
 import no.pradhan.agentview.nativeapp.codex.PointList
 import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.dayLabel
@@ -147,7 +148,7 @@ fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, actions: TaskA
         if (commitments.isNotEmpty()) {
             item { SectionHeader("Commitments", commitments.size.toString()) }
             item {
-                Group { (if (allCommitments) commitments else commitments.take(5)).forEachIndexed { i, c -> if (i > 0) Hairline(); ListRow(c.what, c.meeting.title, onClick = { onMeeting(c.meeting) }) } }
+                Group { (if (allCommitments) commitments else commitments.take(5)).forEachIndexed { i, c -> if (i > 0) Hairline(); ListRow(c.what, meetingTitle(c.meeting), onClick = { onMeeting(c.meeting) }) } }
                 if (!allCommitments && commitments.size > 5) ShowAll(commitments.size) { allCommitments = true }
             }
         }
