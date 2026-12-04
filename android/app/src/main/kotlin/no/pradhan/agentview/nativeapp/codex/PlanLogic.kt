@@ -40,7 +40,7 @@ private val WORD_RE = Regex("\\p{L}{3,}|\\d+")
 
 private fun titleWords(title: String?) = WORD_RE.findAll((title ?: "").replaceFirst(EST_RE, "").lowercase()).map { it.value }.toSet()
 
-// shared/plan.ts suggestEstimate: the average actual minutes of done tasks whose titles share at least half their words with
+// shared/plan.ts suggestEstimate: the average actual minutes of done tasks whose shown titles share at least half their words with
 // title, rounded to 5 minutes; null when fewer than 2 such tasks have actual minutes.
 fun suggestEstimate(title: String?, rows: List<Row>): Long? {
     val mine = titleWords(title)
@@ -48,7 +48,7 @@ fun suggestEstimate(title: String?, rows: List<Row>): Long? {
     val mins = rows.mapNotNull { r ->
         val spent = r.str("spent")?.toDoubleOrNull()?.takeIf { it > 0 }
         if (r.status != "done" || spent == null) return@mapNotNull null
-        val theirs = titleWords(r.title)
+        val theirs = titleWords(shownTitle(r))
         spent.takeIf { mine.count { it in theirs } * 2 >= maxOf(mine.size, theirs.size) }
     }
     if (mins.size < 2) return null

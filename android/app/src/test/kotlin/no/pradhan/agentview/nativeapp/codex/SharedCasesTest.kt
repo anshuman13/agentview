@@ -1374,7 +1374,7 @@ class SharedCasesTest {
 
     @Test fun suggestedEstimate() {
         for (c in cases("suggest-estimate")) {
-            val rows = c.getValue("tasks").jsonArray.mapIndexed { i, t -> Row("items", "t$i", "work", f = listOf("title", "status", "spent").associateWith { t.jsonObject.getValue(it) }) }
+            val rows = c.getValue("tasks").jsonArray.mapIndexed { i, t -> Row("items", "t$i", "work", f = listOf("title", "text", "status", "spent").associateWith { t.jsonObject[it] ?: JsonNull }) }
             assertEquals(c.str("name"), c.nullable("expected")?.jsonPrimitive?.long, suggestEstimate(c.str("title"), rows))
         }
     }
