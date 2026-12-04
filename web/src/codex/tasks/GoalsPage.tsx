@@ -56,7 +56,7 @@ function GoalGroup({ goal, items, showProfile, now, reopen, move, rename, remove
           {!past && <MenuItem icon="add" onClick={() => { setMenu(false); addTask(goal); }}>Add task</MenuItem>}
           <MenuItem icon="edit" onClick={() => { setMenu(false); cancelled.current = false; setEditing(true); }}>Rename</MenuItem>
           {start === thisWeek && <MenuItem icon="arrow-right" disabled={!!block} onClick={() => { setMenu(false); move(goal); }}>{block ? MOVE_TEXT[block] : 'Move to next week'}</MenuItem>}
-          {past && <MenuItem icon="discard" disabled={!!block} onClick={() => { setMenu(false); reopen(goal); }}>{block ? BLOCK_TEXT[block] : 'Reopen this week'}</MenuItem>}
+          {past && goal.title?.trim() && <MenuItem icon="discard" disabled={!!block} onClick={() => { setMenu(false); reopen(goal); }}>{block ? BLOCK_TEXT[block] : 'Reopen this week'}</MenuItem>}
           <MenuSeparator />
           <MenuItem danger icon="trash" onClick={() => { setMenu(false); remove(goal); }}>Delete</MenuItem>
         </Menu>
@@ -84,9 +84,10 @@ export function GoalsPage({ onMenu }: { onMenu: () => void }) {
   const [adding, setAdding] = useState<string | null>(null);
   const add = useAddGoal(now);
   const reopen = async (g: ItemRow) => {
-    if (busy.current) return;
+    const title = (g.title ?? '').trim().slice(0, 120);
+    if (!title || busy.current) return;
     busy.current = true;
-    if (await attempt(() => store.capture(g.title ?? '', GOAL, g.profile, weekStart(now)), 'Goal not reopened')) showSnack('Goal reopened');
+    if (await attempt(() => store.capture(title, GOAL, g.profile, weekStart(now)), 'Goal not reopened')) showSnack('Goal reopened');
     busy.current = false;
   };
   const move = async (g: ItemRow) => {

@@ -332,7 +332,7 @@ internal fun GoalsPage(st: CodexState, profile: String?, now: Long, actions: Tas
                                     val old = g.at
                                     if (goals.move(g, at)) actions.undoable("Moved to next week") { goals.move(g, old) }
                                 }, enabled = blocked == null)
-                                if (past) MenuItem(blocked ?: "Reopen this week", "discard", { close(); goals.reopen(g) }, enabled = blocked == null)
+                                if (past && !g.title.isNullOrBlank()) MenuItem(blocked ?: "Reopen this week", "discard", { close(); goals.reopen(g) }, enabled = blocked == null)
                                 MenuSeparator()
                                 MenuItem("Delete", "trash", { close(); goals.remove(g) }, danger = true)
                             }

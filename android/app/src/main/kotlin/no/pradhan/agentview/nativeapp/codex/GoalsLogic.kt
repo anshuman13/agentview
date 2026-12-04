@@ -28,7 +28,9 @@ class GoalActions(private val store: CodexStore, private val snack: (String, (()
     fun move(g: Row, at: Long?) = store.update(g, mapOf("at" to at))
 
     fun reopen(g: Row) {
-        if (store.capture(g.title ?: "", GOAL, g.profile, weekStart(now())) != null) snack("Goal reopened", null)
+        val t = (g.title ?: "").trim().take(120)
+        if (t.isEmpty()) return
+        if (store.capture(t, GOAL, g.profile, weekStart(now())) != null) snack("Goal reopened", null)
     }
 
     fun remove(g: Row) {

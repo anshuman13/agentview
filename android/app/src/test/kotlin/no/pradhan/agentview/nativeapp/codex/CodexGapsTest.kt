@@ -361,6 +361,14 @@ class CodexGapsTest {
         assertEquals("Goal reopened", snacks.last())
     }
 
+    @Test fun reopenTrimsTheTitleAndSkipsABlankOne() = runTest {
+        val st = store(this)
+        val goals = GoalActions(st, { _, _ -> }, { NOW })
+        goals.reopen(item("old", "goal", at(2, 0), WORK, "title" to " Ship v2 "))
+        goals.reopen(item("blank", "goal", at(2, 0), WORK, "title" to "  "))
+        assertEquals(listOf("Ship v2"), goalsOf(st.state.value.items, NOW, WORK).map { it.title })
+    }
+
     @Test fun needsYouKeepsDraftedSlackAsksForTheReplyQueueAndAddsStaleAndWikiRows() {
         val drafted = ask("d")
         val old = ask("o", "x").copy(times = mapOf("status" to NOW - 4 * DAY_MS))
