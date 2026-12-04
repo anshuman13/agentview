@@ -86,6 +86,27 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+// Meeting page: an overdue open action shows the red "Overdue" pill, never "Late".
+const overdueAction = { table: 'items', id: 'ma1', profile: 'work', updated_at: now - 3_600_000, version: 1, deleted: false, field_times: {}, fields: { title: 'Send the rollout plan to the stores', status: 'open', at: now - 86_400_000, meeting_id: 'm1' } };
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Meeting page overdue action in ${scheme}`, async ({ page }, info) => {
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: [...meetings, overdueAction] } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Meetings', exact: true }).first().click();
+    await page.locator('.mt-page-list .as-group > *').filter({ hasText: 'Rollout review' }).first().click();
+    const action = page.locator('.mt-act').filter({ hasText: 'Send the rollout plan' });
+    await expect(action.locator('.badge.late')).toHaveText('Overdue');
+    await expect(action).not.toContainText('Late');
+    const [scrollW, clientW] = await action.evaluate((n) => [n.scrollWidth, n.clientWidth]);
+    expect(scrollW).toBeLessThanOrEqual(clientW + 1);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`meeting-overdue-${scheme}.png`) });
+  });
+}
+
 // Wiki search for one query: the title hit first and bold, then the newer summary-only hit with its marked snippet, then claims.
 const wikiRow = (table: string, id: string, updated: number, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: updated, version: 1, deleted: false, field_times: {}, fields });
 const wiki = [
