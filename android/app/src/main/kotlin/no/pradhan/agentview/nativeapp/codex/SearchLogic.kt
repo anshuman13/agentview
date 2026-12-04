@@ -65,6 +65,8 @@ fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
     ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(120) ?: UNTITLED
 
 fun meetingTitle(m: Row) = m.title?.trim()?.ifEmpty { null } ?: UNTITLED
+fun pageTitle(p: Row) = p.title?.trim()?.ifEmpty { null } ?: UNTITLED
+fun jobName(j: Row) = j.str("name")?.trim()?.ifEmpty { null } ?: "Untitled job"
 
 // The task check circle's spoken label, named by the shown title.
 fun checkLabel(row: Row, done: Boolean, picking: Boolean, selected: Boolean): String {
@@ -264,8 +266,8 @@ fun openedHits(keys: List<String>, st: CodexState, profile: String?, now: Long =
     when (kind) {
         "task" -> find(st.items.filter(::isTask))?.let { Hit(it, shownTitle(it), "", state = hitState(it, now), done = it.status == "done") }
         "meeting" -> find(st.meetings.filter { !it.deleted })?.let { m -> Hit(m, meetingTitle(m), listOfNotNull("Meeting", m.startsAt?.let(::dayLabel)).joinToString(" · ")) }
-        "wiki" -> find(liveRows(st.pages))?.let { Hit(it, it.title ?: UNTITLED, "Wiki", "wiki:${it.key}") }
-        "job" -> find(st.jobs.filter { !it.deleted })?.let { Hit(it, it.str("name") ?: "Untitled job", "Job", "job:${it.key}") }
+        "wiki" -> find(liveRows(st.pages))?.let { Hit(it, pageTitle(it), "Wiki", "wiki:${it.key}") }
+        "job" -> find(st.jobs.filter { !it.deleted })?.let { Hit(it, jobName(it), "Job", "job:${it.key}") }
         else -> null
     }?.let { kind to it }
 }

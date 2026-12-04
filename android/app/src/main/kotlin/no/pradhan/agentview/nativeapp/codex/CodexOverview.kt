@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.codex.jobs.failedJobs
 import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
 import java.time.Instant
@@ -289,9 +288,9 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
         .map { Hit(it, meetingTitle(it), hitSnippet(meetingTitle(it), words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people")), state = it.startsAt?.let { at -> meetingWhen(at, now) }) }
     val wikiHits = searchWiki(st.pages.filter { matchesProfile(profile, it) }, st.facts.filter { matchesProfile(profile, it) }, (words + q.people).joinToString(" "))
     val ranked = searchWikiJobs(wikiHits.pages, wikiHits.claims, jobsOf(st.jobs, profile), words, q.people)
-    val wiki = ranked.pages.map { Hit(it, it.title ?: UNTITLED, hitSnippet(it.title ?: UNTITLED, words, it.str("summary")), "wiki:${it.key}") } +
+    val wiki = ranked.pages.map { Hit(it, pageTitle(it), hitSnippet(pageTitle(it), words, it.str("summary")), "wiki:${it.key}") } +
         ranked.claims.take(30).map { Hit(it, it.str("text") ?: "", "", claimRoute(it)) }
-    val jobs = ranked.jobs.map { Hit(it, it.str("name") ?: "Untitled job", hitSnippet(it.str("name") ?: "Untitled job", words, it.str("prompt")), "job:${it.key}") }
+    val jobs = ranked.jobs.map { Hit(it, jobName(it), hitSnippet(jobName(it), words, it.str("prompt")), "job:${it.key}") }
     return Hits(tasks, meetings, wiki, jobs)
 }
 

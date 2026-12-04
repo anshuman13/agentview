@@ -6,7 +6,7 @@ import { GOAL } from '../tasks/goals';
 import { currentClaim, isOld, live, rowMatcher, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
 import { peopleOf, sameName } from '../meetings/meetings';
 import { attends, searchMeetings } from '../../../../../shared/meetingSearch';
-import { UNTITLED, meetingTitle, shownTitle } from '../../../../../shared/util';
+import { jobName, meetingTitle, pageTitle, shownTitle } from '../../../../../shared/util';
 import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks } from '../../../../../shared/taskSearch';
 import { dayLabel } from '../dates';
 import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
@@ -63,11 +63,11 @@ export function openedHits(keys: string[], data: Omit<SearchData, 'facts'>, now 
     }
     if (kind === 'wiki') {
       const p = mine(live(data.pages));
-      return p ? [{ id, profile, title: p.title || UNTITLED, snippet: 'Wiki', page: id, kind }] : [];
+      return p ? [{ id, profile, title: pageTitle(p), snippet: 'Wiki', page: id, kind }] : [];
     }
     if (kind === 'job') {
       const j = mine(live(data.jobs));
-      return j ? [{ id, profile, title: j.name || 'Untitled job', snippet: 'Job', kind }] : [];
+      return j ? [{ id, profile, title: jobName(j), snippet: 'Job', kind }] : [];
     }
     return [];
   });
@@ -88,7 +88,7 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
   const filtered = need.length ? searchWiki(data.pages, data.facts, need.join(' ')) : { pages: [], claims: [] };
   const found = searchWikiJobs(filtered.pages, filtered.claims, live(data.jobs).filter(hitJob), words, people);
   const wiki = [
-    ...found.pages.map((p) => (): Hit => ({ id: p.id, profile: p.profile, title: p.title || UNTITLED, snippet: hitSnippet(p.title || UNTITLED, words, p.summary), page: p.id })),
+    ...found.pages.map((p) => (): Hit => ({ id: p.id, profile: p.profile, title: pageTitle(p), snippet: hitSnippet(pageTitle(p), words, p.summary), page: p.id })),
     ...found.claims.slice(0, WIKI_CLAIM_CAP).map((f) => (): Hit => ({ id: f.id, profile: f.profile, title: f.text || '', snippet: '', page: f.page_id })),
   ];
   const jobs = found.jobs;
@@ -96,7 +96,7 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
     tasks: { hits: tasks.slice(0, caps.tasks ?? GROUP_CAP).map((r) => taskHit(r, query, now, due)), total: tasks.length },
     meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: meetingTitle(m), when: m.starts_at ? meetingAt(m.starts_at) : undefined, snippet: hitSnippet(meetingTitle(m), words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),
     wiki: group(wiki, (hit) => hit(), caps.wiki, plain),
-    jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: hitSnippet(j.name || 'Untitled job', words, j.prompt) }), caps.jobs, plain),
+    jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: jobName(j), snippet: hitSnippet(jobName(j), words, j.prompt) }), caps.jobs, plain),
     total: tasks.length + meetings.length + wiki.length + jobs.length,
   };
 }

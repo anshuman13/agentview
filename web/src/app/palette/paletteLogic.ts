@@ -1,7 +1,7 @@
 import { EFFORT_LABEL, EFFORT_LEVELS, type Effort, type ProviderOption } from '../../../../shared/protocol';
 import { providerModes, type ModeOption } from '../../../../shared/providers';
 import { paletteFeature, shownFeature } from '../../../../shared/featureUse';
-import { UNTITLED, isBlock, meetingTitle, shownTitle } from '../../../../shared/util';
+import { isBlock, jobName, meetingTitle, pageTitle, shownTitle } from '../../../../shared/util';
 import { codexMeetings } from '../../codex/data';
 import { isTask, searchAll, type Hit } from '../../codex/data/ask/search';
 import { dayLabel } from '../../codex/data/dates';
@@ -152,9 +152,9 @@ export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages'
   const all: PaletteItem[] = [
     ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: shownTitle(r), at: null, state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined, row: r })),
     ...live(data.meetings).filter((m) => !isBlock(m.id)).map((m): PaletteItem => ({ kind: 'meeting', profile: m.profile, id: m.id, title: meetingTitle(m), at: m.starts_at, state: m.starts_at ? meetingWhen(m.starts_at, now) : undefined, meeting: m })),
-    ...live(data.pages).map((p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: p.title || UNTITLED, at: null, page: p })),
+    ...live(data.pages).map((p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: pageTitle(p), at: null, page: p })),
     ...wikiClaims(data.facts ?? []).filter((f) => f.text).map((f): PaletteItem => ({ kind: 'claim', profile: f.profile, id: f.id, title: f.text!, at: null, fact: f })),
-    ...live(data.jobs ?? []).map((j): PaletteItem => ({ kind: 'job', profile: j.profile, id: j.id, title: j.name || 'Untitled job', at: null, job: j })),
+    ...live(data.jobs ?? []).map((j): PaletteItem => ({ kind: 'job', profile: j.profile, id: j.id, title: jobName(j), at: null, job: j })),
   ];
   return filter === 'all' ? all : all.filter((i) => i.profile === filter);
 }

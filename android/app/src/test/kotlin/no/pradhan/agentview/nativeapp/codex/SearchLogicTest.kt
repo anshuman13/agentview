@@ -86,6 +86,12 @@ class SearchLogicTest {
         assertEquals(listOf("Untitled", "Untitled", "Sync"), listOf(m(null), m("  "), m(" Sync ")).map(::meetingTitle))
     }
 
+    @Test fun pageTitleAndJobNameTrimAndFallBack() {
+        fun r(table: String, key: String, v: String?) = Row(table, "x", WORK, f = if (v == null) emptyMap() else mapOf(key to JsonPrimitive(v)))
+        assertEquals(listOf("Untitled", "Untitled", "Roadmap"), listOf(null, "", "  Roadmap ").map { pageTitle(r("pages", "title", it)) })
+        assertEquals(listOf("Untitled job", "Untitled job", "Nightly"), listOf(null, " ", " Nightly ").map { jobName(r("jobs", "name", it)) })
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))
