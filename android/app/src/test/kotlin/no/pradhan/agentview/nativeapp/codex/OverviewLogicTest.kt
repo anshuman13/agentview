@@ -14,7 +14,7 @@ import org.junit.Test
 
 class OverviewLogicTest {
     private fun time(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.contentOrNull?.let { LocalDateTime.parse(it).atZone(codexZone).toInstant().toEpochMilli() }
-    private fun rows(c: JsonObject, k: String) = c.getValue(k).jsonArray.map { it.jsonObject }.map { PlainRow(it.getValue("key").jsonPrimitive.content, time(it, "at"), time(it, "ends_at"), it["status"]?.jsonPrimitive?.contentOrNull) }
+    private fun rows(c: JsonObject, k: String) = c.getValue(k).jsonArray.map { it.jsonObject }.map { PlainRow(it.getValue("key").jsonPrimitive.content, time(it, "at"), time(it, "ends_at"), it["status"]?.jsonPrimitive?.contentOrNull, it["rank"]?.jsonPrimitive?.content?.toLong()) }
 
     @Test fun upNextSharedCases() {
         codexZone = ZoneId.of("Europe/Oslo")
@@ -42,6 +42,18 @@ class OverviewLogicTest {
         for (c in cases) {
             val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { WeekCell(time(it, "day")!!, it.getValue("tasks").jsonPrimitive.content.toInt(), it.getValue("meetings").jsonPrimitive.content.toInt()) }
             assertEquals(c.getValue("name").jsonPrimitive.content, want, weekStrip(rows(c, "tasks"), rows(c, "meetings"), time(c, "now")!!))
+        }
+    }
+
+    @Test fun weekBoardSharedCases() {
+        codexZone = ZoneId.of("Europe/Oslo")
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/week-board.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val out = c.getValue("out").jsonObject
+            val keys = { o: JsonObject, k: String -> o.getValue(k).jsonArray.map { it.jsonPrimitive.content } }
+            val rest = out.getValue("rest").jsonObject
+            val want = WeekBoard(out.getValue("columns").jsonArray.map { it.jsonObject }.map { BoardColumn(time(it, "day")!!, keys(it, "tasks"), keys(it, "meetings")) }, rest.getValue("later").jsonPrimitive.content.toInt(), rest.getValue("nodate").jsonPrimitive.content.toInt())
+            assertEquals(c.getValue("name").jsonPrimitive.content, want, weekBoard(rows(c, "tasks"), rows(c, "meetings"), time(c, "now")!!))
         }
     }
 

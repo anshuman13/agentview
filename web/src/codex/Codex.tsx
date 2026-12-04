@@ -137,7 +137,7 @@ export function Assistant() {
       dropOnDay(act, row, day, day === startOfDay ? 'Today' : dayLabel(day, now));
     } else dropRowTo(act, days, startOfDay, row, d);
   }
-  const cells = list === 'tasks' ? weekStrip([...s.today, ...s.later].map((r) => ({ key: rowKey(r), at: atTime(r.at), status: r.status })), s.meetings.map((m) => ({ key: rowKey(m), at: m.starts_at ?? null })), now) : [];
+  const cells = list === 'tasks' ? weekStrip([...s.today, ...s.later].map((r) => ({ key: rowKey(r), at: atTime(r.at), status: r.status, rank: r.rank })), s.meetings.map((m) => ({ key: rowKey(m), at: m.starts_at ?? null })), now) : [];
   const chosen = picked ? snap.items.filter((r) => pickable(r) && picked.has(r.profile + r.id)) : [];
   const bulk = (kind: BulkKind) => { act.bulk(chosen, kind); setPicked(null); };
   const openRow = (r: ItemRow) => picked ? pickable(r) && toggle(r.profile + r.id) : setView({ open: rowKey(r) });

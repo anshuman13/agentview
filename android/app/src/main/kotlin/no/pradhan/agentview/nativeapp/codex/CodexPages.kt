@@ -81,7 +81,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     LaunchedEffect(jump) { jump?.let { scrollToKey(list, "tasks-$it"); jump = null } }
     val cells = remember(s, st.meetings, profile) {
         val meetings = uniqueEvents(st.meetings.filter { !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it) })
-        weekStrip((s.today + s.later).map { PlainRow(it.key, it.at, status = it.status) }, meetings.map { PlainRow(it.key, it.startsAt) }, now)
+        weekStrip((s.today + s.later).map { PlainRow(it.key, it.at, status = it.status, rank = it.rank) }, meetings.map { PlainRow(it.key, it.startsAt) }, now)
     }
     val tags = remember(st.items, profile) { allTags(st.items, profile).take(12) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }

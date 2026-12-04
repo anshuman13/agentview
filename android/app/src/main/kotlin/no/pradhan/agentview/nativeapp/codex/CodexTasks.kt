@@ -79,26 +79,43 @@ fun taskDay(at: Long?, now: Long): String = when {
     else -> dayStart(at).toString()
 }
 
-data class WeekCell(val day: Long, val tasks: Int, val meetings: Int)
+data class BoardColumn(val day: Long, val tasks: List<String>, val meetings: List<String>)
+data class WeekBoard(val columns: List<BoardColumn>, val later: Int, val nodate: Int)
 
-// shared/taskDays.ts weekStrip: today then the next 6 days, open tasks whose taskDay is that day and meetings starting that day.
-fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> {
+private val byRank = compareBy<PlainRow> { it.rank ?: 1_000_000_000_000_000L }.thenBy { it.at ?: 0L }
+
+// shared/taskDays.ts weekBoard: today then the next 6 days, overdue open tasks first in Today, each day's open tasks in rank order, meetings in start order.
+fun weekBoard(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): WeekBoard {
     val days = (0L until 7L).map { dayPlus(now, it) }
-    val t = IntArray(7); val m = IntArray(7)
+    val late = mutableListOf<PlainRow>()
+    val due = days.map { mutableListOf<PlainRow>() }
+    var later = 0; var nodate = 0
     for (r in tasks) {
         if ((r.status ?: "open") != "open") continue
-        val d = taskDay(r.at, now)
-        val i = if (d == "today") 0 else d.toLongOrNull()?.let { days.indexOf(it) } ?: -1
-        if (i >= 0) t[i]++
+        when (val d = taskDay(r.at, now)) {
+            "overdue" -> late += r
+            "later" -> later++
+            "nodate" -> nodate++
+            "today" -> due[0] += r
+            else -> due.getOrNull(days.indexOf(d.toLong()))?.add(r)
+        }
     }
+    val met = days.map { mutableListOf<PlainRow>() }
     for (r in meetings) {
         val at = r.at ?: continue
-        if (at < days[0]) continue
-        val i = days.indexOf(dayStart(at))
-        if (i >= 0) m[i]++
+        if (at >= days[0]) met.getOrNull(days.indexOf(dayStart(at)))?.add(r)
     }
-    return days.mapIndexed { i, d -> WeekCell(d, t[i], m[i]) }
+    val columns = days.mapIndexed { i, d ->
+        BoardColumn(d, ((if (i == 0) late.sortedWith(byRank) else emptyList()) + due[i].sortedWith(byRank)).map { it.key }, met[i].sortedBy { it.at }.map { it.key })
+    }
+    return WeekBoard(columns, later, nodate)
 }
+
+data class WeekCell(val day: Long, val tasks: Int, val meetings: Int)
+
+// shared/taskDays.ts weekStrip: the board's columns as counts, overdue left out.
+fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> =
+    weekBoard(tasks.filter { taskDay(it.at, now) != "overdue" }, meetings, now).columns.map { WeekCell(it.day, it.tasks.size, it.meetings.size) }
 
 // web stripTarget: the shown group a week strip tap scrolls to, the day's own, else the next one after it, ending at No date.
 fun stripTarget(days: List<Day>, day: Long): String? = days.firstOrNull { it.rows.isNotEmpty() && (it.day ?: Long.MAX_VALUE) >= day }?.key

@@ -1,5 +1,5 @@
 // Overview rules shared by web and Android (codex/OverviewLogic.kt), over plain rows; tested from shared/fixtures.
-export type PlainRow = { key: string; at: number | null; ends_at?: number | null; status?: string | null };
+export type PlainRow = { key: string; at: number | null; ends_at?: number | null; status?: string | null; rank?: number | null };
 export type UpNextPick = { meeting: string | null; task: string | null; lead: 'meeting' | 'task' | 'undated' | null };
 
 const SOON = 60 * 60000;

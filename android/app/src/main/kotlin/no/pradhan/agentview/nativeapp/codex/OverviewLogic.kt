@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
 // Overview rules shared with web shared/overview.ts, over plain rows; tested from shared/fixtures.
-data class PlainRow(val key: String, val at: Long?, val endsAt: Long? = null, val status: String? = null)
+data class PlainRow(val key: String, val at: Long?, val endsAt: Long? = null, val status: String? = null, val rank: Long? = null)
 
 data class UpNextPick(val meeting: String?, val task: String?, val lead: String?)
 
