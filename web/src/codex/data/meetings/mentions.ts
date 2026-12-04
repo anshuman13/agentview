@@ -2,7 +2,7 @@ import { keyWords } from '../../../../../shared/claimMatch';
 import type { ItemRow } from '../sync';
 import { byDue } from '../tasks/tagTasks';
 import { live, type Meeting } from '../wiki/wiki';
-import { shownTitle } from '../../../../../shared/util';
+import { meetingTitle, shownTitle } from '../../../../../shared/util';
 
 const MENTIONS_SHOWN = 3;
 
@@ -35,7 +35,7 @@ const entry = (mention: Mention, ...parts: (string | null)[]) => {
 const taskEntries = (items: ItemRow[]) => items.filter((r) => r.status === 'open' && !r.deleted).sort(byDue)
   .map((r) => entry({ kind: 'task', profile: r.profile, id: r.id, title: shownTitle(r), at: null }, r.title, r.text));
 const meetingEntries = (meetings: Meeting[]) => live(meetings).sort((a, b) => (b.starts_at ?? 0) - (a.starts_at ?? 0))
-  .map((m) => entry({ kind: 'meeting', profile: m.profile, id: m.id, title: m.title || 'Meeting', at: m.starts_at }, m.title, m.notes, m.summary, m.decisions));
+  .map((m) => entry({ kind: 'meeting', profile: m.profile, id: m.id, title: meetingTitle(m), at: m.starts_at }, m.title, m.notes, m.summary, m.decisions));
 
 const isWord = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
 function hasPhrase(hay: string, phrase: string) {

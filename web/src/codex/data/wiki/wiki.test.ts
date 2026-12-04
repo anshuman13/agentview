@@ -401,6 +401,11 @@ describe('briefFor', () => {
     expect(out.entries.map((e) => e.kind)).toEqual(['claim', 'meeting', 'decision']);
     expect(out.fresh).toBe(1);
   });
+
+  it('names a blank-titled meeting Untitled in the topic timeline', () => {
+    const m = { ...common('m'), title: '  ', starts_at: 20, summary: 'Billing review', decisions: null } as unknown as Meeting;
+    expect(topicTimeline('billing', [m], [], 0, 20, 50).entries.map((e) => e.text)).toEqual(['Untitled']);
+  });
 });
 
 describe('seriesRepeats', () => {

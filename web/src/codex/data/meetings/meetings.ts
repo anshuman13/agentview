@@ -1,4 +1,4 @@
-import { clock } from '../../../../../shared/util';
+import { clock, meetingTitle } from '../../../../../shared/util';
 import { dayEnd, dayLabel, dayStart } from '../dates';
 import type { ItemRow, Profile } from '../sync';
 import { attends, searchMeetings as rankMeetings } from '../../../../../shared/meetingSearch';
@@ -353,7 +353,7 @@ export function topicTimeline(topic: string, meetings: Meeting[], facts: Fact[],
   const hit = matcher(words);
   const hitFact = rowMatcher<Fact>(words, 'text', (f) => [f.text]);
   const entries: TopicEntry[] = [
-    ...live(meetings).filter(hitMeeting).map((meeting) => ({ kind: 'meeting' as const, text: meeting.title || 'Meeting', at: meeting.starts_at ?? meeting.updated_at, meeting })),
+    ...live(meetings).filter(hitMeeting).map((meeting) => ({ kind: 'meeting' as const, text: meetingTitle(meeting), at: meeting.starts_at ?? meeting.updated_at, meeting })),
     ...decisionLog(meetings).filter((d) => hit(d.text)).map((d) => ({ kind: 'decision' as const, text: d.text, at: d.at, meeting: d.meeting })),
     ...live(facts).filter((f) => !f.superseded_by && hitFact(f)).map((fact) => ({ kind: 'claim' as const, text: fact.text ?? '', at: factTime(fact), fact })),
   ].filter((e) => e.at <= now).sort((a, b) => b.at - a.at);

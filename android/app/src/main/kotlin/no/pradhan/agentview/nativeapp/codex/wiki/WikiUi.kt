@@ -383,7 +383,7 @@ private fun ClaimRow(c: Claim, now: Long, actions: TaskActions, review: ReviewOp
         c.old.forEach { o -> MenuItem("Replaced ${o.long("at")?.let { shortDate(it, now) } ?: ""}".trim(), "history", {}, enabled = false) }
         if (mentions.isNotEmpty()) MenuSeparator()
         mentions.forEach { r ->
-            if (r.table == "meetings") MenuItem((r.title?.ifEmpty { null } ?: "Meeting") + (r.long("starts_at")?.let { " ${dayLabel(it)}" } ?: ""), "calendar", pick { onMeeting(r) })
+            if (r.table == "meetings") MenuItem(meetingTitle(r) + (r.long("starts_at")?.let { " ${dayLabel(it)}" } ?: ""), "calendar", pick { onMeeting(r) })
             else MenuItem(shownTitle(r), "checklist", pick { onTask(r) })
         }
         chatOf(f)?.let { id -> MenuSeparator(); MenuItem("Open chat", "sparkle", pick { onOpenChat(id) }) }
