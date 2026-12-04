@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { ItemRow } from '../sync';
 import type { Meeting } from '../wiki/wiki';
-import { betweenRows, openTasksOf, nextMonday, nudgeText, waitingByPerson, weeklyReview } from './review';
+import { betweenRows, openTasksOf, nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from './review';
+import type { Brief } from '../wiki/wiki';
 import { weekStart } from '../dates';
 
 const row = (o: Partial<ItemRow>): ItemRow => ({ id: 'x', profile: 'work', version: 0, updated_at: 0, deleted: 0, field_times: '{}', dirty: 0, title: 't', text: null, source: null, source_url: null, people: null, at: null, status: 'open', meeting_id: null, rolls: null, rolled_from: null, rank: null, ...o });
@@ -73,6 +74,14 @@ describe('waitingByPerson', () => {
     const now = new Date(2026, 9, 30).getTime();
     const g = waitingByPerson([row({ id: '1', title: null, text: 'Waiting on Sara: contract\nsent Monday', updated_at: now })], now);
     expect(g.map((x) => [x.name, x.rows.map((y) => y.title)])).toEqual([['Sara', ['contract']]]);
+  });
+});
+
+describe('unanswered', () => {
+  it('trims subjects and drops blank ones', () => {
+    const text = JSON.stringify([{ thread: 't1', url: 'u', to: 'ana', subject: ' Budget Q1 ', sent_at: 1 }, { thread: 't2', url: 'u', to: 'ana', subject: '  ', sent_at: 1 }]);
+    const b = { id: 'b', profile: 'work', version: 0, updated_at: 0, deleted: 0, kind: 'waiting', text } as unknown as Brief;
+    expect(unanswered([b]).map((w) => w.subject)).toEqual(['Budget Q1']);
   });
 });
 

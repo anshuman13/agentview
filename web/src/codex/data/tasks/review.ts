@@ -46,7 +46,7 @@ export function unanswered(briefs: Brief[]): Unanswered[] {
   return briefs.filter((b) => !b.deleted && b.kind === 'waiting').flatMap((b) => {
     try {
       const list = JSON.parse(b.text ?? '[]');
-      return Array.isArray(list) ? (list as Unanswered[]).filter((w) => w.to && w.subject) : [];
+      return Array.isArray(list) ? (list as Unanswered[]).filter((w) => w.to?.trim() && w.subject?.trim()).map((w) => ({ ...w, subject: w.subject.trim() })) : [];
     } catch {
       return [];
     }

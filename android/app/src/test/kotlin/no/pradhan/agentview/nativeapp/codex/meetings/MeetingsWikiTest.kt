@@ -208,6 +208,11 @@ class MeetingsWikiTest {
         assertEquals("Hi Anna, a quick nudge on the contract; Review budget. Any update when you have a moment? Thanks!", nudgeText(g[0]))
     }
 
+    @Test fun unansweredTrimsSubjectsAndDropsBlankOnes() {
+        val mail = Row("briefs", "m", WORK, f = mapOf("kind" to JsonPrimitive("waiting"), "text" to JsonPrimitive("[{\"thread\":\"t1\",\"to\":\"ana\",\"subject\":\" Budget Q1 \"},{\"thread\":\"t2\",\"to\":\"ana\",\"subject\":\"  \"}]")))
+        assertEquals(listOf("Budget Q1"), unanswered(listOf(mail)).map { it.subject })
+    }
+
     @Test fun waitingStripsTheShownFirstLineOfATextOnlyTask() {
         val a = item("a", "open", null, WORK, "title" to null, "text" to "Waiting on Ada: the deck\nsent Monday", "people" to "Ada")
         val g = waitingByPerson(listOf(a), emptyList(), null, NOW)

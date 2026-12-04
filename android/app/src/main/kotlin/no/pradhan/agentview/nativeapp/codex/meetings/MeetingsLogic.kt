@@ -500,7 +500,7 @@ fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
 @Serializable class Unanswered(val thread: String = "", val url: String = "", val to: String = "", val subject: String = "", @SerialName("sent_at") val sentAt: Long = 0)
 fun unanswered(briefs: List<Row>): List<Unanswered> = briefs.filter { !it.deleted && it.str("kind") == "waiting" }.flatMap { b ->
     val list = try { protocolJson.decodeFromString(ListSerializer(Unanswered.serializer()), b.str("text") ?: "[]") } catch (e: Exception) { emptyList() }
-    list.filter { it.to.isNotEmpty() && it.subject.isNotEmpty() }
+    list.filter { it.to.isNotBlank() && it.subject.isNotBlank() }.map { Unanswered(it.thread, it.url, it.to, it.subject.trim(), it.sentAt) }
 }
 class WaitingRow(val key: String, val title: String, val days: Int, val late: Boolean, val url: String? = null)
 class Waiting(val name: String, val rows: List<WaitingRow>)
