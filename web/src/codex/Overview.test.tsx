@@ -81,6 +81,7 @@ describe('Overview', () => {
       const two = new Date(ten); two.setHours(14, 0, 0, 0);
       const m = { ...meeting('u', '', two.getTime()), title: null } as unknown as Meeting;
       expect(render({ nextLater: m })).toContain('Nothing today. Next: 14:00 Untitled');
+      expect(render({ nextLater: { ...m, title: '  ' } })).toContain('Nothing today. Next: 14:00 Untitled');
     } finally { setSystemTime(); }
   });
 
@@ -89,6 +90,8 @@ describe('Overview', () => {
     const html = render({ next: m, meetingsToday: [m] });
     expect(html).toContain('Untitled');
     expect(html).not.toContain('>Meeting<');
+    const blank = { ...m, title: '  ' };
+    expect(render({ next: blank, meetingsToday: [blank] })).toContain('Untitled');
   });
 
   it('titles an untitled Just ended meeting Untitled in Up next', () => {
@@ -98,6 +101,8 @@ describe('Overview', () => {
       const html = render({ later: [] });
       expect(html).toContain('Untitled');
       expect(html).toContain('Just ended');
+      mocks.needs = [{ kind: 'justEnded', meeting: { ...m, title: '  ' }, actions: [], keys: ['meeting:work:e'] }];
+      expect(render({ later: [] })).toContain('Untitled');
     } finally { mocks.needs = []; }
   });
 

@@ -40,7 +40,7 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
   const titles = useMeetingTitles();
   const origin = task ? taskMetaParts(task, titles).origin : '';
   const meetingRow = meeting && (
-    <Row plain key="meeting" role="button" tabIndex={0} title={meeting.title || UNTITLED} meta={[countdown(meeting, now), meetingMeta(meeting, now)].filter(Boolean).join(' · ')}
+    <Row plain key="meeting" role="button" tabIndex={0} title={meeting.title?.trim() || UNTITLED} meta={[countdown(meeting, now), meetingMeta(meeting, now)].filter(Boolean).join(' · ')}
       onClick={() => openMeeting(meeting)}
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(meeting); } }}
       trailing={(

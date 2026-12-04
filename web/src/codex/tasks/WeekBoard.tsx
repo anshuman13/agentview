@@ -53,7 +53,7 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
                 const m = byKey.get(k) as Meeting;
                 return (
                   <button key={k} className="tk-col-meeting" onClick={() => openMeeting(m)}>
-                    <span className="tk-col-clock">{clock(m.starts_at!)}</span> {m.title || UNTITLED}
+                    <span className="tk-col-clock">{clock(m.starts_at!)}</span> {m.title?.trim() || UNTITLED}
                   </button>
                 );
               })}

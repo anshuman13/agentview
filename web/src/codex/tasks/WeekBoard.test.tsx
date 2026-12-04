@@ -13,8 +13,8 @@ const { WeekBoard } = await import('./WeekBoard');
 const now = new Date(2026, 11, 3, 12).getTime();
 const day = (n: number, h = 10) => new Date(2026, 11, 3 + n, h).getTime();
 const row = (id: string, at: number | null) => ({ id, profile: 'work', title: `Task ${id}`, text: null, at, status: 'open', deleted: 0 }) as unknown as ItemRow;
-const render = (tasks: ItemRow[]) => renderToStaticMarkup(
-  <WeekBoard tasks={tasks} meetings={[{ id: 'm1', profile: 'work', title: 'Design review', starts_at: day(2, 14) }]} now={now} drag={null} onOpen={() => {}} start={() => () => {}} onRest={() => {}} />,
+const render = (tasks: ItemRow[], title: string | null = 'Design review') => renderToStaticMarkup(
+  <WeekBoard tasks={tasks} meetings={[{ id: 'm1', profile: 'work', title, starts_at: day(2, 14) }]} now={now} drag={null} onOpen={() => {}} start={() => () => {}} onRest={() => {}} />,
 );
 
 it('shows 7 columns with the overdue task first in Today and Nothing planned on empty days', () => {
@@ -34,4 +34,8 @@ it('shows 7 columns with the overdue task first in Today and Nothing planned on 
 
 it('hides the rest line when nothing is later or undated', () => {
   expect(render([row('t', day(0, 15))])).not.toContain('tk-board-rest');
+});
+
+it('titles a blank meeting row Untitled', () => {
+  expect(render([], '  ').split('<section')[3]).toContain('14:00</span> Untitled');
 });

@@ -83,7 +83,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
     const later = s.later.filter((r) => atTime(r.at) != null).sort((a, b) => atTime(a.at)! - atTime(b.at)!)[0];
     const meeting = s.nextLater;
     if (later && (!meeting || atTime(later.at)! < meeting.starts_at!)) return `${none}. Next: ${when(atTime(later.at)!)} ${taskTitle(later)}`;
-    return meeting ? `${none}. Next: ${when(meeting.starts_at!, undefined, false, true)} ${meeting.title || UNTITLED}` : none;
+    return meeting ? `${none}. Next: ${when(meeting.starts_at!, undefined, false, true)} ${meeting.title?.trim() || UNTITLED}` : none;
   };
   return (
     <>

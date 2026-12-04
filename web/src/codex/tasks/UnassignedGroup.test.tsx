@@ -10,6 +10,7 @@ const meetings = [
   { id: 'm1', profile: 'work', title: 'Mgmt ai training', starts_at: daysAgo(9) },
   { id: 'r1', profile: 'work', title: 'AI training next steps', starts_at: daysAgo(2) },
   { id: 'n1', profile: 'work', title: null, starts_at: daysAgo(1) },
+  { id: 's1', profile: 'work', title: '  ', starts_at: daysAgo(1) },
   ...[10, 12, 15, 20].map((d, i) => ({ id: `o${i}`, profile: 'work', title: `Old ${i}`, starts_at: daysAgo(d) })),
 ];
 vi.mock('../data', () => ({ ...data, useAssistantData: () => ({ items: [], meetings }), useAssistantStore: () => ({}) }));
@@ -76,6 +77,7 @@ it('titles an untitled meeting group Untitled', () => {
   const html = renderToStaticMarkup(<UnassignedSection rows={[row('n', 'n1')]} now={now} />);
   expect(html).toContain('>Untitled</button>');
   expect(html).not.toContain('Meeting<');
+  expect(renderToStaticMarkup(<UnassignedSection rows={[row('s', 's1')]} now={now} />)).toContain('>Untitled</button>');
 });
 
 const dropped = (id: string, meeting: string | null) => ({ ...row(id, meeting), status: 'dismissed', tags: 'auto-done was-unassigned aged-out' }) as unknown as ItemRow;

@@ -38,7 +38,7 @@ export function restoreAll(store: Store, rows: ItemRow[]) {
 
 function DroppedRow({ row, meeting, now }: { row: ItemRow; meeting?: { title: string | null; starts_at: number | null }; now: number }) {
   const { restore } = useActions();
-  const meta = meeting ? `${meeting.title || UNTITLED}${meeting.starts_at != null ? ` · ${dayLabel(meeting.starts_at, now)}` : ''}` : `No meeting · ${dayLabel(statusTime(row), now)}`;
+  const meta = meeting ? `${meeting.title?.trim() || UNTITLED}${meeting.starts_at != null ? ` · ${dayLabel(meeting.starts_at, now)}` : ''}` : `No meeting · ${dayLabel(statusTime(row), now)}`;
   return (
     <Row plain className="mt-act unassigned" title={taskTitle(row)} meta={meta}
       trailing={<Button variant="plain" size="sm" onClick={() => restore(row)}>Restore</Button>} />
@@ -74,7 +74,7 @@ export function UnassignedSection({ rows, dropped = [], now = Date.now() }: { ro
     return (
       <div key={g.meeting ?? 'none'} className="ov-unassigned">
         <div className="ov-unassigned-head">
-          {m ? <button className="ov-unassigned-title" onClick={() => openMeeting(m)}>{g.title || UNTITLED}</button> : <span className="ov-unassigned-title">No meeting</span>}
+          {m ? <button className="ov-unassigned-title" onClick={() => openMeeting(m)}>{g.title?.trim() || UNTITLED}</button> : <span className="ov-unassigned-title">No meeting</span>}
           {g.at != null && <span className="ov-unassigned-day">{dayLabel(g.at, now)}</span>}
           <Button variant="plain" size="sm" onClick={() => notMineAll(store, rs)}>Not mine for all</Button>
         </div>

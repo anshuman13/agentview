@@ -53,7 +53,7 @@ export const meetingWhen = (at: number, now = Date.now()) => {
 // The Tasks empty state names the first meeting still to start; a running one is not next.
 export function allClearText(meetings: Pick<Meeting, 'starts_at' | 'title'>[], now = Date.now()) {
   const next = meetings.filter((m) => m.starts_at != null && m.starts_at > now).sort((a, b) => a.starts_at! - b.starts_at!)[0];
-  return next ? `All clear. Next: ${when(next.starts_at!, now, false, true)} ${next.title || UNTITLED}` : 'All clear';
+  return next ? `All clear. Next: ${when(next.starts_at!, now, false, true)} ${next.title?.trim() || UNTITLED}` : 'All clear';
 }
 
 // A menu of morning and evening slots, plus a day picker that lands on that day's morning.
