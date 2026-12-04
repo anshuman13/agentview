@@ -91,7 +91,7 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText,
     );
   };
   const rowOf = (x: TodayEntry) => {
-    if (x.kind === 'fold') return link('overdue', `${x.keys.length} overdue`, 'Open Tasks to go through them', <Badge status="late" reason="Overdue" />);
+    if (x.kind === 'fold') return link('overdue', `${x.keys.length} overdue`, 'Open Tasks to go through them', <Badge status="late" label="Overdue" />);
     if (x.kind === 'unassigned') return link(x.kind, `${x.count} from recent meetings`, 'Take or drop in Tasks');
     if ('count' in x) return link(x.kind, x.kind === 'more' ? `${x.count} more in Tasks` : `${x.count} without a date`);
     if (x.kind === 'meeting') return <MeetingRow key={x.key} m={meetingByKey.get(x.key)!} now={now} />;

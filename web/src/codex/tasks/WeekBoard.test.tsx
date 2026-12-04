@@ -23,7 +23,7 @@ it('shows 7 columns with the overdue task first in Today and Nothing planned on 
   expect(cols).toHaveLength(7);
   expect(cols[0]).toContain('Today');
   expect(cols[0].indexOf('Task o')).toBeLessThan(cols[0].indexOf('Task t'));
-  expect(cols[0]).toContain('aria-label="Overdue"');
+  expect(cols[0]).toContain('<span class="badge late">Overdue</span>');
   expect(cols[2]).toContain('Design review');
   expect(cols[4]).toContain('Task f');
   expect(cols[1]).toContain('Nothing planned');

@@ -130,6 +130,8 @@ describe('Overview', () => {
     const late = ['a', 'b', 'c'].map((id) => task(id, `Late ${id}`, at(-3000)));
     const html = render({ overdue: late });
     expect(html).toContain('>3 overdue<');
+    expect(html).toContain('<span class="badge late">Overdue</span>');
+    expect(html).not.toContain('>Late<');
     expect(html).toContain('Move 3 overdue to today');
     expect(html).not.toContain('Late a');
     const two = render({ overdue: late.slice(0, 2) });

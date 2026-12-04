@@ -52,7 +52,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
   const due = dueText(row, now, inDay);
   const parts = taskMetaParts(row, useMeetingTitles());
   const { extra, preview, origin } = parts;
-  const badge = today?.late ? <Badge status="late" reason="Overdue" /> : row.status === 'suggested' ? <Badge status="waiting" label="To review" /> : null;
+  const badge = today?.late ? <Badge status="late" label="Overdue" /> : row.status === 'suggested' ? <Badge status="waiting" label="To review" /> : null;
   const text = today && todayTaskText(row, today.late, today.risk, parts, now);
   const later = nextNine(new Date(Math.max(at ?? 0, now)), row.profile);
   const closed = closedMeta(row);

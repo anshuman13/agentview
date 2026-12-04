@@ -188,8 +188,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
     const today = page.locator('.ov-today');
     const late = today.locator('.tk-row', { hasText: 'File the expense report' });
-    await expect(late.locator('.badge.late')).toHaveText('Late');
-    await expect(late.locator('.badge.late')).toHaveAttribute('aria-label', 'Overdue');
+    await expect(late.locator('.badge.late')).toHaveText('Overdue');
+    const oneLine = await page.evaluate(() => { const b = document.createElement('span'); b.className = 'badge late'; b.textContent = 'Late'; document.body.append(b); const h = b.getBoundingClientRect().height; b.remove(); return h; });
+    expect((await late.locator('.badge.late').boundingBox())!.height).toBeCloseTo(oneLine, 0);
     const due = late.locator('.as-due.late');
     await expect(due).toBeVisible();
     const untitled = today.locator('.tk-row', { hasText: 'Untitled' });

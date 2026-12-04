@@ -51,7 +51,8 @@ it('shows a Today row with its due text and Overdue badge, its risk note, or Unt
   const today = (r: ItemRow, late: boolean, risk?: string) => renderToStaticMarkup(<TaskRow row={r} onOpen={() => {}} today={{ late, risk }} />);
   const late = today(row({ at: now - 3 * 86_400_000 }), true);
   expect(late).toContain('as-due late">3d late<');
-  expect(late).toContain('aria-label="Overdue"');
+  expect(late).toContain('<span class="badge late">Overdue</span>');
+  expect(late).not.toContain('>Late<');
   expect(today(row({ at: now + 3_600_000 }), false, 'At risk · due 14:00 · 30m short')).toContain('At risk · due 14:00 · 30m short');
   expect(today(row({ title: '' }), false)).toContain('Untitled');
   expect(today(row({}), false)).not.toContain('Overdue');
@@ -60,9 +61,10 @@ it('shows a Today row with its due text and Overdue badge, its risk note, or Unt
 it('puts the Overdue badge under the title in a stacked board row', () => {
   const r = row({ at: Date.now() - 86_400_000 });
   const stacked = renderToStaticMarkup(<TaskRow row={r} onOpen={() => {}} today={{ late: true }} stacked />);
-  expect(stacked).toMatch(/class="ui-row-body">.*<span class="ui-row-below">.*aria-label="Overdue"/);
+  expect(stacked).toMatch(/class="ui-row-body">.*<span class="ui-row-below"><span class="badge late">Overdue<\/span>/);
   expect(stacked).not.toContain('ui-row-state');
   const plain = renderToStaticMarkup(<TaskRow row={r} onOpen={() => {}} today={{ late: true }} />);
-  expect(plain).toMatch(/<span class="ui-row-state">.*aria-label="Overdue"/);
+  expect(plain).toMatch(/<span class="ui-row-state"><span class="badge late">Overdue<\/span>/);
+  expect(stacked + plain).not.toContain('>Late<');
   expect(plain).not.toContain('ui-row-below');
 });

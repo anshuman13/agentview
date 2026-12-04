@@ -187,7 +187,11 @@ for (const scheme of ['light', 'dark'] as const) {
     const rowIn = (text: string) => cols.nth(0).locator('.tk-row').filter({ hasText: text });
     const lateTitle = await rowIn('quarterly budget').locator('.ui-row-title').boundingBox();
     const plainTitle = await rowIn('Today task 6').locator('.ui-row-title').boundingBox();
-    const badge = await rowIn('quarterly budget').getByLabel('Overdue').boundingBox();
+    const overdue = rowIn('quarterly budget').locator('.badge.late');
+    await expect(overdue).toHaveText('Overdue');
+    const badge = await overdue.boundingBox();
+    const oneLine = await page.evaluate(() => { const b = document.createElement('span'); b.className = 'badge late'; b.textContent = 'Late'; document.body.append(b); const h = b.getBoundingClientRect().height; b.remove(); return h; });
+    expect(badge!.height).toBeCloseTo(oneLine, 0);
     expect(Math.abs(lateTitle!.width - plainTitle!.width)).toBeLessThanOrEqual(2);
     expect(badge!.y).toBeGreaterThanOrEqual(lateTitle!.y + lateTitle!.height);
     await page.waitForTimeout(500);
