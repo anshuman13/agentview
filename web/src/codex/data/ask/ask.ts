@@ -127,7 +127,7 @@ export function meetingAskText(question: string, m: Meeting, actions: ItemRow[])
     m.notes && `\nMy notes:\n${m.notes}`,
     m.summary && `\nSummary:\n${m.summary}`,
     listOf(m.decisions).length ? `\nDecisions:\n${listOf(m.decisions).map((d) => `- ${d}`).join('\n')}` : '',
-    actions.length ? `\nActions from it (open and done are mine, suggested probably mine, unassigned nobody took, dismissed not mine):\n${actions.map((a) => `- [${a.status}] ${a.title}`).join('\n')}` : '',
+    actions.length ? `\nActions from it (open and done are mine, suggested probably mine, unassigned nobody took, dismissed not mine):\n${actions.map((a) => `- [${a.status}] ${shownTitle(a)}`).join('\n')}` : '',
     othersOf(m).length ? `\nWhat others took on:\n${othersOf(m).map((o) => `- ${o.who}: ${o.what}`).join('\n')}` : '',
     '\nUse my Calendar, Slack and Linear connectors when the question needs them.',
   ].filter(Boolean).join('\n');

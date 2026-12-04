@@ -81,6 +81,12 @@ for (const c of JSON.parse(readFileSync(new URL('../../../../../shared/fixtures/
   it(`meetingAskText: ${c.name}`, () => expect(meetingAskText(c.question, meeting('m', null, c.meeting), c.actions as unknown as ItemRow[])).toBe(c.expected));
 }
 
+it('lists a text-only action by its shown title', () => {
+  const out = meetingAskText('q', meeting('m', null), [{ status: 'open', title: null, text: 'Send the deck\nto Ada' }] as unknown as ItemRow[]);
+  expect(out).toContain('- [open] Send the deck');
+  expect(out).not.toContain('null');
+});
+
 it('tells the work chat to leave private questions alone', () => {
   expect(askText('x', 'work', [])).toContain('it belongs in Personal');
 });
