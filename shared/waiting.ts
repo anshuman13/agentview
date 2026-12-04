@@ -1,3 +1,5 @@
+import { shownTitle } from './util';
+
 // What other people owe me: an item or mail with no answer for over 3 workdays (Monday to Friday) is late.
 export const LATE_WORKDAYS = 3;
 
@@ -13,7 +15,7 @@ export function isLate(since: number, now: number) {
 export const nameRe = /^(?:waiting\s+(?:on|for)\s+([^:,\-\n(]+)|@(\S+))/i;
 
 export const waitingOn = (r: { title: string | null; text: string | null; people: string | null }): string | null => {
-  const title = r.title?.trim() ?? '';
+  const title = shownTitle(r);
   const m = nameRe.exec(title);
   if (m) return (m[1] ?? m[2]).trim() || null;
   const first = r.people?.split(',')[0].trim();
