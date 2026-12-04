@@ -51,6 +51,7 @@ import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.parseQuery
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.liveRows
+import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.split
 import no.pradhan.agentview.nativeapp.codex.splitTitle
@@ -382,7 +383,7 @@ private fun ClaimRow(c: Claim, now: Long, actions: TaskActions, review: ReviewOp
         if (mentions.isNotEmpty()) MenuSeparator()
         mentions.forEach { r ->
             if (r.table == "meetings") MenuItem((r.title?.ifEmpty { null } ?: "Meeting") + (r.long("starts_at")?.let { " ${dayLabel(it)}" } ?: ""), "calendar", pick { onMeeting(r) })
-            else MenuItem(r.title?.ifEmpty { null } ?: r.text?.ifEmpty { null } ?: UNTITLED, "checklist", pick { onTask(r) })
+            else MenuItem(shownTitle(r), "checklist", pick { onTask(r) })
         }
         chatOf(f)?.let { id -> MenuSeparator(); MenuItem("Open chat", "sparkle", pick { onOpenChat(id) }) }
         f.long("at")?.let { MenuSeparator(); MenuItem("${if (stale) "Still true? " else ""}Updated ${shortDate(it, now)}", "history", {}, enabled = false) }
