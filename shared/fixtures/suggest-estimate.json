@@ -52,5 +52,14 @@
       { "title": "Do it", "status": "done", "spent": 20 }
     ],
     "expected": null
+  },
+  {
+    "name": "done tasks with no title match by their text",
+    "title": "Write weekly report",
+    "tasks": [
+      { "title": null, "text": "Write weekly report\nfor Kim", "status": "done", "spent": 40 },
+      { "title": null, "text": "Write the weekly report ~30m", "status": "done", "spent": 20 }
+    ],
+    "expected": 30
   }
 ]

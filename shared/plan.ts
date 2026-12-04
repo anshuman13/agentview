@@ -1,3 +1,5 @@
+import { shownTitle } from './util';
+
 export type Span = [number, number];
 
 const EST_RE = /~\s*(?:(\d+)\s*h(?:\s*(\d+)\s*m?)?|(\d+)\s*m(?:ins?)?)\b/i;
@@ -38,12 +40,12 @@ const words = (title: string | null) => new Set((title ?? '').replace(EST_RE, ''
 
 // The average actual minutes of done tasks whose titles share at least half their words with title, rounded to 5 minutes;
 // null when fewer than 2 such tasks have actual minutes.
-export function suggestEstimate(title: string | null, tasks: { title: string | null; status: string | null; spent?: number | null }[]) {
+export function suggestEstimate(title: string | null, tasks: { title: string | null; text?: string | null; status: string | null; spent?: number | null }[]) {
   const mine = words(title);
   if (!mine.size) return null;
   const mins = tasks.filter((t) => {
     if (t.status !== 'done' || !(Number(t.spent) > 0)) return false;
-    const theirs = words(t.title);
+    const theirs = words(shownTitle(t));
     return [...mine].filter((w) => theirs.has(w)).length * 2 >= Math.max(mine.size, theirs.size);
   }).map((t) => Number(t.spent));
   if (mins.length < 2) return null;

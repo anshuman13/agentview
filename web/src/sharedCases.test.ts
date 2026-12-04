@@ -495,7 +495,7 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; title: string; tasks: { title: string; status: string; spent: number | null }[]; expected: number | null }>('suggest-estimate')) {
+  for (const c of cases<{ name: string; title: string; tasks: { title: string | null; text?: string; status: string; spent: number | null }[]; expected: number | null }>('suggest-estimate')) {
     it(`suggestEstimate: ${c.name}`, () => expect(suggestEstimate(c.title, c.tasks)).toBe(c.expected));
   }
 
