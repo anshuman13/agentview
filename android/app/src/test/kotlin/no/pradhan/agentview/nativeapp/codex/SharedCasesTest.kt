@@ -1417,7 +1417,7 @@ class SharedCasesTest {
     }
 
     private fun copyActions(c: JsonObject) =
-        c.getValue("actions").jsonArray.map { it.jsonObject }.map { Row("items", it.str("title"), "work", f = mapOf("title" to it.getValue("title"), "status" to it.getValue("status"))) }
+        c.getValue("actions").jsonArray.map { it.jsonObject }.mapIndexed { i, a -> Row("items", a["title"]?.jsonPrimitive?.contentOrNull ?: "a$i", "work", f = listOf("title", "text", "status").associateWith { a[it] ?: JsonNull }) }
 
     @Test fun meetingCopy() {
         for (c in cases("meeting-copy")) {

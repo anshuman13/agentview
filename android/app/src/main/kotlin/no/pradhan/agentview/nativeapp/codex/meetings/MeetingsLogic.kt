@@ -29,6 +29,7 @@ import no.pradhan.agentview.nativeapp.codex.isSaid
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.split
+import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.parseQuery
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
@@ -362,7 +363,7 @@ fun meetingMarkdown(m: Row, actions: List<Row>): String {
     if (people.isNotEmpty()) out.add("Attendees: ${people.joinToString(", ")}")
     m.str("summary")?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add("## Summary\n\n$it") }
     if (decisions.isNotEmpty()) out.add("## Decisions\n\n${decisions.joinToString("\n") { "- $it" }}")
-    if (todo.isNotEmpty()) out.add("## Actions\n\n${todo.joinToString("\n") { "- [ ] ${it.title ?: ""}" }}")
+    if (todo.isNotEmpty()) out.add("## Actions\n\n${todo.joinToString("\n") { "- [ ] ${shownTitle(it)}" }}")
     return out.joinToString("\n\n") + "\n"
 }
 
@@ -422,7 +423,7 @@ fun actionGroups(rows: List<Row>): List<ActionGroup> {
 fun followUpText(m: Row, actions: List<Row>): String {
     val people = peopleOf(m).map(::firstName)
     val decisions = jsonList(m.str("decisions"))
-    val who = othersOf(m).map { "- ${firstName(it.who)}: ${it.what}" } + actions.filter { it.status == "open" }.map { "- I will ${it.title ?: ""}" }
+    val who = othersOf(m).map { "- ${firstName(it.who)}: ${it.what}" } + actions.filter { it.status == "open" }.map { "- I will ${shownTitle(it)}" }
     val out = mutableListOf("Hi ${if (people.isNotEmpty()) people.joinToString(", ") else "all"},", "Thanks for the time on ${m.title ?: "our meeting"}.")
     if (decisions.isNotEmpty()) out.add("What we decided:\n${decisions.joinToString("\n") { "- $it" }}")
     if (who.isNotEmpty()) out.add("Who does what:\n${who.joinToString("\n")}")
