@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { GROUP_CAP, related, relatedToTask, searchAll, snippet } from './search';
+import { GROUP_CAP, openedHits, related, relatedToTask, searchAll, snippet } from './search';
 import type { ItemRow } from '../sync';
 import type { Fact, Job, Meeting, Page } from '../wiki/wiki';
 
@@ -34,6 +34,14 @@ describe('search', () => {
     expect(r.jobs.hits.map((h) => h.id)).toEqual(['j1']);
     expect(r.total).toBe(5);
     expect(searchAll(data, '  ').total).toBe(0);
+  });
+
+  it('titles untitled meeting hits Untitled', () => {
+    const meetings = [meeting('n', null as unknown as string, { summary: 'budget review notes' }), meeting('b', '  ', { summary: 'budget again' })];
+    const r = searchAll({ ...data, meetings }, 'budget');
+    expect(r.meetings.hits.map((h) => h.title)).toEqual(['Untitled', 'Untitled']);
+    const opened = openedHits(['meeting:work:n'], { items: [], meetings, pages: [], jobs: [] });
+    expect(opened.map((h) => [h.title, h.snippet])).toEqual([['Untitled', 'Meeting']]);
   });
 
   it('finds meetings with an @person attendee', () => {

@@ -29,7 +29,7 @@ export function transcriptHits(said: Map<string, string>, meetings: Meeting[], f
   const byKey = new Map(live(meetings).filter((m) => (filter === 'all' || m.profile === filter) && attends(m, people)).map((m) => [`${m.profile}:${m.id}`, m]));
   return [...said].flatMap(([k, text]): Hit[] => {
     const m = byKey.get(k);
-    return m ? [marked({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: text, when: m.starts_at ? dayLabel(m.starts_at) : undefined }, plain)] : [];
+    return m ? [marked({ id: m.id, profile: m.profile, title: m.title?.trim() || UNTITLED, snippet: text, when: m.starts_at ? dayLabel(m.starts_at) : undefined }, plain)] : [];
   });
 }
 
@@ -59,7 +59,7 @@ export function openedHits(keys: string[], data: Omit<SearchData, 'facts'>, now 
     }
     if (kind === 'meeting') {
       const m = mine(live(data.meetings));
-      return m ? [{ id, profile, title: m.title || 'Meeting', snippet: 'Meeting', when: m.starts_at ? dayLabel(m.starts_at) : undefined, kind }] : [];
+      return m ? [{ id, profile, title: m.title?.trim() || UNTITLED, snippet: 'Meeting', when: m.starts_at ? dayLabel(m.starts_at) : undefined, kind }] : [];
     }
     if (kind === 'wiki') {
       const p = mine(live(data.pages));
@@ -94,7 +94,7 @@ export function searchAll(data: SearchData, query: string, caps: Partial<Record<
   const jobs = found.jobs;
   return {
     tasks: { hits: tasks.slice(0, caps.tasks ?? GROUP_CAP).map((r) => taskHit(r, query, now, due)), total: tasks.length },
-    meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title || 'Meeting', when: m.starts_at ? meetingAt(m.starts_at) : undefined, snippet: hitSnippet(m.title || 'Meeting', words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),
+    meetings: group(meetings, (m) => ({ id: m.id, profile: m.profile, title: m.title?.trim() || UNTITLED, when: m.starts_at ? meetingAt(m.starts_at) : undefined, snippet: hitSnippet(m.title?.trim() || UNTITLED, words, m.summary, m.decisions, m.notes, m.people) }), caps.meetings, plain),
     wiki: group(wiki, (hit) => hit(), caps.wiki, plain),
     jobs: group(jobs, (j) => ({ id: j.id, profile: j.profile, title: j.name || 'Untitled job', snippet: hitSnippet(j.name || 'Untitled job', words, j.prompt) }), caps.jobs, plain),
     total: tasks.length + meetings.length + wiki.length + jobs.length,
@@ -130,7 +130,7 @@ const claimEntries = (pages: Page[]) => (facts: Fact[]): [Related, string][] => 
   });
 };
 const meetingEntries = (meetings: Meeting[]): [Related, string][] =>
-  live(meetings).map((m) => [{ kind: 'meeting', profile: m.profile, id: m.id, title: m.title || 'Meeting', at: m.starts_at ?? 0 }, [m.title, m.notes, m.summary, m.decisions].join(' ')]);
+  live(meetings).map((m) => [{ kind: 'meeting', profile: m.profile, id: m.id, title: m.title?.trim() || UNTITLED, at: m.starts_at ?? 0 }, [m.title, m.notes, m.summary, m.decisions].join(' ')]);
 const slackEntries = (items: ItemRow[]): [Related, string][] =>
   items.filter((r) => !r.deleted && r.source === 'slack' && r.source_url).map((r) => [{ kind: 'slack', profile: r.profile, id: r.id, title: r.title || r.text || 'Slack', at: r.updated_at, url: r.source_url }, [r.title, r.text, r.people].join(' ')]);
 
