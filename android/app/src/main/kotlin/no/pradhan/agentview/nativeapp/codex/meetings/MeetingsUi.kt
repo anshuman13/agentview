@@ -97,13 +97,13 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
     var shown by rememberSaveable(query, chips.joinToString(), decisions) { mutableIntStateOf(PAGE_SIZE) }
     val minute = now / 60_000
     val mine = remember(st.meetings, profile) { liveRows(st.meetings.filter { matchesProfile(profile, it) }) }
-    val settled = rememberSettled(query.trim(), 300)
+    val marks = remember(query) { meetingSearchWords(query) }
+    val settled = rememberSettled(marks, 300)
     val hits by produceState(emptyMap<String, String>(), settled, profile) {
         value = emptyMap()
         if (settled.isNotEmpty()) value = runCatching { hub.api.searchTranscripts(settled, profile) }.getOrDefault(emptyList()).let(::saidByKey)
     }
-    val said = if (settled == query.trim()) hits else emptyMap()
-    val marks = remember(query) { meetingSearchWords(query) }
+    val said = if (settled == marks) hits else emptyMap()
     val found = remember(mine, st.items, chips, query, said, minute) { searchMeetings(filterMeetings(mine, st.items, chips, now), query, said.keys, now) }
     val groups = remember(found, minute) { groupMeetings(found, now) }
     val coming = remember(mine, minute) { comingDays(mine, now) }

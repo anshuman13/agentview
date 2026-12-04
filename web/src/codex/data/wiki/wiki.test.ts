@@ -211,6 +211,17 @@ describe('meetings', () => {
     expect(searchMeetings([a, b, c], '  ', said)).toHaveLength(3);
   });
 
+  it('honours @person in the Meetings page search', () => {
+    const a = { ...meeting('Budget review', at(-1, 9)), people: 'Mira Holm, Ola' };
+    const b = { ...meeting('Mira 1:1', at(-2, 9)), people: 'Ola' };
+    const c = { ...meeting('Sync', at(-3, 9)), people: 'Ola' };
+    const d = { ...meeting('Standup', at(-4, 9)), people: 'Mira Holm' };
+    const said = new Map([['work:Sync', '...budget...'], ['work:Standup', '...budget...']]);
+    expect(searchMeetings([a, b, c, d], '@mira', said, now).map((m) => m.id)).toEqual(['Budget review', 'Standup']);
+    expect(searchMeetings([a, b, c, d], '@mira budget', said, now).map((m) => m.id)).toEqual(['Budget review', 'Standup']);
+    expect(searchMeetings([a, b, c, d], 'budget', said, now).map((m) => m.id)).toEqual(['Budget review', 'Sync', 'Standup']);
+  });
+
   it('lists the tracked topics a meeting mentions', () => {
     const m = { ...meeting('Sync', at(0, 10)), summary: 'Agreed the Q4 Budget', notes: 'hiring plan', transcript: 'done' };
     expect(trackedTopics(m, ['budget', 'hiring', 'launch', 'q4 budget', 'done', ' '])).toEqual(['budget', 'hiring', 'q4 budget']);

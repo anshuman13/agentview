@@ -5,12 +5,13 @@ import { filterMeetings, groupMeetings, searchMeetings, trackedTopics, type Meet
 import { capGroups, useWindow } from '../../../ui/useWindow';
 import { useView } from '../../view';
 import { useTranscriptHits } from './useTranscriptHits';
+import { parseQuery } from '../../../../../shared/taskSearch';
 
 // The meetings matching the filters, grouped by day and cut to the rows shown so far.
 export function useMeetingResults(mine: Meeting[], query: string, chips: MeetingChip[], active: string[], now: number) {
   const snap = useAssistantData();
   const { filter } = useView();
-  const said = useTranscriptHits(query);
+  const said = useTranscriptHits(parseQuery(query).words.join(' '));
   const found = useMemo(() => {
     const filtered = filterMeetings(mine, snap.items, chips, now);
     const tracked = active.length ? filtered.filter((m) => trackedTopics(m, active).length) : filtered;

@@ -149,6 +149,18 @@ class MeetingsWikiTest {
         assertEquals(listOf("cal:t", "cal:n"), searchMeetings(all, "budget", emptySet(), NOW).map { it.id })
     }
 
+    @Test fun searchHonoursAtPerson() {
+        val a = meeting("cal:a", "Budget review", at(6, 9), v = arrayOf("people" to "Mira Holm, Ola"))
+        val b = meeting("cal:b", "Mira 1:1", at(5, 9), v = arrayOf("people" to "Ola"))
+        val c = meeting("cal:c", "Sync", at(4, 9), v = arrayOf("people" to "Ola"))
+        val d = meeting("cal:d", "Standup", at(3, 9), v = arrayOf("people" to "Mira Holm"))
+        val all = listOf(a, b, c, d)
+        val keys = setOf("${c.profile}:${c.id}", "${d.profile}:${d.id}")
+        assertEquals(listOf("cal:a", "cal:d"), searchMeetings(all, "@mira", keys, NOW).map { it.id })
+        assertEquals(listOf("cal:a", "cal:d"), searchMeetings(all, "@mira budget", keys, NOW).map { it.id })
+        assertEquals(listOf("cal:a", "cal:c", "cal:d"), searchMeetings(all, "budget", keys, NOW).map { it.id })
+    }
+
     @Test fun transcriptHitRowShowsSaidText() {
         val title = meeting("cal:t", "Budget review", at(2, 10))
         val said = meeting("cal:s", "Standup", at(2, 11))

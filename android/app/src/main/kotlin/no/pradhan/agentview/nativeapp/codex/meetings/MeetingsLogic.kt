@@ -223,12 +223,13 @@ fun filterMeetings(meetings: List<Row>, items: List<Row>, chips: Set<String>, no
 
 // web searchMeetings in meetings.ts: the shared ranking, then the meetings whose transcript the hub found (said holds profile:id).
 fun searchMeetings(meetings: List<Row>, query: String, said: Set<String> = emptySet(), now: Long = System.currentTimeMillis()): List<Row> {
-    val w = queryWords(query)
-    if (w.isEmpty()) return meetings
-    val found = rankMeetings(meetings, w, now)
+    if (query.isBlank()) return meetings
+    val q = parseQuery(query)
+    val found = rankMeetings(meetings, q.words, now, q.people)
     if (said.isEmpty()) return found
     val hit = found.toSet()
-    return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said }
+    fun attended(m: Row) = q.people.all { m.str("people").orEmpty().lowercase().contains(it) }
+    return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said && attended(it) }
 }
 
 // A listed meeting's meta: the transcript text the search found (web MeetingRow said), else time and profile.

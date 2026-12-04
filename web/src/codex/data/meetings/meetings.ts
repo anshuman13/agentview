@@ -278,15 +278,16 @@ export function countdown(m: Meeting, now: number) {
   return `Ends in ${span(m.ends_at - now)}`;
 }
 
-// The shared meeting search (every word in title, people, notes, summary or decisions, ranked), then those only the
-// hub found in the transcript text (said, by profile:id).
+// The shared meeting search (every word in title, people, notes, summary or decisions and every @person in the people,
+// ranked), then those only the hub found in the transcript text (said, by profile:id) that have every @person.
 export function searchMeetings<M extends Meeting>(meetings: M[], query: string, said?: ReadonlyMap<string, string>, now = Date.now()) {
-  const words = queryWords(query);
-  if (!words.length) return meetings;
-  const found = rankMeetings(meetings, words, now);
+  if (!query.trim()) return meetings;
+  const { words, people } = parseQuery(query);
+  const found = rankMeetings(meetings, words, now, people);
   if (!said?.size) return found;
   const hit = new Set(found);
-  return [...found, ...meetings.filter((m) => !hit.has(m) && said.has(`${m.profile}:${m.id}`))];
+  const attended = (m: M) => people.every((p) => (m.people ?? '').toLowerCase().includes(p));
+  return [...found, ...meetings.filter((m) => !hit.has(m) && said.has(`${m.profile}:${m.id}`) && attended(m))];
 }
 
 // How a Meetings page search row shows: the plain query words marked in its title and transcript text, and the query
