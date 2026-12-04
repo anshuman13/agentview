@@ -453,7 +453,7 @@ private fun NeedRow(n: Need, now: Long, actions: TaskActions, hub: Hub, onOpen: 
             trailing = { Button("Review", onReview, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) })
         is Need.JustEnded -> {
             val clip = LocalClipboardManager.current
-            ListRow(n.meeting.title?.takeIf { it.isNotBlank() } ?: UNTITLED, "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
+            ListRow(meetingTitle(n.meeting), "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
                 trailing = {
                     MoreButton { close ->
                         MenuItem("Copy follow-up", "mail", { close(); clip.setText(AnnotatedString(followUpText(n.meeting, n.actions))); actions.say("Follow-up copied") })

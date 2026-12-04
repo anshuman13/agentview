@@ -30,6 +30,7 @@ import no.pradhan.agentview.nativeapp.codex.OVERDUE
 import no.pradhan.agentview.nativeapp.codex.isDropped
 import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.Today
@@ -144,7 +145,7 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
                 Group {
                     rows.take(shown).forEachIndexed { i, d ->
                         if (i > 0) Hairline()
-                        ListRow(d.text, "${d.meeting.title ?: "Meeting"} · ${whenText(d.at, now)}", onClick = { onOpen(d.meeting) })
+                        ListRow(d.text, "${meetingTitle(d.meeting)} · ${whenText(d.at, now)}", onClick = { onOpen(d.meeting) })
                     }
                 }
                 if (rows.size > shown) Button("Show more (${rows.size - shown})", { shown += PAGE_SIZE }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)

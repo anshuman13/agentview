@@ -59,6 +59,7 @@ import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.parseWhen
 
 import no.pradhan.agentview.nativeapp.codex.pinsOf
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.pointsFor
 import no.pradhan.agentview.nativeapp.codex.recentPeople
@@ -323,7 +324,7 @@ private fun LazyListScope.meetingDecisions(c: MeetingCtx) {
 }
 
 private fun prepGroups(c: MeetingCtx, pr: PrepData): List<DigestGroup> {
-    val meta = { x: Row -> "${x.title} · ${dayLabel(x.startsAt!!)}" }
+    val meta = { x: Row -> "${meetingTitle(x)} · ${dayLabel(x.startsAt!!)}" }
     return listOf(
         DigestGroup("actions", "Open actions", pr.prior.flatMap { p -> p.open.map { DigestLine(shownTitle(it), meta(p.meeting)) { c.onMeeting(p.meeting) } } }, true),
         DigestGroup("decisions", "Decisions", pr.prior.flatMap { p -> p.decisions.map { DigestLine(it.lineSequence().first(), meta(p.meeting)) { c.onMeeting(p.meeting) } } }, false),

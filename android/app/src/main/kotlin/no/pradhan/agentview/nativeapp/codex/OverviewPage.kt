@@ -224,7 +224,7 @@ private fun NeedRow(hub: Hub, d: OverviewData, k: String, asks: Map<String, Row>
         if (open) AskConfirm(ask, c.busy, c.error, c.cancel) { c.send(ask) }
     }
     else when (val n = d.needs.first { it.keys[0] == k }) {
-        is Need.JustEnded -> ListRow(n.meeting.title?.takeIf { it.isNotBlank() } ?: UNTITLED, "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
+        is Need.JustEnded -> ListRow(meetingTitle(n.meeting), "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
             trailing = needButton("Copy follow-up", n) { clip.setText(AnnotatedString(followUpText(n.meeting, n.actions))); actions.say("Follow-up copied") })
         is Need.FailedJobRow -> ListRow("${n.job.str("name")?.ifEmpty { null } ?: "Job"} failed", listOfNotNull(firstLine(n.run.str("output")).ifEmpty { null }, n.run.long("finished_at")?.let { agoText(it, now) }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onJob(n.job) },
             trailing = needButton("Run again", n, canRunNow(n.job, listOf(n.run), now)) { runJobNow(hub, actions, n.job) })

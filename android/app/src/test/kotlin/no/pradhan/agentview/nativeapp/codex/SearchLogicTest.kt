@@ -81,6 +81,11 @@ class SearchLogicTest {
         }
     }
 
+    @Test fun meetingTitleFallsBackToUntitledForANullOrBlankTitle() {
+        fun m(title: String?) = Row("meetings", "m", WORK, f = if (title == null) emptyMap() else mapOf("title" to JsonPrimitive(title)))
+        assertEquals(listOf("Untitled", "Untitled", "Sync"), listOf(m(null), m("  "), m(" Sync ")).map(::meetingTitle))
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))

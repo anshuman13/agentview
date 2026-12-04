@@ -64,6 +64,8 @@ fun searchMarks(row: Row, query: String, title: String = shownTitle(row)): Marks
 fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
     ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(120) ?: UNTITLED
 
+fun meetingTitle(m: Row) = m.title?.trim()?.ifEmpty { null } ?: UNTITLED
+
 // The task check circle's spoken label, named by the shown title.
 fun checkLabel(row: Row, done: Boolean, picking: Boolean, selected: Boolean): String {
     val t = shownTitle(row)

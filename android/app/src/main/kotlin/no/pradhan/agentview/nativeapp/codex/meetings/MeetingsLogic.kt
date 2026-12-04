@@ -29,6 +29,7 @@ import no.pradhan.agentview.nativeapp.codex.isSaid
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.split
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.parseQuery
 import no.pradhan.agentview.nativeapp.codex.firstName
@@ -370,7 +371,7 @@ fun meetingMarkdown(m: Row, actions: List<Row>): String {
 // Mirrors personMarkdown of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.
 fun personMarkdown(name: String, commitments: List<Commitment>, questions: List<Question>, tasks: List<Row>, points: List<Row>, pins: List<Row>, meetings: List<Row>, claims: List<Row>): String {
     val sections = listOf(
-        "Commitments" to commitments.map { "${it.what} (${it.meeting.title ?: "Meeting"})" },
+        "Commitments" to commitments.map { "${it.what} (${meetingTitle(it.meeting)})" },
         "Open questions" to questions.map { it.text },
         "Open tasks" to tasks.map { shownTitle(it) },
         "To raise" to points.map { shownTitle(it) },

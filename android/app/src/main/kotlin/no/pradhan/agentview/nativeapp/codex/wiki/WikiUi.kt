@@ -51,6 +51,7 @@ import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.parseQuery
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.liveRows
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.split
@@ -189,7 +190,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
             lazyGroup(if (allDrift) drift else drift.take(3), key = { "drift:${it.fact.key}" }) { r ->
                 val f = r.fact
                 val d = r.decision
-                ListRow(f.str("text") ?: "", "${titles[f.str("page_id")]} · ${d.meeting.title ?: "Meeting"}, ${shortDate(d.at, now)}: ${d.text}", onClick = { onClaim(f) })
+                ListRow(f.str("text") ?: "", "${titles[f.str("page_id")]} · ${meetingTitle(d.meeting)}, ${shortDate(d.at, now)}: ${d.text}", onClick = { onClaim(f) })
             }
             if (!allDrift && drift.size > 3) item { Button("Show all ${drift.size}", { allDrift = true }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
         }

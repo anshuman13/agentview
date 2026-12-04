@@ -112,7 +112,7 @@ fun QuestionList(rows: List<Question>, now: Long, onOpen: (Row) -> Unit, onResol
     Group {
         rows.forEachIndexed { i, q ->
             if (i > 0) Hairline()
-            ListRow(q.text, "${q.meeting.title ?: "Meeting"} · ${whenText(q.at, now)}", onClick = { onOpen(q.meeting) },
+            ListRow(q.text, "${meetingTitle(q.meeting)} · ${whenText(q.at, now)}", onClick = { onOpen(q.meeting) },
                 trailing = { Button("Resolve", { onResolve(q) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
         }
     }

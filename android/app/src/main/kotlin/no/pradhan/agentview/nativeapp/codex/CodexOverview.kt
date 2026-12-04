@@ -59,7 +59,7 @@ fun meetingsOf(meetings: List<Row>, profile: String?, now: Long): Meetings {
 // The Overview's "Nothing today. Next:" hint: the earlier of the next dated task and the next meeting, a meeting by its clock time.
 fun overviewNextText(none: String, later: Row?, meeting: Row?, now: Long) = when {
     later != null && (meeting == null || later.at!! < meeting.startsAt!!) -> "$none. Next: ${whenText(later.at!!, now)} ${shownTitle(later)}"
-    meeting != null -> "$none. Next: ${whenText(meeting.startsAt!!, now, clockOnly = true)} ${meeting.title?.takeIf { it.isNotBlank() } ?: UNTITLED}"
+    meeting != null -> "$none. Next: ${whenText(meeting.startsAt!!, now, clockOnly = true)} ${meetingTitle(meeting)}"
     else -> none
 }
 
