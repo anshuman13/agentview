@@ -20,7 +20,7 @@ import { haptic } from '../ui/haptic';
 import { copyText, openMeeting, setView, showSnack, useView } from './view';
 import type { useSplit } from './tasks/split';
 import { dismissedKeys, withDismissal } from '../../../shared/dismissed';
-import { jobName, meetingTitle } from '../../../shared/util';
+import { chatName, jobName, meetingTitle } from '../../../shared/util';
 
 const waitKey = (c: Chat) => `${c.profile}:${c.id}:${c.last_at ?? ''}`;
 const urlKey = (u: string | null | undefined) => (safeHref(u) ? [`url:${safeHref(u)}`] : []);
@@ -92,14 +92,14 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
       });
   };
   const chatTask = (c: Chat) => {
-    const name = c.name ?? 'DM';
+    const name = chatName(c);
     capture(waitKey(c), `Reply to ${name}`, c.profile, 'task', (r) => store.update(r, { text: [c.summary, safeHref(c.url)].filter(Boolean).join('\n\n') || null, source: 'slack', people: `${name} · DM` }), () => hideChat(c), () => unhideChat(c));
   };
   const bulletTask = (b: Brief, x: Bullet) => {
     capture(bulletKey(x), x.why ? `${x.title}: ${x.why}` : x.title, b.profile, 'task', (r) => (x.url ? store.update(r, { text: x.url }) : undefined), () => hideBullet(b, x), () => unhideBullet(b, x));
   };
   const chatNote = (c: Chat) => {
-    capture(waitKey(c), [c.name ?? 'DM', c.summary].filter(Boolean).join(': '), c.profile, 'note', (r) => (safeHref(c.url) ? store.update(r, { text: safeHref(c.url) }) : undefined), () => hideChat(c), () => unhideChat(c));
+    capture(waitKey(c), [chatName(c), c.summary].filter(Boolean).join(': '), c.profile, 'note', (r) => (safeHref(c.url) ? store.update(r, { text: safeHref(c.url) }) : undefined), () => hideChat(c), () => unhideChat(c));
   };
   const bulletNote = (b: Brief, x: Bullet) => {
     capture(bulletKey(x), x.why ? `${x.title}: ${x.why}` : x.title, b.profile, 'note', (r) => (x.url ? store.update(r, { text: x.url }) : undefined), () => hideBullet(b, x), () => unhideBullet(b, x));
@@ -115,7 +115,7 @@ export function needLine(x: Need, onShowOld: () => void): { title: string | null
     case 'failedJob': return { title: `${jobName(x.job)} failed`, meta: [firstLine(x.run.output), ago(x.run.finished_at!, ' ago')].filter(Boolean).join(' · '), open: () => setView({ list: 'jobs', open: rowKey(x.job) }) };
     case 'staleAsks': return { title: `${plural(x.count, 'ask')} older than ${STALE_DAYS} days`, meta: `oldest ${ago(x.oldest)}`, open: onShowOld };
     case 'wiki': return { title: `${x.count} wiki ${x.count === 1 ? 'claim waits' : 'claims wait'} for you`, meta: 'Review all', open: () => setView({ list: 'wiki', open: 'review', anchor: null, person: null }) };
-    case 'dm': return { title: x.chat.name ?? 'DM', meta: `DM · ${x.chat.last_at ? `${ago(x.chat.last_at, ' ago')} · ` : ''}${x.chat.summary ?? ''}`, open: () => setView({ person: x.chat.name }) };
+    case 'dm': return { title: chatName(x.chat), meta: `DM · ${x.chat.last_at ? `${ago(x.chat.last_at, ' ago')} · ` : ''}${x.chat.summary ?? ''}`, open: () => { if (x.chat.name?.trim()) setView({ person: x.chat.name.trim() }); } };
     case 'slack': return { title: x.x.title, meta: `Slack${x.x.why ? ` · ${x.x.why}` : ''}`, open: () => setView({ list: 'summary', open: null }) };
   }
 }
@@ -143,7 +143,7 @@ export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsY
         const c = x.chat;
         return (
           <Swipe key={c.profile + c.id} onLeft={() => n.dismissChat(c)} leftLabel="Dismiss" leftIcon="close">
-            <CardRow title={c.name} meta={`DM · ${c.last_at ? `${ago(c.last_at, ' ago')} · ` : ''}${c.summary ?? ''}`} onOpen={() => setView({ person: c.name })}
+            <CardRow title={chatName(c)} meta={`DM · ${c.last_at ? `${ago(c.last_at, ' ago')} · ` : ''}${c.summary ?? ''}`} onOpen={() => { if (c.name?.trim()) setView({ person: c.name.trim() }); }}
               menu={(
                 <>
                   <MenuItem icon="add" onClick={() => n.chatTask(c)}>Make task</MenuItem>

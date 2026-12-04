@@ -231,7 +231,7 @@ private fun NeedRow(hub: Hub, d: OverviewData, k: String, asks: Map<String, Row>
         is Need.StaleAsks -> ListRow("${plural(n.count, "ask")} older than $STALE_DAYS days", "oldest ${agoShort(n.oldest, now)}", onClick = onNeeds)
         is Need.Wiki -> ListRow("${n.count} wiki ${if (n.count == 1) "claim waits" else "claims wait"} for you", "Review all", onClick = onNeeds)
         is Need.Slack -> ListRow(n.bullet.title, "Slack" + (n.bullet.why.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""), lines = 1, metaLines = 1, onClick = { safeHref(n.bullet.url)?.let { uri.openUri(it) } ?: onNeeds() })
-        is Need.Dm -> ListRow(n.chat.str("name") ?: "DM", listOfNotNull("DM", n.chat.long("last_at")?.let { agoText(it, now) }, n.chat.str("summary")?.ifEmpty { null }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { safeHref(n.chat.str("url"))?.let { uri.openUri(it) } ?: onNeeds() },
+        is Need.Dm -> ListRow(chatName(n.chat), listOfNotNull("DM", n.chat.long("last_at")?.let { agoText(it, now) }, n.chat.str("summary")?.ifEmpty { null }).joinToString(" · "), lines = 1, metaLines = 1, onClick = { safeHref(n.chat.str("url"))?.let { uri.openUri(it) } ?: onNeeds() },
             trailing = needButton("Dismiss", n, !hub.readOnly) { dismissNeed(hub, actions, n) })
     }
 }

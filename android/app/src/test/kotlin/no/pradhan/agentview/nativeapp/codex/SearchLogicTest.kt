@@ -102,6 +102,11 @@ class SearchLogicTest {
         assertEquals(listOf("Budget", "Untitled", "Ship it"), listOf(p("  ", " Budget "), p(null, " "), p(" Ship it ", "x")).map(::pinText))
     }
 
+    @Test fun chatNameUsesTheTrimmedNameElseDm() {
+        fun c(name: String?) = Row("chats", "x", WORK, f = listOfNotNull(name?.let { "name" to JsonPrimitive(it) }).toMap())
+        assertEquals(listOf("DM", "DM", "Ana"), listOf(c(null), c("  "), c(" Ana ")).map(::chatName))
+    }
+
     @Test fun taskSearchRowsFindNotesAndOldDoneTasksOfTheProfile() {
         fun r(id: String, status: String, profile: String = WORK, deleted: Boolean = false) =
             Row("items", id, profile, deleted = deleted, f = mapOf("title" to JsonPrimitive("budget $id"), "status" to JsonPrimitive(status)))
