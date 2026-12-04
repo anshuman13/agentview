@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { unmadeActions } from './noteActions';
+import { shownTitle } from './util';
 
 const same = (t: string) => t;
 
@@ -16,5 +17,9 @@ describe('unmadeActions', () => {
   it('matches after the due date is stripped and offers a repeated line once', () => {
     const strip = (t: string) => t.replace(/ friday$/, '');
     expect(unmadeActions('- [ ] send deck friday\n- [ ] ping Bo friday\n- [ ] ping Bo', ['send deck'], strip)).toEqual(['ping Bo friday']);
+  });
+
+  it('matches a text-only action by its shown title', () => {
+    expect(unmadeActions('- [ ] Send the deck\n- [ ] book room', [shownTitle({ title: null, text: 'Send the deck\nto Ada' })], same)).toEqual(['book room']);
   });
 });

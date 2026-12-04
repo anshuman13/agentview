@@ -11,6 +11,7 @@ import { Icon } from '../../ui/Icon';
 import { safeHref } from '../../ui/util';
 import { Voice, useDictation } from '../../chat/composer/Voice';
 import { unmadeActions } from '../../../../shared/noteActions';
+import { shownTitle } from '../../../../shared/util';
 import { clearNotesFocus, copyText, openSeries, setView, showSnack } from '../view';
 import { Fold } from '../Fold';
 import { ActionRow } from './ActionRow';
@@ -89,7 +90,7 @@ export function Notes({ m, editing, setEditing }: { m: Meeting; editing: boolean
 export function NoteActions({ m, all }: { m: Meeting; all: ItemRow[] }) {
   const store = useAssistantStore();
   const [busy, setBusy] = useState(false);
-  const lines = unmadeActions(m.notes ?? '', all.filter((r) => r.status === 'open' || r.status === 'done').map((r) => r.title ?? ''), titleOf);
+  const lines = unmadeActions(m.notes ?? '', all.filter((r) => r.status === 'open' || r.status === 'done').map((r) => shownTitle(r)), titleOf);
   if (!lines.length) return null;
   const make = async () => {
     setBusy(true);
