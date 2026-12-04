@@ -133,6 +133,7 @@ const stripChanges = [
   stripRow('meetings', 'sm1', { title: 'Platform weekly', starts_at: stripDay(0) + 15 * 3_600_000, ends_at: stripDay(0) + 16 * 3_600_000 }),
   stripRow('meetings', 'sm2', { title: 'Design review', starts_at: stripDay(2) + 10 * 3_600_000, ends_at: stripDay(2) + 11 * 3_600_000 }),
 ];
+const boardChanges = [...stripChanges, stripRow('items', 'o1', { title: 'Send the quarterly budget numbers to finance', status: 'open', at: stripDay(-1) + 10 * 3_600_000 })];
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`Tasks week strip in ${scheme}`, async ({ page }, info) => {
@@ -165,7 +166,7 @@ for (const scheme of ['light', 'dark'] as const) {
 for (const scheme of ['light', 'dark'] as const) {
   test(`Tasks board view in ${scheme}`, async ({ page }, info) => {
     await page.clock.install({ time: stripNoon });
-    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: stripChanges } }));
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: boardChanges } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
     const openTasks = async () => {
@@ -183,6 +184,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(cols.nth(2)).toContainText('Design review');
     await expect(cols.nth(5)).toContainText('Later task 1');
     await expect(cols.nth(1)).toContainText('Nothing planned');
+    const rowIn = (text: string) => cols.nth(0).locator('.tk-row').filter({ hasText: text });
+    const lateTitle = await rowIn('quarterly budget').locator('.ui-row-title').boundingBox();
+    const plainTitle = await rowIn('Today task 6').locator('.ui-row-title').boundingBox();
+    const badge = await rowIn('quarterly budget').getByLabel('Overdue').boundingBox();
+    expect(Math.abs(lateTitle!.width - plainTitle!.width)).toBeLessThanOrEqual(2);
+    expect(badge!.y).toBeGreaterThanOrEqual(lateTitle!.y + lateTitle!.height);
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`tasks-board-${scheme}.png`) });
     await page.goto('/?view=assistant');

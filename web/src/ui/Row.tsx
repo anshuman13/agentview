@@ -5,10 +5,11 @@ import { useLongPress } from './longPress';
 import { cx } from './util';
 
 
-export function Row({ leading, title, meta, state, trailing, menu, lines = 2, href, plain, action, className, onLongPress, ...rest }: Omit<ComponentPropsWithoutRef<'button'>, 'title' | 'children'> & {
+export function Row({ leading, title, meta, below, state, trailing, menu, lines = 2, href, plain, action, className, onLongPress, ...rest }: Omit<ComponentPropsWithoutRef<'button'>, 'title' | 'children'> & {
   leading?: ReactNode;
   title: ReactNode;
   meta?: ReactNode;
+  below?: ReactNode;
   state?: ReactNode;
   trailing?: ReactNode;
   lines?: 1 | 2;
@@ -32,6 +33,7 @@ export function Row({ leading, title, meta, state, trailing, menu, lines = 2, hr
       <span className="ui-row-body">
         <span className={cx('ui-row-title', lines === 2 && 'two')} title={typeof title === 'string' ? title : undefined}>{title}</span>
         {meta && <span className="ui-row-meta" title={typeof meta === 'string' ? meta : undefined}>{meta}</span>}
+        {below && <span className="ui-row-below">{below}</span>}
       </span>
       {state !== undefined && <span className="ui-row-state">{state}</span>}
       {trailing && <span className="ui-row-trail">{trailing}</span>}

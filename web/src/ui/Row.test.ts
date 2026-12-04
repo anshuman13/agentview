@@ -12,6 +12,11 @@ describe('Row state slot', () => {
     expect(html(createElement(Row, { title: 'A', state: 'Failed' }))).toContain('<span class="ui-row-state">Failed</span>');
     expect(html(createElement(Row, { title: 'A' }))).not.toContain('ui-row-state');
   });
+
+  it('draws below inside the body after the meta', () => {
+    expect(html(createElement(Row, { title: 'A', meta: 'M', below: 'B' }))).toContain('<span class="ui-row-meta" title="M">M</span><span class="ui-row-below">B</span></span>');
+    expect(html(createElement(Row, { title: 'A' }))).not.toContain('ui-row-below');
+  });
 });
 
 describe('Row menu', () => {

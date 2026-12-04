@@ -41,7 +41,7 @@ export function todayTaskText(r: ItemRow, late: boolean, risk: string | undefine
 // inDay: the row sits under its day header, so it shows only an exact clock time.
 // picking: selection mode, where a tap on a selectable row calls onOpen to toggle it and selected shows it chosen.
 // mark: a search query whose plain words are bold in the title, or in a snippet in the meta when the title has none.
-export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected, mark, today }: { row: ItemRow; onOpen: () => void; onGrab?: (e: React.PointerEvent) => void; lifted?: boolean; inDay?: boolean; picking?: boolean; selected?: boolean; mark?: string; today?: { late: boolean; risk?: string } }) {
+export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected, mark, today, stacked }: { row: ItemRow; onOpen: () => void; onGrab?: (e: React.PointerEvent) => void; lifted?: boolean; inDay?: boolean; picking?: boolean; selected?: boolean; mark?: string; today?: { late: boolean; risk?: string }; stacked?: boolean }) {
   const act = useActions();
   const at = atTime(row.at);
   const now = Date.now();
@@ -52,6 +52,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
   const due = dueText(row, now, inDay);
   const parts = taskMetaParts(row, useMeetingTitles());
   const { extra, preview, origin } = parts;
+  const badge = today?.late ? <Badge status="late" reason="Overdue" /> : row.status === 'suggested' ? <Badge status="waiting" label="To review" /> : null;
   const text = today && todayTaskText(row, today.late, today.risk, parts, now);
   const later = nextNine(new Date(Math.max(at ?? 0, now)), row.profile);
   const closed = closedMeta(row);
@@ -76,7 +77,8 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
       leading={picking && !isNote ? <span className={`as-check${isDone ? ' on' : selected ? ' picked' : ''}`}><Icon name={selected || isDone ? 'pass-filled' : 'circle-large-outline'} /></span> : <Check row={row} />}
       title={text ? text.title : marks ? <Hl text={shownTitle(row)} hits={marks.title} /> : shownTitle(row)}
       meta={meta}
-      state={today?.late ? <Badge status="late" reason="Overdue" /> : row.status === 'suggested' ? <Badge status="waiting" label="To review" /> : null}
+      state={stacked ? undefined : badge}
+      below={stacked ? badge : undefined}
       menu={!picking && <TaskMenuItems row={row} late={late > 0} onOpen={onOpen} />}
     />
   );
