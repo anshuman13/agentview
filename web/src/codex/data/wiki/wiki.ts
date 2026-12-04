@@ -3,7 +3,7 @@ import { replaceTarget } from '../../../../../shared/claimActions';
 import { givenPreferences } from '../../../../../shared/preferences';
 import { decisionKey, keyWords, mayChange, similarClaim, titleWords } from '../../../../../shared/claimMatch';
 import { proposalSource } from '../../../../../shared/proposalSource';
-import { UNTITLED } from '../../../../../shared/util';
+import { pageTitle } from '../../../../../shared/util';
 import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
 import { hitSnippet, matchHits, parseQuery } from '../../../../../shared/taskSearch';
 import { newId, rowKey, type Profile } from '../sync';
@@ -258,7 +258,7 @@ export function searchWiki(pages: Page[], facts: Fact[], query: string) {
 export function wikiCardSearch(page: Page, query: string) {
   const words = parseQuery(query).words;
   const plain = words.join(' ');
-  const title = page.title || UNTITLED;
+  const title = pageTitle(page);
   const snip = hitSnippet(title, words, page.summary);
   const summary = snip || page.summary || '';
   return { titleHits: matchHits(title, plain), summary, summaryHits: snip ? matchHits(snip, plain) : [] };
@@ -346,7 +346,7 @@ export function reviewList(pages: Page[], facts: Fact[], filter: string) {
     const key = page ? rowKey(page) : 'memory';
     const s = sections.get(key);
     if (s) s.claims.push(f);
-    else sections.set(key, { key, title: page ? `${page.title || UNTITLED}${page.state === 'proposed' ? ' (new page)' : ''}` : 'Memory', claims: [f] });
+    else sections.set(key, { key, title: page ? `${pageTitle(page)}${page.state === 'proposed' ? ' (new page)' : ''}` : 'Memory', claims: [f] });
   }
   return { filters: chips, filter: shown, sections: [...sections.values()].sort((a, b) => Number(a.key === 'memory') - Number(b.key === 'memory')) };
 }

@@ -22,7 +22,7 @@ import { CodexHead } from '../CodexHead';
 import { MEMORY, shortDate } from './shared';
 import { ago, Hl, plural } from '../../ui/util';
 import { matchHits, parseQuery } from '../../../../shared/taskSearch';
-import { UNTITLED } from '../../../../shared/util';
+import { pageTitle } from '../../../../shared/util';
 import { Sheet } from '../../ui/Sheet';
 
 const SECTION_ORDER = ['Teams', 'Projects', 'People', 'Practices'];
@@ -41,7 +41,7 @@ export function Overview({ page }: { page: Page }) {
     <button className="wk-overview" onClick={() => setView({ open: page.id, anchor: null })}>
       <span className="wk-overview-mark"><Icon name="organization" /></span>
       <span className="wk-overview-body">
-        <span className="wk-overview-title">{page.title}</span>
+        <span className="wk-overview-title">{pageTitle(page)}</span>
         <span className="wk-overview-summary">{page.summary}</span>
       </span>
       <Icon name="chevron-right" />
@@ -55,7 +55,7 @@ function PageCard({ page, stats, query }: { page: Page; stats: Map<string | null
   return (
     <button className="wk-card" onClick={() => setView({ open: page.id, anchor: null })}>
       <PageTile page={page} />
-      <span className="wk-card-title"><Hl text={page.title || UNTITLED} hits={m.titleHits} /></span>
+      <span className="wk-card-title"><Hl text={pageTitle(page)} hits={m.titleHits} /></span>
       <span className="wk-card-summary"><Hl text={m.summary} hits={m.summaryHits} /></span>
       <span className="wk-card-foot">
         <span>{shortDate(Math.max(page.updated_at, st.updated))}</span>
@@ -72,12 +72,12 @@ function PageRow({ page, proposed }: { page: Page; proposed: Set<string | null> 
   const open = () => setView({ open: page.id, anchor: null });
   const archive = () => {
     void store.editRow('pages', page, { state: 'retired' });
-    showSnack(`Archived ${page.title}`, () => void store.editRow('pages', page, { state: null }));
+    showSnack(`Archived ${pageTitle(page)}`, () => void store.editRow('pages', page, { state: null }));
   };
   return (
     <CardRow
       leading={<PageTile page={page} />}
-      title={page.title}
+      title={pageTitle(page)}
       badge={needsReview(page, proposed) ? { status: 'waiting', label: 'Needs review' } : null}
       onOpen={open}
       menu={(
@@ -95,12 +95,12 @@ function Archived({ pages }: { pages: Page[] }) {
   const store = useAssistantStore();
   const restore = (p: Page) => {
     void store.editRow('pages', p, { state: null });
-    showSnack(`Restored ${p.title}`, () => void store.editRow('pages', p, { state: 'retired' }));
+    showSnack(`Restored ${pageTitle(p)}`, () => void store.editRow('pages', p, { state: 'retired' }));
   };
   return (
     <div className="ui-group">
       {pages.map((p) => (
-        <Row key={p.profile + p.id} plain leading={<PageTile page={p} />} title={p.title} meta={`${p.section || 'Pages'} · Archived ${ago(p.updated_at)}`}
+        <Row key={p.profile + p.id} plain leading={<PageTile page={p} />} title={pageTitle(p)} meta={`${p.section || 'Pages'} · Archived ${ago(p.updated_at)}`}
           trailing={<Button variant="plain" size="sm" onClick={() => restore(p)}>Restore</Button>} />
       ))}
     </div>

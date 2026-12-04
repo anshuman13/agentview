@@ -53,6 +53,7 @@ import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.split
 import no.pradhan.agentview.nativeapp.codex.splitTitle
@@ -151,7 +152,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
             }
             if (hits.pages.isNotEmpty()) {
                 item { SectionHeader("Pages", hits.pages.size.toString()) }
-                item { Group { hits.pages.forEachIndexed { i, p -> if (i > 0) Hairline(); ListRow(bolded(p.title ?: UNTITLED, plain), wikiCardSummary(p, query).let { c -> c.text?.let { if (c.marked) bolded(it, plain) else it } }, onClick = { onOpen(p) }) } } }
+                item { Group { hits.pages.forEachIndexed { i, p -> if (i > 0) Hairline(); ListRow(bolded(pageTitle(p), plain), wikiCardSummary(p, query).let { c -> c.text?.let { if (c.marked) bolded(it, plain) else it } }, onClick = { onOpen(p) }) } } }
             }
             if (hits.claims.isNotEmpty()) {
                 item { SectionHeader("Claims", hits.claims.size.toString()) }
@@ -206,7 +207,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
                 Group {
                     s.pages.forEachIndexed { i, p ->
                         if (i > 0) Hairline()
-                        ListRow(p.title ?: UNTITLED, leading = { PageTile(p) }, onClick = { onOpen(p) },
+                        ListRow(pageTitle(p), leading = { PageTile(p) }, onClick = { onOpen(p) },
                             state = if (pageNeedsReview(p, facts)) ({ Badge("Needs review", BadgeTone.Waiting) }) else null,
                             menu = { dismiss ->
                                 MenuItem("Open", "file", { dismiss(); onOpen(p) })
@@ -240,7 +241,7 @@ private fun ArchivedSheet(pages: List<Row>, now: Long, actions: TaskActions, rea
         Group {
             pages.forEachIndexed { i, p ->
                 if (i > 0) Hairline()
-                ListRow(p.title ?: UNTITLED, "${p.str("section")?.ifEmpty { null } ?: "Pages"} · Archived ${agoShort(p.updatedAt, now)}", leading = { PageTile(p) },
+                ListRow(pageTitle(p), "${p.str("section")?.ifEmpty { null } ?: "Pages"} · Archived ${agoShort(p.updatedAt, now)}", leading = { PageTile(p) },
                     trailing = if (readOnly) null else ({ Button("Restore", { actions.change(p, mapOf("state" to null), "Restored ${p.title}") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }))
             }
         }
@@ -466,7 +467,7 @@ fun WikiPageView(st: CodexState, page: Row, profile: String?, now: Long, actions
     val clip = LocalClipboardManager.current
     if (renaming) TextDialog("Rename page", page.title ?: "", "Save", { t -> editedClaimText(page.title, t)?.let { actions.change(page, mapOf("title" to it), "Renamed") } }, { renaming = false }, maxLength = 120)
     if (rejecting) ConfirmDialog("Reject ${plural(proposed.size, "claim")}?", page.title ?: "", "Reject all", { review.reject(proposed); decided = "Rejected ${plural(proposed.size, "claim")}" }) { rejecting = false }
-    if (asking && onAsk != null) ClaimTextSheet("Ask", "", "Ask", { asking = false }, "Ask about ${page.title ?: UNTITLED}") { q -> onAsk(wikiAskText(q, st.pages, facts, page.id, now)) }
+    if (asking && onAsk != null) ClaimTextSheet("Ask", "", "Ask", { asking = false }, "Ask about ${pageTitle(page)}") { q -> onAsk(wikiAskText(q, st.pages, facts, page.id, now)) }
     val listState = rememberLazyListState()
     var seek by remember(page.key, anchor) { mutableStateOf(anchor) }
     var flash by remember(page.key, anchor) { mutableStateOf<String?>(null) }
@@ -485,7 +486,7 @@ fun WikiPageView(st: CodexState, page: Row, profile: String?, now: Long, actions
         item {
             Column(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 LayoutRow(verticalAlignment = Alignment.CenterVertically) {
-                    Text(page.title ?: UNTITLED, Modifier.weight(1f), style = SerifTitle)
+                    Text(pageTitle(page), Modifier.weight(1f), style = SerifTitle)
                     MoreButton { dismiss ->
                         val pick = { act: () -> Unit -> { dismiss(); act() } }
                         if (!memory && onAsk != null) MenuItem("Ask", "sparkle", pick { asking = true })

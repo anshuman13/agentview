@@ -17,6 +17,7 @@ import { ClaimGroups, OlderClaims, PendingBanner, ProposeForm } from './WikiPage
 import { PageTile } from './PageTile';
 import { useReview } from './Review';
 import { MEMORY, memoryPage } from './shared';
+import { pageTitle } from '../../../../shared/util';
 
 export function WikiPage({ id }: { id: string }) {
   const { pages, facts, meetings } = useCodex();
@@ -84,7 +85,7 @@ export function WikiPage({ id }: { id: string }) {
               <ClaimGroups groups={visible} page={page.title ?? ''} flash={flash} mentions={mentions} review={review} ungiven={ungiven} />
               <ShowMore shown={shown} total={total} onMore={more} />
               <OlderClaims older={older} stale={stale} open={showOlder} toggle={() => setShowOlder((v) => !v)} page={page.title ?? ''} flash={flash} />
-              {!groups.length && !older.length && (pid ? <EmptyState size="sm" icon="book" area="wiki" title="No claims yet" hint={`They appear here as meetings, Slack threads and issues mention ${page.title}`} />
+              {!groups.length && !older.length && (pid ? <EmptyState size="sm" icon="book" area="wiki" title="No claims yet" hint={`They appear here as meetings, Slack threads and issues mention ${pageTitle(page)}`} />
                 : <EmptyState size="sm" icon="book" area="wiki" title="Nothing remembered yet" hint="Use Remember to add one" />)}
             </article>
           </div>
@@ -93,7 +94,7 @@ export function WikiPage({ id }: { id: string }) {
       {confirm && <Confirm {...confirm} onClose={() => setConfirm(null)} />}
       {asking && page && (
         <Sheet label="Ask" onClose={() => { setAsking(false); moreBtn.current?.focus(); }}>
-          <AskBar placeholder={`Ask about ${page.title}`} onAsk={(q) => { const ok = ask(wikiAskText(q, pages, facts, id), page.profile); if (ok) setAsking(false); return ok; }} />
+          <AskBar placeholder={`Ask about ${pageTitle(page)}`} onAsk={(q) => { const ok = ask(wikiAskText(q, pages, facts, id), page.profile); if (ok) setAsking(false); return ok; }} />
         </Sheet>
       )}
     </div>

@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.chat.s
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
+import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -302,7 +303,7 @@ fun hasLiveClaims(groups: List<ClaimGroup>) = groups.any { g -> g.claims.any { i
 
 // The page as Markdown: web/src/codex/data/wiki/wikiMarkdown.ts, checked by shared/fixtures/wiki-markdown.json.
 fun wikiMarkdown(title: String?, groups: List<ClaimGroup>): String {
-    val out = mutableListOf("# ${title?.ifEmpty { null } ?: UNTITLED}")
+    val out = mutableListOf("# ${title?.trim()?.ifEmpty { null } ?: UNTITLED}")
     for (g in groups) {
         val live = g.claims.filter { it.fact.str("state") != "proposed" }
         if (live.isEmpty()) continue
@@ -411,7 +412,7 @@ fun searchWiki(pages: List<Row>, facts: List<Row>, query: String): WikiHits {
 data class WikiCardSummary(val text: String?, val marked: Boolean)
 
 fun wikiCardSummary(page: Row, query: String): WikiCardSummary {
-    val snip = hitSnippet(page.title ?: UNTITLED, parseQuery(query).words, page.str("summary"))
+    val snip = hitSnippet(pageTitle(page), parseQuery(query).words, page.str("summary"))
     return if (snip.isNotEmpty()) WikiCardSummary(snip, true) else WikiCardSummary(page.str("summary")?.let { firstLine(it) }, false)
 }
 

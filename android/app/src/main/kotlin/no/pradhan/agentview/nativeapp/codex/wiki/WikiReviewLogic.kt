@@ -2,8 +2,8 @@ package no.pradhan.agentview.nativeapp.codex.wiki
 
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.toJson
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // web/src/codex/data/wiki/wiki.ts approveChanges and rejectChanges and wiki/ReviewList.tsx: deciding proposed claims.
@@ -112,7 +112,7 @@ fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
         if (keep) sections.getOrPut(page?.key ?: "memory") { page to ArrayList() }.second.add(f)
     }
     return ReviewList(chips, shown, sections.map { (key, v) ->
-        ReviewSection(key, v.first?.let { p -> (p.title?.ifEmpty { null } ?: UNTITLED) + if (p.str("state") == "proposed") " (new page)" else "" } ?: "Memory", v.second)
+        ReviewSection(key, v.first?.let { p -> pageTitle(p) + if (p.str("state") == "proposed") " (new page)" else "" } ?: "Memory", v.second)
     }.sortedBy { it.key == "memory" })
 }
 

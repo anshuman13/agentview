@@ -6,6 +6,7 @@ import { Menu, MenuItem, MenuSeparator } from '../../ui/Menu';
 import { Section } from '../../ui/Section';
 import { copyText, setView } from '../view';
 import { REVIEW } from './shared';
+import { pageTitle } from '../../../../shared/util';
 
 type Props = {
   page: Page;
@@ -28,7 +29,7 @@ export function WikiPageHead({ page, isMemory, groups, pending, renaming, setRen
   const pick = (run: () => void) => () => { setMenu(false); run(); };
   return (
     <Section
-      label={renaming === null ? page.title : <input autoFocus className="wk-rename" aria-label="Page title" value={renaming} onChange={(e) => setRenaming(e.target.value)} onFocus={(e) => e.target.select()} onBlur={onRename}
+      label={renaming === null ? pageTitle(page) : <input autoFocus className="wk-rename" aria-label="Page title" value={renaming} onChange={(e) => setRenaming(e.target.value)} onFocus={(e) => e.target.select()} onBlur={onRename}
         onKeyDown={(e) => { if (e.key === 'Enter') onRename(); if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true; setRenaming(null); } }} />}
       action={
         <span className="as-tt-actions">
