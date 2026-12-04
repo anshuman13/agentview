@@ -212,7 +212,7 @@ fun WikiIndexPage(st: CodexState, profile: String?, now: Long, actions: TaskActi
                             menu = { dismiss ->
                                 MenuItem("Open", "file", { dismiss(); onOpen(p) })
                                 MenuSeparator()
-                                MenuItem("Archive", "archive", { dismiss(); actions.change(p, mapOf("state" to "retired"), "Archived ${p.title}") }, danger = true)
+                                MenuItem("Archive", "archive", { dismiss(); actions.change(p, mapOf("state" to "retired"), "Archived ${pageTitle(p)}") }, danger = true)
                             })
                     }
                 }
@@ -242,7 +242,7 @@ private fun ArchivedSheet(pages: List<Row>, now: Long, actions: TaskActions, rea
             pages.forEachIndexed { i, p ->
                 if (i > 0) Hairline()
                 ListRow(pageTitle(p), "${p.str("section")?.ifEmpty { null } ?: "Pages"} · Archived ${agoShort(p.updatedAt, now)}", leading = { PageTile(p) },
-                    trailing = if (readOnly) null else ({ Button("Restore", { actions.change(p, mapOf("state" to null), "Restored ${p.title}") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }))
+                    trailing = if (readOnly) null else ({ Button("Restore", { actions.change(p, mapOf("state" to null), "Restored ${pageTitle(p)}") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }))
             }
         }
     }
@@ -498,7 +498,7 @@ fun WikiPageView(st: CodexState, page: Row, profile: String?, now: Long, actions
                         })
                         if (!memory) {
                             MenuSeparator()
-                            MenuItem("Archive", "archive", pick { actions.change(page, mapOf("state" to "retired"), "Archived ${page.title}"); onBack() }, danger = true)
+                            MenuItem("Archive", "archive", pick { actions.change(page, mapOf("state" to "retired"), "Archived ${pageTitle(page)}"); onBack() }, danger = true)
                         }
                     }
                 }
@@ -533,7 +533,7 @@ fun WikiPageView(st: CodexState, page: Row, profile: String?, now: Long, actions
         }
         if (groups.isEmpty() && older.isEmpty()) item {
             if (memory) EmptyState("Nothing remembered yet", "Use Remember to add one", icon = "book", hue = av.cKnowledge)
-            else EmptyState("No claims yet", "They appear here as meetings, Slack threads and issues mention ${page.title}", icon = "book", hue = av.cKnowledge)
+            else EmptyState("No claims yet", "They appear here as meetings, Slack threads and issues mention ${pageTitle(page)}", icon = "book", hue = av.cKnowledge)
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }

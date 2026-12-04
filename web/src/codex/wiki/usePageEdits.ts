@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useAssistantStore } from '../data';
 import { memoryClaim, newFact, saveMemoryClaim, type Page } from '../data/wiki/wiki';
 import { showSnack } from '../view';
+import { pageTitle } from '../../../../shared/util';
 
 export function usePageEdits(page: Page | undefined, pid: string | null, filter: string, back: () => void) {
   const store = useAssistantStore();
@@ -30,7 +31,7 @@ export function usePageEdits(page: Page | undefined, pid: string | null, filter:
   const archive = () => {
     if (!page) return;
     void store.editRow('pages', page, { state: 'retired' });
-    showSnack(`Archived ${page.title}`, () => void store.editRow('pages', page, { state: null }));
+    showSnack(`Archived ${pageTitle(page)}`, () => void store.editRow('pages', page, { state: null }));
     back();
   };
   return { cancelled, propose, remember, rename, archive };
