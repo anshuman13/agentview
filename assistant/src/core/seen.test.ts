@@ -56,3 +56,9 @@ test('matches unassigned meeting actions however old, not long-deleted ones', ()
   expect(seen.known('slack:x', 'Create Slack channel for prompts', 'Kim')).toBe(true);
   expect(seen.known('slack:y', 'Book offsite venue', null)).toBe(false);
 });
+
+test('matches a text-only item by its shown title', () => {
+  item('job:1', { source: 'job', title: null, text: 'Send the deck\nto Ada' });
+  const seen = seenItems(db, 'work', NOW);
+  expect(seen.known('slack:x', 'Send the deck', null)).toBe(true);
+});
