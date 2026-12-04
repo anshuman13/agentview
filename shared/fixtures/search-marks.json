@@ -48,6 +48,20 @@
       "query": "budget",
       "title": [],
       "snip": { "text": "#budget #ops", "hits": [1, 2, 3, 4, 5, 6] }
+    },
+    {
+      "name": "text-only task marks only its first line",
+      "row": { "title": null, "text": "Draft the Q3 memo\nfor Kim" },
+      "query": "kim",
+      "title": [],
+      "snip": { "text": "Draft the Q3 memo for Kim", "hits": [22, 23, 24] }
+    },
+    {
+      "name": "padded title marks the trimmed title",
+      "row": { "title": "  Q3 memo" },
+      "query": "memo",
+      "title": [3, 4, 5, 6],
+      "snip": null
     }
   ]
 }

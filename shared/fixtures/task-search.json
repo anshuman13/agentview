@@ -12,7 +12,9 @@
     { "id": "j", "title": "Old note", "text": "claude prompts", "tags": "", "status": "note", "at": null, "updated_at": 80 },
     { "id": "k", "title": "Older note", "text": "claude tips", "tags": "", "status": "note", "at": null, "updated_at": 1 },
     { "id": "l", "title": "Offsite budget draft", "text": "", "tags": "", "status": "open", "at": null, "updated_at": 90 },
-    { "id": "m", "title": "Offsite photos", "text": "", "tags": "", "status": "unassigned", "at": 50, "updated_at": 95 }
+    { "id": "m", "title": "Offsite photos", "text": "", "tags": "", "status": "unassigned", "at": 50, "updated_at": 95 },
+    { "id": "n", "title": null, "text": "Kickoff deck\nwith the vendor", "tags": "", "status": "open", "at": 10, "updated_at": 100 },
+    { "id": "o", "title": "Vendor kickoff", "text": "", "tags": "", "status": "open", "at": 20, "updated_at": 3 }
   ],
   "cases": [
     { "name": "tag-only match", "query": "travel", "ids": ["a"] },
@@ -24,7 +26,8 @@
     { "name": "people and source match", "query": "kari slack", "ids": ["g"] },
     { "name": "unassigned ranks after open, before notes", "query": "claude", "ids": ["h", "i", "j", "k", "g"] },
     { "name": "every word must match", "query": "offsite nothing", "ids": [] },
-    { "name": "blank query", "query": "  ", "ids": [] }
+    { "name": "blank query", "query": "  ", "ids": [] },
+    { "name": "a text-only task ranks by its first line", "query": "vendor", "ids": ["o", "n"] }
   ],
   "states": {
     "_times": "local Europe/Oslo: now 2026-12-03 18:00, 1796198400000 = 2 Dec 09:00, 1796284800000 = 3 Dec 09:00, 1796371200000 = 4 Dec 09:00",

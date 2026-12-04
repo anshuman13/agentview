@@ -1,5 +1,5 @@
 import { snippet } from './snippet';
-import { UNTITLED } from './util';
+import { shownTitle } from './util';
 // One task search for the Search page, the Tasks "/" search and Android (SearchLogic.kt): match every word, then rank.
 export type SearchRow = {
   title?: string | null;
@@ -84,7 +84,7 @@ export function searchTasks<T extends SearchRow>(rows: T[], query: string, now =
     if (!q.people.every((w) => people.includes(w))) continue;
     const hay = [row.title, row.text, row.people, row.source, tags.join(' ')].map(lower).join(' ');
     if (!plain.every((w) => hay.includes(w))) continue;
-    const title = lower(row.title || row.text);
+    const title = lower(shownTitle(row));
     const inTitle = plain.filter((w) => title.includes(w)).length;
     const tier = inTitle === plain.length ? 0 : inTitle > 0 ? 1 : 2;
     scored.push({ row, group: group(row.status), tier });
@@ -112,8 +112,8 @@ export function matchHits(text: string | null | undefined, query: string): numbe
 export const hitSnippet = (title: string, words: string[], ...texts: (string | null | undefined)[]) => (matchHits(title, words.join(' ')).length ? '' : snippet(words, ...texts));
 
 // A query's plain words marked in a task's title; when the title has none, the marked snippet of its text, people, source or #tags.
-// #tag, @person and is:/due: tokens are never marked. title is the text the row shows (title, else text, else Untitled).
-export function searchMarks(row: SearchRow, query: string, title = row.title || row.text || UNTITLED) {
+// #tag, @person and is:/due: tokens are never marked. title is the text the row shows (its trimmed title, else first text line, else Untitled).
+export function searchMarks(row: SearchRow, query: string, title = shownTitle(row)) {
   const words = parseQuery(query).words;
   const plain = words.join(' ');
   const hits = matchHits(title, plain);
