@@ -63,7 +63,7 @@ export function RelatedStrip({ text, profile, skip = '' }: { text: string; profi
 export function RelatedToTask({ row }: { row: ItemRow }) {
   const snap = useAssistantData();
   const { meetings } = useCodex();
-  const { id, profile, title, people } = row;
-  const hits = useMemo(() => relatedToTask({ items: snap.items, meetings }, { id, profile, title, people }), [id, profile, title, people, snap.items, meetings]);
+  const { id, profile, title, text, people } = row;
+  const hits = useMemo(() => relatedToTask({ items: snap.items, meetings }, { id, profile, title, text, people }), [id, profile, title, text, people, snap.items, meetings]);
   return <RelatedList hits={hits} />;
 }

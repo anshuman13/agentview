@@ -138,7 +138,7 @@ describe('search', () => {
   });
 
   it('matches shared/fixtures/related-to-task.json', () => {
-    type Case = { name: string; now: number; task: Pick<ItemRow, 'id' | 'profile' | 'title' | 'people'>; meetings: (Partial<Meeting> & { id: string; title: string })[]; items: (Partial<ItemRow> & { id: string; title: string })[]; expected: string[] };
+    type Case = { name: string; now: number; task: Pick<ItemRow, 'id' | 'profile' | 'title' | 'text' | 'people'>; meetings: (Partial<Meeting> & { id: string; title: string })[]; items: (Partial<ItemRow> & { id: string; title: string })[]; expected: string[] };
     for (const c of JSON.parse(readFileSync(new URL('../../../../../shared/fixtures/related-to-task.json', import.meta.url), 'utf8')) as Case[]) {
       const data = { meetings: c.meetings.map((m) => meeting(m.id, m.title, m)), items: c.items.map((r) => item(r.id, r.title, r)) };
       expect(relatedToTask(data, c.task, c.now).map((h) => h.id), c.name).toEqual(c.expected);

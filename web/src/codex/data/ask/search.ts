@@ -149,8 +149,8 @@ export function related(data: RelatedData, text: string, profile: string, skip: 
 const peopleList = (s: string | null | undefined) => [...new Set((s ?? '').split(',').map((p) => p.trim()).filter(Boolean))];
 
 // Past meetings and Slack chats of the saved task's profile: two shared title key words, or one plus a shared person. Most shared first, then newest (meeting start, Slack updated_at).
-export function relatedToTask(data: { items: ItemRow[]; meetings: Meeting[] }, task: Pick<ItemRow, 'id' | 'profile' | 'title' | 'people'>, now = Date.now(), max = 5): Related[] {
-  const words = keyWords(task.title ?? '');
+export function relatedToTask(data: { items: ItemRow[]; meetings: Meeting[] }, task: Pick<ItemRow, 'id' | 'profile' | 'title' | 'text' | 'people'>, now = Date.now(), max = 5): Related[] {
+  const words = keyWords(shownTitle(task));
   if (!words.size) return [];
   const n = new Map<Related, number>();
   for (const idx of [indexOf(data.meetings, meetingEntries), indexOf(data.items, slackEntries)]) for (const w of words) for (const r of idx.get(w) ?? []) if (r.profile === task.profile) n.set(r, (n.get(r) ?? 0) + 1);
