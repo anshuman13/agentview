@@ -30,7 +30,7 @@ fun meetingTitles(meetings: List<Row>): (String) -> String? {
 // web allClearText in tasks/time.tsx: the Tasks empty state names the first meeting that starts after now.
 fun allClearText(meetings: List<Row>, now: Long): String {
     val next = meetings.filter { (it.startsAt ?: 0) > now }.minByOrNull { it.startsAt!! } ?: return "All clear"
-    return "All clear. Next: ${whenText(next.startsAt!!, now, clockOnly = true)} ${next.title?.ifEmpty { null } ?: UNTITLED}"
+    return "All clear. Next: ${whenText(next.startsAt!!, now, clockOnly = true)} ${next.title?.takeIf { it.isNotBlank() } ?: UNTITLED}"
 }
 
 fun matchesProfile(profile: String?, r: Row) = profile == null || r.profile == profile
