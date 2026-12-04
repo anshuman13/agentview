@@ -22,7 +22,7 @@ import { Button, IconButton } from '../ui/Button';
 import { Section, sectionCount } from '../ui/Section';
 import { haptic } from '../ui/haptic';
 import { openSearch, searchRun, setTasksLayout, setView, tasksLayout, takeSearchQuery, showSnack, useSpotBack, useView } from './view';
-import { when } from './tasks/time';
+import { allClearText } from './tasks/time';
 import { Composer, prepText } from './AskBar';
 import { AddSheet } from './tasks/AddSheet';
 import { TagPage } from './tasks/TagPage';
@@ -150,7 +150,6 @@ export function Assistant() {
   const fresh = review.filter((r) => now - reviewedSince(r) < DAY);
   const older = review.filter((r) => now - reviewedSince(r) >= DAY);
   const empty = !s.overdue.length && days.every((d) => !d.rows.length) && !review.length;
-  const nextLater = s.nextLater;
   const board = list === 'tasks' && layout === 'board' && query == null && !picked;
   const showRest = (key: 'later' | 'nodate') => {
     setTasksLayout('list');
@@ -194,7 +193,7 @@ export function Assistant() {
             {!board && days.slice(1).map(section)}
             <UnassignedSection rows={s.unassigned} dropped={s.dropped} now={now} />
             {loading ? <Skeleton /> : empty && (
-              <EmptyState size="md" icon="pass" title={nextLater ? `All clear. Next: ${when(nextLater.starts_at!)} ${nextLater.title}` : 'All clear'} />
+              <EmptyState size="md" icon="pass" title={allClearText(s.meetings, now)} />
             )}
             {s.doneToday.length > 0 && (
               <section>
