@@ -46,7 +46,7 @@ export function useSplit() {
     const next = today[0];
     const startOfDay = dayStart(now);
     return {
-      ...sharedSplit(snap.items, filter, now), next, endOfDay,
+      ...sharedSplit(snap.items, filter, now), next, endOfDay, meetings: all,
       meetingsToday: all.filter((m) => m.starts_at! >= startOfDay && m.starts_at! < endOfDay).sort((a, b) => a.starts_at! - b.starts_at!),
       nextLater: today.find((m) => m !== next && m.starts_at! > now) ?? ahead.find((m) => m.starts_at! >= endOfDay),
     };

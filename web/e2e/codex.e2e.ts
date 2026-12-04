@@ -121,3 +121,42 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`wiki-search-${scheme}.png`) });
   });
 }
+
+// Tasks week strip: 7 cells in one row with task and meeting counts; a tap on a day with tasks scrolls to its group.
+const stripNoon = new Date();
+stripNoon.setHours(12, 0, 0, 0);
+const stripDay = (n: number) => new Date(stripNoon).setHours(24 * n, 0, 0, 0);
+const stripRow = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: stripDay(0), version: 1, deleted: false, field_times: {}, fields });
+const stripChanges = [
+  ...Array.from({ length: 6 }, (_, i) => stripRow('items', `s${i}`, { title: `Today task ${i + 1}`, status: 'open', at: stripDay(0) + (13 + i) * 600_000 })),
+  ...Array.from({ length: 3 }, (_, i) => stripRow('items', `f${i}`, { title: `Later task ${i + 1}`, status: 'open', at: stripDay(5) + (10 + i) * 3_600_000 })),
+  stripRow('meetings', 'sm1', { title: 'Platform weekly', starts_at: stripDay(0) + 15 * 3_600_000, ends_at: stripDay(0) + 16 * 3_600_000 }),
+  stripRow('meetings', 'sm2', { title: 'Design review', starts_at: stripDay(2) + 10 * 3_600_000, ends_at: stripDay(2) + 11 * 3_600_000 }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Tasks week strip in ${scheme}`, async ({ page }, info) => {
+    await page.clock.install({ time: stripNoon });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: stripChanges } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: /^Tasks( \d+)?$/ }).first().click();
+    const cells = page.locator('.tk-strip-cell');
+    await expect(cells).toHaveCount(7);
+    await expect(cells.nth(0)).toContainText('Today');
+    await expect(cells.nth(0).getByLabel('6 tasks')).toBeVisible();
+    await expect(cells.nth(0).getByLabel('1 meetings')).toBeVisible();
+    await expect(cells.nth(2).getByLabel('1 meetings')).toBeVisible();
+    await expect(cells.nth(2).getByLabel(/tasks/)).toHaveCount(0);
+    await expect(cells.nth(5).getByLabel('3 tasks')).toBeVisible();
+    const tops = await cells.evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+    const [scrollW, clientW] = await page.locator('.tk-strip').evaluate((n) => [n.scrollWidth, n.clientWidth]);
+    expect(scrollW).toBeLessThanOrEqual(clientW + 1);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`tasks-strip-${scheme}.png`) });
+    await cells.nth(5).click();
+    await expect(page.getByText('Later task 3')).toBeInViewport();
+  });
+}

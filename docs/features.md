@@ -80,6 +80,7 @@ or "not set up"; Slack and Gmail have a "Scan now" button, each done check line 
 
 ### Tasks
 
+- Week strip (web): under the Tasks header, hidden while the / search field is open and in selection mode, 7 equal cells (Today, then the short weekday) each show the day number and a counts line of open tasks (check icon) and meetings (calendar icon) on that day, a count of 0 left out (`weekStrip` in `shared/taskDays.ts`, under the Show filter). A tap scrolls to that day's group, else the next group after it, else No date (`stripTarget` in `codex/tasks/WeekStrip.tsx`); a task dragged onto a cell moves to that day, keeping its rank, with a "Moved to <day>" snack and Undo (`dropOnDay` in `codex/tasks/rowMoves.ts`).
 
 A tap opens the task as its own page, with a back button in the header: title and notes are editable for every task, including ones from Slack or a meeting (see the layout below); Back, Esc, ⌘Enter or a phone swipe-back closes it, saves, and returns to the list at the same scroll with focus on its row (Meetings does the same on phones). A first line over 120 characters is cut at the last space and the rest goes to the top of the notes. Gmail promises I made myself show under "You said" next to the
 asks under "Is this yours?". Slack asks skip that step and go to the Reply queue in Needs you (a Slack or Gmail ask rolled 3 times leaves the queue for this group); Slack promises arrive as open tasks.

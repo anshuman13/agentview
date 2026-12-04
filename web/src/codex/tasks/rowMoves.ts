@@ -22,7 +22,18 @@ export function dropRow(act: Act, days: Day[], startOfDay: number, row: ItemRow,
     if (sameRow(r, row) && at !== undefined) Object.assign(patch, { at }, UNROLL);
     if (Object.keys(patch).length) act.edit(r, patch);
   });
-  if (at !== undefined) showSnack(`Moved to ${target.label}`, () => act.edit(row, { at: row.at, rank: row.rank, rolls: row.rolls, rolled_from: row.rolled_from }));
+  if (at !== undefined) movedSnack(act, row, target.label);
+}
+
+const movedSnack = (act: Act, row: ItemRow, label: string) =>
+  showSnack(`Moved to ${label}`, () => act.edit(row, { at: row.at, rank: row.rank, rolls: row.rolls, rolled_from: row.rolled_from }));
+
+// A drop on a week strip day moves the task to that day and keeps its rank.
+export function dropOnDay(act: Act, row: ItemRow, day: number, label: string) {
+  const at = moveTo(row, day);
+  if (at === undefined) return;
+  act.edit(row, { at, ...UNROLL });
+  movedSnack(act, row, label);
 }
 
 // Overdue tasks move to today at the same time of day, with one undo for all of them.

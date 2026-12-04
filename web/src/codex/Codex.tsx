@@ -6,7 +6,11 @@ import { ask, askText } from './data/ask/ask';
 import { reviewedSince } from './data/tasks/engine';
 import { queued } from './overview/ReplyQueue';
 import { greeting } from './tasks/days';
-import { dropRow as dropRowTo, moveOverdue } from './tasks/rowMoves';
+import { dropOnDay, dropRow as dropRowTo, moveOverdue } from './tasks/rowMoves';
+import { STRIP, WeekStrip } from './tasks/WeekStrip';
+import { weekStrip } from '../../../shared/taskDays';
+import { atTime } from './data/tasks/engine';
+import { dayLabel } from './tasks/days';
 import { CodexHead } from './CodexHead';
 import { useHubLifecycle } from './useHubLifecycle';
 import { rowKey, type ItemRow } from './data/sync';
@@ -128,8 +132,12 @@ export function Assistant() {
   const now = Date.now();
   const { days, dueToday, nodate, startOfDay } = dayGroups(s, now, !!drag);
   function dropRow(row: ItemRow, d: Drop) {
-    dropRowTo(act, days, startOfDay, row, d);
+    if (d.section.startsWith(STRIP)) {
+      const day = Number(d.section.slice(STRIP.length));
+      dropOnDay(act, row, day, day === startOfDay ? 'Today' : dayLabel(day, now));
+    } else dropRowTo(act, days, startOfDay, row, d);
   }
+  const cells = list === 'tasks' ? weekStrip([...s.today, ...s.later].map((r) => ({ key: rowKey(r), at: atTime(r.at), status: r.status })), s.meetings.map((m) => ({ key: rowKey(m), at: m.starts_at ?? null })), now) : [];
   const chosen = picked ? snap.items.filter((r) => pickable(r) && picked.has(r.profile + r.id)) : [];
   const bulk = (kind: BulkKind) => { act.bulk(chosen, kind); setPicked(null); };
   const openRow = (r: ItemRow) => picked ? pickable(r) && toggle(r.profile + r.id) : setView({ open: rowKey(r) });
@@ -152,6 +160,7 @@ export function Assistant() {
       {gate.error && !gate.reconnecting && <button className="as-error" onClick={() => store.syncNow()}><Icon name="warning" small /> Sync failed: {gate.error}. Your changes are kept on this device.{synced}</button>}
       {calError && <div className="as-error"><Icon name="warning" small /> Calendar not updated <span title={calError} aria-label={calError}><Icon name="info" small /></span> · <Button variant="plain" size="sm" onClick={() => void retryCalendar()}>Retry</Button></div>}
 
+      {list === 'tasks' && query == null && !picked && <WeekStrip cells={cells} days={days} drag={drag} scroller={scroller} />}
       <div className="as-ptr" ref={ptr} aria-hidden><Icon name="refresh" /></div>
       <div className={`as-scroll${list === 'today' ? ' ov-page' : ''}${drag ? ' dragging' : ''}`} ref={scroller}>
         {list === 'today' && <Overview s={s} dueToday={[...dueToday, ...nodate]} onAsk={askAbout} onPrep={() => ask(askText(prepText(s.next!), s.next!.profile, snap.items, undefined, codexMeetings(snap.meetings)), s.next!.profile)} />}
