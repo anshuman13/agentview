@@ -25,10 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.DROPPED_META
+import no.pradhan.agentview.nativeapp.codex.OVERDUE
 import no.pradhan.agentview.nativeapp.codex.isDropped
 import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -206,10 +205,6 @@ fun ActionLine(r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolea
     val at = r.at
     val late = status == "open" && at != null && at < now
     val rest = if (isDropped(r)) DROPPED_META else actionMeta(r, now, from)
-    val meta = buildAnnotatedString {
-        if (late) { pushStyle(SpanStyle(color = av.err)); append("Late"); pop(); if (rest.isNotEmpty()) append(" · ") }
-        append(rest)
-    }
     val primary: Pair<String, () -> Unit>? = when (status) {
         "open" -> "Done" to { actions.done(r) }
         "done" -> "Not done" to { actions.reopen(r) }
@@ -218,7 +213,7 @@ fun ActionLine(r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolea
         "dismissed" -> "Restore" to { actions.restore(r) }
         else -> null
     }
-    ListRow(r.title ?: UNTITLED, meta, strike = status == "done", onClick = onTask?.let { { it(r) } }, trailing = {
+    ListRow(r.title ?: UNTITLED, rest, strike = status == "done", below = if (late) ({ Badge(OVERDUE, BadgeTone.Failed) }) else null, onClick = onTask?.let { { it(r) } }, trailing = {
         if (primary != null) Button(primary.first, primary.second, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !readOnly)
         MoreButton { close -> ActionMenuItems(r, m, now, actions, readOnly, close, onTask) }
     })
