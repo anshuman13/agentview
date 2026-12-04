@@ -50,7 +50,7 @@ export function goalSummary(items: ItemRow[], goal: ItemRow) {
 
 // A goal is at risk when its open tasks' estimates, summed, exceed the free work minutes left this week.
 export function goalAtRisk(items: ItemRow[], goal: ItemRow, freeMin: number) {
-  const need = linkedTo(items, goal).filter((r) => r.status === 'open').reduce((n, r) => n + taskMin(r.title), 0);
+  const need = linkedTo(items, goal).filter((r) => r.status === 'open').reduce((n, r) => n + taskMin(shownTitle(r)), 0);
   return need > freeMin;
 }
 

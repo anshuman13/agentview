@@ -15,7 +15,7 @@ import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
 import { clock, when } from '../tasks/time';
 import { TaskRow } from '../tasks/Task';
-import { blockId, isBlock, UNTITLED } from '../../../../shared/util';
+import { blockId, isBlock, shownTitle, UNTITLED } from '../../../../shared/util';
 
 export const doneCount = (done: number, open: number) => (done > 0 ? `${done} of ${done + open} done` : undefined);
 
@@ -41,7 +41,7 @@ export function riskNotes(tasks: ItemRow[], meetings: Meeting[], now: number): M
   const blocked = new Set(timed.filter((m) => isBlock(m.id) && m.ends_at! > now).map((m) => `${m.profile}:${m.id}`));
   const dated = tasks.flatMap((r) => {
     const due = atTime(r.at);
-    return due != null && !blocked.has(`${r.profile}:${blockId(r.id)}`) ? [{ title: r.title, due, r }] : [];
+    return due != null && !blocked.has(`${r.profile}:${blockId(r.id)}`) ? [{ title: shownTitle(r), due, r }] : [];
   });
   const risk = atRisk(dated, timed.map((m) => [m.starts_at!, m.ends_at!] as Span), now);
   return new Map(risk.map(({ task, short }) => [task.r.profile + task.r.id, `At risk · due ${when(task.due, now)} · ${minutesText(short)} short`]));

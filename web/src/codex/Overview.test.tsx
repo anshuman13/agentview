@@ -207,6 +207,12 @@ describe('Overview', () => {
     }
   });
 
+  it('reads the At risk estimate from the shown title of a task without a title', () => {
+    const wed = new Date(2026, 11, 2, 16, 0).getTime();
+    const memo = { ...task('memo', '', wed + 3600_000), title: null, text: 'Draft the Q3 memo ~4h' } as unknown as ItemRow;
+    expect(riskNotes([memo], [], wed).get('workmemo')).toStartWith('At risk · due');
+  });
+
   it('merges Needs you into Up next: needs lead the meeting, 2 more opens the sheet, the hint shows with needs only', () => {
     const chat = (id: string, name: string) => ({ kind: 'dm', chat: { profile: 'work', id, name, last_at: now, summary: 'Ping', url: null }, keys: [`chat:work:${id}`] });
     const ended = { kind: 'justEnded', meeting: meeting('e', 'Design sync', at(-60)), actions: [], keys: ['meeting:work:e'] };
