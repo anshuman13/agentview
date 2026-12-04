@@ -334,6 +334,21 @@ class CodexLogicTest {
         assertEquals(listOf("Asks", "Meetings"), groupNeeds(listOf(Need.Wiki(1)) + ended).map { it.first })
     }
 
+    private fun titled(id: String, start: Long, title: String?) = Row("meetings", id, WORK, f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + ("title" to (title?.let { JsonPrimitive(it) } ?: JsonNull)) + ("starts_at" to JsonPrimitive(start)))
+
+    @Test fun allClearNamesTheFirstMeetingAfterNow() {
+        val two = titled("a", ms(2026, 11, 7, 14), "Design review")
+        val four = titled("b", ms(2026, 11, 7, 16), "Retro")
+        assertEquals("All clear. Next: 14:00 Design review", allClearText(listOf(two, four), NOW))
+        assertEquals("All clear. Next: 14:00 Design review", allClearText(listOf(four, two), NOW))
+        val running = titled("r", ms(2026, 11, 7, 10), "Standup")
+        assertEquals("All clear. Next: tomorrow 11:00 Plan", allClearText(listOf(running, titled("t", ms(2026, 11, 8, 11), "Plan")), NOW))
+        assertEquals("All clear. Next: 14:00 Untitled", allClearText(listOf(titled("n", ms(2026, 11, 7, 14), null)), NOW))
+        assertEquals("All clear. Next: 14:00 Untitled", allClearText(listOf(titled("e", ms(2026, 11, 7, 14), "")), NOW))
+        assertEquals("All clear", allClearText(listOf(running), NOW))
+        assertEquals("All clear", allClearText(emptyList(), NOW))
+    }
+
     private fun meeting(start: Long, end: Long) = Row("meetings", "m", WORK, f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(start)) + ("ends_at" to JsonPrimitive(end)))
 
     @Test fun upNextTaskIsTheNextTimedTaskAndLeadsUnlessAMeetingIsSoon() {

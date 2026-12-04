@@ -141,8 +141,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
         }
         if (boardRows == null) days.drop(1).filter { it.rows.isNotEmpty() }.forEach { d -> daySection(d, now, actions, pick, onOpen) }
         if (boardRows == null && s.overdue.isEmpty() && days.all { it.rows.isEmpty() } && review.isEmpty()) item {
-            val next = meetingsOf(st.meetings, profile, now).nextLater
-            EmptyState(next?.let { "All clear. Next: ${whenText(it.startsAt!!, now)} ${it.title}" } ?: "All clear", icon = "pass", small = false)
+            EmptyState(allClearText(meetings, now), icon = "pass", small = false)
         }
         if (s.unassigned.isNotEmpty() || s.dropped.isNotEmpty()) {
             item(key = "tasks-unassigned") { SectionHeader("Unassigned", s.unassigned.size.takeIf { it > 0 }?.toString(), open = unassignedOpen, onToggle = { unassignedOpen = !unassignedOpen }) }
