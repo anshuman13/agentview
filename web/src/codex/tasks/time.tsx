@@ -3,7 +3,7 @@ import { DateSheet } from './AddSheet';
 import { Icon } from '../../ui/Icon';
 import { Menu, MenuItem } from '../../ui/Menu';
 import { dayLabel, pad, ymd } from '../data/dates';
-import { clock, UNTITLED } from '../../../../shared/util';
+import { clock, meetingTitle } from '../../../../shared/util';
 import type { Meeting } from '../data/wiki/wiki';
 
 import { EVENING, MORNING } from '../data/tasks/dateSheet';
@@ -53,7 +53,7 @@ export const meetingWhen = (at: number, now = Date.now()) => {
 // The Tasks empty state names the first meeting still to start; a running one is not next.
 export function allClearText(meetings: Pick<Meeting, 'starts_at' | 'title'>[], now = Date.now()) {
   const next = meetings.filter((m) => m.starts_at != null && m.starts_at > now).sort((a, b) => a.starts_at! - b.starts_at!)[0];
-  return next ? `All clear. Next: ${when(next.starts_at!, now, false, true)} ${next.title?.trim() || UNTITLED}` : 'All clear';
+  return next ? `All clear. Next: ${when(next.starts_at!, now, false, true)} ${meetingTitle(next)}` : 'All clear';
 }
 
 // A menu of morning and evening slots, plus a day picker that lands on that day's morning.

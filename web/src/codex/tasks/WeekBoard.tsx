@@ -8,7 +8,7 @@ import { cellText, STRIP } from './WeekStrip';
 import { TaskRow } from './Task';
 import { clock } from './time';
 import { Icon } from '../../ui/Icon';
-import { shownTitle, UNTITLED } from '../../../../shared/util';
+import { meetingTitle, shownTitle } from '../../../../shared/util';
 
 type Meeting = { id: string; profile: string; title?: string | null; starts_at?: number | null };
 
@@ -53,7 +53,7 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
                 const m = byKey.get(k) as Meeting;
                 return (
                   <button key={k} className="tk-col-meeting" onClick={() => openMeeting(m)}>
-                    <span className="tk-col-clock">{clock(m.starts_at!)}</span> {m.title?.trim() || UNTITLED}
+                    <span className="tk-col-clock">{clock(m.starts_at!)}</span> {meetingTitle(m)}
                   </button>
                 );
               })}

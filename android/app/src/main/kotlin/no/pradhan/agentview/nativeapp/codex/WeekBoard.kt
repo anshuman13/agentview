@@ -23,7 +23,6 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
 
 private val COLUMN = 280.dp
@@ -46,7 +45,7 @@ internal fun WeekBoard(board: BoardRows, now: Long, actions: TaskActions, pick: 
                     if (d.meetings.isNotEmpty()) Group {
                         d.meetings.forEachIndexed { j, m ->
                             if (j > 0) Hairline()
-                            ListRow(m.title?.takeIf { it.isNotBlank() } ?: UNTITLED, m.startsAt?.let { clock(it) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) }, lines = 1, muted = true, onClick = { onMeeting(m) })
+                            ListRow(meetingTitle(m), m.startsAt?.let { clock(it) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) }, lines = 1, muted = true, onClick = { onMeeting(m) })
                         }
                     }
                     if (d.tasks.isNotEmpty()) Group {

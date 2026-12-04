@@ -19,7 +19,7 @@ export function taskMenu(status: string, late: boolean): string[] {
   ];
 }
 
-// The name after "Is this yours? ·" on a meeting's group: the meeting's title when known, else the first row's people, else "Meeting".
+// The name after "Is this yours? ·" on a meeting's group: the meeting's title when known, else the first row's people, else "Untitled".
 export const meetingGroupTitle = (title?: string | null, people?: string | null) => title?.trim() || people?.trim() || UNTITLED;
 
 // Suggested actions grouped by meeting, else by source with a person's own promises ("said:" ids) apart, in first-seen order.

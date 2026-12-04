@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import no.pradhan.agentview.nativeapp.codex.meetings.actionGroups
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.codex.meetings.actionMeta
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingGroupTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
@@ -200,7 +199,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.unassignedSection(row
             dropped.forEachIndexed { i, r ->
                 if (i > 0) Hairline()
                 val m = r.meetingId?.takeIf { it.isNotEmpty() }?.let { id -> meetings.firstOrNull { !it.deleted && it.profile == r.profile && it.id == id } }
-                ListRow(shownTitle(r), droppedMeta(m?.let { it.title?.takeIf { t -> t.isNotBlank() } ?: UNTITLED }, m?.startsAt, r.statusTime, now), trailing = {
+                ListRow(shownTitle(r), droppedMeta(m?.let { meetingTitle(it) }, m?.startsAt, r.statusTime, now), trailing = {
                     Button("Restore", { actions.restore(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
                 })
             }
@@ -228,7 +227,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.unassignedGroup(g: Un
     item(key = "unassigned-${g.meeting ?: "none"}") {
         val m = g.meeting?.let { k -> meetings.firstOrNull { it.key == k } }
         Group {
-            ListRow(m?.let { g.title?.takeIf { it.isNotBlank() } ?: UNTITLED } ?: "No meeting", g.at?.let { dayHeading(it, now) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
+            ListRow(m?.let { meetingTitle(it) } ?: "No meeting", g.at?.let { dayHeading(it, now) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
                 onClick = m?.let { { onMeeting(it) } },
                 trailing = { Button("Not mine for all", { actions.notMineAll(rs) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
             rs.forEach { r ->

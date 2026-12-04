@@ -350,6 +350,7 @@ class CodexLogicTest {
         assertEquals("All clear. Next: 14:00 Untitled", allClearText(listOf(titled("n", ms(2026, 11, 7, 14), null)), NOW))
         assertEquals("All clear. Next: 14:00 Untitled", allClearText(listOf(titled("e", ms(2026, 11, 7, 14), "")), NOW))
         assertEquals("All clear. Next: 14:00 Untitled", allClearText(listOf(titled("s", ms(2026, 11, 7, 14), "  ")), NOW))
+        assertEquals("All clear. Next: 14:00 Sync", allClearText(listOf(titled("p", ms(2026, 11, 7, 14), " Sync ")), NOW))
         assertEquals("All clear", allClearText(listOf(running), NOW))
         assertEquals("All clear", allClearText(emptyList(), NOW))
     }
