@@ -69,6 +69,18 @@ class NeedsCountTest {
         assertEquals(emptyMap<String, String>(), riskNotes(split(st.items, null, ms(7, 10)), emptyList(), null, ms(7, 10)))
     }
 
+    @Test fun atRiskReadsTheEstimateFromTheShownTitle() {
+        val memo = item("memo", "open", ms(9, 17), WORK, "title" to null, "text" to "Draft the Q3 memo ~4h")
+        assertEquals(listOf(memo.key), atRisk(listOf(memo to ms(9, 17)), emptyList(), ms(9, 16)).map { it.first.key })
+    }
+
+    @Test fun goalAtRiskReadsTheEstimateFromTheShownTitle() {
+        val goal = item("g", "goal")
+        val draft = item("d", "open", null, WORK, "goal" to "g", "title" to null, "text" to "Draft ~4h")
+        assertEquals(true, goalAtRisk(listOf(goal, draft), goal, 120))
+        assertEquals(false, goalAtRisk(listOf(goal, item("d", "open", null, WORK, "goal" to "g", "title" to null, "text" to "Draft")), goal, 120))
+    }
+
     @Test fun atRiskTasksStayInTheTodayList() {
         val mon = ms(9, 10)
         val big = item("big", "open", ms(9, 11)).copy(f = item("big", "open", ms(9, 11)).f + ("title" to JsonPrimitive("Write ~3h")))

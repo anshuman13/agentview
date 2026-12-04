@@ -113,7 +113,7 @@ fun atRisk(tasks: List<Pair<Row, Long>>, busy: List<Span>, now: Long, startHour:
     val out = ArrayList<Pair<Row, Long>>()
     var need = 0L
     for ((task, by) in due) {
-        need += taskMinutes(task.first.title)
+        need += taskMinutes(shownTitle(task.first))
         val short = need - freeBy(by)
         if (short > 0) out.add(task.first to short)
     }

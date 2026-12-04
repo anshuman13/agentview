@@ -208,7 +208,7 @@ fun goalsLine(goals: List<GoalTally>): String {
 fun goalNext(items: List<Row>, goal: Row): String? = linkedTo(items, goal).filter { it.status == "open" }.minByOrNull { it.at ?: Long.MAX_VALUE }?.let { shownTitle(it) }
 
 // A goal is at risk when its open tasks' estimates, summed, exceed the free work minutes left this week.
-fun goalAtRisk(items: List<Row>, goal: Row, freeMin: Long) = linkedTo(items, goal).filter { it.status == "open" }.sumOf { taskMinutes(it.title) } > freeMin
+fun goalAtRisk(items: List<Row>, goal: Row, freeMin: Long) = linkedTo(items, goal).filter { it.status == "open" }.sumOf { taskMinutes(shownTitle(it)) } > freeMin
 
 // A goal's tasks, open ones first then done, and its done/total count.
 fun goalTasks(items: List<Row>, goal: Row): List<Row> = linkedTo(items, goal).sortedBy { it.status != "open" }
