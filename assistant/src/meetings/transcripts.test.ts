@@ -5,7 +5,7 @@ import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { docReader, readSaved } from './transcriptDocs.js';
 import { reopenPatch } from '../../../shared/autoDone.js';
-import { TRIES, actionId, dropStaleUnassigned, dropTwinActions, readable, dueAt, dueMeetings, expireSuggested, markTried, pruneTried, saveNotes, saveTranscripts, searchTranscripts, transcriptText } from './transcripts.js';
+import { TRIES, actionId, dropStaleUnassigned, dropTwinActions, readable, dueAt, dueMeetings, expireSuggested, markTried, pruneTried, saveNotes, saveTranscripts, searchTranscripts, transcriptPrompt, transcriptText } from './transcripts.js';
 
 const MIN = 60_000;
 const tempRoot = () => {
@@ -19,6 +19,15 @@ const meeting = (id: string, endedAgo: number, fields: Record<string, string> = 
 });
 
 describe('transcripts', () => {
+  it('lists recorded actions by their shown title and skips blank ones', () => {
+    const db = openDb(':memory:');
+    const act = (id: string, title: string | null, text: string | null) => ({ table: 'items', id, profile: 'work' as const, updated_at: 1, fields: { title, text, source: 'action', status: 'open', meeting_id: 'cal:a' } });
+    applyChanges(db, [meeting('cal:a', 5 * MIN), act('a1', null, 'Send the deck\nto Ada'), act('a2', 'Book room', null), act('a3', null, ' ')]);
+    const m = { id: 'cal:a', title: 'Sync', starts_at: now - 35 * MIN, ends_at: now - 5 * MIN, room_me: null };
+    const lines = transcriptPrompt(db, 'work', [m], '').split('\n').filter((l) => l.startsWith('  - '));
+    expect(lines.sort()).toEqual(['  - Book room', '  - Send the deck']);
+  });
+
   it('gives a meeting two tries when the previous one had no transcript', () => {
     const db = openDb(':memory:');
     const day = 24 * 60 * MIN;

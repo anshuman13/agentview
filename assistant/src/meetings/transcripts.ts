@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { snippet } from '../../../shared/snippet.js';
 import { AUTO_DONE, WAS_UNASSIGNED } from '../../../shared/autoDone.js';
 import { DROPPED, dropDue } from '../../../shared/unassigned.js';
-import { errText } from '../../../shared/util.js';
+import { errText, shownTitle } from '../../../shared/util.js';
 import { configDir, isLimited } from '../../../server/src/agent/claude/accounts.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { ask } from '../core/claude.js';
@@ -216,17 +216,17 @@ export function readable(text: string) {
 const formatLines = (instructions: string) => (instructions.trim() ? [`Write the summary to this brief: ${instructions.trim().slice(0, 1000)}`] : []);
 
 // What each ended meeting asks of the reader, with the actions already recorded for it.
-function transcriptPrompt(db: Database, profile: Profile, meetings: Pending[], instructions: string) {
-  const known = db.prepare("SELECT title, status FROM items WHERE profile = ? AND meeting_id = ? AND deleted = 0");
+export function transcriptPrompt(db: Database, profile: Profile, meetings: Pending[], instructions: string) {
+  const known = db.prepare("SELECT title, text, status FROM items WHERE profile = ? AND meeting_id = ? AND deleted = 0");
   return [
     'These meetings on my primary Google Calendar have ended:',
     ...meetings.flatMap((m) => {
-      const old = known.all(profile, m.id) as { title: string; status: string }[];
+      const old = (known.all(profile, m.id) as { title: string | null; text: string | null; status: string }[]).filter((a) => a.title?.trim() || a.text?.trim());
       return [
         `- id ${m.id}, Google Calendar event id ${m.id.slice(4)}: "${m.title}" ${new Date(m.starts_at).toISOString()} to ${new Date(m.ends_at).toISOString()}`,
         ...(m.room_me === 1 ? ['  I was on the room microphone in this meeting: the speaker named after the room is me.'] : []),
         ...(m.room_me === 0 ? ['  I was not on the room microphone in this meeting.'] : []),
-        ...(old.length ? ['  Actions already recorded for it; when you find the same action again, use exactly this title:', ...old.map((a) => `  - ${a.title}`)] : []),
+        ...(old.length ? ['  Actions already recorded for it; when you find the same action again, use exactly this title:', ...old.map((a) => `  - ${shownTitle(a)}`)] : []),
       ];
     }),
     '',
