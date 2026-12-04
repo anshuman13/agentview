@@ -14,7 +14,7 @@ import type { commitmentsOf } from '../data/meetings/meetings';
 import type { Fact } from '../data/wiki/wiki';
 import { MEMORY } from '../wiki/shared';
 import type { personInbox } from '../data/tasks/review';
-import { shownTitle } from '../../../../shared/util';
+import { meetingTitle, shownTitle } from '../../../../shared/util';
 
 const FIRST = 5;
 const firstRows = <T,>(rows: T[], all: boolean) => (all ? rows : rows.slice(0, FIRST));
@@ -115,7 +115,7 @@ export function Commitments({ name, commitments }: { name: string; commitments: 
     <section className="mt-sec">
       <Section label="Commitments" count={sectionCount(commitments.length)} />
       <Group rows={commitments} name={name} row={(c) => (
-        <Row key={c.meeting.profile + c.meeting.id + c.what} title={c.what} meta={c.meeting.title} onClick={() => openMeeting(c.meeting)} />
+        <Row key={c.meeting.profile + c.meeting.id + c.what} title={c.what} meta={meetingTitle(c.meeting)} onClick={() => openMeeting(c.meeting)} />
       )} />
     </section>
   );

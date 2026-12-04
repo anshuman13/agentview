@@ -20,7 +20,7 @@ import { haptic } from '../ui/haptic';
 import { copyText, openMeeting, setView, showSnack, useView } from './view';
 import type { useSplit } from './tasks/split';
 import { dismissedKeys, withDismissal } from '../../../shared/dismissed';
-import { UNTITLED } from '../../../shared/util';
+import { meetingTitle } from '../../../shared/util';
 
 const waitKey = (c: Chat) => `${c.profile}:${c.id}:${c.last_at ?? ''}`;
 const urlKey = (u: string | null | undefined) => (safeHref(u) ? [`url:${safeHref(u)}`] : []);
@@ -111,7 +111,7 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
 // Title, meta and what opening does for one Needs you row; the sheet adds swipe, menu and action, the Overview preview uses it plain.
 export function needLine(x: Need, onShowOld: () => void): { title: string | null; meta: string; open: () => void } {
   switch (x.kind) {
-    case 'justEnded': return { title: x.meeting.title?.trim() || UNTITLED, meta: `Just ended · ${plural(x.actions.length, 'action')} for you`, open: () => openMeeting(x.meeting) };
+    case 'justEnded': return { title: meetingTitle(x.meeting), meta: `Just ended · ${plural(x.actions.length, 'action')} for you`, open: () => openMeeting(x.meeting) };
     case 'failedJob': return { title: `${x.job.name || 'Job'} failed`, meta: [firstLine(x.run.output), ago(x.run.finished_at!, ' ago')].filter(Boolean).join(' · '), open: () => setView({ list: 'jobs', open: rowKey(x.job) }) };
     case 'staleAsks': return { title: `${plural(x.count, 'ask')} older than ${STALE_DAYS} days`, meta: `oldest ${ago(x.oldest)}`, open: onShowOld };
     case 'wiki': return { title: `${x.count} wiki ${x.count === 1 ? 'claim waits' : 'claims wait'} for you`, meta: 'Review all', open: () => setView({ list: 'wiki', open: 'review', anchor: null, person: null }) };
@@ -129,7 +129,7 @@ export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsY
     switch (x.kind) {
       case 'justEnded': {
         const m = x.meeting;
-        return <CardRow key={x.keys[0]} title={m.title?.trim() || UNTITLED} meta={`Just ended · ${plural(x.actions.length, 'action')} for you`} onOpen={() => openMeeting(m)}
+        return <CardRow key={x.keys[0]} title={meetingTitle(m)} meta={`Just ended · ${plural(x.actions.length, 'action')} for you`} onOpen={() => openMeeting(m)}
           menu={<MenuItem icon="mail" onClick={() => copyText(followUpText(m, x.actions), 'Follow-up copied')}>Copy follow-up</MenuItem>} />;
       }
       case 'failedJob': {

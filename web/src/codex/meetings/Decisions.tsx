@@ -6,6 +6,7 @@ import { ShowMore, useWindow } from '../../ui/useWindow';
 import { decisionsMarkdown } from '../data/meetings/meetingMarkdown';
 import { decisionLog, type Meeting } from '../data/wiki/wiki';
 import { decisionsWith, peopleOf } from '../data/meetings/meetings';
+import { meetingTitle } from '../../../../shared/util';
 import { when } from '../tasks/time';
 import { copyText, openMeeting } from '../view';
 
@@ -30,7 +31,7 @@ export function Decisions({ meetings }: { meetings: Meeting[] }) {
       )}
       {rows.length > 0 && (
         <div className="as-group">
-          {rows.slice(0, shown).map((d, i) => <Row key={`${d.meeting.profile}:${d.meeting.id}:${i}`} lines={2} title={d.text} meta={`${d.meeting.title || 'Meeting'} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} />)}
+          {rows.slice(0, shown).map((d, i) => <Row key={`${d.meeting.profile}:${d.meeting.id}:${i}`} lines={2} title={d.text} meta={`${meetingTitle(d.meeting)} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} />)}
         </div>
       )}
       <ShowMore shown={shown} total={rows.length} onMore={more} />

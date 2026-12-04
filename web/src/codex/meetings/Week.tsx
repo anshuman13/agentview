@@ -13,7 +13,7 @@ import { copyText, openMeeting, setView, useView } from '../view';
 import { plural } from '../../ui/util';
 import { Review } from './Review';
 import { WeekGoals } from '../tasks/Goals';
-import { UNTITLED, shownTitle } from '../../../../shared/util';
+import { UNTITLED, meetingTitle, shownTitle } from '../../../../shared/util';
 
 const MAX = 8;
 const text = (t: string | null) => t?.trim() || UNTITLED;
@@ -44,7 +44,7 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
       '',
       `${plural(r.meetings, 'meeting')}, ${hoursText(r.hours)} in meetings`,
       '',
-      ...list('Decisions', r.decisions.map((d) => `${d.text} (${d.meeting.title || 'Meeting'})`)),
+      ...list('Decisions', r.decisions.map((d) => `${d.text} (${meetingTitle(d.meeting)})`)),
       ...list('New claims', r.claims.map((f) => text(f.text))),
       ...list('Tasks done', r.done.map((i) => shownTitle(i))),
       ...list('Open meeting actions', r.open.map((i) => shownTitle(i))),
@@ -66,7 +66,7 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
       {review ? <Review now={now} /> : <>
       <WeekGoals now={now} />
       <Section title="Decisions" rows={r.decisions.map((d, i) => (
-        <Row key={i} lines={2} title={d.text} meta={`${d.meeting.title || 'Meeting'} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} />
+        <Row key={i} lines={2} title={d.text} meta={`${meetingTitle(d.meeting)} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} />
       ))} />
       <Section title="New claims" rows={r.claims.map((f) => (
         <Row key={f.profile + f.id} lines={2} title={text(f.text)} onClick={() => setView({ list: 'wiki', open: f.page_id ?? null, anchor: null })} />
@@ -74,7 +74,7 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
       <Section title="Tasks done" rows={r.done.map((i) => <Row key={i.profile + i.id} plain title={shownTitle(i)} />)} />
       <Section title="Open meeting actions" rows={r.open.map((i) => {
         const m = byKey.get(`${i.profile}:${i.meeting_id}`);
-        return <Row key={i.profile + i.id} title={shownTitle(i)} meta={m && (m.title || 'Meeting')} onClick={() => m && openMeeting(m)} />;
+        return <Row key={i.profile + i.id} title={shownTitle(i)} meta={m && meetingTitle(m)} onClick={() => m && openMeeting(m)} />;
       })} />
       {empty && <EmptyState size="sm" icon="calendar" area="meetings" title="Nothing this week yet" />}
       </>}

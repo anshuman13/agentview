@@ -16,7 +16,7 @@ import { openMeeting, openMeetingNotes, openTask, showSnack } from '../view';
 import { UNROLL, useActions } from '../useActions';
 import { clock } from '../tasks/time';
 import { moveTo } from '../tasks/days';
-import { UNTITLED } from '../../../../shared/util';
+import { meetingTitle } from '../../../../shared/util';
 import { Check } from '../tasks/TaskCheck';
 import { taskMetaParts, taskTitle, useMeetingTitles } from '../tasks/taskMeta';
 
@@ -40,7 +40,7 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
   const titles = useMeetingTitles();
   const origin = task ? taskMetaParts(task, titles).origin : '';
   const meetingRow = meeting && (
-    <Row plain key="meeting" role="button" tabIndex={0} title={meeting.title?.trim() || UNTITLED} meta={[countdown(meeting, now), meetingMeta(meeting, now)].filter(Boolean).join(' · ')}
+    <Row plain key="meeting" role="button" tabIndex={0} title={meetingTitle(meeting)} meta={[countdown(meeting, now), meetingMeta(meeting, now)].filter(Boolean).join(' · ')}
       onClick={() => openMeeting(meeting)}
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(meeting); } }}
       trailing={(

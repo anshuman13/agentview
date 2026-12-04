@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { shownTitle } from '../../../../shared/util';
+import { meetingTitle, shownTitle } from '../../../../shared/util';
 import { useAssistantData, useCodex } from '../data';
 import { dayLabel } from '../data/dates';
 import { agendaMarkdown } from '../data/meetings/meetingMarkdown';
@@ -45,7 +45,7 @@ export function Prep({ m, section }: { m: Meeting; section?: boolean }) {
     [person, snap.items, snap.chats, snap.briefs],
   );
   if (!between.length && !points.length && !prior.length && !questions.length && !brief.tasks.length && !brief.claims.length) return null;
-  const meta = (meeting: Meeting) => `${meeting.title} · ${dayLabel(meeting.starts_at!)}`;
+  const meta = (meeting: Meeting) => `${meetingTitle(meeting)} · ${dayLabel(meeting.starts_at!)}`;
   const actions: Line[] = prior.flatMap(({ meeting, open }) => open.map((r) => ({ title: shownTitle(r), meta: meta(meeting), open: () => openMeeting(meeting) })));
   const decisions: Line[] = prior.flatMap(({ meeting, decisions: ds }) => ds.map((d, i) => ({ title: d.split('\n')[0], meta: meta(meeting), open: () => openMeeting(meeting) })));
   const asked: Line[] = questions.map((q) => ({ title: q.text, meta: meta(q.meeting), open: () => openMeeting(q.meeting) }));

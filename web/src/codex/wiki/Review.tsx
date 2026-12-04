@@ -11,6 +11,7 @@ import { Fold } from '../Fold';
 import { setView, showSnack } from '../view';
 import { useClaimEdits } from './useClaimEdits';
 import { REVIEW, shortDate } from './shared';
+import { meetingTitle } from '../../../../shared/util';
 
 // On phones the replaced claim is clamped to two lines; a tap shows all of it.
 export function Replaces({ old, similar }: { old: Fact; similar?: boolean }) {
@@ -105,7 +106,7 @@ function driftRow(title: Map<string, string | null>) {
       key={f.profile + f.id}
       lines={2}
       title={f.text}
-      meta={`${title.get(`${f.profile}:${f.page_id}`)} · ${d.meeting.title ?? 'Meeting'}, ${shortDate(d.at)}: ${d.text}`}
+      meta={`${title.get(`${f.profile}:${f.page_id}`)} · ${meetingTitle(d.meeting)}, ${shortDate(d.at)}: ${d.text}`}
       onClick={() => setView({ list: 'wiki', open: f.page_id, anchor: f.id })}
     />
   );

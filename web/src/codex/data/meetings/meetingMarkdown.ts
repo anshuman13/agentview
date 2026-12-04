@@ -1,4 +1,4 @@
-import { shownTitle } from '../../../../../shared/util';
+import { meetingTitle, shownTitle } from '../../../../../shared/util';
 import { ymd } from '../dates';
 import { atTime } from '../tasks/engine';
 import type { ItemRow } from '../sync';
@@ -43,7 +43,7 @@ type PersonParts = {
 
 export function personMarkdown(name: string, parts: PersonParts) {
   const sections: [string, string[]][] = [
-    ['Commitments', parts.commitments.map((c) => `${c.what} (${c.meeting.title ?? 'Meeting'})`)],
+    ['Commitments', parts.commitments.map((c) => `${c.what} (${meetingTitle(c.meeting)})`)],
     ['Open questions', parts.questions.map((q) => q.text)],
     ['Open tasks', (parts.tasks ?? []).map(shownTitle)],
     ['To raise', parts.points.map(shownTitle)],
