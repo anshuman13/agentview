@@ -343,6 +343,13 @@ class CodexLogicTest {
         assertEquals(listOf("t", "o", "n", "d"), searchAll(CodexState(items = items), "budget", null).tasks.map { it.row.id })
     }
 
+    @Test fun searchFindsMeetingsWithAnAtPersonAttendee() {
+        fun meeting(id: String, title: String, people: String) = Row("meetings", id, WORK, f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + ("title" to JsonPrimitive(title)) + ("people" to JsonPrimitive(people)))
+        val st = CodexState(meetings = listOf(meeting("b", "Budget review", "[\"Mira Holm\",\"Sam\"]"), meeting("h", "Hiring sync", "[\"Sam\"]")))
+        assertEquals(listOf("b"), searchAll(st, "@mira", null).meetings.map { it.row.id })
+        assertEquals(listOf("h"), searchAll(st, "@sam hiring", null).meetings.map { it.row.id })
+    }
+
     @Test fun searchFindsWikiPagesClaimsAndJobsOfTheProfile() {
         fun row(table: String, id: String, profile: String, vararg v: Pair<String, Any?>) =
             Row(table, id, profile, f = SYNCED_FIELDS.getValue(table).associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + v.map { (k, x) -> k to toJson(x) })

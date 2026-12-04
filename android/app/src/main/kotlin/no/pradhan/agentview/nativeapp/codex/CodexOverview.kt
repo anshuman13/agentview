@@ -271,12 +271,14 @@ private const val SNIPPET = 48
 private val SPACES = Regex("\\s+")
 
 fun searchAll(st: CodexState, query: String, profile: String?, now: Long = System.currentTimeMillis()): Hits {
-    // Filter tokens (is:, due:, @, #) narrow tasks only; the other groups match the plain words.
-    val words = parseQuery(query).words
+    // Filter tokens (is:, due:, @, #) narrow tasks; @ also narrows meetings; the other groups match the plain words.
+    val q = parseQuery(query)
+    val words = q.words
     val found = taskSearchRows(st.items, profile, query, now)
-    if (words.isEmpty() && found.isEmpty()) return Hits(emptyList(), emptyList())
+    val metRows = searchMeetings(st.meetings.filter { !it.deleted && matchesProfile(profile, it) }, words, now, q.people)
+    if (words.isEmpty() && found.isEmpty() && metRows.isEmpty()) return Hits(emptyList(), emptyList())
     val tasks = found.map { Hit(it, shownTitle(it), searchMarks(it, query).snip?.text ?: "", state = hitState(it, now), done = it.status == "done") }
-    val meetings = searchMeetings(st.meetings.filter { !it.deleted && matchesProfile(profile, it) }, words, now)
+    val meetings = metRows
         .map { Hit(it, it.title ?: "Meeting", hitSnippet(it.title ?: "Meeting", words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people")), state = it.startsAt?.let { at -> meetingWhen(at, now) }) }
     val wikiHits = searchWiki(st.pages.filter { matchesProfile(profile, it) }, st.facts.filter { matchesProfile(profile, it) }, words.joinToString(" "))
     val ranked = searchWikiJobs(wikiHits.pages, wikiHits.claims, jobsOf(st.jobs, profile), words)

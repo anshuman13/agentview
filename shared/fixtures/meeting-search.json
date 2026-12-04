@@ -81,6 +81,31 @@
       "words": [],
       "meetings": [{ "key": "a", "title": "Vendor call", "starts_at": "2026-12-03T11:00:00" }],
       "out": []
+    },
+    {
+      "name": "an @person needs that attendee",
+      "now": "2026-12-03T10:05:00",
+      "words": [],
+      "people": ["mira"],
+      "meetings": [
+        { "key": "budget", "title": "Budget review", "people": "[\"Mira Holm\",\"Sam\"]", "starts_at": "2026-11-26T14:00:00" },
+        { "key": "hiring", "title": "Hiring sync", "people": "[\"Sam\"]", "starts_at": "2026-11-19T10:30:00" },
+        { "key": "one", "title": "1:1 with Mira", "starts_at": "2026-12-04T13:00:00" },
+        { "key": "next", "title": "Roadmap", "people": "[\"Mira Holm\"]", "starts_at": "2026-12-09T09:00:00" }
+      ],
+      "out": ["next", "budget"]
+    },
+    {
+      "name": "an @person and a word",
+      "now": "2026-12-03T10:05:00",
+      "words": ["hiring"],
+      "people": ["sam"],
+      "meetings": [
+        { "key": "budget", "title": "Budget review", "people": "[\"Mira Holm\",\"Sam\"]", "starts_at": "2026-11-26T14:00:00" },
+        { "key": "hiring", "title": "Hiring sync", "people": "[\"Sam\"]", "starts_at": "2026-11-19T10:30:00" },
+        { "key": "plan", "title": "Hiring plan", "people": "[\"Kari\"]", "starts_at": "2026-11-20T10:30:00" }
+      ],
+      "out": ["hiring"]
     }
   ]
 }

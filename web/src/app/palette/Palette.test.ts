@@ -160,6 +160,9 @@ describe('palette items', () => {
     expect(found.map((r) => r.item.id)).toEqual(['m', 'b']);
     expect(found[0].item.state).toBe('Tomorrow 13:00');
     expect(found[0].hits).toEqual([9, 10, 11, 12]);
+    const items = paletteItems({ items: [], meetings, pages: [] } as unknown as Parameters<typeof paletteItems>[0], 'all', now);
+    expect(rankItems(items, '@mira', [], 8, now).map((r) => r.item.id)).toEqual(['b']);
+    expect(rankItems(items, '@sam hiring', [], 8, now).map((r) => r.item.id)).toEqual(['o']);
   });
 
   it('lists a task matching only by its notes, marking the notes snippet', () => {

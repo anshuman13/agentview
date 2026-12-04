@@ -180,7 +180,8 @@ class MeetingSearchTest {
                 Row("meetings", o.getValue("key").jsonPrimitive.content, WORK, f = f)
             }
             val words = c.getValue("words").jsonArray.map { it.jsonPrimitive.content }
-            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("out").jsonArray.map { it.jsonPrimitive.content }, searchMeetings(rows, words, time(c.getValue("now").jsonPrimitive.content)!!).map { it.id })
+            val people = c["people"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("out").jsonArray.map { it.jsonPrimitive.content }, searchMeetings(rows, words, time(c.getValue("now").jsonPrimitive.content)!!, people).map { it.id })
         }
     }
 

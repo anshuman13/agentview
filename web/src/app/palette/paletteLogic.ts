@@ -185,10 +185,10 @@ export function rankItems(items: PaletteItem[], query: string, recent: string[],
   const tasks = items.filter((i) => i.kind === 'task');
   const byRow = new Map(tasks.map((i) => [i.row ?? { title: i.title }, i]));
   const found = searchTasks([...byRow.keys()], query, now).map((r): ItemHit => { const item = byRow.get(r)!; const m = searchMarks(r, query, item.title); return m.snip ? { item, hits: m.title, snip: m.snip } : { item, hits: m.title }; });
-  const plain = parseQuery(query).words;
+  const { words: plain, people } = parseQuery(query);
   const words = plain.join(' ');
   const byMeeting = new Map(items.filter((i) => i.kind === 'meeting').map((i) => [i.meeting ?? { title: i.title, starts_at: i.at }, i]));
-  const meetings = searchMeetings([...byMeeting.keys()], plain, now).map((m) => { const item = byMeeting.get(m)!; return { item, hits: matchHits(item.title, words) }; });
+  const meetings = searchMeetings([...byMeeting.keys()], plain, now, people).map((m) => { const item = byMeeting.get(m)!; return { item, hits: matchHits(item.title, words) }; });
   const of = (kind: PaletteItem['kind']) => items.filter((i) => i.kind === kind);
   const byPage = new Map(of('wiki').map((i) => [i.page ?? { title: i.title }, i]));
   const byFact = new Map(of('claim').map((i) => [i.fact ?? { text: i.title }, i]));

@@ -36,6 +36,12 @@ describe('search', () => {
     expect(searchAll(data, '  ').total).toBe(0);
   });
 
+  it('finds meetings with an @person attendee', () => {
+    const meetings = [meeting('b', 'Budget review', { people: '["Mira Holm","Sam"]' }), meeting('h', 'Hiring sync', { people: '["Sam"]' })];
+    expect(searchAll({ ...data, meetings }, '@mira').meetings.hits.map((h) => h.id)).toEqual(['b']);
+    expect(searchAll({ ...data, meetings }, '@sam hiring').meetings.hits.map((h) => h.id)).toEqual(['h']);
+  });
+
   it('ranks task hits with the shared task search, tags included', () => {
     const items = [item('d', 'Budget done', { status: 'done', updated_at: 9 }), item('n', 'Budget note', { status: 'note' }), item('o', 'Plan', { tags: '#budget' }), item('t', 'Budget open', { at: 5 })];
     expect(searchAll({ ...data, items }, 'budget').tasks.hits.map((h) => h.id)).toEqual(['t', 'o', 'n', 'd']);

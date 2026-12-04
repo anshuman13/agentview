@@ -127,14 +127,17 @@ fun hitState(row: Row, now: Long, due: (Long) -> String = { whenText(it, now) },
     else -> row.at?.let { if (overdue(row, now)) "Overdue" else "Due ${due(it)}" }
 }
 
-// web shared/meetingSearch.ts searchMeetings: every word in the title, people, notes, summary or decisions. Every word in
+// web shared/meetingSearch.ts searchMeetings: every word in the title, people, notes, summary or decisions, and every
+// @person in the people. Every word in
 // the title first, then some, then the rest; within a tier today by start, upcoming soonest, past newest, then undated.
-fun searchMeetings(rows: List<Row>, words: List<String>, now: Long): List<Row> {
+fun searchMeetings(rows: List<Row>, words: List<String>, now: Long, people: List<String> = emptyList()): List<Row> {
     val ws = words.map { it.lowercase() }.filter { it.isNotEmpty() }
-    if (ws.isEmpty()) return emptyList()
+    val ps = people.map { it.lowercase() }.filter { it.isNotEmpty() }
+    if (ws.isEmpty() && ps.isEmpty()) return emptyList()
     val start = dayStart(now); val end = dayEnd(now)
     class Scored(val row: Row, val tier: Int, val whenOf: Int, val at: Long)
     val scored = rows.mapNotNull { row ->
+        if (!ps.all { row.str("people").orEmpty().lowercase().contains(it) }) return@mapNotNull null
         val hay = listOf(row.title, row.str("people"), row.str("notes"), row.str("summary"), row.str("decisions")).joinToString(" ") { it.orEmpty().lowercase() }
         if (!ws.all { hay.contains(it) }) return@mapNotNull null
         val title = row.title.orEmpty().lowercase()
