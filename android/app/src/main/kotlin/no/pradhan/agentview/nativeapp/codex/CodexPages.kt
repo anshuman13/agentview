@@ -9,6 +9,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.actionGroups
 import no.pradhan.agentview.nativeapp.codex.meetings.actionMeta
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingGroupTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
+import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -73,13 +74,14 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     LaunchedEffect(focus) {
         if (focus == null) return@LaunchedEffect
         if (focus == "unassigned") unassignedOpen = true
-        repeat(30) {
-            val hit = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "tasks-$focus" }
-            if (hit != null) { list.scrollToItem(hit.index); onFocused(); return@LaunchedEffect }
-            if (!list.canScrollForward) { onFocused(); return@LaunchedEffect }
-            list.scrollBy(list.layoutInfo.viewportSize.height.toFloat())
-        }
+        scrollToKey(list, "tasks-$focus")
         onFocused()
+    }
+    var jump by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(jump) { jump?.let { scrollToKey(list, "tasks-$it"); jump = null } }
+    val cells = remember(s, st.meetings, profile) {
+        val meetings = uniqueEvents(st.meetings.filter { !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it) })
+        weekStrip((s.today + s.later).map { PlainRow(it.key, it.at, status = it.status) }, meetings.map { PlainRow(it.key, it.startsAt) }, now)
     }
     val tags = remember(st.items, profile) { allTags(st.items, profile).take(12) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
@@ -110,6 +112,13 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
             if (hit.isEmpty()) item { EmptyState("No task matches", icon = "search") } else item { Group { hit.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, mark = query, onOpen = { onFound(r); onOpen(r) }) } } }
             item { Group { ListRow("Search everything for \"${query.trim()}\"", leading = { AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted) }, onClick = { onSearchAll(query.trim()) }) } }
             return@LazyColumn
+        }
+        if (!searching) item(key = "tasks-strip") {
+            WeekStrip(cells, picked?.let { chosen.size }) { i ->
+                val c = cells[i]
+                if (picked != null) { actions.moveToDay(chosen, c.day, if (i == 0) "Today" else dayHeading(c.day, now)); setPicked(null) }
+                else jump = stripTarget(days, c.day)
+            }
         }
         if (tags.isNotEmpty() && !searching) item {
             androidx.compose.foundation.lazy.LazyRow(Modifier.padding(vertical = Tokens.sp2), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
@@ -145,6 +154,16 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
         chosen.size, { kind -> actions.bulk(chosen, kind); setPicked(null) }, { setPicked(null) }, Modifier.align(Alignment.BottomCenter),
         menu = chosen.singleOrNull()?.let { r -> { close -> TaskMenu(r, isLateRow(r, now), { close(); setPicked(null) }, actions) { onOpen(r) } } },
     )
+    }
+}
+
+// Pages down the list until the item with this key is on screen, then puts it at the top.
+private suspend fun scrollToKey(list: androidx.compose.foundation.lazy.LazyListState, key: String) {
+    repeat(30) {
+        val hit = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+        if (hit != null) { list.scrollToItem(hit.index); return }
+        if (!list.canScrollForward) return
+        list.scrollBy(list.layoutInfo.viewportSize.height.toFloat())
     }
 }
 

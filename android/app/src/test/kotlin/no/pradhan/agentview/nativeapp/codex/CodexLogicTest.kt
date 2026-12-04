@@ -122,6 +122,23 @@ class CodexLogicTest {
         assertEquals(listOf("untimed"), days[4].rows.map { it.id })
     }
 
+    @Test fun weekStripTapScrollsToTheDayElseTheNextGroup() {
+        val items = listOf(item("pm", at = ms(2026, 11, 7, 15)), item("untimed"), item("tue", at = ms(2026, 11, 10, 9)))
+        val days = taskDays(split(items, null, NOW), NOW)
+        assertEquals("today", stripTarget(days, ms(2026, 11, 7)))
+        assertEquals(ms(2026, 11, 10).toString(), stripTarget(days, ms(2026, 11, 8)))
+        assertEquals("nodate", stripTarget(days, ms(2026, 11, 11)))
+        assertNull(stripTarget(taskDays(split(emptyList(), null, NOW), NOW), ms(2026, 11, 8)))
+        assertEquals("Today", stripWeekday(WeekCell(ms(2026, 11, 7), 0, 0), 0))
+        assertEquals("Tue", stripWeekday(WeekCell(ms(2026, 11, 10), 0, 0), 3))
+    }
+
+    @Test fun moveToDayKeepsTheTimeOfDay() {
+        assertEquals(ms(2026, 11, 10, 15, 20), moveToDay(ms(2026, 11, 7, 15, 20), ms(2026, 11, 10)))
+        assertEquals(ms(2026, 11, 10, 9), moveToDay(null, ms(2026, 11, 10)))
+        assertNull(moveToDay(ms(2026, 11, 10, 8), ms(2026, 11, 10)))
+    }
+
     @Test fun undatedTasksDoNotCountAsDueToday() {
         val items = (1..6).map { item("u$it") } + item("t", at = ms(2026, 11, 7, 15)) + (1..13).map { item("d$it", "done") }
         val s = split(items, null, NOW)

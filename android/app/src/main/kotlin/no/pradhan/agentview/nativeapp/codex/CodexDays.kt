@@ -57,6 +57,14 @@ fun todayAt(at: Long?, now: Long): Long {
     return if (t > now) t else now
 }
 
+// web moveTo (tasks/days.ts): the task's own time of day on that day, 09:00 when undated, null when already on it.
+fun moveToDay(at: Long?, day: Long): Long? {
+    if (at != null && dayStart(at) == dayStart(day)) return null
+    return if (at == null) atHour(date(day), MORNING) else atHour(date(day), hourOf(at), minuteOf(at))
+}
+
+fun dayOfMonth(t: Long) = date(t).dayOfMonth
+
 class Snooze(val label: String, val at: (now: Long, profile: String?) -> Long)
 
 val SNOOZES = listOf(

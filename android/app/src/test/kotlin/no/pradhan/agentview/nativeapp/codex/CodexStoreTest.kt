@@ -361,4 +361,18 @@ class CodexStoreTest {
         snacks[1].second!!()
         assertEquals(listOf(false, false), s.state.value.items.map { it.deleted })
     }
+
+    @Test fun moveToDayMovesThePickedTasksWithOneUndo() = runTest {
+        val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1), change("b", "two", "open", 100, 1))))
+        val s = store(this, fake)
+        s.sync()
+        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
+        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { 5000L })
+        val day = dayStart(5000L + 3 * DAY_MS)
+        actions.moveToDay(s.state.value.items, day, "Sat")
+        assertEquals(listOf(atHour(java.time.Instant.ofEpochMilli(day).atZone(codexZone).toLocalDate(), MORNING)).let { it + it }, s.state.value.items.map { it.at })
+        assertEquals("Moved 2 to Sat", snacks.single().first)
+        snacks[0].second!!()
+        assertEquals(listOf(null, null), s.state.value.items.map { it.at })
+    }
 }

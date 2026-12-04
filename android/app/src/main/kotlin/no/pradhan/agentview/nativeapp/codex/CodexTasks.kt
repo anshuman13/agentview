@@ -100,6 +100,13 @@ fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<
     return days.mapIndexed { i, d -> WeekCell(d, t[i], m[i]) }
 }
 
+// web stripTarget: the shown group a week strip tap scrolls to, the day's own, else the next one after it, ending at No date.
+fun stripTarget(days: List<Day>, day: Long): String? = days.firstOrNull { it.rows.isNotEmpty() && (it.day ?: Long.MAX_VALUE) >= day }?.key
+
+fun stripWeekday(c: WeekCell, i: Int) = if (i == 0) "Today" else weekday(c.day)
+
+fun stripHint(n: Int) = "Tap a day to move $n"
+
 // Today holds what is due before midnight, later tasks follow by day, then Later, then No date for undated tasks.
 fun taskDays(s: Split, now: Long): List<Day> {
     val groups = linkedMapOf<String, Pair<Pair<String, Long?>, ArrayList<Row>>>()
