@@ -137,3 +137,38 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(field).toHaveValue('');
   });
 }
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Header search for vet and palette See all in ${scheme}`, async ({ page }, info) => {
+    const vet = (i: number) => ({ ...task(20 + i, 'open'), id: `v${i}`, fields: { title: `Book the vet visit ${i}`, text: '', status: i < 2 ? 'open' : 'note', at: null } });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: [task(0, 'open'), vet(0), vet(1), vet(2)] } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') {
+      await expect(page.getByRole('searchbox', { name: 'Search everything' })).toBeHidden();
+      await page.screenshot({ path: info.outputPath(`head-search-phone-${scheme}.png`) });
+      return;
+    }
+    await page.getByRole('button', { name: 'Tasks' }).first().click();
+    const field = page.getByRole('searchbox', { name: 'Search everything' });
+    await field.fill('vet');
+    const layer = page.locator('.hs-layer');
+    await expect(layer.getByRole('tab', { name: /^All/ })).toContainText('3');
+    await expect(layer.locator('.sr-hits .ui-row')).toHaveCount(3);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: info.outputPath(`head-search-vet-${scheme}.png`) });
+    await field.press('Escape');
+    await expect(layer).toHaveCount(0);
+    await expect(page.locator('.codex-head').getByText('Tasks').first()).toBeVisible();
+    const palette = page.getByRole('dialog', { name: 'Command palette' });
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+      await expect(palette).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await palette.getByRole('textbox').fill('vet');
+    await palette.getByText('See all 3 results').click();
+    await expect(field).toHaveValue('vet');
+    await expect(field).toBeFocused();
+    await expect(layer.locator('.sr-hits .ui-row')).toHaveCount(3);
+  });
+}
