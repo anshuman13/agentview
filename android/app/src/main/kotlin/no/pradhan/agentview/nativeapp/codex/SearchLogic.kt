@@ -66,6 +66,13 @@ private fun String?.orBlank() = takeUnless { it.isNullOrEmpty() }
 fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
     ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(120) ?: UNTITLED
 
+// The task check circle's spoken label, named by the shown title.
+fun checkLabel(row: Row, done: Boolean, picking: Boolean, selected: Boolean): String {
+    val t = shownTitle(row)
+    return if (picking) (if (selected) "Deselect $t" else "Select $t")
+        else if (row.status == "dismissed") "Restore $t" else if (done) "Mark not done" else "Mark $t done"
+}
+
 fun searchSnip(row: Row, query: String): String = searchMarks(row, query, row.title.orBlank() ?: UNTITLED).snip?.text ?: ""
 
 private fun dueBefore(due: String, now: Long): Long =

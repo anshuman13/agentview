@@ -282,4 +282,15 @@ class SearchRecentTest {
         val st = CodexState(meetings = listOf(Row("meetings", "m1", WORK), Row("meetings", "m2", WORK, f = mapOf("title" to JsonPrimitive("  ")))))
         assertEquals(listOf("Untitled" to "Meeting", "Untitled" to "Meeting"), openedHits(listOf("meeting:work:m1", "meeting:work:m2"), st, null).map { (_, h) -> h.title to h.snippet })
     }
+
+    @Test fun checkLabelNamesTheShownTitle() {
+        fun row(vararg f: Pair<String, String>) = Row("items", "t", WORK, f = f.associate { it.first to JsonPrimitive(it.second) })
+        val memo = row("text" to "Draft the Q3 memo\nfor Kim", "status" to "open")
+        assertEquals("Mark Draft the Q3 memo done", checkLabel(memo, false, false, false))
+        assertEquals("Mark Untitled done", checkLabel(row("title" to "  ", "status" to "open"), false, false, false))
+        assertEquals("Deselect Draft the Q3 memo", checkLabel(memo, false, true, true))
+        assertEquals("Select Draft the Q3 memo", checkLabel(memo, false, true, false))
+        assertEquals("Restore Draft the Q3 memo", checkLabel(row("text" to "Draft the Q3 memo", "status" to "dismissed"), true, false, false))
+        assertEquals("Mark not done", checkLabel(row("text" to "Draft the Q3 memo", "status" to "done"), true, false, false))
+    }
 }

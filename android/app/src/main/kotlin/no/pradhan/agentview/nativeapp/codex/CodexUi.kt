@@ -164,7 +164,7 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
             ListRow(
                 title = shownTitle(row).let { if (plain.isBlank()) it else bolded(it, plain) },
                 meta = meta,
-                leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (row.status == "dismissed") "Restore ${row.title}" else if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
+                leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, checkLabel(row, isDone, true, pick.selected), ring) { pick.toggle() } } } else { { CheckCircle(isDone, checkLabel(row, isDone, false, false), ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
                 state = if (stacked || badge == null) null else ({ badge() }),
                 stateSlot = !stacked,
                 below = if (stacked && badge != null) ({ badge() }) else null,
