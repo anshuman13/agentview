@@ -42,6 +42,11 @@ class PlanLogicTest {
         assertEquals(listOf("Write doc ~1h" to (at(10, 30) to at(11, 30))), titles(planToday(tasks, listOf(at(8) to at(10)), at(8))))
     }
 
+    @Test fun planTodayReadsTheEstimateFromTheShownTitle() {
+        val task = PlanTask(item("memo", "open", null, WORK, "title" to null, "text" to "Draft the Q3 memo ~30m"), null)
+        assertEquals(listOf("Draft the Q3 memo ~30m" to (at(9) to at(9, 30))), titles(planToday(listOf(task), emptyList(), at(9))))
+    }
+
     @Test fun morningSharpIsDateOnly() {
         assertEquals(listOf(false, true, false), listOf(hasTime(at(9)), hasTime(at(9, 30)), hasTime(null)))
     }

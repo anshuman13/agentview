@@ -5,7 +5,7 @@ internal const val SLOT_MS = 5 * 60_000L
 
 internal fun toSlot(t: Long) = (t + SLOT_MS - 1) / SLOT_MS * SLOT_MS
 
-class PlanTask(val row: Row, val due: Long?, val timed: Boolean = false, val goal: Boolean = false) { val title get() = row.title }
+class PlanTask(val row: Row, val due: Long?, val timed: Boolean = false, val goal: Boolean = false) { val title get() = shownTitle(row) }
 
 class PlanSlot(val task: PlanTask, val span: Span)
 

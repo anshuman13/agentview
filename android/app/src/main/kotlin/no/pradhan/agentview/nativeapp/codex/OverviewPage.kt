@@ -394,7 +394,7 @@ private fun LazyListScope.planDaySection(d: OverviewData, plan: List<PlanSlot>?,
     if (plan == null) {
         // The offer shows in the morning only (web PlanDay).
         if (java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY) >= 12) return
-        if (tasks.none { !hasTime(it.at) && estimateMinutes(it.title) != null }) return
+        if (tasks.none { !hasTime(it.at) && estimateMinutes(shownTitle(it)) != null }) return
         item(key = "plan:button") {
             Button("Plan my day", {
                 val busy = d.mt.today.filter { it.endsAt != null && it.endsAt!! > it.startsAt!! && it.endsAt!! - it.startsAt!! < 20 * 3_600_000L }.map { it.startsAt!! to it.endsAt!! }
