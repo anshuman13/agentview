@@ -59,6 +59,7 @@ import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.parseWhen
 
 import no.pradhan.agentview.nativeapp.codex.pinsOf
+import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.pointsFor
 import no.pradhan.agentview.nativeapp.codex.recentPeople
 import no.pradhan.agentview.nativeapp.codex.stripWhen
@@ -324,10 +325,10 @@ private fun LazyListScope.meetingDecisions(c: MeetingCtx) {
 private fun prepGroups(c: MeetingCtx, pr: PrepData): List<DigestGroup> {
     val meta = { x: Row -> "${x.title} · ${dayLabel(x.startsAt!!)}" }
     return listOf(
-        DigestGroup("actions", "Open actions", pr.prior.flatMap { p -> p.open.map { DigestLine(it.title ?: "", meta(p.meeting)) { c.onMeeting(p.meeting) } } }, true),
+        DigestGroup("actions", "Open actions", pr.prior.flatMap { p -> p.open.map { DigestLine(shownTitle(it), meta(p.meeting)) { c.onMeeting(p.meeting) } } }, true),
         DigestGroup("decisions", "Decisions", pr.prior.flatMap { p -> p.decisions.map { DigestLine(it.lineSequence().first(), meta(p.meeting)) { c.onMeeting(p.meeting) } } }, false),
         DigestGroup("questions", "Open questions", pr.questions.map { q -> DigestLine(q.text, meta(q.meeting)) { c.onMeeting(q.meeting) } }, true),
-        DigestGroup("tasks", "Tasks", pr.brief.tasks.flatMap { (person, rows) -> rows.map { r -> DigestLine(r.title ?: "", person) { c.onTask(r) } } }, true),
+        DigestGroup("tasks", "Tasks", pr.brief.tasks.flatMap { (person, rows) -> rows.map { r -> DigestLine(shownTitle(r), person) { c.onTask(r) } } }, true),
         DigestGroup("theirs", "They took on", pr.theirs.map { DigestLine(it) }, true),
         DigestGroup("claims", "Related claims", pr.brief.claims.map { DigestLine(it.str("text") ?: "") }, true),
     ).filter { it.rows.isNotEmpty() }
@@ -340,7 +341,7 @@ private fun LazyListScope.meetingPrep(c: MeetingCtx, pr: PrepData) {
         val clip = LocalClipboardManager.current
         SectionHeader("Prep", action = {
             IconBtn("copy", "Copy agenda", {
-                val mine = (pr.prior.flatMap { it.open } + pr.brief.tasks.flatMap { it.second }).map { it.title ?: "" }
+                val mine = (pr.prior.flatMap { it.open } + pr.brief.tasks.flatMap { it.second }).map { shownTitle(it) }
                 clip.setText(AnnotatedString(agendaMarkdown(c.m, pr.points, (pr.theirs + mine).distinct(), pr.questions.map { it.text })))
                 c.actions.say("Agenda copied")
             })

@@ -1574,7 +1574,7 @@ class SharedCasesTest {
         for (c in cases("agenda")) {
             val f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as JsonElement }.toMutableMap()
             f.putAll(c.getValue("meeting").jsonObject)
-            val points = c.getValue("points").jsonArray.map { it.jsonObject }.map { Row("items", "p", "work", f = mapOf("people" to it.getValue("people"), "title" to it.getValue("title"))) }
+            val points = c.getValue("points").jsonArray.map { it.jsonObject }.map { Row("items", "p", "work", f = mapOf("people" to it.getValue("people"), "title" to it.getValue("title"), "text" to (it["text"] ?: JsonNull))) }
             fun list(k: String) = c.getValue(k).jsonArray.map { it.jsonPrimitive.content }
             assertEquals(c.str("name"), c.str("markdown"), agendaMarkdown(Row("meetings", "m", "work", f = f), points, list("actions"), list("questions")))
         }

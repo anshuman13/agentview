@@ -451,7 +451,7 @@ fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: 
     val people = peopleOf(m)
     val out = mutableListOf("# Agenda: ${m.title ?: "Meeting"}${if (date != null) " ($date)" else ""}")
     if (people.isNotEmpty()) out.add("Attendees: ${people.joinToString(", ")}")
-    listOf("To raise" to points.map { "${firstName(it.people ?: "")}: ${it.title ?: ""}" }, "Open actions" to actions, "Open questions" to questions)
+    listOf("To raise" to points.map { "${firstName(it.people ?: "")}: ${shownTitle(it)}" }, "Open actions" to actions, "Open questions" to questions)
         .forEach { (head, lines) -> if (lines.isNotEmpty()) out.add("## $head\n\n${lines.joinToString("\n") { "- [ ] $it" }}") }
     return out.joinToString("\n\n") + "\n"
 }
@@ -565,8 +565,8 @@ class Between(val title: String, val meta: String, val task: Row? = null, val ur
 fun betweenRows(inbox: PersonInbox, first: String): List<Between> {
     val dm = inbox.dm
     val rows = (
-        inbox.promises.map { Between(it.title ?: "", "You told $first", it) } +
-            inbox.asks.map { Between(it.title ?: "", "$first asked you", it) } +
+        inbox.promises.map { Between(shownTitle(it), "You told $first", it) } +
+            inbox.asks.map { Between(shownTitle(it), "$first asked you", it) } +
             inbox.mail.map { Between(it.subject, "Waiting on $first", url = it.url) }
         ).take(if (dm != null) 4 else 5)
     return if (dm == null) rows else rows + Between("Slack DM", (dm.str("summary") ?: "").substringBefore("\n"), url = dm.str("url"))

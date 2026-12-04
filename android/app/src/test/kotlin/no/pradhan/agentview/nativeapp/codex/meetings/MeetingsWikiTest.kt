@@ -232,6 +232,11 @@ class MeetingsWikiTest {
         assertEquals(emptyList<Between>(), betweenRows(inbox(), "Ada"))
     }
 
+    @Test fun betweenNamesATextOnlyPromiseByItsFirstLine() {
+        val rows = betweenRows(inbox(promises = listOf(item("said:1", extra = arrayOf("title" to null, "text" to "Send the deck\nto Ada")))), "Ada")
+        assertEquals("Send the deck", rows[0].title)
+    }
+
     @Test fun personInboxSplitsAsksFromPromisesByName() {
         val ask = item("a", extra = arrayOf("source" to "slack", "people" to "Ada Lovelace · DM"))
         val said = item("said:1", extra = arrayOf("source" to "slack", "people" to "Ada Lovelace"))
