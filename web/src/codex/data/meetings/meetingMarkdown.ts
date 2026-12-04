@@ -17,7 +17,7 @@ export function toMarkdown(m: Meeting, actions: ItemRow[]) {
   const people = peopleOf(m);
   const decisions = listOf(m.decisions);
   const todo = actions.filter((a) => a.status === 'open');
-  const out = [`# ${m.title ?? 'Meeting'}${date ? ` (${date})` : ''}`];
+  const out = [`# ${meetingTitle(m)}${date ? ` (${date})` : ''}`];
   if (people.length) out.push(`Attendees: ${people.join(', ')}`);
   if (m.summary?.trim()) out.push(`## Summary\n\n${m.summary.trim()}`);
   if (decisions.length) out.push(`## Decisions\n\n${decisions.map((d) => `- ${d}`).join('\n')}`);
@@ -28,7 +28,7 @@ export function toMarkdown(m: Meeting, actions: ItemRow[]) {
 export function decisionsMarkdown(rows: Decision[]) {
   const groups = new Map<Meeting, string[]>();
   for (const d of rows) groups.set(d.meeting, [...(groups.get(d.meeting) ?? []), d.text]);
-  return [...groups].map(([m, texts]) => `## ${m.title ?? 'Meeting'}${dateOf(m) ? `, ${dateOf(m)}` : ''}\n\n${texts.map((t) => `- ${t}`).join('\n')}`).join('\n\n') + '\n';
+  return [...groups].map(([m, texts]) => `## ${meetingTitle(m)}${dateOf(m) ? `, ${dateOf(m)}` : ''}\n\n${texts.map((t) => `- ${t}`).join('\n')}`).join('\n\n') + '\n';
 }
 
 type PersonParts = {
@@ -48,7 +48,7 @@ export function personMarkdown(name: string, parts: PersonParts) {
     ['Open tasks', (parts.tasks ?? []).map(shownTitle)],
     ['To raise', parts.points.map(shownTitle)],
     ['Pinned', parts.pins.map((p) => p.text?.trim() || p.title || '')],
-    ['Meetings', parts.meetings.map((m) => `${m.title ?? 'Meeting'}${dateOf(m) ? ` (${dateOf(m)})` : ''}`)],
+    ['Meetings', parts.meetings.map((m) => `${meetingTitle(m)}${dateOf(m) ? ` (${dateOf(m)})` : ''}`)],
     ['In the wiki', parts.claims.map((c) => c.text ?? '')],
   ];
   const out = [`# ${name}`];
@@ -63,7 +63,7 @@ export function followUpText(m: Meeting, actions: ItemRow[]) {
     ...othersOf(m).map((o) => `- ${first(o.who)}: ${o.what}`),
     ...mine(actions).filter((a) => a.status === 'open').map((a) => `- I will ${shownTitle(a)}`),
   ];
-  const out = [`Hi ${people.length ? people.join(', ') : 'all'},`, `Thanks for the time on ${m.title ?? 'our meeting'}.`];
+  const out = [`Hi ${people.length ? people.join(', ') : 'all'},`, `Thanks for the time on ${m.title?.trim() || 'our meeting'}.`];
   if (decisions.length) out.push(`What we decided:\n${decisions.map((d) => `- ${d}`).join('\n')}`);
   if (who.length) out.push(`Who does what:\n${who.join('\n')}`);
   out.push('Let me know if I missed anything.', 'Best,');
@@ -74,7 +74,7 @@ export function draftFor(a: ItemRow, m: Meeting) {
   const due = atTime(a.at);
   const out = [shownTitle(a)];
   if (a.people?.trim()) out.push(`Owner: ${a.people.trim()}`);
-  out.push(`From: ${m.title ?? 'Meeting'}${dateOf(m) ? ` (${dateOf(m)})` : ''}`);
+  out.push(`From: ${meetingTitle(m)}${dateOf(m) ? ` (${dateOf(m)})` : ''}`);
   if (due != null) out.push(`Due: ${ymd(due)}`);
   return out.join('\n');
 }
@@ -90,7 +90,7 @@ export function agendaMarkdown(m: Meeting, parts: AgendaParts) {
     ['Open actions', parts.actions],
     ['Open questions', parts.questions],
   ];
-  const out = [`# Agenda: ${m.title ?? 'Meeting'}${dateOf(m) ? ` (${dateOf(m)})` : ''}`];
+  const out = [`# Agenda: ${meetingTitle(m)}${dateOf(m) ? ` (${dateOf(m)})` : ''}`];
   if (peopleOf(m).length) out.push(`Attendees: ${peopleOf(m).join(', ')}`);
   for (const [head, lines] of sections) if (lines.length) out.push(`## ${head}\n\n${lines.map((l) => `- [ ] ${l}`).join('\n')}`);
   return out.join('\n\n') + '\n';

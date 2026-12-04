@@ -273,7 +273,7 @@ fun decisionsWith(log: List<Decision>, person: String) =
 
 fun decisionsMarkdown(rows: List<Decision>) = rows.groupBy { it.meeting }.entries.joinToString("\n\n") { (m, ds) ->
     val date = m.startsAt?.let(::ymd)
-    "## ${m.title ?: "Meeting"}${if (date != null) ", $date" else ""}\n\n${ds.joinToString("\n") { "- ${it.text}" }}"
+    "## ${meetingTitle(m)}${if (date != null) ", $date" else ""}\n\n${ds.joinToString("\n") { "- ${it.text}" }}"
 } + "\n"
 
 fun nameOf(meetings: List<Row>, person: String): String =
@@ -360,7 +360,7 @@ fun meetingMarkdown(m: Row, actions: List<Row>): String {
     val people = peopleOf(m)
     val decisions = jsonList(m.str("decisions"))
     val todo = actions.filter { it.status == "open" }
-    val out = mutableListOf("# ${m.title ?: "Meeting"}${if (date != null) " ($date)" else ""}")
+    val out = mutableListOf("# ${meetingTitle(m)}${if (date != null) " ($date)" else ""}")
     if (people.isNotEmpty()) out.add("Attendees: ${people.joinToString(", ")}")
     m.str("summary")?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add("## Summary\n\n$it") }
     if (decisions.isNotEmpty()) out.add("## Decisions\n\n${decisions.joinToString("\n") { "- $it" }}")
@@ -376,7 +376,7 @@ fun personMarkdown(name: String, commitments: List<Commitment>, questions: List<
         "Open tasks" to tasks.map { shownTitle(it) },
         "To raise" to points.map { shownTitle(it) },
         "Pinned" to pins.map { it.text?.trim()?.ifEmpty { null } ?: it.title ?: "" },
-        "Meetings" to meetings.map { m -> "${m.title ?: "Meeting"}${m.startsAt?.let { " (${ymd(it)})" } ?: ""}" },
+        "Meetings" to meetings.map { m -> "${meetingTitle(m)}${m.startsAt?.let { " (${ymd(it)})" } ?: ""}" },
         "In the wiki" to claims.map { it.text ?: "" },
     )
     val out = mutableListOf("# $name")
@@ -425,7 +425,7 @@ fun followUpText(m: Row, actions: List<Row>): String {
     val people = peopleOf(m).map(::firstName)
     val decisions = jsonList(m.str("decisions"))
     val who = othersOf(m).map { "- ${firstName(it.who)}: ${it.what}" } + actions.filter { it.status == "open" }.map { "- I will ${shownTitle(it)}" }
-    val out = mutableListOf("Hi ${if (people.isNotEmpty()) people.joinToString(", ") else "all"},", "Thanks for the time on ${m.title ?: "our meeting"}.")
+    val out = mutableListOf("Hi ${if (people.isNotEmpty()) people.joinToString(", ") else "all"},", "Thanks for the time on ${m.title?.trim()?.ifEmpty { null } ?: "our meeting"}.")
     if (decisions.isNotEmpty()) out.add("What we decided:\n${decisions.joinToString("\n") { "- $it" }}")
     if (who.isNotEmpty()) out.add("Who does what:\n${who.joinToString("\n")}")
     out.add("Let me know if I missed anything."); out.add("Best,")
@@ -437,7 +437,7 @@ fun draftFor(a: Row, m: Row): String {
     val date = m.startsAt?.let(::ymd)
     val out = mutableListOf(shownTitle(a))
     a.people?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add("Owner: $it") }
-    out.add("From: ${m.title ?: "Meeting"}${if (date != null) " ($date)" else ""}")
+    out.add("From: ${meetingTitle(m)}${if (date != null) " ($date)" else ""}")
     a.at?.let { out.add("Due: ${ymd(it)}") }
     return out.joinToString("\n")
 }
@@ -450,7 +450,7 @@ fun linearIssue(a: Row, m: Row): String =
 fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: List<String>): String {
     val date = m.startsAt?.let(::ymd)
     val people = peopleOf(m)
-    val out = mutableListOf("# Agenda: ${m.title ?: "Meeting"}${if (date != null) " ($date)" else ""}")
+    val out = mutableListOf("# Agenda: ${meetingTitle(m)}${if (date != null) " ($date)" else ""}")
     if (people.isNotEmpty()) out.add("Attendees: ${people.joinToString(", ")}")
     listOf("To raise" to points.map { "${firstName(it.people ?: "")}: ${shownTitle(it)}" }, "Open actions" to actions, "Open questions" to questions)
         .forEach { (head, lines) -> if (lines.isNotEmpty()) out.add("## $head\n\n${lines.joinToString("\n") { "- [ ] $it" }}") }
