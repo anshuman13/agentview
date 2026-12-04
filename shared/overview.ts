@@ -69,6 +69,14 @@ const NEED_ACTIONS: Record<string, NeedAction> = { failedJob: 'runAgain', justEn
 // The one safe action a Needs you preview row shows inline; any other kind, a new one or a reply-queue ask has none.
 export const needAction = (kind: string | null): NeedAction | null => (kind != null && NEED_ACTIONS[kind]) || null;
 
+// An Up next ask gets an inline Send only when the reply queue would label it Send: Slack, a ready draft, not needs-you.
+export const askAction = (row: { source?: string | null; draft?: string | null; tags?: string | null }): 'send' | null =>
+  row.source === 'slack' && !!row.draft?.trim() && !(row.tags ?? '').split(/\s+/).includes('needs-you') ? 'send' : null;
+
+// The snack after a send, from the hub's result status.
+export const sentText = (status: string) => status === 'answered' ? 'Not sent: someone already answered in the thread'
+  : status === 'changed' ? 'Not sent: the thread changed since the draft' : 'Reply sent';
+
 export type UpNextRow = { kind: 'need'; key: string } | { kind: 'more'; count: number } | { kind: 'meeting' | 'task' };
 
 // Overview Up next: the needsPreview rows first, "N more" past the cap, then the upNext meeting and task in lead order

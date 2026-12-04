@@ -8,5 +8,20 @@
     { "kind": "slack", "out": null },
     { "kind": null, "out": null },
     { "kind": "somethingNew", "out": null }
+  ],
+  "ask": [
+    { "name": "slack with a draft", "source": "slack", "draft": "Sure, here it is", "tags": "", "out": "send" },
+    { "name": "slack with a blank draft", "source": "slack", "draft": "  ", "tags": "", "out": null },
+    { "name": "slack with no draft", "source": "slack", "draft": null, "tags": null, "out": null },
+    { "name": "gmail with a draft", "source": "gmail", "draft": "Thanks, will do", "tags": "", "out": null },
+    { "name": "needs-you with a draft", "source": "slack", "draft": "Approved", "tags": "needs-you", "out": null },
+    { "name": "faq needs-you with a draft", "source": "slack", "draft": "See the wiki", "tags": "faq needs-you", "out": null },
+    { "name": "faq with a draft", "source": "slack", "draft": "See the wiki", "tags": "faq", "out": "send" }
+  ],
+  "sent": [
+    { "status": "sent", "out": "Reply sent" },
+    { "status": "dry", "out": "Reply sent" },
+    { "status": "answered", "out": "Not sent: someone already answered in the thread" },
+    { "status": "changed", "out": "Not sent: the thread changed since the draft" }
   ]
 }

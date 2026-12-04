@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useSyncGate, useAssistantData } from './data';
+import { useSyncGate, useAssistantData, useAssistantStore } from './data';
 import { atTime } from './data/tasks/engine';
 import { ignoredToday } from './data/tasks/review';
 import { rowKey, type ItemRow } from './data/sync';
@@ -22,7 +22,7 @@ import { riskNotes, TodayList, todayDone } from './overview/TodayList';
 import { live } from './data/wiki/wiki';
 import { PlanDay } from './overview/PlanDay';
 import { GoalsBlock } from './overview/GoalsBlock';
-import { NeedsYouSheet, askKey, needRow } from './overview/NeedsYouSheet';
+import { CLOSED, NeedsYouSheet, askKey, confirmOps, needRow, type Confirm } from './overview/NeedsYouSheet';
 import { RunningChats } from './overview/RunningChats';
 import { CalendarSyncBanner } from './overview/CalendarSyncBanner';
 import { MorningCard } from './overview/MorningCard';
@@ -50,6 +50,9 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
   const [sheet, setSheet] = useState(false);
   const [adding, setAdding] = useState(false);
   const needsRow = useRef<HTMLDivElement>(null);
+  const store = useAssistantStore();
+  const [confirm, setConfirm] = useState<Confirm>(CLOSED);
+  const ops = useMemo(() => confirmOps(setConfirm, (id, edited, text) => store.sendReply(id, edited, text)), [store]);
   useEffect(() => { if (!count) setSheet(false); }, [count]);
   const loading = useSyncGate().loading && !snap.items.length;
   if (loading) return <Skeleton />;
@@ -86,7 +89,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
       <CalendarSyncBanner />
       {up.rows.length ? (
         <div ref={needsRow}>
-          <UpNext rows={up.rows} count={up.count} need={(k) => needRow(k, needs, queue, openSheet)} onMore={openSheet}
+          <UpNext rows={up.rows} count={up.count} need={(k) => needRow(k, needs, queue, openSheet, confirm, ops)} onMore={openSheet}
             meeting={next} task={task} undated={!!task && atTime(task.at) == null} now={now} onPrep={onPrep}
             hint={!next && !task ? nextHint() : pick.lead === 'undated' && !next && todo.some((r) => atTime(r.at) != null) ? nextHint() : undefined} />
         </div>

@@ -19,6 +19,7 @@ import { Badge } from '../../ui/Badge';
 import { Icon } from '../../ui/Icon';
 import { askParts } from '../tasks/editor/taskChecklist';
 import { taskTitle } from '../tasks/taskMeta';
+import { sentText } from '../../../../shared/overview';
 
 const mine = (r: ItemRow) => tagList(r.tags).includes('needs-you');
 // The scan tags an answer that rests on a live wiki claim with high confidence as faq: safe to send without reading.
@@ -160,7 +161,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
         if (history) loadLines();
       }
       haptic('success');
-      showSnack(r.status === 'answered' ? 'Not sent: someone already answered in the thread' : r.status === 'changed' ? 'Not sent: the thread changed since the draft' : 'Reply sent');
+      showSnack(sentText(r.status));
     } catch (err) {
       setError((err as Error).message);
     } finally {

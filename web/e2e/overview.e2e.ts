@@ -203,3 +203,35 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`overview-late-${scheme}.png`) });
   });
 }
+
+const asks = [
+  ...changes,
+  row('items', 'r1', { title: 'Can you share the eval numbers?', status: 'suggested', source: 'slack', people: 'Mira Holt', at: day + 7 * 3_600_000,
+    draft: "Sure, the numbers from Tuesday's run are in the eval doc: accuracy 87.2%, up 1.4 from last week. I'll post the full table in the channel after the review." }),
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Up next ask Send confirm in ${scheme}`, async ({ page }, info) => {
+    const posts: string[] = [];
+    await page.clock.install({ time: morning });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: asks } }));
+    await page.route('**/api/assistant/slack/reply*', (r) => { posts.push(r.request().postData() ?? ''); return r.fulfill({ json: { status: 'sent', url: null } }); });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    await expect(page.getByText('Can you share the eval numbers?')).toBeVisible();
+    const ask = page.locator('.ui-row-wrap', { hasText: 'Can you share the eval numbers?' });
+    await ask.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(ask.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0);
+    const block = page.getByRole('group', { name: 'Confirm reply' });
+    await expect(block.getByText(/accuracy 87.2%/)).toBeVisible();
+    await expect(block.getByText('Mira Holt')).toBeVisible();
+    expect(posts).toHaveLength(0);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`upnext-confirm-${scheme}.png`) });
+    await page.keyboard.press('Escape');
+    await expect(block).toHaveCount(0);
+    expect(posts).toHaveLength(0);
+  });
+}
