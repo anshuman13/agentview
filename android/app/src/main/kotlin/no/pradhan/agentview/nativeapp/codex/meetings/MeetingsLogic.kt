@@ -517,7 +517,7 @@ private val WAITING_NAME = Regex("^(?:waiting\\s+(?:on|for)\\s+([^:,\\-\\n(]+)|@
 private val WAITING_WORD = Regex("\\bwaiting\\b", RegexOption.IGNORE_CASE)
 
 private fun waitingOn(r: Row): String? {
-    val title = r.title?.trim() ?: ""
+    val title = shownTitle(r)
     WAITING_NAME.find(title)?.let { m -> return (m.groupValues[1].ifEmpty { m.groupValues[2] }).trim().ifEmpty { null } }
     val first = r.people?.substringBefore(",")?.trim()
     return if (!first.isNullOrEmpty() && WAITING_WORD.containsMatchIn("$title ${r.text ?: ""}")) first else null

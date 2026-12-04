@@ -215,6 +215,12 @@ class MeetingsWikiTest {
         assertEquals("Hi Ada, a quick nudge on the deck. Any update when you have a moment? Thanks!", nudgeText(g[0]))
     }
 
+    @Test fun waitingFindsThePersonInTheShownFirstLineOfATextOnlyTask() {
+        val a = item("a", "open", null, WORK, "title" to null, "text" to "Waiting on Sara: contract\nsent Monday")
+        val g = waitingByPerson(listOf(a), emptyList(), null, NOW)
+        assertEquals(listOf("Sara" to listOf("contract")), g.map { it.name to it.rows.map { r -> r.title } })
+    }
+
     private fun mail(n: Int) = List(n) { Unanswered("t$it", "u$it", "Ada", "m$it") }
     private fun inbox(dm: Row? = null, asks: List<Row> = emptyList(), promises: List<Row> = emptyList(), mail: List<Unanswered> = emptyList()) = PersonInbox(dm, asks, promises, mail)
 
