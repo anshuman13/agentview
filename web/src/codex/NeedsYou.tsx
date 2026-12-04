@@ -20,7 +20,7 @@ import { haptic } from '../ui/haptic';
 import { copyText, openMeeting, setView, showSnack, useView } from './view';
 import type { useSplit } from './tasks/split';
 import { dismissedKeys, withDismissal } from '../../../shared/dismissed';
-import { meetingTitle } from '../../../shared/util';
+import { jobName, meetingTitle } from '../../../shared/util';
 
 const waitKey = (c: Chat) => `${c.profile}:${c.id}:${c.last_at ?? ''}`;
 const urlKey = (u: string | null | undefined) => (safeHref(u) ? [`url:${safeHref(u)}`] : []);
@@ -112,7 +112,7 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
 export function needLine(x: Need, onShowOld: () => void): { title: string | null; meta: string; open: () => void } {
   switch (x.kind) {
     case 'justEnded': return { title: meetingTitle(x.meeting), meta: `Just ended · ${plural(x.actions.length, 'action')} for you`, open: () => openMeeting(x.meeting) };
-    case 'failedJob': return { title: `${x.job.name || 'Job'} failed`, meta: [firstLine(x.run.output), ago(x.run.finished_at!, ' ago')].filter(Boolean).join(' · '), open: () => setView({ list: 'jobs', open: rowKey(x.job) }) };
+    case 'failedJob': return { title: `${jobName(x.job)} failed`, meta: [firstLine(x.run.output), ago(x.run.finished_at!, ' ago')].filter(Boolean).join(' · '), open: () => setView({ list: 'jobs', open: rowKey(x.job) }) };
     case 'staleAsks': return { title: `${plural(x.count, 'ask')} older than ${STALE_DAYS} days`, meta: `oldest ${ago(x.oldest)}`, open: onShowOld };
     case 'wiki': return { title: `${x.count} wiki ${x.count === 1 ? 'claim waits' : 'claims wait'} for you`, meta: 'Review all', open: () => setView({ list: 'wiki', open: 'review', anchor: null, person: null }) };
     case 'dm': return { title: x.chat.name ?? 'DM', meta: `DM · ${x.chat.last_at ? `${ago(x.chat.last_at, ' ago')} · ` : ''}${x.chat.summary ?? ''}`, open: () => setView({ person: x.chat.name }) };
@@ -134,7 +134,7 @@ export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsY
       }
       case 'failedJob': {
         const { job, run } = x;
-        return <CardRow key={x.keys[0]} title={`${job.name || 'Job'} failed`} meta={[firstLine(run.output), ago(run.finished_at!, ' ago')].filter(Boolean).join(' · ')} onOpen={() => setView({ list: 'jobs', open: rowKey(job) })}
+        return <CardRow key={x.keys[0]} title={`${jobName(job)} failed`} meta={[firstLine(run.output), ago(run.finished_at!, ' ago')].filter(Boolean).join(' · ')} onOpen={() => setView({ list: 'jobs', open: rowKey(job) })}
           action={{ icon: 'play', label: 'Run again', disabled: !x.canRun, run: () => { haptic('tap'); n.runAgain(job); } }} />;
       }
       case 'staleAsks': return <CardRow key="stale-asks" title={`${plural(x.count, 'ask')} older than ${STALE_DAYS} days`} meta={`oldest ${ago(x.oldest)}`} onOpen={onShowOld} />;
