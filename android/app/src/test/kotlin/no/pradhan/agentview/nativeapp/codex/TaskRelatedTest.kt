@@ -27,6 +27,14 @@ class TaskRelatedTest {
         assertEquals("Budget sync", relatedTitle(m("Budget sync")))
     }
 
+    @Test fun relatedSlackTitleUsesShownTitle() {
+        fun s(title: String?, text: String?) = Row("items", "s1", WORK, f = buildJsonObject { title?.let { put("title", it) }; text?.let { put("text", it) } })
+        assertEquals("First line", relatedSlackTitle(s(null, "\n First line \nsecond")))
+        assertEquals("Slack", relatedSlackTitle(s(" ", "  ")))
+        assertEquals("Slack", relatedSlackTitle(s(null, null)))
+        assertEquals("Ping", relatedSlackTitle(s(" Ping ", "body")))
+    }
+
     @Test fun sharedCases() {
         for (c in Json.parseToJsonElement(File("../../shared/fixtures/related-to-task.json").readText()).jsonArray.map { it.jsonObject }) {
             val items = c.getValue("items").jsonArray.map { fixtureRow("items", it) }

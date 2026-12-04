@@ -9,6 +9,8 @@ private fun peopleList(s: String?) = (s ?: "").split(",").map { it.trim() }.filt
 
 fun relatedTitle(r: Row) = r.title?.takeIf { it.isNotBlank() } ?: UNTITLED
 
+fun relatedSlackTitle(r: Row) = if (r.title.isNullOrBlank() && r.text.isNullOrBlank()) "Slack" else shownTitle(r)
+
 private fun relatedAt(r: Row) = if (r.table == "meetings") r.startsAt ?: 0 else r.updatedAt
 
 // Mirrors relatedToTask of web/src/codex/data/ask/search.ts, checked by shared/fixtures/related-to-task.json.

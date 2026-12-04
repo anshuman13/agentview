@@ -120,7 +120,7 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
                     related.forEachIndexed { i, r ->
                         if (i > 0) Hairline()
                         if (r.table == "meetings") ListRow(relatedTitle(r), r.startsAt?.let(::dayLabel), leading = { AvIcon("record") }, onClick = { commit(); onDismiss(); onMeeting(r) })
-                        else ListRow(r.title?.ifEmpty { null } ?: r.text?.ifEmpty { null } ?: "Slack", "Slack", leading = { AvIcon("comment-discussion") }, onClick = safeHref(r.sourceUrl)?.let { h -> { uri.openUri(h) } })
+                        else ListRow(relatedSlackTitle(r), "Slack", leading = { AvIcon("comment-discussion") }, onClick = safeHref(r.sourceUrl)?.let { h -> { uri.openUri(h) } })
                     }
                 }
             }
