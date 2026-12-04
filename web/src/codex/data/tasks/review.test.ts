@@ -93,6 +93,10 @@ describe('betweenRows', () => {
     expect(rows.map((r) => r.title)).toEqual(['m0', 'm1', 'm2', 'm3', 'Slack DM']);
     expect(rows[4]).toMatchObject({ meta: 'line one', url: 'https://slack/x' });
   });
+  it('names a text-only promise by its first line', () => {
+    const rows = betweenRows(inbox({ promises: [row({ id: 'said:1', title: null, text: 'Send the deck\nto Ada' })] }), 'Ada');
+    expect(rows[0].title).toBe('Send the deck');
+  });
   it('is empty with nothing open', () => {
     expect(betweenRows(inbox({}), 'Ada')).toEqual([]);
   });

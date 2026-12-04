@@ -121,8 +121,8 @@ export type Between = { title: string; meta: string; task?: ItemRow; url?: strin
 export function betweenRows(inbox: ReturnType<typeof personInbox>, first: string): Between[] {
   const dm = inbox.dm;
   const rows: Between[] = [
-    ...inbox.promises.map((r) => ({ title: r.title ?? '', meta: `You told ${first}`, task: r })),
-    ...inbox.asks.map((r) => ({ title: r.title ?? '', meta: `${first} asked you`, task: r })),
+    ...inbox.promises.map((r) => ({ title: shownTitle(r), meta: `You told ${first}`, task: r })),
+    ...inbox.asks.map((r) => ({ title: shownTitle(r), meta: `${first} asked you`, task: r })),
     ...inbox.mail.map((w) => ({ title: w.subject, meta: `Waiting on ${first}`, url: w.url })),
   ].slice(0, dm ? 4 : 5);
   if (dm) rows.push({ title: 'Slack DM', meta: (dm.summary ?? '').split('\n')[0], url: dm.url ?? undefined });

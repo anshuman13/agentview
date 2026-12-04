@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { shownTitle } from '../../../../shared/util';
 import { useAssistantData, useCodex } from '../data';
 import { dayLabel } from '../data/dates';
 import { agendaMarkdown } from '../data/meetings/meetingMarkdown';
@@ -45,10 +46,10 @@ export function Prep({ m, section }: { m: Meeting; section?: boolean }) {
   );
   if (!between.length && !points.length && !prior.length && !questions.length && !brief.tasks.length && !brief.claims.length) return null;
   const meta = (meeting: Meeting) => `${meeting.title} · ${dayLabel(meeting.starts_at!)}`;
-  const actions: Line[] = prior.flatMap(({ meeting, open }) => open.map((r) => ({ title: r.title ?? '', meta: meta(meeting), open: () => openMeeting(meeting) })));
+  const actions: Line[] = prior.flatMap(({ meeting, open }) => open.map((r) => ({ title: shownTitle(r), meta: meta(meeting), open: () => openMeeting(meeting) })));
   const decisions: Line[] = prior.flatMap(({ meeting, decisions: ds }) => ds.map((d, i) => ({ title: d.split('\n')[0], meta: meta(meeting), open: () => openMeeting(meeting) })));
   const asked: Line[] = questions.map((q) => ({ title: q.text, meta: meta(q.meeting), open: () => openMeeting(q.meeting) }));
-  const tasks: Line[] = brief.tasks.flatMap(({ person, items }) => items.map((r) => ({ title: r.title ?? '', meta: person, open: () => openTask(r) })));
+  const tasks: Line[] = brief.tasks.flatMap(({ person, items }) => items.map((r) => ({ title: shownTitle(r), meta: person, open: () => openTask(r) })));
   const groups: DigestGroup<Line>[] = [
     { outcome: 'actions', label: 'Open actions', open: true, rows: actions },
     { outcome: 'decisions', label: 'Decisions', open: false, rows: decisions },
@@ -58,7 +59,7 @@ export function Prep({ m, section }: { m: Meeting; section?: boolean }) {
     { outcome: 'claims', label: 'Related claims', open: true, rows: brief.claims.map((f) => ({ title: f.text ?? '' })) },
   ].filter((g) => g.rows.length);
   const copy = () => {
-    const mine = [...prior.flatMap((p) => p.open), ...brief.tasks.flatMap((t) => t.items)].map((r) => r.title ?? '');
+    const mine = [...prior.flatMap((p) => p.open), ...brief.tasks.flatMap((t) => t.items)].map((r) => shownTitle(r));
     copyText(agendaMarkdown(m, { points, actions: [...new Set([...theirs, ...mine])], questions: questions.map((q) => q.text) }), 'Agenda copied');
   };
   const badges = [

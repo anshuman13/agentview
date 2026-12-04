@@ -86,7 +86,7 @@ type AgendaParts = { points: ItemRow[]; actions: string[]; questions: string[] }
 
 export function agendaMarkdown(m: Meeting, parts: AgendaParts) {
   const sections: [string, string[]][] = [
-    ['To raise', parts.points.map((p) => `${first(p.people ?? '')}: ${p.title ?? ''}`)],
+    ['To raise', parts.points.map((p) => `${first(p.people ?? '')}: ${shownTitle(p)}`)],
     ['Open actions', parts.actions],
     ['Open questions', parts.questions],
   ];

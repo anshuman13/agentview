@@ -690,7 +690,7 @@ describe('cases shared with the Android app', () => {
     it(`connectorRows: ${c.name}`, () => expect(connectorRows(c.groups).map((r) => ({ name: r.name, where: whereOf(r), source: sourceOf(r), type: typeOf(r), state: stateOf(r)[1] }))).toEqual(c.expected));
   }
 
-  type AgendaCase = { name: string; meeting: Record<string, unknown>; points: { people: string | null; title: string }[]; actions: string[]; questions: string[]; markdown: string };
+  type AgendaCase = { name: string; meeting: Record<string, unknown>; points: { people: string | null; title: string | null; text?: string }[]; actions: string[]; questions: string[]; markdown: string };
   for (const c of cases<AgendaCase>('agenda')) {
     it(`agendaMarkdown: ${c.name}`, () => {
       const m = { id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting;
