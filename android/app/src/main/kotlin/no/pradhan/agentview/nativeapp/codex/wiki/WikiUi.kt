@@ -266,7 +266,7 @@ private fun NotesSheet(notes: List<Row>, now: Long, actions: TaskActions, profil
 
 @Composable
 private fun NoteRow(r: Row, now: Long, actions: TaskActions, readOnly: Boolean, onOpen: (Row) -> Unit) {
-    ListRow(r.title?.ifEmpty { null } ?: UNTITLED, "${agoText(r.updatedAt, now)} · ${profileLabel(r.profile)}", leading = { NoteTile() }, onClick = if (readOnly) null else ({ onOpen(r) }),
+    ListRow(shownTitle(r), "${agoText(r.updatedAt, now)} · ${profileLabel(r.profile)}", leading = { NoteTile() }, onClick = if (readOnly) null else ({ onOpen(r) }),
         menu = if (readOnly) null else ({ dismiss ->
             MenuItem("Make task", "add", { dismiss(); actions.toTask(r) })
             MenuItem("Delete", "trash", { dismiss(); actions.deleteNote(r) }, danger = true)
