@@ -150,5 +150,7 @@ class OverviewLogicTest {
         fun t(s: String) = LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
         val m = Row("meetings", "m", WORK, f = mapOf("starts_at" to kotlinx.serialization.json.JsonPrimitive(t("2026-12-04T14:00"))))
         assertEquals("Nothing today. Next: 14:00 Untitled", overviewNextText("Nothing today", null, m, t("2026-12-04T10:00")))
+        val blank = Row("meetings", "b", WORK, f = mapOf("starts_at" to kotlinx.serialization.json.JsonPrimitive(t("2026-12-04T14:00")), "title" to kotlinx.serialization.json.JsonPrimitive("  ")))
+        assertEquals("Nothing today. Next: 14:00 Untitled", overviewNextText("Nothing today", null, blank, t("2026-12-04T10:00")))
     }
 }

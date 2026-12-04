@@ -438,7 +438,7 @@ private fun MeetingRow(m: Row, now: Long, upNext: Boolean, onPrep: (() -> Unit)?
     val link = safeHref(m.str("calendar_url"))
     val uri = LocalUriHandler.current
     val meta = if (upNext) listOfNotNull(countdown(m, now), meetingMeta(m, now)).joinToString(" · ") else if (soon != null) "Starts in $soon min" else clock(m.startsAt!!)
-    ListRow(m.title ?: "Meeting", meta, onClick = onClick, trailing = {
+    ListRow(m.title?.takeIf { it.isNotBlank() } ?: UNTITLED, meta, onClick = onClick, trailing = {
         if (live) Badge("Live", BadgeTone.Running)
         if (upNext) MoreButton { close ->
             if (onPrep != null && !isSolo(m)) MenuItem("Prep", "sparkle", { close(); onPrep() })
