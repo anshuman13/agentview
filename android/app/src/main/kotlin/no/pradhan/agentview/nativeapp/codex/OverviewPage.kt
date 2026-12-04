@@ -374,7 +374,7 @@ private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: Task
                 if (i > 0) Hairline()
                 val row = x.key?.let { d.today.rows[it] }
                 when {
-                    x.kind == "fold" -> ListRow("${x.keys.size} overdue", "Open Tasks to go through them", trailing = { Badge("Late", BadgeTone.Failed) }, onClick = { onTasks(null) })
+                    x.kind == "fold" -> OverdueFoldRow(x.keys.size) { onTasks(null) }
                     x.kind == "more" -> ListRow("${x.count} more in Tasks", trailing = { Chevron() }, onClick = { onTasks(null) })
                     x.kind == "undated" -> ListRow("${x.count} without a date", trailing = { Chevron() }, onClick = { onTasks("nodate") })
                     x.kind == "unassigned" -> ListRow("${x.count} from recent meetings", "Take or drop in Tasks", trailing = { Chevron() }, onClick = { onTasks("unassigned") })
@@ -453,3 +453,7 @@ private fun MeetingRow(m: Row, now: Long, upNext: Boolean, onPrep: (() -> Unit)?
         else if (!live && link != null && soon != null) Button("Join", { uri.openUri(link) }, icon = "device-camera-video", variant = ButtonVariant.Filled, size = ButtonSize.Sm)
     })
 }
+
+@Composable
+internal fun OverdueFoldRow(count: Int, onClick: () -> Unit) =
+    ListRow("$count overdue", "Open Tasks to go through them", trailing = { Badge(OVERDUE, BadgeTone.Failed) }, onClick = onClick)
