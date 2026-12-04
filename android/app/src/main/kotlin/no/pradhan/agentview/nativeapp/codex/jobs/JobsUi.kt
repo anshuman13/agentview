@@ -43,6 +43,7 @@ import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.toolId
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotRow
@@ -50,7 +51,6 @@ import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.replyQueue
 import no.pradhan.agentview.nativeapp.codex.split
 import no.pradhan.agentview.nativeapp.codex.wiki.agoText
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.providerLabel
@@ -331,7 +331,7 @@ fun JobPageView(hub: Hub, st: CodexState, job: Row, now: Long, actions: TaskActi
                 Group {
                     (if (allTasks) tasks else tasks.take(TASKS_SHOWN)).forEachIndexed { i, t ->
                         if (i > 0) Hairline()
-                        ListRow(t.title ?: UNTITLED, listOfNotNull(if (t.status == "done") "Done" else null, agoText(t.madeAt, now)).joinToString(" · "), strike = t.status == "done", onClick = { onTask(t) })
+                        ListRow(shownTitle(t), listOfNotNull(if (t.status == "done") "Done" else null, agoText(t.madeAt, now)).joinToString(" · "), strike = t.status == "done", onClick = { onTask(t) })
                     }
                 }
                 if (!allTasks && tasks.size > TASKS_SHOWN) Button("Show all ${tasks.size}", { allTasks = true }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)

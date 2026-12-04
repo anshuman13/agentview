@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import androidx.compose.foundation.layout.Row as LRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +28,7 @@ import no.pradhan.agentview.nativeapp.codex.PinList
 import no.pradhan.agentview.nativeapp.codex.PointList
 import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -111,7 +111,7 @@ fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, actions: TaskA
                         val source = if (r.source == "gmail") "Gmail" else "Slack"
                         val href = safeHref(r.sourceUrl)
                         ListRow(
-                            r.title ?: UNTITLED, "$source · ${agoShort(r.updatedAt, now, " ago")}",
+                            shownTitle(r), "$source · ${agoShort(r.updatedAt, now, " ago")}",
                             state = if (r.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
                             trailing = if (hub.readOnly) null else ({ Button("Done", { actions.done(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }),
                             menu = { dismiss ->
@@ -203,5 +203,5 @@ internal fun LazyListScope.seriesRows(prior: List<Row>, repeats: Repeats?, decis
     item { Pending("${prior.size} earlier, last on ${date(last)}") }
     if (again.isNotEmpty()) item { Group { again.forEachIndexed { i, (t, meta) -> if (i > 0) Hairline(); ListRow(t, meta, lines = 2, onClick = { onMeeting(last) }) } } }
     if (decisions.isNotEmpty()) item { Group(Modifier.padding(top = Tokens.sp4)) { decisions.forEachIndexed { i, (x, t) -> if (i > 0) Hairline(); ListRow(t, "Decided ${date(x)}", lines = 2, onClick = { onMeeting(x) }) } } }
-    if (undone.isNotEmpty()) item { Group(Modifier.padding(top = Tokens.sp4)) { undone.forEachIndexed { i, (x, r) -> if (i > 0) Hairline(); ListRow(r.title ?: r.str("text") ?: "", "Still open from ${date(x)}", lines = 2, onClick = { onMeeting(x) }) } } }
+    if (undone.isNotEmpty()) item { Group(Modifier.padding(top = Tokens.sp4)) { undone.forEachIndexed { i, (x, r) -> if (i > 0) Hairline(); ListRow(shownTitle(r), "Still open from ${date(x)}", lines = 2, onClick = { onMeeting(x) }) } } }
 }

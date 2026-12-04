@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,6 +30,7 @@ import no.pradhan.agentview.nativeapp.codex.OVERDUE
 import no.pradhan.agentview.nativeapp.codex.isDropped
 import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.Today
 
@@ -213,7 +213,7 @@ fun ActionLine(r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolea
         "dismissed" -> "Restore" to { actions.restore(r) }
         else -> null
     }
-    ListRow(r.title ?: UNTITLED, rest, strike = status == "done", below = if (late) ({ Badge(OVERDUE, BadgeTone.Failed) }) else null, onClick = onTask?.let { { it(r) } }, trailing = {
+    ListRow(shownTitle(r), rest, strike = status == "done", below = if (late) ({ Badge(OVERDUE, BadgeTone.Failed) }) else null, onClick = onTask?.let { { it(r) } }, trailing = {
         if (primary != null) Button(primary.first, primary.second, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !readOnly)
         MoreButton { close -> ActionMenuItems(r, m, now, actions, readOnly, close, onTask) }
     })
