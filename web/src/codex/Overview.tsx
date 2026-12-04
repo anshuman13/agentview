@@ -26,7 +26,7 @@ import { CLOSED, NeedsYouSheet, askKey, confirmOps, needRow, type Confirm } from
 import { RunningChats } from './overview/RunningChats';
 import { CalendarSyncBanner } from './overview/CalendarSyncBanner';
 import { MorningCard } from './overview/MorningCard';
-import { IdeasBlock } from './overview/IdeasBlock';
+import { IdeasBlock, ideasShown } from './overview/IdeasBlock';
 import { UNTITLED } from '../../../shared/util';
 
 export { Review } from './overview/Review';
@@ -100,7 +100,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
       <RunningChats />
       <TodayList meetings={meetings} overdue={openLate} risk={risk} tasks={todo} pick={pick} now={now} doneText={todayDone(s.doneToday, dueToday, s.overdue)} unassigned={recent} />
       <MorningCard briefs={snap.briefs} filter={filter} now={now} />
-      {!s.overdue.length && !s.today.length && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
+      {ideasShown(s) && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
       <PlanDay meetings={s.meetingsToday} tasks={todo} now={now} />
       <GoalsBlock items={snap.items} meetings={snap.meetings} filter={filter} now={now} />
       {sheet && <NeedsYouSheet needs={needs} queue={queue} ignored={ignored} now={now} onClose={closeSheet} onAsk={onAsk} />}

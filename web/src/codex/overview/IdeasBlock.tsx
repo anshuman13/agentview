@@ -13,6 +13,8 @@ import { CardRow } from './CardRow';
 
 const HIDDEN = 'codex:ideas:hidden';
 
+export const ideasShown = (s: { overdue: ItemRow[]; today: ItemRow[] }) => !s.overdue.length && !s.today.some((r) => atTime(r.at) != null);
+
 // Muse's Ideas: up to three open tasks an agent could take on, each as "I can help: …"; Start asks Codex about it, Not now hides it.
 export function IdeasBlock({ tasks, now, onAsk }: { tasks: ItemRow[]; now: number; onAsk: (r: ItemRow) => void }) {
   const [hidden, setHidden] = useState(() => storedStrings(HIDDEN));
