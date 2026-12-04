@@ -21,7 +21,7 @@ function GoalInput({ row }: { row: ItemRow }) {
     <div className="gl-row" role="listitem">
       <input ref={input} className="gl-input" value={text} aria-label="Goal" onChange={(e) => setText(e.target.value)} onBlur={() => { if (text.trim()) save(); else setText(row.title ?? ''); }}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') setText(row.title ?? ''); }} />
-      <IconButton icon="close" label={`Remove ${row.title}`} title="Remove goal" size="sm" small onClick={() => { void store.update(row, { deleted: 1 }); showSnack('Goal deleted', () => void store.update(row, { deleted: 0 })); }} />
+      <IconButton icon="close" label={`Remove ${goalTitle(row)}`} title="Remove goal" size="sm" small onClick={() => { void store.update(row, { deleted: 1 }); showSnack('Goal deleted', () => void store.update(row, { deleted: 0 })); }} />
     </div>
   );
 }

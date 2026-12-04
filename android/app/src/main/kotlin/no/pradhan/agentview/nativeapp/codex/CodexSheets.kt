@@ -342,7 +342,7 @@ fun AddSheet(hub: Hub, profile: String?, items: List<Row>, goal: String?, now: L
                 val p = pick
                 Chip(if (p == null) "Date" else listOfNotNull(if (p.at == null) "Today" else dueLabel(p.at, now), repeatLabel(p.cadence).takeIf { p.cadence != "never" }, p.remind?.let(::remindLabel)).joinToString(" · "), { pickDue = true }, icon = "calendar", on = picked, quiet = !picked)
                 Chip("Priority: ${priorityLabel(priority)}", { priority = (priority + 3) % 4 }, on = priority > 0)
-                if (linked != null) Chip("Goal: ${linked.title}", { goalId = null }, icon = "target", on = true, trailingIcon = "close", trailingLabel = "Remove goal")
+                if (linked != null) Chip("Goal: ${goalTitle(linked)}", { goalId = null }, icon = "target", on = true, trailingIcon = "close", trailingLabel = "Remove goal")
                 else if (profile == null) Chip(profileLabel(target), { target = if (target == WORK) PERSONAL else WORK }, tone = if (target == WORK) ChipTone.Work else ChipTone.Personal)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
