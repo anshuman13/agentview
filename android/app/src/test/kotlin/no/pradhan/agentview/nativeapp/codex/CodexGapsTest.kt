@@ -139,6 +139,18 @@ class CodexGapsTest {
         assertEquals(listOf(READ_ONLY_SENT, READ_ONLY_SENT, READ_ONLY_SENT), notices)
     }
 
+    // Up next's confirmed Send passes the ask's own draft, unedited, and posts it once.
+    @Test fun aConfirmedUpNextSendPostsTheDraftOnce() = runTest {
+        val remote = FakeRemote()
+        val snacks = mutableListOf<String>()
+        val ops = ReplyOps(remote, Writes(this, { false }, {}), store(this), { t, _ -> snacks.add(t) })
+        val row = ask("a", "Sure, here it is")
+        ops.send(row, row.draft ?: "", false)
+        advanceUntilIdle()
+        assertEquals(listOf("send:a:false:Sure, here it is"), remote.calls)
+        assertEquals(listOf("Reply sent"), snacks)
+    }
+
     @Test fun aFailedSendReportsTheErrorAndAnAnsweredThreadSaysSo() = runTest {
         val remote = FakeRemote()
         val snacks = mutableListOf<String>()

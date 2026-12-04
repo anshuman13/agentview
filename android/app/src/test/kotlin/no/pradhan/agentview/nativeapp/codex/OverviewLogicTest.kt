@@ -111,6 +111,13 @@ class OverviewLogicTest {
         for (c in cases) assertEquals(c.toString(), c.getValue("out").jsonPrimitive.contentOrNull, needAction(c.getValue("kind").jsonPrimitive.contentOrNull))
     }
 
+    @Test fun askActionAndSentMessageSharedCases() {
+        val f = Json.parseToJsonElement(File("../../shared/fixtures/needs-action.json").readText()).jsonObject
+        fun s(o: kotlinx.serialization.json.JsonObject, k: String) = o.getValue(k).jsonPrimitive.contentOrNull
+        for (c in f.getValue("ask").jsonArray.map { it.jsonObject }) assertEquals(s(c, "name"), s(c, "out"), askAction(s(c, "source"), s(c, "draft"), s(c, "tags")))
+        for (c in f.getValue("sent").jsonArray.map { it.jsonObject }) assertEquals(s(c, "status"), s(c, "out"), sentMessage(s(c, "status")!!))
+    }
+
     // web Overview.test.tsx: a blank Today task is Untitled, an overdue row's meta is its due text and its badge Overdue.
     @Test fun todayTaskTextTitlesAndOverdueMeta() {
         codexZone = ZoneId.of("Europe/Oslo")

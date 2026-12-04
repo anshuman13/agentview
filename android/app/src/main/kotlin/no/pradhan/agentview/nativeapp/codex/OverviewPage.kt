@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -135,7 +136,7 @@ private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now
 }
 
 @Composable
-fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onGoals: () -> Unit, onTasks: (String?) -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit, onNotes: (Row) -> Unit) {
+fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, replies: ReplyOps, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onGoals: () -> Unit, onTasks: (String?) -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit, onNotes: (Row) -> Unit) {
     val d = rememberOverviewData(hub, st, profile, now)
     val goals = remember(st.items, profile, now / 60_000) { goalsOf(st.items, now, profile) }
     val free = remember(st.meetings, profile, now / 60_000) { weekFreeMinutes(timedMeetings(st.meetings, profile).map { it.startsAt!! to it.endsAt!! }, now) }
@@ -149,7 +150,7 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
         if (failedCalendars.isNotEmpty()) item(key = "failed-calendars") {
             Group { failedCalendars.forEachIndexed { i, h -> if (i > 0) Hairline(); ListRow(calendarFailText(h, failedCalendars.size), h.ok?.let { "Last synced ${clock(it)}" } ?: "Never synced", trailing = if (hub.readOnly) null else ({ Button("Reconnect", { hub.openConnectors(calendarAccount(h)) {} }, size = ButtonSize.Sm) })) } }
         }
-        item(key = "up-next") { UpNextSection(hub, st, d, now, actions, onOpen, onAdd, onMeeting, onNotes, onNeeds, onJob) }
+        item(key = "up-next") { UpNextSection(hub, st, d, now, actions, replies, onOpen, onAdd, onMeeting, onNotes, onNeeds, onJob) }
         agentSections(groups) { hub.link.value = DeepLink(chat = it) }
         if (d.today.entries.isNotEmpty()) todaySection(d, now, actions, onOpen, onMeeting, onTasks)
         morningSection(hub, st, profile, now, onOpen)
@@ -161,7 +162,7 @@ fun OverviewPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
 }
 
 @Composable
-private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onNotes: (Row) -> Unit, onNeeds: () -> Unit, onJob: (Row) -> Unit) {
+private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, actions: TaskActions, replies: ReplyOps, onOpen: (Row) -> Unit, onAdd: () -> Unit, onMeeting: (Row) -> Unit, onNotes: (Row) -> Unit, onNeeds: () -> Unit, onJob: (Row) -> Unit) {
     val mt = d.mt
     val task = d.today.upNextTask
     val nextHint = {
@@ -174,6 +175,17 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
         }
     }
     val asks = d.queue.associateBy { "ask:${it.key}" }
+    // One ask's confirm block open at a time; only its Send posts, through the sheet's ReplyOps.send.
+    var confirm by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val close = { confirm = null; error = "" }
+    BackHandler(enabled = confirm != null && !busy) { close() }
+    val ask = AskState(confirm, busy, error, { confirm = it; error = "" }, close) { row ->
+        busy = true
+        error = ""
+        replies.send(row, row.draft ?: "", false) { ok, failure -> busy = false; if (ok) close() else error = failure ?: "" }
+    }
     val (rows, count) = upNextRows(d.needs.map { it.keys[0] to needKind(it) }, asks.keys.toList(), UpNextPick(mt.next?.key, task?.key, if (d.today.taskFirst) "task" else "meeting"), needsCap(LocalConfiguration.current.screenWidthDp))
     if (rows.isNotEmpty()) {
         SectionHeader("Up next", count.takeIf { it > 0 }?.toString())
@@ -181,7 +193,7 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
             rows.forEachIndexed { i, r ->
                 if (i > 0) Hairline()
                 when (r.kind) {
-                    "need" -> NeedRow(hub, d, r.key!!, asks, now, actions, onOpen, onNeeds, onMeeting, onJob)
+                    "need" -> NeedRow(hub, d, r.key!!, asks, ask, now, actions, onOpen, onNeeds, onMeeting, onJob)
                     "more" -> ListRow(AnnotatedString("${r.count} more", SpanStyle(color = av.accent)), onClick = onNeeds)
                     "meeting" -> mt.next?.let { m ->
                         val prep: () -> Unit = { hub.askCodex(askIn(st, prepText(m), m.profile), m.profile) }
@@ -205,11 +217,17 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
 
 // One Needs you row in Up next, with the sheet row's title and meta and the inline action needAction names.
 @Composable
-private fun NeedRow(hub: Hub, d: OverviewData, k: String, asks: Map<String, Row>, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit) {
+private fun NeedRow(hub: Hub, d: OverviewData, k: String, asks: Map<String, Row>, c: AskState, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onNeeds: () -> Unit, onMeeting: (Row) -> Unit, onJob: (Row) -> Unit) {
     val uri = LocalUriHandler.current
     val clip = LocalClipboardManager.current
     val ask = asks[k]
-    if (ask != null) ListRow(shownTitle(ask), listOfNotNull(ask.people?.ifEmpty { null } ?: if (ask.source == "gmail") "Gmail" else "Slack", agoShort(ask.statusTime, now)).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onOpen(ask) })
+    if (ask != null) {
+        val send = askAction(ask.source, ask.draft, ask.tags) == "send"
+        val open = send && c.key == k
+        ListRow(shownTitle(ask), listOfNotNull(ask.people?.ifEmpty { null } ?: if (ask.source == "gmail") "Gmail" else "Slack", agoShort(ask.statusTime, now)).joinToString(" · "), lines = 1, metaLines = 1, onClick = { onOpen(ask) },
+            trailing = if (send && !open) ({ Button("Send", { c.open(k) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !c.busy) }) else null)
+        if (open) AskConfirm(ask, c.busy, c.error, c.cancel) { c.send(ask) }
+    }
     else when (val n = d.needs.first { it.keys[0] == k }) {
         is Need.JustEnded -> ListRow(n.meeting.title ?: "", "Just ended · ${plural(n.actions.size, "action")} for you", onClick = { onMeeting(n.meeting) },
             trailing = needButton("Copy follow-up", n) { clip.setText(AnnotatedString(followUpText(n.meeting, n.actions))); actions.say("Follow-up copied") })
@@ -222,6 +240,8 @@ private fun NeedRow(hub: Hub, d: OverviewData, k: String, asks: Map<String, Row>
             trailing = needButton("Dismiss", n, !hub.readOnly) { dismissNeed(hub, actions, n) })
     }
 }
+
+private class AskState(val key: String?, val busy: Boolean, val error: String, val open: (String) -> Unit, val cancel: () -> Unit, val send: (Row) -> Unit)
 
 // web needButton: the sheet row's main action as a small plain button, only for the kind needAction names.
 private fun needButton(label: String, n: Need, enabled: Boolean = true, run: () -> Unit): (@Composable RowScope.() -> Unit)? =

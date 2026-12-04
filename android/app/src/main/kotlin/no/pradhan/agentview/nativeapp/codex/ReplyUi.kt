@@ -9,6 +9,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -178,16 +182,32 @@ private fun AskRow(row: Row, now: Long, actions: TaskActions, replies: ReplyOps,
 internal fun mailLines(row: Row) = listOf("To" to (row.people?.ifEmpty { null } ?: if (row.source == "gmail") "Gmail" else "Slack"), "Re" to shownTitle(row))
 
 @Composable
-private fun MailCard(row: Row, content: @Composable () -> Unit) {
+private fun MailCard(row: Row, lines: List<Pair<String, String>> = mailLines(row), content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusSm)
     Column(
         Modifier.padding(top = Tokens.sp2).fillMaxWidth().clip(shape).border(BorderStroke(Tokens.hairline, av.border), shape).background(av.bg).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
     ) {
-        mailLines(row).forEach { (k, v) ->
+        lines.forEach { (k, v) ->
             Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("$k  ") }; append(v) }, style = Type.subheadline, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         HorizontalDivider(color = av.border, thickness = Tokens.hairline)
         content()
+    }
+}
+
+// The Up next confirm under an ask row: who gets it, the exact draft (scrolls past 8 lines), then Cancel and Send.
+@Composable
+fun AskConfirm(row: Row, busy: Boolean, error: String, onCancel: () -> Unit, onSend: () -> Unit) {
+    Column(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4)) {
+        MailCard(row, mailLines(row).take(1)) {
+            val max = with(LocalDensity.current) { (Type.subheadline.lineHeight * 8).toDp() }
+            Text(row.draft ?: "", Modifier.heightIn(max = max).verticalScroll(rememberScrollState()), style = Type.subheadline, color = av.fg)
+            if (error.isNotEmpty()) Text("Not sent: $error", style = Type.meta, color = av.err)
+            LRow(Modifier.fillMaxWidth().padding(top = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3, Alignment.End)) {
+                Button("Cancel", onCancel, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !busy)
+                Button(if (error.isNotEmpty()) "Retry" else "Send", onSend, variant = ButtonVariant.Filled, size = ButtonSize.Sm, icon = if (error.isNotEmpty()) "refresh" else "send", enabled = !busy)
+            }
+        }
     }
 }

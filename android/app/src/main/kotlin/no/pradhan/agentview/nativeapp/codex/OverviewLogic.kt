@@ -76,3 +76,7 @@ fun upNextRows(needs: List<Pair<String, String>>, queue: List<String>, pick: UpN
 
 // shared/overview.ts needAction: the one safe action a Needs you preview row shows inline; other kinds and asks (null) have none.
 fun needAction(kind: String?): String? = when (kind) { "failedJob" -> "runAgain"; "justEnded" -> "followUp"; "dm" -> "dismiss"; else -> null }
+
+// shared/overview.ts askAction: an Up next ask gets an inline Send only when it is Slack, has a ready draft and is not needs-you.
+fun askAction(source: String?, draft: String?, tags: String?): String? =
+    if (source == "slack" && !draft.isNullOrBlank() && "needs-you" !in tagList(tags)) "send" else null
