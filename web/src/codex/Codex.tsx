@@ -192,7 +192,7 @@ export function Assistant() {
               </section>
             )}
             {!board && days.slice(1).map(section)}
-            <UnassignedSection rows={s.unassigned} now={now} />
+            <UnassignedSection rows={s.unassigned} dropped={s.dropped} now={now} />
             {loading ? <Skeleton /> : empty && (
               <EmptyState size="md" icon="pass" title={nextLater ? `All clear. Next: ${when(nextLater.starts_at!)} ${nextLater.title}` : 'All clear'} />
             )}

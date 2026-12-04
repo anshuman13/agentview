@@ -23,6 +23,7 @@ import { safeHref } from '../../ui/util';
 import { UNROLL, useActions } from '../useActions';
 import { type BadgeSpec, Badge } from '../../ui/Badge';
 import { reopenPatch, restoreToast } from '../../../../shared/autoDone';
+import { DROPPED, hasTag } from '../../../../shared/unassigned';
 
 // Matches STALE in assistant/src/jobs/rollover.ts: at this many rolls a task goes back to review.
 const STALE_ROLLS = 3;
@@ -104,7 +105,7 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
   const mark = (on: boolean) => on && <Icon name="check" small />;
   const late = status === 'open' && at != null && at < Date.now();
   const badge: BadgeSpec | null = status === 'suggested' ? { status: 'waiting', label: 'To review' } : late ? { status: 'late', reason: 'Overdue' } : done ? { status: 'done' } : null;
-  const meta = metaText ?? [(status === 'open' || status === 'suggested') && at != null && when(at), cur && firstName(displayName(cur)), row.text].filter(Boolean).join(' · ');
+  const meta = metaText ?? (status === 'dismissed' && hasTag(row.tags, DROPPED) ? 'Dropped after 14 days' : null) ?? [(status === 'open' || status === 'suggested') && at != null && when(at), cur && firstName(displayName(cur)), row.text].filter(Boolean).join(' · ');
   const primary = {
     open: ['Done', check],
     done: ['Not done', check],

@@ -75,6 +75,9 @@ const unassigned = [
   row('items', 'u1', { title: 'Work out what the strategy means for your team', status: 'unassigned', meeting_id: 'm1' }),
   row('items', 'u2', { title: 'Find admin support for the training', status: 'unassigned', meeting_id: 'm2' }),
   row('items', 'u3', { title: "Slim down tomorrow's deck", status: 'unassigned', meeting_id: 'm2', at: day - 8 * 86_400_000 + 9 * 3_600_000 }),
+  row('meetings', 'm3', { title: 'Hiring sync', starts_at: day - 16 * 86_400_000 + 10 * 3_600_000, ends_at: day - 16 * 86_400_000 + 11 * 3_600_000 }),
+  { ...row('items', 'd1', { title: 'Share the interview rubric', status: 'dismissed', tags: 'auto-done was-unassigned aged-out', meeting_id: 'm3' }), field_times: { status: day - 2 * 86_400_000 } },
+  { ...row('items', 'd2', { title: 'Book the panel room', status: 'dismissed', tags: 'auto-done was-unassigned aged-out' }), field_times: { status: day - 86_400_000 } },
 ];
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -102,6 +105,17 @@ for (const scheme of ['light', 'dark'] as const) {
     await fold.click();
     await expect(section.getByRole('button', { name: 'Take it' })).toHaveCount(3);
     expect((await section.getByText('Strategy day').boundingBox())!.y).toBeLessThan((await section.getByText('Mgmt training').boundingBox())!.y);
+    await fold.click();
+    const dropped = section.getByRole('button', { name: /^Dropped after 14 days/ });
+    await expect(section.getByText('2 this week')).toBeVisible();
+    await dropped.click();
+    await expect(section.getByRole('button', { name: 'Restore', exact: true })).toHaveCount(2);
+    await expect(section.getByText(/^Hiring sync · /)).toBeVisible();
+    await expect(section.getByText(/^No meeting · /)).toBeVisible();
+    expect((await section.getByText('Book the panel room').boundingBox())!.y).toBeLessThan((await section.getByText('Share the interview rubric').boundingBox())!.y);
+    await section.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: info.outputPath(`tasks-unassigned-dropped-${scheme}.png`) });
   });
 }
 

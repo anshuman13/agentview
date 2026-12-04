@@ -1,6 +1,6 @@
 import { useAssistantData, useAssistantStore } from '../data';
 import type { AssistantStore } from '../data/store';
-import { atTime } from '../data/tasks/engine';
+import { atTime, statusTime } from '../data/tasks/engine';
 import { rowKey, type ItemRow } from '../data/sync';
 import { live } from '../data/wiki/wiki';
 import { openMeeting, showSnack } from '../view';
@@ -10,6 +10,8 @@ import { Button } from '../../ui/Button';
 import { dayLabel } from './days';
 import { taskTitle } from './taskMeta';
 import { unassignedGroups, type UnassignedGroup } from '../../../../shared/unassigned';
+import { reopenPatch } from '../../../../shared/autoDone';
+import { useActions } from '../useActions';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -27,6 +29,21 @@ export function notMineAll(store: Store, rows: ItemRow[]) {
   showSnack(rows.length === 1 ? 'Moved to Not mine' : `Moved ${rows.length} to Not mine`, () => rows.forEach((r) => { if (still(store, r, 'dismissed')) void store.update(r, { status: 'unassigned' }); }));
 }
 
+// Brings every dropped row back to Unassigned with one snack and one Undo.
+export function restoreAll(store: Store, rows: ItemRow[]) {
+  for (const r of rows) void store.update(r, reopenPatch(r.tags, 'suggested'));
+  showSnack(rows.length === 1 ? 'Back to unassigned' : `${rows.length} back to unassigned`, () => rows.forEach((r) => { if (still(store, r, 'unassigned')) void store.update(r, { status: r.status, tags: r.tags }); }));
+}
+
+function DroppedRow({ row, meeting, now }: { row: ItemRow; meeting?: { title: string | null; starts_at: number | null }; now: number }) {
+  const { restore } = useActions();
+  const meta = meeting ? `${meeting.title || 'Meeting'}${meeting.starts_at != null ? ` · ${dayLabel(meeting.starts_at, now)}` : ''}` : `No meeting · ${dayLabel(statusTime(row), now)}`;
+  return (
+    <Row plain className="mt-act unassigned" title={taskTitle(row)} meta={meta}
+      trailing={<Button variant="plain" size="sm" onClick={() => restore(row)}>Restore</Button>} />
+  );
+}
+
 function UnassignedRow({ row, store, now }: { row: ItemRow; store: Store; now: number }) {
   const at = atTime(row.at);
   return (
@@ -39,10 +56,10 @@ function UnassignedRow({ row, store, now }: { row: ItemRow; store: Store; now: n
 }
 
 // Meeting actions nobody took, folded, one sub-header per meeting, newest first.
-export function UnassignedSection({ rows, now = Date.now() }: { rows: ItemRow[]; now?: number }) {
+export function UnassignedSection({ rows, dropped = [], now = Date.now() }: { rows: ItemRow[]; dropped?: ItemRow[]; now?: number }) {
   const snap = useAssistantData();
   const store = useAssistantStore();
-  if (!rows.length) return null;
+  if (!rows.length && !dropped.length) return null;
   const meetings = live(snap.meetings);
   const byKey = new Map(rows.map((r) => [rowKey(r), r]));
   const groups = unassignedGroups(
@@ -67,7 +84,7 @@ export function UnassignedSection({ rows, now = Date.now() }: { rows: ItemRow[];
   const old = groups.filter((g) => g.old);
   const oldRows = old.flatMap((g) => g.keys.map((k) => byKey.get(k)!));
   return (
-    <Fold id="tasks-unassigned" title="Unassigned" count={rows.length}>
+    <Fold id="tasks-unassigned" title="Unassigned" count={rows.length || undefined}>
       <div className="mt-tasks" id="tasks-unassigned">
         {groups.filter((g) => !g.old).map(group)}
         {old.length > 0 && (
@@ -76,6 +93,17 @@ export function UnassignedSection({ rows, now = Date.now() }: { rows: ItemRow[];
               title={<>Older than a week<span className="ov-unassigned-meta">{plural(oldRows.length, 'action')} from {plural(old.length, 'meeting')}</span></>}
               action={<Button variant="plain" size="sm" onClick={() => notMineAll(store, oldRows)}>Not mine for all</Button>}>
               {old.map(group)}
+            </Fold>
+          </div>
+        )}
+        {dropped.length > 0 && (
+          <div className="ov-unassigned-old">
+            <Fold id="tasks-unassigned-dropped" remember={false} count={dropped.length}
+              title={<>Dropped after 14 days<span className="ov-unassigned-meta">{dropped.length} this week</span></>}
+              action={<Button variant="plain" size="sm" onClick={() => restoreAll(store, dropped)}>Restore all</Button>}>
+              <div className="ov-unassigned">
+                {dropped.map((r) => <DroppedRow key={rowKey(r)} row={r} now={now} meeting={r.meeting_id ? meetings.find((m) => m.profile === r.profile && m.id === r.meeting_id) : undefined} />)}
+              </div>
             </Fold>
           </div>
         )}

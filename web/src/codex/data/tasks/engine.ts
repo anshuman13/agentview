@@ -1,5 +1,6 @@
 import { isAutoDone, wasUnassigned } from '../../../../../shared/autoDone';
-import { FIELDS, TABLE_FIELDS, newId, parseTimes, rowToChange } from '../sync';
+import { recentDrops } from '../../../../../shared/unassigned';
+import { FIELDS, TABLE_FIELDS, newId, parseTimes, rowKey, rowToChange } from '../sync';
 import type { Change, ItemRow, Merged, Paused, Profile, PulledChange, Reply, ScanHealth, SyncRow } from '../sync';
 
 export const errorText = (err: unknown) => (err as Error | undefined)?.message || String(err);
@@ -119,11 +120,17 @@ export const statusTime = (r: ItemRow) => {
   return t;
 };
 
+// Rows the hub dropped from Unassigned in the last 7 days, newest drop first.
+function dropped(rows: ItemRow[], now: number) {
+  const byKey = new Map(rows.map((r) => [rowKey(r), r]));
+  return recentDrops(rows.map((r) => ({ key: rowKey(r), meeting: null, status: r.status, tags: r.tags, since: statusTime(r) })), now).map((k) => byKey.get(k)!);
+}
+
 export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
   const today = new Date(now).setHours(0, 0, 0, 0);
   const due = new Map<ItemRow, number | null>();
   const changed = new Map<ItemRow, number>();
-  const open: ItemRow[] = [], review: ItemRow[] = [], notes: ItemRow[] = [], doneToday: ItemRow[] = [], unassigned: ItemRow[] = [];
+  const open: ItemRow[] = [], review: ItemRow[] = [], notes: ItemRow[] = [], doneToday: ItemRow[] = [], unassigned: ItemRow[] = [], dismissed: ItemRow[] = [];
   for (const r of items) {
     if (r.deleted || (profile !== 'all' && r.profile !== profile)) continue;
     if (r.status === 'open' && !isCalendar(r)) { open.push(r); due.set(r, atTime(r.at)); }
@@ -131,6 +138,7 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
     else if (r.status === 'note') notes.push(r);
     else if (r.status === 'unassigned') unassigned.push(r);
     else if (r.status === 'done' || (r.status === 'dismissed' && isAutoDone(r.tags) && !wasUnassigned(r.tags))) { const t = statusTime(r); if (t >= today) { doneToday.push(r); changed.set(r, t); } }
+    else if (r.status === 'dismissed') dismissed.push(r);
   }
   const at = (r: ItemRow) => due.get(r)!;
   const newest = (a: ItemRow, b: ItemRow) => changed.get(b)! - changed.get(a)!;
@@ -144,6 +152,7 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
     notes: notes.sort((a, b) => b.updated_at - a.updated_at),
     doneToday: doneToday.sort(newest),
     unassigned,
+    dropped: dropped(dismissed, now),
   };
 }
 

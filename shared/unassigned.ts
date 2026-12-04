@@ -9,7 +9,7 @@ export const DROP_DAYS = 14;
 export const DROPPED = 'aged-out';
 const FLOOR = 3 * DAY;
 
-const hasTag = (tags: string | null | undefined, tag: string) => (tags ?? '').split(' ').includes(tag);
+export const hasTag = (tags: string | null | undefined, tag: string) => (tags ?? '').split(' ').includes(tag);
 
 // Unassigned rows the hub drops: unassigned for 3 days or more, not kept open, and anchored more than 14 days back.
 // The anchor is the meeting's start, or the time the row became unassigned when there is no meeting start.

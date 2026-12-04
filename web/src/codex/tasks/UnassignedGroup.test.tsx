@@ -16,7 +16,7 @@ const realView = await import('../view');
 const snacks: string[] = [];
 vi.mock('../view', () => ({ ...realView, showSnack: (text: string) => { snacks.push(text); } }));
 
-const { UnassignedSection, notMineAll } = await import('./UnassignedGroup');
+const { UnassignedSection, notMineAll, restoreAll } = await import('./UnassignedGroup');
 
 const row = (id: string, meeting: string | null) => ({ id, profile: 'work', title: `Action ${id}`, at: null, status: 'unassigned', meeting_id: meeting, deleted: 0 }) as unknown as ItemRow;
 
@@ -68,4 +68,31 @@ it('titles a titleless Unassigned row and Review row Untitled', async () => {
   expect(renderToStaticMarkup(<UnassignedSection rows={[blank]} now={now} />)).toContain('Untitled');
   const { ActionRow } = await import('../meetings/ActionRow');
   expect(renderToStaticMarkup(<ActionRow row={{ ...blank, status: 'suggested' } as ItemRow} />)).toContain('Untitled');
+});
+
+const dropped = (id: string, meeting: string | null) => ({ ...row(id, meeting), status: 'dismissed', tags: 'auto-done was-unassigned aged-out' }) as unknown as ItemRow;
+
+it('shows the Dropped after 14 days fold, also with no unassigned rows', () => {
+  stubGlobal('localStorage', { getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null), setItem: () => {} });
+  const html = renderToStaticMarkup(<UnassignedSection rows={[]} dropped={[dropped('d0', 'o2'), dropped('d1', null)]} now={now} />);
+  expect(html).toContain('Unassigned');
+  expect(html).toContain('Dropped after 14 days');
+  expect(html).toContain('2 this week');
+  expect(html).toContain('Restore all');
+  expect(html).not.toContain('Action d0');
+});
+
+it('Restore all sends one patch per row back to unassigned with one snack', () => {
+  const rows = [dropped('d0', 'o2'), dropped('d1', null)];
+  const update = vi.fn(async () => {});
+  snacks.length = 0;
+  restoreAll({ update, snapshot: () => ({ items: rows }) as never }, rows);
+  expect(update.mock.calls).toEqual(rows.map((r) => [r, { status: 'unassigned', tags: 'keep-open' }]));
+  expect(snacks).toEqual(['2 back to unassigned']);
+});
+
+it('marks a dropped row on the meeting page', async () => {
+  const { ActionRow } = await import('../meetings/ActionRow');
+  expect(renderToStaticMarkup(<ActionRow row={dropped('d', 'o2')} />)).toContain('Dropped after 14 days');
+  expect(renderToStaticMarkup(<ActionRow row={{ ...row('n', 'o2'), status: 'dismissed', text: 'plain' } as ItemRow} />)).not.toContain('Dropped after 14 days');
 });
