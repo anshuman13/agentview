@@ -30,6 +30,15 @@ it('keeps the work text free of plan context', () => {
   for (const word of ['web search', 'opening hours', 'travel time', 'confirm', 'personal meetings']) expect(out).not.toContain(word);
 });
 
+it('names a task without a title by its shown title', () => {
+  const noTitle = { ...item, title: null, text: 'Draft the Q3 memo\nfor Kim' } as ItemRow;
+  const blank = { ...item, id: 'i2', title: '  ', text: null } as ItemRow;
+  const out = askText('what next', 'work', [noTitle, blank]);
+  expect(out).toContain('- [work] Draft the Q3 memo');
+  expect(out).toContain('- [work] Untitled');
+  expect(out).not.toContain('(untitled)');
+});
+
 it('lists personal meetings from today to the end of today+3 in start order', () => {
   const meetings = [
     meeting('late', at(3, 23)),

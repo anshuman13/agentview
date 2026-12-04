@@ -1,5 +1,6 @@
 import { getState, notice, prompt, queueNext, send } from '../../../app/store';
 import { atTime } from '../tasks/engine';
+import { shownTitle } from '../../../../../shared/util';
 import { ymd } from '../dates';
 import { toMarkdown } from '../meetings/meetingMarkdown';
 import type { ItemRow, Profile } from '../sync';
@@ -8,7 +9,7 @@ import { currentClaim, factTime, isOld, listOf, live, othersOf, sourcesOf, type 
 const line = (r: ItemRow) => {
   const at = atTime(r.at);
   const bits = [r.source && r.source !== 'capture' && r.source, at && `due ${new Date(at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`, r.source_url].filter(Boolean);
-  return `- [${r.profile}] ${r.title ?? '(untitled)'}${bits.length ? ` (${bits.join(', ')})` : ''}`;
+  return `- [${r.profile}] ${shownTitle(r)}${bits.length ? ` (${bits.join(', ')})` : ''}`;
 };
 
 const day = (t: number) => new Date(t).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
