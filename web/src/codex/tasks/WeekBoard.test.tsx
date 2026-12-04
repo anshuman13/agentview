@@ -39,3 +39,11 @@ it('hides the rest line when nothing is later or undated', () => {
 it('titles a blank meeting row Untitled', () => {
   expect(render([], '  ').split('<section')[3]).toContain('14:00</span> Untitled');
 });
+
+it('labels the drag with the shown title', () => {
+  const start = vi.fn(() => () => {});
+  const blank = { ...row('a', day(0, 15)), title: null, text: 'Draft the Q3 memo\nfor Kim' } as ItemRow;
+  const empty = { ...row('b', day(0, 16)), title: '  ' } as ItemRow;
+  renderToStaticMarkup(<WeekBoard tasks={[blank, empty]} meetings={[]} now={now} drag={null} onOpen={() => {}} start={start} onRest={() => {}} />);
+  expect(start.mock.calls.map((c) => (c as unknown[])[2])).toEqual(['Draft the Q3 memo', 'Untitled']);
+});

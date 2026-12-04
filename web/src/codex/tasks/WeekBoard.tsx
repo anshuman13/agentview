@@ -8,7 +8,7 @@ import { cellText, STRIP } from './WeekStrip';
 import { TaskRow } from './Task';
 import { clock } from './time';
 import { Icon } from '../../ui/Icon';
-import { UNTITLED } from '../../../../shared/util';
+import { shownTitle, UNTITLED } from '../../../../shared/util';
 
 type Meeting = { id: string; profile: string; title?: string | null; starts_at?: number | null };
 
@@ -60,7 +60,7 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
               {c.tasks.map((k) => {
                 const r = byKey.get(k) as ItemRow;
                 const late = (atTime(r.at) ?? startOfDay) < startOfDay;
-                return <TaskRow key={k} row={r} onOpen={() => onOpen(r)} onGrab={start(r, r.profile + r.id, r.title ?? '')} lifted={drag?.key === r.profile + r.id} inDay={!late} today={late ? { late } : undefined} stacked />;
+                return <TaskRow key={k} row={r} onOpen={() => onOpen(r)} onGrab={start(r, r.profile + r.id, shownTitle(r))} lifted={drag?.key === r.profile + r.id} inDay={!late} today={late ? { late } : undefined} stacked />;
               })}
               {!c.tasks.length && !c.meetings.length && <p className="tk-col-empty">Nothing planned</p>}
             </section>

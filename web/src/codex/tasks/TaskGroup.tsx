@@ -3,6 +3,7 @@ import type { ItemRow } from '../data/sync';
 import type { Drag } from '../gestures/drag';
 import { Section, sectionCount } from '../../ui/Section';
 import { TaskRow } from './Task';
+import { shownTitle } from '../../../../shared/util';
 
 export type Day = { key: string; label: string; day: number | null; rows: ItemRow[] };
 
@@ -29,7 +30,7 @@ export function TaskList({ rows, sectionKey, droppable = true, inDay = false, ma
         return (
           <Fragment key={k}>
             {line && <div className="as-drop-line" />}
-            <TaskRow row={r} inDay={inDay} mark={mark} picking={!!picked} selected={picked?.has(k)} onOpen={() => onOpen(r)} onGrab={sectionKey ? start(r, k, r.title ?? '') : undefined} lifted={drag?.key === k} />
+            <TaskRow row={r} inDay={inDay} mark={mark} picking={!!picked} selected={picked?.has(k)} onOpen={() => onOpen(r)} onGrab={sectionKey ? start(r, k, shownTitle(r)) : undefined} lifted={drag?.key === k} />
           </Fragment>
         );
       })}
