@@ -13,7 +13,7 @@ import { copyText, openMeeting, setView, useView } from '../view';
 import { plural } from '../../ui/util';
 import { Review } from './Review';
 import { WeekGoals } from '../tasks/Goals';
-import { UNTITLED } from '../../../../shared/util';
+import { UNTITLED, shownTitle } from '../../../../shared/util';
 
 const MAX = 8;
 const text = (t: string | null) => t?.trim() || UNTITLED;
@@ -46,8 +46,8 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
       '',
       ...list('Decisions', r.decisions.map((d) => `${d.text} (${d.meeting.title || 'Meeting'})`)),
       ...list('New claims', r.claims.map((f) => text(f.text))),
-      ...list('Tasks done', r.done.map((i) => text(i.title))),
-      ...list('Open meeting actions', r.open.map((i) => text(i.title))),
+      ...list('Tasks done', r.done.map((i) => shownTitle(i))),
+      ...list('Open meeting actions', r.open.map((i) => shownTitle(i))),
       ...list('Waiting on', waiting.flatMap((g) => g.rows.map((x) => `${g.name}: ${x.title} (${plural(x.days, 'day')})`))),
     ].join('\n').trim();
   };
@@ -71,10 +71,10 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
       <Section title="New claims" rows={r.claims.map((f) => (
         <Row key={f.profile + f.id} lines={2} title={text(f.text)} onClick={() => setView({ list: 'wiki', open: f.page_id ?? null, anchor: null })} />
       ))} />
-      <Section title="Tasks done" rows={r.done.map((i) => <Row key={i.profile + i.id} plain title={text(i.title)} />)} />
+      <Section title="Tasks done" rows={r.done.map((i) => <Row key={i.profile + i.id} plain title={shownTitle(i)} />)} />
       <Section title="Open meeting actions" rows={r.open.map((i) => {
         const m = byKey.get(`${i.profile}:${i.meeting_id}`);
-        return <Row key={i.profile + i.id} title={text(i.title)} meta={m && (m.title || 'Meeting')} onClick={() => m && openMeeting(m)} />;
+        return <Row key={i.profile + i.id} title={shownTitle(i)} meta={m && (m.title || 'Meeting')} onClick={() => m && openMeeting(m)} />;
       })} />
       {empty && <EmptyState size="sm" icon="calendar" area="meetings" title="Nothing this week yet" />}
       </>}
