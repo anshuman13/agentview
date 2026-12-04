@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import no.pradhan.agentview.nativeapp.net.KeyValue
+
 
 // web/src/codex/data/engine.ts split, Codex.tsx day groups and the item helpers around them.
 class Split(
@@ -112,6 +114,26 @@ fun weekBoard(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): WeekB
 }
 
 data class WeekCell(val day: Long, val tasks: Int, val meetings: Int)
+
+data class BoardDay(val cell: WeekCell, val tasks: List<Row>, val meetings: List<Row>)
+data class BoardRows(val days: List<BoardDay>, val later: Int, val nodate: Int)
+
+// The Tasks board: weekBoard's columns with their rows, overdue tasks at the top of Today.
+fun boardRows(s: Split, meetings: List<Row>, now: Long): BoardRows {
+    val tasks = s.overdue + s.today + s.later
+    val taskBy = tasks.associateBy { it.key }
+    val meetingBy = meetings.associateBy { it.key }
+    val b = weekBoard(tasks.map { PlainRow(it.key, it.at, status = it.status, rank = it.rank) }, meetings.map { PlainRow(it.key, it.startsAt) }, now)
+    val days = b.columns.map { c -> BoardDay(WeekCell(c.day, c.tasks.size, c.meetings.size), c.tasks.mapNotNull(taskBy::get), c.meetings.mapNotNull(meetingBy::get)) }
+    return BoardRows(days, b.later, b.nodate)
+}
+
+const val TASKS_LAYOUT = "tasks_layout"
+
+// Tasks shows the list unless the board was picked on this device.
+fun tasksBoard(kv: KeyValue) = kv.get(TASKS_LAYOUT) == "board"
+
+fun setTasksBoard(kv: KeyValue, board: Boolean) = kv.put(TASKS_LAYOUT, if (board) "board" else "list")
 
 // shared/taskDays.ts weekStrip: the board's columns as counts, overdue left out.
 fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> =

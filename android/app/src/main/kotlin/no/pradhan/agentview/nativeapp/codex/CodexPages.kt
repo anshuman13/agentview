@@ -66,7 +66,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
-internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, recent: SearchRecent, onRecent: (SearchRecent) -> Unit, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit, focus: String?, onFocused: () -> Unit, onFound: (Row) -> Unit, onSearchAll: (String) -> Unit) {
+internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, recent: SearchRecent, onRecent: (SearchRecent) -> Unit, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit, focus: String?, onFocused: () -> Unit, onFound: (Row) -> Unit, board: Boolean, setBoard: (Boolean) -> Unit, onSearchAll: (String) -> Unit) {
     val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
     val days = remember(s) { taskDays(s, now) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -79,10 +79,10 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     }
     var jump by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(jump) { jump?.let { scrollToKey(list, "tasks-$it"); jump = null } }
-    val cells = remember(s, st.meetings, profile) {
-        val meetings = uniqueEvents(st.meetings.filter { !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it) })
-        weekStrip((s.today + s.later).map { PlainRow(it.key, it.at, status = it.status, rank = it.rank) }, meetings.map { PlainRow(it.key, it.startsAt) }, now)
-    }
+    val meetings = remember(st.meetings, profile) { uniqueEvents(st.meetings.filter { !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it) }) }
+    val cells = remember(s, meetings) { weekStrip((s.today + s.later).map { PlainRow(it.key, it.at, status = it.status, rank = it.rank) }, meetings.map { PlainRow(it.key, it.startsAt) }, now) }
+    val showBoard = board && !searching && picked == null
+    val boardRows = remember(s, meetings, showBoard) { if (showBoard) boardRows(s, meetings, now) else null }
     val tags = remember(st.items, profile) { allTags(st.items, profile).take(12) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var olderOpen by rememberSaveable { mutableStateOf(false) }
@@ -113,7 +113,10 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
             item { Group { ListRow("Search everything for \"${query.trim()}\"", leading = { AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted) }, onClick = { onSearchAll(query.trim()) }) } }
             return@LazyColumn
         }
-        if (!searching) item(key = "tasks-strip") {
+        if (boardRows != null) item(key = "tasks-board") {
+            WeekBoard(boardRows, now, actions, pick, onOpen, onMeeting) { setBoard(false); jump = it }
+        }
+        if (!searching && boardRows == null) item(key = "tasks-strip") {
             WeekStrip(cells, picked?.let { chosen.size }) { i ->
                 val c = cells[i]
                 if (picked != null) { actions.moveToDay(chosen, c.day, if (i == 0) "Today" else dayHeading(c.day, now)); setPicked(null) }
@@ -125,18 +128,18 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
                 items(tags) { t -> Chip("#$t", { onTag(t) }) }
             }
         }
-        if (s.overdue.isNotEmpty()) {
+        if (s.overdue.isNotEmpty() && boardRows == null) {
             item { SectionHeader("Overdue", s.overdue.size.toString(), action = if (picked == null) ({ Button("Move all to today", { actions.moveToToday(s.overdue) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
             item { Group { s.overdue.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, pick = pick(r), onOpen = { onOpen(r) }) } } }
         }
-        days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d -> daySection(d, now, actions, pick, onOpen, if (d.key == "today") todayDone(s, now) else null) }
+        if (boardRows == null) days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d -> daySection(d, now, actions, pick, onOpen, if (d.key == "today") todayDone(s, now) else null) }
         reviewSection(null, fresh, st.meetings, now, actions, showProfile, onOpen, onMeeting)
         if (older.isNotEmpty()) {
             item { SectionHeader("Older to review", older.size.toString(), open = olderOpen, onToggle = { olderOpen = !olderOpen }) }
             if (olderOpen) reviewSection(null, older, st.meetings, now, actions, showProfile, onOpen, onMeeting)
         }
-        days.drop(1).filter { it.rows.isNotEmpty() }.forEach { d -> daySection(d, now, actions, pick, onOpen) }
-        if (s.overdue.isEmpty() && days.all { it.rows.isEmpty() } && review.isEmpty()) item {
+        if (boardRows == null) days.drop(1).filter { it.rows.isNotEmpty() }.forEach { d -> daySection(d, now, actions, pick, onOpen) }
+        if (boardRows == null && s.overdue.isEmpty() && days.all { it.rows.isEmpty() } && review.isEmpty()) item {
             val next = meetingsOf(st.meetings, profile, now).nextLater
             EmptyState(next?.let { "All clear. Next: ${whenText(it.startsAt!!, now)} ${it.title}" } ?: "All clear", icon = "pass", small = false)
         }

@@ -27,15 +27,21 @@ internal fun WeekStrip(cells: List<WeekCell>, picking: Int?, onTap: (Int) -> Uni
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(Tokens.radiusLg)).clickable { onTap(i) }.padding(vertical = Tokens.sp2), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stripWeekday(c, i), style = Type.caption, color = if (i == 0) av.accentText else av.fgMuted, maxLines = 1)
                     Text("${dayOfMonth(c.day)}", style = Type.body, color = av.fg)
-                    if (picking == null) Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (c.tasks > 0) { AvIcon("check", null, 12.dp, tint = av.fgMuted); Text("${c.tasks}", style = Type.caption, color = av.fgMuted) }
-                        if (c.tasks > 0 && c.meetings > 0) Text("·", style = Type.caption, color = av.fgMuted)
-                        if (c.meetings > 0) { AvIcon("calendar", null, 12.dp, tint = av.cMeeting); Text("${c.meetings}", style = Type.caption, color = av.fgMuted) }
-                        if (c.tasks == 0 && c.meetings == 0) Text(" ", style = Type.caption)
-                    }
+                    if (picking == null) CellCounts(c)
                 }
             }
         }
         if (picking != null) Text(stripHint(picking), Modifier.fillMaxWidth().padding(top = Tokens.sp2), style = Type.caption, color = av.accentText, textAlign = TextAlign.Center)
+    }
+}
+
+// A day's open task and meeting counts, a blank line when it has neither.
+@Composable
+internal fun CellCounts(c: WeekCell) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (c.tasks > 0) { AvIcon("check", null, 12.dp, tint = av.fgMuted); Text("${c.tasks}", style = Type.caption, color = av.fgMuted) }
+        if (c.tasks > 0 && c.meetings > 0) Text("·", style = Type.caption, color = av.fgMuted)
+        if (c.meetings > 0) { AvIcon("calendar", null, 12.dp, tint = av.cMeeting); Text("${c.meetings}", style = Type.caption, color = av.fgMuted) }
+        if (c.tasks == 0 && c.meetings == 0) Text(" ", style = Type.caption)
     }
 }

@@ -77,6 +77,9 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.net.KeyValue
+import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SnackHost
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
@@ -97,7 +100,7 @@ private const val SYNC_EVERY_MS = 30_000L
 
 private fun greeting(now: Long) = when (hourOf(now)) { in 0..4 -> "Good night"; in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; else -> "Good evening" }
 
-private class CodexNav(private val pageS: MutableState<String>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val addingGoalS: MutableState<String?>, private val needsS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>) {
+private class CodexNav(private val pageS: MutableState<String>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val addingGoalS: MutableState<String?>, private val needsS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
     var page by pageS
     var routeText by routeS
     var editKey by editS
@@ -108,6 +111,7 @@ private class CodexNav(private val pageS: MutableState<String>, private val rout
     var searching by searchingS
     var query by queryS
     var picked by pickS
+    val board get() = boardS.value
     val route get() = routesOf(routeText).lastOrNull()
     val extra get() = route ?: page.takeIf { it in EXTRA_ROOTS }
     val sub get() = route != null || page.startsWith("tag:")
@@ -118,6 +122,7 @@ private class CodexNav(private val pageS: MutableState<String>, private val rout
     fun go(p: String) { routeText = ""; page = p }
     fun toggleChip(c: String) { chipS.value = (if (c in chips) chips - c else chips + c).joinToString(",") }
     fun openRow(r: Row) { editKey = r.key }
+    fun setBoard(on: Boolean) { boardS.value = on; setTasksBoard(kv, on) }
     fun back() {
         if (picked != null) picked = null
         else if (route != null) pop()
@@ -127,7 +132,7 @@ private class CodexNav(private val pageS: MutableState<String>, private val rout
 }
 
 @Composable
-private fun rememberCodexNav() = CodexNav(
+private fun rememberCodexNav(kv: KeyValue) = CodexNav(
     rememberSaveable { mutableStateOf("overview") },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf<String?>(null) },
@@ -139,6 +144,8 @@ private fun rememberCodexNav() = CodexNav(
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf("") },
     remember { mutableStateOf<Set<String>?>(null) },
+    kv,
+    remember { mutableStateOf(tasksBoard(kv)) },
 )
 
 @Composable
@@ -163,7 +170,7 @@ fun CodexScreen(hub: Hub) {
     val st by hub.codex.state.collectAsState()
     val filterKey by hub.codexFilter.collectAsState()
     val profile = filterKey.takeIf { it != "all" }
-    val nav = rememberCodexNav()
+    val nav = rememberCodexNav(remember(hub) { PrefsKeyValue(hub.prefs) })
     val addRequest by hub.shell.addTask.collectAsState()
     LaunchedEffect(addRequest) { if (addRequest) { nav.adding = true; hub.shell.addTask.value = false } }
     val routeRequest by hub.shell.codexRoute.collectAsState()
@@ -240,6 +247,9 @@ private fun CodexHeader(hub: Hub, st: CodexState, nav: CodexNav, profile: String
         onSearch = if (nav.route == null && page == "tasks") { { nav.searching = true } } else null,
         menu = if (nav.route == null && page == "meetings") { close ->
             ExtraMenu(page, hub, profile, now, nav.decisions, { nav.decisions = !nav.decisions }, nav::push, close)
+        } else if (nav.route == null && page == "tasks" && !nav.searching) { close ->
+            if (nav.board) MenuItem("List view", "list-unordered", { close(); nav.setBoard(false) })
+            else MenuItem("Board view", "project", { close(); nav.setBoard(true) })
         } else null,
         greeting = extra == null && page == "overview",
         area = page.takeIf { nav.route == null },
@@ -303,7 +313,7 @@ private fun CodexBody(hub: Hub, st: CodexState, nav: CodexNav, profile: String?,
         extra == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
         extra != null -> pages.SaveableStateProvider(extra) { ExtraContent(extra, hub, st, profile, now, actions, ops, nav.chips, nav.decisions, nav::toggleChip, nav::push, nav::pop, { nav.pop(); openNeeds() }, nav::openRow) }
         page == "overview" -> OverviewPage(hub, st, profile, now, actions, nav::openRow, openNeeds, { nav.page = "goals" }, { tasksAt = it; nav.page = "tasks" }, { nav.adding = true }, meeting, { nav.push("job:${it.key}") }) { nav.push("meeting:${it.key}#notes") }
-        page == "tasks" -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, { nav.query = it }, nav::openRow, { nav.page = "tag:$it" }, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, { setRecent(foundTask(searchRecent, nav.query, it.key)) }) { searchQuery = it; searchScope = "all"; nav.push("search") }
+        page == "tasks" -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, { nav.query = it }, nav::openRow, { nav.page = "tag:$it" }, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, { setRecent(foundTask(searchRecent, nav.query, it.key)) }, nav.board, nav::setBoard) { searchQuery = it; searchScope = "all"; nav.push("search") }
         page == "goals" -> GoalsPage(st, profile, now, actions, ops.goals, nav::openRow) { nav.addingGoal = it.id; nav.adding = true }
         page == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
         else -> TagPage(st, page.removePrefix("tag:"), now, actions, nav::openRow)
