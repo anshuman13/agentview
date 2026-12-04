@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useRef, useState } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import { codexMeetings, useAssistant, useSyncGate } from './data';
@@ -16,7 +16,7 @@ import { EmptyState } from '../ui/Panel';
 import { Button, IconButton } from '../ui/Button';
 import { Section, sectionCount } from '../ui/Section';
 import { haptic } from '../ui/haptic';
-import { searchRun, setView, showSnack, useSpotBack, useView } from './view';
+import { openSearch, searchRun, setView, takeSearchQuery, showSnack, useSpotBack, useView } from './view';
 import { when } from './tasks/time';
 import { Composer, prepText } from './AskBar';
 import { AddSheet } from './tasks/AddSheet';
@@ -38,6 +38,7 @@ import { useDrag, type Drop } from './gestures/drag';
 import { usePullRefresh, useScrolledHeader } from './gestures/usePullRefresh';
 import { Skeleton } from '../ui/Skeleton';
 import { prefetch } from '../app/lazy';
+import { useNarrow } from '../app/shell/useNarrow';
 import '../styles/features/assistant.css';
 import '../styles/features/overview.css';
 import { UNTITLED } from '../../../shared/util';
@@ -61,6 +62,11 @@ function SpotBack({ scroller }: { scroller: React.RefObject<HTMLElement | null> 
 export function Assistant() {
   const { store, snap } = useAssistant();
   const { list, filter, open, tag } = useView();
+  const isNarrow = useNarrow();
+  // Desktop has no Search page: a stored or picked Search list opens the header field on Overview.
+  useLayoutEffect(() => {
+    if (list === 'search' && !isNarrow) openSearch(takeSearchQuery());
+  }, [list, isNarrow]);
   const s = useSplit();
   const root = useRef<HTMLDivElement>(null);
   const [drawer, setDrawer] = useState<false | 'open' | 'leaving'>(false);

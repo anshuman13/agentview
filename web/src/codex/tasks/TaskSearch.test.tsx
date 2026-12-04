@@ -33,8 +33,9 @@ describe('Tasks / search', () => {
     expect(renderToStaticMarkup(<TaskChips query={query} onChange={() => {}} />)).toContain('aria-pressed="true"');
   });
 
-  it('hands the query to the Search page', () => {
+  it('hands the query to the Search page on the phone', () => {
     stubGlobal('document', { documentElement: { dataset: {} } });
+    stubGlobal('innerWidth', 390);
     const run = searchRun();
     (SearchEverything({ query: ' invoice ' }) as ReactElement<{ onClick: () => void }>).props.onClick();
     expect(searchRun()).toBe(run + 1);

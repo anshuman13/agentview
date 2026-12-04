@@ -5,7 +5,7 @@ import { stubGlobal } from '../../../testing';
 stubGlobal('document', { documentElement: { dataset: {} }, activeElement: null });
 vi.mock('react', () => ({ ...React, useSyncExternalStore: (_sub: unknown, get: () => unknown) => get() }));
 
-const { openWikiFrom, setView, useView, wikiBack } = await import('./view');
+const { headQuery, openSearch, openWikiFrom, searchRun, setView, showHeadSearch, takeSearchQuery, useView, wikiBack } = await import('./view');
 const current = () => useView();
 
 describe('wiki back', () => {
@@ -52,5 +52,40 @@ describe('transcript hit', () => {
     expect(transcriptQueryFor('work:m3')).toBe('');
     clearTranscriptQuery();
     expect(transcriptQueryFor('work:m2')).toBe('');
+  });
+});
+
+describe('openSearch', () => {
+  beforeEach(() => {
+    headQuery.set(null);
+    setView({ list: 'meetings', open: null, person: null, series: null, tag: null });
+  });
+
+  it('opens the Search page with the query on the phone', () => {
+    stubGlobal('innerWidth', 390);
+    const run = searchRun();
+    openSearch('vet');
+    expect(current().list).toBe('search');
+    expect(searchRun()).toBe(run + 1);
+    expect(takeSearchQuery()).toBe('vet');
+    expect(headQuery.get()).toBeNull();
+  });
+
+  it('fills the header field of the current page on desktop', () => {
+    stubGlobal('innerWidth', 1280);
+    setView({ list: 'tasks' });
+    const gone = showHeadSearch();
+    openSearch('vet');
+    gone();
+    expect(current().list).toBe('tasks');
+    expect(headQuery.get()).toEqual({ query: 'vet' });
+    expect(takeSearchQuery()).toBe('');
+  });
+
+  it('opens Overview with the header field on desktop when the page shows none', () => {
+    stubGlobal('innerWidth', 1280);
+    openSearch('vet');
+    expect(current().list).toBe('today');
+    expect(headQuery.get()).toEqual({ query: 'vet' });
   });
 });

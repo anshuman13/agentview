@@ -18,7 +18,8 @@ export function createStore<T>(initial: T) {
   function use(): T;
   function use<S>(select: (s: T) => S): S;
   function use(select?: (s: T) => unknown) {
-    return useSyncExternalStore(subscribe, select ? () => select(state) : get);
+    const snap = select ? () => select(state) : get;
+    return useSyncExternalStore(subscribe, snap, snap);
   }
   return { get, set, patch, use, subscribe };
 }

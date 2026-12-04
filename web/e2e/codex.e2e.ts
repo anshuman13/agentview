@@ -17,7 +17,8 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(bg, name).not.toBe('rgba(0, 0, 0, 0)');
     }
     await page.getByRole('button', { name: 'Search', exact: true }).first().click();
-    await expect(page.locator('.codex-tile')).toHaveCount(0);
+    await expect(page.getByRole('searchbox', { name: 'Search everything' })).toBeFocused();
+    await expect(page.locator('.codex-head [role=heading]')).toHaveText('Goals');
   });
 }
 

@@ -1,10 +1,10 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { areaVar } from '../../../shared/area';
 import { IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { HeadLayer, HeadSearch, useHeadSearch } from './HeadSearch';
 import { LISTS } from './nav';
-import { FILTER_LABEL, useView } from './view';
+import { FILTER_LABEL, headQuery, showHeadSearch, useView } from './view';
 
 type Props = { title: string; area?: string; greeting?: boolean; onMenu: () => void; search?: ReactNode; action?: ReactNode; menu?: ReactNode };
 
@@ -21,6 +21,14 @@ export function CodexHead({ title, area, greeting, onMenu, search, action, menu 
   const layer = useRef<HTMLDivElement>(null);
   const searchable = !search && list !== 'search';
   const hs = { state, send, field, layer };
+  const asked = headQuery.use();
+  useEffect(() => (searchable ? showHeadSearch() : undefined), [searchable]);
+  useEffect(() => {
+    if (!asked || !searchable) return;
+    headQuery.set(null);
+    if (asked.query) send({ type: 'type', query: asked.query });
+    field.current?.focus();
+  }, [asked, searchable]);
   return (
     <>
       <header className="codex-head" ref={head}>

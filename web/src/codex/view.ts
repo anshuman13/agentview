@@ -8,6 +8,7 @@ import { seriesKey, seriesTitleOf } from './data/meetings/meetings';
 import type { Meeting } from './data/wiki/wiki';
 import { clearScroll, saveScroll, takeScroll } from './scrollStore';
 import { PHONE } from '../ui/Menu';
+import { narrow } from '../app/shell/useNarrow';
 import { copyText as copyToClipboard } from '../ui/util';
 
 export type List = 'today' | 'tasks' | 'summary' | 'meetings' | 'jobs' | 'wiki' | 'goals' | 'search';
@@ -101,7 +102,19 @@ export function wikiBack() {
 // The query handed to Search by openSearch; seq changes on every call so a mounted Search restarts with it.
 let searchQuery = '';
 let searchSeq = 0;
+// On desktop the header field takes the query: the current page's when it shows one (heads counts them), else Overview's.
+export const headQuery = createStore<{ query: string } | null>(null);
+let heads = 0;
+export function showHeadSearch() {
+  heads++;
+  return () => void heads--;
+}
 export function openSearch(query: string) {
+  if (!narrow()) {
+    headQuery.set({ query });
+    if (!heads) setView({ list: 'today', open: null, person: null, series: null, tag: null });
+    return;
+  }
   searchQuery = query;
   searchSeq++;
   setView({ list: 'search', open: null, person: null, series: null, tag: null });

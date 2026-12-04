@@ -5,7 +5,7 @@ import { atTime } from './data/tasks/engine';
 import { Icon } from '../ui/Icon';
 import { areaVar } from '../../../shared/area';
 import { ago } from '../ui/util';
-import { FILTER_LABEL, setView, useView, type Filter, type List } from './view';
+import { FILTER_LABEL, openSearch, setView, useView, type Filter, type List } from './view';
 import { sharedSplit, useMinute, useSplit } from './tasks/split';
 import { rowCounts } from '../app/shell/counts';
 import { useNeedsYou } from './NeedsYou';
@@ -108,7 +108,7 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
       {LISTS.filter((l) => !l.hidden).map((l) => (
         <Fragment key={l.id}>
           {l.id === 'goals' && <div className="as-nav-label">Planning</div>}
-          <button className={list === l.id ? 'active' : ''} aria-current={list === l.id ? 'page' : undefined} onClick={() => { setView({ list: l.id, open: null, anchor: null, person: null, tag: null }); onPick?.(); }}>
+          <button className={list === l.id ? 'active' : ''} aria-current={list === l.id ? 'page' : undefined} onClick={() => { if (l.id === 'search') openSearch(''); else setView({ list: l.id, open: null, anchor: null, person: null, tag: null }); onPick?.(); }}>
             <Icon name={l.icon} color={areaVar(l.id) ?? undefined} /><span>{l.label}</span>{count[l.id] > 0 && <span className="as-count">{count[l.id]}</span>}
           </button>
         </Fragment>
