@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
 import no.pradhan.agentview.nativeapp.codex.TranscriptHit
+import no.pradhan.agentview.nativeapp.codex.attends
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -228,8 +229,7 @@ fun searchMeetings(meetings: List<Row>, query: String, said: Set<String> = empty
     val found = rankMeetings(meetings, q.words, now, q.people)
     if (said.isEmpty()) return found
     val hit = found.toSet()
-    fun attended(m: Row) = q.people.all { m.str("people").orEmpty().lowercase().contains(it) }
-    return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said && attended(it) }
+    return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said && attends(it, q.people) }
 }
 
 // A listed meeting's meta: the transcript text the search found (web MeetingRow said), else time and profile.

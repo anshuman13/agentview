@@ -16,6 +16,9 @@ const dayStart = (now: number) => {
   return d.getTime();
 };
 
+// Every @person is in the meeting's people; the Search page, the palette and the Meetings page all use it.
+export const attends = (row: Pick<MeetingRow, 'people'>, people: string[]) => people.every((p) => lower(row.people).includes(lower(p)));
+
 // Every word in the title, people, notes, summary or decisions, and every @person in the people. Every word in the title first, then some, then the rest;
 // within a tier today's meetings by start, then upcoming soonest first, then past newest first, then undated.
 export function searchMeetings<T extends MeetingRow>(rows: T[], words: string[], now = Date.now(), people: string[] = []): T[] {
@@ -27,7 +30,7 @@ export function searchMeetings<T extends MeetingRow>(rows: T[], words: string[],
   const when = (at: number | null | undefined) => (at == null ? 3 : at < start ? 2 : at < end ? 0 : 1);
   const scored: { row: T; tier: number; when: number; at: number }[] = [];
   for (const row of rows) {
-    if (!ps.every((p) => lower(row.people).includes(p))) continue;
+    if (!attends(row, ps)) continue;
     const hay = [row.title, row.people, row.notes, row.summary, row.decisions].map(lower).join(' ');
     if (!ws.every((w) => hay.includes(w))) continue;
     const title = lower(row.title);

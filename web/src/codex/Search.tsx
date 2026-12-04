@@ -121,12 +121,13 @@ export function Search({ onMenu }: { onMenu: () => void }) {
     const now = Date.now();
     return searchAll({ items: keep(snap.items), meetings: keep(meetings), facts: keep(snap.facts), pages: keep(snap.pages), jobs: keep(snap.jobs) }, query, caps, now, (at) => when(at, now), (at) => meetingWhen(at, now));
   }, [snap.items, meetings, snap.facts, snap.pages, snap.jobs, filter, query, caps]);
-  const plain = useMemo(() => parseQuery(query).words.join(' '), [query]);
+  const parsed = useMemo(() => parseQuery(query), [query]);
+  const plain = parsed.words.join(' ');
   const said = useTranscriptHits(plain);
   const transcripts = useMemo((): Group => {
-    const hits = transcriptHits(said, meetings, filter, plain);
+    const hits = transcriptHits(said, meetings, filter, plain, parsed.people);
     return { hits: hits.slice(0, caps.transcripts ?? GROUP_CAP), total: hits.length };
-  }, [said, meetings, filter, caps, plain]);
+  }, [said, meetings, filter, caps, plain, parsed]);
   const all = filter === 'all';
   const key = (h: Hit) => `${h.profile}:${h.id}`;
   const [recent, setRecent] = useState(loadRecent);

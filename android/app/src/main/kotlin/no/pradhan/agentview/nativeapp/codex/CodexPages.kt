@@ -335,7 +335,7 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
         value = emptyList()
         if (plain.isNotBlank()) value = runCatching { findSaid(plain, profile) }.getOrDefault(emptyList())
     }
-    val transcripts = remember(st.meetings, said, profile) { transcriptHits(st.meetings, said, profile) }
+    val transcripts = remember(st.meetings, said, profile, settled) { transcriptHits(st.meetings, said, profile, parseQuery(settled).people) }
     val groups = listOf(
         ScopeGroup("tasks", "Tasks and notes", hits.tasks),
         ScopeGroup("meetings", "Meetings", hits.meetings),

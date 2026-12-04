@@ -385,6 +385,8 @@ class CodexLogicTest {
         assertEquals("…the budget", hits[0].snippet)
         assertEquals("${dayLabel(NOW)} · budget talk", hits[1].snippet)
         assertEquals(3, transcriptHits(meetings, said, null).size)
+        val met = meetings.map { if (it.id == "m1") meeting("m1", WORK, "title" to "Standup", "people" to "[\"Sam Berg\"]") else it }
+        assertEquals(listOf("m1"), transcriptHits(met, said, null, listOf("sam")).map { it.row.id })
     }
 
     @Test fun transcriptHitOpensTheMeetingSearchedForTheQuery() {

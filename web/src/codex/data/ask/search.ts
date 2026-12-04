@@ -5,7 +5,7 @@ import { keyWords } from '../../../../../shared/claimMatch';
 import { GOAL } from '../tasks/goals';
 import { currentClaim, isOld, live, rowMatcher, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
 import { peopleOf, sameName } from '../meetings/meetings';
-import { searchMeetings } from '../../../../../shared/meetingSearch';
+import { attends, searchMeetings } from '../../../../../shared/meetingSearch';
 import { UNTITLED, shownTitle } from '../../../../../shared/util';
 import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks } from '../../../../../shared/taskSearch';
 import { dayLabel } from '../dates';
@@ -24,9 +24,9 @@ type SearchData = { items: ItemRow[]; meetings: Meeting[]; facts: Fact[]; pages:
 // The query's words marked in a hit's title and snippet.
 export const marked = (h: Hit, query: string): Hit => ({ ...h, titleHits: matchHits(h.title, query), snippetHits: matchHits(h.snippet, query) });
 
-// The hub's transcript hits (profile:id to said text) as marked hits on the filter's live meetings, in the hub's order.
-export function transcriptHits(said: Map<string, string>, meetings: Meeting[], filter: string, plain: string): Hit[] {
-  const byKey = new Map(live(meetings).filter((m) => filter === 'all' || m.profile === filter).map((m) => [`${m.profile}:${m.id}`, m]));
+// The hub's transcript hits (profile:id to said text) as marked hits on the filter's live meetings that have every @person, in the hub's order.
+export function transcriptHits(said: Map<string, string>, meetings: Meeting[], filter: string, plain: string, people: string[] = []): Hit[] {
+  const byKey = new Map(live(meetings).filter((m) => (filter === 'all' || m.profile === filter) && attends(m, people)).map((m) => [`${m.profile}:${m.id}`, m]));
   return [...said].flatMap(([k, text]): Hit[] => {
     const m = byKey.get(k);
     return m ? [marked({ id: m.id, profile: m.profile, title: m.title || 'Meeting', snippet: text, when: m.starts_at ? dayLabel(m.starts_at) : undefined }, plain)] : [];

@@ -1,7 +1,7 @@
 import { clock } from '../../../../../shared/util';
 import { dayEnd, dayLabel, dayStart } from '../dates';
 import type { ItemRow, Profile } from '../sync';
-import { searchMeetings as rankMeetings } from '../../../../../shared/meetingSearch';
+import { attends, searchMeetings as rankMeetings } from '../../../../../shared/meetingSearch';
 import { matchHits, parseQuery } from '../../../../../shared/taskSearch';
 import { decisionLog, factTime, linksOf, listOf, live, matcher, othersOf, queryWords, rowMatcher, type Decision, type Fact, type Meeting } from '../wiki/wiki';
 
@@ -286,8 +286,7 @@ export function searchMeetings<M extends Meeting>(meetings: M[], query: string, 
   const found = rankMeetings(meetings, words, now, people);
   if (!said?.size) return found;
   const hit = new Set(found);
-  const attended = (m: M) => people.every((p) => (m.people ?? '').toLowerCase().includes(p));
-  return [...found, ...meetings.filter((m) => !hit.has(m) && said.has(`${m.profile}:${m.id}`) && attended(m))];
+  return [...found, ...meetings.filter((m) => !hit.has(m) && said.has(`${m.profile}:${m.id}`) && attends(m, people))];
 }
 
 // How a Meetings page search row shows: the plain query words marked in its title and transcript text, and the query

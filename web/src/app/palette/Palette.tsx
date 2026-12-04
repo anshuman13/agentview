@@ -51,9 +51,10 @@ export function Palette() {
   const recentOpened = stored.opened;
   const blank = !q.trim();
   const kinds = tabKinds(tab);
-  const plain = useMemo(() => (open ? parseQuery(q).words.join(' ') : ''), [open, q]);
+  const parsed = useMemo(() => parseQuery(open ? q : ''), [open, q]);
+  const plain = parsed.words.join(' ');
   const said = useTranscriptHits(plain);
-  const heard = useMemo(() => (open && plain ? transcriptHits(said, codexMeetings(assistantStore().snapshot().meetings), filter, plain) : []), [open, said, filter, plain]);
+  const heard = useMemo(() => (open && plain ? transcriptHits(said, codexMeetings(assistantStore().snapshot().meetings), filter, plain, parsed.people) : []), [open, said, filter, plain, parsed]);
   const saidRows = useMemo(() => saidItems(items, heard, plain), [items, heard, plain]);
   const itemRows = useMemo(() => {
     if (kinds) return rankItems(items.filter((i) => kinds.includes(i.kind)), q, recentOpened, MAX_ROWS, Date.now(), saidRows.filter((i) => kinds.includes(i.kind)));

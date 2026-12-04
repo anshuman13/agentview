@@ -107,5 +107,11 @@
       ],
       "out": ["hiring"]
     }
+  ],
+  "attends": [
+    { "name": "every @person is in the people, any case", "people": ["sam", "Mira"], "meeting": "[\"Mira Holm\",\"Sam\"]", "out": true },
+    { "name": "one @person missing", "people": ["sam", "kari"], "meeting": "[\"Mira Holm\",\"Sam\"]", "out": false },
+    { "name": "no people listed", "people": ["sam"], "meeting": null, "out": false },
+    { "name": "no @person keeps every meeting", "people": [], "meeting": null, "out": true }
   ]
 }

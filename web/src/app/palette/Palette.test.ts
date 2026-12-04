@@ -414,6 +414,13 @@ describe('palette transcripts', () => {
     expect(transcriptHits(said, data.meetings, 'work', 'zebra').map((h) => h.id)).toEqual(['m2', 'm1']);
   });
 
+  it('keeps only transcript hits whose meeting has every @person, so See all still agrees', () => {
+    const met = { ...data, meetings: data.meetings.map((m) => (m.id === 'm1' ? { ...m, people: '["Sam Berg"]' } : m)) };
+    const hits = transcriptHits(said, met.meetings, 'all', 'zebra', ['sam']);
+    expect(hits.map((h) => h.id)).toEqual(['m1']);
+    expect(seeAllCount(met, 'all', '@sam zebra', hits.length)).toBe(searchAll(met, '@sam zebra').total + hits.length);
+  });
+
   it('keeps the selected entry when transcript rows arrive after a move down', () => {
     const cmd = { row: { cmd: { id: 'theme', label: 'Preferences: Toggle Theme' }, hits: [], recent: false } };
     const before = [cmd, ...rankItems(items, 'zebra', [], 8, Date.now()).map((h) => ({ item: h })), { all: 1 }];

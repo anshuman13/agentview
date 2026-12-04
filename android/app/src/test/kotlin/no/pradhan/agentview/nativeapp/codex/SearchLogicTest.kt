@@ -185,6 +185,15 @@ class MeetingSearchTest {
         }
     }
 
+    @Test fun attendsSharedCases() {
+        val cases = Json.parseToJsonElement(File("../../shared/fixtures/meeting-search.json").readText()).jsonObject.getValue("attends").jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val f = c["meeting"]?.takeIf { it != JsonNull }?.let { mapOf("people" to it) } ?: emptyMap()
+            val row = Row("meetings", "m", WORK, f = f)
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("out").jsonPrimitive.content.toBoolean(), attends(row, c.getValue("people").jsonArray.map { it.jsonPrimitive.content }))
+        }
+    }
+
     @Test fun meetingWhenShowsDayAndClock() {
         codexZone = java.time.ZoneId.of("Europe/Oslo")
         fun t(s: String) = java.time.LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()

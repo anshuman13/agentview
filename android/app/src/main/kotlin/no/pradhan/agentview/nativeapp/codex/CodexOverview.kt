@@ -249,9 +249,9 @@ fun saidOf(route: String): String? = route.substringAfter('#', "").takeIf { it.s
 // A meeting whose stored transcript matches the query, as the hub's transcripts/search answers it.
 class TranscriptHit(val profile: String, val id: String, val snippet: String)
 
-// The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile only (web Search.tsx).
-fun transcriptHits(meetings: List<Row>, said: List<TranscriptHit>, profile: String?): List<Hit> {
-    val byKey = liveRows(meetings).filter { matchesProfile(profile, it) }.associateBy { "${it.profile}:${it.id}" }
+// The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile that have every @person (web search.ts).
+fun transcriptHits(meetings: List<Row>, said: List<TranscriptHit>, profile: String?, people: List<String> = emptyList()): List<Hit> {
+    val byKey = liveRows(meetings).filter { matchesProfile(profile, it) && attends(it, people) }.associateBy { "${it.profile}:${it.id}" }
     return said.mapNotNull { h -> byKey["${h.profile}:${h.id}"]?.let { m -> Hit(m, m.title ?: "Meeting", listOfNotNull(m.startsAt?.let(::dayLabel), h.snippet).joinToString(" · ")) } }
 }
 
