@@ -288,10 +288,13 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
     return Hits(tasks, meetings, wiki, jobs)
 }
 
-// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its risk note or time, extra and origin.
-data class TodayTaskText(val title: String, val due: String?, val meta: String?)
+// An Overview Today task row: overdue (late) and its risk note, if any.
+data class TodayRowText(val late: Boolean, val risk: String?)
+
+// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its risk note or time, extra and origin; an overdue row has the Overdue badge.
+data class TodayTaskText(val title: String, val due: String?, val meta: String?, val badge: String? = null)
 
 fun todayTaskText(r: Row, late: Boolean, risk: String?, parts: TaskMetaParts, now: Long): TodayTaskText {
     val meta = listOfNotNull(r.at?.takeIf { hasTime(it) }?.let { clock(it) }, parts.extra.ifEmpty { null }, parts.origin.ifEmpty { null }).joinToString(" · ")
-    return TodayTaskText(shownTitle(r), if (late) dueText(r, now) else null, if (late) null else risk ?: meta.ifEmpty { null })
+    return TodayTaskText(shownTitle(r), if (late) dueText(r, now) else null, if (late) null else risk ?: meta.ifEmpty { null }, "Overdue".takeIf { late })
 }

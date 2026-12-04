@@ -99,13 +99,14 @@ class OverviewLogicTest {
         for (c in cases) assertEquals(c.toString(), c.getValue("out").jsonPrimitive.contentOrNull, needAction(c.getValue("kind").jsonPrimitive.contentOrNull))
     }
 
-    // web Overview.test.tsx: a blank Today task is Untitled, an overdue row's meta is its due text.
+    // web Overview.test.tsx: a blank Today task is Untitled, an overdue row's meta is its due text and its badge Overdue.
     @Test fun todayTaskTextTitlesAndOverdueMeta() {
         codexZone = ZoneId.of("Europe/Oslo")
         val now = LocalDateTime.parse("2026-12-04T12:00").atZone(codexZone).toInstant().toEpochMilli()
         fun task(title: String, at: Long?) = Row("items", "t", WORK, f = listOfNotNull("title" to kotlinx.serialization.json.JsonPrimitive(title), "status" to kotlinx.serialization.json.JsonPrimitive("open"), at?.let { "at" to kotlinx.serialization.json.JsonPrimitive(it) }).toMap())
-        assertEquals(TodayTaskText("Untitled", "3d late", null), todayTaskText(task("", now - 3 * 86_400_000L), true, "At risk", TaskMetaParts("", "", "Slack"), now))
+        assertEquals(TodayTaskText("Untitled", "3d late", null, "Overdue"), todayTaskText(task("", now - 3 * 86_400_000L), true, "At risk", TaskMetaParts("", "", "Slack"), now))
         assertEquals(TodayTaskText("Send invoice", null, "Slack"), todayTaskText(task("Send invoice", null), false, null, TaskMetaParts("", "", "Slack"), now))
+        assertEquals(TodayTaskText("Send invoice", null, "At risk"), todayTaskText(task("Send invoice", now + 3_600_000L), false, "At risk", TaskMetaParts("", "", "Slack"), now))
         assertEquals("Untitled", shownTitle(task(" ", null)))
         assertEquals("Send invoice", shownTitle(task("Send invoice", null)))
     }

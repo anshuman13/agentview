@@ -142,10 +142,10 @@ fun bolded(text: String, query: String): AnnotatedString {
 // Selection on a row: picking is on once any row is chosen, toggle chooses or drops this row. A long press toggles.
 class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Unit)
 
-// An open task: tap opens it, the circle checks it off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu, or with pick starts selecting.
+// An open task (today: an Overview Today row, with its own meta and Overdue badge): tap opens it, the circle checks it off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu, or with pick starts selecting.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, mark: String? = null, onOpen: () -> Unit) {
+fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, mark: String? = null, today: TodayRowText? = null, onOpen: () -> Unit) {
     val isDone = row.status == "done" || row.status == "dismissed"
     val picking = pick?.picking == true
     val swipeable = row.status == "open" && !picking
@@ -153,15 +153,19 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
     val plain = if (mark.isNullOrBlank()) "" else searchPlain(mark)
     val snip = if (mark.isNullOrBlank()) null else searchSnip(row, mark).ifEmpty { null }?.let { bolded(it, plain) }
     val ring = if (isDone) null else if (row.profile == WORK) av.work else av.personal
+    val titles = LocalMeetingTitles.current
+    val day = today?.let { todayTaskText(row, it.late, it.risk, taskMetaParts(row, titles), now) }
+    val meta: CharSequence? = if (day == null) taskMeta(row, now, inDay, snip)
+        else day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
     val body = @Composable {
         Box(Modifier.background(av.groupCard)) {
             ListRow(
                 title = shownTitle(row).let { if (plain.isBlank()) it else bolded(it, plain) },
-                meta = taskMeta(row, now, inDay, snip),
+                meta = meta,
                 leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, if (pick.selected) "Deselect ${row.title}" else "Select ${row.title}", ring) { pick.toggle() } } } else { { CheckCircle(isDone, if (row.status == "dismissed") "Restore ${row.title}" else if (isDone) "Mark not done" else "Mark ${row.title} done", ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
-                state = if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
+                state = if (day?.badge != null) ({ Badge(day.badge, BadgeTone.Failed) }) else if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
                 stateSlot = true,
-                menu = { dismiss -> TaskMenu(row, isLateRow(row, now), dismiss, actions, onOpen) },
+                menu = { dismiss -> TaskMenu(row, today?.late ?: isLateRow(row, now), dismiss, actions, onOpen) },
                 strike = isDone,
                 selected = pick?.selected == true,
                 onClick = if (picking) pick!!.toggle else onOpen,

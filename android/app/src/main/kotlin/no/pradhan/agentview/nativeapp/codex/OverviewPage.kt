@@ -360,7 +360,7 @@ private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: Task
                     x.kind == "unassigned" -> ListRow("${x.count} from recent meetings", "Take or drop in Tasks", trailing = { Chevron() }, onClick = { onTasks("unassigned") })
                     row == null -> {}
                     x.kind == "meeting" -> MeetingRow(row, now, upNext = false) { onMeeting(row) }
-                    else -> TodayTaskRow(row, x.kind == "late", d.risk[row.key], now, actions, onOpen)
+                    else -> TaskRowView(row, now, actions, today = TodayRowText(x.kind == "late", d.risk[row.key]), onOpen = { onOpen(row) })
                 }
             }
         }
@@ -398,24 +398,6 @@ private fun LazyListScope.planDaySection(d: OverviewData, plan: List<PlanSlot>?,
             }
         }
         Button("Accept all", { accept(plan) }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-    }
-}
-
-@Composable
-private fun TodayTaskRow(r: Row, late: Boolean, risk: String?, now: Long, actions: TaskActions, onOpen: (Row) -> Unit) {
-    val text = todayTaskText(r, late, risk, taskMetaParts(r, LocalMeetingTitles.current), now)
-    TaskSwipe(r, now, actions, r.status == "open") {
-        Box(Modifier.background(av.groupCard)) {
-            ListRow(
-                text.title, text.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: text.meta,
-                leading = { CheckCircle(false, "Mark ${text.title} done") { actions.done(r) } },
-                trailing = {
-                    if (late) Badge("Late", BadgeTone.Failed)
-                    MoreButton { close -> TaskMenu(r, late, close, actions) { onOpen(r) } }
-                },
-                onClick = { onOpen(r) },
-            )
-        }
     }
 }
 
