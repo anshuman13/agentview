@@ -256,7 +256,7 @@ fun openedHits(keys: List<String>, st: CodexState, profile: String?, now: Long =
     val kind = parts[0]
     when (kind) {
         "task" -> find(st.items.filter(::isTask))?.let { Hit(it, shownTitle(it), "", state = hitState(it, now), done = it.status == "done") }
-        "meeting" -> find(st.meetings.filter { !it.deleted })?.let { m -> Hit(m, m.title ?: "Meeting", listOfNotNull("Meeting", m.startsAt?.let(::dayLabel)).joinToString(" · ")) }
+        "meeting" -> find(st.meetings.filter { !it.deleted })?.let { m -> Hit(m, m.title?.takeIf { it.isNotBlank() } ?: UNTITLED, listOfNotNull("Meeting", m.startsAt?.let(::dayLabel)).joinToString(" · ")) }
         "wiki" -> find(liveRows(st.pages))?.let { Hit(it, it.title ?: UNTITLED, "Wiki", "wiki:${it.key}") }
         "job" -> find(st.jobs.filter { !it.deleted })?.let { Hit(it, it.str("name") ?: "Untitled job", "Job", "job:${it.key}") }
         else -> null

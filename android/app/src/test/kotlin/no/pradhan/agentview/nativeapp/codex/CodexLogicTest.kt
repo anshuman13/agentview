@@ -417,6 +417,12 @@ class CodexLogicTest {
         assertEquals(listOf("h"), searchAll(st, "@sam hiring", null).meetings.map { it.row.id })
     }
 
+    @Test fun searchTitlesUntitledMeetingHitsUntitled() {
+        fun meeting(id: String, vararg v: Pair<String, Any?>) = Row("meetings", id, WORK, f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + v.map { (k, x) -> k to toJson(x) })
+        val st = CodexState(meetings = listOf(meeting("n", "summary" to "budget review notes"), meeting("b", "title" to "  ", "summary" to "budget again")))
+        assertEquals(listOf("Untitled", "Untitled"), searchAll(st, "budget", null).meetings.map { it.title })
+    }
+
     @Test fun searchWikiAndJobsHonourAtPerson() {
         fun row(table: String, id: String, vararg v: Pair<String, Any?>) =
             Row(table, id, WORK, f = SYNCED_FIELDS.getValue(table).associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + v.map { (k, x) -> k to toJson(x) })
@@ -464,7 +470,7 @@ class CodexLogicTest {
         val said = listOf(TranscriptHit(WORK, "m2", "…the budget"), TranscriptHit(WORK, "m1", "budget talk"), TranscriptHit(PERSONAL, "m3", "budget"), TranscriptHit(WORK, "m4", "budget"), TranscriptHit(WORK, "nope", "budget"))
         val hits = transcriptHits(meetings, said, WORK)
         assertEquals(listOf("m2", "m1"), hits.map { it.row.id })
-        assertEquals(listOf("Meeting", "Standup"), hits.map { it.title })
+        assertEquals(listOf("Untitled", "Standup"), hits.map { it.title })
         assertEquals("…the budget", hits[0].snippet)
         assertEquals("${dayLabel(NOW)} · budget talk", hits[1].snippet)
         assertEquals(3, transcriptHits(meetings, said, null).size)

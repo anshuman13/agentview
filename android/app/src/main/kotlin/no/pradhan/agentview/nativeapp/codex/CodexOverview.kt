@@ -259,7 +259,7 @@ class TranscriptHit(val profile: String, val id: String, val snippet: String)
 // The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile that have every @person (web search.ts).
 fun transcriptHits(meetings: List<Row>, said: List<TranscriptHit>, profile: String?, people: List<String> = emptyList()): List<Hit> {
     val byKey = liveRows(meetings).filter { matchesProfile(profile, it) && attends(it, people) }.associateBy { "${it.profile}:${it.id}" }
-    return said.mapNotNull { h -> byKey["${h.profile}:${h.id}"]?.let { m -> Hit(m, m.title ?: "Meeting", listOfNotNull(m.startsAt?.let(::dayLabel), h.snippet).joinToString(" · ")) } }
+    return said.mapNotNull { h -> byKey["${h.profile}:${h.id}"]?.let { m -> Hit(m, m.title?.takeIf { it.isNotBlank() } ?: UNTITLED, listOfNotNull(m.startsAt?.let(::dayLabel), h.snippet).joinToString(" · ")) } }
 }
 
 fun snippet(words: List<String>, vararg texts: String?): String {
@@ -286,7 +286,7 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
     if (words.isEmpty() && q.people.isEmpty() && found.isEmpty() && metRows.isEmpty()) return Hits(emptyList(), emptyList())
     val tasks = found.map { Hit(it, shownTitle(it), searchMarks(it, query).snip?.text ?: "", state = hitState(it, now), done = it.status == "done") }
     val meetings = metRows
-        .map { Hit(it, it.title ?: "Meeting", hitSnippet(it.title ?: "Meeting", words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people")), state = it.startsAt?.let { at -> meetingWhen(at, now) }) }
+        .map { Hit(it, it.title?.takeIf { t -> t.isNotBlank() } ?: UNTITLED, hitSnippet(it.title?.takeIf { t -> t.isNotBlank() } ?: UNTITLED, words, it.str("summary"), it.str("decisions"), it.str("notes"), it.str("people")), state = it.startsAt?.let { at -> meetingWhen(at, now) }) }
     val wikiHits = searchWiki(st.pages.filter { matchesProfile(profile, it) }, st.facts.filter { matchesProfile(profile, it) }, (words + q.people).joinToString(" "))
     val ranked = searchWikiJobs(wikiHits.pages, wikiHits.claims, jobsOf(st.jobs, profile), words, q.people)
     val wiki = ranked.pages.map { Hit(it, it.title ?: UNTITLED, hitSnippet(it.title ?: UNTITLED, words, it.str("summary")), "wiki:${it.key}") } +

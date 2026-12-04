@@ -277,4 +277,9 @@ class SearchRecentTest {
         assertEquals(listOf("wiki", "task"), openedHits(keys, st, WORK).map { it.first })
         assertEquals(true, openedHits(keys, st, WORK)[1].second.done)
     }
+
+    @Test fun openedHitsTitlesAnUntitledMeetingUntitled() {
+        val st = CodexState(meetings = listOf(Row("meetings", "m1", WORK), Row("meetings", "m2", WORK, f = mapOf("title" to JsonPrimitive("  ")))))
+        assertEquals(listOf("Untitled" to "Meeting", "Untitled" to "Meeting"), openedHits(listOf("meeting:work:m1", "meeting:work:m2"), st, null).map { (_, h) -> h.title to h.snippet })
+    }
 }
