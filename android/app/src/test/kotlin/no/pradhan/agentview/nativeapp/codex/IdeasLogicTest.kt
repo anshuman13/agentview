@@ -16,4 +16,9 @@ class IdeasLogicTest {
         assertEquals(listOf("d", "c", "a"), got.map { it.id })
         assertEquals("I can help: draft the memo", ideaTitle("Draft the memo"))
     }
+
+    @Test fun picksTextOnlyTasksByShownTitle() {
+        fun u(id: String, text: String) = Row("items", id, "work", f = mapOf("text" to JsonPrimitive(text), "status" to JsonPrimitive("open")))
+        assertEquals(listOf("a"), pickIdeas(listOf(u("a", "Draft the Q3 memo"), u("b", "Dentist")), emptySet()).map { it.id })
+    }
 }

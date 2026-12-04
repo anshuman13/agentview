@@ -9,6 +9,6 @@ fun canDelegate(title: String?) = AGENT_VERBS.containsMatchIn((title ?: "").trim
 
 // Dated tasks first, soonest due first, then undated ones; at most IDEAS_SHOWN, skipping the hidden keys.
 fun pickIdeas(tasks: List<Row>, hidden: Set<String>): List<Row> =
-    tasks.filter { it.status == "open" && canDelegate(it.title) && it.key !in hidden }.sortedBy { it.at ?: Long.MAX_VALUE }.take(IDEAS_SHOWN)
+    tasks.filter { it.status == "open" && canDelegate(shownTitle(it)) && it.key !in hidden }.sortedBy { it.at ?: Long.MAX_VALUE }.take(IDEAS_SHOWN)
 
 fun ideaTitle(title: String) = "I can help: ${title.replaceFirstChar { it.lowercase() }}"

@@ -315,7 +315,7 @@ private fun LazyListScope.ideasSection(hub: Hub, st: CodexState, d: OverviewData
                 if (i > 0) Hairline()
                 val due = r.at
                 val meta = when { due == null -> "No due date"; due < now -> "Overdue · was due ${whenText(due, now)}"; else -> "Due ${whenText(due, now)}" }
-                ListRow(ideaTitle(r.title ?: ""), meta, leading = { AvIcon("lightbulb", null, Tokens.iconMd, tint = av.fgMuted) }, onClick = { start(r) }, trailing = {
+                ListRow(ideaTitle(shownTitle(r)), meta, leading = { AvIcon("lightbulb", null, Tokens.iconMd, tint = av.fgMuted) }, onClick = { start(r) }, trailing = {
                     if (!hub.readOnly) Button("Start", { start(r) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
                     IconBtn("close", "Not now", {
                         hidden = (hidden - r.key + r.key).takeLast(50)
