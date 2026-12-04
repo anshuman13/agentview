@@ -61,12 +61,14 @@ describe('data_write', () => {
       { id: 'd', profile: p, status: 'dismissed', title: 'Book flights to Bergen conference', updated_at: now - 86_400_000 },
       { id: 'x', profile: p, status: 'done', title: 'Renew passport application form', updated_at: now - 40 * 86_400_000 },
       { id: 'u', profile: p, status: 'unassigned', title: 'Create the Slack channel for prompts', updated_at: now - 40 * 86_400_000 },
+      { id: 't', profile: p, status: 'open', title: null, text: 'Send the deck\nto Ada', updated_at: now },
     ]);
     hub.push.mockClear();
     const write = (fields: Record<string, string>) => dataWriteTool.handler({ table: 'items', fields }, { cwd } as never);
     expect(await write({ title: 'review quarterly budget draft' })).toBe('Already tracked: Review the quarterly budget draft [o] (open)');
     expect(await write({ title: 'Book flights for the Bergen conference', status: 'suggested' })).toBe('Already tracked: Book flights to Bergen conference [d] (dismissed)');
     expect(await write({ title: 'Create Slack channel for prompts' })).toBe('Already tracked: Create the Slack channel for prompts [u] (unassigned)');
+    expect(await write({ title: 'Send the deck' })).toBe('Already tracked: Send the deck [t] (open)');
     expect(hub.push).not.toHaveBeenCalled();
     expect(await write({ title: 'Renew passport application form' })).toMatch(/^Created items/);
     expect(await write({ title: 'Review the quarterly budget draft', status: 'note' })).toMatch(/^Created items/);

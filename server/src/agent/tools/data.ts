@@ -87,7 +87,7 @@ export const dataWriteTool = defineTool({
     const err = checkFields(table, fields);
     if (err) return err;
     const dup = table === 'items' && !id ? trackedAs(await own(cwd, 'items'), fields) : undefined;
-    if (dup) return `Already tracked: ${dup.title} [${dup.id}] (${dup.status})`;
+    if (dup) return `Already tracked: ${shownTitle(dup)} [${dup.id}] (${dup.status})`;
     // A task a chat creates names that chat as its source, which the task opens.
     if (table === 'items' && !id && chatId && !fields.source && !fields.source_url) Object.assign(fields, { source: 'chat', source_url: `/?session=${encodeURIComponent(chatId)}` });
     const rowId = id ?? crypto.randomUUID();
