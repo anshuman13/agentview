@@ -20,6 +20,7 @@ import { AutopilotPage } from './AutopilotPage';
 import { JobPage } from './JobPage';
 import { canRunNow, describe, jobState, newJob, removeJob, rowNote, runNow, useJobs } from './schedule';
 import { Badge } from '../../ui/Badge';
+import { jobName } from '../../../../shared/util';
 
 type Jobs = ReturnType<typeof useJobs>;
 
@@ -31,7 +32,7 @@ function JobRow({ j, runs, paused, now, store, enable }: { j: Job; runs: Run[]; 
   return (
     <div className={`ui-row-wrap${j.enabled ? '' : ' off'}`}>
       <Row
-        title={j.name || 'Untitled job'}
+        title={jobName(j)}
         meta={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')}
         trailing={state && <Badge {...state} />}
         onClick={() => setView({ open: rowKey(j) })}

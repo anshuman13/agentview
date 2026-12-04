@@ -44,6 +44,7 @@ import no.pradhan.agentview.nativeapp.chat.toolId
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotRow
@@ -100,7 +101,7 @@ fun runJobNow(hub: Hub, actions: TaskActions, j: Row) {
     if (hub.codex.update(j, mapOf("next_run_at" to System.currentTimeMillis()))) actions.say("Starts within a minute")
 }
 
-private fun deleteJob(actions: TaskActions, j: Row) = actions.change(j, mapOf("deleted" to true), "Deleted ${j.str("name")?.ifEmpty { null } ?: "job"}")
+private fun deleteJob(actions: TaskActions, j: Row) = actions.change(j, mapOf("deleted" to true), "Deleted ${jobName(j)}")
 
 @Composable
 private fun JobEditSheet(actions: TaskActions, j: Row, onDismiss: () -> Unit) {
@@ -255,7 +256,7 @@ fun JobsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
                     val own = byJob.of(j)
                     val state = jobState(j, own, now)
                     val menu = remember(j.key) { mutableStateOf(false) }
-                    ListRow(j.str("name")?.ifEmpty { null } ?: "Untitled job", listOfNotNull(jobMeta(j, own, st.paused, now), if (profile == null) profileLabel(j.profile) else null).joinToString(" · "), onClick = { onOpen(j) },
+                    ListRow(jobName(j), listOfNotNull(jobMeta(j, own, st.paused, now), if (profile == null) profileLabel(j.profile) else null).joinToString(" · "), onClick = { onOpen(j) },
                         onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu.value = true },
                         trailing = {
                             if (state != null) StateBadge(state)
@@ -297,7 +298,7 @@ fun JobPageView(hub: Hub, st: CodexState, job: Row, now: Long, actions: TaskActi
     LaunchedEffect(job.key) { runCatching { hub.mcpProbe(false) }.onSuccess { probe = it }.onFailure { probeFailed = true } }
     LazyColumn(Modifier.fillMaxWidth()) {
         item {
-            Text(job.str("name")?.ifEmpty { null } ?: "Untitled job", Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4), style = Type.title)
+            Text(jobName(job), Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4), style = Type.title)
             SectionHeader("${profileLabel(job.profile)} account", action = {
                 if (state != null) StateBadge(state)
                 Button("Run now", { runJobNow(hub, actions, job) }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, icon = "play", enabled = canRunNow(job, runs, now) && !hub.readOnly)
@@ -347,7 +348,7 @@ fun JobPageView(hub: Hub, st: CodexState, job: Row, now: Long, actions: TaskActi
     if (pickingProvider) JobProviderSheet(hub, job) { pickingProvider = false }
     val ask: ((Row, String) -> Unit)? = if (hub.readOnly) null else ({ r, output ->
         runsOpen = false
-        hub.askCodex(runAsk(job.str("name")?.ifEmpty { null } ?: "Untitled job", r.long("started_at") ?: 0L, output), job.profile)
+        hub.askCodex(runAsk(jobName(job), r.long("started_at") ?: 0L, output), job.profile)
     })
     if (runsOpen) RunsSheet(runs, now, { hub.notice.value = it }, ask) { runsOpen = false }
 }

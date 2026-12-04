@@ -11,6 +11,7 @@ import { SearchedOutput } from '../../ui/SearchedOutput';
 import { Sheet } from '../../ui/Sheet';
 import { copyText } from '../view';
 import { at, runMeta } from './schedule';
+import { jobName } from '../../../../shared/util';
 
 const runBadge = (r: Run) => <Badge status={r.status === 'running' ? 'running' : r.status === 'ok' ? 'done' : 'failed'} reason={r.status === 'ok' ? 'Succeeded' : undefined} />;
 
@@ -50,7 +51,7 @@ export function RunsRow({ latest, onOpen }: { latest?: Run; onOpen: () => void }
 // The 10 latest runs of a job in a bottom sheet; the latest starts open with the output search.
 export function RunsSheet({ job, runs, query, setQuery, onClose }: { job: Job; runs: Run[]; query: string; setQuery: (q: string) => void; onClose: () => void }) {
   const shown = runs.slice(0, 10);
-  const askAbout = (r: Run) => { if (ask(runAsk(job.name || 'Untitled job', r.started_at ?? 0, r.output!), job.profile)) onClose(); };
+  const askAbout = (r: Run) => { if (ask(runAsk(jobName(job), r.started_at ?? 0, r.output!), job.profile)) onClose(); };
   return (
     <Sheet label="Runs" onClose={onClose} className="gl-sheet">
       <Section label="Runs" count={sectionCount(shown.length)} />

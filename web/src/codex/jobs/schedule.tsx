@@ -7,6 +7,7 @@ import { dayLabel, dayStart } from '../data/dates';
 import { showSnack, useView } from '../view';
 import { type BadgeSpec } from '../../ui/Badge';
 import { jobScan, queued, runMeta, runsOf } from '../../../../shared/jobRuns';
+import { jobName } from '../../../../shared/util';
 
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export const DAY_NAMES = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
@@ -87,7 +88,7 @@ export function runNow(store: Store, j: Job) {
 
 export function removeJob(store: Store, j: Job) {
   void store.editRow('jobs', j, { deleted: 1 });
-  showSnack(`Deleted ${j.name || 'job'}`, () => void store.editRow('jobs', j, { deleted: 0 }));
+  showSnack(`Deleted ${jobName(j)}`, () => void store.editRow('jobs', j, { deleted: 0 }));
 }
 
 export function useJobs() {
