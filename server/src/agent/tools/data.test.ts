@@ -3,7 +3,7 @@ import { profileOf } from '../claude/accounts.js';
 
 const hub = { rows: vi.fn(), push: vi.fn() };
 vi.mock('../../integrations/assistant.js', () => ({ hubRows: hub.rows, hubPush: hub.push }));
-const { checkFields, dataWriteTool } = await import('./data.js');
+const { checkFields, dataWriteTool, trackedAs } = await import('./data.js');
 
 describe('checkFields', () => {
   test('turns date strings into epoch ms and replans a rescheduled job', () => {
@@ -14,6 +14,15 @@ describe('checkFields', () => {
   test('rejects a schedule that never runs', () => {
     expect(checkFields('jobs', { schedule: '16 20 1 11' })).toMatch(/never runs/);
     expect(checkFields('jobs', { schedule: 'once 2026-11-01 20:16' }, Date.UTC(2026, 10, 2))).toMatch(/never runs/);
+  });
+});
+
+describe('trackedAs', () => {
+  test('matches a text-only task by its shown title and skips a row with no title or text', () => {
+    const textOnly = { id: 'a', status: 'open', title: null, text: 'Send the deck\nto Ada' };
+    const blank = { id: 'b', status: 'open', title: null, text: null };
+    expect(trackedAs([textOnly], { title: 'Send the deck' })).toBe(textOnly);
+    expect(trackedAs([blank], { title: 'Untitled' })).toBeUndefined();
   });
 });
 

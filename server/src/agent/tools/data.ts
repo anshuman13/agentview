@@ -3,6 +3,7 @@ import { profileOf } from '../claude/accounts.js';
 import { hubPush, hubRows } from '../../integrations/assistant.js';
 import { HUB_ONLY, TABLES } from '../../../../shared/tables.js';
 import { sameAsk } from '../../../../shared/sameAsk.js';
+import { shownTitle } from '../../../../shared/util.js';
 import { nextRun, SCHEDULE_HELP } from '../../../../shared/schedule.js';
 import { defineTool } from './tool.js';
 
@@ -44,7 +45,7 @@ const CLOSED_MS = 30 * 86_400_000;
 export function trackedAs(rows: Record<string, any>[], fields: Record<string, unknown>, now = Date.now()) {
   if (!['open', 'suggested', undefined, null].includes(fields.status as string) || typeof fields.title !== 'string') return undefined;
   const title = fields.title;
-  return rows.find((r) => (['open', 'suggested', 'unassigned'].includes(r.status) || (['done', 'dismissed'].includes(r.status) && r.updated_at > now - CLOSED_MS)) && sameAsk(r.title ?? '', title));
+  return rows.find((r) => (['open', 'suggested', 'unassigned'].includes(r.status) || (['done', 'dismissed'].includes(r.status) && r.updated_at > now - CLOSED_MS)) && (r.title?.trim() || r.text?.trim()) && sameAsk(shownTitle(r), title));
 }
 
 export const dataFindTool = defineTool({
