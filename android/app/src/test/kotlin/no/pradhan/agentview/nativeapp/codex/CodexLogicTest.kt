@@ -396,6 +396,13 @@ class CodexLogicTest {
         assertTrue(askText("Plan", PERSONAL, emptyList(), now = NOW).contains("No personal meetings in the next 3 days."))
     }
 
+    @Test fun askTextNamesAnUntitledTaskByItsShownTitle() {
+        val text = askText("what next", WORK, listOf(item("a", "open", null, WORK, "title" to null, "text" to "Draft the Q3 memo\nfor Kim"), item("b", "open", null, WORK, "title" to "  ")), now = NOW)
+        assertTrue(text.contains("- [work] Draft the Q3 memo\n"))
+        assertTrue(text.contains("- [work] Untitled"))
+        assertFalse(text.contains("(untitled)"))
+    }
+
     @Test fun askInKeepsOnlyTheProfilesItems() {
         val text = askIn(CodexState(items = listOf(item("w", profile = WORK), item("p", profile = PERSONAL))), "Help", PERSONAL)
         assertTrue(text.contains("task p"))

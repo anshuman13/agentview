@@ -13,7 +13,7 @@ private fun fmt(t: Long, pattern: String) = DateTimeFormatter.ofPattern(pattern,
 
 private fun line(r: Row): String {
     val bits = listOfNotNull(r.source?.takeIf { it.isNotEmpty() && it != "capture" }, r.at?.let { "due ${fmt(it, "EEE HH:mm")}" }, r.sourceUrl?.takeIf { it.isNotEmpty() })
-    return "- [${r.profile}] ${r.title ?: "(untitled)"}${if (bits.isNotEmpty()) " (${bits.joinToString(", ")})" else ""}"
+    return "- [${r.profile}] ${shownTitle(r)}${if (bits.isNotEmpty()) " (${bits.joinToString(", ")})" else ""}"
 }
 
 private fun day(t: Long) = fmt(t, "EEE, d MMM")
