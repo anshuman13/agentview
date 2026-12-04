@@ -73,6 +73,17 @@ describe('Overview', () => {
     } finally { setSystemTime(); }
   });
 
+  it('names an untitled meeting Untitled in the empty-day hint', () => {
+    mocks.needs = []; mocks.queue = [];
+    const ten = new Date(); ten.setHours(10, 0, 0, 0);
+    setSystemTime(ten);
+    try {
+      const two = new Date(ten); two.setHours(14, 0, 0, 0);
+      const m = { ...meeting('u', '', two.getTime()), title: null } as unknown as Meeting;
+      expect(render({ nextLater: m })).toContain('Nothing today. Next: 14:00 Untitled');
+    } finally { setSystemTime(); }
+  });
+
   it('puts the next meeting in Up next and the later ones in Today', () => {
     const a = meeting('a', 'Standup', at(30)), b = meeting('b', 'Review', at(120));
     const html = render({ next: a, meetingsToday: [a, b] });

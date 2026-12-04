@@ -149,8 +149,8 @@ export function Assistant() {
   const review = s.review.filter((r) => !queued(r));
   const fresh = review.filter((r) => now - reviewedSince(r) < DAY);
   const older = review.filter((r) => now - reviewedSince(r) >= DAY);
-  const empty = !s.overdue.length && days.every((d) => !d.rows.length) && !review.length;
   const board = list === 'tasks' && layout === 'board' && query == null && !picked;
+  const empty = !board && !s.overdue.length && days.every((d) => !d.rows.length) && !review.length;
   const showRest = (key: 'later' | 'nodate') => {
     setTasksLayout('list');
     requestAnimationFrame(() => scroller.current?.querySelector(`#tasks-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -191,10 +191,10 @@ export function Assistant() {
               </section>
             )}
             {!board && days.slice(1).map(section)}
-            <UnassignedSection rows={s.unassigned} dropped={s.dropped} now={now} />
             {loading ? <Skeleton /> : empty && (
               <EmptyState size="md" icon="pass" title={allClearText(s.meetings, now)} />
             )}
+            <UnassignedSection rows={s.unassigned} dropped={s.dropped} now={now} />
             {s.doneToday.length > 0 && (
               <section>
                 <Section label="Done" count={s.doneToday.length} open={doneOpen} onToggle={() => setDoneOpen((v) => !v)} action={doneOpen && <Button variant="quiet" size="sm" onClick={() => act.bulk(s.doneToday, 'clear')}>Clear</Button>} />
