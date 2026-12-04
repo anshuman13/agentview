@@ -19,13 +19,13 @@ private fun line(r: Row): String {
 private fun day(t: Long) = fmt(t, "EEE, d MMM")
 
 private fun othersText(meetings: List<Row>, now: Long) = meetings.filter { !it.deleted && it.startsAt != null && it.startsAt!! > now - 14 * DAY_MS && it.startsAt!! < now }
-    .flatMap { m -> othersOf(m).map { "- ${day(m.startsAt!!)} \"${m.title}\": ${it.who}: ${it.what}" } }.take(80)
+    .flatMap { m -> othersOf(m).map { "- ${day(m.startsAt!!)} \"${meetingTitle(m)}\": ${it.who}: ${it.what}" } }.take(80)
 
 private fun plansText(meetings: List<Row>, now: Long): String {
     val from = dayStart(now)
     val to = dayPlus(now, 4) - 1
     val plans = meetings.filter { !it.deleted && it.profile == PERSONAL && it.startsAt != null && it.startsAt!! in from..to }
-        .sortedBy { it.startsAt }.take(30).map { "- ${day(it.startsAt!!)} ${clock(it.startsAt!!)} ${it.title}" }
+        .sortedBy { it.startsAt }.take(30).map { "- ${day(it.startsAt!!)} ${clock(it.startsAt!!)} ${meetingTitle(it)}" }
     return "\nMy personal meetings, today and the next 3 days:\n${if (plans.isEmpty()) "No personal meetings in the next 3 days." else plans.joinToString("\n")}"
 }
 
@@ -74,7 +74,7 @@ fun meetingAskText(question: String, m: Row, actions: List<Row>): String {
     val others = othersOf(m)
     return listOfNotNull(
         question,
-        "\nAbout the meeting \"${m.title}\" (${m.startsAt?.let { fmt(it, "EEE, MMM d 'at' HH:mm") } ?: ""}) with ${names.joinToString(", ").ifEmpty { "no listed people" }}.",
+        "\nAbout the meeting \"${meetingTitle(m)}\" (${m.startsAt?.let { fmt(it, "EEE, MMM d 'at' HH:mm") } ?: ""}) with ${names.joinToString(", ").ifEmpty { "no listed people" }}.",
         m.str("notes")?.takeIf { it.isNotEmpty() }?.let { "\nMy notes:\n$it" },
         m.str("summary")?.takeIf { it.isNotEmpty() }?.let { "\nSummary:\n$it" },
         if (decisions.isNotEmpty()) "\nDecisions:\n${decisions.joinToString("\n") { "- $it" }}" else null,

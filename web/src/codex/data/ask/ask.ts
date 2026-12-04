@@ -1,6 +1,6 @@
 import { getState, notice, prompt, queueNext, send } from '../../../app/store';
 import { atTime } from '../tasks/engine';
-import { shownTitle } from '../../../../../shared/util';
+import { meetingTitle, shownTitle } from '../../../../../shared/util';
 import { ymd } from '../dates';
 import { toMarkdown } from '../meetings/meetingMarkdown';
 import type { ItemRow, Profile } from '../sync';
@@ -17,7 +17,7 @@ const day = (t: number) => new Date(t).toLocaleDateString([], { weekday: 'short'
 // What other people said they would do in the last two weeks of meetings, so "what did Kim take on" can be answered.
 const othersText = (meetings: Meeting[], now = Date.now()) => live(meetings)
   .filter((m) => m.starts_at && m.starts_at > now - 14 * 86400_000 && m.starts_at < now)
-  .flatMap((m) => othersOf(m).map((o) => `- ${day(m.starts_at!)} "${m.title}": ${o.who}: ${o.what}`))
+  .flatMap((m) => othersOf(m).map((o) => `- ${day(m.starts_at!)} "${meetingTitle(m)}": ${o.who}: ${o.what}`))
   .slice(0, 80);
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -30,7 +30,7 @@ const plansText = (meetings: Meeting[], now = new Date()) => {
     .filter((m) => m.profile === 'personal' && m.starts_at != null && m.starts_at >= from && m.starts_at <= to)
     .sort((a, b) => a.starts_at! - b.starts_at!)
     .slice(0, 30)
-    .map((m) => `- ${day(m.starts_at!)} ${hhmm(m.starts_at!)} ${m.title}`);
+    .map((m) => `- ${day(m.starts_at!)} ${hhmm(m.starts_at!)} ${meetingTitle(m)}`);
   return `\nMy personal meetings, today and the next 3 days:\n${plans.length ? plans.join('\n') : 'No personal meetings in the next 3 days.'}`;
 };
 
@@ -123,7 +123,7 @@ export function meetingAskText(question: string, m: Meeting, actions: ItemRow[])
   const when = m.starts_at ? new Date(m.starts_at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
   return [
     question,
-    `\nAbout the meeting "${m.title}" (${when}) with ${(m.people?.startsWith('[') ? listOf(m.people) : [m.people]).filter(Boolean).join(', ') || 'no listed people'}.`,
+    `\nAbout the meeting "${meetingTitle(m)}" (${when}) with ${(m.people?.startsWith('[') ? listOf(m.people) : [m.people]).filter(Boolean).join(', ') || 'no listed people'}.`,
     m.notes && `\nMy notes:\n${m.notes}`,
     m.summary && `\nSummary:\n${m.summary}`,
     listOf(m.decisions).length ? `\nDecisions:\n${listOf(m.decisions).map((d) => `- ${d}`).join('\n')}` : '',
