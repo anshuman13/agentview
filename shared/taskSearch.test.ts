@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { hasToken, hitState, matchHits, searchMarks, searchTasks, TASK_CHIPS, toggleToken } from './taskSearch';
+import { filterChipsShown, hasToken, hitState, matchHits, searchMarks, searchTasks, TASK_CHIPS, toggleToken } from './taskSearch';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/task-search.json', import.meta.url), 'utf8'));
 
@@ -24,6 +24,10 @@ describe('task chips', () => {
     expect(out).toBe(c.out);
     expect(TASK_CHIPS.filter((t) => hasToken(out, t.token)).map((t) => t.token)).toEqual(c.on);
   });
+});
+
+describe('filterChipsShown', () => {
+  it('shows the row under All and Tasks only', () => expect((['all', 'tasks', 'meetings', 'transcripts', 'wiki', 'jobs'] as const).filter(filterChipsShown)).toEqual(['all', 'tasks']));
 });
 
 describe('hitState', () => {

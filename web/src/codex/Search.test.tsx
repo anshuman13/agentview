@@ -7,6 +7,7 @@ import type { ReactElement } from 'react';
 import { Hits, nextHit, SearchResults, SearchStart, SCOPE_PAGE, type ScopeGroup } from './Search';
 import { openedHits, searchAll } from './data/ask/search';
 import { meetingWhen } from './tasks/time';
+import { TaskChips } from './tasks/TaskSearch';
 import type { ItemRow } from './data/sync';
 
 const row = (id: string, status: string, at: number | null, updated_at = 1) => ({ id, profile: 'work', title: `Ship ${id}`, text: '', status, at, updated_at, deleted: 0 }) as unknown as ItemRow;
@@ -92,16 +93,33 @@ describe('Search hits', () => {
         { key: 'jobs', label: 'Jobs', group: r.jobs, open: () => {} },
       ];
     };
-    const html = renderToStaticMarkup(<SearchResults groups={groups('tasks')} scope="tasks" all={false} onScope={() => {}} onMore={() => {}} />);
+    const html = renderToStaticMarkup(<SearchResults groups={groups('tasks')} scope="tasks" all={false} query="ship" setQuery={() => {}} onScope={() => {}} onMore={() => {}} />);
     expect(html.match(/ui-row-title/g)?.length).toBe(12);
     expect(html).not.toContain('Ship review');
     expect(html).toContain('All<span class="sr-n">19</span>');
     expect(html).not.toContain('Jobs');
     let picked = '';
-    const out = SearchResults({ groups: groups('all'), scope: 'all', all: false, onScope: (s) => (picked = s), onMore: () => {} }) as ReactElement<{ children: ReactElement[] }>;
-    const hits = (out.props.children[1] as unknown as ReactElement<{ label: string; onAll: () => void }>[]).find((h) => h.props.label === 'Meetings')!;
+    const out = SearchResults({ groups: groups('all'), scope: 'all', all: false, query: 'ship', setQuery: () => {}, onScope: (s) => (picked = s), onMore: () => {} }) as ReactElement<{ children: ReactElement[] }>;
+    const hits = (out.props.children[2] as unknown as ReactElement<{ label: string; onAll: () => void }>[]).find((h) => h.props.label === 'Meetings')!;
     hits.props.onAll();
     expect(picked).toBe('meetings');
+  });
+
+  it('show the filter chips under All and Tasks, and with no matches, and a tap keeps the scope', () => {
+    const r = searchAll(data([row('a', 'open', null)]), 'ship');
+    const groups: ScopeGroup[] = [{ key: 'tasks', label: 'Tasks and notes', group: r.tasks, open: () => {} }, { key: 'meetings', label: 'Meetings', group: r.meetings, open: () => {} }];
+    const html = (scope: 'all' | 'tasks' | 'meetings', gs = groups) => renderToStaticMarkup(<SearchResults groups={gs} scope={scope} all={false} query="ship" setQuery={() => {}} onScope={() => {}} onMore={() => {}} />);
+    expect(html('all')).toContain('task-chips');
+    expect(html('tasks')).toContain('task-chips');
+    expect(html('meetings')).not.toContain('task-chips');
+    expect(html('meetings', groups.map((g) => ({ ...g, group: { hits: [], total: 0 } })))).toContain('task-chips');
+    let q = '';
+    let scope = 'tasks';
+    const out = SearchResults({ groups, scope: 'tasks', all: false, query: 'ship', setQuery: (v) => (q = v), onScope: (s) => (scope = s), onMore: () => {} }) as ReactElement<{ children: ReactElement[] }>;
+    const chips = TaskChips(out.props.children[1].props as { query: string; onChange: (q: string) => void }) as ReactElement<{ children: ReactElement<{ onClick: () => void }>[] }>;
+    chips.props.children[0].props.onClick();
+    expect(q).toBe('ship is:open');
+    expect(scope).toBe('tasks');
   });
 
   it('show recent searches and recently opened on a blank field, and a tap fills the field', () => {

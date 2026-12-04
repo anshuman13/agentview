@@ -5,7 +5,7 @@ import { Button, Chip, ShowAll, ShowToggle } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
 import { changeRecent, loadRecent, watchRecent } from './data/ask/recent';
-import { parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
+import { filterChipsShown, parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
 import { EmptyState } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { cx, Hl } from '../ui/util';
@@ -74,8 +74,8 @@ export function SearchStart({ recent, opened, all, onQuery, onOpen, onClear }: {
 export const SCOPE_PAGE = 50;
 export type ScopeGroup = { key: Exclude<SearchScope, 'all'>; label: string; group: Group; open: (h: Hit) => void; said?: boolean };
 
-// The scope chips (All always, the rest only with hits), then every group 5 at a time under All, or the scoped group alone.
-export function SearchResults({ groups, scope, all, onScope, onMore }: { groups: ScopeGroup[]; scope: SearchScope; all: boolean; onScope: (s: SearchScope) => void; onMore: () => void }) {
+// The scope chips (All always, the rest only with hits) and the filter chips under All, Tasks or no matches, then every group 5 at a time under All, or the scoped group alone.
+export function SearchResults({ groups, scope, all, query, setQuery, onScope, onMore }: { groups: ScopeGroup[]; scope: SearchScope; all: boolean; query: string; setQuery: (q: string) => void; onScope: (s: SearchScope) => void; onMore: () => void }) {
   const total = (k: SearchScope) => (k === 'all' ? groups.reduce((n, g) => n + g.group.total, 0) : (groups.find((g) => g.key === k)?.group.total ?? 0));
   return (
     <>
@@ -86,6 +86,7 @@ export function SearchResults({ groups, scope, all, onScope, onMore }: { groups:
           </Chip>
         ))}
       </div>
+      {(filterChipsShown(scope) || !total('all')) && <TaskChips query={query} onChange={setQuery} />}
       {groups.filter((g) => scope === 'all' || g.key === scope).map((g) => (
         <Hits key={g.key} label={g.label} group={g.group} open={g.open} said={g.said} all={all} scoped={scope !== 'all'} onAll={scope === 'all' ? () => onScope(g.key) : onMore} />
       ))}
@@ -194,7 +195,7 @@ export function SearchPanel({ query, setQuery, field, onEscape, onPick }: PanelP
     <div className="sr-panel" ref={root} onKeyDown={(e) => e.target !== field.current && onKey(e, false)}>
       {blank && <TaskChips query="" onChange={setQuery} />}
       {blank && <SearchStart recent={recent} opened={opened} all={all} onQuery={setQuery} onOpen={reopen} onClear={(which) => change((p) => ({ ...p, [which]: [] }))} />}
-      {!blank && <SearchResults groups={groups} scope={scope} all={all} onScope={setScope} onMore={() => setShown((n) => n + SCOPE_PAGE)} />}
+      {!blank && <SearchResults groups={groups} scope={scope} all={all} query={query} setQuery={setQuery} onScope={setScope} onMore={() => setShown((n) => n + SCOPE_PAGE)} />}
       {!blank && !r.total && !transcripts.total && <EmptyState size="sm" icon="search" title="No matches" />}
     </div>
   );

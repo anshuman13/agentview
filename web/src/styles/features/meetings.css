@@ -155,5 +155,6 @@
 .sr-late { color: var(--err); }
 .sr-scopes { display: flex; gap: var(--sp-3); margin-block: calc(-1 * var(--sp-4)); overflow-x: auto; scrollbar-width: none; }
 .sr-scopes .chip { flex: none; gap: var(--sp-3); }
+.sr-panel .sr-scopes + .task-chips { margin-top: calc(var(--sp-3) - var(--sp-8) + var(--sp-4)); }
 .sr-n { color: var(--fg-muted); font-variant-numeric: tabular-nums; }
 .sr-tok { color: var(--accent-text); }

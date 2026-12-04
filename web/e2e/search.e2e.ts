@@ -33,6 +33,27 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 for (const scheme of ['light', 'dark'] as const) {
+  test(`Search filter chips under the scopes in ${scheme}`, async ({ page }, info) => {
+    const vet = (i: number) => ({ ...task(20 + i, 'open'), id: `v${i}`, fields: { title: `Book the vet visit ${i}`, text: '', status: i < 2 ? 'open' : 'note', at: null } });
+    await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: [task(0, 'open'), vet(0), vet(1), vet(2)] } }));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/?view=assistant');
+    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
+    await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+    await page.getByRole('searchbox', { name: 'Search' }).fill('vet');
+    const tasks = page.getByRole('tab', { name: /^Tasks/ });
+    await expect(tasks).toContainText('3');
+    const open = page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'Open' });
+    await open.click();
+    await expect(open).toHaveAttribute('aria-pressed', 'true');
+    await expect(tasks).toContainText('2');
+    await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('vet is:open');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: info.outputPath(`search-filter-chips-${scheme}.png`) });
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
   test(`Search start state in ${scheme}`, async ({ page }, info) => {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: [task(0, 'open'), task(1, 'note'), task(2, 'done')] } }));
     await page.addInitScript(() => localStorage.setItem('codex:search:recent', JSON.stringify({ queries: ['ship is:open', 'release @lena', 'rollout plan'], opened: ['task:work:t0', 'task:work:gone', 'task:work:t1', 'task:work:t2'] })));
@@ -155,6 +176,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const layer = page.locator('.hs-layer');
     await expect(layer.getByRole('tab', { name: /^All/ })).toContainText('3');
     await expect(layer.locator('.sr-hits .ui-row')).toHaveCount(3);
+    await expect(layer.locator('.task-chips')).toBeVisible();
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath(`head-search-vet-${scheme}.png`) });
     await field.press('Escape');

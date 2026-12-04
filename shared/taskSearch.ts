@@ -143,6 +143,9 @@ export const SEARCH_SCOPES = [
 ] as const;
 export type SearchScope = (typeof SEARCH_SCOPES)[number]['key'];
 
+// The filter chips row shows under the scope chips only for scopes that hold tasks.
+export const filterChipsShown = (scope: SearchScope) => scope === 'all' || scope === 'tasks';
+
 // Filter chips under the Tasks "/" field and on the Search start, in order; Android mirrors them in SearchLogic.kt.
 export const TASK_CHIPS = [
   { token: 'is:open', label: 'Open' },
