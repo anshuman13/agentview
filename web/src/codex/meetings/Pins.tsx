@@ -61,15 +61,18 @@ export function PinList({ pins, onOpen }: { pins: ItemRow[]; onOpen?: (r: ItemRo
   };
   return (
     <ul className="wk-claims mt-pins">
-      {pins.map((r) => (
-        <li key={r.profile + r.id} className="wk-claim">
-          <span className="wk-claim-text">{pinText(r)}</span>
-          <span className="wk-claim-foot">
-            {onOpen && r.people && <button className="mt-person" onClick={() => onOpen(r)}>{r.people}</button>}
-            <Button variant="plain" size="sm" icon="close" title="Remove this pin" onClick={() => unpin(r)}>Unpin</Button>
-          </span>
-        </li>
-      ))}
+      {pins.map((r) => {
+        const where = r.people?.trim();
+        return (
+          <li key={r.profile + r.id} className="wk-claim">
+            <span className="wk-claim-text">{pinText(r)}</span>
+            <span className="wk-claim-foot">
+              {onOpen && where && r.meeting_id && <button className="mt-person" onClick={() => onOpen(r)}>{where}</button>}
+              <Button variant="plain" size="sm" icon="close" title="Remove this pin" onClick={() => unpin(r)}>Unpin</Button>
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

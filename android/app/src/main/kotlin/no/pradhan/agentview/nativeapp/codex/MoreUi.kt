@@ -123,7 +123,8 @@ fun PinList(pins: List<Row>, ops: CodexOps, onOpen: ((Row) -> Unit)? = null) {
     Group {
         pins.forEachIndexed { i, r ->
             if (i > 0) Hairline()
-            ExpandRow(pinText(r), if (onOpen != null) r.people else null, onClick = if (onOpen != null && r.meetingId != null) { { onOpen(r) } } else null,
+            val link = onOpen != null && !r.meetingId.isNullOrEmpty()
+            ExpandRow(pinText(r), r.people?.trim()?.ifEmpty { null }?.takeIf { link }, onClick = if (link) { { onOpen?.invoke(r) } } else null,
                 trailing = { Button("Unpin", { ops.points.unpin(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
         }
     }
