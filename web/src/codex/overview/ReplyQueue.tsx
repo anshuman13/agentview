@@ -47,7 +47,7 @@ const sendable = (r: ItemRow) => r.source === 'slack' && drafted(r);
 export const askPrimary = (r: ItemRow) => (sendable(r) ? (mine(r) ? 'Approve' : 'Send') : 'Open');
 export const askMenu = (r: ItemRow) => [
   sendable(r) && 'Edit draft',
-  sendable(r) && r.people && 'History',
+  sendable(r) && r.people?.trim() && 'History',
   r.source_url && askPrimary(r) !== 'Open' && 'Open thread',
   'Done', 'Make task', 'Snooze', 'Ask Claude', 'Skip',
 ].filter((x): x is string => !!x);
@@ -237,7 +237,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
             )}
           </div>
         )}
-        {history && row.people && <HistoryLines data={data} error={historyError} who={row.people} retry={loadLines} />}
+        {history && row.people?.trim() && <HistoryLines data={data} error={historyError} who={replyTo(row)} retry={loadLines} />}
         {error && <span className="ov-ask-err">Not sent: {error}</span>}
       </div>
     </AskRow>

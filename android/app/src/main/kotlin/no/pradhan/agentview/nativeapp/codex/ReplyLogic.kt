@@ -61,7 +61,7 @@ private fun sendable(r: Row) = r.source == "slack" && drafted(r)
 fun askPrimary(r: Row) = if (sendable(r)) (if (needsMine(r)) "Approve" else "Send") else "Open"
 fun askMenu(r: Row) = listOfNotNull(
     "Edit draft".takeIf { sendable(r) },
-    "History".takeIf { sendable(r) && r.people != null },
+    "History".takeIf { sendable(r) && !r.people.isNullOrBlank() },
     "Open thread".takeIf { !r.sourceUrl.isNullOrEmpty() && askPrimary(r) != "Open" },
 ) + listOf("Done", "Make task", "Snooze", "Ask Claude", "Skip")
 private fun isAdmin(r: Row) = tagList(r.tags).any { it == "access" || it == "limit" }
