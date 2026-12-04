@@ -78,7 +78,7 @@ fun meetingAskText(question: String, m: Row, actions: List<Row>): String {
         m.str("notes")?.takeIf { it.isNotEmpty() }?.let { "\nMy notes:\n$it" },
         m.str("summary")?.takeIf { it.isNotEmpty() }?.let { "\nSummary:\n$it" },
         if (decisions.isNotEmpty()) "\nDecisions:\n${decisions.joinToString("\n") { "- $it" }}" else null,
-        if (actions.isNotEmpty()) "\nActions from it (open and done are mine, suggested probably mine, unassigned nobody took, dismissed not mine):\n${actions.joinToString("\n") { "- [${it.status}] ${it.title}" }}" else null,
+        if (actions.isNotEmpty()) "\nActions from it (open and done are mine, suggested probably mine, unassigned nobody took, dismissed not mine):\n${actions.joinToString("\n") { "- [${it.status}] ${shownTitle(it)}" }}" else null,
         if (others.isNotEmpty()) "\nWhat others took on:\n${others.joinToString("\n") { "- ${it.who}: ${it.what}" }}" else null,
         "\nUse my Calendar, Slack and Linear connectors when the question needs them.",
     ).joinToString("\n")
