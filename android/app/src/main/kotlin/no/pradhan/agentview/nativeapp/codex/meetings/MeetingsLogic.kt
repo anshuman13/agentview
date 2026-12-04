@@ -531,7 +531,8 @@ fun waitingByPerson(items: List<Row>, briefs: List<Row>, profile: String?, now: 
     for (r in items) {
         if (r.deleted || r.source == "calendar" || r.status != "open" || !matchesProfile(profile, r)) continue
         val name = waitingOn(r) ?: continue
-        val title = (r.title ?: "").replace(WAITING_NAME, "").trimStart(' ', '\t', '\n', ':', ',', '-').trim().ifEmpty { r.title ?: "" }
+        val shown = shownTitle(r)
+        val title = shown.replace(WAITING_NAME, "").trimStart(' ', '\t', '\n', ':', ',', '-').trim().ifEmpty { shown }
         val created = minOf(r.updatedAt, *r.times.values.filter { it > 0 }.toLongArray())
         add(name, WaitingRow(r.key, title, daysSince(created, now), isLate(created, now)))
     }
