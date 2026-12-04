@@ -130,4 +130,18 @@ class OverviewLogicTest {
         assertEquals("Untitled", shownTitle(task(" ", null)))
         assertEquals("Send invoice", shownTitle(task("Send invoice", null)))
     }
+
+    // A meeting in the "Nothing today. Next:" hint shows its clock time; a dated task keeps "morning".
+    @Test fun overviewNextTextShowsMeetingsByClockTime() {
+        codexZone = ZoneId.of("Europe/Oslo")
+        fun t(s: String) = LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
+        val now = t("2026-12-04T10:00")
+        fun p(v: Any) = kotlinx.serialization.json.JsonPrimitive(v.toString())
+        val standup = Row("meetings", "m", WORK, f = mapOf("title" to p("Standup"), "starts_at" to kotlinx.serialization.json.JsonPrimitive(t("2026-12-05T09:00"))))
+        val task = Row("items", "t", WORK, f = mapOf("title" to p("Pay rent"), "status" to p("open"), "at" to kotlinx.serialization.json.JsonPrimitive(t("2026-12-05T09:00"))))
+        assertEquals("Nothing today. Next: tomorrow 09:00 Standup", overviewNextText("Nothing today", null, standup, now))
+        val later = Row("meetings", "m2", WORK, f = mapOf("title" to p("Standup"), "starts_at" to kotlinx.serialization.json.JsonPrimitive(t("2026-12-05T10:00"))))
+        assertEquals("Nothing today. Next: tomorrow morning Pay rent", overviewNextText("Nothing today", task, later, now))
+        assertEquals("Nothing today", overviewNextText("Nothing today", null, null, now))
+    }
 }

@@ -349,6 +349,12 @@ class CodexLogicTest {
         assertEquals("All clear", allClearText(emptyList(), NOW))
     }
 
+    @Test fun allClearShowsAMeetingByClockTime() {
+        val ten = ms(2026, 11, 7, 10)
+        assertEquals("All clear. Next: tomorrow 09:00 Standup", allClearText(listOf(titled("s", ms(2026, 11, 8, 9), "Standup")), ten))
+        assertEquals("All clear. Next: 18:00 Review", allClearText(listOf(titled("r", ms(2026, 11, 7, 18), "Review")), ten))
+    }
+
     private fun meeting(start: Long, end: Long) = Row("meetings", "m", WORK, f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(start)) + ("ends_at" to JsonPrimitive(end)))
 
     @Test fun upNextTaskIsTheNextTimedTaskAndLeadsUnlessAMeetingIsSoon() {

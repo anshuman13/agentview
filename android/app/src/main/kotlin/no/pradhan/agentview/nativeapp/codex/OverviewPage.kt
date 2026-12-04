@@ -166,13 +166,8 @@ private fun UpNextSection(hub: Hub, st: CodexState, d: OverviewData, now: Long, 
     val mt = d.mt
     val task = d.today.upNextTask
     val nextHint = {
-        val later = d.s.later.filter { it.at != null }.minByOrNull { it.at!! }
         val none = if (d.today.todo.isNotEmpty() || task != null) "Nothing timed left today" else "Nothing today"
-        when {
-            later != null && (mt.nextLater == null || later.at!! < mt.nextLater.startsAt!!) -> "$none. Next: ${whenText(later.at!!, now)} ${shownTitle(later)}"
-            mt.nextLater != null -> "$none. Next: ${whenText(mt.nextLater.startsAt!!, now)} ${mt.nextLater.title}"
-            else -> none
-        }
+        overviewNextText(none, d.s.later.filter { it.at != null }.minByOrNull { it.at!! }, mt.nextLater, now)
     }
     val asks = d.queue.associateBy { "ask:${it.key}" }
     // One ask's confirm block open at a time; only its Send posts, through the sheet's ReplyOps.send.
