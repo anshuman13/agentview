@@ -91,6 +91,16 @@ describe('Overview', () => {
     expect(html).not.toContain('>Meeting<');
   });
 
+  it('titles an untitled Just ended meeting Untitled in Up next', () => {
+    const m = { ...meeting('e', '', at(-30)), title: null } as unknown as Meeting;
+    mocks.needs = [{ kind: 'justEnded', meeting: m, actions: [], keys: ['meeting:work:e'] }];
+    try {
+      const html = render({ later: [] });
+      expect(html).toContain('Untitled');
+      expect(html).toContain('Just ended');
+    } finally { mocks.needs = []; }
+  });
+
   it('puts the next meeting in Up next and the later ones in Today', () => {
     const a = meeting('a', 'Standup', at(30)), b = meeting('b', 'Review', at(120));
     const html = render({ next: a, meetingsToday: [a, b] });
