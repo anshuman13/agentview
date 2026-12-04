@@ -65,7 +65,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
-internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, recent: SearchRecent, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit, focus: String?, onFocused: () -> Unit, onFound: (Row) -> Unit, onSearchAll: (String) -> Unit) {
+internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: TaskActions, searching: Boolean, query: String, recent: SearchRecent, onRecent: (SearchRecent) -> Unit, setQuery: (String) -> Unit, onOpen: (Row) -> Unit, onTag: (String) -> Unit, picked: Set<String>?, setPicked: (Set<String>?) -> Unit, onMeeting: (Row) -> Unit, focus: String?, onFocused: () -> Unit, onFound: (Row) -> Unit, onSearchAll: (String) -> Unit) {
     val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
     val days = remember(s) { taskDays(s, now) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -102,7 +102,7 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
         if (searching) item { TaskChips(query, setQuery) }
         val recentQueries = if (searching) blankQueries(recent.queries, query, picked != null) else emptyList()
         if (recentQueries.isNotEmpty()) {
-            item { SectionHeader("Recent searches") }
+            item { SectionHeader("Recent searches") { Button("Clear", { onRecent(clearQueries(recent)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } }
             item { Group { recentQueries.forEachIndexed { i, q -> if (i > 0) Hairline(); ListRow(queryTitle(q), leading = { AvIcon("history", null, tint = av.fgMuted) }, lines = 1, onClick = { setQuery(q) }) } } }
         }
         if (searching && query.isNotBlank()) {
@@ -361,7 +361,7 @@ internal fun SearchPage(st: CodexState, profile: String?, query: String, onQuery
         if (query.isBlank()) {
             item { TaskChips(query, onQuery) }
             if (recent.queries.isNotEmpty()) {
-                item { SectionHeader("Recent searches") { Button("Clear", { onRecent(recent.copy(queries = emptyList())) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } }
+                item { SectionHeader("Recent searches") { Button("Clear", { onRecent(clearQueries(recent)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } }
                 item { Group { recent.queries.forEachIndexed { i, q -> if (i > 0) Hairline(); ListRow(queryTitle(q), leading = { AvIcon("history", null, tint = av.fgMuted) }, lines = 1, onClick = { onQuery(q) }) } } }
             }
             if (opened.isNotEmpty()) {

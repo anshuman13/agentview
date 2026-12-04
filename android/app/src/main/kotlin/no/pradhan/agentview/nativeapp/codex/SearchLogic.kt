@@ -227,6 +227,8 @@ fun rememberOpen(list: List<String>, key: String) = remember(list, key)
 // web rememberFound: a task opened from the Tasks search counts as a Search page open; key is "<profile>:<id>".
 // A blank Tasks / field lists the last stored queries under the chips.
 fun blankQueries(queries: List<String>, query: String, picking: Boolean) = if (picking || query.isNotBlank()) emptyList() else queries.take(5)
+// Clear on Recent searches: drops the queries, keeps the opened hits.
+fun clearQueries(r: SearchRecent) = r.copy(queries = emptyList())
 
 fun foundTask(r: SearchRecent, query: String, key: String) = SearchRecent(rememberQuery(r.queries, query), rememberOpen(r.opened, "task:$key"))
 

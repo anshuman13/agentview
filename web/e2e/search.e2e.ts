@@ -88,6 +88,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'ship is:open' }).click();
     await expect(page.getByRole('textbox', { name: 'Search tasks' })).toHaveValue('ship is:open');
     await expect(page.getByText('Recent searches')).toHaveCount(0);
+    const field = page.getByRole('textbox', { name: 'Search tasks' });
+    await field.fill('');
+    await expect(page.getByText('Recent searches')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(page.getByText('Recent searches')).toHaveCount(0);
+    await expect(field).toBeFocused();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('codex:search:recent') ?? '{}').queries)).toEqual([]);
   });
 }
 

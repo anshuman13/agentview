@@ -235,6 +235,12 @@ class SearchRecentTest {
         assertEquals(emptyList<String>(), blankQueries(qs, "", true))
     }
 
+    @Test fun clearEmptiesQueriesAndKeepsOpened() {
+        val r = SearchRecent(listOf("ship", "pay"), listOf("task:work:t1"))
+        assertEquals(SearchRecent(emptyList(), listOf("task:work:t1")), clearQueries(r))
+        assertEquals(emptyList<String>(), blankQueries(clearQueries(r).queries, "", false))
+    }
+
     @Test fun parseRecentShared() {
         for (c in fx.getValue("parse").jsonArray.map { it.jsonObject }) {
             val out = c.getValue("out").jsonObject

@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
 import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
 import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
-import { Chip } from '../../ui/Button';
+import { Button, Chip } from '../../ui/Button';
 import { useAssistantData } from '../data';
-import { changeRecent, loadRecent, watchRecent } from '../data/ask/recent';
+import { changeRecent, clearQueries, loadRecent, watchRecent } from '../data/ask/recent';
 import { isTask } from '../data/ask/search';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
@@ -54,7 +54,7 @@ export function RecentQueries({ query, picking, onQuery }: { query: string; pick
   if (!qs.length) return null;
   return (
     <section>
-      <Section label="Recent searches" />
+      <Section label="Recent searches" action={<Button size="sm" variant="plain" onMouseDown={(e) => e.preventDefault()} onClick={clearQueries}>Clear</Button>} />
       <div className="ui-group sr-hits">
         {qs.map((q) => <Row key={q} data-hit leading={<Icon name="history" />} title={queryTitle(q)} aria-label={q} lines={1} onClick={() => onQuery(q)} />)}
       </div>

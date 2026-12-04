@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { blankQueries, queryTitle, rememberFound, SearchEverything, slashSearch, TaskChips } from './TaskSearch';
+import { blankQueries, queryTitle, RecentQueries, rememberFound, SearchEverything, slashSearch, TaskChips } from './TaskSearch';
 import { searchRun, takeSearchQuery } from '../view';
+import { clearQueries, loadRecent, RECENT } from '../data/ask/recent';
 import type { ItemRow } from '../data/sync';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 
@@ -64,5 +65,16 @@ describe('Tasks / search blank field', () => {
     expect(blankQueries(qs, '', true)).toEqual([]);
     expect(blankQueries([], '', false)).toEqual([]);
     expect(renderToStaticMarkup(<>{queryTitle('pay is:overdue')}</>)).toBe('pay <span class="sr-tok">is:overdue</span>');
+  });
+
+  it('Clear empties the stored queries and keeps the opened hits', () => {
+    const data = new Map([[RECENT, JSON.stringify({ queries: ['ship', 'pay'], opened: ['task:work:t1'] })]]);
+    stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });
+    try {
+      expect(renderToStaticMarkup(<RecentQueries query="" picking={false} onQuery={() => {}} />)).toContain('>Clear</button>');
+      clearQueries();
+      expect(loadRecent()).toEqual({ queries: [], opened: ['task:work:t1'] });
+      expect(renderToStaticMarkup(<RecentQueries query="" picking={false} onQuery={() => {}} />)).toBe('');
+    } finally { unstubAllGlobals(); }
   });
 });
