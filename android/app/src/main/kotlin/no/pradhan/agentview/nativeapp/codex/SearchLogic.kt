@@ -60,8 +60,6 @@ fun searchMarks(row: Row, query: String, title: String = shownTitle(row)): Marks
     return Marks(hits, if (text.isEmpty()) null else Snip(text, matchHits(text, plain)))
 }
 
-private fun String?.orBlank() = takeUnless { it.isNullOrEmpty() }
-
 // web shared/util.ts shownTitle: the trimmed title, else the first non-blank text line cut to 120, else Untitled.
 fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
     ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(120) ?: UNTITLED
@@ -73,7 +71,7 @@ fun checkLabel(row: Row, done: Boolean, picking: Boolean, selected: Boolean): St
         else if (row.status == "dismissed") "Restore $t" else if (done) "Mark not done" else "Mark $t done"
 }
 
-fun searchSnip(row: Row, query: String): String = searchMarks(row, query, row.title.orBlank() ?: UNTITLED).snip?.text ?: ""
+fun searchSnip(row: Row, query: String): String = searchMarks(row, query).snip?.text ?: ""
 
 private fun dueBefore(due: String, now: Long): Long =
     java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate()
@@ -105,7 +103,7 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
         if (!q.people.all { people.contains(it) }) return@mapNotNull null
         val hay = listOf(r.title, r.text, r.people, r.source, tags.joinToString(" ")).joinToString(" ") { (it ?: "").lowercase() }
         if (!plain.all { hay.contains(it) }) return@mapNotNull null
-        val title = (r.title.orBlank() ?: r.text ?: "").lowercase()
+        val title = shownTitle(r).lowercase()
         val inTitle = plain.count { title.contains(it) }
         val group = when (r.status) { "unassigned" -> 1; "note" -> 2; "done" -> 3; else -> 0 }
         Hit(r, group, if (inTitle == plain.size) 0 else if (inTitle > 0) 1 else 2)
