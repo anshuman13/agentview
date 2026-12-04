@@ -8,7 +8,7 @@ import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { save, stored } from '../ui/util';
 import { showSnack } from './view';
-import { UNTITLED } from '../../../shared/util';
+import { shownTitle, UNTITLED } from '../../../shared/util';
 
 // One focus timer at a time, kept in this browser so it survives a reload.
 type Focus = { profile: Profile; id: string; title: string | null; start: number; end?: number };
@@ -70,8 +70,9 @@ export function startFocus(r: ItemRow, minutes?: number) {
   finish();
   const start = Date.now();
   const end = minutes ? start + minutes * 60_000 : undefined;
-  write({ profile: r.profile, id: r.id, title: r.title, start, ...(end ? { end } : {}) });
-  if (end) push('POST', { title: r.title, end }); else push('DELETE');
+  const title = shownTitle(r);
+  write({ profile: r.profile, id: r.id, title, start, ...(end ? { end } : {}) });
+  if (end) push('POST', { title, end }); else push('DELETE');
 }
 
 function useNow(on: boolean) {
@@ -99,7 +100,7 @@ export function FocusBar() {
   const now = useNow(Boolean(f));
   if (!f) return null;
   const row = items.find((r) => r.profile === f.profile && r.id === f.id);
-  const title = row?.title ?? f.title;
+  const title = row ? shownTitle(row) : f.title;
   const est = estimateMin(title);
   const ms = now - f.start;
   if (f.end) {
