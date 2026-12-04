@@ -88,6 +88,12 @@ test('askContext adds what I know about the asker', () => {
   expect(askContext(db, 'invoices?', now).person).toBeUndefined();
 });
 
+test('askContext lists a text-only promise by its first line', () => {
+  const db = openDb(':memory:');
+  applyChanges(db, [{ table: 'items', id: 'said:s1', profile: 'work', updated_at: now, fields: { title: null, text: 'Send Ada the deck\nby Friday', status: 'open', source: 'slack', people: 'Ada' } }]);
+  expect(askContext(db, 'any update on the deck?', now, 'Ada').person?.promises[0]).toStartWith('Send Ada the deck');
+});
+
 test('contextText dates a claim older than 30 days', () => {
   const ctx = { claims: [{ id: 'f1', line: 'Billing: Invoices are in euros.', url: null, at: now - 40 * 86400000 }, { id: 'f2', line: 'Billing: Invoices export runs nightly.', url: 'https://example.com/x', at: now - 2 * 86400000 }], decisions: [], tasks: ['Fix the export'], person: undefined };
   expect(contextText(ctx, now)).toBe('Wiki [f1]: Billing: Invoices are in euros. (as of 2026-09-18)\nWiki [f2]: Billing: Invoices export runs nightly. (see https://example.com/x)\nMy task: Fix the export');

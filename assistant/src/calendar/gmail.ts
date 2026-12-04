@@ -6,6 +6,7 @@ import { ACCOUNT_OF } from './calendar.js';
 import { scanPaused } from '../core/claude.js';
 import { pushOrHold, pushQueued } from '../slack/hold.js';
 import { readJsonSync } from '../../../server/src/json.js';
+import { shownTitle } from '../../../shared/util.js';
 import { DB_DIR, getMeta, setMeta } from '../core/db.js';
 import { DRAFT_DESC, DRAFT_STEP, contextTool, slotsTool } from '../slack/draft.js';
 import { HUB_URL, pushHours, run } from '../slack/slack.js';
@@ -137,8 +138,8 @@ export function saveWaiting(db: Database, found: z.infer<typeof Sent>[], replied
 // One Haiku pass over the inbox since the last pass. Read only: the prompt and the allowed tools never send or change mail.
 async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
   const since = Math.max(Number(getMeta(db, 'gmail:last') ?? 0), now - 3 * DAY);
-  const open = db.prepare("SELECT id, title, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'gmail' AND id NOT LIKE 'said:%' AND status IN ('suggested', 'open') AND updated_at > ?").all(PROFILE, now - 7 * DAY) as { id: string; title: string; people: string }[];
-  const promises = db.prepare("SELECT id, title, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'gmail' AND id LIKE 'said:gmail:%' AND status IN ('suggested', 'open')").all(PROFILE) as { id: string; title: string; people: string }[];
+  const open = db.prepare("SELECT id, title, text, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'gmail' AND id NOT LIKE 'said:%' AND status IN ('suggested', 'open') AND updated_at > ?").all(PROFILE, now - 7 * DAY) as { id: string; title: string | null; text: string | null; people: string }[];
+  const promises = db.prepare("SELECT id, title, text, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'gmail' AND id LIKE 'said:gmail:%' AND status IN ('suggested', 'open')").all(PROFILE) as { id: string; title: string | null; text: string | null; people: string }[];
   const waiting = unanswered(db);
   const daily = getMeta(db, 'gmail:waiting') !== ymd(now, '/');
   const unix = Math.floor(since / 1000);
@@ -173,9 +174,9 @@ async function scanGmail(db: Database, c: GmailConfig, now = Date.now()) {
     ...(waiting.length ? ['In replied, list thread ids from my waiting list below that have a newer message from someone else in any search.'] : []),
     '',
     'Open asks:',
-    ...(open.length ? open.map((a) => `- ${a.id.slice('gmail:'.length)} ${a.people}: ${a.title}`) : ['(none)']),
+    ...(open.length ? open.map((a) => `- ${a.id.slice('gmail:'.length)} ${a.people}: ${shownTitle(a)}`) : ['(none)']),
     '',
-    ...(promises.length ? ['My open promises:', ...promises.map((p) => `- ${p.id.slice('said:gmail:'.length)} ${p.people}: ${p.title}`), ''] : []),
+    ...(promises.length ? ['My open promises:', ...promises.map((p) => `- ${p.id.slice('said:gmail:'.length)} ${p.people}: ${shownTitle(p)}`), ''] : []),
     ...(waiting.length ? ['My waiting list:', ...waiting.map((w) => `- ${w.thread} ${w.to}: ${w.subject}`), ''] : []),
     'Then call save_mail exactly once and stop. Do not use the em dash character.',
   ].join('\n');

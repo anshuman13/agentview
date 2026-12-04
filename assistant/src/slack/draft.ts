@@ -57,9 +57,9 @@ function personContext(db: Database, from: string) {
     .map((r) => r.text).filter((t) => re.test(t)).slice(0, 2);
   const replies = (db.prepare("SELECT text, COALESCE(sent_at, at) AS at FROM replies WHERE profile = ? AND who = ? AND status IN ('sent', 'dry') AND text IS NOT NULL ORDER BY COALESCE(sent_at, at) DESC LIMIT 3").all(PROFILE, from) as { text: string; at: number }[])
     .map((r) => `${ymd(r.at)}: ${r.text.length > 140 ? r.text.slice(0, 140) : r.text}`);
-  const promises = (db.prepare("SELECT title, people, at FROM items WHERE profile = ? AND deleted = 0 AND id LIKE 'said:%' AND status IN ('open', 'suggested') AND title IS NOT NULL ORDER BY updated_at DESC").all(PROFILE) as { title: string; people: string | null; at: number | null }[])
-    .filter((r) => re.test(r.people ?? '') || re.test(r.title)).slice(0, 3)
-    .map((r) => `${r.title}${r.at ? `, due ${ymd(r.at)}` : ''}`);
+  const promises = (db.prepare("SELECT title, text, people, at FROM items WHERE profile = ? AND deleted = 0 AND id LIKE 'said:%' AND status IN ('open', 'suggested') AND TRIM(COALESCE(title, '') || COALESCE(text, '')) != '' ORDER BY updated_at DESC").all(PROFILE) as { title: string | null; text: string | null; people: string | null; at: number | null }[])
+    .filter((r) => re.test(r.people ?? '') || re.test(shownTitle(r))).slice(0, 3)
+    .map((r) => `${shownTitle(r)}${r.at ? `, due ${ymd(r.at)}` : ''}`);
   return { role, replies, promises };
 }
 
