@@ -21,7 +21,7 @@ import { RaiseWith } from './Raise';
 import { recentPeople } from '../data/meetings/points';
 import { talkTime } from '../data/meetings/talkTime';
 import { RoomMic, SummaryFormat, useTranscript } from './Transcript';
-import { UNTITLED } from '../../../../shared/util';
+import { meetingTitle } from '../../../../shared/util';
 
 const ORDER: Record<string, number> = { open: 0, done: 1 };
 
@@ -83,7 +83,7 @@ export function MeetingPage({ m }: { m: Meeting }) {
       <div className="wk-scroll">
         <article className="mt-page">
           <div className="mt-title">
-            <Section label={m.title || UNTITLED} action={(
+            <Section label={meetingTitle(m)} action={(
               <>
                 {state === 'live' && link && !event
                   ? <Button variant="filled" size="sm" icon="device-camera-video" href={link} target="_blank" rel="noreferrer">Join</Button>

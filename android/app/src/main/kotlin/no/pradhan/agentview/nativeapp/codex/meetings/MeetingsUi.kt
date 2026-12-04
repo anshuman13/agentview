@@ -75,7 +75,7 @@ internal fun MeetingListRow(m: Row, now: Long, showProfile: Boolean, noDay: Bool
     val meta = if (said != null && marks.isNotEmpty()) bolded(text, marks) else text
     val calendar = if (m.id.startsWith("cal:")) safeHref(m.str("calendar_url")) else null
     val uri = LocalUriHandler.current
-    ListRow((m.title ?: "Meeting").let { if (marks.isEmpty()) it else bolded(it, marks) }, meta, state = if (live) ({ Badge("Live", BadgeTone.Running) }) else null, onClick = onClick, menu = { close ->
+    ListRow(if (marks.isEmpty()) meetingTitle(m) else bolded(m.title ?: "", marks), meta, state = if (live) ({ Badge("Live", BadgeTone.Running) }) else null, onClick = onClick, menu = { close ->
         if (calendar != null) MenuItem("Open calendar", "calendar", { close(); uri.openUri(calendar) })
         MenuItem("Notes", "edit", { close(); onNotes(m) })
     })

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAssistantData, useAssistantStore, useCodex } from '../data';
 import { POINT, RAISED, endedPoints, firstName, pointMeeting, pointsOf } from '../data/meetings/points';
 import { splitTitle } from '../data/tasks/engine';
-import { shownTitle } from '../../../../shared/util';
+import { meetingTitle, shownTitle } from '../../../../shared/util';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow, Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
@@ -87,7 +87,7 @@ export function PointList({ points, person = true, meeting = true }: { points: I
           <li key={r.profile + r.id} className="wk-claim">
             <span className="wk-claim-text">{person && <b>{firstName(r.people ?? '')}: </b>}{shownTitle(r)}</span>
             <span className="wk-claim-foot">
-              {m && <button className="mt-person" onClick={() => openMeeting(m)}>{m.title} · {when(m.starts_at!, Date.now(), true)}</button>}
+              {m && <button className="mt-person" onClick={() => openMeeting(m)}>{meetingTitle(m)} · {when(m.starts_at!, Date.now(), true)}</button>}
               <Button variant="plain" size="sm" icon="check" aria-label={`Raised ${shownTitle(r)}`} onClick={(e) => { e.stopPropagation(); tick(r); }}>Raised</Button>
             </span>
           </li>

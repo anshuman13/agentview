@@ -8,6 +8,7 @@ import { Hl, safeHref } from '../../../ui/util';
 import { openMeeting, openMeetingAt, openMeetingNotes } from '../../view';
 import { ProfileDot } from '../../ProfileDot';
 import { Badge } from '../../../ui/Badge';
+import { meetingTitle } from '../../../../../shared/util';
 
 const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
@@ -33,7 +34,7 @@ export const MeetingRow = memo(function MeetingRow({ m, now, said, query = '', n
       role="button"
       tabIndex={0}
       className={(m.ends_at ?? m.starts_at!) <= now ? 'past' : undefined}
-      title={<><ProfileDot profile={m.profile} />{titleHits.length ? <Hl text={m.title ?? ''} hits={titleHits} /> : m.title}</>}
+      title={<><ProfileDot profile={m.profile} />{titleHits.length ? <Hl text={m.title ?? ''} hits={titleHits} /> : meetingTitle(m)}</>}
       meta={said ? <span className="mt-said" title="From the transcript">{saidHits.length ? <Hl text={said} hits={saidHits} /> : said}</span> : meetingMeta(m, now, noDay)}
       state={badge ? <Badge status="running" label={badge} /> : null}
       menu={(
