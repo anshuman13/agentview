@@ -137,6 +137,13 @@ describe('search', () => {
     expect(relatedToTask(many, task).map((h) => h.id)).toEqual(['x7', 'x6', 'x5', 'x4', 'x3']);
   });
 
+  it('titles a text-only Slack item by its first line', () => {
+    const slack = { source: 'slack', source_url: 'https://chat.example/x' };
+    const task = { id: 't', profile: 'work' as const, title: 'Gateway migration', text: null, people: null };
+    const items = [item('s1', null as unknown as string, { ...slack, text: 'Gateway migration notes\nmore' })];
+    expect(relatedToTask({ meetings: [], items }, task).map((h) => h.title)).toEqual(['Gateway migration notes']);
+  });
+
   it('matches shared/fixtures/related-to-task.json', () => {
     type Case = { name: string; now: number; task: Pick<ItemRow, 'id' | 'profile' | 'title' | 'text' | 'people'>; meetings: (Partial<Meeting> & { id: string; title: string })[]; items: (Partial<ItemRow> & { id: string; title: string })[]; expected: string[] };
     for (const c of JSON.parse(readFileSync(new URL('../../../../../shared/fixtures/related-to-task.json', import.meta.url), 'utf8')) as Case[]) {

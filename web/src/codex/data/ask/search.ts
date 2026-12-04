@@ -132,7 +132,7 @@ const claimEntries = (pages: Page[]) => (facts: Fact[]): [Related, string][] => 
 const meetingEntries = (meetings: Meeting[]): [Related, string][] =>
   live(meetings).map((m) => [{ kind: 'meeting', profile: m.profile, id: m.id, title: m.title?.trim() || UNTITLED, at: m.starts_at ?? 0 }, [m.title, m.notes, m.summary, m.decisions].join(' ')]);
 const slackEntries = (items: ItemRow[]): [Related, string][] =>
-  items.filter((r) => !r.deleted && r.source === 'slack' && r.source_url).map((r) => [{ kind: 'slack', profile: r.profile, id: r.id, title: r.title || r.text || 'Slack', at: r.updated_at, url: r.source_url }, [r.title, r.text, r.people].join(' ')]);
+  items.filter((r) => !r.deleted && r.source === 'slack' && r.source_url).map((r) => [{ kind: 'slack', profile: r.profile, id: r.id, title: r.title?.trim() || r.text?.trim() ? shownTitle(r) : 'Slack', at: r.updated_at, url: r.source_url }, [r.title, r.text, r.people].join(' ')]);
 
 // The top hits sharing at least two key words with the text, most shared first, then newest; meetings yet to start are left out.
 export function related(data: RelatedData, text: string, profile: string, skip: string[] = [], now = Date.now(), max = 3): Related[] {
