@@ -76,16 +76,17 @@ export function openedHits(keys: string[], data: Omit<SearchData, 'facts'>, now 
 // caps sets how many hits a group builds (GROUP_CAP by default); due formats a due time the way the task row does,
 // meetingAt a meeting's day and time.
 export function searchAll(data: SearchData, query: string, caps: Partial<Record<string, number>> = {}, now = Date.now(), due: (at: number) => string = dayLabel, meetingAt: (at: number) => string = dayLabel): Results {
-  // Filter tokens (is:, due:, @, #) narrow tasks; @ also narrows meetings; the other groups match the plain words.
+  // Filter tokens (is:, due:, @, #) narrow tasks; @ also narrows meetings and is a required word for wiki and jobs.
   const { words, people } = parseQuery(query);
   const plain = words.join(' ');
   const tasks = searchTasks(data.items.filter(isTask), query, now);
   const meetings = searchMeetings(live(data.meetings), words, now, people);
   const none = { hits: [], total: 0 };
-  if (!words.length && !tasks.length && !meetings.length) return { tasks: none, meetings: none, wiki: none, jobs: none, total: 0 };
-  const hitJob = rowMatcher<Job>(words, 'job', (j) => [j.name, j.prompt]);
-  const filtered = words.length ? searchWiki(data.pages, data.facts, plain) : { pages: [], claims: [] };
-  const found = searchWikiJobs(filtered.pages, filtered.claims, live(data.jobs).filter(hitJob), words);
+  const need = [...words, ...people];
+  if (!need.length && !tasks.length && !meetings.length) return { tasks: none, meetings: none, wiki: none, jobs: none, total: 0 };
+  const hitJob = rowMatcher<Job>(need, 'job', (j) => [j.name, j.prompt]);
+  const filtered = need.length ? searchWiki(data.pages, data.facts, need.join(' ')) : { pages: [], claims: [] };
+  const found = searchWikiJobs(filtered.pages, filtered.claims, live(data.jobs).filter(hitJob), words, people);
   const wiki = [
     ...found.pages.map((p) => (): Hit => ({ id: p.id, profile: p.profile, title: p.title || UNTITLED, snippet: hitSnippet(p.title || UNTITLED, words, p.summary), page: p.id })),
     ...found.claims.slice(0, WIKI_CLAIM_CAP).map((f) => (): Hit => ({ id: f.id, profile: f.profile, title: f.text || '', snippet: '', page: f.page_id })),

@@ -54,6 +54,36 @@
       "claims": [{ "key": "c", "text": "The oslo team", "at": 1 }],
       "jobs": [{ "key": "j", "name": "Sync", "prompt": "Ping Oslo", "updated_at": 1 }],
       "out": { "pages": ["p"], "claims": ["c"], "jobs": ["j"] }
+    },
+    {
+      "name": "people narrow the words: every person must be in the text too",
+      "words": ["quokka"],
+      "people": ["kari"],
+      "pages": [
+        { "key": "both", "title": "Quokka plan", "summary": "Kari owns it", "updated_at": 1 },
+        { "key": "word-only", "title": "Quokka notes", "updated_at": 2 }
+      ],
+      "claims": [
+        { "key": "both", "text": "Kari ships quokka on Friday", "at": 1 },
+        { "key": "person-only", "text": "Kari is on leave", "at": 2 }
+      ],
+      "jobs": [
+        { "key": "both", "name": "Quokka digest", "prompt": "Send it to Kari", "updated_at": 1 },
+        { "key": "word-only", "name": "Quokka sync", "prompt": "Ping Ola", "updated_at": 2 }
+      ],
+      "out": { "pages": ["both"], "claims": ["both"], "jobs": ["both"] }
+    },
+    {
+      "name": "people alone find the rows naming them",
+      "words": [],
+      "people": ["Kari"],
+      "pages": [
+        { "key": "kari", "title": "Team", "summary": "Kari and Ola", "updated_at": 1 },
+        { "key": "ola", "title": "Ola's page", "updated_at": 2 }
+      ],
+      "claims": [{ "key": "kari", "text": "Kari leads search", "at": 1 }],
+      "jobs": [{ "key": "kari", "name": "Kari standup", "prompt": "", "updated_at": 1 }],
+      "out": { "pages": ["kari"], "claims": ["kari"], "jobs": ["kari"] }
     }
   ]
 }

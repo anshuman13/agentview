@@ -193,7 +193,7 @@ export function rankItems(items: PaletteItem[], query: string, recent: string[],
   const byPage = new Map(of('wiki').map((i) => [i.page ?? { title: i.title }, i]));
   const byFact = new Map(of('claim').map((i) => [i.fact ?? { text: i.title }, i]));
   const byJob = new Map(of('job').map((i) => [i.job ?? { name: i.title }, i]));
-  const wiki = searchWikiJobs([...byPage.keys()], [...byFact.keys()], [...byJob.keys()], plain);
+  const wiki = searchWikiJobs([...byPage.keys()], [...byFact.keys()], [...byJob.keys()], plain, people);
   const hit = <K,>(by: Map<K, PaletteItem>) => (k: K) => { const item = by.get(k)!; return { item, hits: matchHits(item.title, words) }; };
   const listed = new Set(meetings.map((m) => itemKey(m.item)));
   const transcripts = said.filter((i) => !listed.has(itemKey(i)) && listed.add(itemKey(i))).map((item) => ({ item, hits: matchHits(item.title, words) }));

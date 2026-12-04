@@ -350,6 +350,22 @@ class CodexLogicTest {
         assertEquals(listOf("h"), searchAll(st, "@sam hiring", null).meetings.map { it.row.id })
     }
 
+    @Test fun searchWikiAndJobsHonourAtPerson() {
+        fun row(table: String, id: String, vararg v: Pair<String, Any?>) =
+            Row(table, id, WORK, f = SYNCED_FIELDS.getValue(table).associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + v.map { (k, x) -> k to toJson(x) })
+        val st = CodexState(
+            pages = listOf(row("pages", "p1", "title" to "Quokka plan"), row("pages", "p2", "title" to "Kari notes")),
+            facts = listOf(row("facts", "k", "text" to "Kari ships quokka", "page_id" to "p1", "state" to "live"), row("facts", "q", "text" to "Quokka is late", "page_id" to "p1", "state" to "live")),
+            jobs = listOf(row("jobs", "jk", "name" to "Quokka digest", "prompt" to "Send to Kari"), row("jobs", "jq", "name" to "Quokka sync", "prompt" to "Ping Ola")),
+        )
+        val both = searchAll(st, "@kari quokka", null)
+        assertEquals(listOf("k"), both.wiki.map { it.row.id })
+        assertEquals(listOf("jk"), both.jobs.map { it.row.id })
+        val alone = searchAll(st, "@Kari", null)
+        assertEquals(listOf("p2", "k"), alone.wiki.map { it.row.id })
+        assertEquals(listOf("jk"), alone.jobs.map { it.row.id })
+    }
+
     @Test fun searchFindsWikiPagesClaimsAndJobsOfTheProfile() {
         fun row(table: String, id: String, profile: String, vararg v: Pair<String, Any?>) =
             Row(table, id, profile, f = SYNCED_FIELDS.getValue(table).associateWith { JsonNull as kotlinx.serialization.json.JsonElement } + v.map { (k, x) -> k to toJson(x) })

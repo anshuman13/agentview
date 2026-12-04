@@ -268,6 +268,16 @@ describe('seeAllCount', () => {
     expect(seeAllCount(data, 'all', '  ')).toBe(0);
   });
 
+  it('lists only wiki and job rows naming every @person, and See all agrees', () => {
+    const jobs = [...data.jobs, { ...base, id: 'j2', profile: 'work', name: 'Kari zebra', prompt: '' }];
+    const withKari = { ...data, jobs } as typeof data;
+    const items = paletteItems(withKari, 'all');
+    const kinds = (q: string) => rankItems(items, q, []).filter((h) => h.item.kind === 'job').map((h) => h.item.id);
+    expect(kinds('@kari zebra')).toEqual(['j2']);
+    expect(kinds('@kari')).toEqual(['j2']);
+    expect(seeAllCount(withKari, 'all', '@kari')).toBe(rankItems(items, '@kari', []).length);
+  });
+
   it('respects the profile filter', () => {
     expect(seeAllCount(data, 'personal', 'zebra')).toBe(1);
     expect(seeAllCount(data, 'work', 'zebra')).toBe(3);

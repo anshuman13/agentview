@@ -213,7 +213,7 @@ class WikiJobSearchTest {
             }
             val out = c.getValue("out").jsonObject
             fun ids(k: String) = out.getValue(k).jsonArray.map { it.jsonPrimitive.content }
-            val got = searchWikiJobs(rows("pages", "wiki_pages"), rows("claims", "wiki_facts"), rows("jobs", "jobs"), c.getValue("words").jsonArray.map { it.jsonPrimitive.content })
+            val got = searchWikiJobs(rows("pages", "wiki_pages"), rows("claims", "wiki_facts"), rows("jobs", "jobs"), c.getValue("words").jsonArray.map { it.jsonPrimitive.content }, c["people"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList())
             val name = c.getValue("name").jsonPrimitive.content
             assertEquals(name, ids("pages"), got.pages.map { it.id })
             assertEquals(name, ids("claims"), got.claims.map { it.id })

@@ -168,8 +168,8 @@ private fun rankRows(rows: List<Row>, words: List<String>, title: (Row) -> Strin
     }.sortedWith(compareBy<Scored>({ it.tier }, { -it.at })).map { it.row }
 }
 
-fun searchWikiJobs(pages: List<Row>, claims: List<Row>, jobs: List<Row>, words: List<String>): WikiJobHits {
-    val ws = words.map { it.lowercase() }.filter { it.isNotEmpty() }
+fun searchWikiJobs(pages: List<Row>, claims: List<Row>, jobs: List<Row>, words: List<String>, people: List<String> = emptyList()): WikiJobHits {
+    val ws = (words + people).map { it.lowercase() }.filter { it.isNotEmpty() }
     return WikiJobHits(
         rankRows(pages, ws, { it.title }, { it.str("summary").orEmpty() }, { it.updatedAt }),
         rankRows(claims, ws, { it.str("text") }, { sourcesOf(it).joinToString(" ") { s -> s.label } }, { it.at ?: it.updatedAt }),

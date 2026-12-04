@@ -42,6 +42,18 @@ describe('search', () => {
     expect(searchAll({ ...data, meetings }, '@sam hiring').meetings.hits.map((h) => h.id)).toEqual(['h']);
   });
 
+  it('lists only wiki and job hits naming every @person', () => {
+    const facts = [fact('k', 'p1', 'Kari ships quokka'), fact('q', 'p1', 'Quokka is late')];
+    const pages = [page('p1', 'Quokka plan'), page('p2', 'Kari notes')];
+    const jobs = [job('jk', 'Quokka digest', 'Send to Kari'), job('jq', 'Quokka sync', 'Ping Ola')];
+    const r = searchAll({ ...data, facts, pages, jobs }, '@kari quokka');
+    expect(r.wiki.hits.map((h) => h.id)).toEqual(['k']);
+    expect(r.jobs.hits.map((h) => h.id)).toEqual(['jk']);
+    const alone = searchAll({ ...data, facts, pages, jobs }, '@Kari');
+    expect(alone.wiki.hits.map((h) => h.id)).toEqual(['p2', 'k']);
+    expect(alone.jobs.hits.map((h) => h.id)).toEqual(['jk']);
+  });
+
   it('ranks task hits with the shared task search, tags included', () => {
     const items = [item('d', 'Budget done', { status: 'done', updated_at: 9 }), item('n', 'Budget note', { status: 'note' }), item('o', 'Plan', { tags: '#budget' }), item('t', 'Budget open', { at: 5 })];
     expect(searchAll({ ...data, items }, 'budget').tasks.hits.map((h) => h.id)).toEqual(['t', 'o', 'n', 'd']);

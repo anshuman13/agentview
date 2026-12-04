@@ -1,5 +1,6 @@
 // One wiki and job search for the Search page, the palette and Android (SearchLogic.kt): match every word, then rank.
-// The caller passes the rows it may show (live pages, current claims, live jobs).
+// The caller passes the rows it may show (live pages, current claims, live jobs). These rows have no people field,
+// so each @person (without the @) is one more word to match.
 export type WikiPageRow = { title?: string | null; summary?: string | null; updated_at?: number | null };
 export type WikiClaimRow = { text?: string | null; sources?: string | null; at?: number | null; updated_at?: number | null };
 export type JobRow = { name?: string | null; prompt?: string | null; updated_at?: number | null };
@@ -29,8 +30,8 @@ function rank<T>(rows: T[], words: string[], title: (r: T) => string | null | un
   return scored.sort((a, b) => a.tier - b.tier || b.at - a.at).map((s) => s.row);
 }
 
-export function searchWikiJobs<P extends WikiPageRow, C extends WikiClaimRow, J extends JobRow>(pages: P[], claims: C[], jobs: J[], words: string[]) {
-  const ws = words.map(lower).filter(Boolean);
+export function searchWikiJobs<P extends WikiPageRow, C extends WikiClaimRow, J extends JobRow>(pages: P[], claims: C[], jobs: J[], words: string[], people: string[] = []) {
+  const ws = [...words, ...people].map(lower).filter(Boolean);
   return {
     pages: rank(pages, ws, (p) => p.title, (p) => lower(p.summary), (p) => p.updated_at ?? 0),
     claims: rank(claims, ws, (c) => c.text, (c) => labels(c.sources), (c) => c.at ?? c.updated_at ?? 0),
