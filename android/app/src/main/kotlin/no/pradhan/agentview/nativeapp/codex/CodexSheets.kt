@@ -113,7 +113,7 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
             TextField(text, { text = it }, placeholder = "Notes", minLines = 3)
             NoteLinks(hub, text)
             Checklist(text, !hub.readOnly && (row.status == "open" || row.status == "done")) { text = it }
-            val related = remember(items, meetings, row.key, row.title, row.people, now / 60_000) { relatedToTask(items, meetings, row, now) }
+            val related = remember(items, meetings, row.key, row.title, row.text, row.people, now / 60_000) { relatedToTask(items, meetings, row, now) }
             if (related.isNotEmpty()) Column {
                 SectionHeader("Related", "${related.size}")
                 Group {
