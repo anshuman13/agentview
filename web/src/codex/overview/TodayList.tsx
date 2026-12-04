@@ -1,14 +1,12 @@
-import { useRef, useState } from 'react';
-import { hasTime, todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/overview';
+import { todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/overview';
 import type { Meeting } from '../data/wiki/wiki';
 import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
-import { atTime, nextNine } from '../data/tasks/engine';
+import { atTime } from '../data/tasks/engine';
 import { atRisk, minutesText, type Span } from '../data/tasks/plan';
 import type { ItemRow } from '../data/sync';
 import { Badge } from '../../ui/Badge';
-import { Button, IconButton } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
-import { Menu, MenuItem } from '../../ui/Menu';
 import { Row } from '../../ui/Row';
 import { Section } from '../../ui/Section';
 import { haptic } from '../../ui/haptic';
@@ -16,12 +14,7 @@ import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
 import { clock, when } from '../tasks/time';
-import { taskMetaParts, taskTitle, useMeetingTitles } from '../tasks/taskMeta';
-import { Check } from '../tasks/TaskCheck';
-import { TaskMenuItems } from '../tasks/TaskMenu';
-import { dueText } from '../tasks/Task';
-import { rowKey } from '../tasks/taskKeys';
-import { Swipe } from '../gestures/Swipe';
+import { TaskRow } from '../tasks/Task';
 import { blockId, isBlock } from '../../../../shared/util';
 
 export const doneCount = (done: number, open: number) => (done > 0 ? `${done} of ${done + open} done` : undefined);
@@ -52,43 +45,6 @@ export function riskNotes(tasks: ItemRow[], meetings: Meeting[], now: number): M
   });
   const risk = atRisk(dated, timed.map((m) => [m.starts_at!, m.ends_at!] as Span), now);
   return new Map(risk.map(({ task, short }) => [task.r.profile + task.r.id, `At risk · due ${when(task.due, now)} · ${minutesText(short)} short`]));
-}
-
-// A Today task row's title and meta: Untitled for a blank title; an overdue row shows its due text ("3d late"), others the risk note or clock and origin.
-export function todayTaskText(r: ItemRow, late: boolean, risk: string | undefined, parts: { extra?: string; origin?: string }, now: number) {
-  const due = atTime(r.at);
-  const meta = [due != null && hasTime(due) ? clock(due) : '', parts.extra, parts.origin].filter(Boolean).join(' · ');
-  return { title: taskTitle(r), due: late ? dueText(r, now) : null, meta: late ? undefined : risk ?? (meta || undefined) };
-}
-
-function TaskRow({ r, late, risk, now }: { r: ItemRow; late: boolean; risk?: string; now: number }) {
-  const act = useActions();
-  const [menu, setMenu] = useState(false);
-  const more = useRef<HTMLButtonElement>(null);
-  const text = todayTaskText(r, late, risk, taskMetaParts(r, useMeetingTitles()), now);
-  const later = nextNine(new Date(Math.max(atTime(r.at) ?? 0, now)), r.profile);
-  const open = () => openTask(r);
-  return (
-    <Swipe onRight={() => act.done(r)} onLeft={() => act.snooze(r, later)} leftLabel={when(later, now)} onDelete={() => act.remove(r)}>
-      <Row plain className="ov-task" title={<button type="button" className="ov-hit" data-row={r.profile + r.id} onClick={open} onKeyDown={(e) => rowKey(e, r, open, act)}>{text.title}</button>}
-        meta={text.due ? <span className="as-due late">{text.due}</span> : text.meta}
-        onLongPress={() => setMenu(true)}
-        leading={<Check row={r} />}
-        trailing={(
-          <>
-            {late && <Badge status="late" reason="Overdue" />}
-            <span className="ov-more">
-              <IconButton ref={more} size="sm" icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
-              {menu && (
-                <Menu trigger={more} onClose={() => setMenu(false)}>
-                  <TaskMenuItems row={r} late={late} onOpen={open} onPick={() => { setMenu(false); haptic('tap'); }} />
-                </Menu>
-              )}
-            </span>
-          </>
-        )} />
-    </Swipe>
-  );
 }
 
 function MeetingRow({ m, now }: { m: Meeting; now: number }) {
@@ -140,7 +96,7 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText,
     if ('count' in x) return link(x.kind, x.kind === 'more' ? `${x.count} more in Tasks` : `${x.count} without a date`);
     if (x.kind === 'meeting') return <MeetingRow key={x.key} m={meetingByKey.get(x.key)!} now={now} />;
     const r = byKey.get(x.key)!;
-    return <TaskRow key={x.key} r={r} late={x.kind === 'late'} risk={risk.get(r.profile + r.id)} now={now} />;
+    return <TaskRow key={x.key} row={r} onOpen={() => openTask(r)} today={{ late: x.kind === 'late', risk: risk.get(r.profile + r.id) }} />;
   };
   return (
     <section className="ov-today">

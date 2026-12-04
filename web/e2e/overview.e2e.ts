@@ -173,13 +173,14 @@ for (const scheme of ['light', 'dark'] as const) {
     if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
     const today = page.locator('.ov-today');
-    const late = today.locator('.ov-task', { hasText: 'File the expense report' });
+    const late = today.locator('.tk-row', { hasText: 'File the expense report' });
     await expect(late.locator('.badge.late')).toHaveText('Late');
     await expect(late.locator('.badge.late')).toHaveAttribute('aria-label', 'Overdue');
     const due = late.locator('.as-due.late');
     await expect(due).toBeVisible();
-    await expect(today.getByRole('button', { name: 'Untitled', exact: true })).toBeVisible();
-    const plain = today.locator('.ov-task', { hasText: 'Untitled' }).getByText('13:00');
+    const untitled = today.locator('.tk-row', { hasText: 'Untitled' });
+    await expect(untitled).toBeVisible();
+    const plain = untitled.getByText('13:00');
     const err = await page.evaluate(() => { const s = document.createElement('span'); s.style.color = 'var(--err)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; });
     await expect(due).toHaveCSS('color', err);
     expect(await plain.evaluate((e) => getComputedStyle(e).color)).not.toBe(err);

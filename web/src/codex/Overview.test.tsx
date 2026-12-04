@@ -34,7 +34,8 @@ const askRows: { title: string; onClick: () => void }[] = [];
 vi.mock('../ui/AskRow', () => ({ AskRow: (p: { title: string; onClick: () => void }) => { askRows.push(p); return <div className="ov-ask"><button type="button">{p.title}</button></div>; } }));
 
 const { Overview } = await import('./Overview');
-const { doneCount, riskNotes, TodayList, todayTaskText } = await import('./overview/TodayList');
+const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');
+const { todayTaskText } = await import('./tasks/Task');
 const { doToday, UpNext } = await import('./overview/UpNext');
 const { setSystemTime, stubGlobal, unstubAllGlobals } = await import('../../../testing');
 

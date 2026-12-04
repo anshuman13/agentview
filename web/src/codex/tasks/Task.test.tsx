@@ -45,3 +45,14 @@ it('shows the marked snippet when a search hit is outside the title', async () =
   expect(html).toContain('<b>w</b>');
   expect(html).not.toContain('>Ask about the walrus fund<');
 });
+
+it('shows a Today row with its due text and Overdue badge, its risk note, or Untitled', () => {
+  const now = Date.now();
+  const today = (r: ItemRow, late: boolean, risk?: string) => renderToStaticMarkup(<TaskRow row={r} onOpen={() => {}} today={{ late, risk }} />);
+  const late = today(row({ at: now - 3 * 86_400_000 }), true);
+  expect(late).toContain('as-due late">3d late<');
+  expect(late).toContain('aria-label="Overdue"');
+  expect(today(row({ at: now + 3_600_000 }), false, 'At risk · due 14:00 · 30m short')).toContain('At risk · due 14:00 · 30m short');
+  expect(today(row({ title: '' }), false)).toContain('Untitled');
+  expect(today(row({}), false)).not.toContain('Overdue');
+});
