@@ -125,8 +125,9 @@ export function contextText({ claims, decisions, tasks, person }: ReturnType<typ
 // words with its title, and my notes on it.
 export function taskContext(db: Database, id: string, now = Date.now(), profile: string = PROFILE) {
   const task = db.prepare('SELECT title, text, meeting_id, field_times FROM items WHERE profile = ? AND id = ? AND deleted = 0').get(profile, id) as { title: string | null; text: string | null; meeting_id: string | null; field_times: string | null } | null;
-  if (!task?.title) return null;
-  const want = words(task.title);
+  if (!task || !(task.title?.trim() || task.text?.trim())) return null;
+  const title = shownTitle(task);
+  const want = words(title);
   const shares = (t: string) => [...words(t)].filter((w) => want.has(w)).length >= 2;
   const slack = db.prepare('SELECT text, channel, url, at FROM slack_decisions WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC').all(profile, now - SLACK_RECENT, now) as { text: string; channel: string; url: string; at: number }[];
   const created = Math.min(now, ...Object.values(JSON.parse(task.field_times || '{}') as Record<string, number>));
@@ -134,8 +135,8 @@ export function taskContext(db: Database, id: string, now = Date.now(), profile:
   const meetings = met.filter((m) => m.id !== task.meeting_id).flatMap((m) => [...textList(m.decisions), ...(m.summary ?? '').split('\n')].map((l) => l.replace(/^[-*•]\s*/, '').trim()).filter((l) => l && shares(l)).map((l) => `${l} (${m.title ?? 'meeting'}, ${ymd(m.starts_at)}${m.calendar_url ? `, see ${m.calendar_url}` : ''})`)).slice(0, MAX);
   const prs = db.prepare('SELECT title, repo, url, at FROM shipped_prs WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC').all(profile, now - SLACK_RECENT, now) as { title: string; repo: string; url: string; at: number }[];
   return {
-    title: task.title,
-    claims: claimsFor(db, task.title, want, want.size < 4 ? 1 : 2, words, profile),
+    title,
+    claims: claimsFor(db, title, want, want.size < 4 ? 1 : 2, words, profile),
     decisions: slack.filter((d) => shares(d.text)).slice(0, MAX).map((d) => `${d.text} (#${d.channel}, ${ymd(d.at)}, see ${d.url})`),
     prs: prs.filter((p) => shares(p.title)).slice(0, MAX).map((p) => `${p.title} (${p.repo}, merged ${ymd(p.at)}, ${p.url})`),
     meetings,

@@ -137,6 +137,21 @@ test('taskContext returns live claims, recent decisions and shipped PRs for a ta
   expect(taskContext(db, 'missing', at)).toBeNull();
 });
 
+test('taskContext names a text-only task by its first line and is null for a blank one', () => {
+  const db = openDb(':memory:');
+  const at = new Date(2026, 11, 2, 12).getTime();
+  const row = (id: string, fields: Record<string, unknown>) => ({ table: 'items', id, profile: 'work' as const, updated_at: at, fields });
+  applyChanges(db, [
+    row('t1', { title: null, status: 'open', text: 'Fix invoices export to finance\nsee thread' }),
+    row('t2', { title: null, status: 'open', text: '  ' }),
+  ]);
+  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'r1', 'Fix invoices export to finance job', 'app', 'https://example.com/pr/9', at - 86400000);
+  const c = taskContext(db, 't1', at)!;
+  expect(c.title).toBe('Fix invoices export to finance');
+  expect(c.prs).toEqual(['Fix invoices export to finance job (app, merged 2026-12-01, https://example.com/pr/9)']);
+  expect(taskContext(db, 't2', at)).toBeNull();
+});
+
 test('taskContext lists matching lines of meetings held after the task was made, not its own or earlier ones', () => {
   const db = openDb(':memory:');
   const at = new Date(2026, 11, 3, 12).getTime();
