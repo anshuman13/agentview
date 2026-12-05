@@ -1,5 +1,5 @@
 import type { UsageAccount } from '../../../shared/protocol';
-import { cssVars, EmptyState, Loading, Panel } from '../ui';
+import { cssVars, EmptyState, LoadingBar, SectionHeader } from '../ui';
 import { useLoad } from '../ui/useLoad';
 import { dayBars, limitRows, seriesLines, TOKEN_KINDS, TOKEN_LABEL, tokens, tokenTotals, type Point } from './usageLogic';
 import { fetchUsage } from './usageApi';
@@ -78,19 +78,22 @@ function Bars({ a }: { a: UsageAccount }) {
 
 export function Usage() {
   const [load] = useLoad(() => fetchUsage(30), 'usage');
-  if (load.busy) return <Loading />;
-  if (load.error) return <EmptyState icon="graph" title="Usage could not be loaded" hint={load.error} />;
+  if (load.busy) return <LoadingBar label="Loading usage" />;
+  if (load.error) return <div className="usage"><EmptyState look="line" title={`Usage could not be loaded: ${load.error}`} /></div>;
   const accounts = load.data?.accounts ?? [];
-  if (!accounts.length) return <EmptyState icon="graph" title="No Claude accounts or Codex are signed in" />;
+  if (!accounts.length) return <div className="usage"><EmptyState look="line" title="No Claude accounts or Codex are signed in" /></div>;
   const now = Date.now();
   return (
     <div className="usage">
       {accounts.map((a) => (
-        <Panel key={a.account} title={a.name} className="usage-card">
-          <Limits a={a} now={now} />
-          <Lines a={a} now={now} />
-          <Bars a={a} />
-        </Panel>
+        <section key={a.account} className="usage-account" aria-label={a.name}>
+          <SectionHeader label={a.name} />
+          <div className="usage-body">
+            <Limits a={a} now={now} />
+            <Lines a={a} now={now} />
+            <Bars a={a} />
+          </div>
+        </section>
       ))}
     </div>
   );

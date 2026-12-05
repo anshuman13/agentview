@@ -82,9 +82,9 @@ describe('page smoke', () => {
   it('Settings shows Privacy with the Feature use row while analytics are on or a feature is hidden', () => {
     const group = (on: boolean, anyHidden = false) => renderToStaticMarkup(<PrivacyGroup on={on} anyHidden={anyHidden} onToggle={() => {}} onOpen={() => {}} onInfo={() => {}} />);
     expect(group(false)).toContain('Privacy');
-    expect(group(false)).toContain('Off');
+    expect(group(false)).not.toContain('checked=""');
     expect(group(false)).not.toContain('Feature use');
-    expect(group(true)).toContain('On');
+    expect(group(true)).toContain('checked=""');
     expect(group(true)).toContain('Feature use');
     expect(group(false, true)).toContain('Feature use');
   });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Chip, Dialog, IconButton, Row, Section, TextField } from '../../ui';
-import { Icon } from '../../ui/Icon';
+import { Dialog, DlButton, DlIconButton, SectionHeader, SegmentedControl, TextField } from '../../ui';
+import { SettingRow } from './SettingRow';
 import type { Provider } from '../../../../shared/protocol';
 import { MODEL_SLOTS, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/openrouter';
 import { appSettings, loadAppSettings } from '../appSettings';
@@ -8,6 +8,7 @@ import { notice } from '../store';
 import { fetchOpenRouter, saveDefaultProvider, saveOpenRouter } from './modelsApi';
 
 const NAME: Record<ModelSlot, string> = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable' };
+const SLOT_OPTIONS = MODEL_SLOTS.map((s) => ({ value: s, label: NAME[s] }));
 
 export function ModelsSettings() {
   const [view, setView] = useState<OpenRouterView | null>(null);
@@ -45,48 +46,36 @@ export function ModelsSettings() {
     saveDefaultProvider(id).then((s) => appSettings.patch({ defaultProvider: s.defaultProvider ?? 'claude' }), (err) => notice(err instanceof Error ? err.message : 'Could not save'));
   const value = !view ? '' : view.hasKey ? `Key saved · ${NAME[view.default]}` : 'Not set';
   const form = (
-    <>
-      <div className="ui-fields">
-        <TextField bare type="password" autoComplete="off" aria-label="OpenRouter key" placeholder={view?.maskedKey ? `Key saved (${view.maskedKey}), type to replace` : 'OpenRouter key'} value={key} onChange={(e) => setKey(e.target.value)} />
-        {MODEL_SLOTS.map((s) => (
-          <TextField bare key={s} aria-label={`${NAME[s]} slot`} placeholder={`${NAME[s]} slot, an OpenRouter model id`} value={models[s] ?? ''} onChange={(e) => setModels({ ...models, [s]: e.target.value })} />
-        ))}
-      </div>
-      <Row plain title="Default model" trailing={
-        <div className="gl-chips" role="group" aria-label="Default model">
-          {MODEL_SLOTS.map((s) => <Chip key={s} on={main === s} aria-pressed={main === s} onClick={() => setMain(s)}>{NAME[s]}</Chip>)}
-        </div>
-      } />
+    <div className="st-form" id="openrouter-form">
+      <TextField look="dl" type="password" autoComplete="off" label="Key" placeholder={view?.maskedKey ? `Key saved (${view.maskedKey}), type to replace` : 'OpenRouter key'} value={key} onChange={(e) => setKey(e.target.value)} />
+      {MODEL_SLOTS.map((s) => (
+        <TextField look="dl" key={s} label={`${NAME[s]} slot`} placeholder="An OpenRouter model id" value={models[s] ?? ''} onChange={(e) => setModels({ ...models, [s]: e.target.value })} />
+      ))}
+      <SettingRow label="Default model"><SegmentedControl label="Default model" options={SLOT_OPTIONS} value={main} onChange={setMain} /></SettingRow>
       <div className="st-actions">
-        <Button size="sm" onClick={close}>Cancel</Button>
-        <Button size="sm" variant="filled" disabled={busy} onClick={save}>Save</Button>
+        <DlButton onClick={close}>Cancel</DlButton>
+        <DlButton variant="primary" loading={busy} onClick={save}>Save</DlButton>
       </div>
-    </>
+    </div>
   );
+  const choices = enabled.map((p) => ({ value: p.id, label: p.label }));
   return (
-    <>
-      <Section label="Models" action={<IconButton icon="info" label="About models" size="sm" onClick={() => setInfo(true)} />} />
-      <div className="ui-group">
-        <Row title="OpenRouter" meta={value} aria-expanded={open} trailing={<Icon name={open ? 'chevron-down' : 'chevron-right'} small />} onClick={() => (open ? close() : setOpen(true))} />
-        {open && form}
-        {codex && <Row plain title="Codex" meta={codex.enabled ? 'Logged in' : codex.note} />}
-        {enabled.length > 1 ? (
-          <Row plain title="New chats" trailing={
-            <div className="gl-chips" role="group" aria-label="Default provider">
-              {enabled.map((p) => <Chip key={p.id} on={p.id === current} aria-pressed={p.id === current} onClick={() => void pick(p.id)}>{p.label}</Chip>)}
-            </div>
-          } />
-        ) : enabled[0] && <Row plain title="New chats" meta={enabled[0].label} />}
-      </div>
+    <section className="st-group">
+      <SectionHeader label="Models" actions={<DlIconButton icon="info" label="About models" onClick={() => setInfo(true)} />} />
+      <SettingRow label="OpenRouter" hint={value}>
+        <DlButton small aria-expanded={open} aria-controls={open ? 'openrouter-form' : undefined} onClick={() => (open ? close() : setOpen(true))}>{open ? 'Close' : 'Edit'}</DlButton>
+      </SettingRow>
+      {open && form}
+      {codex && <SettingRow label="Codex" hint={codex.enabled ? 'Logged in' : codex.note} />}
+      {enabled.length > 1 && current ? (
+        <SettingRow label="New chats"><SegmentedControl label="New chats" options={choices} value={current} onChange={(id) => void pick(id)} /></SettingRow>
+      ) : enabled[0] && <SettingRow label="New chats" value={enabled[0].label} />}
       {info && (
-        <Dialog bare title="Models" onClose={() => setInfo(false)}>
-          <Section label="Models" />
-          <div className="ui-group">
-            <Row plain lines={2} title="OpenRouter runs chats on OpenRouter models. The key stays on this Mac." />
-            <Row plain lines={2} title="Each slot is the OpenRouter model a chat gets when it asks for that Claude model. An empty slot uses the default one." />
-          </div>
+        <Dialog size="sm" title="Models" onClose={() => setInfo(false)} actions={(done) => <DlButton onClick={done}>Close</DlButton>}>
+          <p className="st-note">OpenRouter runs chats on OpenRouter models. The key stays on this Mac.</p>
+          <p className="st-note">Each slot is the OpenRouter model a chat gets when it asks for that Claude model. An empty slot uses the default one.</p>
         </Dialog>
       )}
-    </>
+    </section>
   );
 }

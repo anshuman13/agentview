@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { send } from '../app/store';
-import { Button } from '../ui';
+import { DlButton } from '../ui';
 import { command } from '../ui/util';
 import { openConnectors } from './mcpActions';
 import { addMcp, loginMcp } from './opsApi';
@@ -16,7 +16,7 @@ export function AddToChat({ name }: { name: string }) {
   };
   return (
     <>
-      <Button icon={busy ? 'loading' : 'add'} onClick={add} disabled={busy}>Load in this chat</Button>
+      <DlButton icon="add" loading={busy} onClick={add}>Load in this chat</DlButton>
       {error && <span className="mcp-act-error bad" role="alert">{error}</span>}
     </>
   );
@@ -38,8 +38,8 @@ export function ClaudeAiLogin({ name, live, account }: { name: string; live: boo
   return (
     <div className="mcp-login">
       <div className="mcp-login-acts">
-        <Button icon="link-external" onClick={() => { openConnectors(account); setOpened(true); }}>Connect</Button>
-        {opened && live && <Button icon="debug-restart" onClick={() => send({ type: 'mcp_reconnect', name })}>Reconnect in chat</Button>}
+        <DlButton variant="primary" icon="link-external" onClick={() => { openConnectors(account); setOpened(true); }}>Connect</DlButton>
+        {opened && live && <DlButton icon="debug-restart" onClick={() => send({ type: 'mcp_reconnect', name })}>Reconnect in chat</DlButton>}
       </div>
       <div className="muted">{opened ? `Opened in ${account && account !== 'main' ? 'Chrome' : 'Firefox'} on the Mac. This page updates once you finish there.` : `Opens in ${account && account !== 'main' ? 'Chrome' : 'Firefox'} on the Mac.`}</div>
     </div>
@@ -68,8 +68,8 @@ export function Login({ name, live }: { name: string; live: boolean }) {
   return (
     <div className="mcp-login">
       <div className="mcp-login-acts">
-        <Button icon={busy ? 'loading' : 'key'} onClick={start} disabled={busy}>{opened ? 'Open again' : 'Connect'}</Button>
-        {opened && <Button icon="globe" onClick={() => command('tab:browser')}>Show browser</Button>}
+        <DlButton variant="primary" icon="key" loading={busy} onClick={start}>{opened ? 'Open again' : 'Connect'}</DlButton>
+        {opened && <DlButton icon="globe" onClick={() => command('tab:browser')}>Show browser</DlButton>}
       </div>
       {opened && <div className="muted">The login page is open in Chrome on the Mac. This updates once you finish there.</div>}
       {error && <div className="bad" role="alert">{error}</div>}

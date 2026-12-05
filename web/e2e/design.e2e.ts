@@ -26,6 +26,34 @@ async function codexList(page: Page, list: string) {
   if (list !== 'today') await page.getByRole('treeitem', { name: list, exact: true }).first().click();
 }
 
+async function settingsData(page: Page) {
+  await page.route('**/api/openrouter', (r) => r.fulfill({ json: { hasKey: true, maskedKey: 'sk-...4f2a', default: 'sonnet', models: { opus: 'anthropic/claude-opus', sonnet: 'anthropic/claude-sonnet', haiku: 'anthropic/claude-haiku', fable: '' } } }));
+  await page.route('**/api/settings', (r) => r.fulfill({ json: {
+    deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' }, defaultProvider: 'claude', featureUse: true,
+    providers: [{ id: 'claude', label: 'Claude', modelSet: 'claude', enabled: true }, { id: 'openrouter', label: 'OpenRouter', modelSet: 'claude', enabled: true }, { id: 'codex', label: 'Codex', modelSet: 'codex', enabled: true }],
+  } }));
+}
+
+const usageDay = (i: number) => ({ day: new Date(Date.UTC(2026, 10, 6 + i)).toISOString().slice(0, 10), input: 20000 + (i % 5) * 9000, output: 8000 + (i % 3) * 4000, cacheWrite: 30000 + (i % 4) * 10000, cacheRead: 200000 + (i % 7) * 60000 });
+const usageSeries = Array.from({ length: 28 }, (_, i) => ({ at: morning.getTime() - (27 - i) * 6 * 3_600_000, fiveHour: (i * 17) % 90, week: 10 + i * 1.5 }));
+const usageReport = { accounts: [
+  { account: 'main', name: 'Account 1', latest: { at: morning.getTime(), fiveHour: { pct: 39, resetsAt: morning.getTime() + 2 * 3_600_000 }, week: { pct: 48, resetsAt: morning.getTime() + 3 * 86_400_000 }, models: [{ name: 'seven_day_opus', pct: 92, resetsAt: morning.getTime() + 3 * 86_400_000 }] }, series: usageSeries, days: Array.from({ length: 30 }, (_, i) => usageDay(i)) },
+  { account: 'codex', name: 'Codex', latest: { at: morning.getTime(), fiveHour: { pct: 12, resetsAt: null }, models: [] }, series: [], days: Array.from({ length: 30 }, (_, i) => usageDay(i + 3)) },
+] };
+
+async function mcpData(page: Page) {
+  const tools = [{ name: 'search_issues', description: 'Search issues' }, { name: 'create_issue', description: 'Create an issue' }];
+  await page.route('**/api/mcp/probe*', (r) => r.fulfill({ json: [
+    { name: 'github', status: 'connected', scope: 'user', type: 'stdio', command: 'npx github-mcp', tools },
+    { name: 'linear', status: 'connected', scope: 'user', type: 'http', command: 'https://mcp.linear.app/sse', tools },
+    { name: 'postgres', status: 'failed', scope: 'project', type: 'stdio', command: 'pg-mcp', error: 'Connection refused' },
+    { name: 'notes', status: 'needs-auth', scope: 'local', type: 'http', command: 'https://notes.example.com/mcp' },
+  ] }));
+  await page.route('**/api/mcp/groups*', (r) => r.fulfill({ json: {} }));
+  await page.route('**/api/mcp/connectors*', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/mcp/icon*', (r) => r.fulfill({ status: 404, body: '' }));
+}
+
 const screens: Record<string, (page: Page) => Promise<void>> = {
   'source-control': async (page) => {
     await page.goto('/');
@@ -99,12 +127,44 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await expect(work.locator('.tr-detail pre').first()).toBeVisible();
     await page.mouse.move(640, 790);
   },
+  settings: async (page) => {
+    await settingsData(page);
+    await page.goto('/?page=settings');
+    await expect(page.getByRole('radiogroup', { name: 'Theme' })).toBeVisible();
+  },
   'settings-models': async (page) => {
-    await page.route('**/api/openrouter', (r) => r.fulfill({ json: { hasKey: true, maskedKey: 'sk-...4f2a', default: 'sonnet', models: { opus: 'anthropic/claude-opus', sonnet: 'anthropic/claude-sonnet', haiku: 'anthropic/claude-haiku', fable: '' } } }));
+    await settingsData(page);
     await page.goto('/?page=settings');
     const models = page.getByText('OpenRouter', { exact: true }).first();
     await models.scrollIntoViewIfNeeded();
-    await expect(models).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'New chats' })).toBeVisible();
+  },
+  'settings-models-edit': async (page) => {
+    await screens['settings-models'](page);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(page.getByRole('radiogroup', { name: 'Default model' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save', exact: true }).scrollIntoViewIfNeeded();
+  },
+  usage: async (page) => {
+    await page.clock.setFixedTime(morning);
+    await page.route('**/api/usage*', (r) => r.fulfill({ json: usageReport }));
+    await page.goto('/?page=usage');
+    await expect(page.getByRole('meter', { name: '5-hour' }).first()).toBeVisible();
+  },
+  mcp: async (page) => {
+    await mcpData(page);
+    await page.goto('/?page=mcp');
+    await expect(page.getByRole('table', { name: 'MCP servers' })).toBeVisible();
+  },
+  'mcp-hover': async (page) => {
+    await screens.mcp(page);
+    await page.locator('.mcp-tr').filter({ hasText: 'github' }).hover();
+  },
+  connect: async (page) => {
+    await page.route('**/api/connect*', (r) => r.fulfill({ json: { urls: ['http://mac.netbird.cloud:7777'] } }));
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open on phone' }).click();
+    await expect(page.locator('.connect-qr')).toBeVisible();
   },
   wiki: async (page) => {
     await codexList(page, 'Wiki');
@@ -149,6 +209,24 @@ test('tooltips sit beside their trigger', async ({ page }) => {
     const b = (await tip.boundingBox())!;
     expect(b.x > 8 || b.y > 8).toBe(true);
   }
+});
+
+// Settings > Models: OpenRouter, Codex and New chats are plain rows with one background and no dividers, New chats is a
+// SegmentedControl, and the info tooltip sits beside its button.
+test('Settings > Models rows share one look and New chats is a SegmentedControl', async ({ page }) => {
+  await screens['settings-models'](page);
+  const group = page.locator('.st-group').filter({ has: page.getByText('OpenRouter', { exact: true }) });
+  const look = await group.locator('.st-row').evaluateAll((rows) => rows.map((r) => {
+    const c = getComputedStyle(r);
+    return [c.backgroundColor, c.borderTopWidth, c.borderBottomWidth, c.boxShadow].join(' ');
+  }));
+  expect(look.length).toBe(3);
+  expect(new Set(look)).toEqual(new Set(['rgba(0, 0, 0, 0) 0px 0px none']));
+  const chats = page.getByRole('radiogroup', { name: 'New chats' });
+  await expect(chats.getByRole('radio')).toHaveCount(3);
+  await expect(chats.getByRole('radio', { name: 'Claude' })).toHaveAttribute('aria-checked', 'true');
+  await group.locator('.sh').hover();
+  await besideTrigger(page, page.getByRole('button', { name: 'About models' }));
 });
 
 test('list rows move with arrows, Home, End and type-ahead', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { IconButton, Menu, MenuItem, Pressable, Tooltip } from '../ui';
+import { DlIconButton, Menu, MenuItem, Pressable, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { mcpIconUrl } from './opsApi';
 import { rowKey, shortName, sourceOf, stateOf, statusGroup, tagOf, typeOf, usageText, type Group, type Row, type Usage } from './mcpHelpers';
@@ -44,9 +44,9 @@ export function ServiceRow({ row, usage, onPick, group, onGroup, onHide, isHidde
       <span role="cell" className="c-src"><span className="t">{sourceOf(row)}</span>{!row.account && group === 'personal' && <span className="mcp-tag">Personal</span>}</span>
       <span role="cell" className="c-st"><StatusCell row={row} /></span>
       <span role="cell" className="c-more">
-        <IconButton ref={more} icon="ellipsis" label="More" size="sm" small onClick={() => setOpen((v) => !v)} />
+        <DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
         {open && (
-          <Menu trigger={more} onClose={() => setOpen(false)}>
+          <Menu look="dl" trigger={more} onClose={() => setOpen(false)}>
             <MenuItem icon={isHidden ? 'eye' : 'eye-closed'} onClick={() => { setOpen(false); onHide(); }}>{isHidden ? 'Show' : 'Hide'}</MenuItem>
             {!row.account && <MenuItem icon="arrow-swap" onClick={() => { setOpen(false); onGroup(other); }}>Move to {other === 'work' ? 'Work' : 'Personal'}</MenuItem>}
           </Menu>

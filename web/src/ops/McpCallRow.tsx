@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { IconButton, Tooltip } from '../ui';
+import { DlIconButton, Tooltip } from '../ui';
 import { pressable } from '../ui/util';
 import { Code, Output } from '../ui/codeHighlight';
 import { cite } from './mcpActions';
@@ -16,7 +16,7 @@ export function CallRow({ call }: { call: Call }) {
         <span className="mono name">{call.tool}</span>
         <Tooltip text={brief(call.input)}><span className="in">{brief(call.input)}</span></Tooltip>
         <span className={`s ${state}`}>{state === 'wait' ? 'running' : state === 'bad' ? 'error' : 'ok'}</span>
-        <IconButton icon="insert" small className="mcp-insert" label="Add to chat" title="Add the result to chat" disabled={!call.result} onClick={(e) => { e.stopPropagation(); void cite(call); }} />
+        <DlIconButton icon="insert" className="mcp-insert" label="Add the result to chat" disabled={!call.result} onClick={(e) => { e.stopPropagation(); void cite(call); }} />
       </div>
       {open && (
         <div className="r">

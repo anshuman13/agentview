@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Confirm, type ConfirmRequest, Dialog, IconButton, Pressable, Row, Section, Tooltip } from '../../ui';
-import { Icon } from '../../ui/Icon';
+import { Confirm, type ConfirmRequest, Dialog, DlButton, DlIconButton, SectionHeader, SegmentedControl, Switch } from '../../ui';
 import { tauriInvoke } from '../runtime/tauri';
 import { appSettings } from '../appSettings';
 import { saveFeatureUse } from '../featureUseApi';
 import { notice } from '../store';
 import { hubDebug } from '../runtime/hubDebug';
-import { THEME_NAMES, useTheme } from '../theme';
+import { THEME_NAMES, useTheme, type Theme } from '../theme';
+import { SettingRow } from './SettingRow';
 import { FeatureUseSheet } from './FeatureUseSheet';
 import { ModelsSettings } from './ModelsSettings';
 import { VIEWS } from './ActivityBar';
@@ -27,13 +27,11 @@ const tauriAppVersion = async () => {
 
 export function PrivacyGroup({ on, anyHidden, onToggle, onOpen, onInfo }: { on: boolean; anyHidden: boolean; onToggle: () => void; onOpen: () => void; onInfo: () => void }) {
   return (
-    <>
-      <Section label="Privacy" action={<IconButton icon="info" label="About feature analytics" size="sm" onClick={onInfo} />} />
-      <div className="ui-group">
-        <Row title="Feature analytics" meta={on ? 'On' : 'Off'} onClick={onToggle} />
-        {(on || anyHidden) && <Row title="Feature use" trailing={<Icon name="chevron-right" small />} onClick={onOpen} />}
-      </div>
-    </>
+    <section className="st-group">
+      <SectionHeader label="Privacy" actions={<DlIconButton icon="info" label="About feature analytics" onClick={onInfo} />} />
+      <SettingRow label="Feature analytics"><Switch size="sm" aria-label="Feature analytics" checked={on} onChange={onToggle} /></SettingRow>
+      {(on || anyHidden) && <SettingRow label="Feature use"><DlButton small onClick={onOpen}>Show</DlButton></SettingRow>}
+    </section>
   );
 }
 
@@ -51,14 +49,7 @@ function PrivacySettings() {
       <PrivacyGroup on={on} anyHidden={anyHidden} onToggle={toggle} onOpen={() => setSheet('use')} onInfo={() => setSheet('info')} />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {sheet === 'use' && <FeatureUseSheet onClose={() => setSheet(null)} />}
-      {sheet === 'info' && (
-        <Dialog bare title="Feature analytics" onClose={() => setSheet(null)}>
-          <Section label="Feature analytics" />
-          <div className="ui-group">
-            <Row plain lines={2} title="Counts per feature per day, kept on this Mac for 90 days, never sent anywhere." />
-          </div>
-        </Dialog>
-      )}
+      {sheet === 'info' && <Dialog size="sm" title="Feature analytics" detail="Counts per feature per day, kept on this Mac for 90 days, never sent anywhere." onClose={() => setSheet(null)} actions={(done) => <DlButton onClick={done}>Close</DlButton>} />}
     </>
   );
 }
@@ -66,75 +57,50 @@ function PrivacySettings() {
 function ActivityBarSettings() {
   const hidden = hiddenViews.use();
   return (
-    <div>
-      <Section label="Activity bar" />
-      <div className="ui-group">
-        {VIEWS.filter((v) => canHideView(v.id)).map((v) => <Row key={v.id} title={v.title} meta={hidden.includes(v.id) ? 'Hidden' : 'Shown'} onClick={() => toggleHiddenView(v.id)} />)}
-      </div>
-    </div>
+    <section className="st-group">
+      <SectionHeader label="Activity bar" />
+      {VIEWS.filter((v) => canHideView(v.id)).map((v) => (
+        <SettingRow key={v.id} label={v.title}><Switch size="sm" aria-label={`Show ${v.title}`} checked={!hidden.includes(v.id)} onChange={() => toggleHiddenView(v.id)} /></SettingRow>
+      ))}
+    </section>
   );
 }
 
-const VIEW_LABEL = { normal: 'Normal', thinking: 'Thinking', verbose: 'Verbose' } as const;
+const VIEW_OPTIONS = TRANSCRIPT_VIEWS.map((v) => ({ value: v, label: { normal: 'Normal', thinking: 'Thinking', verbose: 'Verbose' }[v] }));
+const WIDTH_OPTIONS = TRANSCRIPT_WIDTHS.map((w) => ({ value: w, label: w === 'wide' ? 'Wide' : 'Narrow' }));
+const SIZE_OPTIONS = CODE_FONT_SIZES.map((px) => ({ value: String(px), label: String(px) }));
+const THEME_OPTIONS = (Object.keys(THEME_NAMES) as Theme[]).map((t) => ({ value: t, label: THEME_NAMES[t] }));
 
-function TranscriptViewSwitch() {
+function AppearanceSettings() {
+  const [theme, toggleTheme] = useTheme();
   const view = transcriptView.use();
-  return (
-    <div className="view-seg" role="radiogroup" aria-label="Transcript view">
-      {TRANSCRIPT_VIEWS.map((v) => <Pressable key={v} role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => setTranscriptView(v)}>{VIEW_LABEL[v]}</Pressable>)}
-    </div>
-  );
-}
-
-function TranscriptWidthSwitch() {
   const width = transcriptWidth.use();
-  return (
-    <div className="view-seg" role="radiogroup" aria-label="Transcript width">
-      {TRANSCRIPT_WIDTHS.map((w) => <Pressable key={w} role="radio" aria-checked={width === w} className={width === w ? 'on' : ''} onClick={() => setTranscriptWidth(w)}>{w === 'wide' ? 'Wide' : 'Narrow'}</Pressable>)}
-    </div>
-  );
-}
-
-function CodeFontSizeSwitch() {
   const size = codeFontSize.use();
   return (
-    <div className="view-seg" role="radiogroup" aria-label="Code font size">
-      {CODE_FONT_SIZES.map((px) => {
-        const b = <Pressable key={px} role="radio" aria-checked={size === px} className={size === px ? 'on' : ''} onClick={() => setCodeFontSize(px)}>{px}</Pressable>;
-        return px === 13 ? <Tooltip key={px} text="Default">{b}</Tooltip> : b;
-      })}
-    </div>
+    <section className="st-group">
+      <SectionHeader label="Appearance" />
+      <SettingRow label="Theme"><SegmentedControl label="Theme" options={THEME_OPTIONS} value={theme} onChange={(t) => t !== theme && toggleTheme()} /></SettingRow>
+      <SettingRow label="Transcript view"><SegmentedControl label="Transcript view" options={VIEW_OPTIONS} value={view} onChange={setTranscriptView} /></SettingRow>
+      <SettingRow label="Transcript width"><SegmentedControl label="Transcript width" options={WIDTH_OPTIONS} value={width} onChange={setTranscriptWidth} /></SettingRow>
+      <SettingRow label="Code font size" hint="13 is the default"><SegmentedControl label="Code font size" options={SIZE_OPTIONS} value={String(size)} onChange={(px) => setCodeFontSize(Number(px))} /></SettingRow>
+    </section>
   );
 }
 
 export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolean; phoneVersion?: string }) {
-  const [theme, toggleTheme] = useTheme();
   return (
-    <>
-      <Section label="About" />
-      <div className="ui-group">
-        <Row plain title="App version" meta={versionText()} />
-        {showDesign && <Row title="Design" meta="Primitives and states" trailing={<Icon name="chevron-right" small />} onClick={() => location.assign('/design')} />}
-      </div>
-      <Section label="Appearance" />
-      <div className="ui-group">
-        <Row title="Theme" meta={THEME_NAMES[theme]} onClick={toggleTheme} />
-        <Row plain title="Transcript view" trailing={<TranscriptViewSwitch />} />
-        <Row plain title="Transcript width" trailing={<TranscriptWidthSwitch />} />
-        <Row plain title="Code font size" trailing={<CodeFontSizeSwitch />} />
-      </div>
+    <div className="st-page">
+      <section className="st-group">
+        <SectionHeader label="About" />
+        <SettingRow label="App version" value={versionText()} />
+        {phoneVersion && <SettingRow label="Desktop app" value={phoneVersion} />}
+        {showDesign && <SettingRow label="Design" hint="Primitives and states"><DlButton small onClick={() => location.assign('/design')}>Open</DlButton></SettingRow>}
+      </section>
+      <AppearanceSettings />
       <ActivityBarSettings />
       <ModelsSettings />
       <PrivacySettings />
-      {phoneVersion && (
-        <>
-          <Section label="Phone" />
-          <div className="ui-group">
-            <Row plain title="Installed version" meta={phoneVersion} />
-          </div>
-        </>
-      )}
-    </>
+    </div>
   );
 }
 

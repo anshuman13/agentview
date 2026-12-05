@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from '../app/store';
 import { providerLabel } from '../../../shared/providers';
 import { useCan } from '../chat/useCan';
-import { Button } from '../ui';
+import { DlButton } from '../ui';
 import { shortName, type Group, type Row, type Usage } from './mcpHelpers';
 import { mcpDetailState } from './mcpLogic';
 import { DetailHead, DetailInfo, DetailTools, DetailUsage } from './McpDetailSections';
@@ -23,7 +23,7 @@ export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose, on
   }, [onClose]);
   return (
     <section className="mcp-detail" aria-label={shortName(row.name)}>
-      <Button variant="quiet" size="sm" icon="arrow-left" className="mcp-back" onClick={onClose}>MCP servers</Button>
+      <DlButton variant="ghost" small icon="arrow-left" className="mcp-back" onClick={onClose}>MCP servers</DlButton>
       <DetailHead row={row} st={st} label={label} canEdit={canEdit} group={group} onGroup={onGroup} hidden={hidden} onHide={onHide} onToggle={onToggle} />
       <DetailInfo row={row} st={st} canEdit={canEdit} group={group} onGroup={onGroup} />
       {usage && <DetailUsage usage={usage} />}
