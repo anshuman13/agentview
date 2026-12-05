@@ -18,6 +18,7 @@ import { isPage, PageView } from '../pages';
 import { Brief, AgentsPane, WorkPane, FileSwitcher, Palette, Shortcuts, RepoPicker, Assistant, FocusBar, Explorer, CodePane, BrowserPane, ConnectPopover, MacsPopover, Loading } from '../lazy';
 import { Offline, Restarting } from './StatusItems';
 import { StatusBar } from './StatusBar';
+import { TitleBar } from './TitleBar';
 import { MoreSheet, TabBar } from './TabBar';
 import { touch } from '../touch/touch';
 import { Back } from '../touch/back';
@@ -48,6 +49,7 @@ export function App() {
   return (
     <div className="workbench" data-tab={tab} data-sidebar={sidebar} data-chat={chatOpen} data-editor={active !== 'empty' || terminal || !chatOpen} data-codex={active === 'assistant'} style={{ '--chat-w': `${chatW}px`, '--sidebar-w': `${sideW}px` } as React.CSSProperties}>
       {tauriInvoke() && <BadgeMount />}
+      <TitleBar tauri={!!tauriInvoke()} title={project ?? 'AgentView'} />
       {fromRepos && tab === 'chat' && narrow() && <Back close={() => { slideFrom(-1); setTab('repos'); }} />}
       <SwitchedBanner />
       <Restarting />

@@ -93,6 +93,12 @@ pub fn run() {
         .plugin(tauri::plugin::Builder::<tauri::Wry>::new("agentview-nav").on_navigation(navigate).build())
         .setup(|app| {
             let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?;
+            // The traffic lights sit inside the web app's 35px title bar (web/src/app/shell/TitleBar.tsx).
+            #[cfg(target_os = "macos")]
+            let builder = builder
+                .title_bar_style(tauri::TitleBarStyle::Overlay)
+                .hidden_title(true)
+                .traffic_light_position(tauri::LogicalPosition::new(13.0, 17.0));
             // Links that open a new window (window.open, target="_blank") go to the default browser.
             #[cfg(desktop)]
             let builder = builder.on_new_window(|url, _| {

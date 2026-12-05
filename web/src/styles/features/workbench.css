@@ -1,5 +1,10 @@
 .workbench { height: 100%; display: flex; flex-direction: column; }
 .body { flex: 1; min-height: 0; display: flex; }
+.titlebar {
+  height: var(--size-bar); flex: none; display: flex; align-items: center; justify-content: center; padding-left: calc(var(--sp-20) + var(--sp-20)); padding-right: calc(var(--sp-20) + var(--sp-20));
+  background: var(--surface); border-bottom: 1px solid var(--border); user-select: none; -webkit-user-select: none; cursor: default;
+}
+.titlebar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--fg-muted); }
 .app-update { flex: none; display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-3) var(--sp-6); border-bottom: 1px solid var(--border); background: var(--raised); font-size: var(--fs-md); }
 .app-update span { flex: 1; min-width: 0; }
 .app-update a { color: var(--link); font-weight: 600; text-decoration: none; padding: var(--sp-3) var(--sp-2); }
