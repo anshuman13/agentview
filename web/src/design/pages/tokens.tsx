@@ -9,8 +9,8 @@ const v = (name: string) => `var(${name})`;
 // A sample that shows what the token does; none where a value says it all.
 function sample(group: TokenGroup, name: string): ReactNode {
   const style = ((): CSSProperties | null => {
-    if (group === 'colour') return /-(soft|fill|text)$|^--(bg|surface|raised|fg|border|accent|link|ok|warn|err|hue|c-|chart|heat|syn|diff|prio|work|personal|agent|claude|gain|loss|on-|focus$|field$|sunken|scrim|hover|selected|group-card|white|meta-fg|modified|hairline)/.test(name) ? { background: v(name) } : null;
-    if (group === 'type') return /-weight$/.test(name) ? { fontWeight: v(name) } : /^--(font|mono)/.test(name) ? { fontFamily: v(name) } : /^--(fs-|code-fs|row-title|row-meta)|-size$/.test(name) ? { fontSize: v(name) } : null;
+    if (group === 'colour') return /-(soft|fill|text)$|^--(surf-|list-(hover|selected|focus)|overlay-hover|bg|surface|raised|fg|border|accent|link|ok|warn|err|hue|c-|chart|heat|syn|diff|prio|work|personal|agent|claude|gain|loss|on-|focus$|field$|sunken|scrim|hover|selected|group-card|white|meta-fg|modified|hairline)/.test(name) ? { background: v(name) } : null;
+    if (group === 'type') return /-weight$/.test(name) ? { fontWeight: v(name) } : /^--(font|mono)/.test(name) ? { fontFamily: v(name) } : /^--(text-(?!reading-line)|fs-|code-fs|row-title|row-meta)|-size$/.test(name) ? { fontSize: v(name) } : null;
     if (group === 'spacing') return { width: v(name) };
     if (group === 'radius') return { borderRadius: v(name) };
     if (group === 'elevation') return /^--z-/.test(name) ? null : { boxShadow: v(name) };

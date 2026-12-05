@@ -13,11 +13,11 @@ export const TOKEN_GROUPS: { slug: TokenGroup; name: string; summary: string }[]
 
 // First match wins; anything else is a colour or state role.
 const RULES: [TokenGroup, RegExp][] = [
-  ['radius', /^--radius/],
-  ['motion', /^--(dur|ease|motion-|pulse)/],
+  ['radius', /^--(radius|r-)/],
+  ['motion', /^--(dur|ease|motion-|pulse|curve$|t-)/],
   ['elevation', /^--(elev-|shadow-|z-)/],
-  ['type', /^--(fs-|type-|lh|line-|font|mono$|tracking|code-fs|row-title$|row-meta$)/],
-  ['spacing', /^--(sp-|size-|control-|icon|avatar-|page-w|column-w|field-w|toast-offset|md-|list-pad|row-h|row-state-w|activitybar-w|sidebar-w)/],
+  ['type', /^--(text-|fs-|type-|lh|line-|font|mono$|tracking|code-fs|row-title$|row-meta$)/],
+  ['spacing', /^--(space-|h-|w-trail$|sp-|size-|control-|icon|avatar-|page-w|column-w|field-w|toast-offset|md-|list-pad|row-h|row-state-w|activitybar-w|sidebar-w)/],
 ];
 
 export const groupOf = (name: string): TokenGroup => RULES.find(([, re]) => re.test(name))?.[0] ?? 'colour';

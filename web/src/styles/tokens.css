@@ -167,6 +167,42 @@
   --z-sheet: 50;
 
   --white: #ffffff;
+
+  /* Design language (docs/design-system.md): the new scales, beside the old ones until those are deleted. */
+  --font-ui: 'AV Straight Quotes', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-code: ui-monospace, 'SF Mono', monospace;
+  --text-meta: 11px;
+  --text-small: 12px;
+  --text-body: 13px;
+  --text-title: 16px;
+  --text-reading: 15px;
+  --text-reading-line: 21px;
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --h-tree: 22px;
+  --h-nav: 28px;
+  --h-control: 26px;
+  --h-control-sm: 22px;
+  --h-header: 35px;
+  --w-trail: 44px;
+  --r-control: 4px;
+  --r-menu: 6px;
+  --r-dialog: 8px;
+  --curve: cubic-bezier(0.2, 0, 0, 1);
+  --t-quick: 100ms;
+  --t-open: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-quick: 0ms;
+    --t-open: 0ms;
+  }
 }
 
 /* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are bg, sidebar and cards surface, menus raised. */
@@ -241,6 +277,14 @@
   --syn-property: var(--hue-magenta);
   --syn-definition: #70b8ff;
   --syn-invalid: var(--hue-red);
+  --surf-bg: #191919;
+  --surf-sidebar: #202020;
+  --surf-panel: #202020;
+  --surf-overlay: #262626;
+  --list-hover: #2a2a2a;
+  --list-selected: #343434;
+  --list-focus-selected: #112d50;
+  --overlay-hover: #333333;
 }
 
 /* Light: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, diff-add and syntax from Claude Code, 27 Nov. Status and kind hues are darkened where they also colour text. */
@@ -317,6 +361,14 @@
   --syn-property: var(--hue-magenta);
   --syn-definition: #0051c2;
   --syn-invalid: var(--hue-red);
+  --surf-bg: #ffffff;
+  --surf-sidebar: #f7f7f7;
+  --surf-panel: #f7f7f7;
+  --surf-overlay: #ffffff;
+  --list-hover: #efefef;
+  --list-selected: #e5e5e5;
+  --list-focus-selected: #d9e6fa;
+  --overlay-hover: #f0f0f0;
 }
 
 /* One accent everywhere; colour beyond it marks status (ok, warn, err) and agents. */
