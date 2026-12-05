@@ -1,8 +1,9 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import java.time.Instant
+import no.pradhan.agentview.nativeapp.codex.meetings.meetingGroupTitle
 
-// What the task editor sheet (EditorSheet in CodexSheets.kt) works out without drawing anything.
+// What the task editor sheet (EditorSheet in CodexSheets.kt) and the Tasks page (TasksPage in CodexPages.kt) work out without drawing anything.
 
 internal val PRIORITIES = listOf(0 to "None", 1 to "Low", 2 to "Medium", 3 to "High")
 
@@ -51,3 +52,31 @@ fun otherProfile(profile: String) = if (profile == WORK) PERSONAL else WORK
 fun canMarkNotDone(row: Row) = row.status != "done" && row.status != "dismissed" && maybeDone(row.tags, row.text) != null
 
 fun tidyInput(title: String, text: String) = listOf(title, text).filter { it.isNotBlank() }.joinToString("\n")
+
+// Tasks page: rows to review (queued replies left out), split at a day old.
+class ReviewSplit(val all: List<Row>, val fresh: List<Row>, val older: List<Row>)
+
+fun reviewSplit(review: List<Row>, now: Long): ReviewSplit {
+    val all = review.filter { !queued(it) }
+    val (fresh, older) = all.partition { now - it.statusTime < DAY_MS }
+    return ReviewSplit(all, fresh, older)
+}
+
+// Tapping a row in select mode adds it to the picked keys or takes it out.
+fun togglePick(picked: Set<String>?, key: String): Set<String> = (picked ?: emptySet()).let { if (key in it) it - key else it + key }
+
+// The pickable rows whose keys are picked, in list order; none outside select mode.
+fun chosenRows(pickable: List<Row>, picked: Set<String>?): List<Row> = if (picked == null) emptyList() else pickable.filter { it.key in picked }
+
+// "All clear" shows when the list view has nothing overdue, planned or to review.
+fun tasksAllClear(s: Split, days: List<Day>, review: List<Row>) = s.overdue.isEmpty() && days.all { it.rows.isEmpty() } && review.isEmpty()
+
+// The meeting a task came from, matched by profile and meeting id; withDeleted also finds a deleted one.
+fun taskMeeting(r: Row, meetings: List<Row>, withDeleted: Boolean = false): Row? = r.meetingId?.takeIf { it.isNotEmpty() }?.let { id -> meetings.firstOrNull { (withDeleted || !it.deleted) && it.profile == r.profile && it.id == id } }
+
+// Header over a review group: the meeting, "You said" for your own promise, otherwise the channel.
+fun reviewHeader(first: Row, meeting: Row?) = when {
+    !first.meetingId.isNullOrEmpty() -> "Is this yours? · ${meetingGroupTitle(meeting?.title, first.people)}"
+    isSaid(first) -> "You said · ${channelOf(first).label}"
+    else -> "Is this yours? · ${channelOf(first).label}"
+}

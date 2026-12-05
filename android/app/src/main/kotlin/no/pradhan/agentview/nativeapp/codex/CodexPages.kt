@@ -90,30 +90,14 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
     var droppedOpen by remember { mutableStateOf(false) }
     val showProfile = profile == null
     val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }
-    val review = s.review.filter { !queued(it) }
-    val fresh = review.filter { now - it.statusTime < DAY_MS }
-    val older = review.filter { now - it.statusTime >= DAY_MS }
+    val review = reviewSplit(s.review, now)
     val pickable = remember(s, days) { s.overdue + days.flatMap { it.rows } }
-    val chosen = pickable.filter { picked != null && it.key in picked }
+    val chosen = chosenRows(pickable, picked)
     LaunchedEffect(chosen.size, picked?.size) { if (picked != null && chosen.size != picked.size) setPicked(chosen.map { it.key }.toSet()) }
-    val pick = { r: Row -> if (searching) null else RowPick(picked != null, picked?.contains(r.key) == true) { setPicked(((picked ?: emptySet()).let { if (r.key in it) it - r.key else it + r.key })) } }
+    val pick = { r: Row -> if (searching) null else RowPick(picked != null, picked?.contains(r.key) == true) { setPicked(togglePick(picked, r.key)) } }
     Box(Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalCardGroups provides true) { LazyColumn(Modifier.fillMaxSize(), state = list) {
-        if (searching) item {
-            SearchField(query, setQuery, "Search tasks")
-        }
-        if (searching) item { TaskChips(query, setQuery) }
-        val recentQueries = if (searching) blankQueries(recent.queries, query, picked != null) else emptyList()
-        if (recentQueries.isNotEmpty()) {
-            item { SectionHeader("Recent searches") { Button("Clear", { onRecent(clearQueries(recent)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } }
-            item { Group { recentQueries.forEachIndexed { i, q -> if (i > 0) Hairline(); ListRow(queryTitle(q), leading = { AvIcon("history", null, tint = av.fgMuted) }, lines = 1, onClick = { setQuery(q) }) } } }
-        }
-        if (searching && query.isNotBlank()) {
-            item { SectionHeader("Results", hit.size.takeIf { it > 0 }?.toString()) }
-            if (hit.isEmpty()) item { EmptyState("No task matches", icon = "search") } else item { Group { hit.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, mark = query, onOpen = { onFound(r); onOpen(r) }) } } }
-            item { Group { ListRow("Search everything for \"${query.trim()}\"", leading = { AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted) }, onClick = { onSearchAll(query.trim()) }) } }
-            return@LazyColumn
-        }
+        if (searching && taskSearchSection(query, setQuery, recent, onRecent, picked != null, hit, now, actions, onOpen, onFound, onSearchAll)) return@LazyColumn
         if (boardRows != null) item(key = "tasks-board") {
             WeekBoard(boardRows, now, actions, pick, onOpen, onMeeting) { setBoard(false); jump = it }
         }
@@ -124,33 +108,20 @@ internal fun TasksPage(st: CodexState, profile: String?, now: Long, actions: Tas
                 else jump = stripTarget(days, c.day)
             }
         }
-        if (tags.isNotEmpty() && !searching) item {
-            androidx.compose.foundation.lazy.LazyRow(Modifier.padding(vertical = Tokens.sp2), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                items(tags) { t -> Chip("#$t", { onTag(t) }) }
-            }
-        }
-        if (s.overdue.isNotEmpty() && boardRows == null) {
-            item { SectionHeader("Overdue", s.overdue.size.toString(), action = if (picked == null) ({ Button("Move all to today", { actions.moveToToday(s.overdue) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
-            item { Group { s.overdue.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, pick = pick(r), onOpen = { onOpen(r) }) } } }
-        }
+        if (!searching) tagsRow(tags, onTag)
+        if (boardRows == null) overdueSection(s.overdue, now, actions, picked != null, pick, onOpen)
         if (boardRows == null) days.firstOrNull()?.takeIf { it.rows.isNotEmpty() }?.let { d -> daySection(d, now, actions, pick, onOpen, if (d.key == "today") todayDone(s, now) else null) }
-        reviewSection(null, fresh, st.meetings, now, actions, showProfile, onOpen, onMeeting)
-        if (older.isNotEmpty()) {
-            item { SectionHeader("Older to review", older.size.toString(), open = olderOpen, onToggle = { olderOpen = !olderOpen }) }
-            if (olderOpen) reviewSection(null, older, st.meetings, now, actions, showProfile, onOpen, onMeeting)
-        }
+        reviewSection(null, review.fresh, st.meetings, now, actions, showProfile, onOpen, onMeeting)
+        olderReviewSection(review.older, olderOpen, { olderOpen = !olderOpen }, st.meetings, now, actions, showProfile, onOpen, onMeeting)
         if (boardRows == null) days.drop(1).filter { it.rows.isNotEmpty() }.forEach { d -> daySection(d, now, actions, pick, onOpen) }
-        if (boardRows == null && s.overdue.isEmpty() && days.all { it.rows.isEmpty() } && review.isEmpty()) item {
+        if (boardRows == null && tasksAllClear(s, days, review.all)) item {
             EmptyState(allClearText(meetings, now), icon = "pass", small = false)
         }
         if (s.unassigned.isNotEmpty() || s.dropped.isNotEmpty()) {
             item(key = "tasks-unassigned") { SectionHeader("Unassigned", s.unassigned.size.takeIf { it > 0 }?.toString(), open = unassignedOpen, onToggle = { unassignedOpen = !unassignedOpen }) }
             if (unassignedOpen) unassignedSection(s.unassigned, s.dropped, st.meetings, now, actions, onMeeting, unassignedOldOpen, { unassignedOldOpen = !unassignedOldOpen }, droppedOpen) { droppedOpen = !droppedOpen }
         }
-        if (s.doneToday.isNotEmpty()) {
-            item { SectionHeader("Done", s.doneToday.size.toString(), open = doneOpen, onToggle = { doneOpen = !doneOpen }, action = if (doneOpen) ({ Button("Clear", { actions.clear(s.doneToday) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
-            if (doneOpen) item { Group { s.doneToday.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, onOpen = { onOpen(r) }) } } }
-        }
+        doneSection(s.doneToday, doneOpen, { doneOpen = !doneOpen }, now, actions, onOpen)
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Tokens.fab + Tokens.sp16)) }
     } }
     if (picked != null && !searching) SelectionBar(
@@ -167,119 +138,6 @@ private suspend fun scrollToKey(list: androidx.compose.foundation.lazy.LazyListS
         if (hit != null) { list.scrollToItem(hit.index); return }
         if (!list.canScrollForward) return
         list.scrollBy(list.layoutInfo.viewportSize.height.toFloat())
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.daySection(d: Day, now: Long, actions: TaskActions, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit, done: String? = null) {
-    item(key = "tasks-${d.key}") { SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } }) }
-    item { Group { d.rows.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) }) } } }
-}
-
-// Meeting actions nobody took, one card per meeting (newest first) with Take it, Not mine and Not mine for all.
-// Groups from meetings over a week old sit in a closed "Older than a week" fold, then rows the hub dropped this week in a "Dropped after 14 days" fold.
-private fun androidx.compose.foundation.lazy.LazyListScope.unassignedSection(rows: List<Row>, dropped: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit, oldOpen: Boolean, onOldToggle: () -> Unit, droppedOpen: Boolean, onDroppedToggle: () -> Unit) {
-    val groups = unassignedRowGroups(rows, meetings, now)
-    val (old, recent) = groups.partition { it.first.old }
-    recent.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
-    if (old.isNotEmpty()) unassignedOld(old, meetings, now, actions, onMeeting, oldOpen, onOldToggle)
-    if (dropped.isEmpty()) return
-    item(key = "unassigned-dropped") {
-        Group {
-            ListRow("Dropped after 14 days", "${dropped.size} this week",
-                leading = { AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (droppedOpen) 90f else 0f), tint = av.fgMuted) },
-                onClick = onDroppedToggle,
-                trailing = {
-                    Badge(dropped.size.toString(), BadgeTone.Quiet)
-                    Button("Restore all", { actions.restoreAll(dropped) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                })
-        }
-    }
-    if (droppedOpen) item(key = "unassigned-dropped-rows") {
-        Group {
-            dropped.forEachIndexed { i, r ->
-                if (i > 0) Hairline()
-                val m = r.meetingId?.takeIf { it.isNotEmpty() }?.let { id -> meetings.firstOrNull { !it.deleted && it.profile == r.profile && it.id == id } }
-                ListRow(shownTitle(r), droppedMeta(m?.let { meetingTitle(it) }, m?.startsAt, r.statusTime, now), trailing = {
-                    Button("Restore", { actions.restore(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                })
-            }
-        }
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.unassignedOld(old: List<Pair<UnassignedGroup, List<Row>>>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit, oldOpen: Boolean, onOldToggle: () -> Unit) {
-    val oldRows = old.flatMap { it.second }
-    item(key = "unassigned-old") {
-        Group {
-            ListRow("Older than a week", "${plural(oldRows.size, "action")} from ${plural(old.size, "meeting")}",
-                leading = { AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (oldOpen) 90f else 0f), tint = av.fgMuted) },
-                onClick = onOldToggle,
-                trailing = {
-                    Badge(oldRows.size.toString(), BadgeTone.Quiet)
-                    Button("Not mine for all", { actions.notMineAll(oldRows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                })
-        }
-    }
-    if (oldOpen) old.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.unassignedGroup(g: UnassignedGroup, rs: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit) {
-    item(key = "unassigned-${g.meeting ?: "none"}") {
-        val m = g.meeting?.let { k -> meetings.firstOrNull { it.key == k } }
-        Group {
-            ListRow(m?.let { meetingTitle(it) } ?: "No meeting", g.at?.let { dayHeading(it, now) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
-                onClick = m?.let { { onMeeting(it) } },
-                trailing = { Button("Not mine for all", { actions.notMineAll(rs) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
-            rs.forEach { r ->
-                Hairline()
-                ListRow(shownTitle(r), r.at?.let { dayHeading(it, now) }, trailing = {
-                    Button("Take it", { actions.accept(r) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
-                    Button("Not mine", { actions.dismiss(r, "Moved to Not mine") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                })
-            }
-        }
-    }
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.reviewSection(label: String?, rows: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit) {
-    if (rows.isEmpty()) return
-    if (label != null) item { SectionHeader(label, rows.size.toString()) }
-    actionGroups(rows).forEach { g ->
-        val first = g.rows[0]
-        val meeting = first.meetingId?.takeIf { it.isNotEmpty() }?.let { id -> meetings.firstOrNull { it.profile == first.profile && it.id == id } }
-        val header = when {
-            !first.meetingId.isNullOrEmpty() -> "Is this yours? · ${meetingGroupTitle(meeting?.title, first.people)}"
-            isSaid(first) -> "You said · ${channelOf(first).label}"
-            else -> "Is this yours? · ${channelOf(first).label}"
-        }
-        item(g.key) {
-            val clip = LocalClipboardManager.current
-            val uri = LocalUriHandler.current
-            Column {
-                SectionHeader(header, action = meeting?.let { m -> { Button("Open meeting", { onMeeting(m) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } })
-                Group {
-                    g.rows.forEachIndexed { i, r ->
-                        if (i > 0) Hairline()
-                        val meta = actionMeta(r, now, r.text?.takeIf { it.isNotEmpty() }, if (showProfile) profileLabel(r.profile) else null)
-                        val inMeeting = !r.meetingId.isNullOrEmpty()
-                        ListRow(shownTitle(r), meta, onClick = { onOpen(r) },
-                            state = { Badge("To review", BadgeTone.Waiting) },
-                            trailing = { Button("Mine", { actions.accept(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) },
-                            menu = { close ->
-                                MenuItem("Not mine", "circle-slash", { close(); actions.dismiss(r, if (inMeeting) "Moved to Not mine" else "Dismissed") })
-                                if (!inMeeting) {
-                                    safeHref(r.sourceUrl)?.let { href -> MenuItem("Open source", "link-external", { close(); uri.openUri(href) }) }
-                                    r.draft?.takeIf { it.isNotBlank() }?.let { d -> MenuItem("Copy draft", "copy", { close(); clip.setText(AnnotatedString(d)); actions.say("Draft copied") }) }
-                                }
-                            })
-                    }
-                }
-                if (g.rows.size > 1) Row(Modifier.padding(start = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    Button("Confirm all ${g.rows.size}", { actions.acceptAll(g.rows) }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-                    Button("Dismiss all ${g.rows.size}", { actions.dismissAll(g.rows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                }
-            }
-        }
     }
 }
 
@@ -362,13 +220,13 @@ private fun hitMeta(h: Hit, all: Boolean, mark: String) = buildAnnotatedString {
 
 // A recent query with its filter tokens (is:, due:, @, #) in the accent colour (web .sr-tok).
 @Composable
-private fun queryTitle(q: String) = buildAnnotatedString {
+internal fun queryTitle(q: String) = buildAnnotatedString {
     Regex("""\s+|\S+""").findAll(q).forEach { m -> if (Regex("""^(is:|due:|@|#)\S""", RegexOption.IGNORE_CASE).containsMatchIn(m.value)) withStyle(SpanStyle(color = av.accent)) { append(m.value) } else append(m.value) }
 }
 
 // web TaskChips: the filter chips, on when the token is in the query; a tap adds or removes it.
 @Composable
-private fun TaskChips(query: String, onChange: (String) -> Unit) {
+internal fun TaskChips(query: String, onChange: (String) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
         TASK_CHIPS.forEach { (token, label) -> Chip(label, { onChange(toggleToken(query, token)) }, on = hasToken(query, token)) }
     }
