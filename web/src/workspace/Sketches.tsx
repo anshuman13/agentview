@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { setUi, useStore } from '../app/store';
 import { showSnack } from '../codex/view';
 import { loadErrorText } from '../../../shared/loadError';
+import { errText } from '../../../shared/util';
 import { useNarrow } from '../app/shell/useNarrow';
 import { useThemeName } from '../app/theme';
 import { Back } from '../app/touch/back';
@@ -46,12 +47,12 @@ export function SketchList({ sketches, onOpen, onChanged, zoomed }: { sketches: 
       const file = sketchRename(to);
       if (!file) return Promise.resolve(showSnack('Not a valid sketch name'));
       if (file === s.name) return Promise.resolve();
-      return renameSketch(s.name, to).then(() => { focusAfter.current = file; changed(); }, (e) => showSnack(`Not renamed: ${errText(e)}`));
+      return renameSketch(s.name, to).then(() => { focusAfter.current = file; changed(); }, (e) => showSnack(`Not renamed: ${loadError(e)}`));
     },
   });
   const remove = (s: SketchFile) => setAsk({
     title: `Delete ${sketchTitle(s.name)}?`, detail: 'The file is removed from .claude/sketches. This cannot be undone.', action: 'Delete', icon: 'trash',
-    run: () => deleteSketch(s.name).then(() => { const i = rows.indexOf(s); focusAfter.current = (rows[i + 1] ?? rows[i - 1])?.name ?? null; changed(); }, (e) => showSnack(`Not deleted: ${errText(e)}`)),
+    run: () => deleteSketch(s.name).then(() => { const i = rows.indexOf(s); focusAfter.current = (rows[i + 1] ?? rows[i - 1])?.name ?? null; changed(); }, (e) => showSnack(`Not deleted: ${loadError(e)}`)),
   });
   return (
     <>
@@ -67,7 +68,7 @@ export function SketchList({ sketches, onOpen, onChanged, zoomed }: { sketches: 
               <CardMenu name={s.name} items={(close) => (
                 <>
                   <MenuItem icon="edit" onClick={() => { close(); rename(s); }}>Rename</MenuItem>
-                  <MenuItem icon="desktop-download" onClick={() => { close(); downloadSketch(s).catch((e) => showSnack(`Not downloaded: ${errText(e)}`)); }}>Download</MenuItem>
+                  <MenuItem icon="desktop-download" onClick={() => { close(); downloadSketch(s).catch((e) => showSnack(`Not downloaded: ${loadError(e)}`)); }}>Download</MenuItem>
                   <MenuItem icon="trash" danger onClick={() => { close(); remove(s); }}>Delete</MenuItem>
                 </>
               )} />
@@ -95,7 +96,7 @@ function CardMenu({ name, items }: { name: string; items: (close: () => void) =>
   );
 }
 
-const errText = (e: unknown) => loadErrorText(e instanceof Error ? e.message : String(e));
+const loadError = (e: unknown) => loadErrorText(errText(e));
 
 // The card's preview loads only once the card scrolls into view, so a long folder reads one file per visible card.
 function SketchThumb({ file, theme }: { file: SketchFile; theme: SketchTheme }) {

@@ -1,6 +1,7 @@
 import { runIbQuery, TIMING, type Timing } from './ibQuery.js';
 import { financeData, recordSyncError, saveImports } from '../../integrations/finance.js';
 import { IB_READ_TOOLS, IB_SYNC_PROMPT, ibToolLists, parseIbSync } from '../../../../shared/finance.js';
+import { errText } from '../../../../shared/util.js';
 
 export const { allowed: ALLOWED, disallowed: DISALLOWED } = ibToolLists(IB_READ_TOOLS);
 
@@ -15,7 +16,7 @@ export async function syncIb(now = Date.now(), timing: Timing = TIMING) {
     if (!imp) throw new Error('IB sync answer was not JSON');
     return await saveImports([imp], now);
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+    const message = errText(e);
     await recordSyncError(accountId, message, now);
     throw new Error(message);
   }

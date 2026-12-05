@@ -3,6 +3,7 @@ import { setUi } from '../app/store';
 import { Row } from '../ui/Row';
 import { FileIcon } from './FileIcon';
 import { searchFiles, type SearchHit } from './fileApi';
+import { errText } from '../../../shared/util';
 
 type Found = { q: string; hits: SearchHit[]; more: boolean } | { q: string; error: string };
 
@@ -15,7 +16,7 @@ export function FileSearch({ query }: { query: string }) {
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
-      searchFiles(q).then((r) => live && setFound({ q, ...r }), (e) => live && setFound({ q, error: e instanceof Error ? e.message : String(e) }));
+      searchFiles(q).then((r) => live && setFound({ q, ...r }), (e) => live && setFound({ q, error: errText(e) }));
     }, 250);
     return () => { live = false; clearTimeout(t); };
   }, [q]);

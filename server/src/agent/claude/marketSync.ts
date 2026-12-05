@@ -6,6 +6,7 @@ import {
   contractEx, contractFor, earningsDue, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, quotePrompt, rowContract, searchPrompt,
   searchRows, VIX_SYMBOLS, type HistoryAsk, type MarketBatch, type MarketData, type WatchEntry,
 } from '../../../../shared/market.js';
+import { errText } from '../../../../shared/util.js';
 
 // 6 quote fields per contract within IB's 100 data points per snapshot call; a few histories per query keep it under 2 minutes.
 const SNAPSHOTS = 16;
@@ -99,7 +100,7 @@ async function recorded<T>(now: number, run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+    const message = errText(e);
     await recordMarketError(message, now);
     throw e instanceof Error ? e : new Error(message);
   }

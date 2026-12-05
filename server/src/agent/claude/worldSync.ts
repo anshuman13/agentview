@@ -4,6 +4,7 @@ import {
   addOpened, recordWorldError, regionFailed, regionSynced, saveBackfill, saveQuotes, saveResolved, saveWorldBars, toResolve, worldData, type WorldFile,
 } from '../../integrations/world.js';
 import { historyPeriod, MARKET_TOOL_LISTS, parseToolCalls, searchRows, zoneTime } from '../../../../shared/market.js';
+import { errText } from '../../../../shared/util.js';
 import {
   backfillQueue, fxKey, instrumentKey, MACRO, PROXY_ETFS, resolveWorld, rollBrent, WORLD_COMPANIES, WORLD_UNIVERSE, worldBatches,
   type FutureRow, type QueueItem, type Region, type Resolved, type WorldEntry, type WorldQuote,
@@ -32,7 +33,6 @@ export const worldPrompt = (calls: Call[]) =>
 const run = async (calls: Call[], timing: Timing) => (await runIbQuery(worldPrompt(calls), MODEL, timing)).calls;
 const chunk = <T>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const searchQuery = (symbol: string) => symbol.replace(/ /g, '.');
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // The FX pairs against USD that size the biggest companies; IB quotes EUR and GBP as XXX.USD, the rest as USD.XXX.
 const CAP_FX = [...new Set(WORLD_COMPANIES.map((e) => e.currency).filter((c) => c !== 'USD'))]
@@ -101,7 +101,7 @@ export async function resolveUniverse(now = Date.now(), timing: Timing = TIMING)
     if (Object.keys(found).length) await saveResolved(found, now);
     return await worldData();
   } catch (e) {
-    await recordWorldError(message(e), now);
+    await recordWorldError(errText(e), now);
     throw e;
   }
 }
@@ -165,7 +165,7 @@ export async function syncRegion(region: Region, now = Date.now(), timing: Timin
     await regionSynced(region.id, now);
     return await worldData();
   } catch (e) {
-    await regionFailed(region.id, message(e), now);
+    await regionFailed(region.id, errText(e), now);
     throw e;
   }
 }
@@ -193,7 +193,7 @@ export async function backfillTick(now = Date.now(), timing: Timing = TIMING) {
     await backfill(backfillQueue(await worldData(), now).slice(0, BACKFILL_QUERIES * PER_QUERY), now, timing);
     return await worldData();
   } catch (e) {
-    await recordWorldError(message(e), now);
+    await recordWorldError(errText(e), now);
     throw e;
   }
 }
@@ -222,7 +222,7 @@ export async function openInstrument(c: OpenContract, now = Date.now(), timing: 
     }
     return { key };
   } catch (e) {
-    await recordWorldError(message(e), now);
+    await recordWorldError(errText(e), now);
     throw e;
   }
 }

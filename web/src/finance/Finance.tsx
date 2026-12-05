@@ -33,6 +33,7 @@ import { setPortfolioShown, usePortfolioShown } from './usePortfolioShown';
 import { usePersonal } from './usePersonal';
 import { Personal } from './Personal';
 import '../styles/features/finance.css';
+import { errText } from '../../../shared/util';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
@@ -42,7 +43,7 @@ function More({ data, world, mine, syncing, onSearch, onUpload, onSynced }: { da
   const trigger = useRef<HTMLButtonElement>(null);
   const sync = () => {
     setOpen(false);
-    syncFinance().then((r) => showSnack(r.message), (e) => showSnack(`Sync not started: ${loadErrorText(e instanceof Error ? e.message : String(e))}`)).finally(onSynced);
+    syncFinance().then((r) => showSnack(r.message), (e) => showSnack(`Sync not started: ${loadErrorText(errText(e))}`)).finally(onSynced);
   };
   const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (

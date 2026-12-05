@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchMarket, fetchStock, type MarketPage, type StockPage } from './marketApi';
+import { errText } from '../../../shared/util';
 
 const POLL = 2500;
 
@@ -12,7 +13,7 @@ export function useLoad<T>(load: (() => Promise<T>) | null, poll: (d: T) => bool
     const mine = ++latest.current;
     return load().then(
       (d) => { if (mine === latest.current) { setData(d); setError(null); } },
-      (e) => { if (mine === latest.current) { setData(null); setError(e instanceof Error ? e.message : String(e)); } },
+      (e) => { if (mine === latest.current) { setData(null); setError(errText(e)); } },
     );
   }, [load]);
   useEffect(() => { void reload(); }, [reload]);

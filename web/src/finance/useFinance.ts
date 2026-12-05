@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchFinance, type FinancePage } from './financeApi';
+import { errText } from '../../../shared/util';
 
 const POLL = 2500;
 
@@ -12,7 +13,7 @@ export function useFinance(shown: boolean) {
     const mine = ++latest.current;
     return fetchFinance().then(
       (d) => { if (mine === latest.current) { setData(d); setError(null); } },
-      (e) => { if (mine === latest.current) { setData(null); setError(e instanceof Error ? e.message : String(e)); } },
+      (e) => { if (mine === latest.current) { setData(null); setError(errText(e)); } },
     );
   }, []);
   useEffect(() => { if (shown) void reload(); }, [shown, reload]);

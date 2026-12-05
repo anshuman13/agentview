@@ -9,6 +9,7 @@ import { Sparkline } from './charts';
 import { removeWatch, type MarketPage } from './marketApi';
 import { AddSymbolSheet } from './SearchSheet';
 import { localDay } from './Portfolio';
+import { errText } from '../../../shared/util';
 
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
@@ -89,7 +90,7 @@ export function WatchlistScreen({ market, mine, onChanged, onOpen }: { market: M
     setBusy(r.symbol);
     removeWatch(r.symbol).then(
       () => { showSnack(`Removed ${r.symbol}`); onChanged(); },
-      (e) => showSnack(`Could not remove ${r.symbol}: ${loadErrorText(e instanceof Error ? e.message : String(e))}`),
+      (e) => showSnack(`Could not remove ${r.symbol}: ${loadErrorText(errText(e))}`),
     ).finally(() => setBusy(null));
   };
   const rows = market ? watchRows(market, sort) : [];

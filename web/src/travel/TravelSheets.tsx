@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { showSnack } from '../codex/view';
 import { loadErrorText } from '../../../shared/loadError';
+import { errText } from '../../../shared/util';
 import { Button, Chip } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 import { Icon } from '../ui/Icon';
@@ -8,7 +9,7 @@ import { CATEGORIES, PLAN_KINDS, tripState, type PlanItem, type Receipt, type Tr
 import { deleteReceipt, receiptUrl, saveHome, saveTrip, updateReceipt } from './travelApi';
 import { isImage } from './travelLogic';
 
-const errText = (e: unknown) => loadErrorText(e instanceof Error ? e.message : String(e));
+const loadError = (e: unknown) => loadErrorText(errText(e));
 
 export function TripSheet({ trip, onClose, onSaved }: { trip?: Trip; onClose: () => void; onSaved: (t: Trip) => void }) {
   const [name, setName] = useState(trip?.name ?? '');
@@ -18,7 +19,7 @@ export function TripSheet({ trip, onClose, onSaved }: { trip?: Trip; onClose: ()
   const save = () => {
     if (!name.trim()) return;
     setBusy(true);
-    saveTrip({ id: trip?.id, name, from, to: to || from }).then(onSaved, (e) => { showSnack(errText(e)); setBusy(false); });
+    saveTrip({ id: trip?.id, name, from, to: to || from }).then(onSaved, (e) => { showSnack(loadError(e)); setBusy(false); });
   };
   return (
     <Sheet label={trip ? 'Edit trip' : 'New trip'} onClose={onClose} className="ui-motion">
@@ -42,7 +43,7 @@ export function HomeSheet({ home, onClose, onSaved }: { home: string; onClose: (
   const [busy, setBusy] = useState(false);
   const save = () => {
     setBusy(true);
-    saveHome(value).then(() => { showSnack('Home address saved'); onSaved(); }, (e) => { showSnack(errText(e)); setBusy(false); });
+    saveHome(value).then(() => { showSnack('Home address saved'); onSaved(); }, (e) => { showSnack(loadError(e)); setBusy(false); });
   };
   return (
     <Sheet label="Home address" onClose={onClose} className="ui-motion">
@@ -104,9 +105,9 @@ export function ReceiptSheet({ receipt: r, onClose, onSaved }: { receipt: Receip
   const save = () => {
     setBusy(true);
     updateReceipt({ id: r.id, ...f, amount: f.amount as unknown as number })
-      .then(() => onSaved().then(onClose), (e) => { showSnack(errText(e)); setBusy(false); });
+      .then(() => onSaved().then(onClose), (e) => { showSnack(loadError(e)); setBusy(false); });
   };
-  const remove = () => deleteReceipt(r.id).then(() => { showSnack('Receipt deleted'); onClose(); void onSaved(); }, (e) => showSnack(errText(e)));
+  const remove = () => deleteReceipt(r.id).then(() => { showSnack('Receipt deleted'); onClose(); void onSaved(); }, (e) => showSnack(loadError(e)));
   return (
     <Sheet label="Receipt" onClose={onClose} className="tv-receipt ui-motion">
       <h2 className="tv-sheet-title">{r.read === 'pending' ? 'Claude is reading this receipt…' : r.merchant || r.name}</h2>

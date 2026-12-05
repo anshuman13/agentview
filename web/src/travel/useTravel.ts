@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TravelData } from '../../../shared/travel';
 import { fetchTravel } from './travelApi';
+import { errText } from '../../../shared/util';
 
 const POLL = 2500;
 
@@ -13,7 +14,7 @@ export function useTravel(shown: boolean) {
     const mine = ++latest.current;
     return fetchTravel().then(
       (d) => { if (mine === latest.current) { setData(d); setError(null); } },
-      (e) => { if (mine === latest.current) setError(e instanceof Error ? e.message : String(e)); },
+      (e) => { if (mine === latest.current) setError(errText(e)); },
     );
   }, []);
   useEffect(() => { if (shown) void reload(); }, [shown, reload]);

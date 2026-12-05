@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../app/store';
 import { isSketchPath } from '../../../shared/sketches';
 import { fetchSketches, readSketch, type SketchFile } from './fileApi';
+import { errText } from '../../../shared/util';
 
 const MAX_SKETCH = 1_000_000;
 
@@ -17,7 +18,7 @@ export function useSketches(shown: boolean) {
     setError(null);
     return fetchSketches().then(
       (list) => { if (mine === latest.current) { setData(list); setError(null); } return list; },
-      (e) => { if (mine === latest.current) setError(e instanceof Error ? e.message : String(e)); return null; },
+      (e) => { if (mine === latest.current) setError(errText(e)); return null; },
     );
   }, []);
   useEffect(() => { if (shown) void reload(); }, [shown, chat, changed, reload]);

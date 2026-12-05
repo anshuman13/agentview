@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadErrorText } from '../../../shared/loadError';
+import { errText } from '../../../shared/util';
 import { Button, IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
@@ -16,7 +17,7 @@ export const STATEMENT_DROP = { accept: statementFiles, onRefused: () => showSna
 
 type Result = { name: string; text: string; ok?: boolean };
 
-const errText = (e: unknown) => loadErrorText(e instanceof Error ? e.message : String(e));
+const loadError = (e: unknown) => loadErrorText(errText(e));
 
 // Uploads IB activity statement CSVs one by one and lists what each added; `files` starts with a page drop.
 export function UploadSheet({ files, onClose, onUploaded }: { files?: File[]; onClose: () => void; onUploaded: () => void }) {
@@ -28,7 +29,7 @@ export function UploadSheet({ files, onClose, onUploaded }: { files?: File[]; on
     setBusy(true);
     for (const f of picked) {
       setResults((r) => [...r, { name: f.name, text: 'Uploading…' }]);
-      const done = await uploadStatement(f, f.name).then((r) => ({ text: r.message, ok: true }), (e) => ({ text: errText(e), ok: false }));
+      const done = await uploadStatement(f, f.name).then((r) => ({ text: r.message, ok: true }), (e) => ({ text: loadError(e), ok: false }));
       setResults((r) => [...r.slice(0, -1), { name: f.name, ...done }]);
     }
     setBusy(false);
@@ -79,7 +80,7 @@ export function PersonalSheet({ edit, data, onClose, onSaved }: { edit: Personal
     if (!change) return setError(err ?? null);
     setBusy(true);
     setError(null);
-    changePersonal(change).then(() => { onSaved(); onClose(); }, (e) => setError(errText(e))).finally(() => setBusy(false));
+    changePersonal(change).then(() => { onSaved(); onClose(); }, (e) => setError(loadError(e))).finally(() => setBusy(false));
   };
   const save = () => { const r = formChange(edit, form); 'error' in r ? post(null, r.error) : post(r.change); };
   const setValue = (key: string, value: string) => setForm((f) => ({ ...f, values: { ...f.values, [key]: value } }));

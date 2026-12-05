@@ -13,6 +13,7 @@ import { loadErrorText } from '../../../shared/loadError';
 import { weeklyPoints } from '../../../shared/world';
 import { localDay, Stat, TradeGapNote } from './Portfolio';
 import { useStock } from './useMarket';
+import { errText } from '../../../shared/util';
 
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
@@ -91,7 +92,7 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
       setSnap(options ?? null);
       setState({ busy: false, done: true, error: null });
     } catch (e) {
-      setState({ busy: false, done: false, error: e instanceof Error ? e.message : String(e) });
+      setState({ busy: false, done: false, error: errText(e) });
     }
   };
   const action = <Button size="sm" variant="quiet" icon={state.busy ? undefined : 'refresh'} disabled={state.busy} onClick={() => void refresh()}>{state.busy ? <><Icon name="loading" spin /> Loading</> : 'Refresh'}</Button>;
