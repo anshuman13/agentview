@@ -13,7 +13,7 @@ function SidebarBody({ view }: { view: View }) {
 export function SidebarPane({ view }: { view: View }) {
   return (
     <section className="sidebar pane side">
-      <div className="sidebar-title">{VIEWS.find((v) => v.id === view)!.title}</div>
+      {view !== 'changes' && <div className="sidebar-title">{VIEWS.find((v) => v.id === view)!.title}</div>}
       <SidebarBody view={view} />
     </section>
   );

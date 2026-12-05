@@ -1,22 +1,39 @@
-import { Children, useEffect, useRef, type ComponentPropsWithoutRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react';
+import { Children, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react';
 import { Icon } from './Icon';
 import { IconButton } from './Button';
 import { cx } from './util';
 export { letterItem, typeAhead } from './a11y';
-import { isTypeKey, letterItem, typeAhead, useDismiss, useRovingFocus, useTypeahead } from './a11y';
+import { isTypeKey, lastInputWasKeyboard, letterItem, placeMenu, typeAhead, useDismiss, useRovingFocus, useTypeahead } from './a11y';
 
 const FOCUSABLE = 'button:not(:disabled), a[href], select:not(:disabled)';
 
-export function Menu({ trigger, onClose, className, children }: {
+// look="dl" is the design language menu: in the top layer, placed from the trigger (below and left aligned, flipped
+// when it does not fit; from `anchor` when given), fading in from the trigger's corner, and focusing its first item only when opened by keyboard.
+export function Menu({ trigger, anchor, onClose, look, className, children }: {
   trigger: RefObject<HTMLElement | null>;
+  anchor?: RefObject<HTMLElement | null>;
   onClose: () => void;
+  look?: 'dl';
   className?: string;
   children?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const typed = useTypeahead();
+  const [keyboard] = useState(() => look !== 'dl' || lastInputWasKeyboard());
   useDismiss({ box, trigger, onClose });
-  useEffect(() => { box.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus(); }, []);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const at = anchor?.current ?? trigger.current;
+    if (look !== 'dl' || !el || !at) return;
+    el.showPopover?.();
+    const rect = at.getBoundingClientRect();
+    if (anchor) el.style.minWidth = `${rect.width}px`;
+    const p = placeMenu(rect, el.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
+    el.style.left = `${p.left}px`;
+    el.style.top = `${p.top}px`;
+    el.style.setProperty('--menu-origin', p.origin);
+  }, [look]);
+  useEffect(() => { (keyboard ? box.current?.querySelector<HTMLElement>(FOCUSABLE) : box.current)?.focus({ preventScroll: true }); }, []);
   const rove = useRovingFocus(box, FOCUSABLE);
   const type = (e: KeyboardEvent) => {
     const items = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
@@ -42,7 +59,7 @@ export function Menu({ trigger, onClose, className, children }: {
   };
   if (Children.toArray(children).length === 0) return null;
   return (
-    <div ref={box} role="menu" className={cx('ui-menu', className)} onKeyDown={move} onClickCapture={pick}>
+    <div ref={box} role="menu" tabIndex={-1} popover={look === 'dl' ? 'manual' : undefined} className={cx('ui-menu', look === 'dl' && 'ui-menu-dl', look === 'dl' && keyboard && 'kbd', className)} onKeyDown={move} onClickCapture={pick}>
       {children}
     </div>
   );

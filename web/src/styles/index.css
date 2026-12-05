@@ -16,6 +16,7 @@
 @import './components/forms.css';
 @import './components/overlays.css';
 @import './components/data.css';
+@import './components/language.css';
 @import './features/workbench.css';
 @import './features/browser.css';
 @import './features/terminal.css';

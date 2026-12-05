@@ -8,6 +8,7 @@ export default function TooltipDemo() {
       {(['top', 'bottom'] as const).map((placement) => (
         <Story key={placement} label={placement}><Tooltip text="Opens the calendar in a new tab" placement={placement}><Button>Calendar</Button></Tooltip></Story>
       ))}
+      <Story label="when truncated"><Tooltip text="A label too long for its box shows in full" whenTruncated><span className="ds-truncate">A label too long for its box shows in full</span></Tooltip></Story>
     </>
   );
 }

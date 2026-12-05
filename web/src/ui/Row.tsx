@@ -1,6 +1,7 @@
 import { useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { IconButton } from './Button';
 import { Menu } from './Menu';
+import { Tooltip } from './Tooltip';
 import { cx } from './util';
 
 
@@ -20,8 +21,8 @@ export function Row({ leading, title, meta, below, state, trailing, menu, lines 
     <>
       {leading && <span className="ui-row-lead">{leading}</span>}
       <span className="ui-row-body">
-        <span className={cx('ui-row-title', lines === 2 && 'two')} title={typeof title === 'string' ? title : undefined}>{title}</span>
-        {meta && <span className="ui-row-meta" title={typeof meta === 'string' ? meta : undefined}>{meta}</span>}
+        <Tooltip text={typeof title === 'string' ? title : undefined} whenTruncated describe={false}><span className={cx('ui-row-title', lines === 2 && 'two')}>{title}</span></Tooltip>
+        {meta && <Tooltip text={typeof meta === 'string' ? meta : undefined} whenTruncated describe={false}><span className="ui-row-meta">{meta}</span></Tooltip>}
         {below && <span className="ui-row-below">{below}</span>}
       </span>
       {state !== undefined && <span className="ui-row-state">{state}</span>}

@@ -14,7 +14,7 @@ describe('Row state slot', () => {
   });
 
   it('draws below inside the body after the meta', () => {
-    expect(html(createElement(Row, { title: 'A', meta: 'M', below: 'B' }))).toContain('<span class="ui-row-meta" title="M">M</span><span class="ui-row-below">B</span></span>');
+    expect(html(createElement(Row, { title: 'A', meta: 'M', below: 'B' }))).toMatch(/<span class="ui-row-meta">M<\/span><span[^>]*role="tooltip"[^>]*><\/span><span class="ui-row-below">B<\/span><\/span>/);
     expect(html(createElement(Row, { title: 'A' }))).not.toContain('ui-row-below');
   });
 });

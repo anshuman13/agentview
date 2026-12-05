@@ -104,7 +104,7 @@ describe('titleless ask row', () => {
   it('shows the first text line as the row title and in the Re line', () => {
     const r = row('t', '', { title: null, text: '\nCan you check the invoice?\nMore detail' } as Partial<ItemRow>);
     const html = renderToStaticMarkup(<ReplyQueue rows={[r]} onAsk={() => {}} />);
-    expect(html).toContain('title="Can you check the invoice?"');
+    expect(html).toContain('<span class="ui-row-title two">Can you check the invoice?</span>');
     expect(html).toContain('<b>Re</b>Can you check the invoice?');
   });
 });

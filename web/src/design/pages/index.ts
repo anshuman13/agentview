@@ -33,6 +33,10 @@ import Table from './table';
 import Avatar from './avatar';
 import Progress from './progress';
 import Spinner from './spinner';
+import ListRow from './listrow';
+import SectionHeader from './sectionheader';
+import DlButton from './dlbutton';
+import DlIconButton from './dliconbutton';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -70,4 +74,8 @@ export const DEMOS: Record<string, ComponentType> = {
   avatar: Avatar,
   progress: Progress,
   spinner: Spinner,
+  listrow: ListRow,
+  sectionheader: SectionHeader,
+  dlbutton: DlButton,
+  dliconbutton: DlIconButton,
 };

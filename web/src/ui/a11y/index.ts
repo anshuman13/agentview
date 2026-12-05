@@ -1,4 +1,5 @@
-export { anchorPosition, supportsAnchor, useAnchor } from './anchor';
+export { anchorPosition, placeMenu, supportsAnchor, useAnchor } from './anchor';
+export { lastInputWasKeyboard } from './modality';
 export { describedBy, useFieldIds } from './describedBy';
 export { dismissKey, pressedOutside, useDismiss } from './dismiss';
 export { useReturnFocus } from './returnFocus';

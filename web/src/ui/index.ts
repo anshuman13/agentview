@@ -19,6 +19,9 @@ import { Popover } from './Popover';
 import { Tooltip } from './Tooltip';
 import { Toast, Toaster } from './Toast';
 import { Avatar, Progress, Spinner, Table, TabPanel, Tabs } from './Data';
+import { ListRow, RowList } from './ListRow';
+import { SectionHeader } from './SectionHeader';
+import { DlButton, DlIconButton, SplitButton } from './DlButton';
 
 export { AskRow } from './AskRow';
 export { Badge, LABEL_ON, type BadgeSpec } from './Badge';
@@ -36,9 +39,12 @@ export { Heading, Link, Text, type HeadingRole, type TextRole, type TextTone } f
 export { Checkbox, FieldFrame, Radio, RadioGroup, Select, Switch, TextField, type ChoiceSize, type FieldSize, type RadioOption, type SelectOption } from './Forms';
 export { Dialog } from './Dialog';
 export { Popover, type Placement, type PopoverTrigger } from './Popover';
-export { Tooltip, TOOLTIP_DELAY, showsTooltip } from './Tooltip';
+export { placeTip, Tooltip, TOOLTIP_DELAY, TOOLTIP_SKIP, showsTooltip } from './Tooltip';
 export { hideToast, Toast, TOAST_MS, toast, Toaster, useToast, type ToastItem, type ToastOptions, type ToastTone } from './Toast';
 export { Avatar, initials, Progress, Spinner, Table, tabId, TabPanel, tabPanelId, Tabs, type TabItem, type TableColumn } from './Data';
+export { ListRow, RowList } from './ListRow';
+export { SectionHeader } from './SectionHeader';
+export { DlButton, DlIconButton, SplitButton } from './DlButton';
 export * from './a11y';
 
 export type AskRowProps = ComponentProps<typeof AskRow>;
@@ -88,3 +94,9 @@ export type TableProps = ComponentProps<typeof Table>;
 export type AvatarProps = ComponentProps<typeof Avatar>;
 export type ProgressProps = ComponentProps<typeof Progress>;
 export type SpinnerProps = ComponentProps<typeof Spinner>;
+export type ListRowProps = ComponentProps<typeof ListRow>;
+export type RowListProps = ComponentProps<typeof RowList>;
+export type SectionHeaderProps = ComponentProps<typeof SectionHeader>;
+export type DlButtonProps = ComponentProps<typeof DlButton>;
+export type DlIconButtonProps = ComponentProps<typeof DlIconButton>;
+export type SplitButtonProps = ComponentProps<typeof SplitButton>;

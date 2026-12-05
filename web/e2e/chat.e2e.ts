@@ -242,7 +242,7 @@ test('Changes menus open beside their button without scrolling the page', async 
   const p = await browser.newPage(info.project.use);
   await p.goto('/?chat=c1');
   await p.getByRole('button', { name: 'Source control', exact: true }).click();
-  const row = p.locator('.scm-row').filter({ hasText: 'login.ts' }).first();
+  const row = p.locator('.scm-file').filter({ hasText: 'login.ts' }).first();
   await expect(row).toBeVisible();
   const vw = p.viewportSize()!;
   const near = async (trigger: Locator) => {
@@ -263,11 +263,12 @@ test('Changes menus open beside their button without scrolling the page', async 
   const more = row.getByRole('button', { name: 'More Actions' });
   await more.click();
   await near(more);
+  await p.locator('.sh').filter({ hasText: 'Files' }).hover();
   const opts = p.getByRole('button', { name: 'Diff options' });
   await opts.click();
   await near(opts);
-  const commits = (await p.locator('.scm-commits').boundingBox())!;
-  const files = (await p.locator('.scm-commits + .gh-group').boundingBox())!;
+  const commits = (await p.locator('.scm-commit-row').first().boundingBox())!;
+  const files = (await p.locator('.scm-file-diff .lr').first().boundingBox())!;
   expect(Math.abs(commits.x - files.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(commits.width - files.width)).toBeLessThanOrEqual(1);
   await p.close();

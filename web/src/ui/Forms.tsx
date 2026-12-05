@@ -53,10 +53,11 @@ type NativeText = Omit<ComponentPropsWithRef<'input'>, 'size' | 'onChange' | 'on
 
 // A labelled text input, or a textarea with multiline. Placeholder is the hint for short fields; error marks it
 // invalid and says why under it.
-export function TextField({ label, hint, error, invalid, size = 'md', multiline, rows = 3, bare, onChange, ref, id, className, disabled, readOnly, ...rest }: Common & {
+export function TextField({ label, hint, error, invalid, size = 'md', multiline, rows = 3, bare, look, onChange, ref, id, className, disabled, readOnly, ...rest }: Common & {
   size?: FieldSize;
   multiline?: boolean;
   bare?: boolean;
+  look?: 'dl';
   rows?: number;
   onChange?: (e: ChangeEvent<TextFieldElement>) => void;
   ref?: Ref<HTMLInputElement> | Ref<HTMLTextAreaElement>;
@@ -64,14 +65,14 @@ export function TextField({ label, hint, error, invalid, size = 'md', multiline,
   const f = useField({ id, hint, error, invalid });
   const control = {
     id: f.controlId,
-    className: cx('ui-control', 'ui-textfield', `ui-size-${size}`, multiline && 'ui-textfield-multi'),
+    className: cx('ui-control', 'ui-textfield', `ui-size-${size}`, multiline && 'ui-textfield-multi', look === 'dl' && 'ui-textfield-dl'),
     'aria-invalid': f.bad || undefined,
     'aria-describedby': f.describedBy,
     disabled, readOnly, onChange, ref: ref as Ref<TextFieldElement>,
   };
   // bare: the control alone, for composers and inline editors whose container draws the field; className styles it.
   if (bare) {
-    const own = { ...control, className: cx('ui-control-bare', className) };
+    const own = { ...control, className: cx('ui-control-bare', look === 'dl' && 'ui-textfield-dl', className) };
     return multiline ? <textarea {...(rest as ComponentPropsWithRef<'textarea'>)} {...own} rows={rows} /> : <input {...(rest as ComponentPropsWithRef<'input'>)} {...own} />;
   }
   return (

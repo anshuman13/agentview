@@ -9,6 +9,10 @@
 .ds-scroll > .ui-section { position: sticky; top: 0; z-index: var(--z-raised); background: var(--bg); }
 .ds-focus :is(.btn, .icon-btn, .chip-btn, input, textarea, select, .ui-link) { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .ds-focus :is(.ui-row, .ui-menu-item, button.ui-section-head) { outline: var(--focus-ring); outline-offset: var(--focus-offset-inset); }
+.ds-focus :is(.lr, .sh-head, .ib) { outline: var(--focus-ring); outline-offset: -1px; }
+.ds-focus .bt { outline: var(--focus-ring); outline-offset: var(--space-2); }
+.ds-list { width: var(--sidebar-w); max-width: 100%; background: var(--surf-sidebar); }
+.ds-list.ds-narrow { width: calc(var(--sidebar-w) * 2 / 3); }
 .ds-site { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); overflow: hidden; }
 .ds-nav { overflow: auto; padding: var(--sp-8) var(--sp-4); border-right: 1px solid var(--border); }
 .ds-nav-group { margin-top: var(--sp-8); }
@@ -63,3 +67,4 @@
 .ds-narrow { width: calc(var(--column-w) / 2); }
 .ds-field-w { width: min(100%, var(--field-w)); }
 .ds-gap-box { height: var(--sp-8); border-radius: var(--radius-sm); background: var(--hover); }
+.ds-truncate { display: block; width: calc(var(--space-16) * 10); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

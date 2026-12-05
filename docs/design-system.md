@@ -214,6 +214,7 @@ Elevation 3 on `--raised`, `--radius-lg`, padding `--sp-2`. Items 32px (44px on 
 components/menus.css). Arrow keys, Home and End move, typing a letter focuses the next item starting with it (repeats cycle, a multi-letter buffer resets after 700ms), Esc closes and refocuses the trigger, a press
 outside closes. At max-width 480px the Menu is a bottom sheet portaled to the body (`--scrim` backdrop that closes it, 44px items, top radius `--radius-sheet`, `--safe-bottom` padding); the popover stays above 480px. Status: built; every menu uses it. cp-pop stays (it is a listbox), and `.as-menu` is the Lists button at the start of a Codex header (phone width only), not a menu.
 Icons in menus follow [Iconography](design/iconography.md#menus).
+`look="dl"` is the design language menu (Source control first, every menu by the old-system deletion): `popover="manual"` in the top layer, placed in script (`placeMenu`: below with left edges aligned, above only when it does not fit, right edges aligned when it does not fit to the right, clamped 2px inside the viewport), on `--surf-overlay` with a 1px border, `--shadow-md` and `--r-menu`, 24px items with 4px side margins and `--r-control`, `--overlay-hover` on hover and keyboard focus, shortcut 12px at 0.7, disabled 0.4. It fades and scales from 0.97 at the trigger corner in 120ms, not when opened by keyboard, and focuses its first item only when opened by keyboard (`lastInputWasKeyboard`).
 
 ### Row
 Height `--row-h` 40px (`--touch` on coarse pointers), padding `--list-pad`. Leading check or
@@ -326,6 +327,7 @@ an `error` in `--err` that replaces the hint, sets `aria-invalid` and an `--err`
 for short fields; a hint line only when the label is not enough, and an error always says what to do. Android:
 `bare` renders the control alone (no frame or label, className on the control) for composers and inline editors whose container draws the field. `TextField(value, onValueChange, label, hint, error, size = FieldSize.Md)` in `ui/Fields.kt` (border `err` when invalid). Status: built; features
 move to it in the migration tasks.
+`look="dl"` (also with `bare multiline`, the TextArea) is the design language field: 26px, `--r-control`, 1px `--border`, `--field` fill, 13px `--font-ui`, a 1px accent ring on focus.
 
 ### Select
 `<Select label hint error size options>` (`ui/Forms.tsx`): a native `<select>` (the phone shows its own picker) with
@@ -373,8 +375,12 @@ Raised, `--radius-lg`, `--elev-3`. For a few settings that apply at once; comman
 Dialog. Android: `Popover(expanded, onDismiss, content)` over the Menu card. Status: built.
 
 ### Tooltip
-`<Tooltip text placement describe>` (`ui/Tooltip.tsx`): one caption line on the inverse surface after 500 ms of mouse
-hover or on keyboard focus (`:focus-visible`), never on touch; Esc hides it. The text is wired to the child through
+`<Tooltip text placement describe whenTruncated>` (`ui/Tooltip.tsx`): one 12px line on `--surf-overlay` with a 1px
+border and `--shadow-sm` after 500 ms of mouse hover, at once on keyboard focus (`:focus-visible`), never on touch;
+once one has hidden, another within 300 ms shows at once without the fade. It sits in the top layer and is placed in
+script from the trigger's box (`placeTip`: centred on the preferred side, flipped when that side has no room, kept 2px
+inside the viewport), so no CSS anchor support or wrapper is needed. `whenTruncated` shows it only while the child's
+text is cut off (ListRow labels). Esc hides it. The text is wired to the child through
 `aria-describedby` (`describe={false}` when the child's label already says it). An empty `text` renders the child alone. IconButton shows its `label` through
 it, so feature code needs no `title=`. Never the only copy of needed information. Android: `Tooltip(text, content)`
 over the Material plain tooltip on long press. Status: built.
@@ -417,6 +423,35 @@ indeterminate segment sliding over `--pulse`. Show the count beside it ("3 of 4"
 `<Spinner size label>`: the neutral `loading` codicon in `--fg-muted` (sm 14, md 16 px), decorative unless
 `label` makes it a `role="status"`; Loading puts one above its line. Both stand still under reduced motion
 (base.css). Android: `Spinner(size)`. Status: built.
+
+### ListRow (design language)
+`<ListRow size indent expanded icon label description trailing actions selected tip onClick>` (`ui/ListRow.tsx`,
+`.lr` in `styles/components/language.css`): one line, square and full width, 22px (`tree`) or 28px (`nav`). Indent in
+8px steps, a twistie when `expanded` is set, a bare 16px icon 8px before the label, the label, then the description
+dimmed on the same line; the description truncates before the label, and a cut-off label shows its full text (or `tip`)
+as a Tooltip. The trailing slot is at least 44px (`--w-trail`): `trailing` (badge, status letter, +/- counts) at rest
+and `actions` (DlIconButtons) on hover or keyboard focus in the same place over the row colour, so nothing reflows.
+The whole row is one hover and click target; Enter and Space click it. Hover is instant (`--list-hover`); selected is
+`--list-selected`, and `--list-focus-selected` while the list has focus; the focus ring is 1px at -1px.
+`<RowList label>` holds the rows as a `role="tree"` with one tab stop (the selected row, else the first), arrows,
+Home, End and type-ahead (`ui/a11y`). Source control is the first screen on it. Status: built.
+
+### SectionHeader (design language)
+`<SectionHeader label count meta actions open onToggle>` (`.sh`): 22px, uppercase 11px 600, a twistie when it folds
+(instantly), `meta` always on the right (a branch, a base picker), a count badge, and `actions` on hover or focus.
+Status: built.
+
+### DlButton (design language)
+`<DlButton variant small icon loading>` (`.bt`): primary (`--accent-fill`), secondary (`--list-selected`) or ghost;
+26px with 12px text and 4px 8px padding, 22px `small`; hover fades in `--t-quick` on `--curve`, pressed one step
+darker, disabled 0.4, focus ring 2px out, `loading` spins the icon and disables it. One primary per view.
+`<SplitButton label icon onClick menu>` is a primary DlButton with a chevron that opens a `look="dl"` Menu of related
+actions (Source control's Commit). Named Dl until the old Button is deleted, then renamed Button. Status: built.
+
+### DlIconButton (design language)
+`<DlIconButton icon label toolbar on spin>` (`.ib`): a 16px codicon in a 20px box (rows) or 22px (`toolbar`),
+transparent until hover, which fades in an `--fg` layer at 10% over `--t-quick` (16% pressed); disabled 0.4; the
+label is the accessible name and always the Tooltip. Named Dl until the old IconButton is deleted. Status: built.
 
 ## Patterns
 

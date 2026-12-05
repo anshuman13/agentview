@@ -50,3 +50,8 @@ export function Files({ files, diffs, fold }: { files: { path: string; additions
     </>
   );
 }
+
+// One file's patch as coloured lines, as Files shows it under an open row.
+export const Patch = ({ text }: { text: string | undefined }) => (
+  <pre className="gh-diff">{(text ?? 'No diff').split('\n').map((l, i) => <div key={i} className={lineClass(l)}>{l || ' '}</div>)}</pre>
+);

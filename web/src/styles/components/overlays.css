@@ -59,14 +59,12 @@
 
 /* Tooltip: one caption line on the inverse surface, no arrow. */
 .ui-tooltip {
-  position: fixed; inset: auto; margin: 0; max-width: calc(var(--field-w) - var(--sp-24)); padding: var(--sp-2) var(--sp-4);
-  border: 0; border-radius: var(--radius); background: var(--fg); color: var(--bg);
-  font-size: var(--type-caption-size); line-height: var(--type-caption-line); pointer-events: none;
-  position-try-fallbacks: flip-block;
+  position: fixed; inset: auto; margin: 0; max-width: 480px; padding: var(--space-2) var(--space-8);
+  border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surf-overlay); color: var(--fg); box-shadow: var(--shadow-sm);
+  font-family: var(--font-ui); font-size: var(--text-small); line-height: 16px; font-weight: 400; pointer-events: none;
 }
-.ui-tooltip:popover-open { animation: dialog-fade var(--dur-fast) var(--motion-ease-in); }
-.ui-tooltip-top { position-area: top; margin-bottom: var(--sp-2); }
-.ui-tooltip-bottom { position-area: bottom; margin-top: var(--sp-2); }
+.ui-tooltip:popover-open { animation: dialog-fade var(--t-quick) linear; }
+.ui-tooltip.instant:popover-open { animation: none; }
 
 /* Toast: the snack look; the region holds placement so a new toast replaces the last in place. */
 .ui-toast-region {

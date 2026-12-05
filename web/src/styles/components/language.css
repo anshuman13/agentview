@@ -1,0 +1,111 @@
+/* Design language components (5 Dec 2026): ListRow, SectionHeader, DlButton, DlIconButton, SplitButton, and the
+   look="dl" Menu and TextField. They sit beside the old ones until the old system is deleted. */
+
+/* ListRow: square, full width; hover is instant, the trailing slot keeps its place. */
+.lr {
+  --row-bg: transparent;
+  position: relative; display: flex; align-items: center; height: var(--h-tree);
+  padding: 0 var(--space-8) 0 calc(var(--space-8) + var(--lr-indent, 0) * var(--space-8));
+  background: var(--row-bg); color: var(--fg); font-family: var(--font-ui); font-size: var(--text-body); font-weight: 400; line-height: var(--h-tree);
+  white-space: nowrap; cursor: default; user-select: none; outline: none; transition: none;
+}
+.lr-nav { height: var(--h-nav); line-height: var(--h-nav); }
+.lr:hover { --row-bg: var(--list-hover); }
+.lr.selected { --row-bg: var(--list-selected); }
+.lr-list:focus-within .lr.selected { --row-bg: var(--list-focus-selected); }
+.lr:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
+.lr > .codicon.icon { flex: none; width: 16px; margin-right: var(--space-2); font-size: 16px; color: var(--fg-muted); }
+.lr-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: var(--space-8); color: var(--fg-muted); }
+.lr-icon .codicon.icon { font-size: 16px; }
+.lr-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lr-desc { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: var(--space-6); color: var(--fg-muted); font-size: var(--text-small); }
+.lr-trail { flex: none; position: relative; display: flex; align-items: center; justify-content: flex-end; min-width: var(--w-trail); height: 100%; margin-left: auto; padding-left: var(--space-6); }
+.lr-rest { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--fg-muted); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+.lr-acts { position: absolute; top: 0; right: 0; bottom: 0; display: none; align-items: center; background: var(--row-bg); }
+.lr:is(:hover, :focus-within) .lr-acts, .lr-acts:has([aria-expanded="true"]) { display: flex; }
+.lr:is(:hover, :focus-within) .lr-rest:has(+ .lr-acts), .lr-rest:has(+ .lr-acts [aria-expanded="true"]) { visibility: hidden; }
+
+/* SectionHeader: 22px, uppercase 11px 600, folds instantly. */
+.sh { display: flex; align-items: center; gap: var(--space-4); height: var(--h-tree); padding-right: var(--space-8); color: var(--fg); font-family: var(--font-ui); user-select: none; }
+.sh-head {
+  flex: 1; min-width: 0; display: flex; align-items: center; height: 100%; padding: 0 0 0 var(--space-4); border: 0; background: none;
+  color: inherit; font: inherit; font-size: var(--text-meta); font-weight: 600; text-transform: uppercase; text-align: left; cursor: default;
+}
+.sh-head > .codicon.icon { flex: none; width: 16px; margin-right: var(--space-2); font-size: 16px; }
+.sh-head:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
+.sh-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-acts { display: none; align-items: center; }
+.sh:is(:hover, :focus-within) .sh-acts, .sh-acts:has([aria-expanded="true"]) { display: flex; }
+.sh-meta { display: flex; align-items: center; gap: var(--space-4); min-width: 0; color: var(--fg-muted); font-size: var(--text-small); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sh-meta .codicon.icon { font-size: 16px; }
+.sh-count, .dl-badge {
+  flex: none; min-width: 18px; height: 18px; padding: 0 var(--space-6); border-radius: 9px; background: var(--list-selected); color: var(--fg);
+  font-size: var(--text-meta); font-weight: 400; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
+}
+
+/* DlButton: 26px, 12px text; hover fades in 100ms, pressed one step darker. */
+.bt {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-4); min-width: 0; height: var(--h-control); padding: var(--space-4) var(--space-8);
+  border: 0; border-radius: var(--r-control); font-family: var(--font-ui); font-size: var(--text-small); font-weight: 400; line-height: 16px; white-space: nowrap;
+  cursor: default; transition: background-color var(--t-quick) var(--curve);
+}
+.bt-sm { height: var(--h-control-sm); padding: var(--space-2) var(--space-6); }
+.bt .codicon.icon { font-size: 16px; }
+.bt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bt-primary { background: var(--accent-fill); color: var(--on-accent); }
+.bt-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-fill) 88%, #000000); }
+.bt-primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent-fill) 76%, #000000); }
+.bt-secondary { background: var(--list-selected); color: var(--fg); }
+.bt-secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--list-selected) 88%, var(--fg)); }
+.bt-secondary:active:not(:disabled) { background: color-mix(in srgb, var(--list-selected) 80%, var(--fg)); }
+.bt-ghost { background: transparent; color: var(--fg); }
+.bt-ghost:hover:not(:disabled) { background: var(--list-hover); }
+.bt-ghost:active:not(:disabled) { background: var(--list-selected); }
+.bt:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.bt:disabled { opacity: 0.4; }
+.bt-split { display: flex; min-width: 0; }
+.bt-split > .bt:first-child { flex: 1; border-radius: var(--r-control) 0 0 var(--r-control); }
+/* A disabled main action keeps the fill so the split reads as one control; only its label dims. */
+.bt-split > .bt:first-child:disabled { opacity: 1; color: color-mix(in srgb, var(--on-accent) 55%, transparent); }
+.bt-split > .bt-split-more { flex: none; width: var(--h-control); padding: 0; border-left: 1px solid color-mix(in srgb, var(--on-accent) 30%, transparent); border-radius: 0 var(--r-control) var(--r-control) 0; }
+
+/* DlIconButton: 16px glyph, 20px box in rows, 22px in toolbars. */
+.ib {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: var(--space-2); border: 0; border-radius: var(--r-control);
+  background: transparent; color: var(--fg); cursor: default; transition: background-color var(--t-quick) var(--curve);
+}
+.ib-toolbar { width: 22px; height: 22px; padding: 3px; }
+.ib .codicon.icon { font-size: 16px; }
+.ib:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.ib:active:not(:disabled) { background: color-mix(in srgb, var(--fg) 16%, transparent); }
+.ib.on { color: var(--accent-text); }
+.ib:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
+.ib:disabled { opacity: 0.4; }
+
+/* look="dl" Menu: top layer, overlay surface, 24px items; fades and scales in from the trigger's corner unless opened by keyboard. */
+.ui-menu.ui-menu-dl {
+  position: fixed; inset: auto; margin: 0; min-width: 160px; max-height: calc(100vh - 4px); overflow-y: auto; padding: var(--space-4) 0;
+  border: 1px solid var(--border); border-radius: var(--r-menu); background: var(--surf-overlay); color: var(--fg); box-shadow: var(--shadow-md);
+  font-family: var(--font-ui); transform-origin: var(--menu-origin, top left);
+}
+.ui-menu-dl:focus { outline: none; }
+.ui-menu-dl:popover-open:not(.kbd) { animation: dl-menu-in calc(var(--t-open) * 0.8) var(--curve); }
+@keyframes dl-menu-in { from { opacity: 0; transform: scale(0.97); } }
+.ui-menu-dl .ui-menu-item {
+  width: auto; min-height: 24px; height: 24px; margin: 0 var(--space-4); padding: 0 var(--space-8); gap: var(--space-8); border-radius: var(--r-control);
+  font-size: var(--text-body); line-height: 24px; white-space: nowrap; cursor: default; transition: none;
+}
+.ui-menu-dl .ui-menu-item, .ui-menu-dl .ui-menu-item:is(:hover, :focus-visible, :active):not(:disabled) { background: transparent; }
+.ui-menu-dl .ui-menu-item:is(:hover, :focus-visible):not(:disabled) { background: var(--overlay-hover); outline: none; }
+.ui-menu-dl .ui-menu-item .codicon.icon { font-size: 16px; }
+.ui-menu-dl .ui-menu-item:disabled { opacity: 0.4; }
+.ui-menu-dl .ui-menu-key { color: inherit; opacity: 0.7; font-size: var(--text-small); }
+.ui-menu-dl .ui-menu-sep { margin: var(--space-4) 0; border-top: 1px solid var(--border); }
+
+/* look="dl" TextField and TextArea: 26px, 4px radius, 1px accent ring on focus. */
+.ui-textfield-dl.ui-textfield-dl {
+  min-height: var(--h-control); padding: var(--space-4) var(--space-6); border: 1px solid var(--border); border-radius: var(--r-control);
+  background: var(--field); color: var(--fg); font-family: var(--font-ui); font-size: var(--text-body); line-height: 16px;
+}
+.ui-textfield-dl.ui-textfield-dl:focus-visible { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
+.ui-textfield-dl::placeholder { color: var(--fg-muted); }
