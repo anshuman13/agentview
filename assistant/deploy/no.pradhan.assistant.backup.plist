@@ -4,7 +4,7 @@
 <dict>
   <key>Label</key><string>no.pradhan.assistant.backup</string>
   <key>Program</key><string>/Users/oda/workspace_personal/agentview/assistant/deploy/backup.sh</string>
-  <key>StartInterval</key><integer>900</integer>
+  <key>StartInterval</key><integer>3600</integer>
   <key>RunAtLoad</key><true/>
   <key>StandardOutPath</key><string>/Users/oda/.agentview/assistant/backup.log</string>
   <key>StandardErrorPath</key><string>/Users/oda/.agentview/assistant/backup.log</string>

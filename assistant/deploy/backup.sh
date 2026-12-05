@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Runs every 15 minutes: a snapshot of all AgentView data kept 24 hours,
+# Runs every hour: a snapshot of all AgentView data kept 24 hours,
 # and on the first run of each day the dated copies kept 3 days.
 set -euo pipefail
 
