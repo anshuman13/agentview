@@ -30,16 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -108,7 +99,13 @@ import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.SnackHost
+import no.pradhan.agentview.nativeapp.ui.AppScaffold
+import no.pradhan.agentview.nativeapp.ui.BadgedIcon
+import no.pradhan.agentview.nativeapp.ui.ContentColor
+import no.pradhan.agentview.nativeapp.ui.NavRail
+import no.pradhan.agentview.nativeapp.ui.RailItem
+import no.pradhan.agentview.nativeapp.ui.ToastResult
+import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -139,10 +136,10 @@ fun isExpanded(widthDp: Int) = widthDp >= EXPANDED_MIN_DP
 private class Dest(val label: String, val icon: String, val selected: Boolean, val badge: Int, val dot: Boolean = false, val onClick: () -> Unit)
 
 @Composable
-private fun DestIcon(d: Dest) = BadgedBox(badge = { if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting) else if (d.dot) StatusDot(DotState.Warn) }) { AvIcon(d.icon, null, Tokens.iconLg) }
+private fun DestIcon(d: Dest) = BadgedIcon(badge = { if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting) else if (d.dot) StatusDot(DotState.Warn) }) { AvIcon(d.icon, null, Tokens.iconLg) }
 
 @Composable
-private fun DestLabel(d: Dest) = Text(d.label, style = Type.label)
+private fun DestLabel(d: Dest) = Text(d.label, style = Type.label, color = Color.Unspecified)
 
 private fun isMore(route: String?) = route != null && (route.startsWith("more/") || route == ORIGIN_ROUTE)
 
@@ -169,7 +166,7 @@ private fun NavHostController.goTab(route: String) {
 }
 
 @Composable
-private fun AppEffects(hub: Hub, nav: NavHostController, snack: SnackbarHostState) {
+private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
     val notice by hub.notice.collectAsState()
     val link by hub.link.collectAsState()
     val scope = rememberCoroutineScope()
@@ -177,7 +174,7 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: SnackbarHostStat
     LaunchedEffect(notice) { notice?.let { show(it, null, SNACK_MS); hub.notice.value = null } }
     LaunchedEffect(Unit) {
         hub.undoable.collectLatest { u ->
-            if (show(u.text, if (u.undo != null) "Undo" else null, u.ms) == SnackbarResult.ActionPerformed) u.undo?.invoke()
+            if (show(u.text, if (u.undo != null) "Undo" else null, u.ms) == ToastResult.ActionPerformed) u.undo?.invoke()
         }
     }
     LaunchedEffect(link) {
@@ -234,7 +231,7 @@ private fun PillTabBar(dests: List<Dest>) {
                         .clickable(onClick = d.onClick).padding(vertical = Tokens.sp2),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides tint) { DestIcon(d); DestLabel(d) }
+                    ContentColor(tint) { DestIcon(d); DestLabel(d) }
                 }
             }
         }
@@ -243,13 +240,7 @@ private fun PillTabBar(dests: List<Dest>) {
 
 @Composable
 private fun SideRail(dests: List<Dest>) {
-    NavigationRail(containerColor = av.surface) {
-        val colors = NavigationRailItemDefaults.colors(
-            selectedIconColor = av.onSecondaryContainer, selectedTextColor = av.fg, indicatorColor = av.selected,
-            unselectedIconColor = av.fgMuted, unselectedTextColor = av.fgMuted,
-        )
-        dests.forEach { d -> NavigationRailItem(selected = d.selected, onClick = d.onClick, icon = { DestIcon(d) }, label = { DestLabel(d) }, colors = colors) }
-    }
+    NavRail(dests.map { d -> RailItem(d.label, d.selected, d.onClick) { DestIcon(d) } })
 }
 
 @Composable
@@ -309,11 +300,10 @@ private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Un
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App(hub: Hub) {
     val nav = rememberNavController()
-    val snack = remember { SnackbarHostState() }
+    val snack = remember { ToastState() }
     val notify = remember(hub) { { text: String -> hub.notice.value = text } }
     val connected by hub.connected.collectAsState()
     val shared by hub.shared.collectAsState()
@@ -335,10 +325,8 @@ fun App(hub: Hub) {
     val dests = rememberDests(hub, nav, route, more) { more = it }
 
     Box(Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = av.bg,
-            contentColor = av.fg,
-            snackbarHost = { SnackHost(snack) },
+        AppScaffold(
+            snack,
             bottomBar = {
                 // While writing in a chat the bar goes without animating once the keyboard covers it, and comes back the same way,
                 // so the chat's bottom edge follows the keyboard alone instead of the bar and the keyboard moving it in turn.

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -223,11 +223,11 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
     val panel = contextPanel(if (rowsToo) session?.contextUsage else null, session?.context, session?.contextWindow) ?: return
     val charts = listOf(c.chart1, c.chart2, c.chart3, c.chart4, c.chart5, c.chart6)
     val tone = { r: ContextRow -> r.tone?.let { charts[it % charts.size] } ?: if (r.kind == "buffer") c.fgMuted else c.border }
-    val swatch = { color: Color -> @Composable { Box(Modifier.size(10.dp).background(color, RoundedCornerShape(2.dp))) } }
+    val swatch = { color: Color -> @Composable { Box(Modifier.size(Tokens.sp1 * 5).background(color, RoundedCornerShape(Tokens.sp1))) } }
     Sheet({ onSheet(null) }, "Context", padded = false, full = false, onBack = { onSheet(Picker.Add) }) {
         Group {
             ListRow(panel.used.ifEmpty { panel.amount }, panel.amount.takeIf { panel.used.isNotEmpty() }, below = {
-                Row(Modifier.fillMaxWidth().padding(top = Tokens.sp2).height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border)) {
+                Row(Modifier.fillMaxWidth().padding(top = Tokens.sp2).height(Tokens.sp2).clip(RoundedCornerShape(Tokens.sp1)).background(c.border)) {
                     if (panel.rows.isEmpty()) Box(Modifier.fillMaxWidth(panel.fill.toFloat()).fillMaxHeight().background(c.accentFill))
                     val used = panel.rows.filter { it.kind == "used" }
                     val buffer = panel.rows.filter { it.kind == "buffer" }

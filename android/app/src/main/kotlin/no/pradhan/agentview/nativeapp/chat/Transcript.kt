@@ -26,9 +26,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Divider
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -44,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.contentDescription
@@ -95,7 +95,7 @@ import no.pradhan.agentview.nativeapp.ui.plural
 
 internal fun Modifier.gap(d: Dp?) = if (d == null) this else padding(top = d)
 
-private val WIDE_MAX = 1200.dp
+private val WIDE_MAX = Tokens.sp20 * 30
 
 @Composable
 fun Transcript(hub: Hub, view: ChatView, earlier: Int, settled: Boolean, chatId: String, cwd: String, running: Boolean, finding: Boolean, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> Unit, modifier: Modifier = Modifier, queued: List<Queued> = emptyList(), failed: String? = null, sessionId: String? = null, subFind: FindRequest? = null) {
@@ -223,9 +223,9 @@ private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<Fo
 @Composable
 private fun DayDivider(label: String) {
     Row(Modifier.fillMaxWidth().padding(bottom = Tokens.sp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        HorizontalDivider(Modifier.weight(1f), color = av.border, thickness = Tokens.hairline)
+        Divider(Modifier.weight(1f), color = av.border, thickness = Tokens.hairline)
         Text(label, style = Type.label, color = av.fgMuted, fontWeight = FontWeight.SemiBold)
-        HorizontalDivider(Modifier.weight(1f), color = av.border, thickness = Tokens.hairline)
+        Divider(Modifier.weight(1f), color = av.border, thickness = Tokens.hairline)
     }
 }
 
@@ -248,7 +248,7 @@ private fun DayPill(label: String, modifier: Modifier) {
 @Composable
 private fun NewLine() {
     Row(Modifier.fillMaxWidth().padding(bottom = Tokens.sp4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        HorizontalDivider(Modifier.weight(1f), color = av.err, thickness = Tokens.hairline)
+        Divider(Modifier.weight(1f), color = av.err, thickness = Tokens.hairline)
         Text("New", style = Type.label, color = av.err, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -257,9 +257,12 @@ private fun NewLine() {
 private fun JumpButton(replies: Int, modifier: Modifier, onClick: () -> Unit) {
     val label = if (replies > 0) "Jump to latest · ${plural(replies, "new reply", "new replies")}" else "Jump to latest"
     Box(modifier) {
-        Surface(Modifier.size(Tokens.touch).semantics { contentDescription = label }.clickable(onClick = onClick), shape = RoundedCornerShape(Tokens.radiusPill), color = av.raised, contentColor = av.fg, border = BorderStroke(Tokens.hairline, av.borderCard), shadowElevation = Tokens.elev2) {
-            Box(contentAlignment = Alignment.Center) { AvIcon("arrow-down", null, Tokens.icon) }
-        }
+        val shape = RoundedCornerShape(Tokens.radiusPill)
+        Box(
+            Modifier.size(Tokens.touch).shadow(Tokens.elev2, shape).clip(shape).background(av.raised).border(BorderStroke(Tokens.hairline, av.borderCard), shape)
+                .semantics { contentDescription = label }.clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { AvIcon("arrow-down", null, Tokens.icon, tint = av.fg) }
         if (replies > 0) Badge(if (replies > 9) "9+" else "$replies", BadgeTone.Quiet, Modifier.align(Alignment.TopEnd))
     }
 }
@@ -353,7 +356,7 @@ private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.Use
 @Composable
 private fun RewindFiles(p: RewindPreview) {
     if (p.error != null) return Text(p.error, style = Type.footnote, color = av.fgMuted)
-    Column(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.heightIn(max = Tokens.sp20 * 4.5f).verticalScroll(rememberScrollState())) {
         p.files.forEach { Text(it, style = Mono, color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         Text(buildAnnotatedString {
             append(rewindTotal(p.files.size) + " ")

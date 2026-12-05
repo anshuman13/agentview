@@ -17,7 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -88,6 +94,8 @@ fun Inline(
     else Row(modifier, horizontalArrangement = arrangement(justify, gap), verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
+// role and tone pick the style and colour; feature rows with their own Type style pass style and color instead.
+// color = Color.Unspecified takes the surrounding content colour (ContentColor).
 @Composable
 fun Text(
     text: String,
@@ -95,9 +103,45 @@ fun Text(
     role: TextRole = TextRole.Body,
     tone: TextTone = TextTone.Default,
     truncate: Boolean = false,
+    style: TextStyle = textStyle(role),
+    color: Color = textColor(role, tone, av),
+    maxLines: Int = if (truncate) 1 else Int.MAX_VALUE,
+    overflow: TextOverflow = if (truncate) TextOverflow.Ellipsis else TextOverflow.Clip,
+    softWrap: Boolean = true,
+    minLines: Int = 1,
+    fontWeight: FontWeight? = null,
+    fontStyle: FontStyle? = null,
+    textAlign: TextAlign? = null,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) = M3Text(
-    text, modifier, style = textStyle(role), color = textColor(role, tone, av),
-    maxLines = if (truncate) 1 else Int.MAX_VALUE, overflow = if (truncate) TextOverflow.Ellipsis else TextOverflow.Clip,
+    text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, minLines = minLines,
+    fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign, onTextLayout = onTextLayout,
+)
+
+// Text in a slot that sets its own style and colour (a PageHeader subtitle, a toolbar label); color overrides the slot's.
+@Composable
+fun SlotText(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, fontWeight: FontWeight? = null, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip) =
+    M3Text(text, modifier, color = color, fontWeight = fontWeight, maxLines = maxLines, overflow = overflow)
+
+// Rich text (spans, links) with the same defaults as the role overload.
+@Composable
+fun Text(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Type.body,
+    color: Color = av.fg,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    softWrap: Boolean = true,
+    minLines: Int = 1,
+    fontWeight: FontWeight? = null,
+    fontStyle: FontStyle? = null,
+    textAlign: TextAlign? = null,
+    inlineContent: Map<String, InlineTextContent> = emptyMap(),
+    onTextLayout: (TextLayoutResult) -> Unit = {},
+) = M3Text(
+    text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, minLines = minLines,
+    fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign, inlineContent = inlineContent, onTextLayout = onTextLayout,
 )
 
 @Composable

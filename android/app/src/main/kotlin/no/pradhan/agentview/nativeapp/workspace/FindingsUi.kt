@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.workspace
 
-import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
@@ -35,7 +36,7 @@ fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
     val review = all[target] ?: return
     val showFixAll = review.findings.size > 1 && !hub.readOnly
     SectionHeader("Findings", review.findings.size.toString(), action = if (review.at > 0 || showFixAll) ({
-        if (review.at > 0) Text("Reviewed ${since(review.at)}", style = Type.callout, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (review.at > 0) Text("Reviewed ${since(review.at)}", style = Type.callout, color = Color.Unspecified, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (showFixAll) Button("Fix all", { hub.askChat(findingsFixPrompt(review.findings)) }, size = ButtonSize.Sm, variant = ButtonVariant.Plain)
     }) else null)
     Group {

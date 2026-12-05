@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.SwipeRow
+import no.pradhan.agentview.nativeapp.ui.SwipeSide
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -28,10 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -340,7 +336,6 @@ internal fun StateDot(state: ChatState?) {
     StatusDot(d, desc = word)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatRow(title: String, meta: androidx.compose.ui.text.AnnotatedString, state: ChatState?, selected: Boolean, actions: RowActions, onClick: () -> Unit, run: LiveRun? = null, onResume: (() -> Unit)? = null) {
     val badge = run?.let { runBadge(it) }
@@ -349,28 +344,17 @@ private fun ChatRow(title: String, meta: androidx.compose.ui.text.AnnotatedStrin
     val unread = shown == ChatState.Done || shown == ChatState.Needs
     val body = @Composable { Box(Modifier.background(av.groupCard)) { ChatListRow(title, meta, shown, unread, selected, actions, onClick, run, badge, onResume) } }
     if (actions.onSwipePin == null) return body()
-    val pin by rememberUpdatedState(actions.onSwipePin)
-    val archive by rememberUpdatedState(actions.onSwipeArchive)
-    val haptic = LocalHapticFeedback.current
-    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
-        when (v) {
-            SwipeToDismissBoxValue.StartToEnd -> { haptic.performHapticFeedback(HapticFeedbackType.Confirm); pin?.invoke() }
-            SwipeToDismissBoxValue.EndToStart -> archive?.let { haptic.performHapticFeedback(HapticFeedbackType.Confirm); it() }
-            else -> {}
-        }
-        false
-    })
-    SwipeToDismissBox(
-        state = swipe,
-        enableDismissFromEndToStart = actions.onSwipeArchive != null,
-        backgroundContent = {
-            when (swipe.dismissDirection) {
-                SwipeToDismissBoxValue.StartToEnd -> SwipeLabel(av.accentSoft, if (actions.pinned) "pinned" else "pin", if (actions.pinned) "Unpin" else "Pin", av.onSecondaryContainer, start = true)
-                SwipeToDismissBoxValue.EndToStart -> SwipeLabel(av.errContainer, "archive", "Archive", av.onErrContainer)
-                else -> SwipeLabel(av.groupCard)
+    SwipeRow(
+        onStart = actions.onSwipePin,
+        onEnd = actions.onSwipeArchive,
+        background = { side ->
+            when (side) {
+                SwipeSide.Start -> SwipeLabel(av.accentSoft, if (actions.pinned) "pinned" else "pin", if (actions.pinned) "Unpin" else "Pin", av.onSecondaryContainer, start = true)
+                SwipeSide.End -> SwipeLabel(av.errContainer, "archive", "Archive", av.onErrContainer)
+                SwipeSide.None -> SwipeLabel(av.groupCard)
             }
         },
-        content = { body() },
+        content = body,
     )
 }
 

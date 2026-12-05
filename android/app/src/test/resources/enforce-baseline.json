@@ -1,72 +1,4 @@
 {
-    "app/FeatureUseUi.kt": {
-        "material3-import": 2
-    },
-    "app/Shell.kt": {
-        "material3-import": 10
-    },
-    "chat/BuildCard.kt": {
-        "material3-import": 1
-    },
-    "chat/ChatHeader.kt": {
-        "material3-import": 1
-    },
-    "chat/ChatScreen.kt": {
-        "material3-import": 1
-    },
-    "chat/ChatSheets.kt": {
-        "material3-import": 1
-    },
-    "chat/Composer.kt": {
-        "material3-import": 2
-    },
-    "chat/ComposerSheets.kt": {
-        "material3-import": 1,
-        "raw-dp": 4
-    },
-    "chat/DiagramCard.kt": {
-        "material3-import": 2
-    },
-    "chat/ElementChips.kt": {
-        "material3-import": 1
-    },
-    "chat/FindInChat.kt": {
-        "material3-import": 1
-    },
-    "chat/MemoryUi.kt": {
-        "material3-import": 1
-    },
-    "chat/Pending.kt": {
-        "material3-import": 1
-    },
-    "chat/ReviewCard.kt": {
-        "material3-import": 1
-    },
-    "chat/SubChatRows.kt": {
-        "material3-import": 1
-    },
-    "chat/TaskLines.kt": {
-        "material3-import": 2
-    },
-    "chat/Transcript.kt": {
-        "material3-import": 3,
-        "raw-dp": 2
-    },
-    "chat/TranscriptBox.kt": {
-        "material3-import": 2
-    },
-    "chat/TranscriptSteps.kt": {
-        "material3-import": 2
-    },
-    "chat/UserRow.kt": {
-        "material3-import": 1
-    },
-    "chat/VoiceMode.kt": {
-        "material3-import": 1
-    },
-    "chat/WorkScreen.kt": {
-        "material3-import": 1
-    },
     "codex/CodexDateSheet.kt": {
         "material3-import": 1
     },
@@ -186,12 +118,6 @@
     "ops/UsageUi.kt": {
         "material3-import": 1
     },
-    "sessions/SessionRows.kt": {
-        "material3-import": 5
-    },
-    "sessions/Sessions.kt": {
-        "material3-import": 2
-    },
     "travel/TravelSheets.kt": {
         "material3-import": 1,
         "raw-dp": 2
@@ -199,26 +125,5 @@
     "travel/TravelUi.kt": {
         "material3-import": 1,
         "raw-dp": 5
-    },
-    "workspace/BrowserUi.kt": {
-        "material3-import": 1
-    },
-    "workspace/ChangesUi.kt": {
-        "material3-import": 1
-    },
-    "workspace/DocBlocksUi.kt": {
-        "material3-import": 1
-    },
-    "workspace/FilesUi.kt": {
-        "material3-import": 1
-    },
-    "workspace/FindingsUi.kt": {
-        "material3-import": 1
-    },
-    "workspace/PagesUi.kt": {
-        "material3-import": 1
-    },
-    "workspace/TerminalUi.kt": {
-        "material3-import": 2
     }
 }

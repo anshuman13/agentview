@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.SlotText
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,7 +46,7 @@ fun WorkScreen(hub: Hub, turn: String, onBack: () -> Unit, onOpenAgent: (String)
         else -> "Done" to av.ok
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(prompt.ifEmpty { "Tool calls" }, onBack, subtitle = { Text(word, color = tone, fontWeight = FontWeight.SemiBold, maxLines = 1) })
+        PageHeader(prompt.ifEmpty { "Tool calls" }, onBack, subtitle = { SlotText(word, color = tone, fontWeight = FontWeight.SemiBold, maxLines = 1) })
         Text(if (word == "Done") "What Claude did" else "What Claude is doing", style = Type.label, color = av.fgMuted, modifier = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
         if (hidden.isEmpty()) {
             EmptyState("No tool calls", "This turn is not in the loaded chat, or it ran no tools", icon = "list-tree")

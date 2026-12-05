@@ -30,8 +30,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Divider
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -134,7 +134,7 @@ private fun StepList(fold: FoldRow.Fold, steps: List<StatusStep>, live: Boolean)
     val spin = @Composable { WorkDots() }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).border(Tokens.hairline, av.borderCard, RoundedCornerShape(Tokens.radiusLg))) {
         steps.forEachIndexed { i, s ->
-            if (i > 0) HorizontalDivider(thickness = Tokens.hairline, color = av.borderCard)
+            if (i > 0) Divider(thickness = Tokens.hairline, color = av.borderCard)
             when {
                 s.done -> StepLine({ AvIcon("check", null, Tokens.sp5, tint = av.ok) }, s.title, av.fg)
                 s == current -> StepLine(spin, fold.now.ifEmpty { s.title }, av.fgStrong)
@@ -142,7 +142,7 @@ private fun StepList(fold: FoldRow.Fold, steps: List<StatusStep>, live: Boolean)
             }
         }
         if (live && current == null && fold.now.isNotEmpty()) {
-            HorizontalDivider(thickness = Tokens.hairline, color = av.borderCard)
+            Divider(thickness = Tokens.hairline, color = av.borderCard)
             StepLine(spin, fold.now, av.fgStrong)
         }
     }

@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Divider
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +55,7 @@ fun DiagramCard(src: String, onOpen: (() -> Unit)? = null) {
             IconBtn("code", if (source) "Hide source" else "Show source", { source = !source }, on = source)
         }
         if (source) {
-            HorizontalDivider(color = av.border, thickness = Tokens.hairline)
+            Divider(color = av.border, thickness = Tokens.hairline)
             Text(src, style = Mono, color = av.fg, softWrap = false, modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(Tokens.sp6))
         }
     }

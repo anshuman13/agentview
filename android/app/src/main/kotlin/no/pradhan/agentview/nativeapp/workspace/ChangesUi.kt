@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.SlotText
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -316,12 +317,12 @@ fun ChangesPager(hub: Hub, paths: List<String>, start: Int, reviewed: Set<String
     Column(Modifier.fillMaxSize()) {
         PageHeader(path.substringAfterLast('/'), onBack, subtitle = {
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                Text("${paths.indexOf(path) + 1} of ${paths.size}", maxLines = 1)
+                SlotText("${paths.indexOf(path) + 1} of ${paths.size}", maxLines = 1)
                 if (c != null) {
-                    Text("+${c.first}", color = av.diffAdd, maxLines = 1)
-                    Text("-${c.second}", color = av.diffDel, maxLines = 1)
+                    SlotText("+${c.first}", color = av.diffAdd, maxLines = 1)
+                    SlotText("-${c.second}", color = av.diffDel, maxLines = 1)
                 }
-                parentOf(path).ifEmpty { null }?.let { Text(it, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                parentOf(path).ifEmpty { null }?.let { SlotText(it, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
             }
         })
         androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.weight(1f), key = { paths.getOrElse(it) { "" } }) { page ->

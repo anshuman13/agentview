@@ -4,7 +4,7 @@ import no.pradhan.agentview.nativeapp.ui.DiffLine
 import androidx.activity.compose.BackHandler
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background

@@ -19,7 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.SlotText
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -64,7 +65,7 @@ fun pageRepo(hub: Hub): String {
 @Composable
 fun WorkspaceHeader(hub: Hub, title: String, onBack: (() -> Unit)?, sub: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     val folder = pageFolder(hub)
-    PageHeader(title, onBack, subtitle = { Text(sub ?: folder, maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = actions)
+    PageHeader(title, onBack, subtitle = { SlotText(sub ?: folder, maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = actions)
 }
 
 // A page body on the grouped background.

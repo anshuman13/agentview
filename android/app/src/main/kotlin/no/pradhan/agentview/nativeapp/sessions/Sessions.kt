@@ -13,8 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import no.pradhan.agentview.nativeapp.ui.PullToRefresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -173,7 +172,6 @@ private fun RepoSessions(repo: RepoGroup, rows: ChatRows, filters: SessionsFilte
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AllSessions(rows: ChatRows, filters: SessionsFilters, hits: List<MessageHit>, held: HeldOrder, onNewChat: (RepoChoice) -> Unit) {
     val hub = rows.hub
@@ -210,7 +208,7 @@ private fun AllSessions(rows: ChatRows, filters: SessionsFilters, hits: List<Mes
                     Chip("${profileLabel(k)} ${all.count { segmentOf(it.key) == k }}", { hub.setChatSegment(k) }, on = segment == k, tone = if (k == WORK) ChipTone.Work else ChipTone.Personal)
                 }
             }
-            PullToRefreshBox(refreshing, { refresh() }, Modifier.weight(1f)) {
+            PullToRefresh(refreshing, { refresh() }, Modifier.weight(1f)) {
                 when {
                     waitingForServer -> OfflineSessions(rows)
                     else -> {

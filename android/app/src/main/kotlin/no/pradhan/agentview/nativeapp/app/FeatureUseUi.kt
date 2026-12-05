@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +27,8 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.SnackHost
+import no.pradhan.agentview.nativeapp.ui.ToastResult
+import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.plural
@@ -59,12 +59,12 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
     var span by remember { mutableStateOf(30) }
     val on by hub.featureUse.collectAsState()
     val hidden by hub.hiddenFeatures.collectAsState()
-    val snackState = remember { SnackbarHostState() }
+    val snackState = remember { ToastState() }
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snackState)
     val snack = { text: String, undo: (() -> Unit)? ->
         scope.launch {
-            if (show(text, if (undo != null) "Undo" else null, SNACK_MS) == SnackbarResult.ActionPerformed) undo?.invoke()
+            if (show(text, if (undo != null) "Undo" else null, SNACK_MS) == ToastResult.ActionPerformed) undo?.invoke()
         }
         Unit
     }

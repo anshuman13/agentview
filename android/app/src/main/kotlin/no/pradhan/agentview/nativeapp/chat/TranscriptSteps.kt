@@ -27,8 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Spinner
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -154,7 +154,7 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
     Column(Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = Tokens.touch)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(Tokens.leadWidth), contentAlignment = Alignment.CenterStart) {
-                if (state == "pending") CircularProgressIndicator(Modifier.size(Tokens.sp6), strokeWidth = Tokens.stroke, color = av.fgFaint)
+                if (state == "pending") Spinner(small = true, modifier = Modifier.size(Tokens.sp6))
                 else AvIcon(stepIcon(tone), null, Tokens.iconSm, tint = if (bad) av.err else toneColor(tone))
             }
             val text = if (bad) av.err else av.fgMuted
@@ -269,7 +269,7 @@ internal fun AlarmCard(it: Item.Step, running: Boolean) {
             Text(card.time, style = Type.display, color = av.fgStrong)
             if (card.label.isNotEmpty()) Text(card.label, style = Type.body, color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                if (card.tone == AlarmTone.Pending) CircularProgressIndicator(Modifier.size(Tokens.sp6), strokeWidth = Tokens.stroke, color = av.fgFaint)
+                if (card.tone == AlarmTone.Pending) Spinner(small = true, modifier = Modifier.size(Tokens.sp6))
                 Text(card.status, style = Type.meta, color = if (card.tone == AlarmTone.Error) av.err else av.metaFg)
             }
         }

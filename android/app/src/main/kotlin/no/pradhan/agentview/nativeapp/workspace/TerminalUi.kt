@@ -18,8 +18,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Divider
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -114,7 +114,7 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
                 itemsIndexed(lines, key = { i, _ -> i }, contentType = { _, _ -> "line" }) { _, l -> Text(termText(l), Modifier.horizontalScroll(scroll), style = TermMono, color = av.fg, softWrap = false) }
             }
         }
-        HorizontalDivider(color = av.border, thickness = Tokens.hairline)
+        Divider(color = av.border, thickness = Tokens.hairline)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             TERM_KEYS.forEach { (label, seq) -> Chip(label, { send(seq) }) }
         }

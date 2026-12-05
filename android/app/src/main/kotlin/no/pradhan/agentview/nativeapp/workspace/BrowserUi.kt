@@ -18,7 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.SlotText
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -120,7 +121,7 @@ fun BrowserScreen(hub: Hub, onBack: () -> Unit) {
     LaunchedEffect(view.state.state, serversTick) { if (view.on) servers = runCatching { hub.devServers() }.getOrNull() ?: servers }
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Browser", onBack, subtitle = tab?.let { { Text(tabTitle(it), maxLines = 1) } }) {
+        PageHeader("Browser", onBack, subtitle = tab?.let { { SlotText(tabTitle(it), maxLines = 1) } }) {
             val tools = view.on && !hub.readOnly
             if (tools) IconBtn("inspect", if (picking) "Stop picking" else "Pick an element", { picking = !picking; marking = false }, on = picking)
             if (tools) IconBtn("edit", if (marking) "Close markup" else "Mark up", { marking = !marking; picking = false }, on = marking)
