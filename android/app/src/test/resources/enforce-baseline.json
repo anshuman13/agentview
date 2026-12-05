@@ -1,0 +1,224 @@
+{
+    "app/FeatureUseUi.kt": {
+        "material3-import": 2
+    },
+    "app/Shell.kt": {
+        "material3-import": 10
+    },
+    "chat/BuildCard.kt": {
+        "material3-import": 1
+    },
+    "chat/ChatHeader.kt": {
+        "material3-import": 1
+    },
+    "chat/ChatScreen.kt": {
+        "material3-import": 1
+    },
+    "chat/ChatSheets.kt": {
+        "material3-import": 1
+    },
+    "chat/Composer.kt": {
+        "material3-import": 2
+    },
+    "chat/ComposerSheets.kt": {
+        "material3-import": 1,
+        "raw-dp": 4
+    },
+    "chat/DiagramCard.kt": {
+        "material3-import": 2
+    },
+    "chat/ElementChips.kt": {
+        "material3-import": 1
+    },
+    "chat/FindInChat.kt": {
+        "material3-import": 1
+    },
+    "chat/MemoryUi.kt": {
+        "material3-import": 1
+    },
+    "chat/Pending.kt": {
+        "material3-import": 1
+    },
+    "chat/ReviewCard.kt": {
+        "material3-import": 1
+    },
+    "chat/SubChatRows.kt": {
+        "material3-import": 1
+    },
+    "chat/TaskLines.kt": {
+        "material3-import": 2
+    },
+    "chat/Transcript.kt": {
+        "material3-import": 3,
+        "raw-dp": 2
+    },
+    "chat/TranscriptBox.kt": {
+        "material3-import": 2
+    },
+    "chat/TranscriptSteps.kt": {
+        "material3-import": 2
+    },
+    "chat/UserRow.kt": {
+        "material3-import": 1
+    },
+    "chat/VoiceMode.kt": {
+        "material3-import": 1
+    },
+    "chat/WorkScreen.kt": {
+        "material3-import": 1
+    },
+    "codex/CodexDateSheet.kt": {
+        "material3-import": 1
+    },
+    "codex/CodexScreen.kt": {
+        "material3-import": 10,
+        "raw-dp": 1
+    },
+    "codex/CodexSheets.kt": {
+        "material3-import": 5
+    },
+    "codex/CodexUi.kt": {
+        "material3-import": 5,
+        "raw-dp": 1
+    },
+    "codex/MoreUi.kt": {
+        "material3-import": 1
+    },
+    "codex/OverviewPage.kt": {
+        "material3-import": 1
+    },
+    "codex/ReplyUi.kt": {
+        "material3-import": 2
+    },
+    "codex/WeekBoard.kt": {
+        "material3-import": 1,
+        "raw-dp": 1
+    },
+    "codex/WeekStrip.kt": {
+        "material3-import": 1,
+        "raw-dp": 2
+    },
+    "codex/autopilot/AutopilotUi.kt": {
+        "material3-import": 1
+    },
+    "codex/autopilot/ReviewCard.kt": {
+        "material3-import": 1
+    },
+    "codex/autopilot/RunsUi.kt": {
+        "material3-import": 1
+    },
+    "codex/jobs/JobPageUi.kt": {
+        "material3-import": 1
+    },
+    "codex/jobs/JobsUi.kt": {
+        "material3-import": 1
+    },
+    "codex/meetings/MeetingPage.kt": {
+        "material3-import": 1
+    },
+    "codex/meetings/MeetingParts.kt": {
+        "material3-import": 1
+    },
+    "codex/meetings/PersonUi.kt": {
+        "material3-import": 1
+    },
+    "codex/meetings/SeriesUi.kt": {
+        "material3-import": 1
+    },
+    "codex/wiki/WikiClaimRow.kt": {
+        "material3-import": 1
+    },
+    "codex/wiki/WikiReview.kt": {
+        "material3-import": 5
+    },
+    "codex/wiki/WikiSections.kt": {
+        "material3-import": 1
+    },
+    "finance/Charts.kt": {
+        "material3-import": 1,
+        "raw-dp": 13
+    },
+    "finance/FinanceSheets.kt": {
+        "material3-import": 1
+    },
+    "finance/FinanceUi.kt": {
+        "material3-import": 1
+    },
+    "finance/InstrumentUi.kt": {
+        "material3-import": 1
+    },
+    "finance/MarketUi.kt": {
+        "material3-import": 1
+    },
+    "finance/MarketsUi.kt": {
+        "material3-import": 1,
+        "raw-dp": 5
+    },
+    "finance/PersonalUi.kt": {
+        "material3-import": 1
+    },
+    "finance/PortfolioUi.kt": {
+        "material3-import": 1
+    },
+    "finance/SearchSheet.kt": {
+        "material3-import": 1
+    },
+    "finance/StockUi.kt": {
+        "material3-import": 1
+    },
+    "finance/WatchlistUi.kt": {
+        "material3-import": 1,
+        "raw-dp": 1
+    },
+    "ops/AgentsUi.kt": {
+        "material3-import": 1
+    },
+    "ops/DeployUi.kt": {
+        "material3-import": 1
+    },
+    "ops/McpUi.kt": {
+        "material3-import": 1,
+        "raw-dp": 1
+    },
+    "ops/PullsUi.kt": {
+        "material3-import": 1
+    },
+    "ops/UsageUi.kt": {
+        "material3-import": 1
+    },
+    "sessions/SessionRows.kt": {
+        "material3-import": 5
+    },
+    "sessions/Sessions.kt": {
+        "material3-import": 2
+    },
+    "travel/TravelSheets.kt": {
+        "material3-import": 1,
+        "raw-dp": 2
+    },
+    "travel/TravelUi.kt": {
+        "material3-import": 1,
+        "raw-dp": 5
+    },
+    "workspace/BrowserUi.kt": {
+        "material3-import": 1
+    },
+    "workspace/ChangesUi.kt": {
+        "material3-import": 1
+    },
+    "workspace/DocBlocksUi.kt": {
+        "material3-import": 1
+    },
+    "workspace/FilesUi.kt": {
+        "material3-import": 1
+    },
+    "workspace/FindingsUi.kt": {
+        "material3-import": 1
+    },
+    "workspace/PagesUi.kt": {
+        "material3-import": 1
+    },
+    "workspace/TerminalUi.kt": {
+        "material3-import": 2
+    }
+}

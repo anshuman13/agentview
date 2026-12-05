@@ -1,0 +1,175 @@
+// Design system enforcement: features build UI from `ui` components and tokens.
+// Existing violations sit in enforce.baseline.json (file -> rule -> count). The test fails when a count rises,
+// a new file or rule appears, or a count falls without the baseline being lowered, so the baseline only shrinks.
+// After a migration, lower the numbers by hand or run `ENFORCE_SHRINK=1 bun test src/ui/enforce.test.ts` in web/,
+// which only ever lowers or removes entries.
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, it } from 'bun:test';
+import ts from 'typescript';
+
+type Counts = Record<string, Record<string, number>>;
+
+const src = path.join(__dirname, '..');
+const baselinePath = path.join(__dirname, 'enforce.baseline.json');
+
+export const RULES = [
+  'raw-button', // <button> outside ui/: use Button, IconButton or Chip
+  'raw-input', // <input>, <select>, <textarea>: use TextField, Select, Checkbox, Switch or RadioGroup
+  'inline-style', // style={{ … }}: use a class and tokens
+  'title-attr', // title= on an intrinsic element: use Tooltip
+  'aria-role', // role="dialog|tab|listbox|menu": use Dialog, Tabs, QuickPick or Menu
+  'css-px', // px other than 1px in features/*.css (media conditions exempt): use spacing and size tokens
+  'css-radius', // literal border-radius: use --radius-*
+  'css-shadow', // literal box-shadow: use --shadow-*
+  'css-colour', // #hex, rgb(), rgba(), hsl() or a named colour: use colour tokens
+  'css-duration', // literal duration in transition or animation: use --dur-* / motion tokens
+  'css-z', // numeric z-index: use --z-*
+] as const;
+
+const walk = (dir: string, keep: (name: string) => boolean, skipDir = (_: string) => false): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return skipDir(p) ? [] : walk(p, keep, skipDir);
+    return keep(e.name) ? [p] : [];
+  });
+
+const ROLES = new Set(['dialog', 'tab', 'listbox', 'menu']);
+
+/** TSX rules for one source file. */
+export function scanTsx(code: string, name = 'x.tsx'): Record<string, number> {
+  const out: Record<string, number> = {};
+  const add = (rule: string) => (out[rule] = (out[rule] ?? 0) + 1);
+  const sf = ts.createSourceFile(name, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText(sf);
+      const intrinsic = /^[a-z]/.test(tag) && !tag.includes('.');
+      if (tag === 'button') add('raw-button');
+      if (tag === 'input' || tag === 'select' || tag === 'textarea') add('raw-input');
+      for (const a of node.attributes.properties) {
+        if (!ts.isJsxAttribute(a)) continue;
+        const attr = a.name.getText(sf);
+        const init = a.initializer;
+        if (attr === 'style' && init && ts.isJsxExpression(init) && init.expression && ts.isObjectLiteralExpression(init.expression)) add('inline-style');
+        if (attr === 'title' && intrinsic) add('title-attr');
+        if (attr === 'role' && init) {
+          const lit = ts.isStringLiteral(init) ? init : ts.isJsxExpression(init) && init.expression && ts.isStringLiteralLike(init.expression) ? init.expression : undefined;
+          if (lit && ROLES.has(lit.text)) add('aria-role');
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return out;
+}
+
+const NAMED = new Set(
+  'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen'.split(
+    ' ',
+  ),
+);
+
+/** Strips var(...) calls, including nested ones, so token references never count as literals. */
+const stripVars = (v: string): string => {
+  let prev = '';
+  while (prev !== v) {
+    prev = v;
+    v = v.replace(/var\([^()]*\)/g, '');
+  }
+  return v;
+};
+
+/** CSS rules for one features/*.css file: declarations only, so selectors and @media conditions never count. */
+export function scanCss(css: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  const add = (rule: string, n = 1) => n && (out[rule] = (out[rule] ?? 0) + n);
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of text.matchAll(/([-\w]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
+    const prop = m[1].toLowerCase();
+    const value = m[2].replace(/"[^"]*"|'[^']*'/g, '""').replace(/url\([^)]*\)/g, '');
+    add('css-px', [...value.matchAll(/(?<![\w.-])-?(\d*\.?\d+)px\b/g)].filter((p) => Number(p[1]) !== 1).length);
+    const bare = stripVars(value);
+    if (/radius$/.test(prop) && /(?<![\w-])(?!0(?![.\d]))\d*\.?\d+/.test(bare)) add('css-radius');
+    if (prop === 'box-shadow' && !/^\s*(none|inherit|initial|unset)?\s*(!important)?\s*$/.test(bare)) add('css-shadow');
+    const colours =
+      [...value.matchAll(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/gi)].length +
+      [...value.replace(/--[-\w]+/g, '').matchAll(/(?<![-\w])[a-z]+(?![-\w(])/gi)].filter((w) => NAMED.has(w[0].toLowerCase())).length;
+    add('css-colour', colours);
+    if (/^(transition|animation)(-duration|-delay)?$/.test(prop) && /(?<![-\w])(?:\d*\.)?\d+m?s\b/.test(bare.replace(/(?<![\d.])0m?s\b/g, ''))) add('css-duration');
+    if (prop === 'z-index' && /^\s*-?\d/.test(value)) add('css-z');
+  }
+  return out;
+}
+
+const rel = (f: string) => path.relative(src, f).split(path.sep).join('/');
+
+function scanAll(): Counts {
+  const counts: Counts = {};
+  const put = (file: string, c: Record<string, number>) => {
+    if (Object.keys(c).length) counts[file] = Object.fromEntries(Object.entries(c).sort(([a], [b]) => a.localeCompare(b)));
+  };
+  const tsx = walk(src, (n) => /\.tsx$/.test(n) && !/\.test\.tsx$/.test(n), (d) => d === path.join(src, 'ui'));
+  for (const f of tsx) put(rel(f), scanTsx(readFileSync(f, 'utf8'), f));
+  for (const f of walk(path.join(src, 'styles', 'features'), (n) => n.endsWith('.css'))) put(rel(f), scanCss(readFileSync(f, 'utf8')));
+  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+const write = (c: Counts) => writeFileSync(baselinePath, JSON.stringify(c, null, 2) + '\n');
+
+it('feature files only shrink their enforcement baseline', () => {
+  const actual = scanAll();
+  if (!existsSync(baselinePath)) write(actual);
+  let baseline: Counts = JSON.parse(readFileSync(baselinePath, 'utf8'));
+  if (process.env.ENFORCE_SHRINK) {
+    const lowered: Counts = {};
+    for (const [file, rules] of Object.entries(baseline)) {
+      const kept = Object.fromEntries(
+        Object.entries(rules).flatMap(([rule, n]) => {
+          const now = actual[file]?.[rule] ?? 0;
+          return now ? [[rule, Math.min(n, now)]] : [];
+        }),
+      );
+      if (Object.keys(kept).length) lowered[file] = kept;
+    }
+    write(lowered);
+    baseline = lowered;
+  }
+  const problems: string[] = [];
+  for (const file of new Set([...Object.keys(actual), ...Object.keys(baseline)])) {
+    for (const rule of new Set([...Object.keys(actual[file] ?? {}), ...Object.keys(baseline[file] ?? {})])) {
+      const now = actual[file]?.[rule] ?? 0;
+      const was = baseline[file]?.[rule] ?? 0;
+      if (now > was) problems.push(`${file} ${rule}: ${now} violations, baseline allows ${was}; use the ui components and tokens`);
+      if (now < was) problems.push(`${file} ${rule}: down to ${now} from ${was}; lower enforce.baseline.json to ${now}`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+it('uses Button, not hand-made link or wk-act buttons, anywhere outside ui/', () => {
+  const tsx = walk(src, (n) => /\.tsx$/.test(n) && !/\.test\.tsx$/.test(n), (d) => d === path.join(src, 'ui'));
+  const raw = tsx.flatMap((f) =>
+    readFileSync(f, 'utf8')
+      .split('\n')
+      .flatMap((line, i) => (/<button className="link"|"wk-act"/.test(line) ? [`${rel(f)}:${i + 1}`] : [])),
+  );
+  expect(raw).toEqual([]);
+});
+
+it('every rule id fires on a sample', () => {
+  const tsx = scanTsx(
+    `const A = () => <div role="dialog" title="x" style={{ color: 'red' }}><button /><input /><select /><textarea /><Foo title="ok" role="tab" style={s} /></div>;`,
+  );
+  expect(tsx).toEqual({ 'aria-role': 2, 'inline-style': 1, 'raw-button': 1, 'raw-input': 3, 'title-attr': 1 });
+  const css = scanCss(`
+    /* 9px #fff in a comment */
+    @media (max-width: 700px) { .a:hover { padding: 4px 1px; margin: 0 -1px; } }
+    .b { border-radius: 6px; border-top-left-radius: var(--radius-sm); border-radius: 0; box-shadow: 0 1px 2px rgba(0,0,0,.2); box-shadow: var(--shadow-1); }
+    .c { color: #abc; background: white; border-color: transparent currentColor; outline-color: var(--green); background: hsl(1 2% 3%); }
+    .d { transition: opacity 120ms ease; transition: opacity var(--dur-fast); animation: spin 1s linear infinite; transition-delay: 0s; z-index: 10; z-index: var(--z-menu); }
+  `);
+  expect(css).toEqual({ 'css-colour': 4, 'css-duration': 2, 'css-px': 3, 'css-radius': 1, 'css-shadow': 1, 'css-z': 1 });
+  expect(Object.keys({ ...tsx, ...css }).sort()).toEqual([...RULES].sort());
+});
