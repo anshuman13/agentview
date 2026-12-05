@@ -80,7 +80,7 @@ dependencies {
 android.sourceSets.getByName("test").kotlin.srcDir("../buildSrc/src/main/kotlin")
 
 tasks.register("generateTokens") {
-    val css = rootProject.file("../web/src/styles/tokens.css")
+    val css = rootProject.file("tokens.css")
     val out = file("src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Tokens.kt")
     inputs.file(css)
     outputs.file(out)

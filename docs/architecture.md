@@ -110,6 +110,8 @@ under test, and the mock must export every name its importers use. Never create 
 that settles `p`: Bun blocks on it.
 
 The native Android client in `android/` speaks the same protocol; see [Phone and other Macs](macs.md#native-android-app).
+Its design tokens come from `android/tokens.css`, a frozen copy of the web tokens from 5 Dec 2026: web token changes no
+longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that file.
 
 ## Code shape
 

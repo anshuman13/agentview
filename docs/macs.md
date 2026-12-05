@@ -20,8 +20,9 @@ websockets from other websites, including other servers on localhost.
 desktop window app. The phone app talks to the same
 server as the web app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` hub proxy.
 
-Colors, type and spacing come from `web/src/styles/tokens.css` and the icons from the codicons in `node_modules`:
-`./gradlew generateTokens generateIcons` writes `Tokens.kt` and `Codicons.kt`, so a token change reaches the app on the
+Colors, type and spacing come from `android/tokens.css` (a frozen copy of the web tokens from 5 Dec 2026, edited only
+for Android) and the icons from the codicons in `node_modules`:
+`./gradlew generateTokens generateIcons` writes `Tokens.kt` and `Codicons.kt`, so a change to that file reaches the app on the
 next generate and build. TokenGen applies native overrides, listed under Phone in `design-system.md`. Screens build from the shared components in `Components.kt`.
 The two text fonts in `res/font` are Latin subsets (Basic Latin, Latin-1 and Latin Extended-A, general punctuation, arrows): redo them with `hb-subset <font>.ttf --unicodes=... --layout-features='*'` when the UI needs a glyph outside that.
 

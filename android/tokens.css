@@ -1,0 +1,426 @@
+/*
+  Design tokens. Modelled on how claude.ai styles itself: a small set of raw
+  primitives (scales) that nothing outside this file names by value, and
+  semantic tokens that say what a value is for (bg, raised, fg-muted, accent,
+  err) and are the only thing components read. A theme only reassigns the
+  semantic colour tokens on :root[data-theme]; scales are theme independent.
+
+  1. Scales: spacing (2px unit, --sp-N = N * 2px), type, line height, radius,
+     control sizes, elevation, motion, z-index.
+  2. Semantic colours for dark (default) and light, taken from KiroCrew's
+     Claude app look: warm greys and a blue accent. Every colour has
+     one meaning, used the same way everywhere:
+     - Neutral: greys for chrome, icons and text. Icons are grey, white when
+       active; they never get a colour of their own.
+     - Accent: interaction only (selection, focus, links, primary action,
+       live/running). Never decoration.
+     - Status: --err, --warn, --ok, only for state, always with an icon or
+       text. --ok stays apart from the accent so done never reads as a link.
+       --err is failed, late or blocked; --warn is waiting, needs review or
+       pending; --ok is done; running is the accent.
+     - Accent text and fills: --accent-text for links and text, --accent-fill
+       behind white text, so both reach 4.5:1.
+     - Identity: --agent (subagents), --work and --personal; things you tell
+       apart at a glance.
+     - Area: --c-task blue, --c-meeting violet, --c-knowledge brown, --c-job
+       (--agent), --c-travel sky, --c-finance green, each with a -soft wash at
+       --tint. Only on Codex area tiles and marks, never bare text.
+     - Charts: --chart-1..6 (blue, orange, aqua, yellow, magenta, violet),
+       the dataviz skill's palette, validated for colour blindness in both
+       themes, for series, bars and allocation swatches in that order, never
+       cycled past six. --gain and --loss colour gains and losses (text and
+       marks, always with a sign); --chart-grid is baselines and gridlines.
+       --heat-loss-3..1, --heat-0, --heat-gain-1..3 are the heatmap's
+       diverging scale (heatStep -3..3), with --heat-ink as tile text.
+     - Content: diffs, syntax and the terminal's ANSI colours read the hues.
+     Add a colour only by giving it one of these roles.
+  Components use only these names; one-off geometry (tree indents, fixed
+  widths) stays local to its feature file.
+*/
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --list-pad: var(--sp-8);
+  --md-gap: var(--sp-7);
+  --md-item-gap: var(--sp-2);
+  --md-head-gap: var(--sp-10);
+  --row-h: 40px;
+  --row-state-w: 80px;
+  --row-title: var(--fs-lg);
+  --row-meta: var(--fs-sm);
+  --meta-fg: var(--fg-muted);
+  --hairline: 1px solid var(--border);
+  --sp-1: 2px;
+  --sp-2: 4px;
+  --sp-3: 6px;
+  --sp-4: 8px;
+  --sp-5: 10px;
+  --sp-6: 12px;
+  --sp-7: 14px;
+  --sp-8: 16px;
+  --sp-10: 20px;
+  --sp-12: 24px;
+  --sp-16: 32px;
+  --sp-20: 40px;
+  --sp-24: 48px;
+
+  --font: 'AV Straight Quotes', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-doc: var(--font);
+  --font-serif: ui-serif, 'Iowan Old Style', Charter, Georgia, 'Noto Serif', serif;
+  --mono: 'JetBrains Mono', 'SF Mono', Menlo, Monaco, monospace;
+  --fs-large-title: 34px;
+  --fs-title1: 28px;
+  --fs-title2: 22px;
+  --fs-title3: 20px;
+  --fs-headline: 17px;
+  --fs-body: 17px;
+  --fs-callout: 16px;
+  --fs-subheadline: 15px;
+  --fs-footnote: 13px;
+  --fs-caption: 12px;
+  --fs-caption2: 11px;
+  --fs-2xs: 10px;
+  --code-fs: 13px; /* Settings > Appearance > Code font size */
+  --fs-xs: var(--fs-caption2);
+  --fs-sm: var(--fs-caption);
+  --fs-md: var(--fs-footnote);
+  --fs-lg: 14px;
+  --fs-xl: var(--fs-subheadline);
+  --fs-2xl: var(--fs-callout); /* also the minimum that stops iOS zooming into a focused field */
+  --fs-3xl: 18px;
+  --fs-4xl: var(--fs-title2);
+  --fs-5xl: 26px;
+  --fs-6xl: var(--fs-title1);
+  --lh-none: 1;
+  --lh-tight: 1.3;
+  --lh-snug: 1.4;
+  --lh: 1.5;
+  --lh-relaxed: 1.6;
+  --lh-loose: 1.7;
+  --line-xs: 16px;
+  --line-sm: 18px;
+  --line-md: 20px;
+  --line-lg: 22px;
+  --tracking-tight: -0.01em;
+  --tracking: 0.02em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.08em;
+
+  --icon-sm: 14px;
+  --icon: 16px;
+  --icon-md: 18px;
+  --icon-lg: 20px;
+  --icon-xl: 24px;
+  --icon-hero: 40px;
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-sheet: 16px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+
+  --size-2xs: 16px;
+  --size-xs: 18px;
+  --size-sm: 20px;
+  --size-row: 22px;
+  --size-md: 24px;
+  --size-lg: 26px;
+  --size-xl: 28px;
+  --size-2xl: 32px;
+  --size-bar: 35px;
+  --touch-sm: 36px;
+  --touch-md: 40px;
+  --touch: 44px;
+  --control-sm: 28px;
+  --control-md: 36px;
+  --control-lg: 44px;
+  --tabbar-h: 56px;
+  --activitybar-w: 48px;
+  --sidebar-w: 300px;
+  --page-w: 760px;
+  --column-w: 420px;
+  --field-w: 360px;
+  --avatar-sm: 20px;
+  --avatar-md: 28px;
+  --avatar-lg: 40px;
+  --toast-offset: 170px;
+  --toast-offset-phone: 140px;
+
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 64px -8px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --scrim-strong: rgba(0, 0, 0, 0.55);
+
+  --dur-fast: 100ms;
+  --dur: 120ms;
+  --dur-hover: 0ms;
+  --dur-dialog: 170ms;
+  --ease: ease-in-out;
+  --motion-duration: 250ms;
+  --motion-ease-in: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-out: cubic-bezier(0.3, 0, 1, 1);
+  --pulse-fast: 1.2s;
+  --pulse: 1.4s;
+  --pulse-slow: 2.8s;
+  --motion-tick: 1s; /* a timer that moves once a second */
+  --motion-spin: 0.8s; /* one turn of a refresh spinner */
+
+  --z-base: 1;
+  --z-raised: 2;
+  --z-float: 5;
+  --z-overlay: 10;
+  --z-popover: 20;
+  --z-sheet: 50;
+
+  --white: #ffffff;
+}
+
+/* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are bg, sidebar and cards surface, menus raised. */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --group-card: #202020;
+  --sunken: #151515;
+  --field: #2a2a2a;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --bg: #191919;
+  --surface: #232424;
+  --raised: #303030;
+  --hover: rgba(255, 255, 255, 0.07);
+  --selected: rgba(255, 255, 255, 0.15);
+  --fg-muted-selected: #cccccc;
+  --state-hover: 8%;
+  --state-hover-control: 8%;
+  --state-selected: 15%;
+  --border: #393a3a;
+  --border-strong: #4a4a4a;
+  --border-card: #2b2b2b;
+  --fg-faint: var(--fg-muted);
+  --fg-muted: #9c9c9c;
+  --fg: #efefef;
+  --fg-strong: #f7f7f7;
+  --hue-violet: #c19aff;
+  --hue-amber: #e0b94d;
+  --hue-teal: #43c9bd;
+  --hue-blue: #7ba3e6;
+  --hue-magenta: #d97cf0;
+  --hue-green: #22c55e;
+  --hue-red: #ff6b7a;
+  --hue-sky: #64d2ff;
+  --hue-orange: #ff9d5c;
+  --hue-brown: #c0aa8d;
+  --on-accent: #ffffff;
+  --accent-fill: #2f6bd8;
+  --accent-text: #7aa7f0;
+  --link: var(--accent-text);
+  --agent: var(--hue-teal);
+  --claude: var(--fg-muted);
+  --ok: #3fb950;
+  --warn: #e49c06;
+  --err: #f87f7f;
+  --gain: #3fb950;
+  --loss: #f47067;
+  --chart-grid: #3a3a3a;
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #9085e9;
+  --heat-loss-3: #ba573e;
+  --heat-loss-2: #a14731;
+  --heat-loss-1: #883724;
+  --heat-0: #333333;
+  --heat-gain-1: #005d54;
+  --heat-gain-2: #007067;
+  --heat-gain-3: #04857a;
+  --heat-ink: #ffffff;
+  --modified: var(--hue-amber);
+  --diff-add: #32d74b;
+  --diff-del: var(--err);
+  --syn-keyword: #cc7bf4;
+  --syn-string: #9be963;
+  --syn-operator: var(--fg-muted);
+  --syn-number: var(--hue-orange);
+  --syn-comment: var(--fg-faint);
+  --syn-type: var(--hue-amber);
+  --syn-property: var(--hue-magenta);
+  --syn-definition: #70b8ff;
+  --syn-invalid: var(--hue-red);
+}
+
+/* Light: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, diff-add and syntax from Claude Code, 27 Nov. Status and kind hues are darkened where they also colour text. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --group-card: #f7f7f7;
+  --sunken: #f3f3f3;
+  --field: #f3f3f3;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --bg: #ffffff;
+  --surface: #fcfcfc;
+  --raised: #ffffff;
+  --hover: rgba(0, 0, 0, 0.06);
+  --selected: rgba(0, 0, 0, 0.11);
+  --fg-muted-selected: #575757;
+  --state-hover: 6%;
+  --state-hover-control: 11%;
+  --state-selected: 11%;
+  --border: #e2e2e3;
+  --border-strong: #cfcfcf;
+  --border-card: #ebebeb;
+  --fg-faint: var(--fg-muted);
+  --fg-muted: #666666;
+  --fg: #191919;
+  --fg-strong: #0f0f0f;
+  --hue-violet: #7633e4;
+  --hue-amber: #766100;
+  --hue-teal: #006a7b;
+  --hue-blue: #285092;
+  --hue-magenta: #a1309c;
+  --hue-green: #00703a;
+  --hue-red: #bb1c3c;
+  --hue-sky: #006796;
+  --hue-orange: #b42f00;
+  --hue-brown: #765e40;
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --on-accent: #ffffff;
+  --accent-fill: #2f6bd8;
+  --accent-text: #2b59a8;
+  --link: var(--accent-text);
+  --agent: var(--hue-teal);
+  --claude: var(--fg-muted);
+  --ok: #0a7218;
+  --warn: #855703;
+  --err: #a42629;
+  --gain: #1a7f37;
+  --loss: #cf222e;
+  --chart-grid: #dcdcdc;
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #6250d6;
+  --heat-loss-3: #da6042;
+  --heat-loss-2: #e77b60;
+  --heat-loss-1: #f5967e;
+  --heat-0: #dedede;
+  --heat-gain-1: #47c3b5;
+  --heat-gain-2: #00aea0;
+  --heat-gain-3: #00998b;
+  --heat-ink: #191919;
+  --modified: var(--hue-amber);
+  --diff-add: #006c10;
+  --diff-del: var(--err);
+  --syn-keyword: var(--hue-violet);
+  --syn-string: #008000;
+  --syn-operator: var(--fg-muted);
+  --syn-number: var(--hue-orange);
+  --syn-comment: var(--fg-faint);
+  --syn-type: var(--hue-amber);
+  --syn-property: var(--hue-magenta);
+  --syn-definition: #0051c2;
+  --syn-invalid: var(--hue-red);
+}
+
+/* One accent everywhere; colour beyond it marks status (ok, warn, err) and agents. */
+:root {
+  --accent: var(--accent-text);
+  --accent-soft: color-mix(in srgb, var(--accent) var(--tint), transparent);
+  --work: var(--hue-blue);
+  --prio-high: var(--hue-red);
+  --prio-medium: var(--hue-orange);
+  --prio-low: var(--hue-blue);
+  --personal: var(--hue-magenta);
+  --tint: 14%;
+  --warn-soft: color-mix(in srgb, var(--warn) var(--tint), transparent);
+  --c-task: var(--hue-blue);
+  --c-meeting: var(--hue-violet);
+  --c-knowledge: var(--hue-brown);
+  --c-job: var(--agent);
+  --c-travel: var(--hue-sky);
+  --c-finance: var(--hue-green);
+  --c-task-soft: color-mix(in srgb, var(--c-task) var(--tint), transparent);
+  --c-meeting-soft: color-mix(in srgb, var(--c-meeting) var(--tint), transparent);
+  --c-knowledge-soft: color-mix(in srgb, var(--c-knowledge) var(--tint), transparent);
+  --c-job-soft: color-mix(in srgb, var(--c-job) var(--tint), transparent);
+  --c-travel-soft: color-mix(in srgb, var(--c-travel) var(--tint), transparent);
+  --c-finance-soft: color-mix(in srgb, var(--c-finance) var(--tint), transparent);
+}
+
+/* Roles (docs/design-system.md): what components read; aliases of the scales above. */
+:root {
+  /* Each role names an Apple iOS text style. Desktop keeps the dense sizes (body is 13px); coarse pointers use Apple's (below). */
+  --type-large-title-size: var(--fs-large-title);
+  --type-large-title-weight: 700;
+  --type-large-title-line: var(--lh-tight);
+  --type-title-size: var(--fs-title2);
+  --type-title-weight: 700;
+  --type-title-line: var(--lh-tight);
+  --type-headline-size: var(--fs-lg);
+  --type-headline-weight: 600;
+  --type-headline-line: var(--lh-snug);
+  --type-body-size: var(--fs-md);
+  --type-body-weight: 400;
+  --type-body-line: var(--lh);
+  --type-callout-size: var(--fs-md);
+  --type-callout-weight: 400;
+  --type-callout-line: var(--lh);
+  --type-subheadline-size: var(--fs-sm);
+  --type-subheadline-weight: 400;
+  --type-subheadline-line: var(--lh-snug);
+  --type-footnote-size: var(--fs-sm);
+  --type-footnote-weight: 400;
+  --type-footnote-line: var(--lh-tight);
+  --type-caption-size: var(--fs-xs);
+  --type-caption-weight: 400;
+  --type-caption-line: var(--lh-tight);
+  --type-meta-size: var(--type-subheadline-size);
+  --type-meta-line: var(--type-subheadline-line);
+  --type-display-size: var(--fs-title1);
+  --type-display-weight: 700;
+  --type-display-line: var(--lh-tight);
+  --type-reading-size: 15px;
+  --type-reading-weight: 400;
+  --type-reading-line: 21px;
+  --type-input-size: 16px; /* fields stay at 16px so iOS does not zoom */
+  --type-label-size: var(--fs-sm);
+  --type-label-weight: 500;
+  --type-label-line: var(--lh-tight);
+  --type-section-size: var(--fs-sm);
+  --type-section-weight: 400;
+
+  --elev-0: none;
+  --elev-1: 0 0 0 1px var(--border);
+  --elev-2: var(--shadow-sm);
+  --elev-3: var(--shadow-lg);
+
+  --state-focus: 10%;
+  --state-press: var(--state-hover);
+
+  --focus: #257de0;
+  --focus-ring: 1px solid var(--focus);
+  --focus-offset: 1px;
+  --focus-offset-inset: -2px;
+}
+
+/* Touch: Apple's sizes one step down (Body 16, Subheadline 14 for meta, Footnote 12); the --fs ladder only grows; inputs stay at 16px to stop iOS zoom. */
+@media (pointer: coarse) {
+  :root {
+    --fs-headline: 16px; --fs-body: 16px; --fs-callout: 15px; --fs-subheadline: 14px; --fs-footnote: 12px; --fs-caption: 12px;
+    --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 12px; --fs-md: 14px; --fs-lg: 15px; --fs-xl: 16px; --fs-2xl: 16px;
+    --type-headline-size: var(--fs-headline);
+    --type-body-size: var(--fs-body);
+    --type-callout-size: var(--fs-callout);
+    --type-subheadline-size: var(--fs-subheadline);
+    --type-footnote-size: var(--fs-footnote);
+    --type-caption-size: var(--fs-caption);
+    --type-label-size: var(--fs-footnote);
+    --type-reading-size: 16px;
+    --type-reading-line: 24px;
+  }
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea, select { font-size: 16px !important; }
+}
