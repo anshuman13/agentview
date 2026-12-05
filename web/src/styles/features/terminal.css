@@ -1,5 +1,5 @@
 .panel { position: relative; flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--border); background: var(--surface); }
-.panel-sash { position: absolute; left: 0; right: 0; top: -3px; height: var(--sp-3); cursor: ns-resize; z-index: var(--z-raised); }
+.panel-sash { position: absolute; left: 0; right: 0; top: calc(-1.5 * var(--sp-1)); height: var(--sp-3); cursor: ns-resize; z-index: var(--z-raised); }
 @media (hover: hover) { .panel-sash:hover { background: var(--accent); } }
 .panel-head { flex: none; height: var(--size-xl); display: flex; align-items: center; gap: var(--sp-4); padding: 0 var(--sp-4) 0 var(--sp-7); cursor: pointer; font-size: var(--fs-xs); color: var(--fg-muted); }
 @media (hover: hover) { .panel-head:hover { color: var(--fg); } }

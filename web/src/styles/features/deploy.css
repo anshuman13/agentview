@@ -1,8 +1,8 @@
 .deploy-error { display: flex; gap: var(--sp-3); align-items: flex-start; color: var(--err); font-size: var(--fs-sm); word-break: break-word; }
 .deploy-log { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--sunken); }
-.deploy-log.ok { border-left: 2px solid var(--ok); }
-.deploy-log.bad { border-left: 2px solid var(--err); }
-.deploy-log pre { margin: 0; padding: var(--sp-3) var(--sp-4); max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.deploy-log.ok { border-left: var(--sp-1) solid var(--ok); }
+.deploy-log.bad { border-left: var(--sp-1) solid var(--err); }
+.deploy-log pre { margin: 0; padding: var(--sp-3) var(--sp-4); max-height: calc(6 * var(--sp-20)); overflow: auto; white-space: pre-wrap; word-break: break-word; }
 
 @media (max-width: 900px) {
   .deploy-log pre { max-height: 40vh; max-height: 40dvh; }

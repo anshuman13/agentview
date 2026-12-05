@@ -23,7 +23,7 @@
 :is(.gh-counts, .gh-diff) .del { color: var(--diff-del); }
 
 .gh-diff {
-  margin: var(--sp-1) var(--sp-6) var(--sp-3); padding: var(--sp-2) 0; max-height: 400px; overflow: auto;
+  margin: var(--sp-1) var(--sp-6) var(--sp-3); padding: var(--sp-2) 0; max-height: calc(10 * var(--sp-20)); overflow: auto;
   background: var(--sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
   font-family: var(--mono); font-size: var(--fs-xs); line-height: var(--line-xs);
 }
@@ -34,7 +34,7 @@
 
 .gh-actionbar { flex: none; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4) var(--sp-6); border-top: 1px solid var(--border); background: var(--sunken); }
 .gh-text {
-  display: block; width: 100%; resize: vertical; padding: 5px var(--sp-4); font: inherit; font-size: var(--fs-sm); line-height: 17px;
+  display: block; width: 100%; resize: vertical; padding: calc(2.5 * var(--sp-1)) var(--sp-4); font: inherit; font-size: var(--fs-sm); line-height: calc(8.5 * var(--sp-1));
   color: var(--fg); background: var(--raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
 }
 .gh-text:focus { outline: 0; border-color: var(--accent); }

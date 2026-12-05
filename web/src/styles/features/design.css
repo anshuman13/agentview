@@ -4,9 +4,9 @@
 .ds-label { margin-bottom: var(--sp-2); color: var(--fg-muted); font-size: var(--type-label-size); font-weight: var(--type-label-weight); }
 .ds-cases { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); }
 .ds-anchor { position: relative; }
-.ds-block-anchor { scroll-margin-top: 56px; }
-.ds-scroll { width: 100%; height: 160px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
-.ds-phone { display: block; width: 390px; height: calc(100% - 50px); margin: var(--sp-8) auto; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); }
+.ds-block-anchor { scroll-margin-top: calc(7 * var(--sp-4)); }
+.ds-scroll { width: 100%; height: calc(4 * var(--sp-20)); overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.ds-phone { display: block; width: calc(9.75 * var(--sp-20)); height: calc(100% - calc(25 * var(--sp-1))); margin: var(--sp-8) auto; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); }
 .ds-scroll > .ui-section { position: sticky; top: 0; z-index: var(--z-raised); background: var(--bg); }
 .ds-focus :is(.btn, .icon-btn, .chip-btn, input, textarea, select, .ui-link) { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .ds-focus :is(.ui-row, .ui-menu-item, button.ui-section-head) { outline: var(--focus-ring); outline-offset: var(--focus-offset-inset); }

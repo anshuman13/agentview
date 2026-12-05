@@ -67,51 +67,6 @@
   "ops/Usage.tsx": {
     "inline-style": 1
   },
-  "styles/features/browser.css": {
-    "css-px": 7
-  },
-  "styles/features/changes.css": {
-    "css-px": 3
-  },
-  "styles/features/code.css": {
-    "css-px": 19
-  },
-  "styles/features/deploy.css": {
-    "css-px": 3
-  },
-  "styles/features/design.css": {
-    "css-px": 4
-  },
-  "styles/features/diagram.css": {
-    "css-px": 1
-  },
-  "styles/features/doc.css": {
-    "css-px": 23
-  },
-  "styles/features/explorer.css": {
-    "css-px": 1
-  },
-  "styles/features/finance.css": {
-    "css-px": 62,
-    "css-radius": 9,
-    "css-z": 1
-  },
-  "styles/features/github.css": {
-    "css-px": 3
-  },
-  "styles/features/mcp.css": {
-    "css-px": 55
-  },
-  "styles/features/terminal.css": {
-    "css-px": 1
-  },
-  "styles/features/travel.css": {
-    "css-px": 16
-  },
-  "styles/features/workbench.css": {
-    "css-duration": 1,
-    "css-px": 5
-  },
   "travel/Travel.tsx": {
     "inline-style": 2,
     "raw-button": 1,

@@ -2,7 +2,7 @@
 .cd-bar { flex: none; display: flex; align-items: center; gap: var(--sp-4); height: var(--size-xl); padding: 0 var(--sp-3) 0 var(--sp-7); color: var(--fg-muted); font-size: var(--fs-md); }
 .cd-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-1); white-space: nowrap; overflow: hidden; }
 .cd-crumbs > .icon { flex: none; color: var(--fg-faint); }
-.cd-crumb { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cd-crumb { display: inline-flex; align-items: center; gap: calc(2.5 * var(--sp-1)); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cd-crumb:last-child { flex: none; color: var(--fg); }
 .cd-crumb .icon { color: var(--fg-muted); }
 .cd-actions { flex: none; display: flex; align-items: center; gap: 1px; }
@@ -26,9 +26,9 @@
 .cd-editor .cm-editor .cm-line { padding: 0 var(--sp-12) 0 var(--sp-2); }
 .cd-editor .cm-editor ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); }
 .cd-editor .cm-editor .cm-gutters { background: var(--bg); border-right: 0; color: var(--fg-faint); }
-.cd-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: 44px; padding: 0 var(--sp-5) 0 var(--sp-8); }
+.cd-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: var(--touch); padding: 0 var(--sp-5) 0 var(--sp-8); }
 .cd-editor .cm-editor .cd-comment-gutter .cm-gutterElement { width: var(--sp-8); cursor: pointer; text-align: center; }
-.cd-comment-plus { display: inline-block; width: 16px; line-height: 16px; border-radius: var(--radius-sm); color: var(--on-accent); background: var(--accent); font-family: var(--font); opacity: 0; }
+.cd-comment-plus { display: inline-block; width: var(--sp-8); line-height: var(--sp-8); border-radius: var(--radius-sm); color: var(--on-accent); background: var(--accent); font-family: var(--font); opacity: 0; }
 @media (hover: hover) { .cd-editor .cd-comment-gutter .cm-gutterElement:hover .cd-comment-plus { opacity: 1; } }
 .cd-comment { margin: var(--sp-2) var(--sp-12) var(--sp-2) var(--sp-8); padding: var(--sp-4) var(--sp-6); border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--bg); font-family: var(--font); font-size: var(--fs-md); white-space: normal; }
 .cd-comment.staged { border-color: var(--border); }
@@ -39,8 +39,8 @@
 .cd-editor .cm-editor .cm-changedLineGutter::before { content: '+'; color: var(--diff-add); }
 .cd-editor .cm-editor .cm-deletedLineGutter {
   background-color: var(--diff-del);
-  mask: linear-gradient(transparent 8px, var(--bg) 8px, var(--bg) 10px, transparent 10px) center top / 7px 18px repeat-y;
-  -webkit-mask: linear-gradient(transparent 8px, var(--bg) 8px, var(--bg) 10px, transparent 10px) center top / 7px 18px repeat-y;
+  mask: linear-gradient(transparent var(--sp-4), var(--bg) var(--sp-4), var(--bg) var(--sp-5), transparent var(--sp-5)) center top / calc(3.5 * var(--sp-1)) var(--size-xs) repeat-y;
+  -webkit-mask: linear-gradient(transparent var(--sp-4), var(--bg) var(--sp-4), var(--bg) var(--sp-5), transparent var(--sp-5)) center top / calc(3.5 * var(--sp-1)) var(--size-xs) repeat-y;
 }
 .cd-editor .cm-editor .cm-merge-b .cm-changedLine { background: color-mix(in srgb, var(--diff-add) var(--tint), transparent); }
 .cd-editor .cm-editor .cm-merge-b .cm-changedText { background: color-mix(in srgb, var(--diff-add) 30%, transparent); }
@@ -68,16 +68,16 @@
   .cd-actions { margin-left: auto; }
   .cd-btn { width: var(--touch-md); height: var(--touch-md); }
   .cd-editor .cm-editor .cm-scroller { font-size: var(--fs-lg); line-height: var(--line-md); }
-  .cd-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: 36px; padding: 0 var(--sp-4) 0 var(--sp-5); }
+  .cd-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: var(--control-md); padding: 0 var(--sp-4) 0 var(--sp-5); }
 }
 
 .csv { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .csv-bar { display: flex; align-items: center; gap: var(--sp-6); padding: var(--sp-4) var(--sp-6); border-bottom: 1px solid var(--border); }
-.csv-bar input { flex: 0 1 260px; min-width: 0; }
+.csv-bar input { flex: 0 1 calc(6.5 * var(--sp-20)); min-width: 0; }
 .csv-count { color: var(--fg-muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .csv-scroll { flex: 1; min-height: 0; overflow: auto; }
 .csv table { border-collapse: separate; border-spacing: 0; font: var(--fs-md)/var(--lh-tight) var(--font-mono); }
-.csv :is(th, td) { padding: var(--sp-3) var(--sp-6); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; max-width: 420px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.csv :is(th, td) { padding: var(--sp-3) var(--sp-6); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; max-width: var(--column-w); white-space: pre-wrap; overflow-wrap: anywhere; }
 .csv th { position: sticky; top: 0; z-index: var(--z-base); background: var(--surface); color: var(--fg-strong); font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; }
 .csv :is(th, td).num { text-align: right; font-variant-numeric: tabular-nums; }
 .csv .csv-n { position: sticky; left: 0; background: var(--bg); color: var(--fg-faint); text-align: right; cursor: default; }
