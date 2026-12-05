@@ -78,99 +78,109 @@ async function historyReply(a: { symbol?: string; conid?: number; exchange?: str
   }
 }
 
+const SCHEMA = {
+  action: z.enum(ACTIONS),
+  account: z.string().optional().describe('Account id, such as U1234567'),
+  type: z.enum(TXN_TYPES).optional().describe('transactions only'),
+  symbol: z.string().optional().describe('stock and history, such as NVDA, or a Markets key such as ROG.EBS'),
+  conid: z.number().int().positive().optional().describe('history only: an IB contract id from search'),
+  exchange: z.string().optional().describe('history with conid: the search row\'s exchange'),
+  secType: z.string().optional().describe('history with conid: the search row\'s secType, such as STK or IND'),
+  currency: z.string().optional().describe('history with conid: the trading currency, if known'),
+  query: z.string().optional().describe('search only: a symbol or company name'),
+  sort: z.enum(WATCH_SORTS).optional().describe('watchlist only, default symbol'),
+  from: z.string().optional().describe('transactions and history: YYYY-MM-DD'),
+  to: z.string().optional().describe('transactions and history: YYYY-MM-DD'),
+  limit: z.number().int().min(1).max(MAX_TXNS).optional().describe('transactions only, default 50'),
+  path: z.string().optional().describe('import: statement CSV path; import_payslips: payslip file or folder'),
+  text: z.string().optional().describe('import only: statement CSV text'),
+  name: z.string().optional().describe('import: file name for text; set_cash: the account name'),
+  bank: z.string().optional().describe('set_cash: the bank'),
+  balance: z.number().nullable().optional().describe('set_cash: the new balance; set_mortgage: the loan left; set_pension: the pension balance'),
+  add: z.number().optional().describe('set_cash: amount to add to the balance, negative to take off'),
+  remove: z.boolean().optional().describe('set_cash: delete the account'),
+  asOf: z.string().nullable().optional().describe('set_cash, set_mortgage, set_pension: date of the balance, YYYY-MM-DD'),
+  propertyValue: z.number().nullable().optional().describe('set_mortgage: the home value'),
+  valueAsOf: z.string().nullable().optional().describe('set_mortgage: date of the home value, YYYY-MM-DD'),
+  ratePct: z.number().nullable().optional().describe('set_mortgage: interest rate in percent; set_pension: employer rate in percent'),
+  termYears: z.number().nullable().optional().describe('set_mortgage: years left'),
+  income: z.number().nullable().optional().describe('set_budget: monthly income; null uses the average of recent payslips'),
+  lines: z.array(z.object({ id: z.string().optional(), name: z.string(), amount: z.number() })).optional().describe('set_budget: every monthly outgoing, replacing the old lines'),
+  password: z.string().optional().describe('import_payslips: the PDF password, used once and not kept'),
+  rows: z.array(z.record(z.string(), z.unknown())).optional().describe('add_transactions: account, date, type, symbol or name, quantity, price, amount, fee, currency, optional nokRate. set_holdings: account, date, symbol or name, quantity, price or value, cost, currency, optional nokRate'),
+};
+
+type Args = z.infer<z.ZodObject<typeof SCHEMA>>;
+type Reply = (a: Args) => Promise<string>;
+
+async function portfolio() {
+  const [raw, market] = await Promise.all([readFinance(), readMarket().catch(() => null)]);
+  return namedHoldings(raw, market?.watchlist ?? []);
+}
+
+const noAccount = (data: Awaited<ReturnType<typeof portfolio>>, account?: string) =>
+  account && !data.accounts.some((a) => a.id === account) ? `No account ${account}. Accounts: ${data.accounts.map((a) => a.id).join(', ') || 'none'}.` : null;
+
+const holdingsReply: Reply = async (a) => {
+  const data = await portfolio();
+  const missing = noAccount(data, a.account);
+  if (missing) return missing;
+  const rows = holdingRows(data).filter((r) => !a.account || r.accountId === a.account);
+  return rows.length ? rows.map(holdingLine).join('\n') : 'No holdings.';
+};
+
+const transactionsReply: Reply = async (a) => {
+  const data = await portfolio();
+  const missing = noAccount(data, a.account);
+  if (missing) return missing;
+  const txns = filterTxns(data.txns, { account: a.account, type: a.type, from: a.from, to: a.to });
+  if (!txns.length) return 'No transactions.';
+  const shown = txns.slice(0, a.limit ?? 50);
+  const head = shown.length < txns.length ? `${shown.length} of ${txns.length} transactions, newest first:` : `${txns.length} transaction${txns.length === 1 ? '' : 's'}, newest first:`;
+  return [head, ...shown.map(txnLine)].join('\n');
+};
+
+const rowsReply = (kind: 'transactions' | 'holdings'): Reply => async (a) => (await writeFinance('rows', { kind, rows: a.rows ?? [] })).message;
+
+const REPLIES: Record<Args['action'], Reply> = {
+  summary: async () => financeText(await portfolio(), Date.now()),
+  holdings: holdingsReply,
+  transactions: transactionsReply,
+  import: async (a) => (await writeFinance('import', { path: a.path, text: a.text, name: a.name })).message,
+  add_transactions: rowsReply('transactions'),
+  set_holdings: rowsReply('holdings'),
+  watchlist: async (a) => watchText(watchRows(await readMarket(), a.sort ?? 'symbol')),
+  stock: async (a) => {
+    const symbol = a.symbol?.trim().toUpperCase();
+    return symbol ? stockReply(symbol) : 'Give a symbol';
+  },
+  history: historyReply,
+  market: async () => {
+    const m = await readMarket();
+    return marketText(m, m.closes);
+  },
+  markets: async () => worldText(await readWorld()),
+  search: async (a) => {
+    const q = a.query?.trim();
+    return q ? searchText(q, await readSearch(q)) : 'Give a query';
+  },
+  personal: personalReply,
+  set_cash: personalReply,
+  set_mortgage: personalReply,
+  set_budget: personalReply,
+  set_pension: personalReply,
+  import_payslips: personalReply,
+};
+
 export const financeTool = defineTool({
   name: 'finance',
   description: "Read the user's portfolio stored in AgentView, in NOK. summary gives the total, accounts with last update, currency split, holdings, dividends and fees per year and the transaction range. holdings lists the current holdings, optionally for one account. transactions lists transactions newest first, filtered by account, type, from and to (YYYY-MM-DD, inclusive), at most limit rows (default 50, up to 200). import adds an IB activity statement CSV, from path (a file on the Mac that holds the data) or text with name. add_transactions and set_holdings add rows, for example from a statement PDF or the IB connector; repeating an add creates no duplicates, and a bad row refuses the whole call. watchlist lists the watchlist with price, day and YTD change and distance from the 52-week high, sorted by sort. stock gives one watchlist symbol's listing, key numbers, held position, newest earnings recap or preview and options snapshot (expiry, strike, bid, ask, IV, delta, theta, break-even). history gives daily closes, oldest first, optionally from and to, at most the newest 600: for a watchlist symbol or a Markets key (symbol), or for any IB contract by conid with the symbol, exchange, secType and currency of its search row; a new conid is opened on Markets and its history loaded first, which takes up to 2 minutes. market gives the VIX term structure with the stress note, SPY and QQQ. markets gives the Markets page: macro (FX, rates, oil, gold, bitcoin, VIX), indexes by region, the biggest companies by market cap, movers and US sectors with day, 1M, YTD and 1Y change, each with when it was synced and what IB has no data for. search finds IB stocks and indexes for query and lists their conids; it takes up to 2 minutes. personal gives the user's own finances: income year to date and per year from payslips, cash accounts with months of outgoings covered, mortgage with monthly interest and principal, LTV and equity, budget with surplus and savings rate, pension, net worth and its last snapshots. set_cash adds or updates a cash account by name: balance sets it, add changes it by an amount (\"add 100k to savings\" is name Savings, add 100000), remove deletes it. set_mortgage, set_budget and set_pension change only the fields given; null clears one. import_payslips reads SD Worx payslip and annual statement text files (YYYY-MM.txt, annual-YYYY.txt) from path, a file or folder, default the payslips folder; with password it reads the PDFs instead and the password is not kept. Each write answers with the changed section and the new net worth.",
-  schema: {
-    action: z.enum(ACTIONS),
-    account: z.string().optional().describe('Account id, such as U1234567'),
-    type: z.enum(TXN_TYPES).optional().describe('transactions only'),
-    symbol: z.string().optional().describe('stock and history, such as NVDA, or a Markets key such as ROG.EBS'),
-    conid: z.number().int().positive().optional().describe('history only: an IB contract id from search'),
-    exchange: z.string().optional().describe('history with conid: the search row\'s exchange'),
-    secType: z.string().optional().describe('history with conid: the search row\'s secType, such as STK or IND'),
-    currency: z.string().optional().describe('history with conid: the trading currency, if known'),
-    query: z.string().optional().describe('search only: a symbol or company name'),
-    sort: z.enum(WATCH_SORTS).optional().describe('watchlist only, default symbol'),
-    from: z.string().optional().describe('transactions and history: YYYY-MM-DD'),
-    to: z.string().optional().describe('transactions and history: YYYY-MM-DD'),
-    limit: z.number().int().min(1).max(MAX_TXNS).optional().describe('transactions only, default 50'),
-    path: z.string().optional().describe('import: statement CSV path; import_payslips: payslip file or folder'),
-    text: z.string().optional().describe('import only: statement CSV text'),
-    name: z.string().optional().describe('import: file name for text; set_cash: the account name'),
-    bank: z.string().optional().describe('set_cash: the bank'),
-    balance: z.number().nullable().optional().describe('set_cash: the new balance; set_mortgage: the loan left; set_pension: the pension balance'),
-    add: z.number().optional().describe('set_cash: amount to add to the balance, negative to take off'),
-    remove: z.boolean().optional().describe('set_cash: delete the account'),
-    asOf: z.string().nullable().optional().describe('set_cash, set_mortgage, set_pension: date of the balance, YYYY-MM-DD'),
-    propertyValue: z.number().nullable().optional().describe('set_mortgage: the home value'),
-    valueAsOf: z.string().nullable().optional().describe('set_mortgage: date of the home value, YYYY-MM-DD'),
-    ratePct: z.number().nullable().optional().describe('set_mortgage: interest rate in percent; set_pension: employer rate in percent'),
-    termYears: z.number().nullable().optional().describe('set_mortgage: years left'),
-    income: z.number().nullable().optional().describe('set_budget: monthly income; null uses the average of recent payslips'),
-    lines: z.array(z.object({ id: z.string().optional(), name: z.string(), amount: z.number() })).optional().describe('set_budget: every monthly outgoing, replacing the old lines'),
-    password: z.string().optional().describe('import_payslips: the PDF password, used once and not kept'),
-    rows: z.array(z.record(z.string(), z.unknown())).optional().describe('add_transactions: account, date, type, symbol or name, quantity, price, amount, fee, currency, optional nokRate. set_holdings: account, date, symbol or name, quantity, price or value, cost, currency, optional nokRate'),
-  },
+  schema: SCHEMA,
   async handler(args) {
-    if (args.action === 'personal' || args.action === 'import_payslips' || args.action in PERSONAL_WRITES) {
-      try {
-        return await personalReply(args);
-      } catch (err) {
-        return errText(err);
-      }
-    }
-    if (args.action === 'import' || args.action === 'add_transactions' || args.action === 'set_holdings') {
-      try {
-        const r = args.action === 'import'
-          ? await writeFinance('import', { path: args.path, text: args.text, name: args.name })
-          : await writeFinance('rows', { kind: args.action === 'add_transactions' ? 'transactions' : 'holdings', rows: args.rows ?? [] });
-        return r.message;
-      } catch (err) {
-        return errText(err);
-      }
-    }
-    if (args.action === 'markets' || args.action === 'search') {
-      try {
-        if (args.action === 'markets') return worldText(await readWorld());
-        const q = args.query?.trim();
-        if (!q) return 'Give a query';
-        return searchText(q, await readSearch(q));
-      } catch (err) {
-        return errText(err);
-      }
-    }
-    if (args.action === 'watchlist' || args.action === 'stock' || args.action === 'history' || args.action === 'market') {
-      try {
-        if (args.action === 'history') return await historyReply(args);
-        if (args.action === 'stock') {
-          const symbol = args.symbol?.trim().toUpperCase();
-          if (!symbol) return 'Give a symbol';
-          return await stockReply(symbol);
-        }
-        const m = await readMarket();
-        return args.action === 'market' ? marketText(m, m.closes) : watchText(watchRows(m, args.sort ?? 'symbol'));
-      } catch (err) {
-        return errText(err);
-      }
-    }
-    let data;
     try {
-      const [raw, market] = await Promise.all([readFinance(), readMarket().catch(() => null)]);
-      data = namedHoldings(raw, market?.watchlist ?? []);
+      return await REPLIES[args.action](args);
     } catch (err) {
       return errText(err);
     }
-    if (args.action === 'summary') return financeText(data, Date.now());
-    if (args.account && !data.accounts.some((a) => a.id === args.account)) return `No account ${args.account}. Accounts: ${data.accounts.map((a) => a.id).join(', ') || 'none'}.`;
-    if (args.action === 'holdings') {
-      const rows = holdingRows(data).filter((r) => !args.account || r.accountId === args.account);
-      return rows.length ? rows.map(holdingLine).join('\n') : 'No holdings.';
-    }
-    const txns = filterTxns(data.txns, { account: args.account, type: args.type, from: args.from, to: args.to });
-    if (!txns.length) return 'No transactions.';
-    const shown = txns.slice(0, args.limit ?? 50);
-    const head = shown.length < txns.length ? `${shown.length} of ${txns.length} transactions, newest first:` : `${txns.length} transaction${txns.length === 1 ? '' : 's'}, newest first:`;
-    return [head, ...shown.map(txnLine)].join('\n');
   },
 });
