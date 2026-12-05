@@ -15,7 +15,6 @@ import { TaskMenuItems } from './TaskMenu';
 
 export { UNROLL, useActions } from '../useActions';
 export { searchMarks };
-export { dueText, todayTaskText } from './taskMeta';
 
 // A touch hold on a row starts selection (see the drag gesture), so the row's long press does not open its menu.
 const noHold = () => undefined;

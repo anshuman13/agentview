@@ -9,7 +9,7 @@ import { useScrolledHeader } from '../gestures/usePullRefresh';
 import { CodexHead } from '../CodexHead';
 import { GoalField, useAddGoal } from './Goals';
 import { useMinute } from './split';
-import { dueText } from './Task';
+import { dueText } from './taskMeta';
 import { taskTitle } from './taskMeta';
 import { Button, IconButton } from '../../ui/Button';
 import { AddSheet } from './AddSheet';
