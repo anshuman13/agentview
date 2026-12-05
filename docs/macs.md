@@ -65,6 +65,11 @@ constant `QUICK_ENTRY_KEY` in `app/src-tauri/src/lib.rs`, picked to avoid the ma
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.
 
+A Mac that uses another Mac's hub (the MacBook) updates itself: every 10 minutes its server fast-forwards a clean `main`
+to `origin/main`. When the UI changed and `/Applications/AgentView.app` exists, it rebuilds the desktop app and replaces
+it (log in `~/.agentview/app-update.log`; the new app shows on the next launch), then restarts the server, which rebuilds
+the web app. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
+
 ## Another Mac
 
 To run AgentView on a second Mac, such as an always-on Mac mini, first do the parts that need you at the keyboard:
