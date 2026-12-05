@@ -5,14 +5,14 @@ Read by the build agents (pm, spec-reviewer, architect, spec-reader, zoom-out, i
 Branch prefix: anshuman/build/
 
 ## Spec (pm, spec-reviewer, architect, zoom-out)
-- For anything with UI, read the Components and Patterns sections of docs/design-system.md and name under Behaviour which component and pattern each screen element uses (Report card, Row density, Status language). A spec that shows hub text as a text block, a bare URL, or more than two actions on a row is wrong.
+- For anything with UI, read the Components and Patterns sections of docs/design-system.md and name under Behaviour which component and pattern each screen element uses (Report card) and the guides in docs/design/ (Layout and grid for row density, Voice and tone for status words). A spec that shows hub text as a text block, a bare URL, or more than two actions on a row is wrong.
 - New hub columns go through the ensure-column path in assistant/src/core/db.ts; say so in Touches. Say which packages need their type check and tests run (web, server, assistant).
 - Reuse the store, hub jobs, shared types, ensure-column migrations and design tokens.
 - Nothing writes to the live hub or posts to Slack during tests.
 - Public repo: no work names, people, channels or internal systems in the spec.
 
 ## Implement
-- UI uses tokens from web/src/styles/tokens.css, the primitives in web/src/ui and the Patterns section of docs/design-system.md (Report card, Row density, Status language). No pre-wrapped hub text, no bare URLs, at most two actions on a row.
+- UI uses tokens from web/src/styles/tokens.css, the primitives in web/src/ui and the Patterns section of docs/design-system.md (Report card) and the guides in docs/design/ (Layout and grid for row density, Voice and tone for status words). No pre-wrapped hub text, no bare URLs, at most two actions on a row.
 - Follow docs/architecture.md, section Code shape: no `fetch` in components (use the feature's API file), files by role (`Foo.tsx`, `useFoo.ts`, `fooLogic.ts`), logic web and Android both carry changed on both sides in the same commit.
 - New hub columns go through the ensure-column path in assistant/src/core/db.ts.
 - Keep docs in step when the feature changes what docs/features.md, docs/autopilot.md or docs/assistant.md describe.

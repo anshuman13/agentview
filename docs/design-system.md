@@ -8,34 +8,18 @@ Features compose these and keep only layout in their own CSS. Components read ro
 Sources: Elastic EUI for panels, empty prompts, density and colour roles; Material 3 for state
 layers, elevation levels, the shape scale, type roles and touch targets.
 
-## Principles
+## Guidelines
 
-- Calm: neutral greys (Claude desktop look, 26 Nov 2026), Space Grotesk for text and replies, JetBrains Mono for code, no borders where spacing does the job, hover only under
-  `(hover: hover)`, short motion (`--dur`, 120ms; see Motion).
-- Content first: chrome is quiet grey; controls get louder only when they act or are selected.
-- One accent: blue `--accent` marks interaction (focus, selection, links, the one primary action).
-  Agents are teal (`--agent`), so they never read as a control. Running work is blue `--accent-fill` (see Badge).
-- Profile marks: Work blue (`--work`) and Personal magenta (`--personal`) are the only identity
-  colours on tasks and lists. Status colours mark state, always next to text or an icon.
-- Dense on desktop, roomy on touch: 28 and 36px controls with a pointer, 44px on coarse pointers.
+The guidance lives once, in `docs/design/`, and renders on `/design/<slug>`:
+- [Principles](design/principles.md): calm, content first, one accent, function first, say less, space not boxes
+- [Voice and tone](design/voice.md): labels, value as meta, status words, errors, buttons and confirms
+- [Layout and grid](design/layout.md): page widths, spacing rhythm, density, folding, row density
+- [Hierarchy and typography](design/hierarchy.md): which type role where, two sizes per screen
+- [Colour usage](design/colour-usage.md): accent, status, profile, agent and area hues
+- [Iconography](design/iconography.md): codicons and line icons, sizes, the action-to-icon table
+- [Motion](design/motion-usage.md): durations, easing, what moves, reduced motion
+- [Accessibility](design/accessibility.md): contrast, focus, targets, labels and ARIA
 
-### Scandinavian rules (Nov 2026)
-The look to iterate towards: IKEA, Spotify and Nordic public-sector apps. Function first, little said, space
-does the grouping. Applied page by page in the declutter work; the Autopilot page is the reference.
-- One job per screen and one primary action. A page that does two things is two pages.
-- Say less: a row is a short title and its current value as meta ("Away", "Off"; "Covers", "DMs and 3
-  channels"). No sentences, no "how it works" prose and no hint paragraphs on the page; an explanation sits
-  behind one info IconButton that opens a sheet, and a field's hint is its placeholder.
-- Space, not boxes: groups are separated by whitespace and one hairline, never nested panels or borders.
-  Spacing stays on the 4px scale (`--sp-*`); the big gaps between groups are `--sp-6`.
-- Progressive disclosure: a settings row shows title and value and opens its editor on tap (a sheet on the
-  phone, inline on desktop). Forms are never open by default. Lists show at most 5 rows, then "Show all N".
-- Honest controls: a Switch only for on and off, Chips only for a pick from 2 to 5 values, a Field for
-  text. No decorative chips, no counts that nobody acts on, no numbers in a meta line unless they are the
-  value of the row.
-- Two type sizes per screen (body and meta); hierarchy comes from weight and space, not from more sizes.
-- Lagom: a screen holds 5 to 7 rows before anything folds. Related detail (activity, spend, logs) is one row
-  that opens a page of its own.
 
 ## Foundations
 
@@ -123,14 +107,7 @@ The ring shows on `:focus-visible` only, never on mouse focus. No primitive hard
 
 ### Motion
 
-- Durations come from `--dur-fast`, `--dur` and the `--pulse*` tokens. Hover and selected changes use `--dur-hover` (0ms: Claude's hover is instant) on rows, buttons, menu items, section heads, cards and the composer border. Dialogs fade in with a 0.99 scale over `--dur-dialog` (170ms), `--motion-ease-in` to open and `--motion-ease-out` to close (web confirm dialogs since 26 Nov 2026: `--radius-sheet` 16px, no border in light, title 15px medium, buttons `--radius`); Tokens.kt has `durHover` and `durDialog`. Sheets, drawers and pushed views use `--motion-duration` (250ms) with `--motion-ease-in` (enter, cubic-bezier(0.2, 0, 0, 1)) and `--motion-ease-out` (exit, cubic-bezier(0.3, 0, 1, 1)); Tokens.kt has the same as `motionDuration`, `motionEaseIn` and `motionEaseOut`. A web `Sheet` opts in with the `ui-motion` class (the Travel sheets do): it rises and its scrim fades in with the enter pair, and drag-dismiss and close settle with the exit pair. On Android `Sheet(motion = true)` does the same for the Travel sheets through `ui/SheetMotion.kt`, which gives the sheet's slide and scrim fade `motionDuration` with `motionEaseIn` (material3 has one spec for open and close); animator scale 0 makes it instant. The phone Codex Lists drawer uses the same pair both ways: web `.as-drawer` slides in and, with a `leaving` state held in Codex, out with its scrim; Android opens with a `motionDuration` tween, and a pick, Back and a scrim tap all close through `DrawerState.close()`, which `DrawerMotion` (ui/SheetMotion.kt) sets to `motionDuration` with `motionEaseOut` (27 Nov 2026).
-- Every web bottom sheet and phone-width menu sheet slides out when it closes (27 Nov 2026). On unmount `Sheet` and the phone `Menu` sheet call `leaveCopy` (ui/sheetLeave.ts), which leaves an inert, `aria-hidden` copy with its ids stripped: the sheet slides down (`as-sheet-down`) and the scrim fades over `--motion-duration` with `--motion-ease-out`, and the copy is removed on animationend (600ms fallback). The More sheet, and `.as-dialog` sheets above 900px, sink 24px and fade instead. A sheet that mounts in the same commit cancels the copy, so swaps and Back to a parent sheet stay instant; drag, scrim tap and Esc keep the sheet's own slide; reduced motion makes no copy.
-- Streamed assistant text fades in as it arrives, on web and Android (27 Nov 2026). Only the text added since the last render fades, from opacity 0 over `--motion-duration` with `--motion-ease-in`; text already shown is never faded again. Text already there when a message mounts (chat opened mid-reply, switch back, reconnect replay, Android scroll back) shows at full opacity; a paragraph, list or heading block that appears after its message is on screen fades from its first chunk (web `fresh` in chat/Chat.tsx, Android `LocalFreshBlock` per block index in ui/Markdown.kt). A reply that starts streaming while its chat is showing fades from its opening words, including each text segment between tool steps: the transcript remembers the item ids it has shown since its first render with items (web `freshReplies` and `knownIds` in streamFade.ts, Android `FreshReplies` handed out once per row so scroll back does not re-fade) and passes `fresh` to `Markdown`, which counts all its blocks as new. Web wraps the new ranges in `.md-new` spans (chat/transcript/streamFade.ts, `FADE_MS` matches the token); Android tints the new range's alpha in `fadedText` (ui/StreamFade.kt). It is off under reduced motion and at animator scale 0.
-- On web a Sketch card zooms into the sketch view and back out with the View Transitions API: the card and `.sk-view` share the `sk-zoom` name, and its group uses `--motion-duration` with `--motion-ease-in`. Without the API, or with reduced motion, the switch is instant.
-- Every transition and animation is either inside `@media (prefers-reduced-motion: no-preference)` or covered by the global reduce override at the end of base.css, which sets `animation: none` and `transition: none` with `!important` on `*`, `*::before` and `*::after`. Do not weaken it (no `:not()` exceptions).
-- `scroll-behavior: smooth` needs a `no-preference` wrapper.
-- Information is never carried by motion alone: status dots, skeletons and spinners keep a static colour, icon or adjacent text.
-- `styles/motion.test.ts` enforces the override and the smooth-scroll rule.
+Durations and easing are on the Motion token page; how motion is used is in [Motion](design/motion-usage.md).
 
 ## Colour roles (EUI semantic roles)
 
@@ -192,7 +169,7 @@ characters stays plain outside the editor.
 
 ## Components
 
-`/design` is the design system site (web/src/design/Site.tsx): a side nav with an Overview, one page per token group (colour, type, spacing and size, radius, elevation, motion) and one page per component, opened from Settings, About, in dev mode or when the hub reports debug. Features import every component from `web/src/ui` (the index, `ui/index.ts`), never from a file inside it; `ui/index.test.ts` fails on a deep import of a name the index exports, and each component has a `<Name>Props` type there. A component page shows its live demo (`web/src/design/pages/<slug>.tsx`), a props table and a Do / Don't pair from its doc record in `web/src/design/docs.ts`, whose `keys` list is type-checked against the component's own props, so the table cannot drift. Token pages list every token of their group from `tokens.css` (grouped in `design/tokens.ts`) with its live value in the current theme and a sample. The URL carries the state: `/design/<slug>?theme=light|dark&width=phone|desktop`, all optional, unknown slugs show the Overview and unknown values are ignored, for example `/design/chip?theme=light&width=phone`. A query theme is not saved as the app theme. The toolbar's link button copies the page URL. A new primitive gets an export in `ui/index.ts`, a doc record, a demo page and a section here; `web/src/design/stories.test.tsx` checks all four and that every grouped token is on its page.
+`/design` is the design system site (web/src/design/Site.tsx): a side nav with an Overview, one page per guide in `docs/design/` (Guidelines, rendered from the Markdown by `design/guides/GuidePage.tsx`, live Do / Don't examples from `design/guides/examples.tsx`, checked by `design/guides/guides.test.tsx`), one page per token group (colour, type, spacing and size, radius, elevation, motion) and one page per component, opened from Settings, About, in dev mode or when the hub reports debug. Features import every component from `web/src/ui` (the index, `ui/index.ts`), never from a file inside it; `ui/index.test.ts` fails on a deep import of a name the index exports, and each component has a `<Name>Props` type there. A component page shows its live demo (`web/src/design/pages/<slug>.tsx`), a props table and a Do / Don't pair from its doc record in `web/src/design/docs.ts`, whose `keys` list is type-checked against the component's own props, so the table cannot drift. Token pages list every token of their group from `tokens.css` (grouped in `design/tokens.ts`) with its live value in the current theme and a sample. The URL carries the state: `/design/<slug>?theme=light|dark&width=phone|desktop`, all optional, unknown slugs show the Overview and unknown values are ignored, for example `/design/chip?theme=light&width=phone`. A query theme is not saved as the app theme. The toolbar's link button copies the page URL. A new primitive gets an export in `ui/index.ts`, a doc record, a demo page and a section here; `web/src/design/stories.test.tsx` checks all four and that every grouped token is on its page.
 
 ### Button (iOS button styles)
 `<Button variant size icon href>`; `.btn .btn-{variant} .btn-{size}`. With `href` (plus `target`, `rel`) it renders an `<a>` with the same classes, for buttons that open a link. Variants filled, tinted, gray, plain,
@@ -212,7 +189,7 @@ Old names still work: primary is filled, secondary (default) is gray, quiet is p
 ### IconButton
 `<IconButton icon label size on>`; square, `--radius` 8px, `--fg-muted`, `--fg` on hover over an `--fg` layer at `--state-hover-control` (pressed the same), `.on`
 is `--accent-text`. 28 / 36px, 44px on touch (Material 48dp target, sized to iOS 44pt). 44px hit area at max-width 480px.
-Glyphs are codicons, except the names in `shared/lineIcons.ts` (add, search, sidebar, terminal, globe, folder, more, mic, arrow-up, stop, copy, refresh, close, menu): Claude Code's thin outline icons as SVG paths in a 20 x 20 box with a 1.5 px stroke. Web `Icon` draws them inline; Android `AvIcon` reads them from the generated `Codicons.lines` (`./gradlew generateIcons`).
+Glyphs and sizes follow [Iconography](design/iconography.md).
 
 ### Chip
 `<Chip on late size icon href>`; `.chip.chip-btn`. Filters and quick picks (Material filter chip). With `href` (plus `target`, `rel`) it renders an `<a>` with the same classes, for chips that open a link.
@@ -232,17 +209,7 @@ Elevation 3 on `--raised`, `--radius-lg`, padding `--sp-2`. Items 32px (44px on 
 `<Menu trigger onClose>` with `<MenuItem icon danger href>` and `<MenuSeparator>` (web/src/ui/Menu.tsx,
 components/menus.css). Arrow keys, Home and End move, typing a letter focuses the next item starting with it (repeats cycle, a multi-letter buffer resets after 700ms), Esc closes and refocuses the trigger, a press
 outside closes. At max-width 480px the Menu is a bottom sheet portaled to the body (`--scrim` backdrop that closes it, 44px items, top radius `--radius-sheet`, `--safe-bottom` padding); the popover stays above 480px. Status: built; every menu uses it. cp-pop stays (it is a listbox), and `.as-menu` is the Lists button at the start of a Codex header (phone width only), not a menu.
-A menu's items either all carry an icon or none do; a list of choices (times, people) carries none. The same action has the same icon on web and Android:
-
-| Action | Icon | Action | Icon |
-| --- | --- | --- | --- |
-| Run now, Build | `play` | Delete, Drop | `trash` |
-| Request changes | `request-changes` | Stop | `debug-stop` |
-| Ask Claude, Review with fresh eyes | `sparkle` | Hold | `debug-pause` |
-| Copy | `copy` | Snooze | `clock` |
-| Rename, Edit | `edit` | Tomorrow, Next Monday | `calendar` |
-| Open source, Open link | `link-external` | Move to | `arrow-swap` |
-| Not mine | `circle-slash` | Open spec | `go-to-file` |
+Icons in menus follow [Iconography](design/iconography.md#menus).
 
 ### Sheet
 `<Sheet label onClose onBack? className? overlayClassName? active? noSwipe?>` (web/src/ui/Sheet.tsx) is the bottom sheet. It provides the overlay (`--scrim`: 60% black dark, 50% light, the same as dialogs and Claude's dialog scrim since 26 Nov 2026; backdrop click closes with the slide-out), the drag handle, the Back entry, Escape and the `role="dialog"` card with `aria-label={label}`; children follow the handle. `className` is appended to `as-sheet`; `overlayClassName` replaces `as-sheet-overlay` (the More sheet uses `more-sheet-overlay mobile-only`). Mount it only while open (`{open && <Sheet>}`). Escape and Back close only the topmost active Sheet, one per press; with `onBack` (a sub-view such as a Memory file) they call it instead, while the scrim and drag still close. A sheet that stays mounted under another passes `active={false}` so it registers neither (quick add under the date sheet). `noSwipe` sets `data-no-swipe`. New sheets use Sheet instead of copying the overlay, handle and dialog markup.
@@ -335,46 +302,7 @@ What the hub produced about a period: the day digest, the morning brief, the awa
 - A dismiss is an IconButton sm "close" in the header, scoped to that one card.
 
 ### Row density
-How much a list row may carry. The eye should find the one thing to do without reading.
-The phone behaviours below are summarised in [Phone](features.md#phone).
-- Up to two lines of title, two lines of meta. Draft or quoted text in a row is a 2-line clamp in meta type, not a
-  separate box. The full text lives on the item's page.
-- At most two visible actions per row: the primary (Button sm, the one accent if it is the page's primary
-  action) and one IconButton sm "more" opening a Menu with the rest (Edit, Skip, History, Open thread).
-  Destructive items go last in the Menu. A row never shows Edit as a button; editing happens on the page or
-  inline after a tap on the text.
-- Every Row, Section action and Chip has a 44px touch target at max-width 480px and on coarse pointers (`--touch`). Rows are 48px on desktop and at least 44px on touch; IconButtons and Chips keep their painted size and get a hit-area layer.
-- Swipe actions: a Row swipe that completes, snoozes, moves or deletes shows the one snack with Undo for 5 s (`showSnack` with an undo, never a bare write); only the latest swipe can be undone. A swipe action added to a Row ships with its Undo.
-- Long press menu: phone widths only (max-width 480px), touch only. Holding a row 500ms with under 10px of movement
-  gives a haptic tap and opens the row's More menu as the bottom sheet; the click after release is swallowed. Only rows
-  that have a More menu take it, and the kebab stays as the visible action. Exception: a chat row's long press renames the chat in place and does not open the menu.
-- Haptics: `haptic('tap')` on a swipe action, a drag pick-up and a touch drop on a section, a long press and a pull refresh; `haptic('success')` on completing a task. In the phone app they go through the Tauri haptics plugin (tap is light impact, success is success notification) and fall back to `navigator.vibrate`; on the web and on desktop they do nothing where vibrate is missing. Reopening, kebab and button taps give none.
-- Pull to refresh: phone widths only (max-width 900px), at the top of the scroll container, on Overview, Tasks and
-  Meetings (Wiki and Jobs share the hook). The indicator is the floating `.as-ptr` spinner chip, not a Row. A pull
-  starts after 10px of downward, mostly vertical movement and refreshes at 64px of finger travel; shorter settles
-  back. No refresh on desktop.
-- Edge swipe back: phone widths only (max-width 900px). A right swipe from within 20px of the left edge, at least 70px
-  and mostly horizontal, closes the topmost open page or sheet like the Back button. It does nothing on a list, inside
-  a Row swipe or on desktop. Off in the Android app (Tauri, Android 10 or later) where system gesture navigation handles
-  the left edge.
-- Keyboard inset: touch input at phone widths only (max-width 900px). `useKeyboardInset` writes the covered height of the
-  visual viewport to `--kb-inset` on the root once it is at least 100px, so URL bar changes are ignored. The New task
-  and date sheets pad their overlay by it and sit on top of the keyboard; the task page pads `.wk-scroll` and scrolls
-  the focused title, notes or Reply draft field into view. Unset on desktop and with the keyboard closed.
-- Secondary content (history, a reason, earlier replies) is behind the Menu or on the page, not a per-row Fold.
-- Batch actions ("Send all", "Copy list") go in the Section header as its one action, not as a band above
-  the rows. Two batch actions become a Menu on the header.
-- A Badge per row at most one, for state only (To review, Failed, Needs review on a wiki page row, which has only the title, the badge and a More menu with Open and Archive). Badges are not labels for things the
-  title already says.
-- Jobs rows follow this: one badge (Running, Queued, Failed, Off, set by `jobState`), and a More menu with Run now, Edit,
-  Disable or Enable, Delete (long press opens it on phones). Meta is the schedule and next run only. No Run now button, no switch and no last-run line on the row.
-- On phones a list restores its scroll position when the user returns from an item page, keyed by route (list and profile filter), once per return. Tasks and Meetings.
-- Tasks as built: a Tasks row is the title, a meta line (due, then at most one of Repeats, checklist count, High or
-  Medium; no tags, none on done rows), the check as Done, a To review Badge on suggested tasks in the state slot (every row passes the slot, so titles line up) and one More Menu
-  (Open, Snooze, Tomorrow, Move, Delete). A task the done check closed has the meta "Closed by Codex · <reason>" and an Evidence link in Done. A task the done check doubts has the meta "Maybe done · <reason>" with an Evidence link in its open row, in the same calm meta style (no badge, no warning color), and its task page has a gray "Not done" button beside Done. Title and meta wrap to 2 lines on the phone too. A touch hold on a web task row starts selection, so it does not open the menu. A day group is a Section header over one Grouped list; the round + is the only add control. The checklist is read and toggled on the task page.
-- Meetings as built: a meeting row is the title with the profile dot, a meta line (time with the weekday beyond today,
-  room, N people), at most one Badge (Live) in the state slot, which every row passes, and one More Menu on the web (Open calendar, Notes; the phone row has none). No avatars, tile or
-  count badges; a transcript hit replaces the meta as a 2-line clamp.
+See [Layout and grid](design/layout.md#row-density).
 
 ### Overview page
 The day at a glance on a phone. Three blocks in a fixed order, nothing else on the page: what is next, what needs
@@ -402,22 +330,8 @@ Job runs: a job page shows run history from one Row (Row density) inside a Group
 
 Page shell: Codex pages and the Deploy, MCP and GitHub lists are `.wk` > `.wk-scroll` > `.mt-page` and add no wrapper, padding or background of their own. Their Page hero, the MCP grid and the GitHub detail keep their own layout. Agents keeps its fixed sidebar and takes only Row density and Grouped list styling.
 
-### Status language
-- Outcomes are nouns in sentence case: Sent, Failed, Skipped, Waiting, Edited. Counts as "1 sent", "2 failed".
-- "Needs you" is the only phrase for something waiting on the user's reply or decision: the Overview row and sheet, Reply queue asks tagged `needs-you` and Sessions chat states, never a task. Suggested tasks, meeting actions and person rows say "To review", wiki pages "Needs review", held autopilot replies "Held". Use them as Badges, not in prose.
-- Reasons are under 6 words in meta: "someone else answered", "second ask in 3 days".
-- Times are relative within today ("14:20"), a weekday beyond ("Tue"), from `clock` and `ago` in codex/time.
-
-### Writing (KiroCrew style, Nov 2026)
-- Sentence case, plain words, second person. No exclamation marks, no em dashes; a middle dot joins hints
-  ("Enter saves · Esc cancels").
-- Labels are short verbs: "New", "Pin", "Copy link", "Mark as unread". In progress ends in an ellipsis: "Saving…".
-- An error says what failed, then what state things are in or what to do, in one line at most:
-  "Could not save the note. Your text is still here." "Could not send. Nothing was sent, try again."
-- A confirm states the consequence: "Delete this chat? This cannot be undone." "Archive the worktree? No commits are lost."
-- An empty state says what appears there and how it gets there, in one line: "Chats you pin show here."
-- The one extra line is the limit. Settings rows stay title and value (Scandinavian rules); explanations stay
-  behind the info button.
+### Status language and writing
+See [Voice and tone](design/voice.md).
 
 ## Charts
 

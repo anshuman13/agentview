@@ -5,6 +5,8 @@ import { SnackBar } from '../codex/tasks/SnackBar';
 import { copyText } from '../codex/view';
 import { Chip, IconButton } from '../ui';
 import { COMPONENTS, docBySlug } from './docs';
+import { GUIDES, guideBySlug } from './guides';
+import { GuidePage } from './guides/GuidePage';
 import { DEMOS } from './pages';
 import { TokenPage } from './pages/tokens';
 import { ComponentPage } from './parts';
@@ -15,6 +17,7 @@ import '../styles/features/design.css';
 type NavGroup = { label: string; pages: { slug: string; name: string; summary: string }[] };
 
 export const NAV: NavGroup[] = [
+  { label: 'Guidelines', pages: GUIDES },
   { label: 'Tokens', pages: TOKEN_GROUPS },
   { label: 'Components', pages: COMPONENTS },
 ];
@@ -28,7 +31,7 @@ function Overview({ go }: { go: (slug: string) => (e: MouseEvent) => void }) {
   return (
     <article className="ds-article" data-page="overview">
       <h1 className="ds-title">Design system</h1>
-      <p className="ds-summary">Tokens and components of AgentView, live in both themes and at desktop and phone width</p>
+      <p className="ds-summary">Guidelines, tokens and components of AgentView, live in both themes and at desktop and phone width</p>
       {NAV.map((g) => (
         <section key={g.label} className="ds-overview-group">
           <h2 className="ds-nav-label">{g.label}</h2>
@@ -73,7 +76,8 @@ export function DesignPage({ path }: { path?: string } = {}) {
   const copyLink = () => copyText(pageLink(location.origin, location.search, page, themeName, width), 'Link copied');
   const doc = docBySlug(page);
   const Demo = DEMOS[page];
-  const body = isToken(page) ? <TokenPage group={page} /> : doc && Demo ? <ComponentPage doc={doc} demo={<Demo />} /> : <Overview go={go} />;
+  const guide = guideBySlug(page);
+  const body = guide ? <GuidePage guide={guide} /> : isToken(page) ? <TokenPage group={page} /> : doc && Demo ? <ComponentPage doc={doc} demo={<Demo />} /> : <Overview go={go} />;
   if (query.bare) return <div className="ds-page ds-bare"><Guard retry>{body}</Guard><SnackBar /></div>;
   return (
     <div className="ds-page ds-site">

@@ -52,3 +52,18 @@
   .ds-dodont { grid-template-columns: 1fr; }
 }
 .ds-props td:first-child code { white-space: nowrap; }
+.doc.ds-guide { font: inherit; }
+.doc.ds-guide h2 { margin: var(--sp-12) 0 var(--sp-4); font-size: var(--type-headline-size); }
+.ds-guide-text { color: var(--fg); }
+.ds-guide-stack { display: flex; flex-direction: column; gap: var(--sp-6); }
+.ds-static-menu { position: static; width: max-content; }
+.ds-bad-loud { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.ds-bad-dot { display: inline-block; width: var(--sp-4); height: var(--sp-4); border-radius: var(--radius-round); }
+.ds-bad-dot-ok { background: var(--ok); }
+.ds-bad-dot-err { background: var(--err); }
+.ds-bad-sizes h3 { margin: 0; font-size: var(--type-title-size); }
+.ds-bad-sizes h4 { margin: 0; font-size: var(--type-headline-size); }
+.ds-bad-sizes p { margin: 0; font-size: var(--type-body-size); }
+.ds-bad-sizes small { font-size: var(--type-caption-size); }
+.ds-bad-muted .ui-row-title { color: var(--fg-muted); }
+.ds-bad-faint :is(.ui-row-title, .ui-row-meta) { color: var(--border-strong); }
