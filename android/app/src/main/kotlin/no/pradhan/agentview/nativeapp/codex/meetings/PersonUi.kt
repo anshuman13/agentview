@@ -41,7 +41,6 @@ import no.pradhan.agentview.nativeapp.codex.pointsOf
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.app.resolveQuestion
-import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -66,12 +65,11 @@ fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, actions: TaskA
     val mine = remember(st.meetings, name) { meetingsWith(st.meetings, name) }
     val inbox = remember(st.items, st.chats, st.briefs, name) { personInbox(name, st.items, st.chats, unanswered(st.briefs)) }
     val waiting = remember(inbox) { (inbox.asks + inbox.promises).distinctBy { it.key } }
-    val uri = LocalUriHandler.current
     val shown = remember(st.meetings, name) { nameOf(st.meetings, name) }
-    val email = if ('@' in name) name.trim() else mine.flatMap { peopleOf(it) }.firstOrNull { '@' in it && sameName(it, name) }
+    val email = remember(mine, name) { personEmail(name, mine) }
     val commitments = remember(st.meetings, name) { commitmentsOf(st.meetings, name) }
     val claims = remember(st.facts, name) { claimsMentioning(st.facts, name) }
-    val tasks = remember(st.items, name) { st.items.filter { !it.deleted && it.status == "open" && matchesWords(listOf(name.lowercase()), it.title, it.text, it.people) } }
+    val tasks = remember(st.items, name) { personTasks(st.items, name) }
     val titles = remember(st.pages) { st.pages.associate { it.id to it.title } }
     var all by rememberSaveable(name) { mutableStateOf(false) }
     var allTasks by rememberSaveable(name, "tasks") { mutableStateOf(false) }
@@ -85,73 +83,12 @@ fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, actions: TaskA
     val resolved by hub.resolvedQuestions.collectAsState()
     val questions = remember(mine, resolved, now / 60_000) { visibleQuestions(openQuestions(mine, now), resolved) }
     LazyColumn(Modifier.fillMaxWidth()) {
-        item {
-            val clip = LocalClipboardManager.current
-            LRow(Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
-                Text(shown, Modifier.weight(1f), style = SerifTitle)
-                IconBtn("copy", "Copy as Markdown", {
-                    clip.setText(AnnotatedString(personMarkdown(name, commitments, questions, tasks, points, pins, mine, claims)))
-                    hub.notice.value = "${firstName(shown)} copied"
-                })
-            }
-            Text(listOfNotNull(email, plural(mine.size, "meeting")).joinToString(" · "), Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp2), style = Type.subheadline, color = av.fgMuted)
-        }
-        inbox.dm?.let { dm ->
-            item { SectionHeader("Slack DM") }
-            item {
-                val href = safeHref(dm.str("url"))
-                Group { ListRow((dm.str("summary") ?: "").substringBefore('\n').ifEmpty { "Slack DM" }, dm.long("last_at")?.let { agoShort(it, now, " ago") }, onClick = href?.let { h -> { uri.openUri(h) } }) }
-            }
-        }
-        if (waiting.isNotEmpty()) {
-            item { SectionHeader("Waiting on you", waiting.size.toString()) }
-            item {
-                Group {
-                    (if (allWaiting) waiting else waiting.take(5)).forEachIndexed { i, r ->
-                        if (i > 0) Hairline()
-                        val source = if (r.source == "gmail") "Gmail" else "Slack"
-                        val href = safeHref(r.sourceUrl)
-                        ListRow(
-                            shownTitle(r), "$source · ${agoShort(r.updatedAt, now, " ago")}",
-                            state = if (r.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
-                            trailing = if (hub.readOnly) null else ({ Button("Done", { actions.done(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }),
-                            menu = { dismiss ->
-                                MenuItem("Open", "arrow-right", { dismiss(); onTask(r) })
-                                if (href != null) MenuItem("Open in $source", "link", { dismiss(); uri.openUri(href) })
-                            },
-                            onClick = { onTask(r) },
-                        )
-                    }
-                }
-                if (!allWaiting && waiting.size > 5) ShowAll(waiting.size) { allWaiting = true }
-            }
-        }
-        if (inbox.mail.isNotEmpty()) {
-            item { SectionHeader("Unanswered mail", inbox.mail.size.toString()) }
-            item {
-                Group {
-                    (if (allMail) inbox.mail else inbox.mail.take(5)).forEachIndexed { i, w ->
-                        if (i > 0) Hairline()
-                        ListRow(w.subject, "sent ${agoShort(w.sentAt, now, " ago")}", onClick = safeHref(w.url)?.let { h -> { uri.openUri(h) } })
-                    }
-                }
-                if (!allMail && inbox.mail.size > 5) ShowAll(inbox.mail.size) { allMail = true }
-            }
-        }
-        if (tasks.isNotEmpty()) {
-            item { SectionHeader("Open tasks", tasks.size.toString()) }
-            item {
-                Group { (if (allTasks) tasks else tasks.take(5)).forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions) { onTask(r) } } }
-                if (!allTasks && tasks.size > 5) ShowAll(tasks.size) { allTasks = true }
-            }
-        }
-        if (commitments.isNotEmpty()) {
-            item { SectionHeader("Commitments", commitments.size.toString()) }
-            item {
-                Group { (if (allCommitments) commitments else commitments.take(5)).forEachIndexed { i, c -> if (i > 0) Hairline(); ListRow(c.what, meetingTitle(c.meeting), onClick = { onMeeting(c.meeting) }) } }
-                if (!allCommitments && commitments.size > 5) ShowAll(commitments.size) { allCommitments = true }
-            }
-        }
+        item { PersonHead(hub, shown, email, mine.size) { personMarkdown(name, commitments, questions, tasks, points, pins, mine, claims) } }
+        inbox.dm?.let { dm -> dmSection(dm, now) }
+        foldedSection("Waiting on you", waiting, allWaiting, { allWaiting = true }) { r -> WaitingAsk(r, now, hub.readOnly, actions, onTask) }
+        foldedSection("Unanswered mail", inbox.mail, allMail, { allMail = true }) { w -> MailRow(w, now) }
+        foldedSection("Open tasks", tasks, allTasks, { allTasks = true }) { r -> TaskRowView(r, now, actions) { onTask(r) } }
+        foldedSection("Commitments", commitments, allCommitments, { allCommitments = true }) { c -> ListRow(c.what, meetingTitle(c.meeting), onClick = { onMeeting(c.meeting) }) }
         if (points.isNotEmpty() || adding) {
             item { SectionHeader("Raise with ${firstName(shown)}", points.size.toString()) }
             if (points.isNotEmpty()) item { PointList(points, st.meetings, now, person = false, showMeeting = true, ops = ops) }
@@ -167,33 +104,71 @@ fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, actions: TaskA
         }
         item { SectionHeader("Meetings", mine.size.toString()) }
         if (mine.isEmpty()) item { EmptyState("No meetings", icon = "calendar", hue = av.cMeeting) }
-        else item {
-            Group {
-                (if (all) mine else mine.take(5)).forEachIndexed { i, m ->
-                    if (i > 0) Hairline()
-                    MeetingListRow(m, now, showProfile = false, onNotes = onNotes) { onMeeting(m) }
-                }
-            }
-            if (mine.size > 5 && !all) ShowAll(mine.size) { all = true }
-        }
-        if (claims.isNotEmpty()) {
-            item { SectionHeader("In the wiki", claims.size.toString()) }
-            item {
-                Group {
-                    (if (allClaims) claims else claims.take(5)).forEachIndexed { i, f ->
-                        if (i > 0) Hairline()
-                        ListRow(f.str("text") ?: "", f.str("page_id")?.let { titles[it] }, onClick = { onClaim(f) })
-                    }
-                }
-                if (!allClaims && claims.size > 5) ShowAll(claims.size) { allClaims = true }
-            }
-        }
+        else foldedRows(mine, all, { all = true }) { m -> MeetingListRow(m, now, showProfile = false, onNotes = onNotes) { onMeeting(m) } }
+        foldedSection("In the wiki", claims, allClaims, { allClaims = true }) { f -> ListRow(f.str("text") ?: "", f.str("page_id")?.let { titles[it] }, onClick = { onClaim(f) }) }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
 }
 
 @Composable
-private fun ShowAll(n: Int, onClick: () -> Unit) =
+private fun PersonHead(hub: Hub, shown: String, email: String?, meetings: Int, markdown: () -> String) {
+    val clip = LocalClipboardManager.current
+    LRow(Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+        Text(shown, Modifier.weight(1f), style = SerifTitle)
+        IconBtn("copy", "Copy as Markdown", {
+            clip.setText(AnnotatedString(markdown()))
+            hub.notice.value = "${firstName(shown)} copied"
+        })
+    }
+    Text(listOfNotNull(email, plural(meetings, "meeting")).joinToString(" · "), Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp2), style = Type.subheadline, color = av.fgMuted)
+}
+
+private fun LazyListScope.dmSection(dm: Row, now: Long) {
+    item { SectionHeader("Slack DM") }
+    item {
+        val uri = LocalUriHandler.current
+        val href = safeHref(dm.str("url"))
+        Group { ListRow((dm.str("summary") ?: "").substringBefore('\n').ifEmpty { "Slack DM" }, dm.long("last_at")?.let { agoShort(it, now, " ago") }, onClick = href?.let { h -> { uri.openUri(h) } }) }
+    }
+}
+
+@Composable
+private fun WaitingAsk(r: Row, now: Long, readOnly: Boolean, actions: TaskActions, onTask: (Row) -> Unit) {
+    val uri = LocalUriHandler.current
+    val source = if (r.source == "gmail") "Gmail" else "Slack"
+    val href = safeHref(r.sourceUrl)
+    ListRow(
+        shownTitle(r), "$source · ${agoShort(r.updatedAt, now, " ago")}",
+        state = if (r.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null,
+        trailing = if (readOnly) null else ({ Button("Done", { actions.done(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }),
+        menu = { dismiss ->
+            MenuItem("Open", "arrow-right", { dismiss(); onTask(r) })
+            if (href != null) MenuItem("Open in $source", "link", { dismiss(); uri.openUri(href) })
+        },
+        onClick = { onTask(r) },
+    )
+}
+
+@Composable
+private fun MailRow(w: Unanswered, now: Long) {
+    val uri = LocalUriHandler.current
+    ListRow(w.subject, "sent ${agoShort(w.sentAt, now, " ago")}", onClick = safeHref(w.url)?.let { h -> { uri.openUri(h) } })
+}
+
+// A header with the count, then the first five rows and a Show all button.
+private fun <T> LazyListScope.foldedSection(title: String, rows: List<T>, all: Boolean, onAll: () -> Unit, row: @Composable (T) -> Unit) {
+    if (rows.isEmpty()) return
+    item { SectionHeader(title, rows.size.toString()) }
+    foldedRows(rows, all, onAll, row)
+}
+
+private fun <T> LazyListScope.foldedRows(rows: List<T>, all: Boolean, onAll: () -> Unit, row: @Composable (T) -> Unit) = item {
+    Group { (if (all) rows else rows.take(5)).forEachIndexed { i, r -> if (i > 0) Hairline(); row(r) } }
+    if (!all && rows.size > 5) ShowAll(rows.size, onAll)
+}
+
+@Composable
+internal fun ShowAll(n: Int, onClick: () -> Unit) =
     Button("Show all $n", onClick, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
 
 internal fun LazyListScope.seriesRows(prior: List<Row>, repeats: Repeats?, decisions: List<Pair<Row, String>>, undone: List<Pair<Row, Row>>, onMeeting: (Row) -> Unit) {

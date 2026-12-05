@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -110,95 +111,110 @@ fun MeetingsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, chip
     val groups = remember(found, minute) { groupMeetings(found, now) }
     val coming = remember(mine, minute) { comingDays(mine, now) }
     val log = remember(mine) { decisionLog(mine) }
-    val people = remember(log) { log.flatMap { peopleOf(it.meeting) }.distinctBy { it.lowercase() }.sortedWith(String.CASE_INSENSITIVE_ORDER) }
+    val people = remember(log) { decisionPeople(log) }
     var person by remember(decisions) { mutableStateOf("") }
     val who = if (person in people) person else ""
     val rows = remember(log, who) { decisionsWith(log, who) }
-    val clip = LocalClipboardManager.current
     val waiting = remember(st.items, st.briefs, profile, minute) { waitingByPerson(st.items, st.briefs, profile, now) }
     val showProfile = profile == null
     val questions = remember(mine, resolved, minute) { visibleQuestions(openQuestions(mine, now), resolved) }
     var allQuestions by rememberSaveable { mutableStateOf(false) }
     var showPast by rememberSaveable { mutableStateOf(false) }
+    val more = { shown += PAGE_SIZE }
     LazyColumn(Modifier.fillMaxWidth()) {
         if (decisions) {
-            item {
-                SectionHeader("Decisions", rows.size.toString(), action = if (rows.isEmpty()) null else ({
-                    IconBtn("copy", "Copy as Markdown", { clip.setText(AnnotatedString(decisionsMarkdown(rows))); hub.notice.value = "Decisions copied" })
-                }))
-            }
-            if (people.isNotEmpty()) item {
-                Group {
-                    var menu by remember { mutableStateOf(false) }
-                    ListRow("With", who.ifEmpty { "Everyone" }, onClick = { menu = true }, trailing = {
-                        Box {
-                            Chevron()
-                            Menu(menu, { menu = false }) {
-                                (listOf("") + people).forEach { p -> MenuItem(p.ifEmpty { "Everyone" }, if (p.isEmpty()) "organization" else "person", { menu = false; person = p }, checked = who == p) }
-                            }
-                        }
-                    })
-                }
-            }
-            if (rows.isEmpty()) item { EmptyState(if (who.isEmpty()) "No decisions yet" else "No decisions with this person", "Decisions come from the meeting summaries", icon = "check") }
-            else item {
-                Group {
-                    rows.take(shown).forEachIndexed { i, d ->
-                        if (i > 0) Hairline()
-                        ListRow(d.text, "${meetingTitle(d.meeting)} · ${whenText(d.at, now)}", onClick = { onOpen(d.meeting) })
-                    }
-                }
-                if (rows.size > shown) Button("Show more (${rows.size - shown})", { shown += PAGE_SIZE }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-            }
+            decisionSections(hub, rows, people, who, shown, now, { person = it }, more, onOpen)
             return@LazyColumn
         }
-        item {
-            SearchField(query, { query = it }, "Search meetings")
-        }
+        item { SearchField(query, { query = it }, "Search meetings") }
         item {
             LazyRow(Modifier.padding(vertical = Tokens.sp2), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 items(MEETING_CHIPS) { c -> Chip(c, { onChip(c) }, on = c in chips) }
             }
         }
-        if (query.isEmpty() && chips.isEmpty()) {
+        val plain = query.isEmpty() && chips.isEmpty()
+        if (plain) {
             if (questions.isNotEmpty()) {
                 item { SectionHeader("Open questions", questions.size.toString()) }
                 item {
                     QuestionList(if (allQuestions) questions else questions.take(3), now, onOpen) { hub.resolveQuestion(it, st.meetings, now) }
-                    if (!allQuestions && questions.size > 3) Button("Show all ${questions.size}", { allQuestions = true }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                    if (!allQuestions && questions.size > 3) ShowAll(questions.size) { allQuestions = true }
                 }
             }
-            coming.forEach { g ->
-                item { SectionHeader(g.label, g.rows.size.toString()) }
-                item { Group { g.rows.forEachIndexed { i, m -> if (i > 0) Hairline(); MeetingListRow(m, now, showProfile, noDay = true, onNotes = onNotes) { onOpen(m) } } } }
-            }
-            if (coming.isEmpty()) item { EmptyState("Nothing on the calendar this week", icon = "calendar", hue = av.cMeeting) }
+            comingSections(coming, now, showProfile, onNotes, onOpen)
             if (waiting.isNotEmpty()) {
                 item { SectionHeader("Waiting on", waiting.size.toString()) }
                 item { Group { waiting.forEachIndexed { i, g -> if (i > 0) Hairline(); WaitingRowView(g, hub) } } }
             }
         }
-        val folded = query.isEmpty() && chips.isEmpty() && !showPast
-        val older = groups.filter { it.label != "Today" }.sumOf { it.rows.size }
-        if (folded && older > 0) item { Group(Modifier.padding(top = Tokens.sp8)) { ListRow("Past meetings", trailing = { Chevron("$older") }, onClick = { showPast = true }) } }
-        val listed = if (folded) groups.filter { it.label == "Today" } else groups
-        var left = shown
-        for (g in listed) {
-            if (left <= 0) break
-            val rows = g.rows.take(left)
-            left -= rows.size
+        val folded = plain && !showPast
+        val page = pastPage(groups, folded, shown)
+        if (folded && page.older > 0) item { Group(Modifier.padding(top = Tokens.sp8)) { ListRow("Past meetings", trailing = { Chevron("${page.older}") }, onClick = { showPast = true }) } }
+        for (g in page.groups) {
             item { SectionHeader(g.label) }
-            item { Group { rows.forEachIndexed { i, m -> if (i > 0) Hairline(); val hit = said[m.key]; MeetingListRow(m, now, showProfile, noDay = true, said = hit, marks = marks, onNotes = onNotes) { meetingRowOpenAt(hit, settled)?.let { onSaid(m, it) } ?: onOpen(m) } } } }
+            item { Group { g.rows.forEachIndexed { i, m -> if (i > 0) Hairline(); SaidRow(m, now, showProfile, said[m.key], marks, settled, onNotes, onOpen, onSaid) } } }
         }
-        val total = listed.sumOf { it.rows.size }
-        if (total > shown) item { Button("Show more (${total - shown})", { shown += PAGE_SIZE }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm) }
-        if (groups.isEmpty()) item {
-            if (chips.isNotEmpty()) EmptyState("No meetings match", "Try fewer filters", icon = "calendar", small = false, hue = av.cMeeting, action = { Button("Clear filters", { chips.forEach(onChip) }, size = ButtonSize.Sm) })
-            else EmptyState(if (query.isNotEmpty()) "No meetings match" else "No past meetings yet", if (query.isNotEmpty()) "Search covers titles, people, notes, summaries and decisions" else "Coming meetings are listed by day", icon = "calendar", small = false, hue = av.cMeeting)
-        }
+        if (page.total > shown) item { ShowMore(page.total - shown, more) }
+        if (groups.isEmpty()) item { NoMeetings(chips, query, onChip) }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
 }
+
+private fun LazyListScope.decisionSections(hub: Hub, rows: List<Decision>, people: List<String>, who: String, shown: Int, now: Long, onPerson: (String) -> Unit, onMore: () -> Unit, onOpen: (Row) -> Unit) {
+    item {
+        val clip = LocalClipboardManager.current
+        SectionHeader("Decisions", rows.size.toString(), action = if (rows.isEmpty()) null else ({
+            IconBtn("copy", "Copy as Markdown", { clip.setText(AnnotatedString(decisionsMarkdown(rows))); hub.notice.value = "Decisions copied" })
+        }))
+    }
+    if (people.isNotEmpty()) item { Group { PersonPicker(people, who, onPerson) } }
+    if (rows.isEmpty()) item { EmptyState(if (who.isEmpty()) "No decisions yet" else "No decisions with this person", "Decisions come from the meeting summaries", icon = "check") }
+    else item {
+        Group {
+            rows.take(shown).forEachIndexed { i, d ->
+                if (i > 0) Hairline()
+                ListRow(d.text, "${meetingTitle(d.meeting)} · ${whenText(d.at, now)}", onClick = { onOpen(d.meeting) })
+            }
+        }
+        if (rows.size > shown) ShowMore(rows.size - shown, onMore)
+    }
+}
+
+@Composable
+private fun PersonPicker(people: List<String>, who: String, onPerson: (String) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    ListRow("With", who.ifEmpty { "Everyone" }, onClick = { menu = true }, trailing = {
+        Box {
+            Chevron()
+            Menu(menu, { menu = false }) {
+                (listOf("") + people).forEach { p -> MenuItem(p.ifEmpty { "Everyone" }, if (p.isEmpty()) "organization" else "person", { menu = false; onPerson(p) }, checked = who == p) }
+            }
+        }
+    })
+}
+
+private fun LazyListScope.comingSections(coming: List<MeetingGroup>, now: Long, showProfile: Boolean, onNotes: (Row) -> Unit, onOpen: (Row) -> Unit) {
+    coming.forEach { g ->
+        item { SectionHeader(g.label, g.rows.size.toString()) }
+        item { Group { g.rows.forEachIndexed { i, m -> if (i > 0) Hairline(); MeetingListRow(m, now, showProfile, noDay = true, onNotes = onNotes) { onOpen(m) } } } }
+    }
+    if (coming.isEmpty()) item { EmptyState("Nothing on the calendar this week", icon = "calendar", hue = av.cMeeting) }
+}
+
+// A past meeting row; a transcript hit opens the meeting at the matched words.
+@Composable
+private fun SaidRow(m: Row, now: Long, showProfile: Boolean, hit: String?, marks: String, settled: String, onNotes: (Row) -> Unit, onOpen: (Row) -> Unit, onSaid: (Row, String) -> Unit) =
+    MeetingListRow(m, now, showProfile, noDay = true, said = hit, marks = marks, onNotes = onNotes) { meetingRowOpenAt(hit, settled)?.let { onSaid(m, it) } ?: onOpen(m) }
+
+@Composable
+private fun NoMeetings(chips: Set<String>, query: String, onChip: (String) -> Unit) {
+    if (chips.isNotEmpty()) EmptyState("No meetings match", "Try fewer filters", icon = "calendar", small = false, hue = av.cMeeting, action = { Button("Clear filters", { chips.forEach(onChip) }, size = ButtonSize.Sm) })
+    else EmptyState(if (query.isNotEmpty()) "No meetings match" else "No past meetings yet", if (query.isNotEmpty()) "Search covers titles, people, notes, summaries and decisions" else "Coming meetings are listed by day", icon = "calendar", small = false, hue = av.cMeeting)
+}
+
+@Composable
+private fun ShowMore(n: Int, onClick: () -> Unit) =
+    Button("Show more ($n)", onClick, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
 
 @Composable
 fun ActionLine(r: Row, m: Row, now: Long, actions: TaskActions, readOnly: Boolean, from: String? = null, onTask: ((Row) -> Unit)? = null) {

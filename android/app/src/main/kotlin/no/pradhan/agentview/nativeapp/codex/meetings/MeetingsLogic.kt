@@ -285,6 +285,34 @@ fun nameOf(meetings: List<Row>, person: String): String =
 fun meetingsWith(meetings: List<Row>, person: String) =
     liveRows(meetings).filter { m -> peopleOf(m).any { sameName(it, person) } }.sortedByDescending { it.startsAt ?: 0L }
 
+// The person's address: the name itself when it is one, else the first matching address in their meetings.
+fun personEmail(name: String, mine: List<Row>): String? =
+    if ('@' in name) name.trim() else mine.flatMap { peopleOf(it) }.firstOrNull { '@' in it && sameName(it, name) }
+
+// Open tasks that mention the person.
+fun personTasks(items: List<Row>, name: String) =
+    items.filter { !it.deleted && it.status == "open" && matchesWords(listOf(name.lowercase()), it.title, it.text, it.people) }
+
+// Everyone in the decision log, once each, sorted case-blind.
+fun decisionPeople(log: List<Decision>) =
+    log.flatMap { peopleOf(it.meeting) }.distinctBy { it.lowercase() }.sortedWith(String.CASE_INSENSITIVE_ORDER)
+
+class PastPage(val groups: List<MeetingGroup>, val older: Int, val total: Int)
+
+// Past meetings to list: only today while folded (older counts the rest), cut to the first `shown` rows.
+fun pastPage(groups: List<MeetingGroup>, folded: Boolean, shown: Int): PastPage {
+    val listed = if (folded) groups.filter { it.label == "Today" } else groups
+    val out = ArrayList<MeetingGroup>()
+    var left = shown
+    for (g in listed) {
+        if (left <= 0) break
+        val rows = g.rows.take(left)
+        left -= rows.size
+        out.add(MeetingGroup(g.label, rows))
+    }
+    return PastPage(out, groups.filter { it.label != "Today" }.sumOf { it.rows.size }, listed.sumOf { it.rows.size })
+}
+
 class Commitment(val meeting: Row, val what: String)
 
 fun commitmentsOf(meetings: List<Row>, person: String) =
