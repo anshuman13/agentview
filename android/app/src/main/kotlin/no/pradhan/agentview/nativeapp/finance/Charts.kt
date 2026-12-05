@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,13 +60,13 @@ data class CurvePoint(val label: String, val values: List<Double?>)
 data class CurveLine(val label: String, val color: Color)
 data class PairRow(val key: String, val label: String, val values: List<Double?>)
 
-private val LINE = 2.dp
-private val SPARK_LINE = 1.5.dp
-private val MARKER = 10.dp
-private val RING = 2.dp
-private val BAR_H = 12.dp
-private val SPARK_W = 64.dp
-private val SPARK_H = 24.dp
+private val LINE = Tokens.sp1
+private val SPARK_LINE = Tokens.stroke
+private val MARKER = Tokens.sp1 * 5
+private val RING = Tokens.sp1
+private val BAR_H = Tokens.sp5
+private val SPARK_W = Tokens.sp16 * 2
+private val SPARK_H = Tokens.sp12
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private val CHART_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private fun chartDay(day: String) = runCatching { LocalDate.parse(day).format(CHART_DAY) }.getOrDefault(day)
@@ -247,7 +247,7 @@ fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String) {
                     val zx = zero * size.width
                     val bw = (kotlin.math.abs(r.value) / span).toFloat() * size.width
                     val x0 = if (r.value < 0) zx - bw else zx
-                    val rad = 4.dp.toPx().coerceAtMost(bw / 2)
+                    val rad = Tokens.sp2.toPx().coerceAtMost(bw / 2)
                     if (bw > 0f) {
                         val p = Path().apply {
                             addRoundRect(androidx.compose.ui.geometry.RoundRect(
@@ -280,11 +280,11 @@ fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> S
             Column(Modifier.fillMaxWidth().clickable { open = if (open == r.key) null else r.key }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
                     Text(r.label, Modifier.width(Tokens.leadWidth * 3), style = Type.caption, color = av.fg, maxLines = 1)
-                    Canvas(Modifier.weight(1f).height(BAR_H + 6.dp)) {
-                        val h = (size.height - 2.dp.toPx()) / series.size.coerceAtLeast(1)
+                    Canvas(Modifier.weight(1f).height(BAR_H + Tokens.sp1 * 3)) {
+                        val h = (size.height - Tokens.sp1.toPx()) / series.size.coerceAtLeast(1)
                         series.forEachIndexed { i, s ->
                             val w = (maxOf(0.0, r.values.getOrNull(i) ?: 0.0) / hi).toFloat() * size.width
-                            if (w > 0f) drawRoundRect(s.color, Offset(0f, i * (h + 2.dp.toPx())), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                            if (w > 0f) drawRoundRect(s.color, Offset(0f, i * (h + Tokens.sp1.toPx())), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(Tokens.sp1.toPx()))
                         }
                     }
                 }
@@ -301,7 +301,7 @@ fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> S
 @Composable
 fun ShareBars(label: String, rows: List<Share>, format: (Double) -> String, min: Int = 2) {
     if (rows.size < min) return
-    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)), horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
         rows.forEachIndexed { i, r -> Box(Modifier.weight(r.share.toFloat().coerceAtLeast(0.005f)).fillMaxHeight().background(chartColor(i))) }
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6), verticalAlignment = Alignment.CenterVertically) {

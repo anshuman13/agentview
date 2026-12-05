@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import no.pradhan.agentview.nativeapp.ui.SwipeSide
+import no.pradhan.agentview.nativeapp.ui.SwipeRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -14,11 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -230,7 +228,7 @@ private fun Checklist(text: String, canAdd: Boolean, onText: (String) -> Unit) {
 }
 
 // Quick capture: "call the bank tomorrow 9 #home" becomes a task due tomorrow 09:00 tagged home; the sheet stays open to add more.
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddSheet(hub: Hub, profile: String?, items: List<Row>, goal: String?, now: Long, onDismiss: () -> Unit, onAdded: (String) -> Unit) {
     var title by remember { mutableStateOf("") }
@@ -418,21 +416,12 @@ private fun noteNeed(hub: Hub, actions: TaskActions, title: String, text: String
 }
 
 // A left swipe dismisses; the row leaves with the data, so the box never settles open.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DismissSwipe(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    val current by rememberUpdatedState(onDismiss)
-    val state = rememberSwipeToDismissBoxState(confirmValueChange = { v -> if (v == SwipeToDismissBoxValue.EndToStart) current(); false })
-    SwipeToDismissBox(
-        state = state,
-        enableDismissFromStartToEnd = false,
-        backgroundContent = {
-            if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) SwipeLabel(av.warnContainer, "close", "Dismiss", av.onWarnContainer)
-            else SwipeLabel(av.groupCard)
-        },
-        content = { Box(Modifier.background(av.groupCard)) { content() } },
-    )
-}
+private fun DismissSwipe(onDismiss: () -> Unit, content: @Composable () -> Unit) = SwipeRow(
+    onStart = null,
+    onEnd = onDismiss,
+    background = { side -> if (side == SwipeSide.End) SwipeLabel(av.warnContainer, "close", "Dismiss", av.onWarnContainer) else SwipeLabel(av.groupCard) },
+) { Box(Modifier.background(av.groupCard)) { content() } }
 
 @Composable
 private fun NeedCard(title: String, meta: String, url: String?, onDismiss: () -> Unit, onOpen: (() -> Unit)?, canNote: Boolean, onNote: () -> Unit, onTask: () -> Unit) {

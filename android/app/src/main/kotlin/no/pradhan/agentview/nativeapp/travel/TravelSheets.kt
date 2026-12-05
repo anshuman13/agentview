@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +31,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
@@ -213,13 +212,13 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
     Sheet(onDismiss, if (r.read == "pending") "Claude is reading this receipt…" else r.merchant.ifEmpty { r.name }, motion = true) {
         if (isImage(r)) {
             val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, 1600) }
-            img?.let { Image(it, r.name, Modifier.fillMaxWidth().heightIn(max = 360.dp).clickable(onClick = onOpen), contentScale = ContentScale.Fit) }
+            img?.let { Image(it, r.name, Modifier.fillMaxWidth().heightIn(max = Tokens.fieldW).clickable(onClick = onOpen), contentScale = ContentScale.Fit) }
         } else Button("Open ${r.name}", onOpen, Modifier.fillMaxWidth(), icon = if (r.mime == "application/pdf") "file-pdf" else "file", fill = true)
         Column(Modifier.padding(top = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             TextField(merchant, { merchant = it }, Modifier.fillMaxWidth(), placeholder = "Merchant", singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 TextField(amount, { amount = it }, Modifier.weight(1f), placeholder = "Amount", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                TextField(currency, { currency = it.uppercase().take(3) }, Modifier.width(88.dp), placeholder = "NOK", singleLine = true)
+                TextField(currency, { currency = it.uppercase().take(3) }, Modifier.width(Tokens.sp2 * 22), placeholder = "NOK", singleLine = true)
             }
         }
         DateRow("Date", date) { date = it }

@@ -14,7 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.SlotText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,7 +106,7 @@ fun StockScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, onBa
     Column(Modifier.fillMaxSize()) {
         PageHeader(
             symbol, onBack,
-            subtitle = stock?.entry?.name?.takeIf { it.isNotEmpty() && it != symbol }?.let { name -> { Text(name, maxLines = 1) } },
+            subtitle = stock?.entry?.name?.takeIf { it.isNotEmpty() && it != symbol }?.let { name -> { SlotText(name, maxLines = 1) } },
         ) {
             if (stock != null && !hub.readOnly) IconBtn("sparkle", "Ask Claude", {
                 hub.askCodex(stockAsk(symbol, stock.entry.name, keyNumbers(symbol, stock.quote, rows, stock.options), txns, stock.earnings, stock.options, stock.entry.currency, !mine), "personal")

@@ -6,13 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -39,9 +38,9 @@ internal fun WeekStrip(cells: List<WeekCell>, picking: Int?, onTap: (Int) -> Uni
 @Composable
 internal fun CellCounts(c: WeekCell) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (c.tasks > 0) { AvIcon("check", null, 12.dp, tint = av.fgMuted); Text("${c.tasks}", style = Type.caption, color = av.fgMuted) }
+        if (c.tasks > 0) { AvIcon("check", null, Tokens.sp5, tint = av.fgMuted); Text("${c.tasks}", style = Type.caption, color = av.fgMuted) }
         if (c.tasks > 0 && c.meetings > 0) Text("·", style = Type.caption, color = av.fgMuted)
-        if (c.meetings > 0) { AvIcon("calendar", null, 12.dp, tint = av.cMeeting); Text("${c.meetings}", style = Type.caption, color = av.fgMuted) }
+        if (c.meetings > 0) { AvIcon("calendar", null, Tokens.sp5, tint = av.cMeeting); Text("${c.meetings}", style = Type.caption, color = av.fgMuted) }
         if (c.tasks == 0 && c.meetings == 0) Text(" ", style = Type.caption)
     }
 }

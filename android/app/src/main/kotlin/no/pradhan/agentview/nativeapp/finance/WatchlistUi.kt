@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextStyle
 import java.text.NumberFormat
 import java.util.Locale
@@ -58,7 +57,7 @@ private val SORT_LABEL = mapOf("symbol" to "Symbol", "price" to "Price", "day" t
 const val HELD_NOTE = "Held in your portfolio"
 
 // Fixed price column, so the sparklines line up when a row has no day change.
-private val PRICE_W = 84.dp
+private val PRICE_W = Tokens.sp2 * 21
 
 @Composable
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }

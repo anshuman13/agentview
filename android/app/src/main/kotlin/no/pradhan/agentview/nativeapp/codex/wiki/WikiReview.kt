@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
+import no.pradhan.agentview.nativeapp.ui.SwipeSide
+import no.pradhan.agentview.nativeapp.ui.SwipeRow
 import no.pradhan.agentview.nativeapp.codex.CheckCircle
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -18,11 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,29 +61,18 @@ private fun OldClaim(claim: Row, label: String, struck: Boolean, key: String) {
 }
 
 // A right swipe approves, a left swipe rejects; the row leaves with the data, so the box never settles open.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DecideSwipe(onApprove: () -> Unit, onReject: () -> Unit, content: @Composable () -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    val approve by rememberUpdatedState(onApprove)
-    val reject by rememberUpdatedState(onReject)
-    val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
-        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-        when (v) { SwipeToDismissBoxValue.StartToEnd -> approve(); SwipeToDismissBoxValue.EndToStart -> reject(); else -> {} }
-        false
-    })
-    SwipeToDismissBox(
-        state = state,
-        backgroundContent = {
-            when (state.dismissDirection) {
-                SwipeToDismissBoxValue.StartToEnd -> SwipeLabel(av.okContainer, "check", "Approve", av.onOkContainer, start = true)
-                SwipeToDismissBoxValue.EndToStart -> SwipeLabel(av.errContainer, "close", "Reject", av.onErrContainer)
-                else -> SwipeLabel(av.groupCard)
-            }
-        },
-        content = { Box(Modifier.background(av.groupCard)) { content() } },
-    )
-}
+private fun DecideSwipe(onApprove: () -> Unit, onReject: () -> Unit, content: @Composable () -> Unit) = SwipeRow(
+    onStart = onApprove,
+    onEnd = onReject,
+    background = { side ->
+        when (side) {
+            SwipeSide.Start -> SwipeLabel(av.okContainer, "check", "Approve", av.onOkContainer, start = true)
+            SwipeSide.End -> SwipeLabel(av.errContainer, "close", "Reject", av.onErrContainer)
+            SwipeSide.None -> SwipeLabel(av.groupCard)
+        }
+    },
+) { Box(Modifier.background(av.groupCard)) { content() } }
 
 @Composable
 private fun ReviewClaimRow(st: CodexState, fact: Row, ops: ReviewOps, readOnly: Boolean, picked: Boolean, toggle: () -> Unit, onClaim: (Row) -> Unit, onOpenChat: (String) -> Unit) {

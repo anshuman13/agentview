@@ -11,24 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
-import androidx.compose.animation.core.tween
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +58,13 @@ import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.DrawerMotion
+import no.pradhan.agentview.nativeapp.ui.SideDrawer
+import no.pradhan.agentview.nativeapp.ui.PullToRefresh
+import no.pradhan.agentview.nativeapp.ui.ToastResult
+import no.pradhan.agentview.nativeapp.ui.ToastState
+import no.pradhan.agentview.nativeapp.ui.currentContentColor
+import no.pradhan.agentview.nativeapp.ui.openWithMotion
+import no.pradhan.agentview.nativeapp.ui.rememberSideDrawer
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.Fab
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -164,7 +159,6 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
 }
 
 // The Codex tab (web/src/codex): Overview and Tasks of the work profile, the personal profile or both, with Goals, Search and tag pages.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CodexScreen(hub: Hub) {
     val st by hub.codex.state.collectAsState()
@@ -177,14 +171,14 @@ fun CodexScreen(hub: Hub) {
     LaunchedEffect(routeRequest) { routeRequest?.let { nav.go("wiki"); nav.push(it); hub.shell.codexRoute.value = null } }
     var refreshing by remember { mutableStateOf(false) }
     val now = rememberCodexNow(hub, st)
-    val snack = remember { SnackbarHostState() }
+    val snack = remember { ToastState() }
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
     val say = remember(hub, show) {
         { text: String, undo: (() -> Unit)? ->
             scope.launch {
                 val r = show(text, if (undo != null) "Undo" else null, SNACK_MS)
-                if (r == SnackbarResult.ActionPerformed) undo?.invoke()
+                if (r == ToastResult.ActionPerformed) undo?.invoke()
             }
             Unit
         }
@@ -195,7 +189,7 @@ fun CodexScreen(hub: Hub) {
     LaunchedEffect(editing, nav.editKey) { if (nav.editKey != null && editing == null && st.loaded) nav.editKey = null }
     LaunchedEffect(nav.page, nav.route, nav.searching, filterKey) { nav.picked = null; if (nav.page != "meetings") nav.decisions = false }
     BackHandler(enabled = nav.picked != null || nav.sub || nav.searching || nav.page != "overview") { nav.back() }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerState = rememberSideDrawer()
     // Back, a row pick and the scrim tap all close through DrawerState.close(), which DrawerMotion makes the token tween.
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
     val refresh = { scope.launch { refreshing = true; hub.codex.sync(); refreshing = false }; Unit }
@@ -203,18 +197,13 @@ fun CodexScreen(hub: Hub) {
 
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
-    DrawerMotion { keep -> ModalNavigationDrawer(
-        drawerContent = { keep { ListsDrawer(hub, st, nav.page, profile, filterKey, go) } },
-        modifier = Modifier.clipToBounds(),
-        drawerState = drawerState,
-        gesturesEnabled = drawerState.isOpen,
-    ) { keep {
+    SideDrawer(drawerState, { ListsDrawer(hub, st, nav.page, profile, filterKey, go) }, Modifier.clipToBounds()) {
         Box(Modifier.fillMaxSize().background(av.bg)) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
-                CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.animateTo(DrawerValue.Open, tween(Tokens.motionDuration, easing = Tokens.motionEaseIn)) } }
+                CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.openWithMotion() } }
                 if (st.reconnecting) Group { ListRow("Reconnecting to the hub…", syncedAt(st.lastSync, now), muted = true) }
                 else st.error?.let { error -> Group { ListRow(error, syncedAt(st.lastSync, now), trailing = { Button("Retry", { refresh() }, size = ButtonSize.Sm) }) } }
-                PullToRefreshBox(refreshing, { refresh() }, Modifier.weight(1f)) { CodexBody(hub, st, nav, profile, now, actions, ops) }
+                PullToRefresh(refreshing, { refresh() }, Modifier.weight(1f)) { CodexBody(hub, st, nav, profile, now, actions, ops) }
                 if (nav.page == "overview" && nav.route == null && st.loaded) AskBar(hub, st, profile)
             }
             if (nav.route == null && nav.picked == null && ((nav.page == "overview" && hasOpenTasks(st.items, profile)) || nav.page == "tasks" || nav.page.startsWith("tag:"))) Fab(
@@ -223,7 +212,7 @@ fun CodexScreen(hub: Hub) {
             )
             SnackHost(snack, Modifier.align(Alignment.BottomCenter))
         }
-    } } }
+    }
     CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing, snack)
     }
 }
@@ -269,25 +258,23 @@ private val DRAWER_ROWS = listOf(
 @Composable
 private fun ListsDrawer(hub: Hub, st: CodexState, page: String, profile: String?, filterKey: String, go: (String) -> Unit) {
     val claims = remember(st.facts, profile) { proposals(st.facts.filter { matchesProfile(profile, it) }).size }
-    ModalDrawerSheet(Modifier.widthIn(max = 300.dp), drawerContainerColor = av.bg) {
-        Column(Modifier.fillMaxSize().padding(vertical = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
-            Text("Codex", style = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal), color = av.fg, modifier = Modifier.padding(horizontal = Tokens.sp10, vertical = Tokens.sp4))
-            DRAWER_ROWS.forEach { (id, label, icon) ->
-                if (id == "goals") Text("Planning", style = Type.label, color = av.fgMuted, modifier = Modifier.padding(start = Tokens.sp4 + Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp2))
-                ListRow(
-                    if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
-                    leading = { AvIcon(icon, tint = areaHue(id, av) ?: LocalContentColor.current) },
-                    trailing = if (id == "wiki" && claims > 0) { { Badge(claims.toString(), BadgeTone.Quiet) } } else null,
-                    selected = page == id,
-                    compact = true,
-                    modifier = Modifier.padding(horizontal = Tokens.sp4).clip(RoundedCornerShape(Tokens.radius)),
-                    onClick = { go(id) },
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Row(Modifier.padding(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                listOf("all" to "All", WORK to "Work", PERSONAL to "Personal").forEach { (k, label) -> Chip(label, { hub.setCodexFilter(k) }, on = filterKey == k) }
-            }
+    Column(Modifier.fillMaxSize().padding(vertical = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+        Text("Codex", style = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal), color = av.fg, modifier = Modifier.padding(horizontal = Tokens.sp10, vertical = Tokens.sp4))
+        DRAWER_ROWS.forEach { (id, label, icon) ->
+            if (id == "goals") Text("Planning", style = Type.label, color = av.fgMuted, modifier = Modifier.padding(start = Tokens.sp4 + Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp2))
+            ListRow(
+                if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
+                leading = { AvIcon(icon, tint = areaHue(id, av) ?: currentContentColor) },
+                trailing = if (id == "wiki" && claims > 0) { { Badge(claims.toString(), BadgeTone.Quiet) } } else null,
+                selected = page == id,
+                compact = true,
+                modifier = Modifier.padding(horizontal = Tokens.sp4).clip(RoundedCornerShape(Tokens.radius)),
+                onClick = { go(id) },
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.padding(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            listOf("all" to "All", WORK to "Work", PERSONAL to "Personal").forEach { (k, label) -> Chip(label, { hub.setCodexFilter(k) }, on = filterKey == k) }
         }
     }
 }
@@ -321,7 +308,7 @@ private fun CodexBody(hub: Hub, st: CodexState, nav: CodexNav, profile: String?,
 }
 
 @Composable
-private fun CodexSheetsHost(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, editing: Row?, snack: SnackbarHostState) {
+private fun CodexSheetsHost(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, editing: Row?, snack: ToastState) {
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
     var chatText by remember { mutableStateOf<((String?) -> String)?>(null) }

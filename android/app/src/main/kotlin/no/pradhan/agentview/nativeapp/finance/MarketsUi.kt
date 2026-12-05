@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +33,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -62,8 +61,8 @@ private fun noData(r: WorldRow) = if (r.status == "unavailable") "No data from I
 private fun tags(r: WorldRow) = listOfNotNull(r.via, r.label, r.day?.takeIf { r.stale }?.let { "quote from $it" }).joinToString(" · ")
 private fun whenText(t: Long) = Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 private fun shown(r: WorldRow) = r.status == "ok" && r.last != null
-private val TILE_W = 112.dp
-private val PRICE_W = 76.dp
+private val TILE_W = Tokens.sp2 * 28
+private val PRICE_W = Tokens.sp2 * 19
 
 @Composable
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg; n > 0 -> av.gain; else -> av.loss }
@@ -105,8 +104,8 @@ private fun MoverRow(r: WorldRow, onOpen: (String) -> Unit) = ListRow(
 )
 
 private val SECTOR_RANGES = listOf("day" to "Day", "m1" to "1M", "ytd" to "YTD")
-private val SECTOR_NAME_W = 120.dp
-private val BAR_H = 10.dp
+private val SECTOR_NAME_W = Tokens.sp20 * 3
+private val BAR_H = Tokens.sp1 * 5
 
 // US sectors: signed bars from a centre line, scaled to the largest change in the chosen range; a row opens the ETF.
 @Composable
@@ -137,7 +136,7 @@ private fun Sectors(world: WorldView, onOpen: (String) -> Unit) {
                         drawRect(if (v < 0) loss else gain, topLeft = Offset(if (v < 0) mid - w else mid, 0f), size = Size(w, size.height))
                     }
                 }
-                Text(pctText(r.value), style = Type.caption.merge(tnum), color = tone(r.value), modifier = Modifier.widthIn(min = 56.dp), textAlign = TextAlign.End)
+                Text(pctText(r.value), style = Type.caption.merge(tnum), color = tone(r.value), modifier = Modifier.widthIn(min = Tokens.sp2 * 14), textAlign = TextAlign.End)
             }
         }
     }

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -83,7 +82,7 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.Type
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Box
 import no.pradhan.agentview.nativeapp.ui.MoreButton
@@ -288,7 +287,7 @@ private fun McpIcon(hub: Hub, r: McpRow) {
         if (web && logo == null) logo = withContext(Dispatchers.IO) { hub.mcpIcon(r.name, r.server.command)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.also { mcpLogos.put(r.name, it) } }
     }
     val b = logo
-    Box(Modifier.size(32.dp).background(if (b != null) Color.White else av.raised, shape).border(Tokens.hairline, av.border, shape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(Tokens.size2xl).background(if (b != null) Color.White else av.raised, shape).border(Tokens.hairline, av.border, shape), contentAlignment = Alignment.Center) {
         if (b != null) Image(b.asImageBitmap(), null, Modifier.size(Tokens.iconSm))
         else AvIcon(if (web) "globe" else "terminal", null, Tokens.iconSm, tint = av.fgMuted)
     }

@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -495,7 +495,7 @@ private fun LazyListScope.meetingTranscript(folds: MeetingFolds, transcript: Res
                 val shown = buildAnnotatedString {
                     for (s in line) if (s.hit) withStyle(if (starts[i] + k++ == cur) strong else soft) { append(s.text) } else append(s.text)
                 }
-                Text(shown, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), style = Type.subheadline, color = av.fgMuted, fontFamily = FontFamily.Default)
+                Text(shown, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), style = Type.subheadline.copy(fontFamily = FontFamily.Default), color = av.fgMuted)
             }
         }
     }

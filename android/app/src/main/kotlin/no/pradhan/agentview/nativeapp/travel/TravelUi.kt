@@ -23,7 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.SlotText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -307,12 +308,12 @@ private fun TripView(hub: Hub, trip: Trip, receipts: List<Receipt>, home: String
 private fun TripSubtitle(trip: Trip, dates: String) {
     val day = today()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("$dates · ")
+        SlotText("$dates · ")
         if (tripState(trip, day) == "now") {
-            Box(Modifier.size(6.dp).background(av.accentFill, CircleShape))
+            Box(Modifier.size(Tokens.sp1 * 3).background(av.accentFill, CircleShape))
             Spacer(Modifier.width(Tokens.sp2))
-            Text(tripStateText(trip, day), color = av.accentText)
-        } else Text(tripStateText(trip, day))
+            SlotText(tripStateText(trip, day), color = av.accentText)
+        } else SlotText(tripStateText(trip, day))
     }
 }
 
@@ -330,7 +331,7 @@ private fun Itinerary(trip: Trip, onAdd: () -> Unit, onOpen: (PlanItem) -> Unit)
                 val title = if (item === next) buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(item.title) } } else item.title
                 ListRow(title, itemMeta(item), leading = {
                     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.width(48.dp)) {
+                        Column(Modifier.width(Tokens.sp24)) {
                             val tnum = TextStyle(fontFeatureSettings = "tnum")
                             if (item.start.isEmpty()) Text("All day", style = Type.meta.merge(tnum), color = av.fgMuted)
                             else Text(item.start, style = Type.body.merge(tnum), color = av.fg)
@@ -387,7 +388,7 @@ private fun TripCardView(hub: Hub, t: Trip, c: TripCard, onClick: () -> Unit) {
     Card(t.name, meta = tripMeta(t, c), onClick = onClick, cover = {
         val img by produceState<ImageBitmap?>(null, c.cover) { value = if (c.cover.isEmpty()) null else receiptImage(hub, c.cover, 720) }
         img?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-            ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AvIcon("briefcase", tint = av.fgMuted, size = 28.dp) }
+            ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { AvIcon("briefcase", tint = av.fgMuted, size = Tokens.sizeXl) }
     }) {
         if (c.stateText.isNotEmpty()) {
             val now = c.state == "now"
@@ -402,8 +403,8 @@ private fun TripCardView(hub: Hub, t: Trip, c: TripCard, onClick: () -> Unit) {
 
 @Composable
 private fun Thumb(hub: Hub, r: Receipt) {
-    val mod = Modifier.size(40.dp).clip(RoundedCornerShape(Tokens.sp2)).background(av.sunken)
-    if (!isImage(r)) return Box(Modifier.size(40.dp).clip(RoundedCornerShape(Tokens.sp2)).background(av.cTravel.tinted()), contentAlignment = Alignment.Center) { AvIcon(if (r.mime == "application/pdf") "file-pdf" else "file", tint = av.cTravel) }
+    val mod = Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(av.sunken)
+    if (!isImage(r)) return Box(Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(av.cTravel.tinted()), contentAlignment = Alignment.Center) { AvIcon(if (r.mime == "application/pdf") "file-pdf" else "file", tint = av.cTravel) }
     val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, 160) }
     Box(mod) { img?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
 }

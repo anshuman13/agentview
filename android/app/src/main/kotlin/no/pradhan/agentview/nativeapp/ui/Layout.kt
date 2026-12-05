@@ -24,6 +24,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -112,10 +113,11 @@ fun Text(
     fontWeight: FontWeight? = null,
     fontStyle: FontStyle? = null,
     textAlign: TextAlign? = null,
+    textDecoration: TextDecoration? = null,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) = M3Text(
     text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, minLines = minLines,
-    fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign, onTextLayout = onTextLayout,
+    fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign, textDecoration = textDecoration, onTextLayout = onTextLayout,
 )
 
 // Text in a slot that sets its own style and colour (a PageHeader subtitle, a toolbar label); color overrides the slot's.

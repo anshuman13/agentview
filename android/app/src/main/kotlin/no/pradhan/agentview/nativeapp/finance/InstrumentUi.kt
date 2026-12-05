@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Text
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.SlotText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -87,7 +88,7 @@ fun DetailScreen(hub: Hub, symbol: String, data: FinanceData, mine: Boolean, mar
     val title = r?.symbol?.takeIf { it.isNotEmpty() } ?: symbol
     val name = r?.name?.takeIf { it.isNotEmpty() } ?: page?.opened?.name
     Column(Modifier.fillMaxSize()) {
-        PageHeader(title, onBack, subtitle = name?.takeIf { it != title }?.let { n -> { Text(n, maxLines = 1) } })
+        PageHeader(title, onBack, subtitle = name?.takeIf { it != title }?.let { n -> { SlotText(n, maxLines = 1) } })
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
                 item { ErrorHint(load.error) }

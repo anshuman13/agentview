@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.ops
 
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.workspace.rememberDiffs
 import no.pradhan.agentview.nativeapp.workspace.patchRows
 import no.pradhan.agentview.nativeapp.workspace.PatchRow
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -169,7 +169,7 @@ private fun PullScreen(hub: Hub, pr: PullRequest, onBack: () -> Unit, onChanged:
     Column(Modifier.fillMaxSize()) {
         WorkspaceHeader(hub, "#${pr.number}", onBack, sub = pr.branch) { PullMenu(c, load.data, onBack) }
         PageBody { PullBody(c, load) }
-        HorizontalDivider(color = av.border, thickness = Tokens.hairline)
+        Divider()
         PullReviewBar(c, text, { text = it })
     }
     ui.confirm?.let { (title, run) -> ConfirmDialog(title, pr.title, title.substringBefore(' '), run, danger = false, onDismiss = { ui.confirm = null }) }

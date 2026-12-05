@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import no.pradhan.agentview.nativeapp.ui.SwipeSide
+import no.pradhan.agentview.nativeapp.ui.DragSwipeRow
 import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,11 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -42,7 +40,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -128,7 +125,7 @@ fun taskMeta(row: Row, now: Long, inDay: Boolean, snip: AnnotatedString? = null)
 }
 
 // A swipe acts past SWIPE (web/src/codex/gestures/Swipe.tsx); a left swipe past SWIPE_DELETE of the row deletes instead of snoozing.
-private val SWIPE = 80.dp
+private val SWIPE = Tokens.sp20 * 2
 private const val SWIPE_DELETE = 0.55f
 fun deletesOnSwipe(dx: Float, width: Float) = -dx > width * SWIPE_DELETE
 
@@ -143,7 +140,6 @@ fun bolded(text: String, query: String): AnnotatedString {
 class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Unit)
 
 // An open task (today: an Overview Today row, with its own meta and Overdue badge): tap opens it, the circle checks it off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu, or with pick starts selecting.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, mark: String? = null, today: TodayRowText? = null, stacked: Boolean = false, onOpen: () -> Unit) {
     val isDone = row.status == "done" || row.status == "dismissed"
@@ -181,7 +177,6 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
 }
 
 // A right swipe marks the task done, a left swipe snoozes it to the next 09:00, a long left swipe deletes it.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body: @Composable () -> Unit) {
     if (!enabled) { body(); return }
@@ -189,42 +184,24 @@ fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body:
     val current by rememberUpdatedState(row)
     var width by remember { mutableFloatStateOf(1f) }
     val swipeAt = with(LocalDensity.current) { SWIPE.toPx() }
-    val state = rememberSwipeToDismissBoxState(positionalThreshold = { it / 2 })
-    val scope = rememberCoroutineScope()
-    // Where the finger let go, which picks the action; the row only slides back or off after.
-    var released by remember { mutableFloatStateOf(0f) }
-    var pressed by remember { mutableStateOf(false) }
-    val onRelease by rememberUpdatedState { dx: Float ->
-        when {
-            dx >= swipeAt -> { haptic.performHapticFeedback(HapticFeedbackType.Confirm); actions.done(current) }
-            dx <= -swipeAt -> if (deletesOnSwipe(dx, width)) actions.delete(current) else actions.snooze(current, nextNine(now, current.profile))
-        }
-    }
     val later = nextNine(now, row.profile)
-    SwipeToDismissBox(
-        state = state,
-        modifier = Modifier.onSizeChanged { width = it.width.toFloat() }.pointerInput(Unit) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                pressed = true
-                while (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) Unit
-                released = state.requireOffset()
-                pressed = false
-                onRelease(released)
+    DragSwipeRow(
+        onRelease = { dx ->
+            when {
+                dx >= swipeAt -> { haptic.performHapticFeedback(HapticFeedbackType.Confirm); actions.done(current) }
+                dx <= -swipeAt -> if (deletesOnSwipe(dx, width)) actions.delete(current) else actions.snooze(current, nextNine(now, current.profile))
             }
         },
-        onDismiss = { scope.launch { state.reset() } },
-        backgroundContent = {
-            val dir = state.dismissDirection
-            val deleting = dir == SwipeToDismissBoxValue.EndToStart && deletesOnSwipe(if (pressed) state.requireOffset() else released, width)
+        modifier = Modifier.onSizeChanged { width = it.width.toFloat() },
+        background = { side, dx ->
             when {
-                dir == SwipeToDismissBoxValue.StartToEnd -> SwipeLabel(av.okContainer, "check", "Done", av.onOkContainer, start = true)
-                deleting -> SwipeLabel(av.errContainer, "trash", "Delete", av.onErrContainer)
-                dir == SwipeToDismissBoxValue.EndToStart -> SwipeLabel(av.warnContainer, "calendar", whenText(later, now), av.onWarnContainer)
+                side == SwipeSide.Start -> SwipeLabel(av.okContainer, "check", "Done", av.onOkContainer, start = true)
+                side == SwipeSide.End && deletesOnSwipe(dx, width) -> SwipeLabel(av.errContainer, "trash", "Delete", av.onErrContainer)
+                side == SwipeSide.End -> SwipeLabel(av.warnContainer, "calendar", whenText(later, now), av.onWarnContainer)
                 else -> SwipeLabel(av.groupCard)
             }
         },
-        content = { body() },
+        content = body,
     )
 }
 
