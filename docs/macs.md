@@ -35,6 +35,22 @@ no actions in read-only mode and goes when the turn ends or notifications are of
 the server at `http://localhost:7777`, and the launch extra `--ez readonly true` blocks every write for checks
 against live data.
 
+### Android checks
+
+- `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools android/build.sh` runs the unit tests and builds the minified
+  release APK; test that build, since R8 can strip classes the debug build keeps. `build.sh --fast` builds the debug APK
+  in seconds; `build.sh <serial>` also installs it and compiles it with speed-profile.
+- The unit tests compare the chat screen with the PNGs in `android/app/src/test/screenshots`. After a deliberate UI
+  change, re-record with `cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+  ./gradlew recordRoborazziDebug -Proborazzi.test.verify=false --tests '*ChatScreenshotTest'`, look at the images and
+  commit them.
+- Call adb through a function: `a(){ /opt/homebrew/share/android-commandlinetools/platform-tools/adb -s emulator-5554 "$@"; }`.
+- The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
+  -no-window -no-audio &`, wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and
+  `a shell am start -n no.pradhan.agentview.native/no.pradhan.agentview.nativeapp.MainActivity --ez readonly true --es origin http://localhost:7777`.
+  Screenshots: `a exec-out screencap -p > /tmp/x.png` (check the file is not empty). Reset any `wm size` or `wm density`
+  change and stop it with `a emu kill` when done.
+
 ## Macs
 
 The Mac's name in the status bar (on the phone: More > Mac address, above the address field) lists the other Macs on NetBird

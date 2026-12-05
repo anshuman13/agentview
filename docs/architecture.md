@@ -102,6 +102,12 @@ Web UI logic is unit tested under `bun test`; there are no click-flow tests. Wha
 browser, layout, clipping and overlap at 1280x800 and 390x844 in light and dark, is the Playwright suite in `web/e2e/`:
 `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API server and the hub) and Vite on
 :5199 proxying `/api` to it, then runs headless system Chrome on one page per viewport. Nothing reaches :7777 or the hub.
+`E2E_PORT` and `STUB_PORT` move the ports.
+
+Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlobal`, `stubEnv`, `waitFor`,
+`advanceTimersByTimeAsync`) are in `testing.ts`. `vi.mock` is not hoisted: mock first, then `await import` the module
+under test, and the mock must export every name its importers use. Never create `expect(p).rejects` before the code
+that settles `p`: Bun blocks on it.
 
 The native Android client in `android/` speaks the same protocol; see [Phone and other Macs](macs.md#native-android-app).
 
