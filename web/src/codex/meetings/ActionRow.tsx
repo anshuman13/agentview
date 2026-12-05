@@ -4,7 +4,7 @@ import { useAssistantStore } from '../data';
 import { atTime } from '../data/tasks/engine';
 import type { AssistantStore, Patch } from '../data/store';
 import { draftFor, linearIssue } from '../data/meetings/meetingMarkdown';
-import { displayName, peopleOf } from '../data/meetings/meetings';
+import { actionBadge, assignChoices, displayName, peopleOf, reviewKey } from '../data/meetings/meetings';
 import { firstName } from '../data/meetings/points';
 import type { ItemRow } from '../data/sync';
 import type { Meeting } from '../data/wiki/wiki';
@@ -21,7 +21,7 @@ import { Swipe } from '../gestures/Swipe';
 import { actionMenu } from '../../../../shared/actionMenu';
 import { safeHref } from '../../ui/util';
 import { UNROLL, useActions } from '../useActions';
-import { type BadgeSpec, Badge } from '../../ui/Badge';
+import { Badge } from '../../ui/Badge';
 import { reopenPatch, restoreToast } from '../../../../shared/autoDone';
 import { DROPPED, hasTag } from '../../../../shared/unassigned';
 
@@ -51,38 +51,22 @@ const Pop = ({ anchor, children }: { anchor: RefObject<HTMLElement | null>; chil
   return createPortal(<div className={up ? 'mt-pop up' : 'mt-pop'} style={{ top: up ? r.top : r.bottom, right: window.innerWidth - r.right }}>{children}</div>, document.body);
 };
 
-// An action from a meeting: a title, a meta line, one button for its status and a kebab with the rest. Suggested ones
-// are kept (Today) or dismissed (Not mine, by swipe or n); unassigned ones can be taken; dismissed ones restored.
-export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }: { row: ItemRow; meeting?: Meeting; meta?: string; noBadge?: boolean; extraItems?: (close: (f: () => void) => () => void) => ReactNode }) {
-  const store = useAssistantStore();
-  const act = useActions();
-  const [menu, setMenu] = useState<'more' | 'assign' | 'snooze' | null>(null);
-  const kebab = useRef<HTMLButtonElement>(null);
-  const change = (patch: Patch, text: string) => {
-    const prev = before(row, patch);
-    void store.update(row, patch);
-    showSnack(text, () => void store.update(row, prev));
-  };
-  const status = row.status ?? '';
-  const done = status === 'done';
-  const at = atTime(row.at);
-  const accept = () => change(acceptPatch(row), 'Added to Today');
-  const dismiss = () => change({ status: 'dismissed' }, meeting ? 'Moved to Not mine' : 'Dismissed');
-  const check = () => { haptic(done ? 'tap' : 'success'); change(done ? reopenPatch(row.tags) : { status: 'done' }, done ? 'Moved back to Today' : 'Done'); };
-  const suggestedRows =() => [...document.querySelectorAll<HTMLElement>('.mt-act.suggested')];
-  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+type Close = (f: () => void) => () => void;
+
+// Keys on a focused suggested action: j/k move between them, y accepts and n dismisses, then focus moves to the next.
+function reviewKeys(accept: () => void, dismiss: () => void) {
+  const suggestedRows = () => [...document.querySelectorAll<HTMLElement>('.mt-act.suggested')];
+  return (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.target !== e.currentTarget || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const el = e.currentTarget;
-    const step = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
-    const yes = e.key === 'y' || e.key === 'Enter';
-    const no = e.key === 'n' || e.key === 'Delete' || e.key === 'Backspace';
-    if (!step && !yes && !no) return;
+    const intent = reviewKey(e.key);
+    if (!intent) return;
     e.preventDefault();
     e.stopPropagation();
     const rows = suggestedRows();
     const i = rows.indexOf(el);
-    if (step) return rows[i + step]?.focus();
-    if (yes) accept();
+    if (intent === 'next' || intent === 'prev') return rows[i + (intent === 'next' ? 1 : -1)]?.focus();
+    if (intent === 'accept') accept();
     else dismiss();
     let tries = 0;
     const move = () => {
@@ -95,16 +79,79 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
     };
     requestAnimationFrame(move);
   };
+}
+
+type MenuKind = 'more' | 'assign' | 'snooze';
+
+// The kebab's popover: the More menu, or the Assign or Snooze menu it leads to.
+function ActionMenus({ row, meeting, menu, setMenu, kebab, dismiss, pickWho, extraItems }: {
+  row: ItemRow; meeting?: Meeting; menu: MenuKind; setMenu: (m: MenuKind | null) => void; kebab: RefObject<HTMLButtonElement | null>;
+  dismiss: () => void; pickWho: (who: string | null) => void; extraItems?: (close: Close) => ReactNode;
+}) {
+  const act = useActions();
+  const status = row.status ?? '';
+  const at = atTime(row.at);
   const cur = row.assignee || null;
-  const names = meeting ? peopleOf(meeting) : [];
+  const close: Close = (f) => () => { setMenu(null); f(); };
+  const items = actionMenu(status);
+  const mark = (on: boolean) => on && <Icon name="check" small />;
+  return (
+    <Pop anchor={kebab}>
+      {menu === 'more' && (
+        <Menu trigger={kebab} onClose={() => setMenu(null)}>
+          {extraItems?.(close)}
+          {items.notMine && <MenuItem icon="circle-slash" onClick={close(dismiss)}>Not mine</MenuItem>}
+          {meeting && items.assign && <MenuItem icon="person" onClick={() => setMenu('assign')}>Assign</MenuItem>}
+          {items.snooze && <MenuItem icon="clock" onClick={() => setMenu('snooze')}>Snooze</MenuItem>}
+          <MenuItem icon="edit" onClick={close(() => openTask(row))}>Edit</MenuItem>
+          {meeting && status === 'open' && <MenuItem icon="issues" href={linearIssue(row, meeting)} onClick={() => setMenu(null)}>New Linear issue</MenuItem>}
+          {meeting && <MenuItem icon="copy" onClick={close(() => copyText(draftFor(row, meeting), 'Message copied'))}>Copy as message</MenuItem>}
+          {!meeting && row.source_url && <MenuItem icon="link-external" href={safeHref(row.source_url)} onClick={() => setMenu(null)}>Open source</MenuItem>}
+          {!meeting && row.draft && <MenuItem icon="copy" onClick={close(() => copyText(row.draft!, 'Draft copied'))}>Copy draft</MenuItem>}
+          <MenuSeparator />
+          <MenuItem danger icon="trash" onClick={close(() => act.remove(row))}>Delete</MenuItem>
+        </Menu>
+      )}
+      {menu === 'assign' && (
+        <Menu trigger={kebab} onClose={() => setMenu(null)}>
+          <MenuItem aria-checked={!cur} onClick={() => pickWho(null)}>{mark(!cur)}Me</MenuItem>
+          {assignChoices(cur, meeting ? peopleOf(meeting) : []).map((n) => <MenuItem key={n} aria-checked={n === cur} onClick={() => pickWho(n)}>{mark(n === cur)}{displayName(n)}</MenuItem>)}
+        </Menu>
+      )}
+      {menu === 'snooze' && (
+        <Menu trigger={kebab} onClose={() => setMenu(null)}>
+          {snoozes().map((s) => <MenuItem key={s.label} onClick={close(() => act.snooze(row, s.at(new Date(), row.profile)))}>{snoozeText(s, new Date(), row.profile)}</MenuItem>)}
+          <PickTime className="ui-menu-item" label="Pick date" value={at} onPick={(t) => close(() => act.snooze(row, t))()} />
+        </Menu>
+      )}
+    </Pop>
+  );
+}
+
+// An action from a meeting: a title, a meta line, one button for its status and a kebab with the rest. Suggested ones
+// are kept (Today) or dismissed (Not mine, by swipe or n); unassigned ones can be taken; dismissed ones restored.
+export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }: { row: ItemRow; meeting?: Meeting; meta?: string; noBadge?: boolean; extraItems?: (close: Close) => ReactNode }) {
+  const store = useAssistantStore();
+  const [menu, setMenu] = useState<MenuKind | null>(null);
+  const kebab = useRef<HTMLButtonElement>(null);
+  const change = (patch: Patch, text: string) => {
+    const prev = before(row, patch);
+    void store.update(row, patch);
+    showSnack(text, () => void store.update(row, prev));
+  };
+  const status = row.status ?? '';
+  const done = status === 'done';
+  const at = atTime(row.at);
+  const accept = () => change(acceptPatch(row), 'Added to Today');
+  const dismiss = () => change({ status: 'dismissed' }, meeting ? 'Moved to Not mine' : 'Dismissed');
+  const check = () => { haptic(done ? 'tap' : 'success'); change(done ? reopenPatch(row.tags) : { status: 'done' }, done ? 'Moved back to Today' : 'Done'); };
+  const cur = row.assignee || null;
   const pickWho = (who: string | null) => {
     setMenu(null);
     if (who === cur) return;
     change({ assignee: who }, who ? `Assigned to ${firstName(displayName(who))}` : 'Assigned to me');
   };
-  const mark = (on: boolean) => on && <Icon name="check" small />;
-  const late = status === 'open' && at != null && at < Date.now();
-  const badge: BadgeSpec | null = status === 'suggested' ? { status: 'waiting', label: 'To review' } : late ? { status: 'late', label: 'Overdue' } : done ? { status: 'done' } : null;
+  const badge = actionBadge(row);
   const meta = metaText ?? (status === 'dismissed' && hasTag(row.tags, DROPPED) ? 'Dropped after 14 days' : null) ?? [(status === 'open' || status === 'suggested') && at != null && when(at), cur && firstName(displayName(cur)), row.text].filter(Boolean).join(' · ');
   const primary = {
     open: ['Done', check],
@@ -113,48 +160,18 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
     unassigned: ['Take it', () => change({ status: 'open' }, 'Added to Today')],
     dismissed: ['Restore', () => { const p = reopenPatch(row.tags, 'suggested'); change(p, restoreToast(p.status)); }],
   }[status] as [string, () => void] | undefined;
-  const close = (f: () => void) => () => { setMenu(null); f(); };
-  const items = actionMenu(status);
   const el = (
     <Row
       plain
       className={`mt-act ${status}`}
-      {...(status === 'suggested' && { tabIndex: 0, onKeyDown })}
+      {...(status === 'suggested' && { tabIndex: 0, onKeyDown: reviewKeys(accept, dismiss) })}
       title={taskTitle(row)}
       meta={meta}
       trailing={<>
         {badge && !noBadge && <Badge {...badge} />}
         {primary && <Button size="sm" onClick={primary[1]}>{primary[0]}</Button>}
         <IconButton ref={kebab} icon="kebab-horizontal" size="sm" small label="More" aria-haspopup="menu" aria-expanded={menu != null} onClick={() => setMenu(menu === 'more' ? null : 'more')} />
-        {menu && <Pop anchor={kebab}>
-          {menu === 'more' && (
-            <Menu trigger={kebab} onClose={() => setMenu(null)}>
-              {extraItems?.(close)}
-              {items.notMine && <MenuItem icon="circle-slash" onClick={close(dismiss)}>Not mine</MenuItem>}
-              {meeting && items.assign && <MenuItem icon="person" onClick={() => setMenu('assign')}>Assign</MenuItem>}
-              {items.snooze && <MenuItem icon="clock" onClick={() => setMenu('snooze')}>Snooze</MenuItem>}
-              <MenuItem icon="edit" onClick={close(() => openTask(row))}>Edit</MenuItem>
-              {meeting && status === 'open' && <MenuItem icon="issues" href={linearIssue(row, meeting)} onClick={() => setMenu(null)}>New Linear issue</MenuItem>}
-              {meeting && <MenuItem icon="copy" onClick={close(() => copyText(draftFor(row, meeting), 'Message copied'))}>Copy as message</MenuItem>}
-              {!meeting && row.source_url && <MenuItem icon="link-external" href={safeHref(row.source_url)} onClick={() => setMenu(null)}>Open source</MenuItem>}
-              {!meeting && row.draft && <MenuItem icon="copy" onClick={close(() => copyText(row.draft!, 'Draft copied'))}>Copy draft</MenuItem>}
-              <MenuSeparator />
-              <MenuItem danger icon="trash" onClick={close(() => act.remove(row))}>Delete</MenuItem>
-            </Menu>
-          )}
-          {menu === 'assign' && (
-            <Menu trigger={kebab} onClose={() => setMenu(null)}>
-              <MenuItem aria-checked={!cur} onClick={() => pickWho(null)}>{mark(!cur)}Me</MenuItem>
-              {(cur && !names.includes(cur) ? [cur, ...names] : names).map((n) => <MenuItem key={n} aria-checked={n === cur} onClick={() => pickWho(n)}>{mark(n === cur)}{displayName(n)}</MenuItem>)}
-            </Menu>
-          )}
-          {menu === 'snooze' && (
-            <Menu trigger={kebab} onClose={() => setMenu(null)}>
-              {snoozes().map((s) => <MenuItem key={s.label} onClick={close(() => act.snooze(row, s.at(new Date(), row.profile)))}>{snoozeText(s, new Date(), row.profile)}</MenuItem>)}
-              <PickTime className="ui-menu-item" label="Pick date" value={at} onPick={(t) => close(() => act.snooze(row, t))()} />
-            </Menu>
-          )}
-        </Pop>}
+        {menu && <ActionMenus row={row} meeting={meeting} menu={menu} setMenu={setMenu} kebab={kebab} dismiss={dismiss} pickWho={pickWho} extraItems={extraItems} />}
       </>}
     />
   );

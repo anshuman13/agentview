@@ -1,6 +1,7 @@
 import { clock, meetingTitle } from '../../../../../shared/util';
 import { dayEnd, dayLabel, dayStart } from '../dates';
 import type { ItemRow, Profile } from '../sync';
+import { atTime } from '../tasks/engine';
 import { attends, searchMeetings as rankMeetings } from '../../../../../shared/meetingSearch';
 import { matchHits, parseQuery } from '../../../../../shared/taskSearch';
 import { decisionLog, factTime, linksOf, listOf, live, matcher, othersOf, queryWords, rowMatcher, type Decision, type Fact, type Meeting } from '../wiki/wiki';
@@ -408,4 +409,39 @@ export function nextInSeries(meetings: Meeting[], profile: string, title: string
   return live(meetings)
     .filter((m) => m.profile === profile && inside.has(m.profile + m.id) && m.starts_at! > now && seriesTitleOf(m) === title)
     .sort((a, b) => a.starts_at! - b.starts_at!)[0];
+}
+
+const ACTION_ORDER: Record<string, number> = { open: 0, done: 1 };
+
+// The meeting page's My actions: open ones first, then done ones, each oldest change first.
+export const myActions = (all: ItemRow[]) =>
+  all.filter((r) => r.status === 'open' || r.status === 'done')
+    .sort((a, b) => (ACTION_ORDER[a.status ?? ''] ?? 2) - (ACTION_ORDER[b.status ?? ''] ?? 2) || a.updated_at - b.updated_at);
+
+// The meeting page's meta line: weekday and time span; for a meeting also room, people and recorded minutes.
+export function pageMeta(m: Meeting, event: boolean) {
+  const n = peopleOf(m).length;
+  const time = m.starts_at ? `${new Date(m.starts_at).toLocaleDateString([], { weekday: 'short' })} ${clock(m.starts_at)}${m.ends_at ? `-${clock(m.ends_at)}` : ''}` : '';
+  if (event) return time;
+  return [time, m.room, n ? (n === 1 ? '1 person' : `${n} people`) : '', m.recorded_ms ? `Recorded ${Math.round(m.recorded_ms / 60000)} min` : ''].filter(Boolean).join(' · ');
+}
+
+// An action row's badge: To review while suggested, Overdue when open past its time, Done when done.
+export function actionBadge(row: ItemRow, now = Date.now()) {
+  const at = atTime(row.at);
+  if (row.status === 'suggested') return { status: 'waiting', label: 'To review' } as const;
+  if (row.status === 'open' && at != null && at < now) return { status: 'late', label: 'Overdue' } as const;
+  return row.status === 'done' ? ({ status: 'done' } as const) : null;
+}
+
+// Who an action can be assigned to: the meeting's people, with the current assignee first when not among them.
+export const assignChoices = (cur: string | null, names: string[]) => (cur && !names.includes(cur) ? [cur, ...names] : names);
+
+// What a key does on a focused suggested action: move to the next or previous one, accept or dismiss it.
+export function reviewKey(key: string): 'next' | 'prev' | 'accept' | 'dismiss' | null {
+  if (key === 'j' || key === 'ArrowDown') return 'next';
+  if (key === 'k' || key === 'ArrowUp') return 'prev';
+  if (key === 'y' || key === 'Enter') return 'accept';
+  if (key === 'n' || key === 'Delete' || key === 'Backspace') return 'dismiss';
+  return null;
 }

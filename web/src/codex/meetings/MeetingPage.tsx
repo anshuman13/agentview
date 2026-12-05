@@ -1,29 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useAssistantData, useCodex } from '../data';
 import { rowKey } from '../data/sync';
-import { linksOf, listOf, othersOf, type Meeting } from '../data/wiki/wiki';
-import { linkDomain } from '../data/ask/links';
-import { Row } from '../../ui/Row';
-import { actionCount, actionsOf, isEvent, isSolo, meetingEmpty, meetingState, peopleOf, pinsOf, seriesMeetings, seriesOf, seriesTitleOf } from '../data/meetings/meetings';
-import { clock } from '../tasks/time';
+import { listOf, othersOf, type Meeting } from '../data/wiki/wiki';
+import { actionCount, actionsOf, isEvent, isSolo, meetingState, myActions, pageMeta, peopleOf, pinsOf, seriesMeetings, seriesOf, seriesTitleOf } from '../data/meetings/meetings';
 import { useMinute } from '../tasks/split';
 import { Button, IconButton } from '../../ui/Button';
-import { Section, sectionCount } from '../../ui/Section';
-import { Icon } from '../../ui/Icon';
-import { EmptyState } from '../../ui/Panel';
+import { Section } from '../../ui/Section';
 import { safeHref } from '../../ui/util';
 import { clearTranscriptQuery, notesFocusFor, setView, showSnack, transcriptQueryFor, useEscapeBack } from '../view';
-import { ActionRow, confirmAll } from './ActionRow';
-import { PinList, PinnableSummary } from './Pins';
 import { Prep } from './Prep';
-import { AddAction, MeetingMenu, MeetingMore, NoteActions, Notes, StateLine } from './MeetingPageParts';
-import { RaiseWith } from './Raise';
+import { MeetingMenu, MeetingMore, NoteActions, Notes, StateLine } from './MeetingPageParts';
+import { DecisionsSection, LinksSection, MyActions, SummarySections, ToReview } from './MeetingSections';
 import { recentPeople } from '../data/meetings/points';
 import { talkTime } from '../data/meetings/talkTime';
-import { RoomMic, SummaryFormat, useTranscript } from './Transcript';
+import { RoomMic, useTranscript } from './Transcript';
 import { meetingTitle } from '../../../../shared/util';
-
-const ORDER: Record<string, number> = { open: 0, done: 1 };
 
 export function MeetingPage({ m }: { m: Meeting }) {
   const store = useAssistantStore();
@@ -31,14 +22,12 @@ export function MeetingPage({ m }: { m: Meeting }) {
   const { meetings } = useCodex();
   const prior = useMemo(() => seriesOf(meetings, m), [meetings, m]);
   const all = actionsOf(snap.items, m);
-  const by = (st: string) => all.filter((r) => r.status === st);
-  const mine = all.filter((r) => r.status === 'open' || r.status === 'done').sort((a, b) => (ORDER[a.status ?? ''] ?? 2) - (ORDER[b.status ?? ''] ?? 2) || a.updated_at - b.updated_at);
-  const review = by('suggested');
+  const mine = myActions(all);
+  const review = all.filter((r) => r.status === 'suggested');
   const pins = pinsOf(all, [m]);
   const count = actionCount(snap.items, m);
   const others = othersOf(m);
   const decisions = listOf(m.decisions);
-  const links = linksOf(m);
   const people = peopleOf(m);
   const raiseTo = recentPeople(meetings, m.profile, m);
   const now = useMinute();
@@ -65,8 +54,7 @@ export function MeetingPage({ m }: { m: Meeting }) {
     setEditing(false);
     showSnack('Notes deleted', () => void store.editRow('meetings', m, { notes: previous }));
   };
-  const time = m.starts_at ? `${new Date(m.starts_at).toLocaleDateString([], { weekday: 'short' })} ${clock(m.starts_at)}${m.ends_at ? `-${clock(m.ends_at)}` : ''}` : '';
-  const meta = event ? time : [time, m.room, people.length ? (people.length === 1 ? '1 person' : `${people.length} people`) : '', m.recorded_ms ? `Recorded ${Math.round(m.recorded_ms / 60000)} min` : ''].filter(Boolean).join(' · ');
+  const meta = pageMeta(m, event);
   const notes = (
     <section className="mt-sec" ref={notesBox}>
       <h2>My notes</h2>
@@ -96,51 +84,17 @@ export function MeetingPage({ m }: { m: Meeting }) {
           {state !== 'done' && <StateLine m={m} now={now} />}
           {m.room && m.room_me == null && <RoomMic m={m} />}
 
-          {links.length > 0 && (
-            <section className="mt-sec">
-              <Section label="Links" count={sectionCount(links.length)} />
-              <div className="ui-group">{links.map((l) => <Row key={l.url} href={l.url} title={l.title} meta={linkDomain(l.url)} trailing={<Icon name="link-external" small />} />)}</div>
-            </section>
-          )}
+          <LinksSection m={m} />
 
           {event && notes}
 
-          <section className="mt-sec">
-            <Section label="My actions" count={count.total > 0 ? `${count.done} of ${count.total} done` : undefined} />
-            {mine.length > 0 && <div className="mt-tasks">{mine.map((r) => <ActionRow key={r.profile + r.id} row={r} meeting={m} />)}</div>}
-            {event && <AddAction m={m} />}
-            {!event && !mine.length && !review.length && <EmptyState size="sm" {...meetingEmpty(state, 'actions')} />}
-          </section>
+          <MyActions m={m} mine={mine} review={review} count={count} state={state} event={event} />
 
           {!event && (
             <>
-              {review.length > 0 && (
-                <section className="mt-sec">
-                  <Section label="To review" count={sectionCount(review.length)} action={review.length > 1 && <Button size="sm" className="mt-sync" onClick={() => confirmAll(store, review)}><Icon name="check-all" small /> Confirm all</Button>} />
-                  <div className="mt-tasks">{review.map((r) => <ActionRow key={r.profile + r.id} row={r} meeting={m} />)}</div>
-                </section>
-              )}
-
-              <section className="mt-sec">
-                <Section label="Summary" action={m.summary && <SummaryFormat m={m} series={prior} />} />
-                {m.summary ? <PinnableSummary m={m} /> : <EmptyState size="sm" {...meetingEmpty(state, 'summary')} />}
-                {m.summary && pins.length > 0 && <PinList pins={pins} />}
-              </section>
-
-              {!m.summary && pins.length > 0 && (
-                <section className="mt-sec">
-                  <Section label="Pinned" count={sectionCount(pins.length)} />
-                  <PinList pins={pins} />
-                </section>
-              )}
-
-              {decisions.length > 0 && (
-                <section className="mt-sec">
-                  <Section label="Decisions" count={sectionCount(decisions.length)} />
-                  <ul className="mt-decisions">{decisions.map((d, i) => <li key={i}>{d} <RaiseWith text={d} profile={m.profile} people={raiseTo} /></li>)}</ul>
-                </section>
-              )}
-
+              <ToReview m={m} review={review} />
+              <SummarySections m={m} prior={prior} pins={pins} state={state} />
+              <DecisionsSection m={m} decisions={decisions} raiseTo={raiseTo} />
               {(state === 'upcoming' || state === 'live') && !isSolo(m) && <Prep m={m} section />}
 
               {notes}

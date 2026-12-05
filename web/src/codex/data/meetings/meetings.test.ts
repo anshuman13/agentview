@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
-import { cadenceOf, countdown, isSolo, meetingRowSearch, meetingState, nextInSeries, seriesPeople } from './meetings';
+import { actionBadge, assignChoices, cadenceOf, countdown, myActions, pageMeta, reviewKey, isSolo, meetingRowSearch, meetingState, nextInSeries, seriesPeople } from './meetings';
 import type { Meeting } from '../wiki/wiki';
+import type { ItemRow } from '../sync';
 
 const DAY = 86400000;
 const now = Date.UTC(2026, 9, 29, 12);
@@ -70,4 +71,38 @@ it('meetingRowSearch marks plain words and opens transcript rows at the query', 
   expect(meetingRowSearch(m, 'budget #x', 'the budget is set')).toEqual({ titleHits: [0, 1, 2, 3, 4, 5], saidHits: [4, 5, 6, 7, 8, 9], openAt: 'budget' });
   expect(meetingRowSearch(m, 'budget').openAt).toBe('');
   expect(meetingRowSearch(m, '', 'text')).toEqual({ titleHits: [], saidHits: [], openAt: '' });
+});
+
+const act = (id: string, status: string, updated_at: number, extra: Partial<ItemRow> = {}) => ({ id, profile: 'work', status, updated_at, ...extra }) as ItemRow;
+
+it('lists my actions open first, then done, each oldest change first', () => {
+  const rows = [act('d1', 'done', 1), act('o2', 'open', 5), act('s', 'suggested', 0), act('o1', 'open', 2), act('x', 'dismissed', 0)];
+  expect(myActions(rows).map((r) => r.id)).toEqual(['o1', 'o2', 'd1']);
+});
+
+it('builds the page meta line, time only for an event', () => {
+  const m = meeting('m', now, { ends_at: now + 1800000, room: 'Oslo', recorded_ms: 1500000 });
+  const meta = pageMeta(m, false);
+  expect(meta.endsWith(' · Oslo · 2 people · Recorded 25 min')).toBe(true);
+  expect(pageMeta(m, true)).toBe(meta.split(' · ')[0]);
+  expect(pageMeta(meeting('n', 0, { starts_at: null, people: 'Ann' }), false)).toBe('1 person');
+});
+
+it('badges actions by status and time', () => {
+  expect(actionBadge(act('a', 'suggested', 0), now)).toEqual({ status: 'waiting', label: 'To review' });
+  expect(actionBadge(act('a', 'open', 0, { at: now - 1 }), now)).toEqual({ status: 'late', label: 'Overdue' });
+  expect(actionBadge(act('a', 'open', 0, { at: now + 1 }), now)).toBeNull();
+  expect(actionBadge(act('a', 'done', 0, { at: now - 1 }), now)).toEqual({ status: 'done' });
+  expect(actionBadge(act('a', 'dismissed', 0), now)).toBeNull();
+});
+
+it('puts an outside assignee first among the choices', () => {
+  expect(assignChoices(null, ['Ann'])).toEqual(['Ann']);
+  expect(assignChoices('Ann', ['Ann', 'Bo'])).toEqual(['Ann', 'Bo']);
+  expect(assignChoices('Cy', ['Ann'])).toEqual(['Cy', 'Ann']);
+});
+
+it('maps review keys', () => {
+  expect(['j', 'ArrowDown', 'k', 'ArrowUp', 'y', 'Enter', 'n', 'Delete', 'Backspace', 'x'].map(reviewKey))
+    .toEqual(['next', 'next', 'prev', 'prev', 'accept', 'accept', 'dismiss', 'dismiss', 'dismiss', null]);
 });
