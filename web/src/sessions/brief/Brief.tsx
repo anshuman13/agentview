@@ -1,37 +1,23 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { rootOf, useStore } from '../../app/store';
-import { chatTitle as chatTitleOf } from '../../../../shared/util';
-import { REVIEW_LOCAL } from '../../ops/Findings';
 import { Pending } from '../../chat/cards/Pending';
 import { Composer } from '../../chat/Chat';
 import { Transcript } from '../../chat/transcript/Transcript';
-import { createTurnsBuilder, type Turn } from '../../chat/transcript/turns';
-import { AgentsPane, Loading } from '../../app/lazy';
-import { RailHead } from './RailHead';
+import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
-import { IconButton } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
 import { agentBack, agentsOf } from '../agents';
-import { Back } from '../../app/touch/back';
 import { agentChipCount, buildHead } from '../runLogic';
 import { useChatRun } from '../useChatRun';
 import { useNarrow } from '../../app/shell/useNarrow';
-import { command, plural, useTick } from '../../ui/util';
-import { newChat } from '../../app/newChat';
-import { askChat } from '../../chat/chatActions';
-import { RenameInput } from '../RenameInput';
-import { renameChat, useWorkspace } from '../folders';
+import { plural, useTick } from '../../ui/util';
+import { useWorkspace } from '../folders';
 import { showChat } from '../openChat';
 import { startedFrom } from './startedFrom';
-import { useLongPress } from '../../ui/longPress';
-import { ChatDetailsMenu } from './ChatDetailsMenu';
 import { HeadState } from './HeadState';
 import { useGit } from '../../workspace/gitStatus';
-import { ChatPr } from '../../ops/pulls';
-
-function lastReplyOf(turns: Turn[]) {
-  for (let i = turns.length - 1; i >= 0; i--) if (turns[i].reply) return turns[i].reply;
-}
+import { briefHasChanges, briefState, briefTitle, doneStepsOf, lastReplyOf } from './briefLogic';
+import { BriefHead, BriefRail } from './BriefParts';
 
 export function Brief() {
   const events = useStore((s) => s.events);
@@ -41,39 +27,27 @@ export function Brief() {
   const cwd = useStore((s) => s.session.cwd);
   const sessionId = useStore((s) => s.session.id);
   const live = useStore((s) => s.live.find((c) => c.id === s.session.id));
-  const chatTitle = live?.title;
   const savedId = rootOf(live?.sessionId);
-  const [renaming, setRenaming] = useState(false);
   const { saved } = useWorkspace(savedId);
   const from = useMemo(() => startedFrom(saved, savedId), [saved, savedId]);
   const pending = useStore((s) => s.pending);
   const waiting = pending.length > 0;
   const [build] = useState(createTurnsBuilder);
   const { turns, next, lastTool } = useMemo(() => build(events), [build, events]);
-  // The review reads the working tree, which can hold edits older than the loaded events.
   const uncommitted = (useGit().status?.files.length ?? 0) > 0;
   const [agentSel, setAgentSel] = useState<string | null>(null);
   const [showAgents, setShowAgents] = useState(false);
-  const lastReply = lastReplyOf(turns);
-  const doneSteps = useMemo(() => (turns.at(-1)?.notes ?? []).filter((n) => n.kind === 'done' && n.id.endsWith(':done')), [turns]);
-  const state = waiting ? 'waiting' : stopping ? 'stopping' : running ? 'running' : 'idle';
+  const doneSteps = useMemo(() => doneStepsOf(turns), [turns]);
   const phone = useNarrow();
   const run = useChatRun(sessionId);
   const agentCount = agentChipCount(agentsOf(events).length, live?.agentList?.length ?? 0);
   // The agents and the run's controls live beside the chat on desktop and in a sheet the status line opens on the phone.
-  const hasAgents = agentCount > 0 || Boolean(run);
+  const side = agentCount > 0 || Boolean(run);
   // The rail starts closed in every chat and opens only from an agent, tool calls or the agents button in the status line.
   const [railClosed, setRailClosed] = useState(true);
-  const side = hasAgents;
   // An open agent replaces the list in the rail and the sheet; Back returns to it.
   const agentsBack = agentBack(agentsOf(events), agentSel, () => setAgentSel(null));
-  const rail = side && (
-    <>
-      <RailHead onClose={phone ? undefined : () => setRailClosed(true)} onBack={agentsBack} />
-      {!phone && agentsBack && <Back close={agentsBack} />}
-      {agentCount > 0 && <Suspense fallback={<Loading />}><AgentsPane stack selected={agentSel} onSelect={setAgentSel} /></Suspense>}
-    </>
-  );
+  const rail = side && <BriefRail phone={phone} agentCount={agentCount} selected={agentSel} onSelect={setAgentSel} onClose={() => setRailClosed(true)} onBack={agentsBack} />;
 
   useTick(30000);
 
@@ -87,33 +61,18 @@ export function Brief() {
     window.addEventListener('open-agent', open);
     return () => window.removeEventListener('open-agent', open);
   }, []);
-  useEffect(() => { setShowAgents(false); setAgentSel(null); setRenaming(false); setRailClosed(true); }, [sessionId]);
-  const title = chatTitle || chatTitleOf(turns[0]?.prompt ?? '') || 'New chat';
-  const startRename = savedId ? () => setRenaming(true) : undefined;
-  const press = useLongPress(startRename);
+  useEffect(() => { setShowAgents(false); setAgentSel(null); setRailClosed(true); }, [sessionId]);
+  const title = briefTitle(live?.title, turns);
   const head = run && buildHead(run);
 
   return (
     <div className="brief-row">
     <div className="brief">
       <div className="brief-status">
-        <div className="timeline-head">
-          {phone && <IconButton icon="menu" label="Chats" onClick={() => command('view:chats')} />}
-          <span className="tl-name" title={cwd ? `${title}\n${cwd}` : title}>
-            {renaming ? (
-              <RenameInput value={title} onSave={(t) => { setRenaming(false); void renameChat(savedId!, t); }} onCancel={() => setRenaming(false)} />
-            ) : (
-              <b className={startRename ? 'editable' : undefined} onDoubleClick={startRename} onPointerDown={press?.down} onPointerMove={press?.move} onPointerUp={press?.up} onPointerCancel={press?.cancel} onContextMenu={press ? (e) => press.menu(e.nativeEvent) : undefined}>{title}</b>
-            )}
-            {(cwd || live?.pr) && <small>{cwd?.split('/').pop()}{cwd && live?.pr && ' · '}{live?.pr && <ChatPr n={live.pr} checks={live.prChecks} cwd={cwd ?? ''} className="tl-pr" />}</small>}
-          </span>
-          <span className="spacer" />
-          {phone && <IconButton icon="edit" label="New chat" onClick={() => newChat({ cwd })} />}
-          <ChatDetailsMenu icon={phone ? 'kebab-vertical' : undefined} running={running} hasChanges={uncommitted || turns.some((t) => t.files.length > 0)} review={() => askChat(REVIEW_LOCAL)} rename={startRename} />
-        </div>
+        <BriefHead key={sessionId} title={title} cwd={cwd} live={live} savedId={savedId} phone={phone} running={running} hasChanges={briefHasChanges(uncommitted, turns)} />
         {from && <button className="tl-from" onClick={() => showChat({ sessionId: from.sessionId })}>{from.text}</button>}
         <div className="tl-line">
-          <HeadState state={state} status={status} chat={live} pending={pending.length} lastReply={lastReply} lastTool={lastTool} done={doneSteps} next={next} cwd={cwd ?? ''} />
+          <HeadState state={briefState(waiting, stopping, running)} status={status} chat={live} pending={pending.length} lastReply={lastReplyOf(turns)} lastTool={lastTool} done={doneSteps} next={next} cwd={cwd ?? ''} />
           {side && (phone || railClosed) && <button className="tl-agents" onClick={() => { if (phone) { setShowAgents(true); setAgentSel(null); } else setRailClosed(false); }}>{agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}<Icon name="chevron-right" small /></button>}
         </div>
         {head && <div className="tl-build" title={buildHead(run, true) ?? head}>{head}</div>}
