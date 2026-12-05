@@ -43,59 +43,63 @@ export type When = { at: number | null; spans: Span[] };
 
 const span = (m: RegExpExecArray, offset = 0): Span => [offset + m.index, offset + m.index + m[0].length];
 
-// Reads a date and time from the text: "in 1 hour", "2 hours from now", "tomorrow 9", "fri at 14:30", "this evening", "today".
-// "today" without a time gives at = null, which keeps the task in Today.
-export function parseWhen(text: string, now = new Date()): When | null {
-  const r = REL_RE.exec(text);
-  if (r) {
-    const n = r[1] ?? r[3];
-    const unit = (r[2] ?? r[4]).toLowerCase();
-    const amount = /^half/i.test(n) ? 0.5 : /^(an?|one)$/i.test(n) ? 1 : Number(n);
-    const key = unit === 'm' || unit.startsWith('min') ? 'm' : unit[0];
+const roundUp = (ms: number) => Math.ceil(ms / 60_000) * 60_000;
+const explicit = (t: RegExpExecArray) => !!(t[2] || t[3] || /^(at|kl)/i.test(t[0]));
+
+// A time written right after a whole-day span ("in 2 days at 9"): undefined when there is none, null when it is out of range.
+function timeAfterDays(text: string, end: number) {
+  const rest = text.slice(end);
+  const t = TIME_RE.exec(rest);
+  if (!t || !explicit(t) || rest.slice(0, t.index).trim() !== '') return undefined;
+  const c = clock(t, null);
+  return c && { ...c, span: span(t, end) };
+}
+
+// "in 1 hour", "half an hour", "2 days from now", "in 3 days 14:00".
+function parseRelative(text: string, r: RegExpExecArray, now: Date): When | null {
+  const n = r[1] ?? r[3];
+  const unit = (r[2] ?? r[4]).toLowerCase();
+  const amount = /^half/i.test(n) ? 0.5 : /^(an?|one)$/i.test(n) ? 1 : Number(n);
+  const key = unit === 'm' || unit.startsWith('min') ? 'm' : unit[0];
+  const spans = [span(r)];
+  if (key in DAY_UNIT && Number.isInteger(amount * DAY_UNIT[key])) {
     const target = new Date(now);
-    const spans = [span(r)];
-    if (key in DAY_UNIT && Number.isInteger(amount * DAY_UNIT[key])) {
-      target.setDate(target.getDate() + amount * DAY_UNIT[key]);
-      const rest = text.slice(r.index + r[0].length);
-      const t = TIME_RE.exec(rest);
-      if (t && (t[2] || t[3] || /^(at|kl)/i.test(t[0])) && rest.slice(0, t.index).trim() === '') {
-        const c = clock(t, null);
-        if (!c) return null;
-        spans.push(span(t, r.index + r[0].length));
-        return { at: new Date(target.getFullYear(), target.getMonth(), target.getDate(), c.h, c.minute).getTime(), spans };
-      }
-    }
-    else if (key in DAY_UNIT) target.setTime(now.getTime() + amount * DAY_UNIT[key] * 86_400_000);
-    else target.setTime(now.getTime() + amount * UNIT[key]);
-    return { at: Math.ceil(target.getTime() / 60_000) * 60_000, spans };
+    target.setDate(target.getDate() + amount * DAY_UNIT[key]);
+    const t = timeAfterDays(text, r.index + r[0].length);
+    if (t === null) return null;
+    if (t) return { at: new Date(target.getFullYear(), target.getMonth(), target.getDate(), t.h, t.minute).getTime(), spans: [...spans, t.span] };
+    return { at: roundUp(target.getTime()), spans };
   }
+  const ms = key in DAY_UNIT ? amount * DAY_UNIT[key] * 86_400_000 : amount * UNIT[key];
+  return { at: roundUp(now.getTime() + ms), spans };
+}
+
+const isEow = (word: string) => /^(?:eow|end of)/i.test(word);
+
+// Days from today for a day word: "today", "tmrw", "next week", "eow", "next fri", "on thursday".
+function daysOf(word: string, now: Date) {
+  const w = word.toLowerCase().replace(/^on /, '');
+  const nextMonday = ((8 - now.getDay()) % 7) || 7;
+  if (w === 'today') return 0;
+  if (w === 'tomorrow' || w === 'tmrw') return 1;
+  if (w === 'next week') return nextMonday;
+  if (isEow(w)) return now.getDay() === 0 ? -2 : 5 - now.getDay();
+  if (w.startsWith('next ')) return nextMonday + ((WEEKDAYS.findIndex((n) => n.startsWith(w.slice(5, 8))) + 6) % 7);
+  return ((WEEKDAYS.findIndex((n) => n.startsWith(w.slice(0, 3))) - now.getDay() + 7) % 7) || 7;
+}
+
+// "tomorrow 9", "fri at 14:30", "this evening", "today", "at 3pm".
+function parseDayTime(text: string, now: Date): When | null {
   const d = DATE_RE.exec(text);
   const p = PART_RE.exec(text);
-  let days: number | null = null;
-  let eow = false;
+  let days = d ? daysOf(d[1], now) : null;
+  const eow = !!d && isEow(d[1].replace(/^on /i, ''));
   let hour: number | null = p ? PARTS[p[1].toLowerCase()] : null;
-  if (d) {
-    const w = d[1].toLowerCase().replace(/^on /, '');
-    if (w === 'today') days = 0;
-    else if (w === 'tomorrow' || w === 'tmrw') days = 1;
-    else if (w === 'next week') days = ((8 - now.getDay()) % 7) || 7;
-    else if (w === 'eow' || w.startsWith('end of')) {
-      eow = true;
-      days = now.getDay() === 0 ? -2 : 5 - now.getDay();
-    } else if (w.startsWith('next ')) {
-      const i = WEEKDAYS.findIndex((n) => n.startsWith(w.slice(5, 8)));
-      days = (((8 - now.getDay()) % 7) || 7) + ((i + 6) % 7);
-    }
-    else {
-      const i = WEEKDAYS.findIndex((n) => n.startsWith(w.slice(0, 3)));
-      days = ((i - now.getDay() + 7) % 7) || 7;
-    }
-  }
   const anchor = d && p ? (d.index > p.index ? d : p) : d ?? p;
   const offset = anchor ? anchor.index + anchor[0].length : 0;
   const rest = text.slice(offset);
   const t = TIME_RE.exec(rest);
-  const timed = t && (t[2] || t[3] || /^(at|kl)/i.test(t[0]) || (anchor && rest.slice(0, t.index).trim() === ''));
+  const timed = t && (explicit(t) || (anchor && rest.slice(0, t.index).trim() === ''));
   if (!d && !p && !timed) return null;
   const spans: Span[] = [d, p].filter((m): m is RegExpExecArray => !!m).map((m) => span(m));
   let minute = 0;
@@ -116,6 +120,13 @@ export function parseWhen(text: string, now = new Date()): When | null {
   }
   if (days === null) days = at(now, 0, hour, minute) > now.getTime() ? 0 : 1;
   return { at: at(now, days, hour, minute), spans: spans.sort((a, b) => a[0] - b[0]) };
+}
+
+// Reads a date and time from the text: a relative span first, else a day word, part of day and time.
+// "today" without a time gives at = null, which keeps the task in Today.
+export function parseWhen(text: string, now = new Date()): When | null {
+  const r = REL_RE.exec(text);
+  return r ? parseRelative(text, r, now) : parseDayTime(text, now);
 }
 
 export function stripWhen(text: string, w: When | null) {
