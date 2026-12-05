@@ -7,6 +7,10 @@ import { taskOrigin } from '../../../../shared/taskOrigin';
 import { useAssistantTable } from '../data';
 import { live, type Meeting } from '../data/wiki/wiki';
 import { meetingTitle, shownTitle } from '../../../../shared/util';
+import { hasTime } from '../../../../shared/overview';
+import { atTime, nextNine } from '../data/tasks/engine';
+import { clock, EVENING, MORNING, when } from './time';
+import { lateDays } from './TaskMenu';
 
 type Titles = (key: string) => string | null | undefined;
 const titleCache = new WeakMap<Meeting[], Titles>();
@@ -43,4 +47,36 @@ export function taskMetaParts(row: ItemRow, titles?: Titles) {
 export function closedMeta(row: ItemRow): { text: string; url: string | null } | null {
   const c = row.status === 'done' || row.status === 'dismissed' ? closedByCodex(row.tags, row.text) : maybeDone(row.tags, row.text);
   return c ? { text: c.reason ? `${c.label} · ${c.reason}` : c.label, url: c.url } : null;
+}
+
+// The due text of an open task row: Nd late, the day and time, or only the time when the row sits under its day (inDay). None for notes, done rows, undated tasks and the 09:00 and 19:00 slots.
+export function dueText(row: ItemRow, now: number, inDay?: boolean) {
+  const at = atTime(row.at);
+  if (at == null || row.status === 'note' || row.status === 'done') return null;
+  const late = lateDays(at, now);
+  const slot = new Date(at).getMinutes() === 0 && [MORNING, EVENING].includes(new Date(at).getHours());
+  return late > 0 ? `${late}d late` : !inDay ? when(at, now) : slot ? null : clock(at);
+}
+
+// A Today task row's title and meta: Untitled for a blank title; an overdue row shows its due text ("3d late"), others the risk note or clock and origin.
+export function todayTaskText(r: ItemRow, late: boolean, risk: string | undefined, parts: { extra?: string; origin?: string }, now: number) {
+  const due = atTime(r.at);
+  const meta = [due != null && hasTime(due) ? clock(due) : '', parts.extra, parts.origin].filter(Boolean).join(' · ');
+  return { title: taskTitle(r), due: late ? dueText(r, now) : null, meta: late ? undefined : risk ?? (meta || undefined) };
+}
+
+// What a task row shows apart from its text: done or note, whether selection can pick it, days late, the due text and its class
+// (late when past, today when due today; overdue marks a past time today for screen readers), the badge, the snooze target and
+// which swipes it gets (pick: none, delete: only delete for notes and done rows, full: done, snooze and delete).
+export function taskRowState(row: ItemRow, now: number, opts: { inDay?: boolean; today?: { late: boolean }; picking?: boolean } = {}) {
+  const at = atTime(row.at);
+  const isDone = row.status === 'done' || row.status === 'dismissed';
+  const isNote = row.status === 'note';
+  const late = at != null ? lateDays(at, now) : 0;
+  const due = dueText(row, now, opts.inDay);
+  const past = at != null && at < now;
+  const dueClass = past ? 'as-due late' : late === 0 ? 'as-due today' : 'as-due';
+  const badge: 'late' | 'review' | null = opts.today?.late ? 'late' : row.status === 'suggested' ? 'review' : null;
+  const swipe: 'pick' | 'delete' | 'full' = opts.picking ? 'pick' : isNote || isDone ? 'delete' : 'full';
+  return { isDone, isNote, pickable: !isDone && !isNote, late, due, dueClass, overdue: past && late <= 0, badge, later: nextNine(new Date(Math.max(at ?? 0, now)), row.profile), swipe };
 }
