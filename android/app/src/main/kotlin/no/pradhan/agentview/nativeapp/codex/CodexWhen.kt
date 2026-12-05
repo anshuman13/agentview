@@ -79,37 +79,49 @@ private fun daysOf(word: String, now: Long): Int {
     }
 }
 
-// "tomorrow 9", "fri at 14:30", "this evening", "today", "at 3pm".
-private fun parseDayTime(text: String, now: Long): When? {
-    val d = DATE_RE.find(text)
-    val p = PART_RE.find(text)
-    var days = d?.let { daysOf(it.groupValues[1], now) }
-    val eow = d != null && isEow(d.groupValues[1].lowercase().removePrefix("on "))
-    var hour: Int? = p?.let { PARTS[it.groupValues[1].lowercase()] }
+// The time after the later of the day word and part of day ("fri at 14:30"), or any explicit time when there is neither.
+private fun timeAfter(text: String, d: MatchResult?, p: MatchResult?): Pair<MatchResult, Int>? {
     val anchor = if (d != null && p != null) (if (d.range.first > p.range.first) d else p) else d ?: p
     val offset = anchor?.let { it.range.first + it.value.length } ?: 0
     val rest = text.substring(offset)
-    val t = TIME_RE.find(rest)
-    val timed = t != null && (explicit(t) || (anchor != null && rest.substring(0, t.range.first).isBlank()))
-    if (d == null && p == null && !timed) return null
-    val spans = listOfNotNull(d, p).map { span(it) }.toMutableList()
-    var minute = 0
-    if (timed && t != null) {
-        val (h, m) = clockOf(t, hour) ?: return null
-        hour = h
-        minute = m
-        spans.add(span(t, offset))
-    }
+    val t = TIME_RE.find(rest) ?: return null
+    return if (explicit(t) || (anchor != null && rest.substring(0, t.range.first).isBlank())) t to offset else null
+}
+
+// The timestamp for a day offset and clock: "eow" means 17:00 and rolls a week on once passed; a bare "today" has none.
+private fun dayTimeAt(now: Long, dayCount: Int?, hourOf: Int?, minute: Int, eow: Boolean): Long? {
+    var days = dayCount
+    var hour = hourOf
     if (eow) {
         hour = hour ?: 17
         if (at(now, days ?: 0, hour, minute) <= now) days = (days ?: 0) + 7
     }
     if (hour == null) {
-        if (days == 0) return When(null, spans)
+        if (days == 0) return null
         hour = 9
     }
     if (days == null) days = if (at(now, 0, hour, minute) > now) 0 else 1
-    return When(at(now, days, hour, minute), spans.sortedBy { it.first })
+    return at(now, days, hour, minute)
+}
+
+// "tomorrow 9", "fri at 14:30", "this evening", "today", "at 3pm".
+private fun parseDayTime(text: String, now: Long): When? {
+    val d = DATE_RE.find(text)
+    val p = PART_RE.find(text)
+    val time = timeAfter(text, d, p)
+    if (d == null && p == null && time == null) return null
+    val spans = listOfNotNull(d, p).map { span(it) }.toMutableList()
+    var hour: Int? = p?.let { PARTS[it.groupValues[1].lowercase()] }
+    var minute = 0
+    if (time != null) {
+        val (h, m) = clockOf(time.first, hour) ?: return null
+        hour = h
+        minute = m
+        spans.add(span(time.first, time.second))
+    }
+    val eow = d != null && isEow(d.groupValues[1].lowercase().removePrefix("on "))
+    val stamp = dayTimeAt(now, d?.let { daysOf(it.groupValues[1], now) }, hour, minute, eow) ?: return When(null, spans)
+    return When(stamp, spans.sortedBy { it.first })
 }
 
 // Reads a date and time from the text: a relative span first, else a day word, part of day and time.

@@ -130,44 +130,62 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditorButtons(hub: Hub, row: Row, latest: () -> Row, title: String, text: String, from: Row?, actions: TaskActions, commit: () -> Unit, onTitle: (String) -> Unit, onText: (String) -> Unit, onMeeting: (Row) -> Unit, onAsk: (Row) -> Unit, onChat: ((String?) -> String) -> Unit, onOpenChat: (String) -> Unit, onDismiss: () -> Unit) {
-    var tidying by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val clip = LocalClipboardManager.current
-    val uri = LocalUriHandler.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        if (row.status == "done") Button("Not done", { actions.reopen(row) })
-        else if (row.status == "dismissed") Button("Restore", { actions.restore(row) }, icon = "discard")
-        else if (row.status == "open") Button("Done", { commit(); actions.done(row); onDismiss() }, variant = ButtonVariant.Filled)
-        if (canMarkNotDone(row)) Button("Not done", { actions.notDone(latest(), text); onText(notDonePatch(null, text)["text"] as String) }, icon = "discard")
-        if (row.status == "note") Button("Make task", { commit(); actions.toTask(row); onDismiss() }, icon = "add")
+        StatusButtons(row, latest, text, actions, commit, onText, onDismiss)
         val other = otherProfile(row.profile)
         Button("Move to ${profileLabel(other)}", { actions.move(row, other) })
         if (from != null) Button("Open meeting", { commit(); onDismiss(); onMeeting(from) }, icon = "record")
-        val chat = chatSessionOf(row.sourceUrl)
-        if (chat != null) sourceLink(row).let { s -> Button(s.label, { commit(); onOpenChat(chat) }, icon = s.icon) }
-        else safeHref(row.sourceUrl)?.let { href -> sourceLink(row).let { s -> Button(s.label, { uri.openUri(href) }, icon = s.icon) } }
+        SourceButton(row, commit, onOpenChat)
         Button("Ask Claude", { commit(); onAsk(latest()); onDismiss() })
-        if (row.status == "open" && !hub.readOnly) Button(if (tidying) "Tidying…" else "Tidy", {
-            tidying = true
-            scope.launch {
-                try {
-                    val p = hub.parseTask(tidyInput(title, text), row.profile)
-                    onTitle(p.title)
-                    onText(p.details ?: "")
-                    if (p.at != null && latest().at == null) actions.edit(latest(), mapOf("at" to p.at))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    actions.say("Not tidied: ${e.message}")
-                } finally {
-                    tidying = false
-                }
-            }
-        }, variant = ButtonVariant.Plain, icon = "wand", enabled = !tidying)
+        if (row.status == "open" && !hub.readOnly) TidyButton(hub, row, latest, title, text, actions, onTitle, onText)
         Button("Start a chat…", { commit(); onChat { repo -> taskChatPrompt(row.id, row.status, title, text, row.sourceUrl, repo != null && segmentOf(repo) == row.profile) }; onDismiss() })
         row.draft?.takeIf { it.isNotBlank() }?.let { d -> Button("Copy draft", { clip.setText(AnnotatedString(d)); actions.say("Draft copied") }, icon = "copy") }
         Button("Delete", { actions.delete(row); onDismiss() }, variant = ButtonVariant.Danger)
     }
+}
+
+// Done, Not done, Restore and Make task, as the row's status allows.
+@Composable
+private fun StatusButtons(row: Row, latest: () -> Row, text: String, actions: TaskActions, commit: () -> Unit, onText: (String) -> Unit, onDismiss: () -> Unit) {
+    if (row.status == "done") Button("Not done", { actions.reopen(row) })
+    else if (row.status == "dismissed") Button("Restore", { actions.restore(row) }, icon = "discard")
+    else if (row.status == "open") Button("Done", { commit(); actions.done(row); onDismiss() }, variant = ButtonVariant.Filled)
+    if (canMarkNotDone(row)) Button("Not done", { actions.notDone(latest(), text); onText(notDonePatch(null, text)["text"] as String) }, icon = "discard")
+    if (row.status == "note") Button("Make task", { commit(); actions.toTask(row); onDismiss() }, icon = "add")
+}
+
+// The task's source: its chat opens in the app, any other http(s) link in the browser.
+@Composable
+private fun SourceButton(row: Row, commit: () -> Unit, onOpenChat: (String) -> Unit) {
+    val uri = LocalUriHandler.current
+    val chat = chatSessionOf(row.sourceUrl)
+    if (chat != null) sourceLink(row).let { s -> Button(s.label, { commit(); onOpenChat(chat) }, icon = s.icon) }
+    else safeHref(row.sourceUrl)?.let { href -> sourceLink(row).let { s -> Button(s.label, { uri.openUri(href) }, icon = s.icon) } }
+}
+
+// Tidy: the hub parses title and notes and the reply replaces them; a parsed time is kept only when the task has none.
+@Composable
+private fun TidyButton(hub: Hub, row: Row, latest: () -> Row, title: String, text: String, actions: TaskActions, onTitle: (String) -> Unit, onText: (String) -> Unit) {
+    var tidying by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Button(if (tidying) "Tidying…" else "Tidy", {
+        tidying = true
+        scope.launch {
+            try {
+                val p = hub.parseTask(tidyInput(title, text), row.profile)
+                onTitle(p.title)
+                onText(p.details ?: "")
+                if (p.at != null && latest().at == null) actions.edit(latest(), mapOf("at" to p.at))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                actions.say("Not tidied: ${e.message}")
+            } finally {
+                tidying = false
+            }
+        }
+    }, variant = ButtonVariant.Plain, icon = "wand", enabled = !tidying)
 }
 
 // The http(s) links in the notes as typed (web Links in TaskDraft.tsx): the page title, else the domain; a tap opens the browser.

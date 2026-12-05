@@ -88,38 +88,49 @@ function daysOf(word: string, now: Date) {
   return ((WEEKDAYS.findIndex((n) => n.startsWith(w.slice(0, 3))) - now.getDay() + 7) % 7) || 7;
 }
 
-// "tomorrow 9", "fri at 14:30", "this evening", "today", "at 3pm".
-function parseDayTime(text: string, now: Date): When | null {
-  const d = DATE_RE.exec(text);
-  const p = PART_RE.exec(text);
-  let days = d ? daysOf(d[1], now) : null;
-  const eow = !!d && isEow(d[1].replace(/^on /i, ''));
-  let hour: number | null = p ? PARTS[p[1].toLowerCase()] : null;
+// The time after the later of the day word and part of day ("fri at 14:30"), or any explicit time when there is neither.
+function timeAfter(text: string, d: RegExpExecArray | null, p: RegExpExecArray | null) {
   const anchor = d && p ? (d.index > p.index ? d : p) : d ?? p;
   const offset = anchor ? anchor.index + anchor[0].length : 0;
   const rest = text.slice(offset);
   const t = TIME_RE.exec(rest);
-  const timed = t && (explicit(t) || (anchor && rest.slice(0, t.index).trim() === ''));
-  if (!d && !p && !timed) return null;
-  const spans: Span[] = [d, p].filter((m): m is RegExpExecArray => !!m).map((m) => span(m));
-  let minute = 0;
-  if (timed && t) {
-    const c = clock(t, hour);
-    if (!c) return null;
-    hour = c.h;
-    minute = c.minute;
-    spans.push(span(t, offset));
-  }
+  if (!t || !(explicit(t) || (anchor && rest.slice(0, t.index).trim() === ''))) return null;
+  return { t, offset };
+}
+
+// The timestamp for a day offset and clock: "eow" means 17:00 and rolls a week on once passed; a bare "today" has none.
+function dayTimeAt(now: Date, days: number | null, hour: number | null, minute: number, eow: boolean): number | null {
   if (eow) {
     hour ??= 17;
     if (at(now, days ?? 0, hour, minute) <= now.getTime()) days = (days ?? 0) + 7;
   }
   if (hour == null) {
-    if (days === 0) return { at: null, spans };
+    if (days === 0) return null;
     hour = 9;
   }
   if (days === null) days = at(now, 0, hour, minute) > now.getTime() ? 0 : 1;
-  return { at: at(now, days, hour, minute), spans: spans.sort((a, b) => a[0] - b[0]) };
+  return at(now, days, hour, minute);
+}
+
+// "tomorrow 9", "fri at 14:30", "this evening", "today", "at 3pm".
+function parseDayTime(text: string, now: Date): When | null {
+  const d = DATE_RE.exec(text);
+  const p = PART_RE.exec(text);
+  const time = timeAfter(text, d, p);
+  if (!d && !p && !time) return null;
+  const spans: Span[] = [d, p].filter((m): m is RegExpExecArray => !!m).map((m) => span(m));
+  let hour: number | null = p ? PARTS[p[1].toLowerCase()] : null;
+  let minute = 0;
+  if (time) {
+    const c = clock(time.t, hour);
+    if (!c) return null;
+    hour = c.h;
+    minute = c.minute;
+    spans.push(span(time.t, time.offset));
+  }
+  const eow = !!d && isEow(d[1].replace(/^on /i, ''));
+  const stamp = dayTimeAt(now, d ? daysOf(d[1], now) : null, hour, minute, eow);
+  return stamp === null ? { at: null, spans } : { at: stamp, spans: spans.sort((a, b) => a[0] - b[0]) };
 }
 
 // Reads a date and time from the text: a relative span first, else a day word, part of day and time.
