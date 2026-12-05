@@ -3,7 +3,7 @@ import { useAssistantStore, useAssistantData, useCodex, useSyncStatus } from './
 import { reviewCount } from './data/wiki/wiki';
 import { atTime } from './data/tasks/engine';
 import { Icon } from '../ui/Icon';
-import { Pressable, Tooltip } from '../ui';
+import { ListRow, Pressable, RowList, SectionHeader, SegmentedControl, Tooltip } from '../ui';
 import { areaVar } from '../../../shared/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, openSearch, setView, useView, type Filter, type List } from './view';
@@ -106,19 +106,19 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
   const dot = (sync.error && !sync.reconnecting) || sync.saveError ? 'bad' : sync.syncing ? 'busy' : sync.last ? 'ok' : 'off';
   return (
     <nav className="as-nav">
-      {LISTS.filter((l) => !l.hidden).map((l) => (
-        <Fragment key={l.id}>
-          {l.id === 'goals' && <div className="as-nav-label">Planning</div>}
-          <Pressable className={list === l.id ? 'active' : ''} aria-current={list === l.id ? 'page' : undefined} onClick={() => { if (l.id === 'search') openSearch(''); else setView({ list: l.id, open: null, anchor: null, person: null, tag: null }); onPick?.(); }}>
-            <Icon name={l.icon} color={areaVar(l.id) ?? undefined} /><span>{l.label}</span>{count[l.id] > 0 && <span className="as-count">{count[l.id]}</span>}
-          </Pressable>
-        </Fragment>
-      ))}
+      <RowList label="Lists" className="as-nav-list">
+        {LISTS.filter((l) => !l.hidden).map((l) => (
+          <Fragment key={l.id}>
+            {l.id === 'goals' && <SectionHeader label="Planning" />}
+            <ListRow size="nav" selected={list === l.id} aria-label={l.label} aria-current={list === l.id ? 'page' : undefined} icon={<Icon name={l.icon} color={areaVar(l.id) ?? undefined} />} label={l.label}
+              trailing={count[l.id] > 0 ? <span className="dl-badge">{count[l.id]}</span> : undefined}
+              onClick={() => { if (l.id === 'search') openSearch(''); else setView({ list: l.id, open: null, anchor: null, person: null, tag: null }); onPick?.(); }} />
+          </Fragment>
+        ))}
+      </RowList>
       <div className="as-nav-foot">
-        <div className="as-nav-label">Show</div>
-        <div className="as-seg" role="radiogroup" aria-label="Show work, personal or both">
-          {FILTERS.map((f) => <Pressable key={f} role="radio" aria-checked={filter === f} className={filter === f ? 'on' : ''} onClick={() => setView({ filter: f })}>{FILTER_LABEL[f]}</Pressable>)}
-        </div>
+        <SectionHeader label="Show" />
+        <SegmentedControl label="Show work, personal or both" className="as-seg" value={filter} onChange={(f) => setView({ filter: f })} options={FILTERS.map((f) => ({ value: f, label: FILTER_LABEL[f] }))} />
         <Tooltip text="Sync now and show each scan"><Pressable className={`as-nav-sync ${dot}`} onClick={() => { setScans(true); void store.syncNow(); }}><span className="as-dot" aria-hidden /><span>{status}</span></Pressable></Tooltip>
         {paused && <div className="as-nav-paused">{paused}</div>}
         <ScanLines scans={sync.scans} show={scans || !!paused} />

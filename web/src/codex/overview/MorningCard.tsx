@@ -3,7 +3,7 @@ import { live, type Brief } from '../data/wiki/wiki';
 import { openTask, type Filter } from '../view';
 import { liveMorning, morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
 import { clock } from '../../../../shared/util';
-import { IconButton, Pressable, Section } from '../../ui';
+import { IconButton, Pressable, SectionHeader } from '../../ui';
 import { useAssistantData } from '../data';
 import { save, stored } from '../../ui/util';
 
@@ -34,7 +34,7 @@ export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: 
   };
   return (
     <>
-      <Section label="Morning brief" count={today.length} open={open} onToggle={toggle} />
+      <SectionHeader label="Morning brief" count={today.length} open={open} onToggle={toggle} />
       {open && today.map((b) => {
         const { headline, rows } = liveMorning(parseMorningRows(b.rows), snap.items.filter((i) => i.profile === b.profile), snap.meetings.filter((m) => m.profile === b.profile), now);
         return (

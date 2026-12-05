@@ -4,7 +4,7 @@ import { atTime } from '../data/tasks/engine';
 import { ideaTitle, pickIdeas } from '../../../../shared/ideas';
 import { shownTitle } from '../../../../shared/util';
 import { Icon } from '../../ui/Icon';
-import { MenuItem, Section } from '../../ui';
+import { MenuItem, SectionHeader } from '../../ui';
 import { save, storedStrings } from '../../ui/util';
 import { when } from '../tasks/time';
 import { CardRow } from './CardRow';
@@ -25,7 +25,7 @@ export function IdeasBlock({ tasks, now, onAsk }: { tasks: ItemRow[]; now: numbe
   };
   return (
     <section>
-      <Section label="Ideas" />
+      <SectionHeader label="Ideas" />
       <div className="as-group">
         {ideas.map(({ r, title, due, key }) => (
           <CardRow key={key} leading={<Icon name="lightbulb" />} title={ideaTitle(title)}

@@ -453,6 +453,20 @@ actions (Source control's Commit). Named Dl until the old Button is deleted, the
 transparent until hover, which fades in an `--fg` layer at 10% over `--t-quick` (16% pressed); disabled 0.4; the
 label is the accessible name and always the Tooltip. Named Dl until the old IconButton is deleted. Status: built.
 
+### SegmentedControl (design language)
+`<SegmentedControl label options value onChange>` (`.seg`): one pick from 2 to 6 short options on a 26px
+`--list-hover` track; the picked option sits on the thumb (`--list-selected` dark, `--surf-overlay` light). Options
+take an optional dimmed count. A radiogroup with one tab stop; Left, Right, Home and End move and pick. Codex's Show
+switch and the search scope use it. Status: built.
+
+### FilterBar (design language)
+`<FilterBar type filters on onToggle>` (`.fb`, `ui/FilterBar.tsx`) is the one filter row wherever filters appear:
+the type as a SegmentedControl, then toggle chips (22px, 1px border) that fill with `--list-focus-selected` and show
+a check when on. `<TokenField tokens onRemove>` (`.tf`) is the 26px search field beside it: active filters show as
+removable tokens before the typed text, never as `due:today is:open`; Backspace at the start removes the last one.
+`splitFilters(query, keys)` and `joinFilters(on, text)` turn a query into tokens and text and back. Home's search
+and the Tasks search use it. Status: built.
+
 ## Patterns
 
 Rules for how content is laid out, on top of the components. A spec that touches Overview, a card or a

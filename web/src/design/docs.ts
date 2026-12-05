@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from 'react';
 import type { HeadingProps, InlineProps, LinkProps, StackProps, TextProps } from '../ui';
 import type { CheckboxProps, RadioGroupProps, SelectProps, SwitchProps, TextFieldProps } from '../ui';
 import type { DialogProps, PopoverProps, ToastProps, TooltipProps } from '../ui';
-import type { DlButtonProps, DlIconButtonProps, ListRowProps, SectionHeaderProps } from '../ui';
+import type { DlButtonProps, DlIconButtonProps, FilterBarProps, ListRowProps, SectionHeaderProps, SegmentedControlProps } from '../ui';
 import type { AvatarProps, ProgressProps, SpinnerProps, TableProps, TabsProps } from '../ui';
 import type { AskRowProps, BadgeProps, ButtonProps, CardProps, ChipProps, ConfirmProps, EmptyStateProps, IconButtonProps, MenuProps, PanelProps, QuickPickProps, RowProps, SectionProps, SkeletonProps } from '../ui';
 
@@ -640,6 +640,37 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['row', 'toolbar', 'on', 'disabled', 'in a row'],
     do: 'A grey glyph with a short title-case label: "Stage Changes"',
     dont: 'A coloured glyph, or an icon button whose meaning needs a sentence',
+  },
+  {
+    name: 'SegmentedControl', slug: 'segmentedcontrol', exports: ['SegmentedControl'],
+    summary: 'One pick from 2 to 6 short options on a 26px track; the picked one sits on the thumb. A radiogroup with one tab stop: Left, Right, Home and End move and pick.',
+    props: [
+      p('label', 'string', 'Accessible name of the group'),
+      p('options', 'SegmentOption[]', 'value, label and an optional dimmed count'),
+      p('value', 'string', 'The picked value'),
+      p('onChange', '(value) => void', 'Called with the new value on click or arrow key'),
+      p('className', 'string', 'Extra class on the track'),
+    ],
+    keys: keysOf<SegmentedControlProps>()('label', 'options', 'value', 'onChange', 'className'),
+    variants: ['plain', 'counts', 'focused'],
+    do: 'A type or view switch with short labels: All, Tasks, Notes',
+    dont: 'A segmented control for filters that combine (use FilterBar chips), or more than 6 options',
+  },
+  {
+    name: 'FilterBar', slug: 'filterbar', exports: ['FilterBar', 'TokenField'],
+    summary: 'The one filter row: a SegmentedControl for the type, then toggle chips that show a check when on. TokenField is the search field beside it, showing the active filters as removable tokens instead of query words; splitFilters and joinFilters turn a query into tokens and text and back.',
+    props: [
+      p('type', '{ label, options, value, onChange }', 'The SegmentedControl in front of the chips'),
+      p('filters', 'Filter[]', 'Toggle chips: key and label'),
+      p('on', 'string[]', 'Keys of the chips that are on'),
+      p('onToggle', '(key: string) => void', 'A chip was pressed'),
+      p('label', 'string', 'Accessible name of the chip group', "'Filters'"),
+      p('className', 'string', 'Extra class on the row'),
+    ],
+    keys: keysOf<FilterBarProps>()('type', 'filters', 'on', 'onToggle', 'label', 'className'),
+    variants: ['type and chips', 'search with tokens', 'chips only'],
+    do: 'One row: type first, then the chips; the search field shows "Due today" as a token',
+    dont: 'Two rows of identical chips, or raw due:today is:open in the search text',
   },
 ];
 

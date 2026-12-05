@@ -146,7 +146,7 @@ export function Assistant() {
   };
   return (
     <div className={`assistant${list === 'tasks' ? ' tasks' : ''}${board ? ' board' : ''}`} ref={root}>
-      <CodexHead title={heading} area={list} greeting={list === 'today'} onMenu={() => setDrawer('open')}
+      <CodexHead title={heading} onMenu={() => setDrawer('open')}
         search={list === 'tasks' && query != null && <SearchBar query={query} setQuery={setQuery} />}
         action={list === 'tasks' && query == null && !picked && <IconButton icon="add" label="Add task" onClick={() => setAdding(true)} />}
         menu={list === 'tasks' && query == null && !picked && <TasksMenu onSearch={() => setQuery('')} onSelect={() => setPicked(new Set())} />} />

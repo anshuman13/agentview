@@ -12,12 +12,18 @@ const wiki = [
   row('pages', 'p2', { title: 'On-call', section: 'Engineering', summary: 'Who is on call and how to page', sort: 2, state: 'live' }),
   row('pages', 'p3', { title: 'Hiring plan', section: 'Team', summary: 'Open roles this quarter', sort: 3, state: 'live' }),
 ];
+const hour = (h: number) => new Date(morning).setHours(h, 0, 0, 0);
+const tasks = [
+  row('items', 't1', { title: 'Ship the release notes', text: '', status: 'open', at: hour(15) }),
+  row('items', 't2', { title: 'Review the payments rollout plan', text: '', status: 'open', at: hour(17) }),
+  row('items', 't3', { title: 'Ship checklist for the store', text: '', status: 'note', at: null }),
+];
 
 async function codexList(page: Page, list: string) {
   await page.clock.setFixedTime(morning);
-  await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: wiki } }));
+  await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: [...wiki, ...tasks] } }));
   await page.goto('/?view=assistant');
-  if (list !== 'today') await page.getByRole('button', { name: list, exact: true }).first().click();
+  if (list !== 'today') await page.getByRole('treeitem', { name: list, exact: true }).first().click();
 }
 
 const screens: Record<string, (page: Page) => Promise<void>> = {
@@ -65,6 +71,15 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await codexList(page, 'today');
     await expect(page.locator('.as-editor')).toBeVisible();
     await expect(page.locator('.brief .tr .tr-user').first()).toBeVisible();
+  },
+  'home-search': async (page) => {
+    await codexList(page, 'today');
+    const field = page.getByRole('searchbox', { name: 'Search everything' });
+    await field.click();
+    await page.locator('.hs-layer').getByRole('button', { name: 'Due today' }).click();
+    await field.pressSequentially('ship');
+    await expect(page.locator('.hs-layer .sr-hits .lr').first()).toBeVisible();
+    await page.mouse.move(640, 790);
   },
   chat: async (page) => {
     await page.goto('/?chat=c1');
@@ -170,4 +185,34 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
     });
     if (cut.label) expect(cut.desc, `description at ${w}px`).toBeLessThanOrEqual(1);
   }
+});
+
+test('Home search shows filters as tokens, one filter row and rows in the list', async ({ page }) => {
+  await screens['home-search'](page);
+  const field = page.getByRole('searchbox', { name: 'Search everything' });
+  await expect(field).toHaveValue('ship');
+  await expect(page.locator('.hs-field .tf-token')).toHaveText('Due today');
+  const layer = page.locator('.hs-layer');
+  await expect(layer.locator('.task-chips')).toHaveCount(1);
+  await expect(layer.getByRole('radiogroup', { name: 'Search scope' })).toBeVisible();
+  await expect(layer.getByRole('button', { name: 'Due today' })).toHaveAttribute('aria-pressed', 'true');
+  const chips = (await layer.locator('.task-chips').boundingBox())!;
+  const head = (await layer.locator('.sh-label').first().boundingBox())!;
+  expect(Math.abs(head.x - chips.x)).toBeLessThanOrEqual(1);
+  await field.evaluate((n: HTMLInputElement) => n.setSelectionRange(0, 0));
+  await field.press('Backspace');
+  await expect(page.locator('.hs-field .tf-token')).toHaveCount(0);
+  await expect(field).toHaveValue('ship');
+});
+
+test('the Show control moves and picks with the arrow keys', async ({ page }) => {
+  await codexList(page, 'today');
+  const show = page.getByRole('radiogroup', { name: 'Show work, personal or both' });
+  await show.getByRole('radio', { name: 'All' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(show.getByRole('radio', { name: 'Work' })).toBeFocused();
+  await expect(show.getByRole('radio', { name: 'Work' })).toHaveAttribute('aria-checked', 'true');
+  await expect(show.locator('[tabindex="0"]')).toHaveCount(1);
+  await page.keyboard.press('End');
+  await expect(show.getByRole('radio', { name: 'Personal' })).toHaveAttribute('aria-checked', 'true');
 });

@@ -4,7 +4,7 @@ import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import { atRisk, minutesText, type Span } from '../data/tasks/plan';
 import type { ItemRow } from '../data/sync';
-import { Badge, Button, Row, Section } from '../../ui';
+import { Badge, Button, DlButton, Row, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
@@ -70,7 +70,7 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText,
   const folded = fold?.kind === 'fold' ? fold.keys.map((k) => byKey.get(k)!) : undefined;
   const header = (doneText || folded) && (
     <>
-      {folded && <Button variant="quiet" size="sm" onClick={() => { act.moveToToday(folded, now); }}>Move {folded.length} overdue to today</Button>}
+      {folded && <DlButton small variant="ghost" onClick={() => { act.moveToToday(folded, now); }}>Move {folded.length} overdue to today</DlButton>}
       {doneText && <span className="badge quiet">{doneText}</span>}
     </>
   );
@@ -96,7 +96,7 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText,
   };
   return (
     <section className="ov-today">
-      <Section label="Today" action={header || undefined} />
+      <SectionHeader label="Today" meta={header || undefined} />
       <div className="as-group">{entries.map(rowOf)}</div>
     </section>
   );

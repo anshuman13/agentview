@@ -43,7 +43,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
   };
   return (
     <div className="wk narrow">
-      <CodexHead title="Meetings" area="meetings" onMenu={onMenu}
+      <CodexHead title="Meetings" onMenu={onMenu}
         search={(
           <label className="wk-search">
             <Icon name="search" small />

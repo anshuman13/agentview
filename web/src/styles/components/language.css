@@ -110,3 +110,43 @@
 .ui-textfield-dl.ui-textfield-dl:focus-visible { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
 .ui-textfield-dl::placeholder { color: var(--fg-muted); }
 .lr-point { position: fixed; width: 0; height: 0; pointer-events: none; }
+
+/* SegmentedControl: a 26px track; the picked option sits on the thumb. */
+.seg { --seg-thumb: color-mix(in srgb, var(--fg) 12%, var(--list-hover)); flex: none; display: inline-flex; align-items: stretch; height: var(--h-control); padding: 2px; gap: 2px; border-radius: var(--r-control); background: var(--list-hover); font-family: var(--font-ui); }
+:root[data-theme='light'] .seg { --seg-thumb: var(--surf-overlay); }
+.seg-item {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-4); min-width: 0; padding: 0 var(--space-8); border: 0; border-radius: 3px;
+  background: transparent; color: var(--fg-muted); font: inherit; font-size: var(--text-small); white-space: nowrap; cursor: default; transition: background-color var(--t-quick) var(--curve);
+}
+.seg-item:hover:not([aria-checked='true']) { background: transparent; color: var(--fg); }
+.seg-item[aria-checked='true']:hover { background: var(--seg-thumb); }
+.seg-item[aria-checked='true'] { background: var(--seg-thumb); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+.seg-item:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
+.seg-count { color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+
+/* FilterBar: the type and the toggle chips in one row; a chip shows a check when on. */
+.fb { display: flex; align-items: center; gap: var(--space-8); min-width: 0; font-family: var(--font-ui); }
+.fb-chips { display: flex; align-items: center; gap: var(--space-4); min-width: 0; padding-right: var(--space-24); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000000 calc(100% - var(--space-24)), transparent); }
+.fb-chip {
+  flex: none; display: inline-flex; align-items: center; gap: var(--space-2); height: var(--h-control-sm); padding: 0 var(--space-8); border: 1px solid var(--border); border-radius: var(--r-control);
+  background: transparent; color: var(--fg); font: inherit; font-size: var(--text-small); white-space: nowrap; cursor: default; transition: background-color var(--t-quick) var(--curve);
+}
+.fb-chip:hover { background: var(--list-hover); }
+.fb-chip.on { padding-left: var(--space-4); border-color: transparent; background: var(--list-focus-selected); }
+.fb-chip .codicon.icon { font-size: 14px; }
+.fb-chip:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* TokenField: a 26px search field with the active filters as tokens before the text. */
+.tf {
+  display: flex; align-items: center; gap: var(--space-4); min-width: 0; height: var(--h-control); padding: 0 var(--space-6); border: 1px solid var(--border); border-radius: var(--r-control);
+  background: var(--field); color: var(--fg-muted); font-family: var(--font-ui); font-size: var(--text-body); cursor: text;
+}
+.tf:focus-within { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
+.tf > .codicon.icon { flex: none; font-size: 14px; }
+.tf-token { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); height: 18px; padding: 0 var(--space-2) 0 var(--space-6); border-radius: 3px; background: var(--list-focus-selected); color: var(--fg); font-size: var(--text-small); white-space: nowrap; cursor: default; }
+.tf-token button { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 2px; background: transparent; color: var(--fg-muted); cursor: default; }
+.tf-token button:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); color: var(--fg); }
+.tf-token .codicon.icon { font-size: 12px; }
+.tf > .tf-input, .tf > .tf-input:focus-visible { flex: 1; min-width: 4ch; height: 100%; padding: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--fg); font: inherit; }
+.tf-input::placeholder { color: var(--fg-muted); }
+.tf-input::-webkit-search-cancel-button { display: none; }

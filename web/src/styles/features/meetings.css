@@ -2,10 +2,11 @@
 .mt-page, .mt-log, .mt-load { max-width: calc(var(--wk-max) + 2 * var(--wk-pad)); margin: 0 auto; padding: var(--sp-4) var(--wk-pad) var(--sp-24); display: flex; flex-direction: column; gap: var(--sp-8); }
 .mt-page section { display: flex; flex-direction: column; gap: var(--sp-2); }
 .mt-page .as-group { display: flex; flex-direction: column; container-type: inline-size; }
-.sr-hits { container-type: inline-size; }
-.sr-hits .ui-row:focus-visible { --state: var(--state-selected); }
+.sr-panel section > .sh, .sr-panel section > .sh .sh-head { padding-left: 0; }
+/* Hits sit in the list, square and full width: the row colour bleeds 8px past the text edge the filters start at. */
+.sr-hits { margin: 0 calc(-1 * var(--space-8)); }
+.sr-hits .lr.past .lr-label { color: var(--fg-muted); }
 .mt-said { font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
-.sr-said .ui-row-meta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
 .ui-row.past .ui-row-title { color: var(--fg-muted); }
 /* An open menu may extend past the card edge. */
 .mt-page .as-group:has(.ui-menu) { overflow: visible !important; }
@@ -139,8 +140,4 @@
 .mt-sec .as-group > .ov-more { margin: var(--sp-3) var(--sp-5); }
 
 .sr-late { color: var(--err); }
-.sr-scopes { display: flex; gap: var(--sp-3); margin-block: calc(-1 * var(--sp-4)); overflow-x: auto; scrollbar-width: none; }
-.sr-scopes .chip { flex: none; gap: var(--sp-3); }
-.sr-panel .sr-scopes + .task-chips { margin-top: calc(var(--sp-3) - var(--sp-8) + var(--sp-4)); }
-.sr-n { color: var(--fg-muted); font-variant-numeric: tabular-nums; }
 .sr-tok { color: var(--accent-text); }

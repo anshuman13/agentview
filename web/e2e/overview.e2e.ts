@@ -28,7 +28,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Overview', exact: true }).first().click();
     const upNext = page.getByText('Up next', { exact: true }).first();
     await expect(upNext).toBeInViewport();
     const brief = page.getByRole('button', { name: /Morning brief/ });
@@ -53,7 +53,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: origins } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Overview', exact: true }).first().click();
     await page.getByText('3 without a date').click();
     const nodate = page.locator('#tasks-nodate');
     await expect(nodate).toBeInViewport();
@@ -84,7 +84,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: unassigned } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: /^Tasks( \d+)?$/ }).first().click();
+    await page.getByRole('treeitem', { name: 'Tasks', exact: true }).first().click();
     const head = page.getByRole('button', { name: /^Unassigned/ });
     await expect(head).toHaveAttribute('aria-expanded', 'false');
     await head.click();
@@ -132,7 +132,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: needs } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Overview', exact: true }).first().click();
     const section = page.locator('section', { has: page.getByText('Up next', { exact: true }) }).last();
     await expect(section.getByRole('button', { name: 'Copy follow-up' })).toBeVisible();
     await expect(section.getByRole('button', { name: 'Dismiss' })).toBeVisible();
@@ -156,7 +156,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: lateDay } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Overview', exact: true }).first().click();
     const today = page.locator('.ov-today');
     const late = today.locator('.tk-row', { hasText: 'File the expense report' });
     await expect(late.locator('.badge.late')).toHaveText('Overdue');
@@ -190,7 +190,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/slack/reply*', (r) => { posts.push(r.request().postData() ?? ''); return r.fulfill({ json: { status: 'sent', url: null } }); });
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: 'Overview', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Overview', exact: true }).first().click();
     await expect(page.getByText('Can you share the eval numbers?')).toBeVisible();
     const ask = page.locator('.ui-row-wrap', { hasText: 'Can you share the eval numbers?' });
     await ask.getByRole('button', { name: 'Send', exact: true }).click();

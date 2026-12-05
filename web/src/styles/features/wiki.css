@@ -178,4 +178,5 @@ a.wk-src:hover { color: var(--fg); background: var(--border-strong); }
 
 :is(.assistant, .wk):has(> .hs-layer) { position: relative; }
 .hs-layer { position: absolute; top: var(--top); left: 0; right: 0; bottom: 0; z-index: var(--z-raised); background: var(--bg); }
+.assistant > .hs-layer .mt-page { max-width: none; padding-inline: var(--space-16); }
 .sr-panel { display: contents; }

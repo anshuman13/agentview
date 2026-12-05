@@ -58,11 +58,11 @@ test('A palette open with a query lands in the Search start state', async ({ pag
   await palette.locator('.palette-item').filter({ hasText: 'Write the rollout plan' }).first().click();
   await expect(palette).toBeHidden();
   await page.goto('/?view=assistant');
-  await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+  await page.getByRole('treeitem', { name: 'Search', exact: true }).first().click();
   await expect(page.getByText('Recent searches')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'payments api', exact: true })).toBeVisible();
+  await expect(page.getByRole('treeitem', { name: 'payments api', exact: true })).toBeVisible();
   await expect(page.getByText('Recently opened')).toBeVisible();
-  await expect(page.locator('.sr-hits .ui-row').filter({ hasText: 'Write the rollout plan for the payments API' })).toHaveCount(1);
+  await expect(page.locator('.sr-hits .lr').filter({ hasText: 'Write the rollout plan for the payments API' })).toHaveCount(1);
 });
 
 for (const scheme of ['light', 'dark'] as const) {

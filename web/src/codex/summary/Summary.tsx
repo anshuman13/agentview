@@ -65,7 +65,7 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
   const longBrief = briefLines.length > BRIEF_LINES;
   return (
     <div className="wk narrow">
-      <CodexHead title="Summary" area="summary" onMenu={onMenu}
+      <CodexHead title="Summary" onMenu={onMenu}
         action={<Button variant="primary" icon={busy ? 'loading' : 'sparkle'} className="mt-take" disabled={busy} onClick={summarize}><span>{busy ? 'Summarizing' : 'Summarize'}</span></Button>} />
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page">

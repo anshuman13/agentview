@@ -37,6 +37,8 @@ import ListRow from './listrow';
 import SectionHeader from './sectionheader';
 import DlButton from './dlbutton';
 import DlIconButton from './dliconbutton';
+import SegmentedControl from './segmentedcontrol';
+import FilterBar from './filterbar';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -78,4 +80,6 @@ export const DEMOS: Record<string, ComponentType> = {
   sectionheader: SectionHeader,
   dlbutton: DlButton,
   dliconbutton: DlIconButton,
+  segmentedcontrol: SegmentedControl,
+  filterbar: FilterBar,
 };

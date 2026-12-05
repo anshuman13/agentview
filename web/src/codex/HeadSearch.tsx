@@ -1,7 +1,7 @@
 import { useReducer, type FocusEvent, type RefObject } from 'react';
-import { Icon } from '../ui/Icon';
-import { cssVars, TextField } from '../ui';
+import { cssVars } from '../ui';
 import { SearchPanel } from './Search';
+import { QueryField } from './tasks/TaskSearch';
 import '../styles/features/wiki.css';
 
 export type HeadState = { query: string; open: boolean };
@@ -29,10 +29,7 @@ const blur = ({ send, field, layer }: Omit<Props, 'state'>) => (e: FocusEvent) =
 // The desktop header's search field; its results show in HeadLayer under the header.
 export function HeadSearch(p: Props) {
   return (
-    <label className="wk-search">
-      <Icon name="search" small />
-      <TextField bare ref={p.field} type="search" enterKeyHint="search" value={p.state.query} placeholder="Search" aria-label="Search everything" onFocus={() => p.send({ type: 'focus' })} onBlur={blur(p)} onChange={(e) => p.send({ type: 'type', query: e.target.value })} />
-    </label>
+    <QueryField className="hs-field" ref={p.field} type="search" enterKeyHint="search" query={p.state.query} placeholder="Search" aria-label="Search everything" onFocus={() => p.send({ type: 'focus' })} onBlur={blur(p)} onQuery={(query) => p.send({ type: 'type', query })} />
   );
 }
 

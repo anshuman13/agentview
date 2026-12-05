@@ -24,11 +24,11 @@ describe('Tasks / search', () => {
 
   it('puts due:today in the field when Due today is tapped, and the chip is on', () => {
     let query = 'invoice';
-    const chip = (q: string, label: string) => (TaskChips({ query: q, onChange: (next) => (query = next) }) as ReactElement<{ children: ReactElement<{ on: boolean; children: string; onClick: () => void }>[] }>).props.children.find((c) => c.props.children === label)!;
-    expect(chip(query, 'Due today').props.on).toBe(false);
-    chip(query, 'Due today').props.onClick();
+    const bar = (q: string) => (TaskChips({ query: q, onChange: (next) => (query = next) }) as ReactElement<{ on: string[]; onToggle: (k: string) => void }>).props;
+    expect(bar(query).on).not.toContain('due:today');
+    bar(query).onToggle('due:today');
     expect(query).toBe('invoice due:today');
-    expect(chip(query, 'Due today').props.on).toBe(true);
+    expect(bar(query).on).toContain('due:today');
     expect(renderToStaticMarkup(<TaskChips query={query} onChange={() => {}} />)).toContain('aria-pressed="true"');
   });
 });
@@ -61,7 +61,7 @@ describe('Tasks / search blank field', () => {
     const data = new Map([[RECENT, JSON.stringify({ queries: ['ship', 'pay'], opened: ['task:work:t1'] })]]);
     stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });
     try {
-      expect(renderToStaticMarkup(<RecentQueries query="" picking={false} onQuery={() => {}} />)).toContain('>Clear</button>');
+      expect(renderToStaticMarkup(<RecentQueries query="" picking={false} onQuery={() => {}} />)).toMatch(/>Clear<\/(span|button)>/);
       clearQueries();
       expect(loadRecent()).toEqual({ queries: [], opened: ['task:work:t1'] });
       expect(renderToStaticMarkup(<RecentQueries query="" picking={false} onQuery={() => {}} />)).toBe('');

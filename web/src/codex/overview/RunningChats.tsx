@@ -3,7 +3,7 @@ import { send, useStore } from '../../app/store';
 import { countChat } from '../../app/shell/counts';
 import { AGENT_GROUPS, agentGroup } from '../../../../shared/counts';
 import { chatLine } from '../../sessions/folders';
-import { Row, Section } from '../../ui';
+import { ListRow, RowList, SectionHeader } from '../../ui';
 import { showChat } from '../../ui/util';
 
 // Live chats in Duet's groups: Needs input, Working and Ready for review, each row led by its colored status word.
@@ -19,14 +19,14 @@ export function RunningChats() {
     <>
       {groups.map((g) => (
         <section key={g.key}>
-          <Section label={g.label} count={g.rows.length} />
-          <div className="as-group">
+          <SectionHeader label={g.label} count={g.rows.length} />
+          <RowList label={g.label} className="ov-chats">
             {g.rows.map((c) => (
-              <Row key={c.id} title={c.title}
-                meta={<><span className={`ov-word ${g.key}`}>{g.label}</span> · {g.key === 'input' ? 'Waiting for you' : chatLine(c, null).text || (g.key === 'working' ? 'Working' : 'Finished')} · {c.cwd.split('/').pop()}</>}
+              <ListRow key={c.id} size="nav" label={c.title}
+                description={<><span className={`ov-word ${g.key}`}>{g.label}</span> · {g.key === 'input' ? 'Waiting for you' : chatLine(c, null).text || (g.key === 'working' ? 'Working' : 'Finished')} · {c.cwd.split('/').pop()}</>}
                 onClick={() => { send({ type: 'view', id: c.id }); showChat(); }} />
             ))}
-          </div>
+          </RowList>
         </section>
       ))}
     </>

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
 import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
 import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
-import { Button, Chip, EmptyState, IconButton, Row, Section, sectionCount, TextField } from '../../ui';
+import { DlButton, DlIconButton, EmptyState, FilterBar, joinFilters, ListRow, Row, Section, SectionHeader, sectionCount, splitFilters, TokenField, type FilterBarProps, type TokenFieldProps } from '../../ui';
 import { useAssistantData } from '../data';
 import { changeRecent, clearQueries, loadRecent, watchRecent } from '../data/ask/recent';
 import { isTask } from '../data/ask/search';
@@ -29,12 +29,18 @@ export function useTaskSearch(list: List, root: RefObject<HTMLElement | null>) {
 
 export function SearchBar({ query, setQuery }: { query: string; setQuery: (q: string | null) => void }) {
   return (
-    <div className="as-search">
-      <Icon name="search" />
-      <TextField bare autoFocus value={query} placeholder="Search tasks" aria-label="Search tasks" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery(null)} />
-      <IconButton icon="close" label="Close search" onClick={() => setQuery(null)} />
-    </div>
+    <QueryField className="as-search" autoFocus query={query} onQuery={setQuery} placeholder="Search tasks" aria-label="Search tasks" enterKeyHint="search" onKeyDown={(e) => e.key === 'Escape' && setQuery(null)}
+      end={<DlIconButton icon="close" label="Close search" onClick={() => setQuery(null)} />} />
   );
+}
+
+const CHIP_KEYS = TASK_CHIPS.map((c) => c.token);
+const FILTERS = TASK_CHIPS.map((c) => ({ key: c.token, label: c.label }));
+
+// A search field whose filter words show as tokens ("Due today"), the typed text after them.
+export function QueryField({ query, onQuery, ...rest }: { query: string; onQuery: (q: string) => void } & Omit<TokenFieldProps, 'tokens' | 'onRemove' | 'value' | 'onChange'>) {
+  const { on, text } = splitFilters(query, CHIP_KEYS);
+  return <TokenField {...rest} tokens={FILTERS.filter((f) => on.includes(f.key))} onRemove={(k) => onQuery(joinFilters(on.filter((x) => x !== k), text))} value={text} onChange={(e) => onQuery(joinFilters(on, e.target.value))} />;
 }
 
 const TOKEN = /^(is:|due:|@|#)\S/i;
@@ -50,24 +56,23 @@ export function RecentQueries({ query, picking, onQuery }: { query: string; pick
   if (!qs.length) return null;
   return (
     <section>
-      <Section label="Recent searches" action={<Button size="sm" variant="plain" onMouseDown={(e) => e.preventDefault()} onClick={clearQueries}>Clear</Button>} />
-      <div className="ui-group sr-hits">
-        {qs.map((q) => <Row key={q} data-hit leading={<Icon name="history" />} title={queryTitle(q)} aria-label={q} lines={1} onClick={() => onQuery(q)} />)}
+      <SectionHeader label="Recent searches" meta={<DlButton small variant="ghost" onMouseDown={(e) => e.preventDefault()} onClick={clearQueries}>Clear</DlButton>} />
+      <div className="sr-hits" role="tree" aria-label="Recent searches">
+        {qs.map((q) => <ListRow key={q} size="nav" data-hit tabIndex={0} icon="history" label={queryTitle(q)} tip={q} aria-label={q} onClick={() => onQuery(q)} />)}
       </div>
     </section>
   );
 }
 
-// The filter chips: on when the token is in the query, a tap adds or removes it.
-export function TaskChips({ query, onChange }: { query: string; onChange: (q: string) => void }) {
-  return (
-    <div className="task-chips" role="group" aria-label="Filters">
-      {TASK_CHIPS.map((c) => {
-        const on = hasToken(query, c.token);
-        return <Chip key={c.token} on={on} aria-pressed={on} onClick={() => onChange(toggleToken(query, c.token))}>{c.label}</Chip>;
-      })}
-    </div>
-  );
+// The filter chips: on when the token is in the query, a press adds or removes it.
+export const taskFilters = (query: string, onChange: (q: string) => void) => ({
+  filters: FILTERS,
+  on: CHIP_KEYS.filter((k) => hasToken(query, k)),
+  onToggle: (k: string) => onChange(toggleToken(query, k)),
+});
+
+export function TaskChips({ query, onChange, type }: { query: string; onChange: (q: string) => void; type?: FilterBarProps['type'] }) {
+  return <FilterBar className="task-chips" type={type} {...taskFilters(query, onChange)} />;
 }
 
 // All tasks and notes of the shown profile, ranked, not only the rows on screen.

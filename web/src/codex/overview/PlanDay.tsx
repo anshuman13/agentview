@@ -3,7 +3,7 @@ import type { Meeting } from '../data/wiki/wiki';
 import { atTime } from '../data/tasks/engine';
 import { estimateMin, planToday, timedMeetings, type Span } from '../data/tasks/plan';
 import type { ItemRow } from '../data/sync';
-import { Button, Row, Section, toast } from '../../ui';
+import { Button, DlButton, Row, SectionHeader, toast } from '../../ui';
 import { plural } from '../../ui/util';
 
 import { useActions } from '../useActions';
@@ -33,7 +33,7 @@ export function PlanDay({ meetings, tasks, now }: { meetings: Meeting[]; tasks: 
   if (!plan) return new Date(now).getHours() < 12 && tasks.some((r) => !hasTime(atTime(r.at)) && estimateMin(shownTitle(r)) != null) ? <Button variant="quiet" size="sm" onClick={propose}>Plan my day</Button> : null;
   return (
     <section>
-      <Section label="Plan my day" action={<Button variant="quiet" size="sm" onClick={() => setPlan(null)}>Close</Button>} />
+      <SectionHeader label="Plan my day" meta={<DlButton small variant="ghost" onClick={() => setPlan(null)}>Close</DlButton>} />
       <div className="as-group">
         {[...plan].sort((a, b) => a.span[0] - b.span[0]).map((x) => (
           <Row key={x.task.profile + x.task.id} plain title={taskTitle(x.task)} meta={`${clock(x.span[0])} - ${clock(x.span[1])}`}

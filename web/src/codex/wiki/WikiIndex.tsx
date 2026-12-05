@@ -175,7 +175,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
   const newPageButton = <Button size="sm" variant="tinted" onClick={() => setAdding(true)}>New page</Button>;
   return (
     <div className="wk">
-      <CodexHead title="Wiki" area="wiki" onMenu={onMenu}
+      <CodexHead title="Wiki" onMenu={onMenu}
         search={(
           <label className="wk-search">
             <Icon name="search" small />

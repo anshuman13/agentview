@@ -1,21 +1,18 @@
 import { expect, test } from '@playwright/test';
 
-// Codex pages show the area tile in their header; chat and ops pages never do.
+// Codex page heads carry a 16px sans title and no area tile.
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`Codex area tiles in ${scheme}`, async ({ page }, info) => {
+  test(`Codex heads have no area tile in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
     await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
     for (const name of ['Overview', 'Tasks', 'Meetings', 'Wiki', 'Jobs', 'Goals']) {
-      await page.getByRole('button', { name, exact: true }).first().click();
-      const tile = page.locator('.codex-head .codex-tile');
-      await expect(tile, name).toBeVisible();
-      const [fg, bg] = await tile.evaluate((n) => [getComputedStyle(n).color, getComputedStyle(n).backgroundColor]);
-      expect(fg, name).not.toBe(bg);
-      expect(bg, name).not.toBe('rgba(0, 0, 0, 0)');
+      await page.getByRole('treeitem', { name, exact: true }).first().click();
+      await expect(page.locator('.codex-head .codex-tile'), name).toHaveCount(0);
+      expect(await page.locator('.codex-head [role=heading]').evaluate((n) => getComputedStyle(n).fontSize), name).toBe('16px');
     }
-    await page.getByRole('button', { name: 'Search', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Search', exact: true }).first().click();
     await expect(page.getByRole('searchbox', { name: 'Search everything' })).toBeFocused();
     await expect(page.locator('.codex-head [role=heading]')).toHaveText('Goals');
   });
@@ -41,8 +38,8 @@ test('Travel and Finance page heroes show their area tile', async ({ page }, inf
 
 test('Lists nav tints area icons only', async ({ page }, info) => {
   await page.goto('/?view=assistant');
-  const color = (name: string) => page.getByRole('button', { name, exact: true }).first().locator('.icon').evaluate((n) => getComputedStyle(n).color);
-  const fg = await page.getByRole('button', { name: 'Search', exact: true }).first().evaluate((n) => getComputedStyle(n).color);
+  const color = (name: string) => page.getByRole('treeitem', { name, exact: true }).first().locator('.icon').evaluate((n) => getComputedStyle(n).color);
+  const fg = await page.getByRole('treeitem', { name: 'Search', exact: true }).first().locator('.lr-icon').evaluate((n) => getComputedStyle(n).color);
   expect(await color('Search')).toBe(fg);
   for (const name of ['Overview', 'Tasks', 'Meetings', 'Wiki', 'Jobs', 'Goals']) expect(await color(name), name).not.toBe(fg);
 });
@@ -62,7 +59,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: meetings } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: 'Meetings', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Meetings', exact: true }).first().click();
     await page.getByRole('textbox', { name: 'Search meetings' }).fill('rollout');
     const rows = page.locator('.mt-page-list .as-group > *');
     await expect(rows).toHaveCount(3);
@@ -90,7 +87,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: [...meetings, overdueAction] } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: 'Meetings', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Meetings', exact: true }).first().click();
     await page.locator('.mt-page-list .as-group > *').filter({ hasText: 'Rollout review' }).first().click();
     const action = page.locator('.mt-act').filter({ hasText: 'Send the rollout plan' });
     await expect(action.locator('.badge.late')).toHaveText('Overdue');
@@ -115,7 +112,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: wiki } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: 'Wiki', exact: true }).first().click();
+    await page.getByRole('treeitem', { name: 'Wiki', exact: true }).first().click();
     await page.getByRole('textbox', { name: 'Search the wiki' }).fill('rollout');
     const cards = page.locator('.wk-cards .wk-card');
     await expect(cards).toHaveCount(2);
@@ -156,7 +153,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: stripChanges } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    await page.getByRole('button', { name: /^Tasks( \d+)?$/ }).first().click();
+    await page.getByRole('treeitem', { name: 'Tasks', exact: true }).first().click();
     const cells = page.locator('.tk-strip-cell');
     await expect(cells).toHaveCount(7);
     await expect(cells.nth(0)).toContainText('Today');
@@ -184,7 +181,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
     const openTasks = async () => {
-      await page.getByRole('button', { name: /^Tasks( \d+)?$/ }).first().click();
+      await page.getByRole('treeitem', { name: 'Tasks', exact: true }).first().click();
     };
     await openTasks();
     await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();

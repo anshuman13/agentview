@@ -4,7 +4,7 @@ import type { Meeting } from '../data/wiki/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
-import { AskRow, Badge, Button, MenuItem, MoreMenu, Pressable, Row, Section, sectionCount, toast } from '../../ui';
+import { AskRow, Badge, DlButton, MenuItem, MoreMenu, Pressable, Row, SectionHeader, sectionCount, toast } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { openMeeting, openMeetingNotes, openTask } from '../view';
 import { UNROLL, useActions } from '../useActions';
@@ -50,15 +50,15 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
   const taskRow = task && (undated ? (
     <Row plain key="task" className="ov-task" leading={<Check row={task} />} title={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>}
       meta={['No date', origin].filter(Boolean).join(' · ')}
-      trailing={<Button size="sm" variant="tinted" onClick={() => doToday(act, task, now)}>Do today</Button>} />
+      trailing={<DlButton small onClick={() => doToday(act, task, now)}>Do today</DlButton>} />
   ) : (
     <Row plain key="task" className="ov-task" title={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>}
       meta={due != null ? clock(due) : undefined}
-      trailing={<Button size="sm" variant="tinted" onClick={() => { act.done(task); }}>Done</Button>} />
+      trailing={<DlButton small onClick={() => { act.done(task); }}>Done</DlButton>} />
   ));
   return (
     <section>
-      <Section label="Up next" count={sectionCount(count)} />
+      <SectionHeader label="Up next" count={sectionCount(count)} />
       <div className="as-group">
         {rows.map((r) => r.kind === 'need' ? need(r.key)
           : r.kind === 'more' ? <AskRow key="more" data-more="" title={`${r.count} more`} onClick={onMore} />

@@ -1,14 +1,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useAssistantData, useCodex } from './data';
 import { GROUP_CAP, openedHits, searchAll, transcriptHits, type Group, type Hit, type Opened, type OpenedKind } from './data/ask/search';
-import { Button, Chip, EmptyState, Row, Section, ShowAll, ShowToggle, TextField } from '../ui';
-import { Icon } from '../ui/Icon';
+import { DlButton, EmptyState, FilterBar, ListRow, SectionHeader, ShowAll, ShowToggle } from '../ui';
 import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
 import { changeRecent, loadRecent, watchRecent } from './data/ask/recent';
 import { filterChipsShown, parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
 import { cx, Hl } from '../ui/util';
 import { meetingWhen, when } from './tasks/time';
-import { queryTitle, TaskChips } from './tasks/TaskSearch';
+import { QueryField, queryTitle, TaskChips, taskFilters } from './tasks/TaskSearch';
 import { openMeeting, openMeetingAt, openTask, setView, takeSearchQuery, useView } from './view';
 import { useScrolledHeader } from './scrolledHeader';
 import { CodexHead } from './CodexHead';
@@ -32,10 +31,10 @@ export function Hits({ label, group, open, onAll, said, all = true, scoped }: { 
   const left = group.total - group.hits.length;
   return (
     <section>
-      <Section label={label} count={group.total} />
-      <div className="ui-group sr-hits">
+      <SectionHeader label={label} count={group.total} />
+      <div className="sr-hits" role="tree" aria-label={label}>
         {group.hits.map((h) => (
-          <Row key={h.profile + h.id} data-hit className={cx(said && 'sr-said', h.done && 'past')} title={h.titleHits?.length ? <Hl text={h.title} hits={h.titleHits} /> : h.title} meta={hitMeta(h, all)} onClick={() => open(h)} />
+          <ListRow key={h.profile + h.id} size="nav" data-hit tabIndex={0} className={cx(said && 'sr-said', h.done && 'past')} label={h.titleHits?.length ? <Hl text={h.title} hits={h.titleHits} /> : h.title} tip={h.title} description={hitMeta(h, all)} onClick={() => open(h)} />
         ))}
       </div>
       {left > 0 && <div className="sr-more">{scoped ? <ShowToggle count={left} onClick={onAll} /> : <ShowAll count={group.total} onClick={onAll} />}</div>}
@@ -45,22 +44,22 @@ export function Hits({ label, group, open, onAll, said, all = true, scoped }: { 
 
 // A blank field: the last queries (a tap fills the field) and the last opened hits with their live state, each with Clear.
 export function SearchStart({ recent, opened, all, onQuery, onOpen, onClear }: { recent: SearchRecent; opened: Opened[]; all: boolean; onQuery: (q: string) => void; onOpen: (h: Opened) => void; onClear: (which: keyof SearchRecent) => void }) {
-  const clear = (which: keyof SearchRecent) => <Button size="sm" variant="plain" onClick={() => onClear(which)}>Clear</Button>;
+  const clear = (which: keyof SearchRecent) => <DlButton small variant="ghost" onClick={() => onClear(which)}>Clear</DlButton>;
   return (
     <>
       {recent.queries.length > 0 && (
         <section>
-          <Section label="Recent searches" action={clear('queries')} />
-          <div className="ui-group sr-hits">
-            {recent.queries.map((q) => <Row key={q} data-hit leading={<Icon name="history" />} title={queryTitle(q)} aria-label={q} lines={1} onClick={() => onQuery(q)} />)}
+          <SectionHeader label="Recent searches" meta={clear('queries')} />
+          <div className="sr-hits" role="tree" aria-label="Recent searches">
+            {recent.queries.map((q) => <ListRow key={q} size="nav" data-hit tabIndex={0} icon="history" label={queryTitle(q)} tip={q} aria-label={q} onClick={() => onQuery(q)} />)}
           </div>
         </section>
       )}
       {opened.length > 0 && (
         <section>
-          <Section label="Recently opened" action={clear('opened')} />
-          <div className="ui-group sr-hits">
-            {opened.map((h) => <Row key={`${h.kind}:${h.profile}:${h.id}`} data-hit className={cx(h.done && 'past')} title={h.title} meta={hitMeta(h, all)} onClick={() => onOpen(h)} />)}
+          <SectionHeader label="Recently opened" meta={clear('opened')} />
+          <div className="sr-hits" role="tree" aria-label="Recently opened">
+            {opened.map((h) => <ListRow key={`${h.kind}:${h.profile}:${h.id}`} size="nav" data-hit tabIndex={0} className={cx(h.done && 'past')} label={h.title} description={hitMeta(h, all)} onClick={() => onOpen(h)} />)}
           </div>
         </section>
       )}
@@ -71,19 +70,14 @@ export function SearchStart({ recent, opened, all, onQuery, onOpen, onClear }: {
 export const SCOPE_PAGE = 50;
 export type ScopeGroup = { key: Exclude<SearchScope, 'all'>; label: string; group: Group; open: (h: Hit) => void; said?: boolean };
 
-// The scope chips (All always, the rest only with hits) and the filter chips under All, Tasks or no matches, then every group 5 at a time under All, or the scoped group alone.
+// One filter row: the scope (All always, the rest only with hits) and the filter chips under All, Tasks or no matches, then every group 5 at a time under All, or the scoped group alone.
 export function SearchResults({ groups, scope, all, query, setQuery, onScope, onMore }: { groups: ScopeGroup[]; scope: SearchScope; all: boolean; query: string; setQuery: (q: string) => void; onScope: (s: SearchScope) => void; onMore: () => void }) {
   const total = (k: SearchScope) => (k === 'all' ? groups.reduce((n, g) => n + g.group.total, 0) : (groups.find((g) => g.key === k)?.group.total ?? 0));
   return (
     <>
-      <div className="sr-scopes" role="group" aria-label="Search scope">
-        {SEARCH_SCOPES.filter((s) => s.key === 'all' || total(s.key) > 0).map((s) => (
-          <Chip key={s.key} aria-pressed={scope === s.key} on={scope === s.key} onClick={() => onScope(s.key)}>
-            {s.label}<span className="sr-n">{total(s.key)}</span>
-          </Chip>
-        ))}
-      </div>
-      {(filterChipsShown(scope) || !total('all')) && <TaskChips query={query} onChange={setQuery} />}
+      <FilterBar className="task-chips"
+        type={{ label: 'Search scope', value: scope, onChange: onScope, options: SEARCH_SCOPES.filter((s) => s.key === 'all' || total(s.key) > 0).map((s) => ({ value: s.key, label: s.label, count: total(s.key) })) }}
+        {...(filterChipsShown(scope) || !total('all') ? taskFilters(query, setQuery) : {})} />
       {groups.filter((g) => scope === 'all' || g.key === scope).map((g) => (
         <Hits key={g.key} label={g.label} group={g.group} open={g.open} said={g.said} all={all} scoped={scope !== 'all'} onAll={scope === 'all' ? () => onScope(g.key) : onMore} />
       ))}
@@ -208,7 +202,7 @@ export function Search({ onMenu }: { onMenu: () => void }) {
       <CodexHead title="Search" onMenu={onMenu} />
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page">
-          <TextField bare ref={field} autoFocus type="search" enterKeyHint="search" value={query} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" onChange={(e) => setQuery(e.target.value)} />
+          <QueryField className="sr-field" ref={field} autoFocus type="search" enterKeyHint="search" query={query} onQuery={setQuery} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" />
           <SearchPanel query={query} setQuery={setQuery} field={field} />
         </div>
       </div>

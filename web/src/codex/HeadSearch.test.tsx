@@ -22,7 +22,7 @@ const { CodexHead } = await import('./CodexHead');
 const { Search } = await import('./Search');
 
 const layer = (query: string) => renderToStaticMarkup(<HeadLayer state={{ query, open: true }} send={() => {}} field={createRef()} layer={createRef()} top={0} />);
-const total = (html: string) => html.match(/All<span class="sr-n">(\d+)<\/span>/)?.[1];
+const total = (html: string) => html.match(/All<span class="seg-count">(\d+)<\/span>/)?.[1];
 
 describe('Header search', () => {
   it('opens on focus, follows the text and closes on Escape, a blank blur or a pick', () => {

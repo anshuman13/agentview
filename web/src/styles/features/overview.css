@@ -1,5 +1,15 @@
 /* Overview rows, groups, reply queue. */
-.ov-page :is(.as-group, .ui-group, .ov-morning) { border: var(--hairline); border-radius: var(--radius-lg); background: var(--surface); }
+.ov-page .ov-morning { border: var(--hairline); border-radius: var(--radius-lg); background: var(--surface); }
+/* Sections are a SectionHeader over flat rows, no card: the header label and the row text share the page's left edge,
+   the row colour bleeds 8px past it, hover is instant and rows have no dividers. */
+.ov-page section > .sh, .ov-page section > .sh .sh-head { padding-left: 0; }
+.ov-page section > .sh { padding-right: 0; }
+.ov-page :is(.as-group, .ui-group) { margin: 0 calc(-1 * var(--space-8)); border: 0; border-radius: 0; background: none; overflow: visible; }
+.ov-page :is(.as-group, .ui-group) :is(.ui-row, .ui-row-wrap) { --list-pad: var(--space-8); }
+.ov-page :is(.as-group, .ui-group) :is(.ui-row, .ui-row-wrap, .ov-ask)::after { display: none; }
+.ov-page :is(.as-group, .ui-group) .ov-ask { border-bottom: 0; }
+.ov-page :is(.as-group, .ui-group) .ui-row { min-height: var(--h-nav); transition: none; }
+.ov-page :is(.as-group, .ui-group) .ui-row:is(:hover, :focus-visible) { background: var(--list-hover); }
 .ov-task :is(.ui-row-lead, .ui-row-trail) { position: relative; z-index: var(--z-base); }
 .ov-hit::after { content: ''; position: absolute; inset: 0; }
 .ov-hit:focus-visible { outline: none; }
@@ -54,3 +64,5 @@
 .ov-mail-foot { display: flex; justify-content: flex-end; gap: var(--sp-3); padding-top: var(--sp-2); }
 .ov-confirm { display: flex; flex-direction: column; gap: var(--sp-3); padding: 0 var(--list-pad) var(--sp-6); font-size: var(--type-meta-size); line-height: var(--type-meta-line); }
 .ov-confirm-draft { max-height: calc(8 * var(--type-meta-line)); overflow: auto; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--fg); }
+.ov-chats { margin: 0 calc(-1 * var(--space-8)); }
+.ov-chats .ov-word { font-weight: 400; }
