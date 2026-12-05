@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { burnRate, helperAdvice, helperCount, nextStep, parseBuild, taskBrief, untilAt } from './build';
+import { buildSpecPrompt, burnRate, helperAdvice, helperCount, nextStep, parseBuild, taskBrief, untilAt } from './build';
 import { limitLabel } from './providers';
 
 describe('parseBuild', () => {
@@ -120,5 +120,11 @@ describe('taskBrief', () => {
     const u = { pct: 20, resetsAt: at(12, 30), perAgent: null, weekPct: null, solo: true };
     expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('codex', 'main') }, now)).toContain(' Codex 5-hour usage 20%, resets 12:30 (30 min), no helper agents on this provider:');
     expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('claude', 'main') }, now)).toContain(' Claude Account 1 5-hour usage 20%');
+  });
+});
+
+describe('buildSpecPrompt', () => {
+  it('asks for like changes merged into one task', () => {
+    expect(buildSpecPrompt('x')).toContain('Merge like changes into one task');
   });
 });
