@@ -1,104 +1,32 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyEvent } from 'react';
-import { setUi, useStore } from '../store';
-import type { SavedSession } from '../../../../shared/protocol';
-import { providerModes } from '../../../../shared/providers';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyEvent } from 'react';
 import { Back } from '../touch/back';
-import { effortsFor } from '../../chat/capabilitiesLogic';
-import { useCan } from '../../chat/useCan';
-import { openSearch, useView } from '../../codex/view';
-import { assistantStore, codexMeetings } from '../../codex/data';
-import { transcriptHits } from '../../codex/data/ask/search';
-import { useTranscriptHits } from '../../codex/meetings/list/useTranscriptHits';
-import { parseQuery } from '../../../../shared/taskSearch';
-import { PINS_URL, get } from '../../sessions/folders';
+import { openSearch } from '../../codex/view';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
-import { KEY, MAX_ROWS, PALETTE_TABS, buildCommands, entryKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, type PaletteTab, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type Command, type PaletteItem } from './paletteLogic';
+import { KEY, PALETTE_TABS, entryKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, type PaletteTab, remember, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
-import { clearQueries, loadRecent, rememberPicked } from '../../codex/data/ask/recent';
-import { appSettings } from '../appSettings';
+import { clearQueries, rememberPicked } from '../../codex/data/ask/recent';
 import { PaletteEntries, type Entry } from './PaletteEntries';
 import { Chip } from '../../ui/Button';
-import { usePortfolioShown } from '../../finance/usePortfolioShown';
+import { useCommandRows, useItemRows, usePaletteOpen } from './usePalette';
 import '../../styles/features/palette.css';
 
 export function Palette() {
-  const models = useStore((s) => s.session.models);
-  const model = useStore((s) => s.session.model);
-  const provider = useStore((s) => s.session.provider);
-  const canEffort = useCan('effort');
-  const efforts = useMemo(() => (canEffort ? effortsFor(models, model) : []), [canEffort, models, model]);
-  const modes = useMemo(() => providerModes(provider), [provider]);
-  const live = useStore((s) => s.live);
-  const [fetched, setFetched] = useState<{ pins: string[]; saved: SavedSession[] }>({ pins: [], saved: [] });
-  const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<PaletteTab>('All');
+  const [open, setOpen] = usePaletteOpen(() => { setQ(''); setSel(null); setTab('All'); });
   const [recent, setRecent] = useState(() => storedStrings(KEY));
-  const list = useRef<HTMLUListElement>(null);
-  const deploy = appSettings.use((s) => s.deploy);
-  const providers = appSettings.use((s) => s.providers);
-  const hidden = appSettings.use((s) => s.hiddenFeatures);
-  const portfolio = usePortfolioShown();
-  const pinned = useMemo(() => pinCommands(fetched.pins, live, fetched.saved), [fetched, live]);
-  const commands = useMemo(() => [...pinned, ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio)], [pinned, models, deploy, efforts, providers, modes, hidden, portfolio]);
-  const rows = useMemo(() => rankCommands(commands, q, recent, MAX_ROWS + pinned.length), [commands, pinned, q, recent]);
-
-  const { filter } = useView();
-  const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot(), filter) : []), [open, filter]);
   const [cleared, setCleared] = useState(0);
-  const stored = useMemo(() => (open ? loadRecent() : { queries: [], opened: [] }), [open, cleared]);
-  const recentOpened = stored.opened;
+  const list = useRef<HTMLUListElement>(null);
+  const rows = useCommandRows(open, q, recent);
+  const { itemRows, queries, total } = useItemRows(open, q, tabKinds(tab), cleared);
   const blank = !q.trim();
-  const kinds = tabKinds(tab);
-  const parsed = useMemo(() => parseQuery(open ? q : ''), [open, q]);
-  const plain = parsed.words.join(' ');
-  const said = useTranscriptHits(plain);
-  const heard = useMemo(() => (open && plain ? transcriptHits(said, codexMeetings(assistantStore().snapshot().meetings), filter, plain, parsed.people) : []), [open, said, filter, plain, parsed]);
-  const saidRows = useMemo(() => saidItems(items, heard, plain), [items, heard, plain]);
-  const itemRows = useMemo(() => {
-    if (kinds) return rankItems(items.filter((i) => kinds.includes(i.kind)), q, recentOpened, MAX_ROWS, Date.now(), saidRows.filter((i) => kinds.includes(i.kind)));
-    return blank ? recentItems(items, recentOpened) : rankItems(items, q, recentOpened, undefined, Date.now(), saidRows);
-  }, [items, q, blank, recentOpened, kinds, saidRows]);
-  const total = useMemo(() => {
-    const snap = assistantStore().snapshot();
-    return open && !blank && snap.phase === 'ready' ? seeAllCount(snap, filter, q, heard.length) : 0;
-  }, [open, blank, filter, q, heard]);
   const all: Entry[] = total > 0 ? [{ all: total }] : [];
   const entries: Entry[] = tabEntries(blank
-    ? blankEntries(stored.queries, itemRows, rows)
+    ? blankEntries(queries, itemRows, rows)
     : [...rows.map((r) => ({ row: r })), ...itemRows.map((h) => ({ item: h })), ...all], tab);
   const idx = selIndex(entries, sel);
   const setIdx = (i: number) => setSel(entries[i] ? entryKey(entries[i]) : null);
-
-  useEffect(() => {
-    if (!open) return;
-    let stale = false;
-    setFetched({ pins: [], saved: [] });
-    void Promise.all([get(PINS_URL), get('/api/sessions')]).then(([pins, saved]) => !stale && pins && setFetched({ pins, saved: saved ?? [] }));
-    return () => { stale = true; };
-  }, [open]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const combo = (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'p';
-      if (!combo && e.key !== 'F1') return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOpen((v) => !v);
-      setQ('');
-      setSel(null);
-      setTab('All');
-      setUi({ switcherOpen: false, repoPicker: false });
-    };
-    const onOpen = () => { setOpen(true); setQ(''); setSel(null); setTab('All'); };
-    window.addEventListener('keydown', onKey, true);
-    window.addEventListener('agentview:palette', onOpen);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('agentview:palette', onOpen);
-    };
-  }, []);
 
   useEffect(() => {
     list.current?.children[idx]?.scrollIntoView({ block: 'nearest' });
