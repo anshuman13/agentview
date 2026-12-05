@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { macUrl } from './api';
+import { stubGlobal } from '../../../testing';
+import { macUrl, postJson } from './api';
 
 describe('macUrl', () => {
   const macbook = 'http://laptop.netbird.cloud:7777';
@@ -12,5 +13,25 @@ describe('macUrl', () => {
   it('opens another Mac on its NetBird address', () => {
     expect(macUrl({ url: macbook, self: false }, '7777')).toBe(macbook);
     expect(macUrl({ url: macbook }, '7777')).toBe(macbook);
+  });
+});
+
+describe('postJson', () => {
+  const sent: [string, RequestInit | undefined][] = [];
+  stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    sent.push([url, init]);
+    return Promise.resolve(new Response('{"ok":true}'));
+  });
+
+  it('posts the body as JSON and returns the parsed reply', async () => {
+    sent.length = 0;
+    expect(await postJson<{ ok: boolean }>('/api/x', { a: 1 })).toEqual({ ok: true });
+    expect(sent).toEqual([['/api/x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"a":1}' }]]);
+  });
+
+  it('sends a bare POST without a body', async () => {
+    sent.length = 0;
+    await postJson('/api/y');
+    expect(sent).toEqual([['/api/y', { method: 'POST' }]]);
   });
 });

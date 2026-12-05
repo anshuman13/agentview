@@ -53,6 +53,10 @@ export async function fetchJson<T>(url: string, init?: RequestInit, timeoutMs = 
   return body as T;
 }
 export const apiUrl = (path: string) => base + path;
+
+// A POST with no body sends no content-type.
+export const postJson = <T>(path: string, body?: unknown) =>
+  fetchJson<T>(apiUrl(path), body === undefined ? { method: 'POST' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 export const wsUrl = (query: string) => `${base ? base.replace(/^http/, 'ws') : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`}/ws?${query}`;
 export const macOrigin = () => base || location.origin;
 export const macPort = () => (base ? new URL(base).port : location.port);
