@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +57,7 @@ import no.pradhan.agentview.nativeapp.chat.firstLine
 import no.pradhan.agentview.nativeapp.chat.useText
 import no.pradhan.agentview.nativeapp.codex.firstLine
 import no.pradhan.agentview.nativeapp.net.Capabilities
+import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.command
@@ -344,11 +346,11 @@ private fun McpLoginRow(hub: Hub, r: McpRow, kind: McpLogin, recheck: () -> Unit
     })
 }
 
+// The detail page composes its sections like web ops/McpDetailSections.tsx: the More menu, the action buttons, the info list and the tools.
 @Composable
 private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<String, String>, setGroup: (String, String) -> Unit, recheck: () -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val (label, tone) = mcpState(r)
-    val (scope, where) = mcpScope(r.server.scope)
     val caps = hub.store.state.value.session?.capabilities ?: Capabilities()
     val canEdit = caps.can("mcpEdit")
     val st = mcpDetailState(r, canEdit, caps.can("connectors"))
@@ -357,7 +359,6 @@ private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<S
     val use = { tool: String? -> hub.draftPrompt(useText(r.name, tool)) }
     var q by rememberSaveable(r.name) { mutableStateOf("") }
     val link = openLink()
-    val hidden = groups[mcpHideKey(r)] == "hidden"
     val group = if (r.account != null) (if (r.account == "main") "personal" else "work") else if (groups[mcpGroupKey(r)] == "personal") "personal" else "work"
     val tools = (r.server.tools ?: emptyList()).filter { q.isEmpty() || it.name.contains(q, true) || it.title?.contains(q, true) == true || it.description.contains(q, true) }
     val url = r.server.command?.startsWith("http") == true
@@ -365,58 +366,75 @@ private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<S
     toolSheet?.let { McpToolSheet(it) { toolSheet = null } }
     Column(Modifier.fillMaxSize()) {
         WorkspaceHeader(hub, mcpShortName(r.name), onBack, sub = label) {
-            MoreButton { close ->
-                MenuItem(if (hidden) "Show" else "Hide", if (hidden) "eye" else "eye-closed", { close(); setGroup(mcpHideKey(r), if (hidden) "shown" else "hidden") })
-                if (r.account == null) MenuItem("Move to ${if (group == "work") "Personal" else "Work"}", "arrow-swap", { close(); setGroup(mcpGroupKey(r), if (group == "work") "personal" else "work") })
-                st.toggle?.let { t -> val on = t == "enable"; MenuItem(if (on) "Enable" else "Disable for this chat", if (on) "play" else "circle-slash", { close(); hub.command(mcpToggleCmd(r.name, on)) }) }
-                if (url) MenuItem("Open URL", "link-external", { close(); link(r.server.command) })
-            }
+            McpDetailMenu(hub, r, st, groups[mcpHideKey(r)] == "hidden", group, url, setGroup, link)
         }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
                 val app = r.connector?.takeIf { !hub.readOnly }
-                if (canUse || canManage || app != null) item {
-                    Row(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                        if (canUse) Button("Add to chat", { use(null) }, size = ButtonSize.Sm, icon = "comment")
-                        if (canManage) Button("Manage on claude.ai", { hub.openConnectors(r.account) {} }, size = ButtonSize.Sm, icon = "key")
-                        app?.signInUrl?.let { u -> Button("Sign in", { link(u) }, size = ButtonSize.Sm, icon = "key") }
-                        if (app != null) Button(if (app.enabled) "Turn off" else "Turn on", { hub.setMcpConnector(app.id, !app.enabled) { if (it) recheck() } }, size = ButtonSize.Sm, icon = if (app.enabled) "circle-slash" else "play")
-                    }
-                }
-                item {
-                    Group(Modifier.padding(top = Tokens.sp4)) {
-                        ListRow("Status", r.server.version?.let { "v$it" }, trailing = {
-                            if (st.reconnect) Button("Reconnect", { hub.command(mcpReconnectCmd(r.name)) }, size = ButtonSize.Sm)
-                            else Badge(label, tone)
-                        })
-                        r.server.error?.takeIf { st.showError }?.let { Hairline(); ListRow("Error", it, lines = 3) }
-                        if (!hub.readOnly) st.login?.let { kind -> Hairline(); McpLoginRow(hub, r, kind, recheck) }
-                        r.server.command?.let { Hairline(); ListRow(if (url) "URL" else "Command", it) }
-                        r.server.env?.takeIf { it.isNotEmpty() }?.let { Hairline(); ListRow("Env", it.joinToString("  ")) }
-                        Hairline(); ListRow("From", r.source ?: (scope + if (where.isNotEmpty()) " · $where" else ""))
-                        Hairline(); ListRow("In chat", st.inChat)
-                        Hairline(); ListRow(if (r.account != null) "Account" else "Group", if (r.account != null) ACCOUNT_LABEL[r.account] ?: r.account else if (group == "work") "Work" else "Personal")
-                        if (!canEdit && r.connector == null) { Hairline(); ListRow("Edit", "~/.codex/config.toml, then Reconnect") }
-                        mcpUsage(r, calls)?.let { Hairline(); ListRow("Used in this chat", it) }
-                    }
-                }
-                if ((r.server.tools?.size ?: 0) > 6) item { SearchField(q, { q = it }, "Filter tools") }
-                if (tools.isEmpty()) item {
-                    SectionHeader("Tools", (r.server.tools?.size ?: 0).toString())
-                    Group { st.noTools.let { (title, hint) -> EmptyState(if (r.server.tools.isNullOrEmpty()) title else "No tool matches", hint.takeIf { r.server.tools.isNullOrEmpty() }) } }
-                }
-                mcpToolGroups(tools).filter { it.second.isNotEmpty() }.forEach { (name, list) ->
-                    item(key = name) { SectionHeader(name, list.size.toString()) }
-                    item(key = "$name-rows") {
-                        Group {
-                            list.forEachIndexed { i, t ->
-                                if (i > 0) Hairline()
-                                ListRow(t.title ?: t.name, firstLine(t.description).ifEmpty { null }, metaLines = 2, below = mcpToolInputs(t.inputSchema)?.let { ins -> { Text(ins, style = Type.footnote, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) } }, trailing = if (canUse) ({ IconBtn("comment", "Add ${t.name} to chat", { use(t.name) }) }) else null, onClick = { toolSheet = t })
-                            }
-                        }
-                    }
-                }
+                if (canUse || canManage || app != null) item { McpDetailActions(hub, r, app, canUse, canManage, use, link, recheck) }
+                item { McpDetailInfo(hub, r, st, label, tone, group, url, canEdit, calls, recheck) }
+                mcpDetailTools(r, tools, q, { q = it }, st, canUse, use) { toolSheet = it }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun McpDetailMenu(hub: Hub, r: McpRow, st: McpDetailState, hidden: Boolean, group: String, url: Boolean, setGroup: (String, String) -> Unit, link: (String) -> Unit) {
+    MoreButton { close ->
+        MenuItem(if (hidden) "Show" else "Hide", if (hidden) "eye" else "eye-closed", { close(); setGroup(mcpHideKey(r), if (hidden) "shown" else "hidden") })
+        if (r.account == null) MenuItem("Move to ${if (group == "work") "Personal" else "Work"}", "arrow-swap", { close(); setGroup(mcpGroupKey(r), if (group == "work") "personal" else "work") })
+        st.toggle?.let { t -> val on = t == "enable"; MenuItem(if (on) "Enable" else "Disable for this chat", if (on) "play" else "circle-slash", { close(); hub.command(mcpToggleCmd(r.name, on)) }) }
+        if (url) r.server.command?.let { cmd -> MenuItem("Open URL", "link-external", { close(); link(cmd) }) }
+    }
+}
+
+@Composable
+private fun McpDetailActions(hub: Hub, r: McpRow, app: Connector?, canUse: Boolean, canManage: Boolean, use: (String?) -> Unit, link: (String) -> Unit, recheck: () -> Unit) {
+    Row(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        if (canUse) Button("Add to chat", { use(null) }, size = ButtonSize.Sm, icon = "comment")
+        if (canManage) Button("Manage on claude.ai", { hub.openConnectors(r.account) {} }, size = ButtonSize.Sm, icon = "key")
+        app?.signInUrl?.let { u -> Button("Sign in", { link(u) }, size = ButtonSize.Sm, icon = "key") }
+        if (app != null) Button(if (app.enabled) "Turn off" else "Turn on", { hub.setMcpConnector(app.id, !app.enabled) { if (it) recheck() } }, size = ButtonSize.Sm, icon = if (app.enabled) "circle-slash" else "play")
+    }
+}
+
+@Composable
+private fun McpDetailInfo(hub: Hub, r: McpRow, st: McpDetailState, label: String, tone: BadgeTone, group: String, url: Boolean, canEdit: Boolean, calls: Pair<Int, Int>?, recheck: () -> Unit) {
+    val (scope, where) = mcpScope(r.server.scope)
+    Group(Modifier.padding(top = Tokens.sp4)) {
+        ListRow("Status", r.server.version?.let { "v$it" }, trailing = {
+            if (st.reconnect) Button("Reconnect", { hub.command(mcpReconnectCmd(r.name)) }, size = ButtonSize.Sm)
+            else Badge(label, tone)
+        })
+        r.server.error?.takeIf { st.showError }?.let { Hairline(); ListRow("Error", it, lines = 3) }
+        if (!hub.readOnly) st.login?.let { kind -> Hairline(); McpLoginRow(hub, r, kind, recheck) }
+        r.server.command?.let { Hairline(); ListRow(if (url) "URL" else "Command", it) }
+        r.server.env?.takeIf { it.isNotEmpty() }?.let { Hairline(); ListRow("Env", it.joinToString("  ")) }
+        Hairline(); ListRow("From", r.source ?: (scope + if (where.isNotEmpty()) " · $where" else ""))
+        Hairline(); ListRow("In chat", st.inChat)
+        Hairline(); ListRow(if (r.account != null) "Account" else "Group", if (r.account != null) ACCOUNT_LABEL[r.account] ?: r.account else if (group == "work") "Work" else "Personal")
+        if (!canEdit && r.connector == null) { Hairline(); ListRow("Edit", "~/.codex/config.toml, then Reconnect") }
+        mcpUsage(r, calls)?.let { Hairline(); ListRow("Used in this chat", it) }
+    }
+}
+
+private fun LazyListScope.mcpDetailTools(r: McpRow, tools: List<McpTool>, q: String, setQ: (String) -> Unit, st: McpDetailState, canUse: Boolean, use: (String?) -> Unit, onOpen: (McpTool) -> Unit) {
+    val all = r.server.tools?.size ?: 0
+    if (all > 6) item { SearchField(q, setQ, "Filter tools") }
+    if (tools.isEmpty()) item {
+        SectionHeader("Tools", all.toString())
+        Group { st.noTools.let { (title, hint) -> EmptyState(if (r.server.tools.isNullOrEmpty()) title else "No tool matches", hint.takeIf { r.server.tools.isNullOrEmpty() }) } }
+    }
+    mcpToolGroups(tools).filter { it.second.isNotEmpty() }.forEach { (name, list) ->
+        item(key = name) { SectionHeader(name, list.size.toString()) }
+        item(key = "$name-rows") {
+            Group {
+                list.forEachIndexed { i, t ->
+                    if (i > 0) Hairline()
+                    ListRow(t.title ?: t.name, firstLine(t.description).ifEmpty { null }, metaLines = 2, below = mcpToolInputs(t.inputSchema)?.let { ins -> { Text(ins, style = Type.footnote, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) } }, trailing = if (canUse) ({ IconBtn("comment", "Add ${t.name} to chat", { use(t.name) }) }) else null, onClick = { onOpen(t) })
+                }
             }
         }
     }
