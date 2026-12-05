@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
-import { ymd } from '../core/time.js';
+import { ymd } from '../../../shared/util.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { aheadDay, briefId, buildBrief, runAhead, runBriefs, waitsForDoneCheck } from './brief.js';
 

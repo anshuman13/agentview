@@ -10,9 +10,9 @@ import { runScan, type Counts, type Scanner } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
 import { closeChange, keptOpen } from '../core/autoClose.js';
 import { maybeDone, maybeDonePatch } from '../../../shared/autoDone.js';
-import { DAY, HOUR, MIN, inWeekHours, localDate, ymd } from '../core/time.js';
+import { DAY, HOUR, MIN, inWeekHours, localDate } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
-import { shownTitle } from '../../../shared/util.js';
+import { shownTitle, ymd } from '../../../shared/util.js';
 import { run, slackConfig } from '../slack/slack.js';
 
 export const MAX_CHECKS = 40;

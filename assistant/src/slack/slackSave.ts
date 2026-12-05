@@ -18,7 +18,8 @@ export const askTags = (db: Database, a: { tier?: string | null; confidence?: nu
 import { getMeta, setMeta } from '../core/db.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
-import { DAY, parseWhen, ymd } from '../core/time.js';
+import { ymd } from '../../../shared/util.js';
+import { DAY, parseWhen } from '../core/time.js';
 import { seenItems } from '../core/seen.js';
 
 export const PROFILE = 'work' as const;

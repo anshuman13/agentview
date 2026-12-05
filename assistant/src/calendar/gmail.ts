@@ -6,7 +6,7 @@ import { ACCOUNT_OF } from './calendar.js';
 import { scanPaused } from '../core/claude.js';
 import { pushOrHold, pushQueued } from '../slack/hold.js';
 import { readJsonSync } from '../../../server/src/json.js';
-import { shownTitle } from '../../../shared/util.js';
+import { shownTitle, ymd } from '../../../shared/util.js';
 import { DB_DIR, getMeta, setMeta } from '../core/db.js';
 import { DRAFT_DESC, DRAFT_STEP, contextTool, slotsTool } from '../slack/draft.js';
 import { HUB_URL, pushHours, run } from '../slack/slack.js';
@@ -16,7 +16,7 @@ import { seenItems } from '../core/seen.js';
 import { runScan, startScan } from '../core/scan.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { autoClose, closableRow } from '../core/autoClose.js';
-import { DAY, MIN, addWorkdays, localDate, parseWhen, ymd } from '../core/time.js';
+import { DAY, MIN, addWorkdays, localDate, parseWhen } from '../core/time.js';
 
 const EVERY = 30 * MIN;
 const GMAIL = 'mcp__claude_ai_Gmail__';

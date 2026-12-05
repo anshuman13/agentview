@@ -3,7 +3,7 @@ import { PROFILE } from './slackSave.js';
 import { modeOf, type AutopilotConfig } from './autopilot.js';
 import { applyChanges } from '../core/sync.js';
 import { pushNtfy } from '../../../server/src/integrations/notify.js';
-import { ymd } from '../core/time.js';
+import { ymd } from '../../../shared/util.js';
 
 const DIGEST_HOUR = 17;
 

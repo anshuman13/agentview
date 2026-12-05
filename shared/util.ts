@@ -8,6 +8,11 @@ export function heldOrder(held: readonly string[] | null, keys: readonly string[
 }
 export const blockId = (itemId: string) => `block:${itemId}`;
 export const isBlock = (meetingId: string) => meetingId.startsWith('block:');
+const pad = (n: number) => String(n).padStart(2, '0');
+export const ymd = (t: number, sep = '-') => {
+  const d = new Date(t);
+  return [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join(sep);
+};
 export const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export function nextClock(hours: number, minutes: number, now: number) {

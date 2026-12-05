@@ -1,3 +1,5 @@
+import { ymd } from '../../../shared/util.js';
+
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
@@ -29,11 +31,6 @@ export function addWorkdays(t: number, n: number) {
   return d.getTime();
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-export const ymd = (t: number, sep = '-') => {
-  const d = new Date(t);
-  return [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join(sep);
-};
 export const hm = (t: number) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const localDate = (t: number) => `${new Date(t).toLocaleDateString('en-US', { weekday: 'long' })} ${ymd(t)}`;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { chatTitle } from './util';
+import { chatTitle, ymd } from './util';
 
 describe('chatTitle', () => {
   it('strips the leading mentions of the first line', () => {
@@ -18,5 +18,15 @@ describe('chatTitle', () => {
   it('cuts the title to 80 characters', () => {
     expect(chatTitle(`@chat:1 ${'x'.repeat(100)}`)).toHaveLength(80);
     expect(chatTitle('y'.repeat(100))).toHaveLength(80);
+  });
+});
+
+describe('ymd', () => {
+  it('gives the local day with padded month and day', () => {
+    expect(ymd(new Date(2026, 0, 5, 23, 59).getTime())).toBe('2026-01-05');
+    expect(ymd(new Date(2026, 11, 25, 0, 0).getTime())).toBe('2026-12-25');
+  });
+  it('joins with the given separator', () => {
+    expect(ymd(new Date(2026, 2, 9, 12).getTime(), '/')).toBe('2026/03/09');
   });
 });
