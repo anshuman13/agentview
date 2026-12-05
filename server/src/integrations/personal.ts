@@ -5,13 +5,12 @@ import { jsonFile, BadRequest } from '../json.js';
 import { financeData, financeRemote, postMini, readMini } from './finance.js';
 import { pdfText } from './pdfText.js';
 import { summary } from '../../../shared/finance.js';
+import { ymd } from '../../../shared/util.js';
 import { addSnapshot, applyChange, emptyPersonal, mergePayslips, netWorth, parseAnnual, parsePayslip, NOT_PAYSLIP, type AnnualStatement, type NetWorth, type Payslip, type PersonalChange, type PersonalData } from '../../../shared/personal.js';
 
 const financeDir = path.join(os.homedir(), '.agentview', 'finance');
 const store = jsonFile<PersonalData>(path.join(financeDir, 'personal.json'), emptyPersonal());
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 export const personalData = async (): Promise<PersonalData> => ({ ...emptyPersonal(), ...(await store.read()) });
 
@@ -21,12 +20,12 @@ export async function investmentsNok(): Promise<number | null> {
   return d.holdings.length ? summary(d).totalNok : null;
 }
 
-const withSnapshot = async (d: PersonalData, now: number) => addSnapshot(d, localDay(now), netWorth(d, await investmentsNok()));
+const withSnapshot = async (d: PersonalData, now: number) => addSnapshot(d, ymd(now), netWorth(d, await investmentsNok()));
 
 // Applies one change from a sheet or the tool, writes it with today's net worth snapshot and answers with the new data.
 export async function changePersonal(change: PersonalChange, now = Date.now()): Promise<{ data: PersonalData; netWorth: NetWorth }> {
   const data = await store.update(async (cur) => {
-    const r = applyChange({ ...emptyPersonal(), ...cur }, change, localDay(now));
+    const r = applyChange({ ...emptyPersonal(), ...cur }, change, ymd(now));
     if ('error' in r) throw new BadRequest(r.error);
     return withSnapshot(r.data, now);
   });
@@ -37,7 +36,7 @@ export async function changePersonal(change: PersonalChange, now = Date.now()): 
 export const snapshotNetWorth = (now = Date.now()) => store.update((cur) => withSnapshot({ ...emptyPersonal(), ...cur }, now));
 
 const dayWorth = (data: PersonalData, now: number): NetWorth => {
-  const { day: _, ...worth } = data.snapshots.find((s) => s.day === localDay(now))!;
+  const { day: _, ...worth } = data.snapshots.find((s) => s.day === ymd(now))!;
   return worth;
 };
 

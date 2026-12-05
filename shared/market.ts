@@ -113,7 +113,7 @@ function addQuote(out: Record<string, Quote>, q: Quote) {
 }
 
 const dayOf = (iso: unknown): string | null => (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : null);
-const ymd = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+const dashDate = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 // The regular monthly expiry nearest to 91 days after today (YYYY-MM-DD); the earlier one on a tie.
@@ -122,7 +122,7 @@ export function pickExpiry(expirations: Expiration[], today: string): Expiration
   let gap = Infinity;
   for (const e of expirations) {
     if (!e.regular || !/^\d{8}$/.test(e.date)) continue;
-    const g = Math.abs(daysBetween(today, ymd(e.date)) - 91);
+    const g = Math.abs(daysBetween(today, dashDate(e.date)) - 91);
     if (g < gap || (g === gap && best && e.date < best.date)) { best = e; gap = g; }
   }
   return best;
@@ -293,7 +293,7 @@ export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>
       const id = typeof input.expiration_id === 'string' ? input.expiration_id : '';
       const symbol = conids[Number(id.split('@')[0])];
       const date = id.split('/')[3] ?? '';
-      if (symbol && /^\d{8}$/.test(date) && Array.isArray(res.contracts)) chains.push({ symbol, expiry: ymd(date), rows: res.contracts });
+      if (symbol && /^\d{8}$/.test(date) && Array.isArray(res.contracts)) chains.push({ symbol, expiry: dashDate(date), rows: res.contracts });
     } else if (tool === 'search_earnings_insights') {
       for (const id of Array.isArray(input.contract_ids) ? input.contract_ids : []) if (conids[Number(id)]) searched.add(conids[Number(id)]);
       for (const r of Array.isArray(res.insights) ? res.insights : []) {

@@ -6,7 +6,7 @@ import {
   contractEx, contractFor, earningsDue, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, quotePrompt, rowContract, searchPrompt,
   searchRows, VIX_SYMBOLS, type HistoryAsk, type MarketBatch, type MarketData, type WatchEntry,
 } from '../../../../shared/market.js';
-import { errText } from '../../../../shared/util.js';
+import { errText, ymd } from '../../../../shared/util.js';
 
 // 6 quote fields per contract within IB's 100 data points per snapshot call; a few histories per query keep it under 2 minutes.
 const SNAPSHOTS = 16;
@@ -16,8 +16,6 @@ const MODEL = { model: 'haiku', ...MARKET_TOOL_LISTS };
 
 type Contract = { symbol: string; conid: number; secType: string; exchange: string };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const chunk = <T>(list: T[], n: number, i: number) => list.slice(i * n, (i + 1) * n);
 
 // Watchlist entries without a contract id or exchange (holdings carry IB's raw position name) and VIX indexes without
@@ -41,7 +39,7 @@ async function resolveContracts(m: MarketData, now: number, timing: Timing): Pro
 }
 
 function batches(m: MarketData, contracts: Contract[], lastDays: (string | null)[], now: number): MarketBatch[] {
-  const today = localDay(now);
+  const today = ymd(now);
   const snapshots = contracts.map((c) => contractEx(c.conid, c.secType, c.exchange));
   const histories: HistoryAsk[] = contracts.flatMap((c, i) => {
     const period = historyPeriod(lastDays[i], today);
@@ -119,7 +117,7 @@ async function watched(symbol: string, now: number, timing: Timing) {
 export function backfill(symbol: string, now = Date.now(), timing: Timing = TIMING) {
   return recorded(now, async () => {
     const { e } = await watched(symbol, now, timing);
-    const period = historyPeriod((await readHistory(symbol)).at(-1)?.day ?? null, localDay(now));
+    const period = historyPeriod((await readHistory(symbol)).at(-1)?.day ?? null, ymd(now));
     const batch: MarketBatch = {
       snapshots: [contractEx(e.conid, e.secType, e.exchange)],
       histories: period ? [{ conid: e.conid, secType: e.secType, exchange: e.exchange, period }] : [],
@@ -140,7 +138,7 @@ export async function searchSymbols(q: string, timing: Timing = TIMING) {
 // The ATM options snapshot for one symbol, cached in the store; null when IB has no options for it.
 export async function refreshOptions(symbol: string, now = Date.now(), timing: Timing = TIMING) {
   const { m, e } = await watched(symbol, now, timing);
-  const { calls } = await runIbQuery(optionsPrompt(e, m.quotes[symbol]?.last ?? null, localDay(now)), MODEL, timing);
+  const { calls } = await runIbQuery(optionsPrompt(e, m.quotes[symbol]?.last ?? null, ymd(now)), MODEL, timing);
   const parsed = parseToolCalls(calls, { [e.conid]: symbol }, now);
   const saved = await saveParsed({ ...parsed, quotes: {}, gauges: {}, bars: {}, earnings: {} }, now, false);
   return saved.options[symbol] ?? null;

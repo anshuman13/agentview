@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { dayKey, dayNumber, featureRows, type Feature, type FeatureKind, type UsedFeature, type UseDays } from '../../../../shared/featureUse';
+import { dayNumber, featureRows, type Feature, type FeatureKind, type UsedFeature, type UseDays } from '../../../../shared/featureUse';
+import { ymd } from '../../../../shared/util';
 import { showSnack } from '../../codex/view';
 import { Button, Chip, ShowAll } from '../../ui/Button';
 import { MenuItem } from '../../ui/Menu';
@@ -39,7 +40,7 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
   const hidden = appSettings.use((s) => s.hiddenFeatures);
   const [span, setSpan] = useState<7 | 30>(30);
   const [{ data: days, error }, retry] = useLoad<UseDays>(() => fetchFeatureUse().then((r) => r.days), '');
-  const today = dayKey(new Date());
+  const today = ymd(Date.now());
   const rows = days && featureRows(days, today, span);
   const usedMeta = (f: UsedFeature) => {
     const n = span === 7 ? f.n7 : f.n30;

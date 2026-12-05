@@ -45,10 +45,6 @@ export function paletteFeature(commandId: string): string | null {
 export const shownFeature = (id: string, hidden: readonly string[]) => !hidden.includes(id);
 
 const DAY_MS = 86_400_000;
-const pad = (n: number) => String(n).padStart(2, '0');
-
-// The day in the local time of whoever counts it.
-export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 export const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
 

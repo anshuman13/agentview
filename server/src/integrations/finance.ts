@@ -3,7 +3,7 @@ import path from 'node:path';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { jsonFile, BadRequest, readBytes, type Body } from '../json.js';
 import { loadSettings } from '../settings.js';
-import { errText } from '../../../shared/util.js';
+import { errText, ymd } from '../../../shared/util.js';
 import { HUB } from './assistant.js';
 import { cleanRows, emptyFinance, mergeImport, NOT_STATEMENT, parseActivityStatement, type FinanceData, type FinanceImport, type RowKind } from '../../../shared/finance.js';
 
@@ -15,8 +15,6 @@ const TOO_BIG = 'Statements over 20 MB cannot be added';
 
 export type ImportResult = { added: number; holdings: number; skipped: number; message: string };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const safeName = (name: string) => path.basename(name).replace(/[^\w.-]+/g, '-').slice(-80) || 'statement.csv';
 
 export const financeData = () => store.read();
@@ -39,7 +37,7 @@ export async function saveImports(imports: FinanceImport[], now = Date.now()): P
 
 // Parses an activity statement, keeps the original under uploads/<date>-<name> and merges it. Anything else is refused and not kept.
 export async function importStatement(bytes: Buffer, name: string, now = Date.now()) {
-  const file = `${localDay(now)}-${safeName(name)}`;
+  const file = `${ymd(now)}-${safeName(name)}`;
   const imp = parseActivityStatement(bytes.toString('utf8'), file);
   if (!imp) throw new BadRequest(NOT_STATEMENT);
   await mkdir(UPLOADS, { recursive: true });
@@ -65,7 +63,7 @@ export async function importFile(body: Record<string, unknown>) {
 // Rows the agent tool adds; a bad row refuses the whole call.
 export async function addRows(kind: unknown, rows: unknown, now = Date.now()) {
   if (kind !== 'transactions' && kind !== 'holdings') throw new BadRequest('kind must be transactions or holdings');
-  const clean = cleanRows(kind as RowKind, rows, localDay(now));
+  const clean = cleanRows(kind as RowKind, rows, ymd(now));
   if ('error' in clean) throw new BadRequest(clean.error);
   return saveImports(clean.imports, now);
 }

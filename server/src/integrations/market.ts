@@ -3,6 +3,7 @@ import path from 'node:path';
 import { rm } from 'node:fs/promises';
 import { BadRequest, NotFound, jsonFile, readJson, writeJson } from '../json.js';
 import type { Holding } from '../../../shared/finance.js';
+import { ymd } from '../../../shared/util.js';
 import { financeRemote, readMini } from './finance.js';
 import { emptyMarket, mergeBars, mergeWatch, WATCH_SEED, type Bar, type MarketData, type ParsedCalls, type Quote, type WatchEntry } from '../../../shared/market.js';
 
@@ -12,14 +13,12 @@ const store = jsonFile<MarketData | null>(path.join(DIR, 'market.json'), null);
 
 export const HELD = 'Held in your portfolio';
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const historyFile = (symbol: string) => path.join(HISTORY, `${symbol.replace(/[^\w.-]/g, '_').replace(/^\./, '_')}.json`);
 
 const entry = (symbol: string, day: string, e: Partial<WatchEntry> = {}): WatchEntry =>
   ({ symbol, name: '', conid: null, exchange: '', secType: 'STK', currency: 'USD', added: day, source: 'user', ...e });
 
-const seed = (now: number): MarketData => ({ ...emptyMarket(), watchlist: WATCH_SEED.map((s) => entry(s, localDay(now))) });
+const seed = (now: number): MarketData => ({ ...emptyMarket(), watchlist: WATCH_SEED.map((s) => entry(s, ymd(now))) });
 
 // The first read writes the seed watchlist, so it is seeded once and a later empty list stays empty.
 export const marketData = (now = Date.now()) => store.update((d) => d ?? seed(now));
@@ -28,7 +27,7 @@ const update = (fn: (d: MarketData) => MarketData, now = Date.now()) => store.up
 // Every current holding is on the list as "holding"; a symbol no longer held becomes a removable "user" entry.
 export function syncHoldings(holdings: Holding[], now = Date.now()) {
   const held = new Set(holdings.map((h) => h.symbol));
-  const add = holdings.map((h) => entry(h.symbol, localDay(now), { name: h.name, conid: h.conid ?? null, currency: h.currency, source: 'holding' }));
+  const add = holdings.map((h) => entry(h.symbol, ymd(now), { name: h.name, conid: h.conid ?? null, currency: h.currency, source: 'holding' }));
   return update((d) => {
     const list = d.watchlist.map((e) => (e.source === 'holding' && !held.has(e.symbol) ? { ...e, source: 'user' as const } : e));
     return { ...d, watchlist: mergeWatch(list, add) };
@@ -52,7 +51,7 @@ export function addUserSymbol(body: Record<string, unknown>, now = Date.now()) {
   if (!symbol) throw new BadRequest('symbol is required');
   const str = (k: string, d: string) => (typeof body[k] === 'string' && body[k] ? (body[k] as string) : d);
   const conid = typeof body.conid === 'number' ? body.conid : null;
-  return addToWatchlist([entry(symbol, localDay(now), { conid, name: str('name', ''), exchange: str('exchange', ''), secType: str('secType', 'STK'), currency: str('currency', 'USD') })], now);
+  return addToWatchlist([entry(symbol, ymd(now), { conid, name: str('name', ''), exchange: str('exchange', ''), secType: str('secType', 'STK'), currency: str('currency', 'USD') })], now);
 }
 
 // Removes a user entry with its numbers and closes; holdings are refused.
@@ -105,7 +104,7 @@ const GAUGE_CLOSES = 30;
 // The Finance page's market data: the store plus 3 months of closes per watchlist symbol and 30 closes per gauge.
 export async function marketView(now = Date.now()) {
   const m = (await marketData(now)) as MarketData;
-  const from = localDay(now - SPARK_DAYS * 86_400_000);
+  const from = ymd(now - SPARK_DAYS * 86_400_000);
   const closes: Record<string, Bar[]> = {};
   for (const e of m.watchlist) closes[e.symbol] = (await readHistory(e.symbol)).filter((b) => b.day >= from);
   for (const s of Object.keys(m.gauges)) closes[s] = (await readHistory(s)).slice(-GAUGE_CLOSES);
