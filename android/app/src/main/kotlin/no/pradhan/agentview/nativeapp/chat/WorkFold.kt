@@ -254,3 +254,27 @@ fun workTitle(work: Work, live: Boolean, billing: String): WorkTitle {
     ).joinToString(" \u00B7 ")
     return WorkTitle(text.ifEmpty { if (failed.isEmpty()) "Work" else "" }, failed, detail)
 }
+
+// web Transcript.tsx Tasks: a finished turn shows only the tasks it marked done, since the steps it never reached are no longer next.
+fun shownSteps(fold: FoldRow.Fold, live: Boolean) = if (live) fold.steps else fold.steps.filter { it.done }
+// "Tasks · 2 of 5" while some are open, else "5 tasks".
+fun stepsLabel(steps: List<StatusStep>): String {
+    val done = steps.count { it.done }
+    return if (done < steps.size) "Tasks · $done of ${steps.size}" else plural(steps.size, "task")
+}
+// Whether a fold has nothing for the task lines to show.
+fun taskLinesEmpty(fold: FoldRow.Fold, steps: List<StatusStep>, thinking: String) =
+    fold.work.tools == 0 && steps.isEmpty() && fold.claims.isEmpty() && fold.proposed.isEmpty() && fold.remembered.isEmpty() && thinking.isEmpty()
+// The dot between the task count and the tools link, left out when claim or memory chips sit there.
+fun stepsToolsDot(fold: FoldRow.Fold, steps: List<StatusStep>) =
+    steps.isNotEmpty() && fold.work.tools > 0 && fold.claims.isEmpty() && fold.proposed.isEmpty() && fold.remembered.isEmpty()
+
+// A claim the turn read: its line with where it sits and what became of it, and the claim to open (the replacement when replaced, none when gone).
+data class UsedClaim(val text: String, val open: Row?)
+fun usedClaim(facts: List<Row>, c: Claim): UsedClaim {
+    val state = usedClaimState(facts, c.id)
+    val note = listOf(c.where, state).filter { it.isNotEmpty() }.joinToString(" · ")
+    val fact = facts.firstOrNull { it.id == c.id }?.takeIf { state != "Gone" }?.let { if (state == "Replaced") replaceTarget(facts, c.id, it.profile) ?: it else it }
+    return UsedClaim(if (note.isEmpty()) c.text else "${c.text} ($note)", fact)
+}
+fun proposalLine(facts: List<Row>, p: Proposal) = "${p.text} (${proposalState(facts.firstOrNull { it.id == p.id })})"

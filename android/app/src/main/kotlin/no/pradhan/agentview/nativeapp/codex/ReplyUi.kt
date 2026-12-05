@@ -51,7 +51,6 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.agoShort
 
 // The Replies group of the Needs you sheet (web/src/codex/overview/ReplyQueue.tsx).
 @Composable
@@ -91,8 +90,6 @@ fun ReplySection(rows: List<Row>, filtered: Boolean, onClear: () -> Unit, now: L
 private fun AskRow(row: Row, now: Long, actions: TaskActions, replies: ReplyOps, onAsk: (Row) -> Unit, onOpen: () -> Unit) {
     val primary = askPrimary(row)
     val has = primary != "Open"
-    val status = askStatus(row)
-    val uri = LocalUriHandler.current
     var editing by remember(row.key) { mutableStateOf(false) }
     var text by remember(row.key) { mutableStateOf(row.draft ?: "") }
     var edited by remember(row.key) { mutableStateOf(false) }
@@ -107,10 +104,10 @@ private fun AskRow(row: Row, now: Long, actions: TaskActions, replies: ReplyOps,
     }
     val keep = {
         editing = false
-        if (text.trim() != (row.draft ?: "")) { actions.edit(row, mapOf("draft" to text.trim().ifEmpty { null })); edited = true }
+        if (draftChanged(text, row.draft)) { actions.edit(row, draftPatch(text)); edited = true }
     }
     val send = {
-        val changed = if (editing) text.trim() != (row.draft ?: "") else edited
+        val changed = if (editing) draftChanged(text, row.draft) else edited
         if (editing) keep()
         busy = true
         error = ""
@@ -119,62 +116,90 @@ private fun AskRow(row: Row, now: Long, actions: TaskActions, replies: ReplyOps,
             if (!ok) error = failure ?: "" else history = null
         }
     }
-    val link = safeHref(row.sourceUrl)
+    val skip = { busy = true; replies.skip(row) { busy = false } }
     Column {
         ListRow(
-            shownTitle(row), listOfNotNull(replyTo(row), agoShort(row.statusTime, now), if (row.snoozedUntil != null) "Snoozed" else null, if (isFaq(row)) "FAQ" else null).joinToString(" · "),
+            shownTitle(row), askMeta(row, now),
             onClick = onOpen,
-            trailing = {
-                if (!has && link != null) Button("Open", { uri.openUri(link) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                MoreButton { close ->
-                    askMenu(row).forEach { k ->
-                        when (k) {
-                            "Edit draft" -> MenuItem(k, "edit", { close(); editing = true })
-                            "History" -> MenuItem(k, "history", { close(); showHistory = !showHistory })
-                            "Open thread" -> link?.let { l -> MenuItem(k, "link", { close(); uri.openUri(l) }) }
-                            "Done" -> MenuItem(k, "check", { close(); actions.done(row) }, enabled = !busy)
-                            "Make task" -> MenuItem(k, "add", { close(); actions.toTask(row) }, enabled = !busy)
-                            "Snooze" -> snoozeOptions(now, row.profile).forEach { o -> MenuItem(o.label, "clock", { close(); actions.snoozeAsk(row, o.at) }, enabled = !busy) }
-                            "Ask Claude" -> MenuItem(k, "sparkle", { close(); onAsk(row) })
-                            "Skip" -> MenuItem(k, "close", { close(); if (row.source == "gmail") actions.dismiss(row) else { busy = true; replies.skip(row) { busy = false } } }, enabled = !busy)
-                        }
-                    }
-                }
-            },
+            trailing = { AskTrailing(row, now, has, busy, actions, onEdit = { editing = true }, onHistory = { showHistory = !showHistory }, onAsk = { onAsk(row) }, onSkip = skip) },
         )
         Column(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4)) {
-            val parts = askParts(row.text)
-            parts.quote.takeIf { it.isNotEmpty() }?.let { Text(it, style = Type.meta, color = av.metaFg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            val showStatus = status != "No draft" || parts.steps.isEmpty()
-            if (status == "Needs you") Badge(status, BadgeTone.Waiting)
-            else if (showStatus) Text(status, style = Type.meta, color = if (status == "Reply ready") av.fg else av.metaFg)
-            parts.steps.forEach { st ->
-                LRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-                    if (st.done) AvIcon("check", null, Tokens.size2xs, tint = av.metaFg)
-                    Text(st.label, style = Type.meta, color = if (st.done) av.metaFg else av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            AskBody(row)
             if (drafted(row)) MailCard(row) {
-                if (has && editing) {
-                    TextField(text, { text = it }, minLines = 3, placeholder = "Reply draft")
-                    Button("Done", { keep() }, Modifier.padding(top = Tokens.sp2), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                } else Text(row.draft ?: "", style = Type.subheadline, color = av.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (has) LRow(Modifier.fillMaxWidth().padding(top = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3, Alignment.End)) {
-                    Button("Not now", { actions.snoozeAsk(row, snoozeOptions(now, row.profile).first().at) }, size = ButtonSize.Sm, enabled = !busy)
-                    Button(if (error.isNotEmpty()) "Retry" else primary, { send() }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = !busy)
-                }
+                AskDraft(row, text, has && editing, { text = it }, keep)
+                if (has) AskButtons(row, now, busy, if (error.isNotEmpty()) "Retry" else primary, actions, send)
             }
-            if (showHistory && !row.people.isNullOrBlank()) {
-                val h = history
-                when {
-                    h == null -> Text("Loading…", style = Type.meta, color = av.metaFg)
-                    h.isFailure -> Button("Retry history", { history = null }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                    h.getOrThrow().replies.isEmpty() -> Text("No replies sent to ${replyTo(row)} yet", style = Type.meta, color = av.metaFg)
-                    else -> h.getOrThrow().replies.forEach { Text("${ymd(it.at)} · ${it.line}", style = Type.meta, color = av.metaFg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-            }
+            if (showHistory && !row.people.isNullOrBlank()) AskHistory(askHistoryView(row, history)) { history = null }
             if (error.isNotEmpty()) Text("Not sent: $error", style = Type.meta, color = av.err)
         }
+    }
+}
+
+// The Open button when there is nothing to send, then the More menu built from askMenu.
+@Composable
+private fun AskTrailing(row: Row, now: Long, has: Boolean, busy: Boolean, actions: TaskActions, onEdit: () -> Unit, onHistory: () -> Unit, onAsk: () -> Unit, onSkip: () -> Unit) {
+    val uri = LocalUriHandler.current
+    val link = safeHref(row.sourceUrl)
+    val open = { l: String -> uri.openUri(l) }
+    if (!has && link != null) Button("Open", { open(link) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+    MoreButton { close ->
+        askMenu(row).forEach { k -> AskMenuItem(k, row, now, busy, link, actions, close, onEdit, onHistory, open, onAsk, onSkip) }
+    }
+}
+
+@Composable
+private fun AskMenuItem(k: String, row: Row, now: Long, busy: Boolean, link: String?, actions: TaskActions, close: () -> Unit, onEdit: () -> Unit, onHistory: () -> Unit, open: (String) -> Unit, onAsk: () -> Unit, onSkip: () -> Unit) {
+    when (k) {
+        "Edit draft" -> MenuItem(k, "edit", { close(); onEdit() })
+        "History" -> MenuItem(k, "history", { close(); onHistory() })
+        "Open thread" -> link?.let { l -> MenuItem(k, "link", { close(); open(l) }) }
+        "Done" -> MenuItem(k, "check", { close(); actions.done(row) }, enabled = !busy)
+        "Make task" -> MenuItem(k, "add", { close(); actions.toTask(row) }, enabled = !busy)
+        "Snooze" -> snoozeOptions(now, row.profile).forEach { o -> MenuItem(o.label, "clock", { close(); actions.snoozeAsk(row, o.at) }, enabled = !busy) }
+        "Ask Claude" -> MenuItem(k, "sparkle", { close(); onAsk() })
+        "Skip" -> MenuItem(k, "close", { close(); if (row.source == "gmail") actions.dismiss(row) else onSkip() }, enabled = !busy)
+    }
+}
+
+// The quote, the status line and the ask's checklist steps.
+@Composable
+private fun AskBody(row: Row) {
+    val status = askStatus(row)
+    val parts = askParts(row.text)
+    parts.quote.takeIf { it.isNotEmpty() }?.let { Text(it, style = Type.meta, color = av.metaFg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    if (status == "Needs you") Badge(status, BadgeTone.Waiting)
+    else if (showAskStatus(status, parts)) Text(status, style = Type.meta, color = if (status == "Reply ready") av.fg else av.metaFg)
+    parts.steps.forEach { st ->
+        LRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+            if (st.done) AvIcon("check", null, Tokens.size2xs, tint = av.metaFg)
+            Text(st.label, style = Type.meta, color = if (st.done) av.metaFg else av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun AskDraft(row: Row, text: String, editing: Boolean, onText: (String) -> Unit, keep: () -> Unit) {
+    if (editing) {
+        TextField(text, onText, minLines = 3, placeholder = "Reply draft")
+        Button("Done", { keep() }, Modifier.padding(top = Tokens.sp2), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+    } else Text(row.draft ?: "", style = Type.subheadline, color = av.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun AskButtons(row: Row, now: Long, busy: Boolean, label: String, actions: TaskActions, send: () -> Unit) {
+    LRow(Modifier.fillMaxWidth().padding(top = Tokens.sp2), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3, Alignment.End)) {
+        Button("Not now", { actions.snoozeAsk(row, snoozeOptions(now, row.profile).first().at) }, size = ButtonSize.Sm, enabled = !busy)
+        Button(label, { send() }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = !busy)
+    }
+}
+
+@Composable
+private fun AskHistory(view: AskHistoryView, onRetry: () -> Unit) {
+    when (view) {
+        AskHistoryView.Loading -> Text("Loading…", style = Type.meta, color = av.metaFg)
+        AskHistoryView.Failed -> Button("Retry history", onRetry, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+        is AskHistoryView.Empty -> Text(view.text, style = Type.meta, color = av.metaFg)
+        is AskHistoryView.Lines -> view.lines.forEach { Text(it, style = Type.meta, color = av.metaFg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 

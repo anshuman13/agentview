@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.ui.agoShort
 
 // web/src/codex/overview/ReplyQueue.tsx: Slack and Gmail asks, and what sending, skipping and snoozing them does.
 const val STALE_DAYS = 3
@@ -64,6 +65,25 @@ fun askMenu(r: Row) = listOfNotNull(
     "History".takeIf { sendable(r) && !r.people.isNullOrBlank() },
     "Open thread".takeIf { !r.sourceUrl.isNullOrEmpty() && askPrimary(r) != "Open" },
 ) + listOf("Done", "Make task", "Snooze", "Ask Claude", "Skip")
+// The ask row's subtitle: who it goes to, how old, Snoozed and FAQ.
+fun askMeta(r: Row, now: Long) = listOfNotNull(replyTo(r), agoShort(r.statusTime, now), if (r.snoozedUntil != null) "Snoozed" else null, if (isFaq(r)) "FAQ" else null).joinToString(" · ")
+// The status line shows unless it would only say "No draft" over a checklist.
+fun showAskStatus(status: String, parts: AskParts) = status != "No draft" || parts.steps.isEmpty()
+// Whether the typed reply differs from the saved draft, and the patch that keeps it (blank clears it).
+fun draftChanged(text: String, draft: String?) = text.trim() != (draft ?: "")
+fun draftPatch(text: String): Map<String, Any?> = mapOf("draft" to text.trim().ifEmpty { null })
+// The history lines under an ask: a loading, retry or empty note, else one "date · line" per reply.
+sealed interface AskHistoryView {
+    data object Loading : AskHistoryView
+    data object Failed : AskHistoryView
+    data class Empty(val text: String) : AskHistoryView
+    data class Lines(val lines: List<String>) : AskHistoryView
+}
+fun askHistoryView(r: Row, history: Result<ReplyHistory>?): AskHistoryView {
+    val h = history ?: return AskHistoryView.Loading
+    val replies = h.getOrNull()?.replies ?: return AskHistoryView.Failed
+    return if (replies.isEmpty()) AskHistoryView.Empty("No replies sent to ${replyTo(r)} yet") else AskHistoryView.Lines(replies.map { "${ymd(it.at)} · ${it.line}" })
+}
 private fun isAdmin(r: Row) = tagList(r.tags).any { it == "access" || it == "limit" }
 
 fun adminList(rows: List<Row>) = rows.filter(::isAdmin).joinToString("\n") { "- ${replyTo(it)}: ${shownTitle(it)}${it.sourceUrl?.takeIf { u -> u.isNotEmpty() }?.let { u -> " $u" } ?: ""}" }

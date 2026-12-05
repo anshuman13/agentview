@@ -2,6 +2,8 @@ package no.pradhan.agentview.nativeapp.codex.jobs
 
 import kotlinx.serialization.json.JsonNull
 import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
+import no.pradhan.agentview.nativeapp.chat.toolId
+import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.SyncPaused
@@ -214,4 +216,32 @@ fun toolIds(tools: String) = tools.split(',').map { it.trim() }.filter { it.isNo
 fun toggleConnector(tools: String, id: String): String {
     val list = toolIds(tools).distinct()
     return (if (id in list) list - id else list + id).joinToString(", ")
+}
+
+fun mcpToolId(server: String) = toolId(server, "*")
+
+fun toolLabels(tools: String, servers: List<String> = emptyList()): List<String> = toolIds(tools).map { id ->
+    if (id == "browser") "Chrome" else servers.firstOrNull { mcpToolId(it) == id } ?: id
+}
+
+// Which settings rows a job page shows: Provider only for coding jobs, Account unless a coding job runs off Claude, Quiet and Tools only for plain jobs.
+data class JobFields(val provider: Boolean, val account: Boolean, val quiet: Boolean, val tools: Boolean)
+fun jobFields(j: Row): JobFields {
+    val coding = j.str("repo") != null
+    return JobFields(provider = coding, account = !coding || jobProvider(j) == "claude", quiet = !coding, tools = !coding)
+}
+
+// The Account row: the picked account, else Auto (with the profile's account for plain jobs).
+fun accountLine(j: Row) = pickedAccount(j)?.let { ACCOUNT_LABEL[it] } ?: if (j.str("repo") != null) "Auto" else "Auto, ${ACCOUNT_LABEL[jobAccount(j)]}"
+
+// The Allowed tools row: their labels, or None.
+fun toolsLine(j: Row, servers: List<String>) = j.str("tools")?.takeIf { it.isNotBlank() }?.let { toolLabels(it, servers).joinToString(", ") } ?: "None"
+
+// The notes under the settings of a coding job: where it runs, and for Codex what it can read.
+fun jobFootnotes(j: Row): List<String> {
+    if (j.str("repo") == null) return emptyList()
+    val provider = jobProvider(j)
+    val where = repoLabel(j.str("repo"))?.let { repo -> "Runs in a new worktree of $repo on the hub's Mac${if (provider == "claude") "" else " on ${providerLabel(provider)}"}. Nothing is pushed until you approve it." }
+    val codex = "Codex can write only in the worktree and reach only the allowed domains, but it can read every folder, including the secret ones Claude blocks."
+    return listOfNotNull(where, codex.takeIf { provider == "codex" })
 }

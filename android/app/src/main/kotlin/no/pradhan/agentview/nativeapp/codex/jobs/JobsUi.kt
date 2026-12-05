@@ -88,7 +88,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
-private fun StateBadge(state: JobState) = when (state) {
+internal fun StateBadge(state: JobState) = when (state) {
     JobState.Running -> Badge("Running", BadgeTone.Running)
     JobState.Queued -> Badge("Waiting", BadgeTone.Waiting)
     JobState.Failed -> Badge("Failed", BadgeTone.Failed)
@@ -104,7 +104,7 @@ fun runJobNow(hub: Hub, actions: TaskActions, j: Row) {
 private fun deleteJob(actions: TaskActions, j: Row) = actions.change(j, mapOf("deleted" to true), "Deleted ${jobName(j)}")
 
 @Composable
-private fun JobEditSheet(actions: TaskActions, j: Row, onDismiss: () -> Unit) {
+internal fun JobEditSheet(actions: TaskActions, j: Row, onDismiss: () -> Unit) {
     var name by remember(j.key) { mutableStateOf(j.str("name") ?: "") }
     var prompt by remember(j.key) { mutableStateOf(j.str("prompt") ?: "") }
     Sheet(onDismiss, "Edit job") {
@@ -129,7 +129,7 @@ private val KINDS = listOf("hourly" to "Every hour", "daily" to "Every day", "we
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -> Unit) {
+internal fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -> Unit) {
     val s = parseSchedule(j.str("schedule"))
     var pickTime by remember { mutableStateOf(false) }
     val write = { kind: String, day: String, time: String -> actions.change(j, mapOf("schedule" to scheduleOf(kind, day, time), "next_run_at" to null), "Schedule changed") }
@@ -157,7 +157,7 @@ private fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -> Unit
 
 // JobTools of web/src/codex/jobs/JobParts.tsx: Chrome, each MCP server, then any other saved entry; a tap adds or removes it.
 @Composable
-private fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Boolean, onDismiss: () -> Unit) {
+internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Boolean, onDismiss: () -> Unit) {
     val groups by hub.mcpGroups.collectAsState()
     val tools = j.str("tools") ?: ""
     val picked = toolIds(tools)
@@ -178,7 +178,7 @@ private fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Boo
 
 // JobRepo of web/src/codex/jobs/JobParts.tsx: the main checkouts by name, then None; a tap sets the job's repo.
 @Composable
-private fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
+internal fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     val ws by hub.workspace.collectAsState()
     val repos = remember(ws.repos) { ws.repos.filter { it.branch.isNotEmpty() }.sortedBy { it.name.lowercase() } }
     val set = { repo: String? -> hub.codex.update(j, mapOf("repo" to repo)); onDismiss() }
@@ -194,7 +194,7 @@ private fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
 
 // JobAccount of web/src/codex/jobs/JobParts.tsx: Auto, then each account by its label; a tap sets the job's account.
 @Composable
-private fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
+internal fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     val picked = pickedAccount(j)
     val set = { account: String? -> hub.codex.update(j, mapOf("account" to account)); onDismiss() }
     Sheet(onDismiss, "Account") {
@@ -207,7 +207,7 @@ private fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
 
 // JobProvider of web/src/codex/jobs/JobParts.tsx: the enabled providers (and the current one); a tap sets the job's provider, Claude saved as null.
 @Composable
-private fun JobProviderSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
+internal fun JobProviderSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     val current = jobProvider(j)
     val providers by hub.providers.collectAsState()
     val set = { p: String -> hub.codex.update(j, mapOf("provider" to p.takeIf { it != "claude" })); onDismiss() }
@@ -219,10 +219,10 @@ private fun JobProviderSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Footnote(text: String) = Text(text, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), style = Type.footnote, color = av.fgMuted)
+internal fun Footnote(text: String) = Text(text, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), style = Type.footnote, color = av.fgMuted)
 
 @Composable
-private fun JobMenu(hub: Hub, actions: TaskActions, j: Row, canRun: Boolean, close: () -> Unit, onEdit: (() -> Unit)? = null) {
+internal fun JobMenu(hub: Hub, actions: TaskActions, j: Row, canRun: Boolean, close: () -> Unit, onEdit: (() -> Unit)? = null) {
     val on = isEnabled(j)
     if (onEdit != null) MenuItem("Edit", "edit", { close(); onEdit() })
     MenuItem("Run now", "play", { close(); runJobNow(hub, actions, j) }, enabled = canRun && !hub.readOnly)
@@ -266,161 +266,5 @@ fun JobsListPage(hub: Hub, st: CodexState, profile: String?, now: Long, actions:
             }
         }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
-    }
-}
-
-private const val TASKS_SHOWN = 5
-
-fun mcpToolId(server: String) = toolId(server, "*")
-
-fun toolLabels(tools: String, servers: List<String> = emptyList()): List<String> = toolIds(tools).map { id ->
-    if (id == "browser") "Chrome" else servers.firstOrNull { mcpToolId(it) == id } ?: id
-}
-
-@Composable
-fun JobPageView(hub: Hub, st: CodexState, job: Row, now: Long, actions: TaskActions, startEditing: Boolean, onTask: (Row) -> Unit) {
-    val runs = remember(st.runs, job.key) { runsOf(st.runs, job) }
-    val tasks = remember(st.items, job.key, job.str("name")) { tasksOf(st.items, job) }
-    val state = jobState(job, runs, now)
-    var runsOpen by rememberSaveable(job.key) { mutableStateOf(false) }
-    var allTasks by rememberSaveable(job.key) { mutableStateOf(false) }
-    var editing by rememberSaveable(job.key) { mutableStateOf(startEditing) }
-    var scheduling by remember(job.key) { mutableStateOf(false) }
-    var pickingTools by remember(job.key) { mutableStateOf(false) }
-    var pickingRepo by remember(job.key) { mutableStateOf(false) }
-    var pickingAccount by remember(job.key) { mutableStateOf(false) }
-    var pickingProvider by remember(job.key) { mutableStateOf(false) }
-    val coding = job.str("repo") != null
-    val onClaude = jobProvider(job) == "claude"
-    val tools = job.str("tools")?.takeIf { it.isNotBlank() }
-    var probe by remember(job.key) { mutableStateOf<List<McpServer>?>(null) }
-    var probeFailed by remember(job.key) { mutableStateOf(false) }
-    LaunchedEffect(job.key) { runCatching { hub.mcpProbe(false) }.onSuccess { probe = it }.onFailure { probeFailed = true } }
-    LazyColumn(Modifier.fillMaxWidth()) {
-        item {
-            Text(jobName(job), Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4), style = Type.title)
-            SectionHeader("${profileLabel(job.profile)} account", action = {
-                if (state != null) StateBadge(state)
-                Button("Run now", { runJobNow(hub, actions, job) }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, icon = "play", enabled = canRunNow(job, runs, now) && !hub.readOnly)
-                MoreButton { close -> JobMenu(hub, actions, job, canRunNow(job, runs, now), close, onEdit = { editing = true }) }
-            })
-        }
-        item { SectionHeader("Prompt") }
-        item { Group { Text(job.str("prompt")?.ifEmpty { null } ?: "No prompt", Modifier.fillMaxWidth().clickable { editing = true }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp5), style = Type.body, color = av.fg) } }
-        item {
-            Group(Modifier.padding(top = Tokens.sp4)) {
-                ListRow("When", jobMeta(job, runs, st.paused, now), onClick = if (hub.readOnly) null else ({ scheduling = true }), trailing = if (hub.readOnly) null else ({ Chevron() })); Hairline()
-                ListRow("Repo", repoLabel(job.str("repo")) ?: "None", onClick = if (hub.readOnly) null else ({ pickingRepo = true }), trailing = if (hub.readOnly) null else ({ Chevron() })); Hairline()
-                if (coding) { ListRow("Provider", providerLabel(jobProvider(job)), onClick = if (hub.readOnly) null else ({ pickingProvider = true }), trailing = if (hub.readOnly) null else ({ Chevron() })); Hairline() }
-                if (!coding || onClaude) ListRow("Account", pickedAccount(job)?.let { ACCOUNT_LABEL[it] } ?: if (job.str("repo") != null) "Auto" else "Auto, ${ACCOUNT_LABEL[jobAccount(job)]}", onClick = if (hub.readOnly) null else ({ pickingAccount = true }), trailing = if (hub.readOnly) null else ({ Chevron() }))
-                if (!coding || onClaude) Hairline()
-                if (job.str("repo") == null) { ListRow("Only push when it found something", "A reply starting with NOTHING NEW is kept in the runs but not pushed", toggle = Toggle(job.long("quiet") == 1L) { hub.codex.update(job, mapOf("quiet" to if (it) 1 else 0)) }); Hairline() }
-                if (job.str("repo") == null) {
-                    ListRow("Allowed tools", tools?.let { toolLabels(it, probe.orEmpty().map { s -> s.name }).joinToString(", ") } ?: "None", onClick = if (hub.readOnly) null else ({ pickingTools = true }), trailing = if (hub.readOnly) null else ({ Chevron() }))
-                    Hairline()
-                }
-                val latest = runs.firstOrNull()
-                if (latest == null) ListRow("Runs", "Not run yet")
-                else ListRow("Runs", runTime(latest, now), onClick = { runsOpen = true }, trailing = { RunStatus(latest.str("status") ?: ""); Chevron() })
-            }
-            repoLabel(job.str("repo"))?.let { Footnote("Runs in a new worktree of $it on the hub's Mac${if (onClaude) "" else " on ${providerLabel(jobProvider(job))}"}. Nothing is pushed until you approve it.") }
-            if (coding && jobProvider(job) == "codex") Footnote("Codex can write only in the worktree and reach only the allowed domains, but it can read every folder, including the secret ones Claude blocks.")
-        }
-        if (tasks.isNotEmpty()) {
-            item { SectionHeader("Tasks it added", tasks.size.toString()) }
-            item {
-                Group {
-                    (if (allTasks) tasks else tasks.take(TASKS_SHOWN)).forEachIndexed { i, t ->
-                        if (i > 0) Hairline()
-                        ListRow(shownTitle(t), listOfNotNull(if (t.status == "done") "Done" else null, agoText(t.madeAt, now)).joinToString(" · "), strike = t.status == "done", onClick = { onTask(t) })
-                    }
-                }
-                if (!allTasks && tasks.size > TASKS_SHOWN) Button("Show all ${tasks.size}", { allTasks = true }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-            }
-        }
-        item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
-    }
-    if (editing) JobEditSheet(actions, job) { editing = false }
-    if (scheduling) JobScheduleSheet(actions, job) { scheduling = false }
-    if (pickingTools) JobToolsSheet(hub, job, probe, probeFailed) { pickingTools = false }
-    if (pickingRepo) JobRepoSheet(hub, job) { pickingRepo = false }
-    if (pickingAccount) JobAccountSheet(hub, job) { pickingAccount = false }
-    if (pickingProvider) JobProviderSheet(hub, job) { pickingProvider = false }
-    val ask: ((Row, String) -> Unit)? = if (hub.readOnly) null else ({ r, output ->
-        runsOpen = false
-        hub.askCodex(runAsk(jobName(job), r.long("started_at") ?: 0L, output), job.profile)
-    })
-    if (runsOpen) RunsSheet(runs, now, { hub.notice.value = it }, ask) { runsOpen = false }
-}
-
-@Composable
-private fun RunStatus(status: String) = when (status) {
-    "ok" -> Badge("Succeeded", BadgeTone.Done)
-    "running" -> Badge("Running", BadgeTone.Running)
-    else -> Badge("Failed", BadgeTone.Failed)
-}
-
-@Composable
-private fun RunsSheet(runs: List<Row>, now: Long, say: (String) -> Unit, ask: ((Row, String) -> Unit)?, onDismiss: () -> Unit) {
-    val shown = runs.take(10)
-    var open by remember { mutableStateOf(shown.firstOrNull()?.id) }
-    val clip = LocalClipboardManager.current
-    Sheet(onDismiss, "Runs", padded = false, count = shown.size.toString()) {
-        Group {
-            shown.forEachIndexed { i, r ->
-                if (i > 0) Hairline()
-                val output = r.str("output")?.ifEmpty { null }
-                val expanded = output != null && open == r.id
-                ListRow(runTime(r, now) ?: "Run", runMeta(r).ifEmpty { null },
-                    onClick = if (output != null) ({ open = if (expanded) null else r.id }) else null,
-                    trailing = { RunStatus(r.str("status") ?: ""); if (output != null) Chevron() })
-                if (expanded && output != null) {
-                    LayoutRow(Modifier.padding(start = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                        Button("Copy output", { clip.setText(AnnotatedString(output)); say("Output copied") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "copy")
-                        if (ask != null) Button("Ask Claude", { ask(r, output) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "sparkle")
-                    }
-                    if (i == 0) SearchedOutput(output)
-                    else Markdown(output, OutputPad)
-                }
-            }
-        }
-    }
-}
-
-private val OutputPad = Modifier.padding(start = Tokens.sp8, end = Tokens.sp8, bottom = Tokens.sp6)
-
-// The latest run's output with a search, as the meeting transcript has: every match marked, Previous and Next bring the current one into view.
-// A blank query shows the output as Markdown.
-@Composable
-private fun SearchedOutput(output: String) {
-    var query by remember { mutableStateOf("") }
-    var cur by remember { mutableStateOf(-1) }
-    val lines = remember(output, query) { queryWords(query).let { words -> output.lines().map { markSegments(it, words) } } }
-    val starts = lines.runningFold(0) { n, line -> n + line.count { it.hit } }
-    val count = starts.last()
-    val views = remember(lines.size) { List(lines.size) { BringIntoViewRequester() } }
-    val scope = rememberCoroutineScope()
-    fun step(dir: Int) {
-        val n = stepMatch(cur, dir, count)
-        cur = n
-        scope.launch { views[starts.indexOfLast { it <= n }].bringIntoView() }
-    }
-    SearchField(query, { query = it; cur = -1 }, "Search output")
-    if (query.isNotBlank()) LayoutRow(Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad), verticalAlignment = Alignment.CenterVertically) {
-        Text(matchLabel(count), Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
-        IconBtn("arrow-up", "Previous match", { step(-1) }, enabled = count > 0)
-        IconBtn("arrow-down", "Next match", { step(1) }, enabled = count > 0)
-    }
-    if (query.isBlank()) return Markdown(output, OutputPad)
-    val soft = SpanStyle(background = av.accentSoft)
-    val strong = SpanStyle(background = av.primaryContainer, color = av.onPrimaryContainer)
-    Column(OutputPad) {
-        lines.forEachIndexed { i, line ->
-            var k = 0
-            val shown = buildAnnotatedString {
-                for (s in line) if (s.hit) withStyle(if (starts[i] + k++ == cur) strong else soft) { append(s.text) } else append(s.text)
-            }
-            Text(shown, Modifier.bringIntoViewRequester(views[i]), style = Type.body, color = av.fg)
-        }
     }
 }
