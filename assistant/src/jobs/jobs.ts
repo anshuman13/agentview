@@ -9,6 +9,7 @@ import { errText } from '../../../shared/util.js';
 import { jobAccount, jobScan, pickedAccount } from '../../../shared/jobRuns.js';
 import { ask, scanPaused } from '../core/claude.js';
 import { contextTool } from '../slack/draft.js';
+import { diskReport } from './disk.js';
 import { replyToCommand } from '../slack/commands.js';
 import type { Profile } from '../core/db.js';
 import { loop, serial } from '../core/once.js';
@@ -69,6 +70,7 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
     applyChanges(db, [{ table: 'jobs', id: job.id, profile: job.profile, updated_at: Date.now(), fields: { enabled: 0, next_run_at: null } }]);
     return { content: [{ type: 'text', text: 'turned off' }] };
   });
+  const disk = tool('get_disk_usage', 'Free disk space on this Mac and its largest folders, caches, agent worktrees and build folders.', {}, async () => ({ content: [{ type: 'text', text: await diskReport() }] }));
   const allow = jobAllows(job.tools);
   const browser = allow.browser && ownProfile();
   const prompt = [
@@ -89,10 +91,10 @@ export async function runJob(db: Database, job: Job, notify = pushNtfy, query = 
     cwd: os.tmpdir(),
     tools: ['WebSearch', 'WebFetch'],
     mcpServers: {
-      codex: createSdkMcpServer({ name: 'codex', tools: [addTask, push, stop, contextTool(db)] }),
+      codex: createSdkMcpServer({ name: 'codex', tools: [addTask, push, stop, contextTool(db), disk] }),
       ...(browser ? { browser: ownChromeMcp() } : {}),
     },
-    allowedTools: ['WebSearch', 'WebFetch', 'mcp__codex__add_task', 'mcp__codex__notify', 'mcp__codex__stop_job', 'mcp__codex__ask_context'],
+    allowedTools: ['WebSearch', 'WebFetch', 'mcp__codex__add_task', 'mcp__codex__notify', 'mcp__codex__stop_job', 'mcp__codex__ask_context', 'mcp__codex__get_disk_usage'],
     canUseTool: async (name, input) => (canRead(name) || allow.allows(name) ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'This job can only read and use the tools it allows.' }),
   }, 20 * 60_000, job.id)) {
     if (m.type === 'result') {
