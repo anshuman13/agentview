@@ -20,6 +20,11 @@ import Inline from './inline';
 import Text from './text';
 import Heading from './heading';
 import Link from './link';
+import TextField from './textfield';
+import Select from './select';
+import Checkbox from './checkbox';
+import Switch from './switch';
+import RadioGroup from './radiogroup';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -44,4 +49,9 @@ export const DEMOS: Record<string, ComponentType> = {
   text: Text,
   heading: Heading,
   link: Link,
+  textfield: TextField,
+  select: Select,
+  checkbox: Checkbox,
+  switch: Switch,
+  radiogroup: RadioGroup,
 };

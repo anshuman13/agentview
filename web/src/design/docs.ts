@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from 'react';
 import type { HeadingProps, InlineProps, LinkProps, StackProps, TextProps } from '../ui';
+import type { CheckboxProps, RadioGroupProps, SelectProps, SwitchProps, TextFieldProps } from '../ui';
 import type { AskRowProps, BadgeProps, ButtonProps, CardProps, ChipProps, ConfirmProps, EmptyStateProps, IconButtonProps, MenuProps, PanelProps, QuickPickProps, RowProps, SectionProps, SheetProps, SkeletonProps } from '../ui';
 
 export type PropDoc = { name: string; type: string; default?: string; description: string };
@@ -31,6 +32,15 @@ type NativeH = Omit<ComponentPropsWithoutRef<'h2'>, 'role'>;
 type NativeA = Omit<ComponentPropsWithoutRef<'a'>, 'href'>;
 const GAP = "'0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '10' | '12' | '16' | '20' | '24'";
 const p = (name: string, type: string, description: string, def?: string): PropDoc => ({ name, type, description, ...(def && { default: def }) });
+type NativeInput = Omit<ComponentPropsWithRef<'input'>, 'size' | 'onChange' | 'ref'>;
+type NativeCheck = Omit<ComponentPropsWithRef<'input'>, 'size' | 'type'>;
+type NativeSelect = Omit<ComponentPropsWithRef<'select'>, 'size'>;
+const FIELD = [
+  p('label', 'ReactNode', 'Label above the control, tied to it with for'),
+  p('hint', 'ReactNode', 'One short line under the control, through aria-describedby'),
+  p('error', 'ReactNode', 'Says what is wrong; replaces the hint and sets aria-invalid'),
+  p('invalid', 'boolean', 'aria-invalid without a message (the error is shown elsewhere)'),
+];
 
 export const COMPONENTS: ComponentDoc[] = [
   {
@@ -352,6 +362,73 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['default', 'quiet', 'external', 'in running text', 'focused'],
     do: 'A link that names where it goes: "Open the spec"',
     dont: '"Click here", or a Link for an action that changes something (that is a Button)',
+  },
+  {
+    name: 'TextField', slug: 'textfield', exports: ['TextField', 'FieldFrame'],
+    summary: 'A labelled text input, or a textarea with multiline. FieldFrame is the shared anatomy (label, control, hint, error) that Select and RadioGroup use too.',
+    props: [
+      ...FIELD,
+      p('size', "'sm' | 'md' | 'lg'", '28, 36 or 44px high (--control-*); 44px and 16px text on touch', "'md'"),
+      p('multiline', 'boolean', 'Renders a textarea'),
+      p('rows', 'number', 'Textarea height in lines', '3'),
+      p('onChange', '(e: ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => void', 'Native change event from the input or textarea'),
+      p('ref', 'Ref<HTMLInputElement & HTMLTextAreaElement>', 'The input or textarea'),
+    ],
+    keys: keysOf<TextFieldProps, NativeInput>()('label', 'hint', 'error', 'invalid', 'size', 'multiline', 'rows', 'onChange', 'ref'),
+    variants: ['sm', 'md', 'lg', 'with hint', 'invalid', 'disabled', 'read-only', 'multiline', 'no label'],
+    do: 'A short label and, only when needed, one hint line: "Name", "As on the invoice"',
+    dont: 'A sentence of help text under every field, or red colour without words saying what is wrong',
+  },
+  {
+    name: 'Select', slug: 'select', exports: ['Select'],
+    summary: 'A native select with the field look and a chevron: one pick from 6 or more values, or where space is short. Native, so phones show their own picker.',
+    props: [
+      ...FIELD,
+      p('size', "'sm' | 'md' | 'lg'", 'Height from --control-*', "'md'"),
+      p('options', 'SelectOption[]', '{ value, label, disabled } list; <option> children work too'),
+    ],
+    keys: keysOf<SelectProps, NativeSelect>()('label', 'hint', 'error', 'invalid', 'size', 'options'),
+    variants: ['sm', 'md', 'lg', 'with hint', 'invalid', 'disabled'],
+    do: 'A Select for "Repeat" with Never, Every day, Every week, Every month',
+    dont: 'A Select for two or three choices that fit on screen (Chips or a RadioGroup)',
+  },
+  {
+    name: 'Checkbox', slug: 'checkbox', exports: ['Checkbox'],
+    summary: 'A native checkbox in the accent fill: a yes/no saved with a form, or several picks from a list.',
+    props: [...FIELD, p('size', "'sm' | 'md'", 'Box and label size', "'md'")],
+    keys: keysOf<CheckboxProps, NativeCheck>()('label', 'hint', 'error', 'invalid', 'size'),
+    variants: ['sm', 'md', 'checked', 'with hint', 'invalid', 'disabled'],
+    do: 'Checkboxes to pick several: "Include done tasks", "Include notes"',
+    dont: 'A Checkbox for a setting that applies at once (a Switch), or for one pick of many (a RadioGroup)',
+  },
+  {
+    name: 'Switch', slug: 'switch', exports: ['Switch'],
+    summary: 'An on/off setting that applies at once: a checkbox with role="switch", label first and the track at the end, accent when on.',
+    props: [...FIELD, p('size', "'sm' | 'md'", 'Track size', "'md'")],
+    keys: keysOf<SwitchProps, NativeCheck>()('label', 'hint', 'error', 'invalid', 'size'),
+    variants: ['sm', 'md', 'on', 'off', 'with hint', 'disabled'],
+    do: 'A Switch for "Autopilot" that turns it on as soon as it flips',
+    dont: 'A Switch to choose between two values ("Light / Dark"), or one that waits for a Save button',
+  },
+  {
+    name: 'RadioGroup', slug: 'radiogroup', exports: ['RadioGroup', 'Radio'],
+    summary: 'One pick from 2 to 7 options shown at once: native radios sharing a name in a labelled role="radiogroup", so arrow keys move and pick.',
+    props: [
+      ...FIELD,
+      p('size', "'sm' | 'md'", 'Radio and label size', "'md'"),
+      p('name', 'string', "The radios' shared name"),
+      p('value', 'string', 'The picked value (controlled)'),
+      p('defaultValue', 'string', 'The first picked value (uncontrolled)'),
+      p('options', 'RadioOption[]', '{ value, label, hint, disabled } list'),
+      p('onChange', '(value: string) => void', 'Called with the picked value'),
+      p('disabled', 'boolean', 'Disables every radio'),
+      p('inline', 'boolean', 'Radios in a wrapping row instead of a column'),
+      p('className', 'string', 'Class on the frame'),
+    ],
+    keys: keysOf<RadioGroupProps>()('label', 'hint', 'error', 'invalid', 'size', 'name', 'value', 'defaultValue', 'options', 'onChange', 'disabled', 'inline', 'className'),
+    variants: ['sm', 'md', 'with option hint', 'inline', 'invalid', 'disabled'],
+    do: 'A RadioGroup for Today, This week or All when each needs a hint line',
+    dont: 'Radios for a single on/off (a Switch), or more than 7 options (a Select)',
   },
 ];
 

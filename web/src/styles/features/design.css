@@ -71,4 +71,5 @@
 .ds-static-snack { position: static; transform: none; animation: none; }
 .ds-fill { width: 100%; }
 .ds-narrow { width: calc(var(--column-w) / 2); }
+.ds-field-w { width: min(100%, var(--field-w)); }
 .ds-gap-box { height: var(--sp-8); border-radius: var(--radius-sm); background: var(--hover); }

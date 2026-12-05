@@ -312,6 +312,42 @@ the focus ring. `external` opens a new tab with `rel="noopener noreferrer"`; `qu
 `--border-strong` underline for links in meta lines. A Link goes somewhere; an action is a Button. Android: `Link(text,
 onClick)` in `av.link` with a 48dp touch target. Status: built.
 
+### TextField
+`<TextField label hint error invalid size multiline rows>` (`ui/Forms.tsx`, `components/forms.css`): a labelled input,
+or a textarea with `multiline`, in the Field look. Sizes sm, md, lg read `--control-sm/md/lg` (28, 36, 44px); on
+coarse pointers every size is at least `--touch` with `--type-input-size` text so iOS does not zoom. `FieldFrame` is
+the shared anatomy: label (label type, `--fg-muted`) above, `--sp-2` gaps, one hint line in caption type under it, and
+an `error` in `--err` that replaces the hint, sets `aria-invalid` and an `--err` border, and is read through
+`aria-describedby` (`useFieldIds`). Read-only drops the fill for a `--border` hairline. The placeholder is the hint
+for short fields; a hint line only when the label is not enough, and an error always says what to do. Android:
+`TextField(value, onValueChange, label, hint, error, size = FieldSize.Md)` in `ui/Fields.kt` (border `err` when invalid). Status: built; features
+move to it in the migration tasks.
+
+### Select
+`<Select label hint error size options>` (`ui/Forms.tsx`): a native `<select>` (the phone shows its own picker) with
+the field fill, `appearance: none` and a `chevron-down` codicon in `--fg-muted`. For one pick from 6 or more values;
+2 to 5 short ones are Chips, 2 to 7 with hints a RadioGroup. Android: `Select(value, options, onSelect, label)` opens
+a `Menu` under a field-look trigger. Status: built.
+
+### Checkbox
+`<Checkbox label hint error size>` (`ui/Forms.tsx`): a native checkbox in `--accent-fill` (`accent-color`), the label
+in body type after it, sm and md. For a yes/no saved with a form or several picks from a list; a setting that applies
+at once is a Switch. Android: `Checkbox(checked, onCheckedChange, label)` drawn with tokens, the whole row toggleable
+with a 48dp target. Status: built.
+
+### Switch
+`<Switch label hint size checked>` (`ui/Forms.tsx`): a checkbox with `role="switch"` and `aria-checked`, label first
+and the pill track at the end (`--touch-sm` by `--size-sm`, thumb `--fg-strong`, `--accent` track with an
+`--on-accent` thumb when on; the jobs switch look), moving in `--dur` and still under reduced motion. Only for on/off
+that applies at once, never for a choice between two values. Android: `Switch(checked, onCheckedChange, label)`, a
+`Role.Switch` toggleable row. Status: built.
+
+### RadioGroup
+`<RadioGroup label name value options onChange size inline>` and `<Radio>` (`ui/Forms.tsx`): native radios sharing a
+`name` inside a `role="radiogroup"` labelled by its label, so arrow keys move and pick without a roving hook. Each
+option can carry a hint line. One pick from 2 to 7 options shown at once; `inline` wraps them in a row. Android:
+`RadioGroup(value, options, onSelect, label)` with a `selectableGroup` and `Role.RadioButton` rows. Status: built.
+
 ## Patterns
 
 Rules for how content is laid out, on top of the components. A spec that touches Overview, a card or a

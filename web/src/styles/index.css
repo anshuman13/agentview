@@ -16,6 +16,7 @@
 @import './components/search.css';
 @import './components/layout.css';
 @import './components/type.css';
+@import './components/forms.css';
 @import './features/workbench.css';
 @import './features/browser.css';
 @import './features/terminal.css';

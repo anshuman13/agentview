@@ -1,0 +1,70 @@
+/* Form controls (ui/Forms.tsx): FieldFrame, TextField, Select, Checkbox, Switch, Radio, RadioGroup. Same look as the
+   Field section: --field fill, no border at rest, --border-strong while focused, the focus ring on keyboard focus. */
+.ui-field { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.ui-field-label { font-size: var(--type-label-size); font-weight: var(--type-label-weight); line-height: var(--type-label-line); color: var(--fg-muted); }
+.ui-field-hint, .ui-field-error { margin: 0; font-size: var(--type-caption-size); line-height: var(--type-caption-line); color: var(--fg-muted); }
+.ui-field-error { color: var(--err); }
+.ui-field-disabled { opacity: 0.5; }
+
+.ui-control {
+  width: 100%; margin: 0; padding: 0 var(--sp-4);
+  background: var(--field); color: var(--fg);
+  border: 1px solid transparent; border-radius: var(--radius);
+  font: inherit; font-size: var(--type-body-size);
+}
+.ui-control::placeholder { color: var(--fg-faint); }
+.ui-control:focus { border-color: var(--border-strong); }
+.ui-control:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.ui-control[aria-invalid='true'] { border-color: var(--err); }
+.ui-control:disabled { cursor: default; }
+.ui-control:read-only:not(select) { background: transparent; border-color: var(--border); }
+.ui-textfield.ui-size-sm, .ui-select.ui-size-sm .ui-control { height: var(--control-sm); }
+.ui-textfield.ui-size-md, .ui-select.ui-size-md .ui-control { height: var(--control-md); }
+.ui-textfield.ui-size-lg, .ui-select.ui-size-lg .ui-control { height: var(--control-lg); }
+.ui-textfield.ui-size-sm, .ui-select.ui-size-sm .ui-control { font-size: var(--type-meta-size); }
+.ui-textfield-multi.ui-textfield { height: auto; padding: var(--sp-2) var(--sp-4); resize: none; line-height: var(--type-body-line); }
+
+.ui-select { position: relative; display: block; }
+.ui-select .ui-control { appearance: none; padding-right: calc(var(--sp-4) + var(--size-2xs) + var(--sp-2)); cursor: pointer; }
+.ui-select > .icon { position: absolute; right: var(--sp-4); top: 50%; transform: translateY(-50%); color: var(--fg-muted); pointer-events: none; }
+
+.ui-choice { display: flex; flex-direction: column; gap: var(--sp-1); }
+.ui-choice-row { display: inline-flex; align-items: center; gap: var(--sp-4); cursor: pointer; font-size: var(--type-body-size); line-height: var(--type-body-line); color: var(--fg); }
+.ui-choice.ui-size-sm .ui-choice-row { font-size: var(--type-meta-size); gap: var(--sp-3); }
+.ui-choice-checkbox .ui-field-hint, .ui-choice-checkbox .ui-field-error,
+.ui-choice-radio .ui-field-hint, .ui-choice-radio .ui-field-error { padding-left: calc(var(--size-2xs) + var(--sp-4)); }
+.ui-choice-input { flex: none; margin: 0; padding: 0; width: var(--size-2xs); height: var(--size-2xs); accent-color: var(--accent-fill); cursor: pointer; }
+.ui-choice.ui-size-sm .ui-choice-input { width: calc(var(--size-2xs) - var(--sp-1)); height: calc(var(--size-2xs) - var(--sp-1)); }
+.ui-choice-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.ui-choice-input:disabled, .ui-field-disabled .ui-choice-row { cursor: default; }
+.ui-choice-input[aria-invalid='true'] { outline: var(--focus-ring); outline-color: var(--err); }
+
+/* Switch: the jobs switch look, a pill track with a round thumb; accent when on. */
+.ui-choice-switch .ui-choice-input {
+  appearance: none; position: relative;
+  width: var(--touch-sm); height: var(--size-sm); border-radius: var(--radius-pill);
+  background: var(--border-strong); transition: background var(--dur) var(--ease);
+}
+.ui-choice-switch .ui-choice-input::before {
+  content: ''; position: absolute; top: var(--sp-1); left: var(--sp-1);
+  width: calc(var(--size-sm) - 2 * var(--sp-1)); height: calc(var(--size-sm) - 2 * var(--sp-1));
+  border-radius: var(--radius-round); background: var(--fg-strong); transition: transform var(--dur) var(--ease);
+}
+.ui-choice-switch .ui-choice-input:checked { background: var(--accent); }
+.ui-choice-switch .ui-choice-input:checked::before { background: var(--on-accent); transform: translateX(calc(var(--touch-sm) - var(--size-sm))); }
+.ui-choice-switch.ui-size-sm .ui-choice-input { width: calc(var(--size-2xs) * 2); height: var(--size-2xs); }
+.ui-choice-switch.ui-size-sm .ui-choice-input::before { width: calc(var(--size-2xs) - 2 * var(--sp-1)); height: calc(var(--size-2xs) - 2 * var(--sp-1)); }
+.ui-choice-switch.ui-size-sm .ui-choice-input:checked::before { transform: translateX(var(--size-2xs)); }
+.ui-choice-switch { flex-direction: column; }
+.ui-choice-switch .ui-choice-row { flex-direction: row-reverse; justify-content: space-between; }
+
+.ui-radiogroup { display: flex; flex-direction: column; gap: var(--sp-3); }
+.ui-radiogroup-inline { flex-direction: row; flex-wrap: wrap; gap: var(--sp-4) var(--sp-8); }
+
+@media (pointer: coarse) {
+  .ui-control, .ui-textfield.ui-size-sm, .ui-textfield.ui-size-md, .ui-select .ui-control { min-height: var(--touch); font-size: var(--type-input-size); }
+  .ui-choice-row { min-height: var(--touch); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-choice-switch .ui-choice-input, .ui-choice-switch .ui-choice-input::before { transition: none; }
+}
