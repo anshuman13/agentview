@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { setOpened, useOpened } from './opened';
-import { EmptyState, IconButton, Row as UiRow, Section } from '../ui';
+import { EmptyState, IconButton, Row as UiRow, Section, Tooltip } from '../ui';
 import { pressable, save, stored } from '../ui/util';
 import { FileIcon } from './FileIcon';
 import { parentOf } from './useFileTree';
@@ -41,7 +41,7 @@ export function OpenEditors() {
                 aria-current={f === openFile || undefined}
                 data-path={f}
                 leading={<FileIcon name={f} />}
-                title={<span title={f} className={`ex-name${recent.includes(f) ? ' changed' : ''}`}>{name}</span>}
+                title={<Tooltip text={f}><span className={`ex-name${recent.includes(f) ? ' changed' : ''}`}>{name}</span></Tooltip>}
                 meta={parentOf(f)}
                 trailing={
                   <IconButton icon="close" label={`Close ${name}`} title="Close" size="sm" small onClick={(e) => {

@@ -196,3 +196,5 @@
 .mcp-add { display: inline-flex; flex: none; position: relative; }
 .mcp-add .ui-menu { white-space: nowrap; }
 .mcp-add .btn-filled .codicon:last-child { margin-left: var(--sp-1); opacity: .8; }
+.mcp-skel-ico, .mcp-skel-bar { animation-delay: var(--mcp-d); }
+.mcp-skel-bar { width: var(--mcp-w); }

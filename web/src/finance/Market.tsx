@@ -1,5 +1,5 @@
 import { STRESS_NOTE, vixTerm } from '../../../shared/market';
-import { Section } from '../ui';
+import { Section, Tooltip } from '../ui';
 import { cx } from '../ui/util';
 import { CurveChart, chartColor } from './charts';
 import type { MarketPage } from './marketApi';
@@ -25,11 +25,11 @@ export function VixTerm({ market }: { market: MarketPage }) {
         />
         <span className="fn-tenors">
           {term.points.map((p) => (
-            <span key={p.symbol} className="fn-tenor" title={p.symbol}>
+            <Tooltip key={p.symbol} text={p.symbol}><span className="fn-tenor">
               <span className="fn-note">{p.label}</span>
               <span className="fn-num">{p.last !== null ? num(p.last) : '-'}</span>
               <span className={tone(p.dayAbs)}>{p.dayAbs !== null ? sign(p.dayAbs) : ''}</span>
-            </span>
+            </span></Tooltip>
           ))}
         </span>
       </figure>

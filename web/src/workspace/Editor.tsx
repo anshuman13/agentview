@@ -8,7 +8,7 @@ import { classHighlighter } from '@lezer/highlight';
 import { showChat } from '../ui/util';
 import { touch } from '../app/touch/touch';
 import { isDark, useThemeName } from '../app/theme';
-import { Button, Confirm, type ConfirmRequest, Menu, MenuItem } from '../ui';
+import { cssVars, Button, Confirm, type ConfirmRequest, Menu, MenuItem } from '../ui';
 import { linesQuote } from '../../../shared/linesQuote';
 import { languageFor } from '../ui/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './revertBlock';
@@ -172,12 +172,12 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
     <>
       <div className="cd-editor" ref={host} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => { release(); readPick(e.target); }} onPointerCancel={release} onKeyUp={(e) => readPick(e.target)} onContextMenu={onContextMenu} />
       {pick && !menu && (
-        <span className="cd-addchat" style={{ left: pick.x, top: pick.y }} onMouseDown={(e) => e.preventDefault()}>
+        <span className="cd-addchat" style={cssVars({ '--x': `${pick.x}px`, '--y': `${pick.y}px` })} onMouseDown={(e) => e.preventDefault()}>
           <Button size="sm" variant="filled" icon="comment" onClick={addPick}>Add to chat</Button>
         </span>
       )}
       {menu && (
-        <span className="cd-linemenu" ref={menuBox} style={{ left: menu.x, top: menu.y }}>
+        <span className="cd-linemenu" ref={menuBox} style={cssVars({ '--x': `${menu.x}px`, '--y': `${menu.y}px` })}>
           <Menu trigger={menuBox} onClose={() => setMenu(null)}>
             <MenuItem icon="comment" onClick={() => { menu.quote(); setMenu(null); }}>Quote line</MenuItem>
             <MenuItem icon="discard" danger onClick={() => { askRevert(menu.block); setMenu(null); }}>Revert this change</MenuItem>

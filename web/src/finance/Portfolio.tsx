@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { SERIES_RANGES, holdingRows, summary, tradeGap, valueSeries, type FinanceData, type SeriesRange } from '../../../shared/finance';
 import { INDEX_SYMBOLS, drawdown, gainBars, portfolioLine, realisedGain, rebased, sectorShares, taxEstimate } from '../../../shared/market';
-import { Chip, Section } from '../ui';
+import { Chip, Pressable, Section } from '../ui';
 import { cx } from '../ui/util';
 import { BarChart, LineChart, ShareBars, chartColor } from './charts';
 import type { MarketPage } from './marketApi';
@@ -80,7 +80,7 @@ export function TradeGapNote({ day, onUpload }: { day: string; onUpload: () => v
   return (
     <span className="fn-note fn-gap">
       Trades before {date} are not in the IB sync.{' '}
-      <button type="button" className="fn-gap-upload" onClick={onUpload}>Upload an IB activity statement to add them</button>
+      <Pressable type="button" className="fn-gap-upload" onClick={onUpload}>Upload an IB activity statement to add them</Pressable>
     </span>
   );
 }

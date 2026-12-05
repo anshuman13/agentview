@@ -7,7 +7,7 @@ import { errText } from '../../../shared/util';
 import { useNarrow } from '../app/shell/useNarrow';
 import { useThemeName } from '../app/theme';
 import { Back } from '../app/touch/back';
-import { Button, Card, CardGrid, Chip, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, SearchBox, Section, ShowAll, Skeleton, toast } from '../ui';
+import { cssVars, Button, Card, CardGrid, Chip, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, SearchBox, Section, ShowAll, Skeleton, toast } from '../ui';
 import { ago, showChat, zoom } from '../ui/util';
 import { SKETCH_SEARCH_MIN, sketchDoc, sketchMatches, sketchOpenable, sketchRename, sketchTitle, type SketchTheme } from '../../../shared/sketches';
 import { CopyPathItems } from './CopyPathItems';
@@ -117,7 +117,7 @@ export function ThumbFrame({ file, theme, scale }: { file: SketchFile; theme: Sk
   const { html, problem } = useSketch(file.path);
   if (html === null || problem) return null;
   const [w, h] = SIZE.desktop;
-  return <iframe sandbox="" srcDoc={sketchDoc(html, theme)} title={file.name} tabIndex={-1} aria-hidden="true" style={{ width: w, height: h, transform: `scale(${scale})` }} />;
+  return <iframe sandbox="" srcDoc={sketchDoc(html, theme)} aria-label={file.name} tabIndex={-1} aria-hidden="true" style={cssVars({ '--w': `${w}px`, '--h': `${h}px`, '--scale': scale })} />;
 }
 
 const ZOOM = 'sk-zoom';
@@ -145,8 +145,8 @@ export function SketchFrame({ name, html, device, theme, fitWidth }: { name: str
   const tall = device === 'desktop' && !fitWidth && box.h ? Math.max(h, Math.floor(box.h / scale)) : h;
   return (
     <div className="sk-stage" ref={stage}>
-      <div className={`sk-device sk-${device}`} style={{ width: w * scale, height: tall * scale }}>
-        <iframe sandbox="" srcDoc={sketchDoc(html, theme)} title={name} style={{ width: w, height: tall, transform: `scale(${scale})` }} />
+      <div className={`sk-device sk-${device}`} style={cssVars({ '--w': `${w * scale}px`, '--h': `${tall * scale}px` })}>
+        <iframe sandbox="" srcDoc={sketchDoc(html, theme)} aria-label={name} style={cssVars({ '--w': `${w}px`, '--h': `${tall}px`, '--scale': scale })} />
       </div>
     </div>
   );
@@ -159,7 +159,7 @@ function SketchView({ file, device, theme, onDevice, onTheme, onBack }: { file: 
   const more = useRef<HTMLButtonElement>(null);
   const narrow = useNarrow();
   return (
-    <div className="sk-view" style={{ viewTransitionName: ZOOM }}>
+    <div className="sk-view">
       <div className="bd-head sk-head">
         <Back close={onBack} />
         {!narrow && <IconButton icon="arrow-left" label="Back" onClick={onBack} />}
@@ -224,7 +224,7 @@ export function Sketches({ shown }: { shown: boolean }) {
     <div className="wk"><div className="wk-scroll" ref={scroller}><div className={file ? 'mt-page sk-page' : 'mt-page'}>
       {file && <SketchView file={file} device={device} theme={theme} onDevice={setDevice} onTheme={setTheme} onBack={() => zoom(() => setOpen(null))} />}
       {data?.length ? (
-        <div style={{ display: file ? 'none' : 'contents' }}><SketchList sketches={data} zoomed={zoomed} onOpen={openSketch} onChanged={() => void reload()} /></div>
+        <div className="sk-list" hidden={!!file}><SketchList sketches={data} zoomed={zoomed} onOpen={openSketch} onChanged={() => void reload()} /></div>
       ) : data ? (
         <EmptyState icon="paintcan" title="No sketches yet. Ask for one with /sketch <what>" action={<Button size="sm" onClick={newSketch}>New sketch</Button>} />
       ) : error ? (

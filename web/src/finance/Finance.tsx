@@ -5,7 +5,7 @@ import { Back } from '../app/touch/back';
 
 import { ask } from '../codex/data/ask/ask';
 import { loadErrorText } from '../../../shared/loadError';
-import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Row, SearchBox, Section, Skeleton, toast } from '../ui';
+import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, SearchBox, Section, Select, Skeleton, TextField, toast, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
@@ -80,7 +80,7 @@ function AccountRow({ account: a, share, mine, now }: { account: Account; share?
         plain
         leading={<Icon name="graph-line" />}
         title={a.name === a.id ? a.id : `${a.name} · ${a.id}`}
-        meta={<><span className={cx(st.stale && 'fn-stale')} title={a.updatedAt ? new Date(a.updatedAt).toLocaleString() : undefined}>{st.text}</span> · {a.source}</>}
+        meta={<><Tooltip text={a.updatedAt ? new Date(a.updatedAt).toLocaleString() : undefined}><span className={cx(st.stale && 'fn-stale')}>{st.text}</span></Tooltip> · {a.source}</>}
         state={mine ? <span className="fn-num">{share ? nok(share.valueNok) : 'No holdings'}</span> : undefined}
       />
       {a.lastError && (
@@ -138,7 +138,7 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
                 <tr key={`${r.accountId}:${r.symbol || r.name}`}>
                   <td className="fn-inst">
                     {r.symbol
-                      ? <button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>{r.name || r.symbol}</button>
+                      ? <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>{r.name || r.symbol}</Pressable>
                       : <span className="fn-inst-name">{r.name}</span>}
                     <span className="fn-note">{[r.name && r.symbol, many && r.accountId].filter(Boolean).join(' · ')}</span>
                   </td>
@@ -176,19 +176,19 @@ function Transactions({ data }: { data: FinanceData }) {
       <div className="fn-filters">
         <SearchBox label="Name or symbol" value={f.text ?? ''} onChange={(text) => set({ text })} />
         {many && (
-          <select aria-label="Account" value={f.account ?? ''} onChange={(e) => set({ account: e.target.value })}>
+          <Select bare aria-label="Account" value={f.account ?? ''} onChange={(e) => set({ account: e.target.value })}>
             <option value="">All accounts</option>
             {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name === a.id ? a.id : `${a.name} · ${a.id}`}</option>)}
-          </select>
+          </Select>
         )}
-        <select aria-label="Type" value={f.type ?? ''} onChange={(e) => set({ type: e.target.value as TxnFilter['type'] })}>
+        <Select bare aria-label="Type" value={f.type ?? ''} onChange={(e) => set({ type: e.target.value as TxnFilter['type'] })}>
           <option value="">All types</option>
           {TXN_TYPES.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
-        </select>
+        </Select>
         <span className="fn-dates">
-          <input type="date" aria-label="From" value={f.from ?? ''} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} />
+          <TextField bare type="date" aria-label="From" value={f.from ?? ''} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} />
           <span>to</span>
-          <input type="date" aria-label="To" value={f.to ?? ''} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} />
+          <TextField bare type="date" aria-label="To" value={f.to ?? ''} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} />
         </span>
       </div>
       {rows.length ? (
@@ -297,7 +297,7 @@ const VIEW_LABEL: Record<FinanceView, string> = { markets: 'Markets', portfolio:
 function ViewControl({ view, onView }: { view: FinanceView; onView: (v: FinanceView) => void }) {
   return (
     <div className="view-seg fn-views" role="radiogroup" aria-label="Finance view">
-      {FINANCE_VIEWS.map((v) => <button key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => onView(v)}>{VIEW_LABEL[v]}</button>)}
+      {FINANCE_VIEWS.map((v) => <Pressable key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => onView(v)}>{VIEW_LABEL[v]}</Pressable>)}
     </div>
   );
 }

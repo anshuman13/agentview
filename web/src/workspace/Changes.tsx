@@ -4,7 +4,7 @@ import { errText } from '../../../shared/util';
 import { setUi, useStore } from '../app/store';
 import { postGit } from './fileApi';
 import { Icon } from '../ui/Icon';
-import { Button, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, MenuSeparator } from '../ui';
+import { Button, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, TextField, Tooltip } from '../ui';
 import { FileIcon } from './FileIcon';
 import { refresh, useGit } from './gitStatus';
 import { Findings, REVIEW_LOCAL } from '../ops/Findings';
@@ -35,8 +35,8 @@ function BranchBar({ status, onRefresh }: { status: GitStatus | null; onRefresh:
     <div className="scm-branch">
       <Icon name="git-branch" small />
       <span className="scm-branch-name">{status?.branch || 'No branch'}</span>
-      {status && status.behind > 0 && <span className="scm-ab" title={`${status.behind} behind`}>{status.behind}<Icon name="arrow-down" small /></span>}
-      {status && status.ahead > 0 && <span className="scm-ab" title={`${status.ahead} ahead`}>{status.ahead}<Icon name="arrow-up" small /></span>}
+      {status && status.behind > 0 && <Tooltip text={`${status.behind} behind`}><span className="scm-ab">{status.behind}<Icon name="arrow-down" small /></span></Tooltip>}
+      {status && status.ahead > 0 && <Tooltip text={`${status.ahead} ahead`}><span className="scm-ab">{status.ahead}<Icon name="arrow-up" small /></span></Tooltip>}
       <span className="spacer" />
       <Action icon="refresh" title="Refresh" onClick={onRefresh} />
     </div>
@@ -50,7 +50,7 @@ function CommitBox({ branch, staged, onCommit }: { branch: string; staged: numbe
   const commit = async () => canCommit && (await onCommit(message)) && setMessage('');
   return (
     <div className="scm-commit">
-      <textarea
+      <TextField bare multiline
         value={message}
         rows={Math.min(6, message.split('\n').length)}
         aria-label="Commit message"
@@ -121,7 +121,7 @@ function FileRow({ file, selected, actions, viewed, onClick }: { file: GitFile; 
   const dir = file.path.slice(0, -name.length - 1);
   const letter = letterOf(file);
   return (
-    <div className={`scm-row s-${letter}${selected ? ' selected' : ''}${viewed.is(file) ? ' viewed' : ''}`} title={file.path} onMouseDown={(e) => (e.shiftKey || e.metaKey || e.ctrlKey) && e.preventDefault()} onClick={(e) => onClick(file, e)}>
+    <Tooltip text={file.path}><div className={`scm-row s-${letter}${selected ? ' selected' : ''}${viewed.is(file) ? ' viewed' : ''}`} onMouseDown={(e) => (e.shiftKey || e.metaKey || e.ctrlKey) && e.preventDefault()} onClick={(e) => onClick(file, e)}>
       <FileIcon name={name} />
       <span className="scm-name" role="button" tabIndex={0} aria-label={`${file.path}, ${STATUS[letter] ?? letter}`} onKeyDown={clickOnKey}>{name}</span>
       {dir && <span className="scm-dir">{dir}</span>}
@@ -129,8 +129,8 @@ function FileRow({ file, selected, actions, viewed, onClick }: { file: GitFile; 
       {viewed.can(file) && (
         <IconButton icon={viewed.is(file) ? 'pass-filled' : 'circle-large-outline'} small className="scm-viewed" label={viewed.is(file) ? 'Mark as not viewed' : 'Mark as viewed'} aria-pressed={viewed.is(file)} onClick={(e) => { e.stopPropagation(); viewed.toggle(file); }} />
       )}
-      <span className="scm-letter" title={STATUS[letter]}>{letter}</span>
-    </div>
+      <Tooltip text={STATUS[letter]}><span className="scm-letter">{letter}</span></Tooltip>
+    </div></Tooltip>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { Button, IconButton, Menu, MenuItem } from '../ui';
+import { cssVars, Button, IconButton, Menu, MenuItem, Pressable, TextField, Tooltip } from '../ui';
 import { showChat } from '../ui/util';
 import { MARK_COLOURS, markHex, markOps, type Mark, type MarkOp, type MarkTool } from '../../../shared/markup';
 
@@ -118,7 +118,7 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
     <>
       <svg
         className={`markup-layer tool-${tool}`}
-        style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
+        style={cssVars({ '--x': `${rect.left}px`, '--y': `${rect.top}px`, '--w': `${rect.width}px`, '--h': `${rect.height}px` })}
         viewBox={`0 0 ${rect.w} ${rect.h}`}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -128,11 +128,11 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
         {ops.map((op, i) => <OpSvg key={i} op={op} />)}
       </svg>
       {typing && (
-        <input
+        <TextField bare
           className="markup-text"
           autoFocus
           aria-label="Text on the page"
-          style={{ left: rect.left + typing.x * rect.width, top: rect.top + typing.y * rect.height, color: markHex(colour) }}
+          style={cssVars({ '--x': `${rect.left + typing.x * rect.width}px`, '--y': `${rect.top + typing.y * rect.height}px`, '--c': markHex(colour) })}
           value={typing.text}
           onChange={(e) => setTyping({ ...typing, text: e.target.value })}
           onBlur={commitText}
@@ -145,14 +145,14 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
       <div className="markup-bar" role="toolbar" aria-label="Markup">
         {TOOLS.map((t) => <IconButton key={t.tool} icon={t.icon} label={t.label} on={tool === t.tool} aria-pressed={tool === t.tool} onClick={() => { commitText(); setTool(t.tool); }} />)}
         <span className="markup-colours">
-          <button ref={colourBtn} type="button" className="icon-btn icon-btn-md markup-colour" aria-label={`Colour: ${colour}`} title="Colour" onClick={() => setColours((v) => !v)}>
-            <span className="markup-swatch" style={{ background: markHex(colour) }} />
-          </button>
+          <Tooltip text="Colour"><Pressable ref={colourBtn} type="button" className="icon-btn icon-btn-md markup-colour" aria-label={`Colour: ${colour}`} onClick={() => setColours((v) => !v)}>
+            <span className="markup-swatch" style={cssVars({ '--c': markHex(colour) })} />
+          </Pressable></Tooltip>
           {colours && (
             <Menu trigger={colourBtn} onClose={() => setColours(false)}>
               {MARK_COLOURS.map((c) => (
                 <MenuItem key={c.name} icon={c.name === colour ? 'check' : 'blank'} onClick={() => { setColour(c.name); setColours(false); }}>
-                  <span className="markup-swatch" style={{ background: c.hex }} /> {c.name}
+                  <span className="markup-swatch" style={cssVars({ '--c': c.hex })} /> {c.name}
                 </MenuItem>
               ))}
             </Menu>

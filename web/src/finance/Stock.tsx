@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance';
 import { STOCK_RANGES, chartCloses, type Bar, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
-import { Button, Chip, IconButton, Section, toast } from '../ui';
+import { Button, Chip, IconButton, Pressable, Section, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
@@ -47,7 +47,7 @@ export function usePriceScale() {
       {STOCK_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}
       <span className="view-seg fn-scale" role="radiogroup" aria-label="Price scale">
         {([false, true] as const).map((v) => (
-          <button key={String(v)} type="button" role="radio" aria-checked={log === v} className={log === v ? 'on' : ''} onClick={() => setLog(v)}>{v ? 'Log' : 'Linear'}</button>
+          <Pressable key={String(v)} type="button" role="radio" aria-checked={log === v} className={log === v ? 'on' : ''} onClick={() => setLog(v)}>{v ? 'Log' : 'Linear'}</Pressable>
         ))}
       </span>
     </span>

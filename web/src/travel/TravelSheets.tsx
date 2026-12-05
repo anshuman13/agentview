@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Button, Chip, Sheet, toast } from '../ui';
+import { Button, Chip, Sheet, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { CATEGORIES, PLAN_KINDS, tripState, type PlanItem, type Receipt, type Trip } from '../../../shared/travel';
 import { deleteReceipt, receiptUrl, saveHome, saveTrip, updateReceipt } from './travelApi';
@@ -24,9 +24,9 @@ export function TripSheet({ trip, onClose, onSaved }: { trip?: Trip; onClose: ()
     <Sheet label={trip ? 'Edit trip' : 'New trip'} onClose={onClose} className="ui-motion">
       <h2 className="tv-sheet-title">{trip ? 'Edit trip' : 'New trip'}</h2>
       <div className="ui-fields">
-        <input autoFocus aria-label="Trip name" placeholder="Trip, such as Stockholm offsite" value={name} enterKeyHint="done" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
-        <label className="tv-date">From<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (!to || to < e.target.value) setTo(e.target.value); }} /></label>
-        <label className="tv-date">To<input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+        <TextField bare autoFocus aria-label="Trip name" placeholder="Trip, such as Stockholm offsite" value={name} enterKeyHint="done" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+        <label className="tv-date">From<TextField bare type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (!to || to < e.target.value) setTo(e.target.value); }} /></label>
+        <label className="tv-date">To<TextField bare type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
       </div>
       <div className="tv-actions">
         <Button size="sm" onClick={onClose}>Cancel</Button>
@@ -48,7 +48,7 @@ export function HomeSheet({ home, onClose, onSaved }: { home: string; onClose: (
     <Sheet label="Home address" onClose={onClose} className="ui-motion">
       <h2 className="tv-sheet-title">Home address</h2>
       <div className="ui-fields">
-        <input autoFocus aria-label="Home address" placeholder="Street, city" value={value} enterKeyHint="done" onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+        <TextField bare autoFocus aria-label="Home address" placeholder="Street, city" value={value} enterKeyHint="done" onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
       </div>
       <div className="tv-actions">
         <Button size="sm" onClick={onClose}>Cancel</Button>
@@ -82,12 +82,12 @@ export function PlanItemSheet({ trip, item, today, onClose, onSaved }: { trip: T
         <div className="tv-chips" role="group" aria-label="Kind">
           {PLAN_KINDS.map((k) => <Chip key={k} size="sm" on={f.kind === k} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{KIND_LABELS[k]}</Chip>)}
         </div>
-        <input autoFocus aria-label="Title" placeholder="Title, such as OSL to ARN" value={f.title} onChange={set('title')} />
-        <label className="tv-date">Day<input type="date" value={f.day} onChange={set('day')} /></label>
-        <label className="tv-date">Start<input type="time" value={f.start} onChange={set('start')} /></label>
-        <label className="tv-date">End<input type="time" value={f.end} onChange={set('end')} /></label>
-        <input aria-label="Place" placeholder="Place" value={f.place} onChange={set('place')} />
-        <input aria-label="Booking or flight number" placeholder="Booking or flight number" value={f.ref} onChange={set('ref')} />
+        <TextField bare autoFocus aria-label="Title" placeholder="Title, such as OSL to ARN" value={f.title} onChange={set('title')} />
+        <label className="tv-date">Day<TextField bare type="date" value={f.day} onChange={set('day')} /></label>
+        <label className="tv-date">Start<TextField bare type="time" value={f.start} onChange={set('start')} /></label>
+        <label className="tv-date">End<TextField bare type="time" value={f.end} onChange={set('end')} /></label>
+        <TextField bare aria-label="Place" placeholder="Place" value={f.place} onChange={set('place')} />
+        <TextField bare aria-label="Booking or flight number" placeholder="Booking or flight number" value={f.ref} onChange={set('ref')} />
       </div>
       <div className="tv-actions">
         {item ? <Button size="sm" variant="danger" icon="trash" disabled={busy} onClick={remove}>Delete</Button> : <Button size="sm" onClick={onClose}>Cancel</Button>}
@@ -114,16 +114,16 @@ export function ReceiptSheet({ receipt: r, onClose, onSaved }: { receipt: Receip
         {isImage(r) ? <img src={receiptUrl(r.id)} alt={r.name} /> : <span className="tv-preview-file"><span className="tint tv-tile-icon" aria-hidden><Icon name="file" /></span>Open {r.name}</span>}
       </a>
       <div className="ui-fields">
-        <input aria-label="Merchant" placeholder="Merchant" value={f.merchant} onChange={set('merchant')} />
+        <TextField bare aria-label="Merchant" placeholder="Merchant" value={f.merchant} onChange={set('merchant')} />
         <div className="tv-pair">
-          <input aria-label="Amount" placeholder="Amount" inputMode="decimal" value={f.amount} onChange={set('amount')} />
-          <input aria-label="Currency" placeholder="NOK" maxLength={3} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value.toUpperCase() })} />
+          <TextField bare aria-label="Amount" placeholder="Amount" inputMode="decimal" value={f.amount} onChange={set('amount')} />
+          <TextField bare aria-label="Currency" placeholder="NOK" maxLength={3} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value.toUpperCase() })} />
         </div>
-        <input type="date" aria-label="Date" value={f.date} onChange={set('date')} />
+        <TextField bare type="date" aria-label="Date" value={f.date} onChange={set('date')} />
         <div className="tv-chips" role="group" aria-label="Category">
           {CATEGORIES.map((c) => <Chip key={c} size="sm" on={f.category === c} aria-pressed={f.category === c} onClick={() => setF({ ...f, category: c })}>{c}</Chip>)}
         </div>
-        <input aria-label="Note" placeholder="Note, such as dinner with the Bergen team" value={f.note} onChange={set('note')} />
+        <TextField bare aria-label="Note" placeholder="Note, such as dinner with the Bergen team" value={f.note} onChange={set('note')} />
       </div>
       <div className="tv-actions">
         <Button size="sm" variant="danger" icon="trash" onClick={() => void remove()}>Delete</Button>

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { nameHueVar } from '../../../shared/nameHue';
 import { useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { Button, Confirm, type ConfirmRequest, EmptyState, IconButton, Row, Section, Skeleton } from '../ui';
+import { cssVars, Button, Confirm, type ConfirmRequest, EmptyState, IconButton, Row, Section, Select, Skeleton, TextField, Tooltip } from '../ui';
 import { Findings } from './Findings';
 import { Markdown } from '../chat/Chat';
 import { Counts, Files, splitDiff } from '../ui/DiffFiles';
@@ -18,7 +18,7 @@ import { autoMergeAsk, autoMergeMeta, autoMergeOn, initials, mergeWord } from '.
 
 type Check = PullRequestDetail['checks'][number];
 
-const Avatar = ({ login }: { login: string }) => <span className="gh-avatar" title={login} style={{ '--h': nameHueVar(login) } as CSSProperties}>{initials(login)}</span>;
+const Avatar = ({ login }: { login: string }) => <Tooltip text={login}><span className="gh-avatar" style={cssVars({ '--h': nameHueVar(login) })}>{initials(login)}</span></Tooltip>;
 
 function Review({ r }: { r: PullRequestDetail['reviews'][number] }) {
   return (
@@ -51,7 +51,7 @@ function ActionBar({ pr, busy, act, confirm, method, setMethod }: { pr: PullRequ
 
   return (
     <div className="gh-actionbar">
-      <textarea className="gh-text" placeholder="Leave a comment" aria-label="Comment" value={text} rows={2} onChange={(e) => setText(e.target.value)} />
+      <TextField bare multiline className="gh-text" placeholder="Leave a comment" aria-label="Comment" value={text} rows={2} onChange={(e) => setText(e.target.value)} />
       <div className="gh-actions">
         <Button size="sm" variant="filled" icon="check" disabled={busy} onClick={approve}>Approve</Button>
         <Button size="sm" icon="request-changes" disabled={busy || needsText} title={needsText ? 'Write a comment first' : ''} onClick={() => review('request_changes')}>Request changes</Button>
@@ -60,11 +60,11 @@ function ActionBar({ pr, busy, act, confirm, method, setMethod }: { pr: PullRequ
       <div className="gh-actions">
         <span className="gh-merge">
           <Button size="sm" icon="git-merge" disabled={busy} onClick={merge}>Merge</Button>
-          <select value={method} onChange={(e) => setMethod(e.target.value)} title="Merge method">
+          <Tooltip text="Merge method"><Select bare value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="squash">Squash</option>
             <option value="merge">Merge commit</option>
             <option value="rebase">Rebase</option>
-          </select>
+          </Select></Tooltip>
         </span>
         <Button size="sm" icon="git-branch" disabled={busy} title={`Check out ${pr.branch} in this folder`} onClick={() => act('checkout', 'checkout', {})}>Checkout</Button>
         <Button size="sm" icon="sparkle" className="gh-claude" title="Send a review prompt to the chat" onClick={askReview}>Ask {label} to review</Button>

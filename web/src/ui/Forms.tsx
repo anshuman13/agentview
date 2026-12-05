@@ -1,4 +1,4 @@
-import type { ChangeEvent, ComponentPropsWithRef, KeyboardEventHandler, ReactEventHandler, ReactNode, Ref } from 'react';
+import type { ChangeEvent, ClipboardEventHandler, ComponentPropsWithRef, FormEventHandler, KeyboardEventHandler, ReactEventHandler, ReactNode, Ref } from 'react';
 import { useFieldIds } from './a11y';
 import { Icon } from './Icon';
 import { cx } from './util';
@@ -44,8 +44,10 @@ function useField({ id, hint, error, invalid }: { id?: string } & Common) {
 }
 
 type TextFieldElement = HTMLInputElement & HTMLTextAreaElement;
-type NativeText = Omit<ComponentPropsWithRef<'input'>, 'size' | 'onChange' | 'onKeyDown' | 'onSelect' | 'ref'> & {
+type NativeText = Omit<ComponentPropsWithRef<'input'>, 'size' | 'onChange' | 'onKeyDown' | 'onSelect' | 'onInput' | 'onPaste' | 'ref'> & {
   onKeyDown?: KeyboardEventHandler<TextFieldElement>;
+  onInput?: FormEventHandler<TextFieldElement>;
+  onPaste?: ClipboardEventHandler<TextFieldElement>;
   onSelect?: ReactEventHandler<TextFieldElement>;
 };
 
@@ -70,13 +72,13 @@ export function TextField({ label, hint, error, invalid, size = 'md', multiline,
   // bare: the control alone, for composers and inline editors whose container draws the field; className styles it.
   if (bare) {
     const own = { ...control, className: cx('ui-control-bare', className) };
-    return multiline ? <textarea {...(rest as ComponentPropsWithRef<'textarea'>)} {...own} rows={rows} /> : <input {...rest} {...own} />;
+    return multiline ? <textarea {...(rest as ComponentPropsWithRef<'textarea'>)} {...own} rows={rows} /> : <input {...(rest as ComponentPropsWithRef<'input'>)} {...own} />;
   }
   return (
     <FieldFrame label={label} hint={hint} error={error} controlId={f.controlId} labelId={f.labelId} hintId={f.hintId} errorId={f.errorId} disabled={disabled} className={className}>
       {multiline
         ? <textarea {...(rest as ComponentPropsWithRef<'textarea'>)} {...control} rows={rows} />
-        : <input {...rest} {...control} />}
+        : <input {...(rest as ComponentPropsWithRef<'input'>)} {...control} />}
     </FieldFrame>
   );
 }

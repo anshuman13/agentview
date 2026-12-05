@@ -14,7 +14,7 @@
 .usage .usage-limit { display: contents; }
 .usage .usage-limit-label { font-size: var(--fs-sm); }
 .usage .usage-meter { height: var(--sp-3); overflow: hidden; background: var(--sunken); border-radius: var(--radius-pill); }
-.usage .usage-meter > span { display: block; height: 100%; background: var(--accent-fill); border-radius: inherit; }
+.usage .usage-meter > span { display: block; width: var(--usage-w); height: 100%; background: var(--accent-fill); border-radius: inherit; }
 .usage .usage-meter > span.high { background: var(--warn); }
 .usage .usage-limit-pct { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; text-align: right; }
 .usage .usage-limit-text { grid-column: 2 / -1; margin-top: calc(-1 * var(--sp-1)); font-size: var(--fs-xs); color: var(--fg-muted); }

@@ -175,3 +175,12 @@
 .fn-lines { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); margin: 0; padding: 0; border: 0; min-width: 0; }
 .fn-lines legend { padding: 0; margin-bottom: var(--sp-2); }
 .fn-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; width: 100%; }
+/* Chart geometry and series colours come in as --fn-* custom properties from charts.tsx. */
+.fn-swatch, .fn-pairs-bar, .fn-bar > span, .fn-dot, .fn-tile, .fn-heat-steps > span { background: var(--fn-c); }
+.fn-line path { stroke: var(--fn-c); }
+.fn-marker, .fn-dot, .fn-tile { left: var(--fn-x); top: var(--fn-y); }
+.fn-end-label { top: var(--fn-y); }
+.fn-readout, .fn-bars-zero, .fn-bars-bar, .fn-heat-ticks > span { left: var(--fn-x); }
+.fn-bars-bar, .fn-pairs-bar, .fn-tile { width: var(--fn-w); }
+.fn-bar > span { flex-grow: var(--fn-grow); }
+.fn-treemap, .fn-tile { height: var(--fn-h); }

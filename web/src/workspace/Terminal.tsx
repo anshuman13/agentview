@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { IconButton, Menu, MenuItem, MenuSeparator } from '../ui';
+import { IconButton, Menu, MenuItem, MenuSeparator, Pressable, Tooltip } from '../ui';
 import { SCROLLBACKS, setTermSettings, termSettings } from './termSettings';
 import { closeTerm, createTerm, listTerms } from './termApi';
 import { notice } from '../app/store';
@@ -28,11 +28,11 @@ function TermBar({ tabs, active, pick, close, add, clear, max, toggleMax }: BarP
   return (
     <span className="term-bar" onClick={(e) => e.stopPropagation()}>
       {tabs.map((t) => (
-        <span key={t.id} className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)} title={t.name}>
+        <Tooltip key={t.id} text={t.name}><span className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)}>
           <Icon name="terminal" small />
-          <button className="term-tab-name" aria-pressed={t.id === active}>{t.name}</button>
+          <Pressable className="term-tab-name" aria-pressed={t.id === active}>{t.name}</Pressable>
           <IconButton icon="close" small label={`Kill ${t.name}`} title="Kill terminal" onClick={(e) => { e.stopPropagation(); close(t.id).catch(() => notice('Could not close the terminal')); }} />
-        </span>
+        </span></Tooltip>
       ))}
       <IconButton icon="add" small label="New terminal" onClick={() => add().catch(() => notice('Terminal unavailable'))} />
       <IconButton icon="clear-all" small label="Clear" title={MAC ? 'Clear (⌘K)' : 'Clear'} aria-keyshortcuts={MAC ? 'Meta+K' : undefined} onClick={clear} />
@@ -70,11 +70,11 @@ function TermKeys({ send }: { send: (seq: string) => void }) {
   return (
     <div className="term-keys mobile-only">
       {KEYS.map(([label, seq, icon]) => (
-        <button key={label} title={label} onPointerDown={(e) => e.preventDefault()} onClick={() => send(seq)}>
+        <Tooltip key={label} text={label}><Pressable onPointerDown={(e) => e.preventDefault()} onClick={() => send(seq)}>
           {icon ? <Icon name={icon} small /> : label}
-        </button>
+        </Pressable></Tooltip>
       ))}
-      <button title="Paste" onPointerDown={(e) => e.preventDefault()} onClick={() => (navigator.clipboard?.readText() ?? Promise.reject()).then((t) => t && send(t)).catch(() => notice('Could not read the clipboard'))}>Paste</button>
+      <Pressable onPointerDown={(e) => e.preventDefault()} onClick={() => (navigator.clipboard?.readText() ?? Promise.reject()).then((t) => t && send(t)).catch(() => notice('Could not read the clipboard'))}>Paste</Pressable>
     </div>
   );
 }
@@ -163,7 +163,7 @@ export function Terminal({ chat, project, open, onToggle }: Props) {
 
   return (
     <>
-      <div className={`panel-head${open && max ? ' term-max' : ''}`} onClick={onToggle} title={`Toggle the terminal (${keyText('⌘J')})`} aria-keyshortcuts={ariaKeys('⌘J')}>
+      <Tooltip text={`Toggle the terminal (${keyText('⌘J')})`}><div className={`panel-head${open && max ? ' term-max' : ''}`} onClick={onToggle} aria-keyshortcuts={ariaKeys('⌘J')}>
         <Icon name="terminal" small />
         <span className="panel-title">Terminal</span>
         <span className="muted">{project}</span>
@@ -172,7 +172,7 @@ export function Terminal({ chat, project, open, onToggle }: Props) {
           <TermBar tabs={tabs} active={active} pick={pick} close={close} add={add} clear={() => clears.current.get(active)?.()} max={max} toggleMax={() => setMax((m) => !m)} />
         )}
         <IconButton icon={open ? 'chevron-down' : 'chevron-up'} small size="sm" label="Terminal" className="term-toggle" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(); }} />
-      </div>
+      </div></Tooltip>
       {chat && tabs && (
         <div className="panel-body" hidden={!open}>
           <div className="term-stack">

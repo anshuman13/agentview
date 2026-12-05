@@ -1,5 +1,5 @@
 import type { UsageAccount } from '../../../shared/protocol';
-import { EmptyState, Loading, Panel } from '../ui';
+import { cssVars, EmptyState, Loading, Panel } from '../ui';
 import { useLoad } from '../ui/useLoad';
 import { dayBars, limitRows, seriesLines, TOKEN_KINDS, TOKEN_LABEL, tokens, tokenTotals, type Point } from './usageLogic';
 import { fetchUsage } from './usageApi';
@@ -16,7 +16,7 @@ function Limits({ a, now }: { a: UsageAccount; now: number }) {
         <div key={r.label} className="usage-limit">
           <span className="usage-limit-label">{r.label}</span>
           <span className="usage-meter" role="meter" aria-label={r.label} aria-valuenow={r.pct} aria-valuemin={0} aria-valuemax={100}>
-            <span className={r.pct >= 90 ? 'high' : ''} style={{ width: `${Math.min(100, r.pct)}%` }} />
+            <span className={r.pct >= 90 ? 'high' : ''} style={cssVars({ '--usage-w': `${Math.min(100, r.pct)}%` })} />
           </span>
           <span className="usage-limit-pct">{r.pct}%</span>
           <span className="usage-limit-text">{r.text}</span>

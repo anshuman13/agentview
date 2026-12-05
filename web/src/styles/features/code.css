@@ -84,3 +84,5 @@
 .csv th.csv-n { z-index: var(--z-raised); }
 .csv tbody tr:hover td:not(.csv-n) { background: color-mix(in srgb, var(--fg) 4%, transparent); }
 .csv-sort { color: var(--accent); }
+.cd-empty img { max-width: 100%; max-height: 100%; }
+:is(.cd-linemenu, .cd-addchat) { left: var(--x); top: var(--y); }

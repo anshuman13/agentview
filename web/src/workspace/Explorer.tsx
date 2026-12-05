@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { setUi, useStore } from '../app/store';
 import { findHere, useWorkspace } from '../sessions/folders';
 import { Icon } from '../ui/Icon';
-import { IconButton, Menu, MenuItem, Row as UiRow, SearchBox, Section } from '../ui';
+import { cssVars, IconButton, Menu, MenuItem, Row as UiRow, SearchBox, Section, Tooltip } from '../ui';
 import { useSlot } from '../ui/util';
 import { touch } from '../app/touch/touch';
 import { ariaKeys, keyText } from '../app/shell/keys';
@@ -54,7 +54,7 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onMenu }: T
       aria-selected={selected}
       data-path={r.path}
       className={r.hidden ? 'ignored' : undefined}
-      style={{ paddingLeft: 8 + r.depth * 8 }}
+      style={cssVars({ '--depth': r.depth })}
       leading={
         <>
           <span className="ex-guides">{Array.from({ length: r.depth }, (_, k) => <span key={k} />)}</span>
@@ -64,7 +64,7 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onMenu }: T
           <FileIcon name={r.name} dir={r.dir} open={open} />
         </>
       }
-      title={<span title={r.path} className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span>}
+      title={<Tooltip text={r.path}><span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span></Tooltip>}
       trailing={changed && <span className="ex-m">M</span>}
       onClick={onClick}
       onLongPress={() => onMenu({ x: 0, y: 0 })}
@@ -92,7 +92,7 @@ function ExplorerView({ cwd, phone }: { cwd: string; phone?: boolean }) {
       <UiRow
         className="ex-folder"
         leading={<Icon name={here.tree ? 'git-branch' : 'repo'} small />}
-        title={<span title={`${cwd}\nSwitch worktree or chat`}>{here.folder?.name ?? (cwd ? cwd.split('/').pop() : 'Files')}</span>}
+        title={<Tooltip text={`${cwd}\nSwitch worktree or chat`}><span>{here.folder?.name ?? (cwd ? cwd.split('/').pop() : 'Files')}</span></Tooltip>}
         meta={here.label}
         trailing={<Icon name="chevron-down" small />}
         onClick={() => setPicking(true)}

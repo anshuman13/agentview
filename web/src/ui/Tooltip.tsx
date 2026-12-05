@@ -14,7 +14,7 @@ export const showsTooltip = (e: { type: string; pointerType?: string }, focusVis
 // label already says it, as IconButton's aria-label does). On `popover="manual"` so it sits in the top layer; the
 // tip is the child's next sibling and hidden until shown, so it takes no space and no wrapper changes the layout.
 export function Tooltip({ text, placement = 'top', describe = true, children }: {
-  text: string;
+  text: string | undefined;
   placement?: 'top' | 'bottom';
   describe?: boolean;
   children: ReactElement<Record<string, unknown>>;

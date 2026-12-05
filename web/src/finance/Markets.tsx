@@ -2,7 +2,7 @@ import { syncErrorHint } from '../../../shared/finance';
 import { useState } from 'react';
 import { heatStep, movers, sectorRows, type SectorRange, type WorldRow, type WorldSection, type WorldView } from '../../../shared/world';
 import { Icon } from '../ui/Icon';
-import { Section } from '../ui';
+import { Pressable, Section, Tooltip } from '../ui';
 import { cx } from '../ui/util';
 import { HeatLegend, Sparkline, Treemap, type HeatTile } from './charts';
 import { pct } from './financeLogic';
@@ -37,16 +37,16 @@ function MacroTile({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) =>
   const ok = r.status === 'ok' && r.last !== null;
   const extra = tags(r);
   return (
-    <button type="button" className="fn-macro-tile" onClick={() => onOpen(r.key)} title={r.reason ?? (extra || undefined)}>
+    <Tooltip text={r.reason ?? (extra || undefined)}><Pressable type="button" className="fn-macro-tile" onClick={() => onOpen(r.key)}>
       <span className="fn-note">{r.name}</span>
       {ok ? (
         <>
           <span className="fn-num fn-macro-last">{lastText(r)}</span>
-          <span className={tone(r.changes.day)} title={r.dayAbs !== null ? sign(r.dayAbs) : undefined}>{pct(r.changes.day)}</span>
+          <Tooltip text={r.dayAbs !== null ? sign(r.dayAbs) : undefined}><span className={tone(r.changes.day)}>{pct(r.changes.day)}</span></Tooltip>
         </>
       ) : <span className="fn-note">{noData(r)}</span>}
       {ok && extra && <span className="fn-note fn-macro-tag">{extra}</span>}
-    </button>
+    </Pressable></Tooltip>
   );
 }
 
@@ -65,7 +65,7 @@ function IndexRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => 
   return (
     <tr>
       <td className="fn-inst">
-        <button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>{r.name}</button>
+        <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>{r.name}</Pressable>
         {extra && <span className="fn-note">{extra}</span>}
       </td>
       {r.status === 'ok' && r.last !== null ? (
@@ -78,7 +78,7 @@ function IndexRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => 
           <td className="num"><Sparkline closes={r.spark.closes} up={r.spark.up} /></td>
         </>
       ) : (
-        <td colSpan={6} className="fn-note" title={r.reason ?? undefined}>
+        <td colSpan={6} className="fn-note">
           {noData(r)}{r.reason && <span className="fn-gain-pct"> ({r.reason})</span>}
         </td>
       )}
@@ -152,7 +152,7 @@ function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string
             return (
               <tr key={r.key}>
                 <td className="fn-inst">
-                  <button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>{r.name}</button>
+                  <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>{r.name}</Pressable>
                   {extra && <span className="fn-note">{extra}</span>}
                 </td>
                 <td>{r.country}</td>
@@ -164,7 +164,7 @@ function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string
                     <td className={cx('num', tone(r.changes.ytd))}>{pct(r.changes.ytd)}</td>
                   </>
                 ) : (
-                  <td colSpan={4} className="fn-note" title={r.reason ?? undefined}>
+                  <td colSpan={4} className="fn-note">
                     {noData(r)}{r.reason && <span className="fn-gain-pct"> ({r.reason})</span>}
                   </td>
                 )}
@@ -191,7 +191,7 @@ export function CompaniesSection({ section, onOpen }: { section: WorldView['comp
       <Head label="Biggest companies" section={section} />
       <div className="view-seg fn-heat-views" role="radiogroup" aria-label="Biggest companies view">
         {(['heatmap', 'table'] as const).map((v) => (
-          <button key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => pick(v)}>{v === 'heatmap' ? 'Heatmap' : 'Table'}</button>
+          <Pressable key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => pick(v)}>{v === 'heatmap' ? 'Heatmap' : 'Table'}</Pressable>
         ))}
       </div>
       {view === 'table' ? <CompanyTable rows={rows} onOpen={onOpen} /> : (
@@ -214,7 +214,7 @@ function MoverList({ label, rows, onOpen }: { label: string; rows: WorldRow[]; o
           <tbody>
             {rows.map((r) => (
               <tr key={r.key}>
-                <td className="fn-inst"><button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)} title={r.name}>{r.symbol}</button></td>
+                <td className="fn-inst"><Tooltip text={r.name}><Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>{r.symbol}</Pressable></Tooltip></td>
                 <td className="num fn-num">{r.last === null ? '-' : num(r.last)} <span className="fn-note">{r.currency}</span></td>
                 <td className={cx('num', tone(r.changes.day))}>{pct(r.changes.day)}</td>
               </tr>
@@ -249,19 +249,19 @@ export function SectorsSection({ section, onOpen }: { section: WorldSection; onO
     <div>
       <Head label="US sectors" section={section} />
       <div className="view-seg fn-heat-views" role="radiogroup" aria-label="Sector change range">
-        {SECTOR_RANGES.map(([v, label]) => <button key={v} type="button" role="radio" aria-checked={range === v} className={range === v ? 'on' : ''} onClick={() => setRange(v)}>{label}</button>)}
+        {SECTOR_RANGES.map(([v, label]) => <Pressable key={v} type="button" role="radio" aria-checked={range === v} className={range === v ? 'on' : ''} onClick={() => setRange(v)}>{label}</Pressable>)}
       </div>
       <div className="fn-sectors">
         {rows.map((r) => {
           const w = r.value === null ? 0 : (Math.abs(r.value) / max) * 50;
           return (
-            <button key={r.key} type="button" className="fn-sector" onClick={() => onOpen(r.key)} title={`${r.name} (${r.symbol})`}>
+            <Tooltip key={r.key} text={`${r.name} (${r.symbol})`}><Pressable type="button" className="fn-sector" onClick={() => onOpen(r.key)}>
               <span className="fn-sector-name">{r.name}</span>
               <span className="fn-sector-track">
                 {r.value !== null && <span className={cx('fn-sector-bar', r.value < 0 ? 'fn-sector-loss' : 'fn-sector-gain')} style={r.value < 0 ? { right: '50%', width: `${w}%` } : { left: '50%', width: `${w}%` }} />}
               </span>
               <span className={cx('num', tone(r.value))}>{pct(r.value)}</span>
-            </button>
+            </Pressable></Tooltip>
           );
         })}
       </div>

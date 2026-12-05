@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ACCOUNT_LABEL, type Account } from '../../../shared/protocol';
 import { send } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Section } from '../ui';
+import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Pressable, Section, TextField, Tooltip } from '../ui';
 import { ServerIcon, StatusCell } from './McpServiceRow';
 import { openConnectors, use } from './mcpActions';
 import { runnable, scopeInfo, shortName, toolGroups, toolInputParts, usageText, type Group, type Row, type Usage } from './mcpHelpers';
@@ -88,16 +88,16 @@ export function DetailTools({ row, st, label }: { row: Row; st: McpDetailState; 
   const tools = (row.tools ?? []).filter((t) => !q || t.name.toLowerCase().includes(q.toLowerCase()) || t.title?.toLowerCase().includes(q.toLowerCase()) || t.description?.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="mcp-tools">
-      {row.tools?.length ? <div className="mcp-tools-head"><h3>Tools</h3>{row.tools.length > 6 && <input className="mcp-tool-filter" placeholder="Filter tools" aria-label="Filter tools" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} />}</div> : null}
+      {row.tools?.length ? <div className="mcp-tools-head"><h3>Tools</h3>{row.tools.length > 6 && <TextField bare className="mcp-tool-filter" placeholder="Filter tools" aria-label="Filter tools" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} />}</div> : null}
       {tools.length > 0 && toolGroups(tools).map(([name, list]) => (
         <div key={name} className="mcp-tool-group">
           <Section label={name} count={list.length} open={!shut.has(name)} onToggle={() => setShut((s) => { const n = new Set(s); if (!n.delete(name)) n.add(name); return n; })} />
           {!shut.has(name) && <>
             {list.map((t) => (
               <div key={t.name} className={`mcp-tool ${run === t.name ? 'open' : ''}`}>
-                <div className="t"><span className="n" title={t.title ? t.name : undefined}>{t.title || t.name}</span><span className="spacer" />{t.inputSchema && runnable(row) && <IconButton icon={run === t.name ? 'close' : 'play'} small className="mcp-insert" on={run === t.name} label={run === t.name ? 'Close' : 'Run this tool'} onClick={() => setRun((r) => (r === t.name ? null : t.name))} />}{row.live && <IconButton icon="comment" small className="mcp-insert" label="Add to chat" title={`Ask ${label} to use ${t.name} in your next message`} onClick={() => use(row.name, t.name)} />}</div>
+                <div className="t"><Tooltip text={t.title ? t.name : undefined}><span className="n">{t.title || t.name}</span></Tooltip><span className="spacer" />{t.inputSchema && runnable(row) && <IconButton icon={run === t.name ? 'close' : 'play'} small className="mcp-insert" on={run === t.name} label={run === t.name ? 'Close' : 'Run this tool'} onClick={() => setRun((r) => (r === t.name ? null : t.name))} />}{row.live && <IconButton icon="comment" small className="mcp-insert" label="Add to chat" title={`Ask ${label} to use ${t.name} in your next message`} onClick={() => use(row.name, t.name)} />}</div>
                 {t.description && <div className={`d ${expanded.has(t.name) ? 'all' : ''}`}>{t.description}</div>}
-                {t.description && t.description.length > 140 && !expanded.has(t.name) && <button type="button" className="mcp-more" onClick={() => setExpanded((m) => new Set(m).add(t.name))}>Show more</button>}
+                {t.description && t.description.length > 140 && !expanded.has(t.name) && <Pressable type="button" className="mcp-more" onClick={() => setExpanded((m) => new Set(m).add(t.name))}>Show more</Pressable>}
                 <ToolInputs schema={t.inputSchema} />
                 {run === t.name && <RunForm key={`${row.name}:${t.name}`} server={row.name} tool={t} />}
               </div>

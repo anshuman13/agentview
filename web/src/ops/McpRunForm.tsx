@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { McpTool } from '../../../shared/protocol';
 import { Icon } from '../ui/Icon';
-import { Button } from '../ui';
+import { Button, Checkbox, Select, TextField, Tooltip } from '../ui';
 import { share } from './mcpActions';
 import { callMcp } from './opsApi';
 import { loadErrorText } from '../../../shared/loadError';
@@ -34,22 +34,22 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
   const input = (f: Field) => {
     const v = values[f.name];
     const str = typeof v === 'string' ? v : '';
-    if (f.kind === 'bool') return <input type="checkbox" checked={!!v} onChange={(e) => set(f.name, e.target.checked)} />;
+    if (f.kind === 'bool') return <Checkbox checked={!!v} onChange={(e) => set(f.name, e.target.checked)} />;
     if (f.kind === 'enum') return (
-      <select value={str} onChange={(e) => set(f.name, e.target.value)}>
+      <Select bare value={str} onChange={(e) => set(f.name, e.target.value)}>
         {!f.required && <option value="">Not set</option>}
         {f.options!.map((o) => <option key={JSON.stringify(o)} value={JSON.stringify(o)}>{String(o)}</option>)}
-      </select>
+      </Select>
     );
-    if (f.kind === 'long' || f.kind === 'json') return <textarea value={str} rows={f.kind === 'json' ? 3 : 4} placeholder={f.kind === 'json' ? 'JSON' : undefined} onChange={(e) => set(f.name, e.target.value)} spellCheck={false} />;
-    return <input type={f.kind === 'text' ? 'text' : 'number'} step={f.kind === 'integer' ? 1 : 'any'} value={str} onChange={(e) => set(f.name, e.target.value)} spellCheck={false} />;
+    if (f.kind === 'long' || f.kind === 'json') return <TextField bare multiline value={str} rows={f.kind === 'json' ? 3 : 4} placeholder={f.kind === 'json' ? 'JSON' : undefined} onChange={(e) => set(f.name, e.target.value)} spellCheck={false} />;
+    return <TextField bare type={f.kind === 'text' ? 'text' : 'number'} step={f.kind === 'integer' ? 1 : 'any'} value={str} onChange={(e) => set(f.name, e.target.value)} spellCheck={false} />;
   };
   return (
     <form className="mcp-run" onSubmit={submit}>
       {fields.map((f) => (
         <label key={f.name} className={`mcp-field ${f.kind === 'bool' ? 'bool' : ''}`}>
           {f.kind === 'bool' && input(f)}
-          <span className="k"><span className="mono">{f.name}</span>{f.required && <span className="req" title="Required">*</span>}<span className="ty mono">{f.kind === 'long' ? 'text' : f.kind}</span></span>
+          <span className="k"><span className="mono">{f.name}</span>{f.required && <Tooltip text="Required"><span className="req">*</span></Tooltip>}<span className="ty mono">{f.kind === 'long' ? 'text' : f.kind}</span></span>
           {f.kind !== 'bool' && input(f)}
           {f.description && <span className="d">{f.description}</span>}
         </label>

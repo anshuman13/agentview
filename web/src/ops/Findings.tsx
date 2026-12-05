@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { send, setFindings, setUi, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { Button, EmptyState, IconButton, Menu, MenuItem, Row, Section } from '../ui';
+import { Button, EmptyState, IconButton, Menu, MenuItem, Row, Section, Tooltip } from '../ui';
 import { pressable } from '../ui/util';
 import { since } from '../sessions/folders';
 import type { Finding } from '../../../shared/protocol';
@@ -23,7 +23,7 @@ function FindingRow({ f, open, fix, dismiss }: { f: Finding; open: () => void; f
       plain
       {...pressable(open)}
       leading={<Icon name={f.verdict === 'CONFIRMED' ? 'error' : 'warning'} small />}
-      title={<span title={f.failure ?? f.summary}>{f.summary}</span>}
+      title={<Tooltip text={f.failure ?? f.summary}><span>{f.summary}</span></Tooltip>}
       meta={`${f.file}:${f.line}`}
       trailing={
         <>

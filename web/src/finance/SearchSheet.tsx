@@ -3,7 +3,7 @@ import type { Opened } from '../../../shared/world';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 
-import { Button, Row, Section, Sheet, toast } from '../ui';
+import { Button, Row, Section, Sheet, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { addWatch, searchMarket, type SearchHit } from './marketApi';
 import { fetchOpened, openInstrument } from './worldApi';
@@ -32,7 +32,7 @@ function HitSearch({ title, label, onClose, hit, children }: {
       <form className="fn-search" onSubmit={(e) => { e.preventDefault(); search(); }}>
         <label className="page-search">
           <Icon name="search" small />
-          <input autoFocus type="search" enterKeyHint="search" value={text} placeholder={label} aria-label={label} onChange={(e) => setText(e.target.value)} />
+          <TextField bare autoFocus type="search" enterKeyHint="search" value={text} placeholder={label} aria-label={label} onChange={(e) => setText(e.target.value)} />
         </label>
         <Button size="sm" type="submit" disabled={!text.trim() || searching}>{searching ? 'Searching…' : 'Search'}</Button>
       </form>

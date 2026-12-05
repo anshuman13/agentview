@@ -4,7 +4,7 @@ import { listFiles } from './fileApi';
 import { useOpened } from './opened';
 import { FileIcon } from './FileIcon';
 import { touch } from '../app/touch/touch';
-import { useReturnFocus } from '../ui';
+import { Listbox, Overlay, TextField, useReturnFocus } from '../ui';
 import { Hl, listKeys } from '../ui/util';
 import { fileCache as cache } from '../chat/composer/composerLogic';
 import '../styles/features/palette.css';
@@ -60,9 +60,8 @@ export function FileSwitcher() {
   const pick = (f: string) => setUi({ openFile: f, switcherOpen: false, follow: false });
 
   return (
-    <div className="overlay" onClick={() => setUi({ switcherOpen: false })}>
-      <div className="switcher" role="dialog" aria-modal="true" aria-label="Go to file" onClick={(e) => e.stopPropagation()}>
-        <input
+    <Overlay label="Go to file" className="switcher" onClose={() => setUi({ switcherOpen: false })}>
+        <TextField bare
           ref={input}
           value={q}
           placeholder="Search files by name"
@@ -72,12 +71,12 @@ export function FileSwitcher() {
           onChange={(e) => { setQ(e.target.value); setIdx(0); }}
           onKeyDown={listKeys({ count: results.length, idx, setIdx, onEnter: () => results[idx] && pick(results[idx].f), onEscape: () => setUi({ switcherOpen: false }) })}
         />
-        <ul ref={list} id="fs-list" role="listbox" aria-label="Files">
+        <Listbox ref={list} id="fs-list" aria-label="Files">
           {results.map(({ f, m, recent }, i) => {
             const base = f.lastIndexOf('/') + 1;
             const label = i === 0 && recent ? 'recently opened' : !recent && results[i - 1]?.recent ? 'file results' : '';
             return (
-              <li key={f} id={`fs-${i}`} role="option" aria-selected={i === idx} className={i === idx ? 'active' : ''} onClick={() => pick(f)} title={f}>
+              <li key={f} id={`fs-${i}`} role="option" aria-selected={i === idx} className={i === idx ? 'active' : ''} onClick={() => pick(f)}>
                 <FileIcon name={f} />
                 <span className="fs-name"><Hl text={f.slice(base)} from={base} hits={m.hits} /></span>
                 <span className="fs-dir"><Hl text={f.slice(0, Math.max(base - 1, 0))} hits={m.hits} /></span>
@@ -85,10 +84,9 @@ export function FileSwitcher() {
               </li>
             );
           })}
-        </ul>
+        </Listbox>
         {!results.length && <div className="fs-empty" role="status">No matching results</div>}
-      </div>
-    </div>
+    </Overlay>
   );
 }
 

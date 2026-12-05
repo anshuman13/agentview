@@ -43,3 +43,4 @@
 .ex-hint { padding: var(--sp-4) var(--sp-6); color: var(--fg-muted); font-size: var(--fs-sm); }
 .ex-hits .ui-row { height: auto; padding-top: var(--sp-1); padding-bottom: var(--sp-1); user-select: text; }
 .ex-hit-text { font-family: var(--mono); font-size: var(--fs-sm); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.ex-tree .ui-row { padding-left: calc(var(--sp-4) * (1 + var(--depth, 0))); }

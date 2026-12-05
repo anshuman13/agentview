@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { notice } from '../app/store';
-import { Menu, MenuItem } from '../ui';
+import { cssVars, Menu, MenuItem } from '../ui';
 import { copyText } from '../ui/util';
 import { pathCopies } from './copyPathLogic';
 
@@ -25,7 +25,7 @@ export type MenuPoint = { path: string; x: number; y: number };
 export function CopyPathMenu({ path, cwd, at, onClose }: { path: string; cwd: string; at: { x: number; y: number }; onClose: () => void }) {
   const anchor = useRef<HTMLDivElement>(null);
   return (
-    <div ref={anchor} className="ui-menu-anchor" style={{ left: at.x, top: at.y }}>
+    <div ref={anchor} className="ui-menu-anchor" style={cssVars({ '--x': `${at.x}px`, '--y': `${at.y}px` })}>
       <Menu trigger={anchor} onClose={onClose}>
         <CopyPathItems path={path} cwd={cwd} onDone={onClose} />
       </Menu>

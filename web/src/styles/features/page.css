@@ -41,3 +41,8 @@
 .page-search:focus-within { border-color: var(--border-strong); color: var(--fg-muted); }
 .page-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: var(--fs-md); }
 .page-search input::-webkit-search-cancel-button { display: none; }
+.sk-view { view-transition-name: sk-zoom; }
+.sk-list { display: contents; }
+.sk-list[hidden] { display: none; }
+.sk-device { width: var(--w); height: var(--h); }
+:is(.sk-device, .sk-thumb) iframe { width: var(--w); height: var(--h); transform: scale(var(--scale)); }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { Button, EmptyState, IconButton, Menu, MenuItem, Row } from '../ui';
+import { Button, EmptyState, IconButton, Menu, MenuItem, Row, Select, TextField, Tooltip } from '../ui';
 import { useLoad, type Load } from '../ui/useLoad';
 import { ago, readFlag, saveFlag } from '../ui/util';
 import { fetchDevServers, type DevServer } from './fileApi';
@@ -67,7 +67,7 @@ function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab,
       <IconButton icon="arrow-left" label="Back" onClick={() => send({ t: 'back' })} />
       <IconButton icon="arrow-right" label="Forward" className="desktop-only" onClick={() => send({ t: 'forward' })} />
       <IconButton icon="refresh" label="Reload" onClick={() => send({ t: 'reload' })} />
-      <input
+      <TextField bare
         className="url"
         placeholder="Address"
         aria-label="Address"
@@ -80,10 +80,10 @@ function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab,
           if (e.key === 'Escape') e.currentTarget.blur();
         }}
       />
-      <select className="tab-pick" value={pinned ?? ''} onChange={(e) => send({ t: 'tab', id: e.target.value || null })} title="Which Chrome tab to show">
+      <Tooltip text="Which Chrome tab to show"><Select bare className="tab-pick" value={pinned ?? ''} onChange={(e) => send({ t: 'tab', id: e.target.value || null })}>
         <option value="">Follow Claude</option>
         {tabs.map((t) => <option key={t.id} value={t.id}>{t.title || t.url}</option>)}
-      </select>
+      </Select></Tooltip>
       <ServersButton open={(u) => send({ t: 'nav', url: u })} />
       <IconButton icon="inspect" label="Pick an element" on={picking} aria-pressed={picking} title={picking ? 'Click an element to add it to the prompt. Esc ends picking' : 'Pick an element on the page and add it to the prompt'} onClick={() => setPicking(!picking)} />
       <IconButton icon="edit" label="Mark up" on={marking} aria-pressed={marking} title={marking ? 'Close markup. Esc also closes it' : 'Draw on the page and add it to the chat'} onClick={() => setMarking(!marking)} />
@@ -179,7 +179,7 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
         {!hasFrame && (
           <EmptyState size="md" icon="globe" title={tabs.length ? 'Waiting for the tab to draw' : 'No tab open in Chrome'} hint="Chrome only draws the tab that is in front. Pick a tab above to bring it forward" action={<DevServerList load={servers} open={(u) => send({ t: 'nav', url: u })} />} />
         )}
-        <textarea ref={kbd} className="chrome-kbd" aria-label="Type into the page" autoCapitalize="off" autoComplete="off" spellCheck={false} onKeyDown={input.onKey} onInput={input.onText} onPaste={(e) => { e.preventDefault(); send({ t: 'text', text: e.clipboardData.getData('text') }); }} />
+        <TextField bare multiline ref={kbd} className="chrome-kbd" aria-label="Type into the page" autoCapitalize="off" autoComplete="off" spellCheck={false} onKeyDown={input.onKey} onInput={input.onText} onPaste={(e) => { e.preventDefault(); send({ t: 'text', text: e.clipboardData.getData('text') }); }} />
       </div>
     </div>
   );

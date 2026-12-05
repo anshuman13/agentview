@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { IconButton, Menu, MenuItem } from '../ui';
+import { IconButton, Menu, MenuItem, Pressable, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { mcpIconUrl } from './opsApi';
 import { rowKey, shortName, sourceOf, stateOf, statusGroup, tagOf, typeOf, usageText, type Group, type Row, type Usage } from './mcpHelpers';
@@ -7,9 +7,9 @@ import { rowKey, shortName, sourceOf, stateOf, statusGroup, tagOf, typeOf, usage
 // The Status cell: a check when connected, a spinner while connecting, else the reason in its tone.
 export function StatusCell({ row }: { row: Row }) {
   const [status, reason] = stateOf(row);
-  if (row.status === 'pending' || row.status === 'probing') return <span className="mcp-st-ico" title={reason}><Icon name="loading" small spin /><span className="sr-only">{reason}</span></span>;
-  if (status === 'done') return <span className="mcp-st-ico" title="Connected"><Icon name="check" small /><span className="sr-only">Connected</span></span>;
-  return <span className={status === 'failed' ? 'bad' : status === 'waiting' ? 'warn' : 'muted'} title={row.status === 'failed' ? row.error : undefined}>{reason}</span>;
+  if (row.status === 'pending' || row.status === 'probing') return <Tooltip text={reason}><span className="mcp-st-ico"><Icon name="loading" small spin /><span className="sr-only">{reason}</span></span></Tooltip>;
+  if (status === 'done') return <Tooltip text="Connected"><span className="mcp-st-ico"><Icon name="check" small /><span className="sr-only">Connected</span></span></Tooltip>;
+  return <Tooltip text={row.status === 'failed' ? row.error : undefined}><span className={status === 'failed' ? 'bad' : status === 'waiting' ? 'warn' : 'muted'}>{reason}</span></Tooltip>;
 }
 
 // The service's logo when its site has one, else the Web or Local glyph.
@@ -36,7 +36,7 @@ export function ServiceRow({ row, usage, onPick, group, onGroup, onHide, isHidde
       <span role="cell" className="c-name">
         <ServerIcon row={row} />
         <span className="nm">
-          <button type="button" className="mcp-hit" data-row={rowKey(row)} onClick={onPick} title={usage ? usageText(usage) : undefined}>{shortName(row.name)}</button>
+          <Tooltip text={usage ? usageText(usage) : undefined}><Pressable type="button" className="mcp-hit" data-row={rowKey(row)} onClick={onPick}>{shortName(row.name)}</Pressable></Tooltip>
           <span className="sub">{typeOf(row)} · {sourceOf(row)}</span>
         </span>
       </span>

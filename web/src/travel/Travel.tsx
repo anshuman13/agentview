@@ -5,7 +5,7 @@ import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 import { Back } from '../app/touch/back';
 import { useNarrow } from '../app/shell/useNarrow';
-import { Button, Card, CardGrid, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, Row, Section, sectionCount, ShowAll, Skeleton, toast } from '../ui';
+import { Button, Card, CardGrid, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, Section, sectionCount, ShowAll, Skeleton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { ask } from '../codex/data/ask/ask';
 import { copyText, cx, plural, zoom } from '../ui/util';
@@ -31,9 +31,9 @@ function useCapture(onPick: (list: FileList | null) => void) {
   const change = (e: ChangeEvent<HTMLInputElement>) => { onPick(e.target.files); e.target.value = ''; };
   const inputs = (
     <>
-      <input ref={camera} hidden type="file" accept="image/*" capture="environment" onChange={change} />
-      <input ref={photos} hidden type="file" multiple accept="image/*" onChange={change} />
-      <input ref={files} hidden type="file" multiple accept="image/*,application/pdf,.pdf,.heic" onChange={change} />
+      <TextField bare ref={camera} hidden type="file" accept="image/*" capture="environment" onChange={change} />
+      <TextField bare ref={photos} hidden type="file" multiple accept="image/*" onChange={change} />
+      <TextField bare ref={files} hidden type="file" multiple accept="image/*,application/pdf,.pdf,.heic" onChange={change} />
     </>
   );
   return { inputs, takePhoto: () => camera.current?.click(), addPhotos: () => photos.current?.click(), addFiles: () => files.current?.click() };
@@ -42,7 +42,7 @@ function useCapture(onPick: (list: FileList | null) => void) {
 type Capture = ReturnType<typeof useCapture>;
 
 function CaptureTile({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
-  return <button type="button" className="tv-tile" onClick={onClick}><span className="tint tv-tile-icon"><Icon name={icon} /></span>{label}</button>;
+  return <Pressable type="button" className="tv-tile" onClick={onClick}><span className="tint tv-tile-icon"><Icon name={icon} /></span>{label}</Pressable>;
 }
 
 function CaptureRow({ cap, narrow }: { cap: Capture; narrow: boolean }) {
@@ -119,7 +119,7 @@ function NotesField({ trip, onSaved }: { trip: Trip; onSaved: () => void }) {
     <section>
       <Section label="Notes" />
       <div className="ui-group"><div className="ui-fields">
-        <textarea className="tv-notes" rows={3} aria-label="Trip notes" placeholder="Booking codes, addresses" value={text} onChange={(e) => setText(e.target.value)} onBlur={save} />
+        <TextField bare multiline className="tv-notes" rows={3} aria-label="Trip notes" placeholder="Booking codes, addresses" value={text} onChange={(e) => setText(e.target.value)} onBlur={save} />
       </div></div>
     </section>
   );
@@ -212,7 +212,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
   const summary = () => [`${trip.name} (${tripDates(trip)})`, ...sorted.map((r) => `- ${receiptMeta(r)} ${r.merchant}`.trim()), `Total: ${totalsText(receipts) || 'none'}`].join('\n');
 
   return (
-    <div className={cx('tv-trip', drop.over && 'tv-drop')} style={{ viewTransitionName: ZOOM }} {...drop.props}>
+    <div className={cx('tv-trip', drop.over && 'tv-drop')} {...drop.props}>
       {drop.over && <DropHint />}
       <div className="tv-head">
         <Back close={onBack} />
@@ -345,7 +345,7 @@ export function Travel({ shown }: { shown: boolean }) {
     zoom(() => setOpen(null));
   };
   const list = data?.trips.length ? (
-    <div style={{ display: trip ? 'none' : 'contents' }}>
+    <div className="tv-list" hidden={!!trip}>
       <TripList trips={data.trips} receipts={data.receipts} filing={filing} cap={cap} narrow={narrow} zoomed={zoomed} archivedOpen={archivedOpen} onArchived={() => setArchivedOpen(!archivedOpen)} onOpen={openTrip} onDrop={fileFiles} onNew={() => setAdding(true)} find={find} />
     </div>
   ) : null;

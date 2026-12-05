@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { isNumericColumn, parseCsv, sniffDelimiter, sortRows } from './csv';
-import { EmptyState } from '../ui';
+import { EmptyState, TextField, Tooltip } from '../ui';
 
 const SHOWN = 1000;
 
@@ -23,7 +23,7 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
   return (
     <div className="csv">
       <div className="csv-bar">
-        <input placeholder="Filter rows" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
+        <TextField bare placeholder="Filter rows" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
         <span className="csv-count">{rows.length === body.length ? `${body.length} rows` : `${rows.length} of ${body.length} rows`} · {cols} columns{rows.length > SHOWN ? ` · first ${SHOWN} shown` : ''}</span>
       </div>
       <div className="csv-scroll">
@@ -32,9 +32,9 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
             <tr>
               <th className="csv-n" />
               {Array.from({ length: cols }, (_, c) => (
-                <th key={c} className={numeric[c] ? 'num' : ''} aria-sort={sort?.col === c ? (sort.desc ? 'descending' : 'ascending') : undefined} onClick={() => pick(c)} title="Sort">
+                <Tooltip key={c} text="Sort"><th className={numeric[c] ? 'num' : ''} aria-sort={sort?.col === c ? (sort.desc ? 'descending' : 'ascending') : undefined} onClick={() => pick(c)}>
                   {head[c] ?? ''}{sort?.col === c && <span className="csv-sort">{sort.desc ? ' ↓' : ' ↑'}</span>}
-                </th>
+                </th></Tooltip>
               ))}
             </tr>
           </thead>

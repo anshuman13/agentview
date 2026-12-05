@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, netWorth, recentPayslips, WORTH_RANGES, worthSeries, type Payslip, type PersonalData, type WorthRange } from '../../../shared/personal';
-import { Button, Chip, EmptyState, IconButton, Section, Skeleton } from '../ui';
+import { Button, Chip, EmptyState, IconButton, Pressable, Section, Skeleton } from '../ui';
 import { LineChart, PairBars, chartColor } from './charts';
 import { Stat } from './Portfolio';
 import { ymd } from '../../../shared/util';
@@ -67,7 +67,7 @@ function Income({ data, year, onEdit }: { data: PersonalData; year: number; onEd
           <tbody>
             {months.map((p) => (
               <tr key={p.month}>
-                <td><button type="button" className="fn-link" aria-label={`Edit payslip ${p.month}`} onClick={() => onEdit({ kind: 'payslip', payslip: p })}>{monthLabel(p.month)}</button>{p.edited && <span className="fn-note"> · edited</span>}</td>
+                <td><Pressable type="button" className="fn-link" aria-label={`Edit payslip ${p.month}`} onClick={() => onEdit({ kind: 'payslip', payslip: p })}>{monthLabel(p.month)}</Pressable>{p.edited && <span className="fn-note"> · edited</span>}</td>
                 <td className="fn-num">{p.payDate ?? '-'}</td>
                 <td className="num fn-num">{amount(p.gross)}</td>
                 <td className="num fn-num">{amount(p.tax)}</td>
@@ -98,7 +98,7 @@ function Cash({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
             <tbody>
               {data.cash.map((a) => (
                 <tr key={a.id}>
-                  <td><button type="button" className="fn-link" aria-label={`Edit ${a.name}`} onClick={() => onEdit({ kind: 'cash', account: a })}>{a.name}</button></td>
+                  <td><Pressable type="button" className="fn-link" aria-label={`Edit ${a.name}`} onClick={() => onEdit({ kind: 'cash', account: a })}>{a.name}</Pressable></td>
                   <td className="fn-note">{a.bank || '-'}</td>
                   <td className="num fn-num">{amount(a.balance)}</td>
                   <td className="fn-num">{a.asOf || '-'}</td>

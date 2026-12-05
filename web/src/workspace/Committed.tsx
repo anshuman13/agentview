@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { errText } from '../../../shared/util';
 import { fetchBranchDiff, fetchBranches, fetchCommitDiff, type BranchDiff, type DiffFiles } from './fileApi';
-import { IconButton, Menu, MenuItem, MenuSeparator, QuickPick, Row, Section as ListSection } from '../ui';
+import { IconButton, Menu, MenuItem, MenuSeparator, Pressable, QuickPick, Row, Section as ListSection, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { Files, splitDiff } from '../ui/DiffFiles';
 import { ago, save, stored } from '../ui/util';
@@ -27,9 +27,9 @@ function BasePick({ base, onPick }: { base: string; onPick: (base: string | null
   };
   return (
     <>
-      <button type="button" className="scm-base" aria-haspopup="dialog" title="Compare against another branch" onClick={open}>
+      <Tooltip text="Compare against another branch"><Pressable type="button" className="scm-base" aria-haspopup="dialog" onClick={open}>
         Committed since {base}<Icon name="chevron-down" small />
-      </button>
+      </Pressable></Tooltip>
       {at && list && (
         <QuickPick
           anchor={at}

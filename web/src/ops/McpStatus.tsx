@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { getState, useStore } from '../app/store';
-import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, SearchBox } from '../ui';
+import { cssVars, Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Pressable, SearchBox } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useCan } from '../chat/useCan';
 import { ago, save, stored, useSlot, useTick } from '../ui/util';
@@ -126,10 +126,10 @@ export function McpPage() {
             </div>
           )}
           {probed === null && !error && !rows.length && (
-            <div className="mcp-table" aria-busy="true" aria-label="Loading servers">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="mcp-skel-row"><span className="skeleton mcp-skel-ico" style={{ animationDelay: `${i * 80}ms` }} /><span className="skeleton mcp-skel-bar" style={{ animationDelay: `${i * 80}ms`, width: `${[38, 26, 44, 30, 34, 22][i]}%` }} /></div>)}</div>
+            <div className="mcp-table" aria-busy="true" aria-label="Loading servers">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="mcp-skel-row"><span className="skeleton mcp-skel-ico" style={cssVars({ '--mcp-d': `${i * 80}ms` })} /><span className="skeleton mcp-skel-bar" style={cssVars({ '--mcp-d': `${i * 80}ms`, '--mcp-w': `${[38, 26, 44, 30, 34, 22][i]}%` })} /></div>)}</div>
           )}
           {narrowed && !list.length && (
-            <div className="mcp-nomatch">{noMatchText(query)}{filter.show !== 'all' || filter.where !== 'all' ? <button type="button" className="mcp-more" onClick={() => { setQuery(''); setFilter(ALL); }}>Clear filters</button> : null}</div>
+            <div className="mcp-nomatch">{noMatchText(query)}{filter.show !== 'all' || filter.where !== 'all' ? <Pressable type="button" className="mcp-more" onClick={() => { setQuery(''); setFilter(ALL); }}>Clear filters</Pressable> : null}</div>
           )}
           {list.length > 0 && (
             <div className="mcp-table" role="table" aria-label="MCP servers">

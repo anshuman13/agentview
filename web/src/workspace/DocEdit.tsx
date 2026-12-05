@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { sendToChat } from '../app/store';
 
-import { Button, toast } from '../ui';
+import { cssVars, Button, TextField, toast } from '../ui';
 import { docAskPrompt } from '../../../shared/docEdit';
 import { useSelectionAt, type SelectionAt } from '../ui/useSelectionAt';
 
@@ -30,10 +30,10 @@ export function DocAsk({ path, at, onDone, open }: { path: string; at: Selection
     onDone();
   };
   return (
-    <div ref={self} className="doc-ask" style={{ left: at.x, top: at.y }} onMouseDown={(e) => !typing && e.preventDefault()}>
+    <div ref={self} className="doc-ask" style={cssVars({ '--x': `${at.x}px`, '--y': `${at.y}px` })} onMouseDown={(e) => !typing && e.preventDefault()}>
       {typing ? (
         <>
-          <input autoFocus placeholder="What should change?" value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(); if (e.key === 'Escape') onDone(); }} />
+          <TextField bare autoFocus placeholder="What should change?" value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(); if (e.key === 'Escape') onDone(); }} />
           <Button size="sm" variant="filled" disabled={!ask.trim()} onClick={send}>Send</Button>
         </>
       ) : (
@@ -63,7 +63,7 @@ export function BlockEditor({ raw, onSave, onCancel }: { raw: string; onSave: (t
   };
   return (
     <div className="doc-editor">
-      <textarea ref={area} autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void save(); }} />
+      <TextField bare multiline ref={area} autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void save(); }} />
       <div className="doc-editor-bar">
         <Button size="sm" variant="plain" onClick={onCancel}>Cancel</Button>
         <Button size="sm" variant="filled" disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</Button>

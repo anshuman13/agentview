@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Button, IconButton, Sheet, toast } from '../ui';
+import { Button, IconButton, Sheet, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useFileDrop } from '../ui/useFileDrop';
 import { cx } from '../ui/util';
@@ -46,7 +46,7 @@ export function UploadSheet({ files, onClose, onUploaded }: { files?: File[]; on
       <h2 className="fn-sheet-title">Upload statement</h2>
       <div className={cx('fn-upload', drop.over && 'fn-drop')} {...drop.props}>
         <p className="fn-note">An IB activity statement CSV adds history older than the daily sync returns: dividends, fees and old trades. Rows already saved are skipped.</p>
-        <input ref={picker} hidden type="file" multiple accept=".csv,text/csv" onChange={(e) => { void upload(statementFiles([...(e.target.files ?? [])])); e.target.value = ''; }} />
+        <TextField bare ref={picker} hidden type="file" multiple accept=".csv,text/csv" onChange={(e) => { void upload(statementFiles([...(e.target.files ?? [])])); e.target.value = ''; }} />
         <Button size="sm" icon="cloud-upload" disabled={busy} onClick={() => picker.current?.click()}>{busy ? 'Uploading…' : 'Choose CSV file'}</Button>
         <span className="fn-note">or drop it here</span>
         {results.length > 0 && (
@@ -91,7 +91,7 @@ export function PersonalSheet({ edit, data, onClose, onSaved }: { edit: Personal
         {editFields(edit).map((f) => (
           <label key={f.key} className="fn-field">
             <span className="fn-note">{f.label}</span>
-            <input
+            <TextField bare
               type={f.kind === 'day' ? 'date' : f.kind === 'month' ? 'month' : 'text'}
               inputMode={f.kind === 'number' ? 'decimal' : undefined}
               value={form.values[f.key] ?? ''}
@@ -104,8 +104,8 @@ export function PersonalSheet({ edit, data, onClose, onSaved }: { edit: Personal
             <legend className="fn-note">{lineLabel}</legend>
             {form.lines.map((l, i) => (
               <div key={i} className="fn-line">
-                <input aria-label={`Line ${i + 1} name`} placeholder="Name" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />
-                <input aria-label={`Line ${i + 1} amount`} placeholder="NOK" inputMode="decimal" value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} />
+                <TextField bare aria-label={`Line ${i + 1} name`} placeholder="Name" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />
+                <TextField bare aria-label={`Line ${i + 1} amount`} placeholder="NOK" inputMode="decimal" value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} />
                 <IconButton icon="trash" label={`Remove ${l.name || `line ${i + 1}`}`} size="sm" onClick={() => setForm((f) => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }))} />
               </div>
             ))}

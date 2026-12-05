@@ -7,6 +7,7 @@ import { createStore } from '../ui/createStore';
 import { Counts } from '../ui/DiffFiles';
 import { fetchPulls } from './opsApi';
 import '../styles/features/github.css';
+import { Tooltip } from '../ui';
 
 type List = { cwd: string; prs: PullRequest[]; error: string; loading: boolean };
 const list = createStore<List>({ cwd: '', prs: [], error: '', loading: false });
@@ -50,7 +51,7 @@ export const prText = (n: number, pr?: Pick<PullRequest, 'draft' | 'review'>) =>
   return state ? `#${n} · ${state}` : `#${n}`;
 };
 export const CheckIcon = ({ state }: { state: CheckState }) => (
-  <span className={`gh-check ${state}`} title={CHECKS[state][1]}><Icon name={CHECKS[state][0]} small /></span>
+  <Tooltip text={CHECKS[state][1]}><span className={`gh-check ${state}`}><Icon name={CHECKS[state][0]} small /></span></Tooltip>
 );
 export const StateChip = ({ state }: { state: string }) => {
   const r = REVIEW[state];

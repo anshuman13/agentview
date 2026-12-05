@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { WATCH_SORTS, quotesAsOf, sparkline, watchRows, type WatchRow, type WatchSort } from '../../../shared/market';
 
 import { loadErrorText } from '../../../shared/loadError';
-import { Button, IconButton, Section, toast } from '../ui';
+import { Button, IconButton, Pressable, Section, toast } from '../ui';
 import { cx } from '../ui/util';
 import { Sparkline } from './charts';
 import { removeWatch, type MarketPage } from './marketApi';
@@ -27,7 +27,7 @@ function WatchTable({ market, rows, mine, sort, onSort, onRemove, onOpen }: {
   const today = ymd(Date.now());
   const head = (s: WatchSort) => (
     <th key={s} className={cx(s !== 'symbol' && 'num')} aria-sort={sort === s ? (s === 'symbol' ? 'ascending' : 'descending') : undefined}>
-      {onSort ? <button type="button" className="fn-sort" onClick={() => onSort(s)}>{HEAD[s]}</button> : HEAD[s]}
+      {onSort ? <Pressable type="button" className="fn-sort" onClick={() => onSort(s)}>{HEAD[s]}</Pressable> : HEAD[s]}
     </th>
   );
   return (
@@ -46,7 +46,7 @@ function WatchTable({ market, rows, mine, sort, onSort, onRemove, onOpen }: {
             return (
               <tr key={r.symbol}>
                 <td className="fn-inst">
-                  <button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>{r.symbol}</button>
+                  <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>{r.symbol}</Pressable>
                   {r.name && r.name !== r.symbol && <span className="fn-note">{r.name}</span>}
                 </td>
                 <td className="num fn-num">{r.last !== null ? num(r.last) : '-'}</td>
