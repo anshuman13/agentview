@@ -5,12 +5,12 @@ import { Icon } from '../ui/Icon';
 import { Section } from '../ui/Section';
 import { cx } from '../ui/util';
 import { HeatLegend, Sparkline, Treemap, type HeatTile } from './charts';
+import { pct } from './financeLogic';
 import type { WorldPage } from './worldApi';
 
 const digits = (n: number) => (Math.abs(n) < 10 ? 4 : 2);
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
-const pctText = (n: number | null) => (n === null ? '-' : `${n > 0 ? '+' : ''}${n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`);
 const tone = (n: number | null) => cx('fn-num', n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
 const when = (t: number) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fix2 = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -42,7 +42,7 @@ function MacroTile({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) =>
       {ok ? (
         <>
           <span className="fn-num fn-macro-last">{lastText(r)}</span>
-          <span className={tone(r.changes.day)} title={r.dayAbs !== null ? sign(r.dayAbs) : undefined}>{pctText(r.changes.day)}</span>
+          <span className={tone(r.changes.day)} title={r.dayAbs !== null ? sign(r.dayAbs) : undefined}>{pct(r.changes.day)}</span>
         </>
       ) : <span className="fn-note">{noData(r)}</span>}
       {ok && extra && <span className="fn-note fn-macro-tag">{extra}</span>}
@@ -71,10 +71,10 @@ function IndexRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => 
       {r.status === 'ok' && r.last !== null ? (
         <>
           <td className="num fn-num">{lastText(r)}</td>
-          <td className={cx('num', tone(c.day))}>{pctText(c.day)}</td>
-          <td className={cx('num', tone(c.m1))}>{pctText(c.m1)}</td>
-          <td className={cx('num', tone(c.ytd))}>{pctText(c.ytd)}</td>
-          <td className={cx('num', tone(c.y1))}>{pctText(c.y1)}</td>
+          <td className={cx('num', tone(c.day))}>{pct(c.day)}</td>
+          <td className={cx('num', tone(c.m1))}>{pct(c.m1)}</td>
+          <td className={cx('num', tone(c.ytd))}>{pct(c.ytd)}</td>
+          <td className={cx('num', tone(c.y1))}>{pct(c.y1)}</td>
           <td className="num"><Sparkline closes={r.spark.closes} up={r.spark.up} /></td>
         </>
       ) : (
@@ -128,8 +128,8 @@ const byCap = (rows: WorldRow[]) => [...rows].sort((a, b) => (b.cap ?? -1) - (a.
 const shortDate = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
 const heatTile = (r: WorldRow): HeatTile => ({
-  key: r.key, value: r.cap ?? 0, symbol: r.symbol, pct: pctText(r.changes.day), step: heatStep(r.changes.day),
-  title: `${r.name}: ${r.last === null ? '-' : `${num(r.last)} ${r.currency}`}, ${pctText(r.changes.day)}`,
+  key: r.key, value: r.cap ?? 0, symbol: r.symbol, pct: pct(r.changes.day), step: heatStep(r.changes.day),
+  title: `${r.name}: ${r.last === null ? '-' : `${num(r.last)} ${r.currency}`}, ${pct(r.changes.day)}`,
 });
 
 function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string) => void }) {
@@ -160,8 +160,8 @@ function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string
                   <>
                     <td className="num fn-num">{capText(r.cap)}</td>
                     <td className="num fn-num">{num(r.last)} <span className="fn-note">{r.currency}</span></td>
-                    <td className={cx('num', tone(r.changes.day))}>{pctText(r.changes.day)}</td>
-                    <td className={cx('num', tone(r.changes.ytd))}>{pctText(r.changes.ytd)}</td>
+                    <td className={cx('num', tone(r.changes.day))}>{pct(r.changes.day)}</td>
+                    <td className={cx('num', tone(r.changes.ytd))}>{pct(r.changes.ytd)}</td>
                   </>
                 ) : (
                   <td colSpan={4} className="fn-note" title={r.reason ?? undefined}>
@@ -216,7 +216,7 @@ function MoverList({ label, rows, onOpen }: { label: string; rows: WorldRow[]; o
               <tr key={r.key}>
                 <td className="fn-inst"><button type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)} title={r.name}>{r.symbol}</button></td>
                 <td className="num fn-num">{r.last === null ? '-' : num(r.last)} <span className="fn-note">{r.currency}</span></td>
-                <td className={cx('num', tone(r.changes.day))}>{pctText(r.changes.day)}</td>
+                <td className={cx('num', tone(r.changes.day))}>{pct(r.changes.day)}</td>
               </tr>
             ))}
           </tbody>
@@ -260,7 +260,7 @@ export function SectorsSection({ section, onOpen }: { section: WorldSection; onO
               <span className="fn-sector-track">
                 {r.value !== null && <span className={cx('fn-sector-bar', r.value < 0 ? 'fn-sector-loss' : 'fn-sector-gain')} style={r.value < 0 ? { right: '50%', width: `${w}%` } : { left: '50%', width: `${w}%` }} />}
               </span>
-              <span className={cx('num', tone(r.value))}>{pctText(r.value)}</span>
+              <span className={cx('num', tone(r.value))}>{pct(r.value)}</span>
             </button>
           );
         })}
