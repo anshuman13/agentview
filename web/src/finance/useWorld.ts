@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useLoad } from './useMarket';
+import { useLoad } from '../app/useLoad';
 import { fetchInstrument, fetchWorld, type InstrumentPage, type WorldPage } from './worldApi';
 
 // The Markets view, read again every 2.5 s while a sync runs.
