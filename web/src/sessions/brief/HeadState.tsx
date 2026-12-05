@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Menu } from '../../ui';
+import { Menu, Pressable, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { headerState } from '../runLogic';
 import type { LiveChat } from '../../../../shared/protocol';
@@ -21,8 +21,8 @@ type Props = {
 function StepList({ done, next }: { done: Props['done']; next: string[] }) {
   return (
     <ul className="steps">
-      {done.map((d) => <li key={d.id} className="step done" title={d.text}><Icon name="check" small /><span className="text">{d.text}</span></li>)}
-      {next.map((t, i) => <li key={`${i}:${t}`} className="step" title={t}><span className="text">{t}</span></li>)}
+      {done.map((d) => <Tooltip key={d.id} text={d.text}><li key={d.id} className="step done"><Icon name="check" small /><span className="text">{d.text}</span></li></Tooltip>)}
+      {next.map((t, i) => <Tooltip key={`${i}:${t}`} text={t}><li key={`${i}:${t}`} className="step"><span className="text">{t}</span></li></Tooltip>)}
     </ul>
   );
 }
@@ -50,21 +50,21 @@ export function HeadState(p: Props) {
   const count = done.length + next.length;
   return (
     <span className="tl-more">
-      <button ref={btn} className={`tl-state ${state}`} title={text} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Tooltip text={text}><Pressable ref={btn} className={`tl-state ${state}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         {markIcon(state)}
         <span className="text">{text}</span>
-        {state === 'idle' && lastReply && <span className="when" title={new Date(lastReply.at).toLocaleString()}>{time(lastReply.at)}</span>}
+        {state === 'idle' && lastReply && <Tooltip text={new Date(lastReply.at).toLocaleString()}><span className="when">{time(lastReply.at)}</span></Tooltip>}
         {count > 0 && <span className="count">{done.length}/{count}</span>}
         <Icon name={open ? 'chevron-up' : 'chevron-down'} small />
-      </button>
+      </Pressable></Tooltip>
       {open && (
         <Menu trigger={btn} onClose={() => setOpen(false)} className="tl-pop">
           <div className={`tl-now ${state}`}>
             <span className="mark">{markIcon(state)}</span>
-            <span className="text" title={text}>
+            <Tooltip text={text}><span className="text">
               {text}
-              {step && step !== text && <span className="tool" title={step}>{step}</span>}
-            </span>
+              {step && step !== text && <Tooltip text={step}><span className="tool">{step}</span></Tooltip>}
+            </span></Tooltip>
           </div>
           <StepList done={done} next={next} />
         </Menu>

@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Row as UiRow } from '../../ui';
+import { Listbox, Pressable, Row as UiRow } from '../../ui';
 import { Hl } from '../../ui/util';
 import { itemKey, type Command, type PaletteEntry, type PaletteItem } from './paletteLogic';
 import { queryTitle } from '../../codex/tasks/TaskSearch';
@@ -20,7 +20,7 @@ type Props = { list: RefObject<HTMLUListElement | null>; entries: Entry[]; idx: 
 
 export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, runAll, fill, clear }: Props) {
   return (
-    <ul ref={list} role="listbox">
+    <Listbox ref={list}>
       {entries.map((e, i) => {
         const label = entryGroup(e, blank);
         const group = label !== (entries[i - 1] ? entryGroup(entries[i - 1], blank) : 'other commands') ? label : '';
@@ -35,7 +35,7 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
         if ('query' in e) {
           return (
             <li key={`query:${e.query}`} {...active} className={`${active.className} palette-item`} onClick={() => fill(e.query)}>
-              <UiRow plain leading={<Icon name="history" />} title={queryTitle(e.query)} lines={1} trailing={group && <><span className="palette-group">{group}</span><button type="button" className="palette-clear" tabIndex={-1} onMouseDown={(ev) => ev.preventDefault()} onClick={(ev) => { ev.stopPropagation(); clear(); }}>Clear</button></>} />
+              <UiRow plain leading={<Icon name="history" />} title={queryTitle(e.query)} lines={1} trailing={group && <><span className="palette-group">{group}</span><Pressable className="palette-clear" tabIndex={-1} onMouseDown={(ev) => ev.preventDefault()} onClick={(ev) => { ev.stopPropagation(); clear(); }}>Clear</Pressable></>} />
             </li>
           );
         }
@@ -57,6 +57,6 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
           </li>
         );
       })}
-    </ul>
+    </Listbox>
   );
 }

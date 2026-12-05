@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyEvent } from 'react';
-import { Back } from '../touch/back';
 import { openSearch } from '../../codex/view';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
 import { KEY, PALETTE_TABS, entryKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, type PaletteTab, remember, type Command, type PaletteItem } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
 import { clearQueries, rememberPicked } from '../../codex/data/ask/recent';
 import { PaletteEntries, type Entry } from './PaletteEntries';
-import { Chip } from '../../ui';
+import { Chip, Overlay, TextField } from '../../ui';
 import { useCommandRows, useItemRows, usePaletteOpen } from './usePalette';
 import '../../styles/features/palette.css';
 
@@ -67,12 +66,11 @@ export function Palette() {
   const enter = (e?: Entry) => e && ('row' in e ? run(e.row.cmd) : 'all' in e ? runAll() : 'query' in e ? fill(e.query) : runItem(e.item.item));
 
   return (
-    <div className="overlay" onClick={close}>
-      <Back close={close} />
-      <div className="palette" role="dialog" aria-label="Command palette" onClick={(e) => e.stopPropagation()}>
+    <Overlay label="Command palette" className="palette" onClose={close}>
         <div className="palette-input">
           <span className="palette-prefix">&gt;</span>
-          <input
+          <TextField
+            bare
             autoFocus
             value={q}
             placeholder="Type a command"
@@ -81,15 +79,14 @@ export function Palette() {
             onKeyDown={onKeyDown}
           />
         </div>
-        <div className="palette-tabs" role="tablist" aria-label="Type">
+        <div className="palette-tabs" role="group" aria-label="Type">
           {PALETTE_TABS.map((t) => (
-            <Chip key={t} size="sm" role="tab" aria-selected={t === tab} on={t === tab} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => pickTab(t)}>{t}</Chip>
+            <Chip key={t} size="sm" aria-pressed={t === tab} on={t === tab} tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => pickTab(t)}>{t}</Chip>
           ))}
         </div>
         <PaletteEntries list={list} entries={entries} idx={idx} blank={blank} q={q} run={run} runItem={runItem} runAll={runAll} fill={fill} clear={() => { clearQueries(); setCleared((n) => n + 1); setSel(null); }} />
         {!entries.length && <div className="palette-empty">Nothing matches</div>}
         <div className="palette-foot">Close <kbd>Esc</kbd> · Change type <kbd>← →</kbd> · Open <kbd>↵</kbd></div>
-      </div>
-    </div>
+    </Overlay>
   );
 }

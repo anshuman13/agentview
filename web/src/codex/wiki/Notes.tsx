@@ -4,10 +4,10 @@ import type { ItemRow } from '../data/sync';
 import { errorText, splitTitle } from '../data/tasks/engine';
 import { queryWords, rowMatcher } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton } from '../../ui';
+import { Button, IconButton, Pressable, TextField, toast } from '../../ui';
 import { ago } from '../../ui/util';
 import { ShowMore, useWindow } from '../../ui/useWindow';
-import { showSnack, useFocusBack, useView } from '../view';
+import { useFocusBack, useView } from '../view';
 import { caretLine, RelatedStrip } from '../Related';
 import { shownTitle } from '../../../../shared/util';
 
@@ -20,7 +20,7 @@ function NoteCard({ row }: { row: ItemRow }) {
   const card = useFocusBack<HTMLButtonElement>(text !== null);
   const remove = () => {
     void store.update(row, { deleted: 1 });
-    showSnack('Note deleted', () => void store.update(row, { deleted: 0 }));
+    toast('Note deleted', { undo: () => void store.update(row, { deleted: 0 }) });
   };
   const save = () => {
     const t = text?.trim();
@@ -33,12 +33,12 @@ function NoteCard({ row }: { row: ItemRow }) {
   const toTask = () => {
     const t = text?.trim();
     void store.update(row, { ...(t && t !== full ? splitTitle(t) : {}), status: 'open' });
-    showSnack('Moved to Today', () => void store.update(row, { status: 'note' }));
+    toast('Moved to Today', { undo: () => void store.update(row, { status: 'note' }) });
   };
   if (text !== null) {
     return (
       <div className="wk-card wk-note editing">
-        <textarea autoFocus value={text} aria-label="Note" onChange={(e) => { setText(e.target.value); setLine(caretLine(e.target)); }} onBlur={save} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
+        <TextField bare multiline rows={2} autoFocus value={text} aria-label="Note" onChange={(e) => { setText(e.target.value); setLine(caretLine(e.target)); }} onBlur={save} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
         <RelatedStrip text={line} profile={row.profile} skip={row.id} />
         <span className="wk-card-foot">
           <Button size="sm" onMouseDown={(e) => e.preventDefault()} onClick={toTask}>Make task</Button>
@@ -49,11 +49,11 @@ function NoteCard({ row }: { row: ItemRow }) {
     );
   }
   return (
-    <button ref={card} className="wk-card wk-note" onClick={() => setText(full)}>
+    <Pressable ref={card} className="wk-card wk-note" onClick={() => setText(full)}>
       <span className="wk-card-title">{shownTitle(row)}</span>
       {row.text && <span className="wk-card-summary">{row.text}</span>}
       <span className="wk-card-foot"><span>{ago(row.updated_at, ' ago')}</span><span className="spacer" /><span>{row.profile === 'personal' ? 'Personal' : 'Work'}</span></span>
-    </button>
+    </Pressable>
   );
 }
 
@@ -65,12 +65,12 @@ function NewNoteCard() {
   const create = () => {
     const t = text?.trim();
     setText(null);
-    if (t) store.capture(t, 'note', filter === 'personal' ? 'personal' : 'work').catch((err) => showSnack(`Note not saved: ${errorText(err)}`));
+    if (t) store.capture(t, 'note', filter === 'personal' ? 'personal' : 'work').catch((err) => toast(`Note not saved: ${errorText(err)}`));
   };
-  if (text === null) return <button ref={card} className="wk-card wk-new" onClick={() => setText('')}><Icon name="add" /> New note</button>;
+  if (text === null) return <Pressable ref={card} className="wk-card wk-new" onClick={() => setText('')}><Icon name="add" /> New note</Pressable>;
   return (
     <div className="wk-card wk-new wk-note editing">
-      <textarea autoFocus value={text} placeholder="First line is the title" aria-label="New note" onChange={(e) => setText(e.target.value)} onBlur={create} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
+      <TextField bare multiline rows={2} autoFocus value={text} placeholder="First line is the title" aria-label="New note" onChange={(e) => setText(e.target.value)} onBlur={create} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
     </div>
   );
 }

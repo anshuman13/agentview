@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { embedded } from '../store';
-import { Back } from '../touch/back';
-import { useReturnFocus } from '../../ui';
+import { Overlay, TextField, useReturnFocus } from '../../ui';
 import { keyText, MAC } from './keys';
 import '../../styles/features/palette.css';
 
@@ -105,12 +104,10 @@ function Sheet({ query, setQuery, close }: { query: string; setQuery: (q: string
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   const groups = filterShortcuts(SHORTCUTS, query);
   return (
-    <div className="overlay" onClick={close}>
-      <Back close={close} />
-      <div className="shortcuts" role="dialog" aria-label="Keyboard shortcuts" onClick={(e) => e.stopPropagation()}>
+    <Overlay label="Keyboard shortcuts" className="shortcuts" onClose={close}>
         <h2>Keyboard shortcuts</h2>
         <div className="palette-input shortcuts-search">
-          <input ref={ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search shortcuts" aria-label="Search shortcuts" spellCheck={false} />
+          <TextField bare ref={ref} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search shortcuts" aria-label="Search shortcuts" spellCheck={false} />
         </div>
         <div className="shortcuts-list">
           {!groups.length && <p className="palette-empty">No shortcuts match</p>}
@@ -128,7 +125,6 @@ function Sheet({ query, setQuery, close }: { query: string; setQuery: (q: string
             </section>
           ))}
         </div>
-      </div>
-    </div>
+    </Overlay>
   );
 }

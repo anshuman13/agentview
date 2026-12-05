@@ -1,7 +1,6 @@
-import type { CSSProperties } from 'react';
 import { Icon } from '../ui/Icon';
 import { nameHueVar } from '../../../shared/nameHue';
-import { IconButton, ShowAll } from '../ui';
+import { cssVars, IconButton, ShowAll, Tooltip } from '../ui';
 import { ago, pressable } from '../ui/util';
 import { providerMark } from '../../../shared/providers';
 import type { SavedSession, Worktree } from '../../../shared/protocol';
@@ -24,12 +23,12 @@ export function RepoRow({ d, active, here, open, icon, creating, toggle, newTree
   const branch = d.repo && !isDefault(d.repo.branch) ? d.repo.branch : '';
   const dirty = d.repo?.dirty ?? 0;
   return (
-    <div className={`row project repo-row ${active ? '' : 'dim'} ${branch ? 'two' : ''} ${here ? 'here' : ''}`} title={dirty ? `${d.cwd}\n${dirty} uncommitted` : d.cwd} style={{ '--h': nameHueVar(d.name) } as CSSProperties} {...pressable(() => kids && toggle())}>
+    <Tooltip text={dirty ? `${d.cwd}\n${dirty} uncommitted` : d.cwd}><div className={`row project repo-row ${active ? '' : 'dim'} ${branch ? 'two' : ''} ${here ? 'here' : ''}`} style={cssVars({ '--h': nameHueVar(d.name) })} {...pressable(() => kids && toggle())}>
       <span className="twistie">{kids && <Icon name={open ? 'chevron-down' : 'chevron-right'} small />}</span>
       <Icon name={icon} small />
       <span className="label">
         <span className="name">{d.name}</span>
-        {branch && <span className="chip sm branch-chip" title={branch}>{branch}</span>}
+        {branch && <Tooltip text={branch}><span className="chip sm branch-chip">{branch}</span></Tooltip>}
       </span>
       <span className="acts">
         {d.repo?.paseo && (
@@ -37,20 +36,19 @@ export function RepoRow({ d, active, here, open, icon, creating, toggle, newTree
         )}
         <IconButton icon="add" small label={`New chat in ${d.name}`} onClick={(e) => { e.stopPropagation(); start(); }} />
       </span>
-    </div>
+    </div></Tooltip>
   );
 }
 
 export function WorktreeRow({ w, removing, start, remove }: { w: Worktree; removing: boolean; start: () => void; remove: () => void }) {
   return (
-    <div
+    <Tooltip text={`${w.name}\n${w.cwd}${w.dirty ? `\n${w.dirty} uncommitted` : ''}${w.merged ? `\nPR #${w.merged} merged` : ''}${w.removable ? '' : '\nOpen, or used in the last 12 hours with no merged PR, so it cannot be removed yet'}`}><div
       className={`row session worktree ${removing ? 'removing' : ''}`}
-      title={`${w.name}\n${w.cwd}${w.dirty ? `\n${w.dirty} uncommitted` : ''}${w.merged ? `\nPR #${w.merged} merged` : ''}${w.removable ? '' : '\nOpen, or used in the last 12 hours with no merged PR, so it cannot be removed yet'}`}
     >
       <Icon name="git-branch" small />
       <span className="name">{removing ? 'Removing… ' : ''}{w.name.split('/').pop()}</span>
-      {w.dirty > 0 && <span className="dirty" title={`${w.dirty} uncommitted`}>M</span>}
-      {w.merged && <span className="merged" title={`PR #${w.merged} merged`}>Merged</span>}
+      {w.dirty > 0 && <Tooltip text={`${w.dirty} uncommitted`}><span className="dirty">M</span></Tooltip>}
+      {w.merged && <Tooltip text={`PR #${w.merged} merged`}><span className="merged">Merged</span></Tooltip>}
       <span className="when">{ago(w.lastActive)}</span>
       {removing ? (
         <span className="busy"><Icon name="loading" small spin /></span>
@@ -62,19 +60,19 @@ export function WorktreeRow({ w, removing, start, remove }: { w: Worktree; remov
           )}
         </span>
       )}
-    </div>
+    </div></Tooltip>
   );
 }
 
 export function SessionRow({ s, selected, opening, open, remove }: { s: ChatSession; selected: boolean; opening: boolean; open: () => void; remove: () => void }) {
   return (
-    <div className={`row session ${selected ? 'selected' : ''}`} title={`${s.title}\n${s.cwd}${s.gitBranch ? `\n${s.gitBranch}` : ''}`} onClick={open}>
+    <Tooltip text={`${s.title}\n${s.cwd}${s.gitBranch ? `\n${s.gitBranch}` : ''}`}><div className={`row session ${selected ? 'selected' : ''}`} onClick={open}>
       <span className="name">{opening ? 'Opening… ' : ''}{s.title}</span>
       <span className="when">{s.subs && `${s.subs} · `}{providerMark(s.provider) && `${providerMark(s.provider)} · `}{ago(s.lastModified)}</span>
       <span className="acts">
         <IconButton icon="trash" small label="Delete chat" onClick={(e) => { e.stopPropagation(); remove(); }} />
       </span>
-    </div>
+    </div></Tooltip>
   );
 }
 
@@ -101,11 +99,11 @@ export function FolderRows({ d, active, icon, here, open, creating, removing, fu
     <div>
       <RepoRow d={d} active={active} here={here} open={open} icon={icon} creating={Boolean(creating)} toggle={on.toggle} newTree={on.newTree} start={() => on.start(d.cwd)} />
       {creating?.repo === d.cwd && (
-        <div className="row session worktree removing" title={creating.branch}>
+        <Tooltip text={creating.branch}><div className="row session worktree removing">
           <Icon name="git-branch" small />
           <span className="name">Creating {creating.branch}…</span>
           <span className="busy"><Icon name="loading" small spin /></span>
-        </div>
+        </div></Tooltip>
       )}
       {open && d.trees.map((w) => <WorktreeRow key={w.id} w={w} removing={removing.has(w.id)} start={() => on.start(w.cwd)} remove={() => on.removeTree(w)} />)}
       {open && (full || filter ? d.chats : d.chats.slice(0, PAGE)).map((c) => <SessionRow key={c.sessionId} s={c} selected={c.sessionId === currentRow} opening={opening === c.sessionId} open={() => on.open(c.sessionId)} remove={() => on.remove(c)} />)}

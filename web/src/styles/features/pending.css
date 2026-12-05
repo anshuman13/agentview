@@ -81,7 +81,7 @@ button.pd-option {
 .rv-hunk .pd-actions { justify-content: flex-end; }
 
 .ask-hover {
-  position: fixed; z-index: var(--z-popover); width: calc(var(--column-w) - var(--sp-20)); max-width: calc(100vw - var(--sp-8)); overflow: auto;
+  position: fixed; z-index: var(--z-popover); top: var(--y); left: var(--x); max-height: calc(100vh - var(--y) - var(--sp-4)); width: calc(var(--column-w) - var(--sp-20)); max-width: calc(100vw - var(--sp-8)); overflow: auto;
   display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-md);
 }

@@ -10,7 +10,7 @@ import { Diff } from '../cards/Pending';
 import { editPairs } from '../../../../shared/edits';
 import { shellTokens } from '../../../../shared/shellTokens';
 import { LinkAction, TranscriptBox } from './Box';
-import { Badge, IconButton } from '../../ui';
+import { Badge, IconButton, Tooltip } from '../../ui';
 import { copyText } from '../../codex/view';
 import { agentSummary } from '../../sessions/agents';
 import { denied, duration, exploreLabel, firstLine, foldOpen, relPath, stepLabel, stepTone, type Item, type StepItem, type ToolResult, type ToolUse } from './steps';
@@ -39,10 +39,10 @@ export function Step({ use, result, cwd, settled }: { use: ToolUse; result?: Too
   return (
     <div className={`tr-step tr-act t-${tone} ${state} ${open ? 'open' : ''}`} onClick={() => setOpen((v) => !v)}>
       <span className="tr-mark">{state === 'pending' ? <Icon name="loading" small spin /> : <Icon name={STEP_ICONS[tone]} small />}</span>
-      <span className="tr-text" title={object} role="button" tabIndex={0} aria-expanded={open} onKeyDown={clickOnKey}>{verb && <span className="tr-verb">{verb} </span>}{url ? <a className="tr-obj" href={url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{object}</a> : <span className={`tr-obj ${mono ? 'mono' : ''}`}>{object}</span>}</span>
+      <Tooltip text={object}><span className="tr-text" role="button" tabIndex={0} aria-expanded={open} onKeyDown={clickOnKey}>{verb && <span className="tr-verb">{verb} </span>}{url ? <a className="tr-obj" href={url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{object}</a> : <span className={`tr-obj ${mono ? 'mono' : ''}`}>{object}</span>}</span></Tooltip>
       {note ? <span className="tr-note">{note}</span> : <span className="tr-dur">{dur}</span>}
       <span className="tr-chev"><Icon name={open ? 'chevron-down' : 'chevron-right'} small /></span>
-      {cmd && !open && <span className="tr-cmd" title={cmd}><span className="sh-prompt">$ </span><Shell src={cmd.replace(/\s*\n\s*/g, '\n')} oneLine /></span>}
+      {cmd && !open && <Tooltip text={cmd}><span className="tr-cmd"><span className="sh-prompt">$ </span><Shell src={cmd.replace(/\s*\n\s*/g, '\n')} oneLine /></span></Tooltip>}
       {state === 'err' && !open && <span className="tr-err">{firstLine(result!.text) || 'Failed'}</span>}
       {state === 'denied' && !open && <span className="tr-err">Denied</span>}
       {open && <Detail use={use} result={result} />}

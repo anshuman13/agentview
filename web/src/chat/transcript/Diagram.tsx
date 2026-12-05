@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { copyText } from '../../codex/view';
+import { Pressable } from '../../ui';
 import { useThemeName } from '../../app/theme';
 import { diagramKey } from './diagramLogic';
 import { cachedDiagram, renderDiagram, type DiagramResult } from './renderDiagram';
@@ -39,9 +40,9 @@ export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) =
   return (
     <div className="md-code md-dia" onClick={(e) => e.stopPropagation()}>
       <div className="md-acts">
-        {onEdit && <button className="md-copy" onClick={() => onEdit(src)}>Edit</button>}
-        {!error && <button className="md-copy" aria-pressed={source} onClick={() => setSource(!source)}>Source</button>}
-        <button className="md-copy" onClick={() => copyText(src, 'Diagram copied')}>Copy</button>
+        {onEdit && <Pressable className="md-copy" onClick={() => onEdit(src)}>Edit</Pressable>}
+        {!error && <Pressable className="md-copy" aria-pressed={source} onClick={() => setSource(!source)}>Source</Pressable>}
+        <Pressable className="md-copy" onClick={() => copyText(src, 'Diagram copied')}>Copy</Pressable>
       </div>
       {svg !== null || !r ? <DiagramSvg svg={svg ?? ''} /> : <pre><code>{src}</code></pre>}
       {error && <div className="md-dia-err">{error}</div>}

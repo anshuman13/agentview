@@ -35,7 +35,7 @@ export function PopItems({ items, kind, popId, sel, choose }: Props) {
     const f = r.item as string;
     const base = f.lastIndexOf('/') + 1;
     return (
-      <li key={f} id={`${popId}-${i}`} role="option" aria-selected={i === sel} className={i === sel ? 'active' : ''} title={f} onMouseDown={(e) => { e.preventDefault(); choose(i); }}>
+      <li key={f} id={`${popId}-${i}`} role="option" aria-selected={i === sel} className={i === sel ? 'active' : ''} onMouseDown={(e) => { e.preventDefault(); choose(i); }}>
         <FileIcon name={f} />
         <span className="cp-name"><Hl text={f.slice(base)} hits={r.hits} from={base} /></span>
         <span className="cp-detail"><Hl text={f.slice(0, Math.max(base - 1, 0))} hits={r.hits} /></span>

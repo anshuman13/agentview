@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { embedded, send, setUi, useStore } from '../store';
-import { IconButton } from '../../ui';
+import { IconButton, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { chatPlace, useWorkspace } from '../../sessions/folders';
 
@@ -35,12 +35,12 @@ export function SideChat({ beside }: { beside: string }) {
     <section className="main pane center beside desktop-only">
       <div className="beside-head">
         <Icon name="comment-discussion" small />
-        <span className="name" title={chat ? `${chat.title}\n${chat.cwd}` : ''}>{chat ? `${chatPlace(folders, chat.cwd)} · ${chat.title}` : 'Chat'}</span>
+        {chat ? <Tooltip text={`${chat.title}\n${chat.cwd}`} describe={false}><span className="name">{`${chatPlace(folders, chat.cwd)} · ${chat.title}`}</span></Tooltip> : <span className="name">Chat</span>}
         <span className="spacer" />
         <IconButton icon="arrow-left" label="Show this chat in the main column" size="sm" small onClick={() => send({ type: 'view', id: beside })} />
         <IconButton icon="close" label="Close the side chat" size="sm" small onClick={() => setUi({ beside: null })} />
       </div>
-      <iframe key={beside} className="beside-frame" title="Side chat" src={`/?chat=${encodeURIComponent(beside)}`} />
+      <iframe key={beside} className="beside-frame" aria-label="Side chat" src={`/?chat=${encodeURIComponent(beside)}`} />
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { renameTitle, type RenameEvent } from './folders';
+import { TextField } from '../ui';
 
 export function RenameInput({ value, onSave, onCancel }: { value: string; onSave: (title: string) => void; onCancel: () => void }) {
   const [text, setText] = useState(value);
@@ -12,7 +13,7 @@ export function RenameInput({ value, onSave, onCancel }: { value: string; onSave
     else onCancel();
   };
   return (
-    <input
+    <TextField bare
       className="chat-rename"
       autoFocus
       maxLength={120}

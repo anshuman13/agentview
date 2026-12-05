@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useStore } from '../../app/store';
 import { allowBlocked, answerPermission, setMode, steer } from '../chatActions';
-import { Button, IconButton, Menu, MenuItem, Panel, ShowToggle } from '../../ui';
+import { Button, IconButton, Menu, MenuItem, Panel, ShowToggle, TextField, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { pressable, useOnUnmount } from '../../ui/util';
 import { touch } from '../../app/touch/touch';
@@ -57,7 +57,7 @@ function PermissionCard({ p, mode, first, auto }: CardProps & { auto?: boolean }
     <Panel ref={ref} className="pd" tabIndex={-1} role="group" aria-label={p.title}>
       <div className="pd-head">
         <Icon name={ICONS[p.toolName] ?? 'tools'} />
-        <span className="pd-title" title={p.title}>{p.title}</span>
+        <Tooltip text={p.title}><span className="pd-title">{p.title}</span></Tooltip>
       </div>
       <Body tool={p.toolName} input={p.input} title={p.title} />
       {p.detail && <div className="pd-desc">{p.detail}</div>}
@@ -85,15 +85,16 @@ function PlanCard({ p, mode, first, provider }: CardProps & { provider?: Provide
     <Panel ref={ref} className="pd" tabIndex={-1} role="group" aria-label={p.title}>
       <div className="pd-head">
         <Icon name="checklist" />
-        <span className="pd-title" title={p.title}>{p.title}</span>
+        <Tooltip text={p.title}><span className="pd-title">{p.title}</span></Tooltip>
       </div>
       {paragraphs.length > 0 && (
         <div className="pd-plan">
           {paragraphs.map((text, i) => (
             <div key={i} className="pd-para">
-              <div className="pd-para-text" title="Comment on this" {...pressable(() => setEditing(i))}><Markdown text={text} /></div>
+              <Tooltip text="Comment on this"><div className="pd-para-text" {...pressable(() => setEditing(i))}><Markdown text={text} /></div></Tooltip>
               {editing === i ? (
-                <input
+                <TextField
+                  bare
                   autoFocus
                   className="pd-other-input"
                   defaultValue={notes[i] ?? ''}

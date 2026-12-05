@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { deleteRequest } from './sessionApi';
 import { notice } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { Button, type ConfirmRequest, IconButton } from '../ui';
+import { Button, type ConfirmRequest, IconButton, Tooltip } from '../ui';
 import { chatMatches } from '../../../shared/chatSearch';
 import { queryWords } from '../../../shared/match';
 import type { BinnedSession } from '../../../shared/protocol';
@@ -68,13 +68,13 @@ export function Bin({ folders, filter, ask, onRestore }: { folders: Folder[]; fi
 
 export function BinRow({ b, folders, onRestore, onDelete }: { b: BinnedSession; folders: Folder[]; onRestore: () => void; onDelete: () => void }) {
   return (
-    <div className="row session recent" title={`${b.title}\n${b.cwd}\nDeleted for good after 7 days`}>
+    <Tooltip text={`${b.title}\n${b.cwd}\nDeleted for good after 7 days`}><div className="row session recent">
       <span className="name">{b.title || 'Untitled'}</span>
       <span className="when">{metaLine(repoName(folders, b.cwd), binLeft(b.deletedAt))}</span>
       <span className="acts">
         <IconButton icon="discard" small label="Restore chat" onClick={onRestore} />
         <IconButton icon="close" small label="Delete for good" onClick={onDelete} />
       </span>
-    </div>
+    </div></Tooltip>
   );
 }

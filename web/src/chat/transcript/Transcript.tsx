@@ -1,7 +1,7 @@
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { send, setAtLatest, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, EmptyState, IconButton, Loading } from '../../ui';
+import { Button, EmptyState, IconButton, Loading, Pressable, Tooltip } from '../../ui';
 import { Markdown } from '../Chat';
 import { BlockedCard } from '../cards/Pending';
 import { ReviewCard } from '../cards/ReviewCard';
@@ -166,10 +166,10 @@ function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill
       </div>
     </div>
     {!stuck && (behind || running) && (
-      <button className="tr-jump" aria-label={jumpLabel} title={jumpLabel} onClick={jump}>
+      <Tooltip text={jumpLabel} describe={false}><Pressable className="tr-jump" aria-label={jumpLabel} onClick={jump}>
         <Icon name="arrow-down" small />
         {replies > 0 && <span className="badge quiet">{replies > 9 ? '9+' : replies}</span>}
-      </button>
+      </Pressable></Tooltip>
     )}
     </div>
   );
@@ -185,7 +185,7 @@ function RowImpl({ it, cwd, settled, card, answer, fork, rewind, readOnly, fresh
     case 'assistant':
       return <div id={`turn-${it.id}`} className={`tr-assistant ${it.streaming ? 'streaming' : ''}`}><Markdown text={it.text} id={it.streaming ? undefined : it.id} fade={it.streaming} fresh={fresh} />{!it.streaming && (answer || rewind) && <div className="tr-acts">{answer && <IconButton icon="copy" label="Copy" onClick={() => copyReply(it.text.trim())} />}{fork && <IconButton icon="repo-forked" label="Fork from here" title="Starts a new chat from this point. This one stays as it is." onClick={() => forkReply(it.id)} />}{rewind && <RewindLink rewind={rewind} />}</div>}</div>;
     case 'system':
-      if (it.from) return <button type="button" className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: it.from! })}>{it.text}</button>;
+      if (it.from) return <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: it.from! })}>{it.text}</Pressable>;
       return <div className={`tr-system${it.error ? ' err' : ''}`}>{it.text}</div>;
     case 'step':
       if (it.use.name === ALARM_TOOL) return <AlarmCard use={it.use} result={it.result} running={!settled} />;

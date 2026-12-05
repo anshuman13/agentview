@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { send, useStore } from '../app/store';
-import { Badge, Button, Confirm, type ConfirmRequest, Panel, Section, sectionCount, Sheet } from '../ui';
+import { Badge, Button, Confirm, type ConfirmRequest, cssVars, Panel, Section, sectionCount, Sheet, TextField } from '../ui';
 import { money } from '../ui/util';
 import { billing } from '../../../shared/providers';
 import type { ChatRun, LiveChat } from '../../../shared/protocol';
@@ -9,7 +9,7 @@ import { tryColumn } from './triesLogic';
 function TriesColumns({ run, live, onOpen, onKeep }: { run: ChatRun; live: LiveChat[]; onOpen: (n: number) => void; onKeep: (n: number) => void }) {
   const tries = run.tries ?? [];
   return (
-    <div className="tb-grid" style={{ ['--tries' as string]: tries.length }}>
+    <div className="tb-grid" style={cssVars({ '--tries': tries.length })}>
       {tries.map((t) => {
         const c = tryColumn(run, t, live);
         return (
@@ -60,7 +60,7 @@ export function TriesBoard({ runId, onClose }: { runId: string; onClose: () => v
       <TriesColumns run={run} live={live} onOpen={openTry} onKeep={keep} />
       {open > 0 && (
         <div className="tb-send">
-          <input value={text} placeholder="Message to every open try" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && sendAll()} />
+          <TextField bare value={text} placeholder="Message to every open try" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && sendAll()} />
           <Button variant="filled" size="sm" disabled={!text.trim()} onClick={sendAll}>Send to all</Button>
         </div>
       )}

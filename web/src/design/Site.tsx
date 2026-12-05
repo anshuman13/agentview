@@ -96,7 +96,7 @@ export function DesignPage({ path }: { path?: string } = {}) {
           <Chip on={phone} onClick={() => pick('phone')}>Phone</Chip>
           <IconButton icon="link" label="Copy link to this page" size="sm" onClick={copyLink} />
         </div>
-        {phone ? <iframe key={`${theme}${page}`} className="ds-phone" title="Phone width" src={`${designPath(page)}?bare&theme=${theme}`} /> : <Guard retry key={page}>{body}</Guard>}
+        {phone ? <iframe key={`${theme}${page}`} className="ds-phone" aria-label="Phone width" src={`${designPath(page)}?bare&theme=${theme}`} /> : <Guard retry key={page}>{body}</Guard>}
       </div>
       <Toaster />
     </div>

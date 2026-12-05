@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { notice } from '../app/store';
 import { track } from '../app/featureUse';
-import { AskRow, Badge, Button, Confirm, type ConfirmRequest, IconButton, Menu, MenuItem, Row, Section, Sheet, ShowAll, Skeleton } from '../ui';
+import { AskRow, Badge, Button, Confirm, type ConfirmRequest, IconButton, Menu, MenuItem, Row, Section, Sheet, ShowAll, Skeleton, TextField } from '../ui';
 import { Counts, Files, splitDiff } from '../ui/DiffFiles';
 import { ago } from '../ui/util';
 import type { ChatRun } from '../../../shared/protocol';
@@ -20,7 +20,7 @@ function ReviseSheet({ onSend, onClose }: { onSend: (text: string) => Promise<un
       <Section label="Revise" />
       <div className="ui-group">
         <div className="ui-fields">
-          <textarea rows={4} autoFocus aria-label="What should change?" placeholder="What should change?" value={note} onChange={(e) => { setNote(e.target.value); setFailed(false); }} />
+          <TextField bare multiline rows={4} autoFocus aria-label="What should change?" placeholder="What should change?" value={note} onChange={(e) => { setNote(e.target.value); setFailed(false); }} />
           {failed && <div className="gl-note err" role="alert">Could not send the note. Your note is still here.</div>}
         </div>
       </div>

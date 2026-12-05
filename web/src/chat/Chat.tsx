@@ -97,7 +97,7 @@ export function Markdown({ text, id, files = true, fade, fresh }: { text: string
   if (blocks && seen.current === null) seen.current = born.current ? 0 : blocks.length;
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => (box.current && !blocks ? enhance(box.current) : undefined), [m, files, html, blocks, text]);
-  if (!m) return <div className="md" style={{ whiteSpace: 'pre-wrap' }}>{text}</div>;
+  if (!m) return <div className="md md-plain">{text}</div>;
   if (!files) return <div ref={box} className="md" onClick={onCopy} dangerouslySetInnerHTML={{ __html: m.mdNoFiles.parse(text, { async: false }) as string }} />;
   let body;
   if (html !== null) body = <div ref={box} className="md" onClick={onCopy} onContextMenu={onMenu} dangerouslySetInnerHTML={{ __html: html }} />;

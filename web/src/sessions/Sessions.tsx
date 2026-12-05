@@ -3,7 +3,7 @@ import { deleteRequest } from './sessionApi';
 import { send, setUi, useStore } from '../app/store';
 import { appSettings } from '../app/appSettings';
 import { Icon } from '../ui/Icon';
-import { Confirm, type ConfirmRequest, EmptyState, IconButton } from '../ui';
+import { Confirm, type ConfirmRequest, EmptyState, IconButton, Pressable } from '../ui';
 import type { LiveChat, SavedSession, Worktree } from '../../../shared/protocol';
 import { inside } from '../../../shared/util';
 import { pressable, save, stored } from '../ui/util';
@@ -127,7 +127,7 @@ export function Sessions() {
       </NeedsYou>
       <div className="side-switch">
         {(['work', 'personal'] as const).map((k) => (
-          <button key={k} className={segment === k ? 'active' : ''} onClick={() => pick(k)}>{k === 'work' ? 'Work' : 'Personal'} <span className="seg-count">{counts[k]}</span></button>
+          <Pressable key={k} className={segment === k ? 'active' : ''} onClick={() => pick(k)}>{k === 'work' ? 'Work' : 'Personal'} <span className="seg-count">{counts[k]}</span></Pressable>
         ))}
       </div>
       <div className="tree">

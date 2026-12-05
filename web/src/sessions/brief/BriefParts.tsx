@@ -6,7 +6,7 @@ import { AgentsPane, Loading } from '../../app/lazy';
 import { Back } from '../../app/touch/back';
 import { newChat } from '../../app/newChat';
 import { askChat } from '../../chat/chatActions';
-import { IconButton } from '../../ui';
+import { IconButton, Tooltip } from '../../ui';
 import { useLongPress } from '../../ui/longPress';
 import { command } from '../../ui/util';
 import { RenameInput } from '../RenameInput';
@@ -24,14 +24,14 @@ export function BriefHead({ title, cwd, live, savedId, phone, running, hasChange
   return (
     <div className="timeline-head">
       {phone && <IconButton icon="menu" label="Chats" onClick={() => command('view:chats')} />}
-      <span className="tl-name" title={cwd ? `${title}\n${cwd}` : title}>
+      <Tooltip text={cwd ? `${title}\n${cwd}` : title}><span className="tl-name">
         {renaming ? (
           <RenameInput value={title} onSave={(t) => { setRenaming(false); void renameChat(savedId!, t); }} onCancel={() => setRenaming(false)} />
         ) : (
           <b className={startRename ? 'editable' : undefined} onDoubleClick={startRename} onPointerDown={press?.down} onPointerMove={press?.move} onPointerUp={press?.up} onPointerCancel={press?.cancel} onContextMenu={press ? (e) => press.menu(e.nativeEvent) : undefined}>{title}</b>
         )}
         {(cwd || live?.pr) && <small>{cwd?.split('/').pop()}{cwd && live?.pr && ' · '}{live?.pr && <ChatPr n={live.pr} checks={live.prChecks} cwd={cwd ?? ''} className="tl-pr" />}</small>}
-      </span>
+      </span></Tooltip>
       <span className="spacer" />
       {phone && <IconButton icon="edit" label="New chat" onClick={() => newChat({ cwd })} />}
       <ChatDetailsMenu icon={phone ? 'kebab-vertical' : undefined} running={running} hasChanges={hasChanges} review={() => askChat(REVIEW_LOCAL)} rename={startRename} />

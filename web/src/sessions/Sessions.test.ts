@@ -437,11 +437,11 @@ describe('RepoRow', () => {
   const folder = (branch: string): Folder => buildFolders([{ ...repo('shop'), branch, dirty: 3 }], [], [chat('/w/shop', 5)])[0];
   const render = (d: Folder) => renderToStaticMarkup(createElement(RepoRow, { d, active: true, here: false, open: true, icon: 'folder', creating: false, toggle() {}, newTree() {}, start() {} }));
 
-  it('shows the name and a non-default branch, with the changes in the title only', () => {
+  it('shows the name and a non-default branch, with the changes in the tooltip only', () => {
     const html = render(folder('feature-x'));
     expect(html).toContain('shop');
     expect(html).toContain('feature-x');
-    expect(html).toContain('title="/w/shop\n3 uncommitted"');
+    expect(html).toMatch(/role="tooltip"[^>]*>\/w\/shop\n3 uncommitted</);
     expect(html).not.toMatch(/class="(dirty|count|when)"/);
   });
 

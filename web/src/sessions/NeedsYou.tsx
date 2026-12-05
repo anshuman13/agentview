@@ -3,7 +3,7 @@ import { matcher, queryWords } from '../codex/data/ask/match';
 import { notice, send, useStore } from '../app/store';
 import { attentionPost } from './sessionApi';
 import { Icon } from '../ui/Icon';
-import { IconButton } from '../ui';
+import { IconButton, Tooltip } from '../ui';
 import { ATTENTION_LABEL, type AttentionItem } from '../../../shared/protocol';
 import { ago, pressable } from '../ui/util';
 import { PullState, usePullRequests } from '../ops/pulls';
@@ -41,7 +41,7 @@ export function NeedsYou({ n, filter, children }: { n: number; filter: string; c
       <div className="group">Needs you <span className="badge waiting">{n + items.length}</span></div>
       {children}
       {items.map((it) => (
-        <div key={it.id} className={`row session live two ${busy === it.id ? 'removing' : ''}`} title={`${ATTENTION_LABEL[it.kind]}\n${it.title}\n${it.url}`} {...pressable(() => { const id = it.chatId ?? it.fixing; id ? send({ type: 'view', id }) : window.open(it.url, '_blank'); })}>
+        <Tooltip key={it.id} text={`${ATTENTION_LABEL[it.kind]}\n${it.title}\n${it.url}`}><div key={it.id} className={`row session live two ${busy === it.id ? 'removing' : ''}`} {...pressable(() => { const id = it.chatId ?? it.fixing; id ? send({ type: 'view', id }) : window.open(it.url, '_blank'); })}>
           <span className={`state ${it.kind}`}><Icon name={ATTENTION_ICON[it.kind]} small /></span>
           <span className="lines">
             <span className="l1">
@@ -59,7 +59,7 @@ export function NeedsYou({ n, filter, children }: { n: number; filter: string; c
             <IconButton icon="sparkle" label="Ask the agent to handle this" size="sm" onClick={(e) => { e.stopPropagation(); void ask(it); }} />
             <IconButton icon="close" label="Dismiss until it changes" size="sm" onClick={(e) => { e.stopPropagation(); attentionPost('/api/attention/dismiss', it.id).catch(() => notice('Could not dismiss. It stays in Needs you.')); }} />
           </span>
-        </div>
+        </div></Tooltip>
       ))}
     </div>
   );

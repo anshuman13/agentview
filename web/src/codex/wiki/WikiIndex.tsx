@@ -3,10 +3,10 @@ import { useAssistantStore, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, sectionCount, Sheet } from '../../ui';
+import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Pressable, Row, Section, sectionCount, Sheet, TextField, toast, Tooltip } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { CardRow } from '../overview/CardRow';
-import { setView, showSnack, useFocusBack, useSpotBack, useView } from '../view';
+import { setView, useFocusBack, useSpotBack, useView } from '../view';
 import { AskBar } from './AskBar';
 import { Feed } from './Feed';
 import { Notes } from './Notes';
@@ -33,14 +33,14 @@ function sections(pages: Page[]) {
 
 export function Overview({ page }: { page: Page }) {
   return (
-    <button className="wk-overview" onClick={() => setView({ open: page.id, anchor: null })}>
+    <Pressable className="wk-overview" onClick={() => setView({ open: page.id, anchor: null })}>
       <span className="wk-overview-mark"><Icon name="organization" /></span>
       <span className="wk-overview-body">
         <span className="wk-overview-title">{pageTitle(page)}</span>
         <span className="wk-overview-summary">{page.summary}</span>
       </span>
       <Icon name="chevron-right" />
-    </button>
+    </Pressable>
   );
 }
 
@@ -48,17 +48,17 @@ function PageCard({ page, stats, query }: { page: Page; stats: Map<string | null
   const st = stats.get(page.id) ?? NO_STATS;
   const m = wikiCardSearch(page, query);
   return (
-    <button className="wk-card" onClick={() => setView({ open: page.id, anchor: null })}>
+    <Pressable className="wk-card" onClick={() => setView({ open: page.id, anchor: null })}>
       <PageTile page={page} />
       <span className="wk-card-title"><Hl text={pageTitle(page)} hits={m.titleHits} /></span>
       <span className="wk-card-summary"><Hl text={m.summary} hits={m.summaryHits} /></span>
       <span className="wk-card-foot">
         <span>{shortDate(Math.max(page.updated_at, st.updated))}</span>
         <span className="spacer" />
-        {st.contested > 0 && <span className="wk-flag" title={`${st.contested} contested`}><Icon name="warning" small /> {st.contested}</span>}
-        <span title="Claims">{plural(st.claims, 'claim')}</span>
+        {st.contested > 0 && <Tooltip text={`${st.contested} contested`}><span className="wk-flag"><Icon name="warning" small /> {st.contested}</span></Tooltip>}
+        <Tooltip text="Claims"><span>{plural(st.claims, 'claim')}</span></Tooltip>
       </span>
-    </button>
+    </Pressable>
   );
 }
 
@@ -67,7 +67,7 @@ function PageRow({ page, proposed }: { page: Page; proposed: Set<string | null> 
   const open = () => setView({ open: page.id, anchor: null });
   const archive = () => {
     void store.editRow('pages', page, { state: 'retired' });
-    showSnack(`Archived ${pageTitle(page)}`, () => void store.editRow('pages', page, { state: null }));
+    toast(`Archived ${pageTitle(page)}`, { undo: () => void store.editRow('pages', page, { state: null }) });
   };
   return (
     <CardRow
@@ -90,7 +90,7 @@ function Archived({ pages }: { pages: Page[] }) {
   const store = useAssistantStore();
   const restore = (p: Page) => {
     void store.editRow('pages', p, { state: null });
-    showSnack(`Restored ${pageTitle(p)}`, () => void store.editRow('pages', p, { state: 'retired' }));
+    toast(`Restored ${pageTitle(p)}`, { undo: () => void store.editRow('pages', p, { state: 'retired' }) });
   };
   return (
     <div className="ui-group">
@@ -116,7 +116,7 @@ function NewPageField({ sort, onDone }: { sort: number; onDone: () => void }) {
   };
   return (
     <div className="wk-card wk-new editing">
-      <input autoFocus enterKeyHint="done" value={title} placeholder="Page title" aria-label="Page title" onChange={(e) => setTitle(e.target.value)} onBlur={create}
+      <TextField bare autoFocus enterKeyHint="done" value={title} placeholder="Page title" aria-label="Page title" onChange={(e) => setTitle(e.target.value)} onBlur={create}
         onKeyDown={(e) => { if (e.key === 'Enter') create(); if (e.key === 'Escape') onDone(); }} />
     </div>
   );
@@ -180,7 +180,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
         search={(
           <label className="wk-search">
             <Icon name="search" small />
-            <input enterKeyHint="search" value={query} placeholder="Search" aria-label="Search the wiki" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
+            <TextField bare enterKeyHint="search" value={query} placeholder="Search" aria-label="Search the wiki" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
             {query && <IconButton icon="close" small label="Clear" onClick={() => setQuery('')} />}
           </label>
         )}

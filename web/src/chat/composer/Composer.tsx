@@ -27,7 +27,7 @@ import { providerLabel } from '../../../../shared/providers';
 import { composerPlaceholder } from '../../../../shared/composerText';
 import { QUICK_REPLIES, quickReplies } from '../../../../shared/quickReplies';
 import type { ChatEvent } from '../../../../shared/protocol';
-import { Chip } from '../../ui';
+import { Chip, Listbox, Pressable, TextField, Tooltip } from '../../ui';
 import { withElements, type PickedElement } from '../../../../shared/elementPick';
 import { withComments, type LineComment } from '../../../../shared/lineComment';
 
@@ -146,7 +146,9 @@ export const Composer = memo(function Composer() {
         {narrow && <AddMenu uploading={uploading} setPick={setPick} attach={attach} />}
         <div className="cp-text">
           <div ref={mirror} className="cp-mirror" aria-hidden><span className="cp-typed">{text}</span><span className="cp-ghost">{ghost}</span>{ghost && !touch() && <kbd className="cp-key">Tab</kbd>}</div>
-          <textarea
+          <TextField
+            bare
+            multiline
             ref={ta}
             value={text}
             rows={1}
@@ -171,17 +173,17 @@ export const Composer = memo(function Composer() {
         )}
         </div>
         {ghost && touch() && (
-          <button className="cp-suggest" title="Use this suggestion" onPointerDown={(e) => e.preventDefault()} onClick={() => apply(text + ghost)}>
+          <Tooltip text="Use this suggestion"><Pressable className="cp-suggest" onPointerDown={(e) => e.preventDefault()} onClick={() => apply(text + ghost)}>
             <Icon name="arrow-right" small /><span>{text.length > 12 && '…'}{text.slice(-12)}<b>{ghost}</b></span>
-          </button>
+          </Pressable></Tooltip>
         )}
         {!narrow && <ComposerFoot uploading={uploading} typed={typed} shell={ac.shell} setPick={setPick} attach={attach} dictate={dictate} submit={submit} />}
       </div>
       <ComposerStats hint={ac.shell ? 'Runs in the terminal' : ''} />
       {ac.open && (
-        <ul ref={ac.pop} id={popId} className="cp-pop" role="listbox" aria-label={ac.trigger?.kind === 'command' ? 'Commands' : 'Files'}>
+        <Listbox ref={ac.pop} id={popId} className="cp-pop" aria-label={ac.trigger?.kind === 'command' ? 'Commands' : 'Files'}>
           <PopItems items={ac.items} kind={ac.trigger?.kind} popId={popId} sel={ac.sel} choose={choose} />
-        </ul>
+        </Listbox>
       )}
       <Announcer key={chat} />
       <ChatSettings pick={pick} setPick={setPick} />

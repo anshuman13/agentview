@@ -1,11 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAssistantStore, useCodex } from '../data';
 import { approveAllChanges, approveChanges, proposals, rejectChanges, staleFacts, driftFacts, type Fact } from '../data/wiki/wiki';
-import { Button, MenuItem, Row, Section, sectionCount, ShowAll } from '../../ui';
+import { Button, MenuItem, Row, Section, sectionCount, ShowAll, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { plural } from '../../ui/util';
 import { Fold } from '../Fold';
-import { setView, showSnack } from '../view';
+import { setView } from '../view';
 import { useClaimEdits } from './useClaimEdits';
 import { REVIEW, shortDate } from './shared';
 import { meetingTitle, pageTitle } from '../../../../shared/util';
@@ -34,7 +34,7 @@ export function useReview() {
     run_.at = now;
     const all = run_;
     const label = all.n > n ? `${text}, ${all.n} in a row` : text;
-    showSnack(label, () => { all.undos.reverse().forEach((u) => u()); run_ = { undos: [], n: 0, at: 0 }; }, all.n >= BATCH ? BATCH_MS : undefined);
+    toast(label, { undo: () => { all.undos.reverse().forEach((u) => u()); run_ = { undos: [], n: 0, at: 0 }; }, ms: all.n >= BATCH ? BATCH_MS : undefined });
   };
   return {
     approve: (list: Fact[]) => run(approveAllChanges(list, store.snapshot().pages, store.snapshot().facts), `Approved ${plural(list.length, 'claim')}`, list.length),

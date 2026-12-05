@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { embedded, markUnread, notice, rootOf, send, useStore } from '../app/store';
 import { tauriInvoke } from '../app/runtime/tauri';
 import { Icon } from '../ui/Icon';
-import { type ConfirmRequest, MenuItem, MenuSeparator, QuickPick, Row } from '../ui';
+import { type ConfirmRequest, MenuItem, MenuSeparator, QuickPick, Row, toast, Tooltip } from '../ui';
 import { type ChatRun, type LiveChat, type SavedSession } from '../../../shared/protocol';
 import { providerMark, shortModel } from '../../../shared/providers';
 import { save } from '../ui/util';
@@ -11,7 +11,7 @@ import { ChatPr } from '../ops/pulls';
 import { archiveChat, buildsState, ownIds, CHAT_MENU_KEYS, chatMenuItems, nestChat, sectionChat, savedChats, chatSwipe, chatLine, chatBranch, chatState, closeChat, openChatWindow, renameChat, repoName, removeRequest, restoreChat, rootLookup, rowsById, since, type ChatSession, type ChatState, type Folder } from './folders';
 import { askLine } from './runLogic';
 import { Swipe } from '../codex/gestures/Swipe';
-import { copyText, showSnack } from '../codex/view';
+import { copyText } from '../codex/view';
 import { isMuted, setMuted } from '../app/runtime/mute';
 import { draftKey, draftLine, readDraft } from '../chat/composer/composerLogic';
 import { clock } from '../../../shared/util';
@@ -33,11 +33,11 @@ export const chatActions = (setChats: SetChats, ask: (r: ConfirmRequest) => void
   const archived = (s: SavedSession, pinned: boolean, pin?: Pin) => () => {
     const builds = new Set((s as ChatSession).buildMembers);
     setChats((l) => l.filter((x) => x.sessionId !== s.sessionId && x.parentId !== s.sessionId && !builds.has(x.sessionId)));
-    showSnack('Archived', async () => {
+    toast('Archived', { undo: async () => {
       if (!(await restoreChat(s.sessionId))) return notice('Could not restore the chat. It is still in the bin.');
       setChats((l) => [s, ...l]);
       if (pinned) await pin?.(true);
-    });
+    } });
   };
   return {
     rename: (id, title) => void renameChat(id, title),
@@ -144,7 +144,7 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
   const saved: SavedSession = { sessionId: sessionId!, title, cwd, gitBranch: null, lastModified };
   const swipePin = async () => {
     const on = swipe.right === 'pin';
-    if (await onPin!(on)) showSnack(on ? 'Pinned' : 'Unpinned', () => void onPin!(!on));
+    if (await onPin!(on)) toast(on ? 'Pinned' : 'Unpinned', { undo: () => void onPin!(!on) });
   };
   const row = (
     <div className={`chat-row ${unread ? 'unread' : ''}`}>
@@ -156,7 +156,7 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
         meta={meta}
         aria-current={selected || undefined}
         leading={<StateDot state={shown} />}
-        state={run && !run.needsYou ? <RunTag run={run} /> : muted ? <span title="Muted" className="chat-muted"><Icon name="bell-slash" small /></span> : null}
+        state={run && !run.needsYou ? <RunTag run={run} /> : muted ? <Tooltip text="Muted"><span className="chat-muted"><Icon name="bell-slash" small /></span></Tooltip> : null}
         onClick={onOpen}
         onDoubleClick={sessionId ? (e) => { if ((e.target as HTMLElement).closest('.ui-row-title')) setRenaming(true); } : undefined}
         onLongPress={sessionId ? () => setRenaming(true) : undefined}

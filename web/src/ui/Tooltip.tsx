@@ -52,6 +52,7 @@ export function Tooltip({ text, placement = 'top', describe = true, children }: 
   type Handler = ((e: never) => void) | undefined;
   const p = children.props as Record<string, Handler | CSSProperties | undefined>;
   const both = (key: string, mine: (e: never) => void) => (e: never) => { (p[key] as Handler)?.(e); mine(e); };
+  if (!text) return children;
   return (
     <>
       {cloneElement(children, {

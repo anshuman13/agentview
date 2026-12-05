@@ -16,7 +16,7 @@
 .page-settings .page-body > .ui-section:first-child .ui-section-head { padding-top: var(--sp-4); }
 .st-actions { display: flex; justify-content: flex-end; gap: var(--sp-4); padding: var(--sp-4) var(--sp-8) var(--sp-8); }
 @media (min-width: 901px) {
-  .page-settings :is(.page-hero, .page-body) { width: 100%; max-width: calc(732px + 2 * var(--sp-12)); margin: 0 auto; }
+  .page-settings :is(.page-hero, .page-body) { width: 100%; max-width: calc(calc(var(--page-w) - var(--size-xl)) + 2 * var(--sp-12)); margin: 0 auto; }
   .page-settings .page-body { padding: 0 var(--sp-12); }
 }
 .mt-page.sk-page { max-width: none; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: var(--sp-4); }
@@ -35,9 +35,9 @@
 .sk-thumb iframe { display: block; border: 0; transform-origin: top left; }
 .sk-cell { position: relative; min-width: 0; }
 .sk-cell .ui-card { width: 100%; }
-.sk-cell .ui-card-body { padding-right: calc(var(--sp-6) + 28px); }
+.sk-cell .ui-card-body { padding-right: calc(var(--sp-6) + var(--size-xl)); }
 .sk-menu { position: absolute; right: var(--sp-3); bottom: var(--sp-4); }
-.page-search { display: flex; align-items: center; gap: var(--sp-3); max-width: 360px; height: 36px; margin-bottom: var(--sp-6); padding: 0 var(--sp-6); border: 1px solid transparent; border-radius: var(--radius); background: var(--field); color: var(--fg-faint); transition: border-color var(--dur); }
+.page-search { display: flex; align-items: center; gap: var(--sp-3); max-width: var(--field-w); height: var(--control-md); margin-bottom: var(--sp-6); padding: 0 var(--sp-6); border: 1px solid transparent; border-radius: var(--radius); background: var(--field); color: var(--fg-faint); transition: border-color var(--dur); }
 .page-search:focus-within { border-color: var(--border-strong); color: var(--fg-muted); }
 .page-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: var(--fs-md); }
 .page-search input::-webkit-search-cancel-button { display: none; }

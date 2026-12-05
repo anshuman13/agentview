@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { send, useStore } from '../app/store';
 import { Back } from '../app/touch/back';
-import { Button, Chip, EmptyState, Section } from '../ui';
+import { Button, Chip, EmptyState, Pressable, Section, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { AgentRow, STATUS_ICON } from './AgentRow';
 import { Markdown } from '../chat/Chat';
@@ -87,14 +87,14 @@ function AgentDetail({ a, cwd, now, stack, onBack }: { a: Agent; cwd: string; no
   const meta = [a.type, a.model, took(a, now), usage && tokens(usage.tokens), usage && plural(usage.toolUses, 'tool use'), a.info?.background && 'background'].filter(Boolean);
   return (
     <div className="ag-detail">
-      {!stack && <button className="ag-back mobile-only" onClick={onBack}><Icon name="arrow-left" small /> Agents</button>}
+      {!stack && <Pressable className="ag-back mobile-only" onClick={onBack}><Icon name="arrow-left" small /> Agents</Pressable>}
       <Section
-        label={<><span className={`ag-mark ${a.status}`}><Icon name={STATUS_ICON[a.status]} small spin={running} /></span> <span title={a.description}>{a.description}</span></>}
+        label={<><span className={`ag-mark ${a.status}`}><Icon name={STATUS_ICON[a.status]} small spin={running} /></span> <Tooltip text={a.description}><span>{a.description}</span></Tooltip></>}
         action={running && !a.group && canStop && <Button size="sm" icon="debug-stop" title="Stop this agent" onClick={() => send({ type: 'stop_task', toolUseId: a.id })}>Stop</Button>}
       />
       <div className="ag-meta">{meta.join(' · ')}</div>
       {running && a.info?.progress && <div className="ag-progress">{a.info.progress}</div>}
-      {running && <div className="muted small" title={new Date(a.lastAt).toLocaleString()}>Last activity {elapsed(now - a.lastAt)} ago{a.lastStep && ` · ${a.lastStep}`}</div>}
+      {running && <Tooltip text={new Date(a.lastAt).toLocaleString()}><div className="muted small">Last activity {elapsed(now - a.lastAt)} ago{a.lastStep && ` · ${a.lastStep}`}</div></Tooltip>}
       <section className="ag-report">
         {running ? <div className="muted small">The report shows here when the agent finishes.</div> : <><Markdown text={reportText(a)} /><Button size="sm" icon="copy" onClick={() => copyText(reportText(a), 'Report copied')}>Copy report</Button></>}
       </section>

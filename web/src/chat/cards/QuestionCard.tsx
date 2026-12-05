@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from 'react';
 import { answerQuestion } from '../chatActions';
-import { Button, Panel } from '../../ui';
+import { Button, Panel, Pressable, TextField } from '../../ui';
 import type { PendingQuestion } from '../../../../shared/protocol';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
@@ -53,7 +53,8 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
         {other === null ? (
           <Option n={qq.options.length + 1} multi={multi} on={false} onPick={() => setOther('')} label="Other" className="pd-other" />
         ) : (
-          <input
+          <TextField
+            bare
             autoFocus
             className="pd-other-input"
             value={other}
@@ -86,7 +87,7 @@ type OptionProps = { n: number; multi: boolean; on: boolean; label: string; desc
 
 function Option({ n, multi, on, label, description, preview, className, onPick }: OptionProps) {
   return (
-    <button className={`pd-option${on ? ' on' : ''}${className ? ` ${className}` : ''}`} role={multi ? 'checkbox' : 'radio'} aria-checked={on} onClick={onPick}>
+    <Pressable className={`pd-option${on ? ' on' : ''}${className ? ` ${className}` : ''}`} role={multi ? 'checkbox' : 'radio'} aria-checked={on} onClick={onPick}>
       {multi ? <span className="pd-mark" aria-hidden>{on ? '[x]' : '[ ]'}</span> : <span className="pd-dot" aria-hidden />}
       <span className="pd-opt">
         <span className="pd-opt-label">{label}</span>
@@ -95,6 +96,6 @@ function Option({ n, multi, on, label, description, preview, className, onPick }
       </span>
       {!multi && !className && <span className="pd-pick" aria-hidden>Pick</span>}
       <kbd>{n}</kbd>
-    </button>
+    </Pressable>
   );
 }

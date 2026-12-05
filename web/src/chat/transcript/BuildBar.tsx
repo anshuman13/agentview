@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChatEvent, SpawnedBuild } from '../../../../shared/protocol';
 import { Icon } from '../../ui/Icon';
 import { pressable } from '../../ui/util';
+import { Tooltip } from '../../ui';
 import { showChat } from '../../sessions/openChat';
 import { fetchSpawnedBuilds } from '../chatApi';
 import { buildRows, openBuilds } from './buildCardLogic';
@@ -25,13 +26,13 @@ export function BuildBar({ sessionId, events }: { sessionId: string | null; even
   return (
     <div className="tr-buildbar">
       {rows.map((b) => (
-        <div key={b.sessionId} className="tr-buildbar-row" title={b.meta} {...pressable(() => showChat(b.chatId ? { chatId: b.chatId, sessionId: b.sessionId } : { sessionId: b.sessionId }))}>
+        <Tooltip key={b.sessionId} text={b.meta}><div className="tr-buildbar-row" {...pressable(() => showChat(b.chatId ? { chatId: b.chatId, sessionId: b.sessionId } : { sessionId: b.sessionId }))}>
           <Icon name="tools" small />
           <span className="tr-buildbar-title">{b.title}</span>
           {b.meta && <span className="tr-buildbar-meta">{b.meta}</span>}
           <span className={`chat-run ${b.needs ? 'warn' : ''}`}>{b.status}</span>
           <Icon name="chevron-right" small />
-        </div>
+        </div></Tooltip>
       ))}
     </div>
   );

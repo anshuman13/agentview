@@ -1,7 +1,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import { contestOf, sourcesOf, type Fact } from '../data/wiki/wiki';
 import type { Mentions } from '../data/meetings/mentions';
-import { Button, IconButton, Row } from '../../ui';
+import { Button, IconButton, Row, TextField } from '../../ui';
 import { ago } from '../../ui/util';
 import { Swipe } from '../gestures/Swipe';
 import { SourceChip } from './Chips';
@@ -13,7 +13,7 @@ import { actionsFor, shortDate, type ClaimButton } from './shared';
 export function ClaimTextForm({ draft, setDraft, onSave, onCancel, rows }: { draft: string; setDraft: (v: string) => void; onSave: () => void; onCancel: () => void; rows: number }) {
   return (
     <span className="wk-contest-form">
-      <textarea autoFocus rows={rows} value={draft} aria-label="Claim" onChange={(e) => setDraft(e.target.value)}
+      <TextField bare multiline autoFocus rows={rows} value={draft} aria-label="Claim" onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === 'Escape') onCancel(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onSave(); }} />
       <span className="wk-contest-btns">
         <Button onClick={onCancel}>Cancel</Button>
@@ -80,7 +80,7 @@ export const Claim = memo(function Claim({ fact, old, page, flash, mentions, sta
       </Swipe>
       {contesting && (
         <div className="wk-contest-form">
-          <textarea autoFocus rows={2} value={note} aria-label="Why this claim is wrong" placeholder="What is wrong or out of date? Link a source if you have one." onChange={(e) => setNote(e.target.value)}
+          <TextField bare multiline autoFocus rows={2} value={note} aria-label="Why this claim is wrong" placeholder="What is wrong or out of date? Link a source if you have one." onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') setContesting(false); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) contest(); }} />
           <div className="wk-contest-btns">
             <Button onClick={() => setContesting(false)}>Cancel</Button>

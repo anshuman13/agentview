@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { embedded, markSeen, markUnread, notice, send, setUi, useStore } from '../app/store';
-import { showSnack } from '../codex/view';
-import { Confirm, type ConfirmRequest, EmptyState, IconButton } from '../ui';
+import { Confirm, type ConfirmRequest, EmptyState, IconButton, toast } from '../ui';
 import type { LiveChat } from '../../../shared/protocol';
 import { plural, save, stored } from '../ui/util';
 import { Bin } from './Bin';
@@ -134,7 +133,7 @@ export function OpenChats() {
   const done = useMemo(() => listedDone(groups, pinnedRows, sectionRows, seen, savedById), [groups, pinnedRows, sectionRows, seen, savedById]);
   const markAllRead = () => {
     done.forEach(markSeen);
-    showSnack(`Marked ${plural(done.length, 'chat')} as read`, () => done.forEach(markUnread));
+    toast(`Marked ${plural(done.length, 'chat')} as read`, { undo: () => done.forEach(markUnread) });
   };
   const unread = useMemo(() => unreadOrder(order, live, savedById, seen), [order, live, savedById, seen]);
   useChatKeys(order, viewing, unread);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton } from '../../ui';
+import { Button, IconButton, TextField, Tooltip } from '../../ui';
 import { stepMatch } from '../../ui/util';
 import { loadEarlier, rootOf } from '../../app/store';
 import { findInChat, findStart } from '../../../../shared/findInChat';
@@ -79,12 +79,12 @@ export function FindBar({ events, earlier, start, go, onClose }: { events: ChatE
     <div className="tr-find">
       <label className="jb-search">
         <Icon name="search" small />
-        <input ref={input} value={query} placeholder="Find in chat" aria-label="Find in chat" onChange={(e) => { setQuery(e.target.value); setCur(0); }} onKeyDown={(e) => {
+        <TextField bare ref={input} value={query} placeholder="Find in chat" aria-label="Find in chat" onChange={(e) => { setQuery(e.target.value); setCur(0); }} onKeyDown={(e) => {
           if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
           else if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
         }} />
       </label>
-      {query.trim().length >= 2 && <span className="muted small tr-find-count" title={label}>{label}</span>}
+      {query.trim().length >= 2 && <Tooltip text={label}><span className="muted small tr-find-count">{label}</span></Tooltip>}
       {query.trim().length >= 2 && !hits.length && earlier > 0 ? (
         <Button size="sm" disabled={loading} onClick={() => { setLoading(true); loadEarlier().finally(() => setLoading(false)); }}>{loading ? 'Loading…' : 'Load earlier'}</Button>
       ) : (

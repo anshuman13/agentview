@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { allRecipes, matchRecipes, type Recipe } from '../data/ask/recipes';
+import { Listbox } from '../../ui';
 
 export function useRecipes(q: string, fill: (text: string) => void) {
   const [index, setIndex] = useState(0);
@@ -22,13 +23,13 @@ export function useRecipes(q: string, fill: (text: string) => void) {
   };
 
   const menu = open && (
-    <ul className="wk-recipes" role="listbox" id={id}>
+    <Listbox className="wk-recipes" id={id}>
       {list.map((r, i) => (
         <li key={r.id} id={`${id}-${i}`} role="option" aria-selected={i === index} className={i === index ? 'on' : ''} onMouseEnter={() => setIndex(i)} onMouseDown={(e) => { e.preventDefault(); pick(r); }}>
           {r.title}
         </li>
       ))}
-    </ul>
+    </Listbox>
   );
 
   // The field keeps focus; these tell a screen reader which recipe the arrows are on.

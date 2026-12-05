@@ -1,4 +1,4 @@
-import type { ChangeEvent, ComponentPropsWithRef, ReactNode, Ref } from 'react';
+import type { ChangeEvent, ComponentPropsWithRef, KeyboardEventHandler, ReactEventHandler, ReactNode, Ref } from 'react';
 import { useFieldIds } from './a11y';
 import { Icon } from './Icon';
 import { cx } from './util';
@@ -44,7 +44,10 @@ function useField({ id, hint, error, invalid }: { id?: string } & Common) {
 }
 
 type TextFieldElement = HTMLInputElement & HTMLTextAreaElement;
-type NativeText = Omit<ComponentPropsWithRef<'input'>, 'size' | 'onChange' | 'ref'>;
+type NativeText = Omit<ComponentPropsWithRef<'input'>, 'size' | 'onChange' | 'onKeyDown' | 'onSelect' | 'ref'> & {
+  onKeyDown?: KeyboardEventHandler<TextFieldElement>;
+  onSelect?: ReactEventHandler<TextFieldElement>;
+};
 
 // A labelled text input, or a textarea with multiline. Placeholder is the hint for short fields; error marks it
 // invalid and says why under it.

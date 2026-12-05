@@ -1,5 +1,6 @@
 import { setUi, useStore } from '../store';
 import { Icon } from '../../ui/Icon';
+import { Pressable, Tooltip } from '../../ui';
 import { CacheItem, McpItem, RunsItem, UsageItem } from './StatusItems';
 import { canNotify, toggleNotify, useNotify } from '../runtime/notify';
 import { headerState } from '../../sessions/runLogic';
@@ -20,7 +21,7 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
   const notifying = useNotify();
   return (
     <footer className="statusbar desktop-only">
-      <button className="item project clickable" title={`${cwd}\nStart a chat in another repo (${keyText('⌘O')})`} aria-keyshortcuts={ariaKeys('⌘O')} onClick={() => setUi({ repoPicker: true })}><Icon name="folder" small /> {project}</button>
+      <Tooltip text={`${cwd}\nStart a chat in another repo (${keyText('⌘O')})`}><Pressable className="item project clickable" aria-keyshortcuts={ariaKeys('⌘O')} onClick={() => setUi({ repoPicker: true })}><Icon name="folder" small /> {project}</Pressable></Tooltip>
       <span className={`item ${state.tone === 'running' ? 'busy' : 'idle'}`}>
         <Icon name={ICON[state.tone]} small spin={state.tone === 'running'} /> {state.text}
       </span>
@@ -30,13 +31,15 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
       <UsageItem />
       <CacheItem />
       {canNotify && (
-        <button className="item clickable" title={notifying ? 'Notifying you when the agent finishes or needs you. Click to turn off' : 'Notify me when the agent finishes or needs you'} onClick={toggleNotify}>
-          <Icon name={notifying ? 'bell' : 'bell-slash'} small />
-        </button>
+        <Tooltip text={notifying ? 'Notifying you when the agent finishes or needs you. Click to turn off' : 'Notify me when the agent finishes or needs you'} describe={false}>
+          <Pressable className="item clickable" aria-label={notifying ? 'Notifying you when the agent finishes or needs you. Click to turn off' : 'Notify me when the agent finishes or needs you'} onClick={toggleNotify}>
+            <Icon name={notifying ? 'bell' : 'bell-slash'} small />
+          </Pressable>
+        </Tooltip>
       )}
-      <button className="item clickable" title={`Theme: ${THEME_NAMES[theme]}. Click to switch`} onClick={toggleTheme}><Icon name="color-mode" small /></button>
-      <button className="item clickable" title="Open on phone" onClick={onPhone}><Icon name="device-mobile" small /></button>
-      <button className="item clickable" title="Switch to another Mac" onClick={onMacs}><Icon name="vm" small /> {macName}</button>
+      <Tooltip text={`Theme: ${THEME_NAMES[theme]}. Click to switch`} describe={false}><Pressable className="item clickable" aria-label={`Theme: ${THEME_NAMES[theme]}. Click to switch`} onClick={toggleTheme}><Icon name="color-mode" small /></Pressable></Tooltip>
+      <Tooltip text="Open on phone" describe={false}><Pressable className="item clickable" aria-label="Open on phone" onClick={onPhone}><Icon name="device-mobile" small /></Pressable></Tooltip>
+      <Tooltip text="Switch to another Mac"><Pressable className="item clickable" onClick={onMacs}><Icon name="vm" small /> {macName}</Pressable></Tooltip>
       {!connected && <span className="item error"><Icon name="plug" small /> Disconnected</span>}
     </footer>
   );

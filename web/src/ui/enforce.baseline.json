@@ -1,170 +1,4 @@
 {
-  "app/palette/Palette.tsx": {
-    "aria-role": 2,
-    "raw-input": 1
-  },
-  "app/palette/PaletteEntries.tsx": {
-    "aria-role": 1,
-    "raw-button": 1
-  },
-  "app/shell/ActivityBar.tsx": {
-    "inline-style": 1,
-    "raw-button": 4,
-    "title-attr": 4
-  },
-  "app/shell/ConnectPopover.tsx": {
-    "raw-button": 2
-  },
-  "app/shell/EditorTabs.tsx": {
-    "raw-button": 1,
-    "title-attr": 1
-  },
-  "app/shell/Guard.tsx": {
-    "raw-button": 2
-  },
-  "app/shell/MacsPopover.tsx": {
-    "raw-input": 1
-  },
-  "app/shell/ModelsSettings.tsx": {
-    "raw-input": 2
-  },
-  "app/shell/Settings.tsx": {
-    "raw-button": 3,
-    "title-attr": 1
-  },
-  "app/shell/Shortcuts.tsx": {
-    "aria-role": 1,
-    "raw-input": 1
-  },
-  "app/shell/SidebarPane.tsx": {
-    "raw-button": 2
-  },
-  "app/shell/SideChat.tsx": {
-    "title-attr": 2
-  },
-  "app/shell/StatusBar.tsx": {
-    "raw-button": 5,
-    "title-attr": 5
-  },
-  "app/shell/StatusItems.tsx": {
-    "raw-button": 3,
-    "title-attr": 4
-  },
-  "app/shell/TabBar.tsx": {
-    "raw-button": 13,
-    "title-attr": 2
-  },
-  "chat/cards/Memory.tsx": {
-    "raw-input": 2
-  },
-  "chat/cards/Pending.tsx": {
-    "raw-input": 1,
-    "title-attr": 3
-  },
-  "chat/cards/QuestionCard.tsx": {
-    "raw-button": 1,
-    "raw-input": 1
-  },
-  "chat/Chat.tsx": {
-    "inline-style": 1
-  },
-  "chat/composer/AddMenu.tsx": {
-    "raw-input": 1
-  },
-  "chat/composer/BackgroundShells.tsx": {
-    "raw-button": 1,
-    "title-attr": 1
-  },
-  "chat/composer/Composer.tsx": {
-    "aria-role": 1,
-    "raw-button": 1,
-    "raw-input": 1,
-    "title-attr": 1
-  },
-  "chat/composer/ComposerFoot.tsx": {
-    "raw-button": 2,
-    "raw-input": 1,
-    "title-attr": 2
-  },
-  "chat/composer/ComposerPop.tsx": {
-    "title-attr": 1
-  },
-  "chat/composer/ComposerStats.tsx": {
-    "raw-button": 1,
-    "title-attr": 2
-  },
-  "chat/composer/ContextPanel.tsx": {
-    "inline-style": 3
-  },
-  "chat/transcript/AlarmCard.tsx": {
-    "title-attr": 1
-  },
-  "chat/transcript/BuildBar.tsx": {
-    "title-attr": 1
-  },
-  "chat/transcript/BuildCard.tsx": {
-    "title-attr": 1
-  },
-  "chat/transcript/Diagram.tsx": {
-    "raw-button": 3
-  },
-  "chat/transcript/FindBar.tsx": {
-    "raw-input": 1,
-    "title-attr": 1
-  },
-  "chat/transcript/Rewind.tsx": {
-    "raw-button": 1,
-    "title-attr": 1
-  },
-  "chat/transcript/StepRows.tsx": {
-    "title-attr": 2
-  },
-  "chat/transcript/TaskLines.tsx": {
-    "raw-button": 1,
-    "title-attr": 1
-  },
-  "chat/transcript/Transcript.tsx": {
-    "raw-button": 2,
-    "title-attr": 1
-  },
-  "chat/transcript/UserRow.tsx": {
-    "title-attr": 2
-  },
-  "codex/wiki/AskBar.tsx": {
-    "raw-button": 1,
-    "raw-input": 1,
-    "title-attr": 1
-  },
-  "codex/wiki/Chips.tsx": {
-    "title-attr": 1
-  },
-  "codex/wiki/Claim.tsx": {
-    "raw-input": 2
-  },
-  "codex/wiki/Notes.tsx": {
-    "raw-button": 2,
-    "raw-input": 2
-  },
-  "codex/wiki/Recipes.tsx": {
-    "aria-role": 1
-  },
-  "codex/wiki/WikiIndex.tsx": {
-    "raw-button": 2,
-    "raw-input": 2,
-    "title-attr": 2
-  },
-  "codex/wiki/WikiPageHead.tsx": {
-    "raw-input": 1
-  },
-  "codex/wiki/WikiPageParts.tsx": {
-    "raw-input": 1
-  },
-  "design/pages/field.tsx": {
-    "raw-input": 9
-  },
-  "design/Site.tsx": {
-    "title-attr": 1
-  },
   "finance/charts.tsx": {
     "inline-style": 21,
     "raw-button": 1,
@@ -233,83 +67,14 @@
   "ops/Usage.tsx": {
     "inline-style": 1
   },
-  "sessions/AgentRow.tsx": {
-    "title-attr": 2
-  },
-  "sessions/AgentsPane.tsx": {
-    "raw-button": 1,
-    "title-attr": 2
-  },
-  "sessions/AskHover.tsx": {
-    "inline-style": 1
-  },
-  "sessions/Bin.tsx": {
-    "title-attr": 1
-  },
-  "sessions/brief/Brief.tsx": {
-    "raw-button": 2,
-    "title-attr": 1
-  },
-  "sessions/brief/BriefParts.tsx": {
-    "title-attr": 1
-  },
-  "sessions/brief/HeadState.tsx": {
-    "raw-button": 1,
-    "title-attr": 6
-  },
-  "sessions/BuildRows.tsx": {
-    "title-attr": 1
-  },
-  "sessions/ChatRows.tsx": {
-    "title-attr": 1
-  },
-  "sessions/FilterInput.tsx": {
-    "raw-input": 1
-  },
-  "sessions/NeedsYou.tsx": {
-    "title-attr": 1
-  },
-  "sessions/NewChatSheet.tsx": {
-    "raw-input": 1
-  },
-  "sessions/OpenChatsParts.tsx": {
-    "title-attr": 2
-  },
-  "sessions/RenameInput.tsx": {
-    "raw-input": 1
-  },
-  "sessions/RepoRow.tsx": {
-    "title-attr": 7
-  },
-  "sessions/ReviewCard.tsx": {
-    "raw-input": 1
-  },
-  "sessions/Sessions.tsx": {
-    "raw-button": 1
-  },
-  "sessions/TriesBoard.tsx": {
-    "inline-style": 1,
-    "raw-input": 1
-  },
   "styles/features/browser.css": {
     "css-px": 7
   },
   "styles/features/changes.css": {
     "css-px": 3
   },
-  "styles/features/chats.css": {
-    "css-colour": 1,
-    "css-px": 11
-  },
   "styles/features/code.css": {
     "css-px": 19
-  },
-  "styles/features/composer.css": {
-    "css-px": 26,
-    "css-shadow": 2
-  },
-  "styles/features/connect.css": {
-    "css-px": 5
   },
   "styles/features/deploy.css": {
     "css-px": 3
@@ -337,30 +102,11 @@
   "styles/features/mcp.css": {
     "css-px": 55
   },
-  "styles/features/page.css": {
-    "css-px": 4
-  },
-  "styles/features/palette.css": {
-    "css-px": 9
-  },
   "styles/features/terminal.css": {
     "css-px": 1
   },
-  "styles/features/transcript.css": {
-    "css-duration": 2,
-    "css-px": 25
-  },
   "styles/features/travel.css": {
     "css-px": 16
-  },
-  "styles/features/usage.css": {
-    "css-px": 8
-  },
-  "styles/features/wiki.css": {
-    "css-duration": 1,
-    "css-px": 37,
-    "css-radius": 1,
-    "css-shadow": 1
   },
   "styles/features/workbench.css": {
     "css-duration": 1,

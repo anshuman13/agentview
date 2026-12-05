@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Chip, IconButton, Row, Section, Sheet } from '../../ui';
+import { Button, Chip, IconButton, Row, Section, Sheet, TextField } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import type { Provider } from '../../../../shared/protocol';
 import { MODEL_SLOTS, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/openrouter';
@@ -49,9 +49,9 @@ export function ModelsSettings() {
   const form = (
     <>
       <div className="ui-fields">
-        <input type="password" autoComplete="off" aria-label="OpenRouter key" placeholder={view?.maskedKey ? `Key saved (${view.maskedKey}), type to replace` : 'OpenRouter key'} value={key} onChange={(e) => setKey(e.target.value)} />
+        <TextField bare type="password" autoComplete="off" aria-label="OpenRouter key" placeholder={view?.maskedKey ? `Key saved (${view.maskedKey}), type to replace` : 'OpenRouter key'} value={key} onChange={(e) => setKey(e.target.value)} />
         {MODEL_SLOTS.map((s) => (
-          <input key={s} aria-label={`${NAME[s]} slot`} placeholder={`${NAME[s]} slot, an OpenRouter model id`} value={models[s] ?? ''} onChange={(e) => setModels({ ...models, [s]: e.target.value })} />
+          <TextField bare key={s} aria-label={`${NAME[s]} slot`} placeholder={`${NAME[s]} slot, an OpenRouter model id`} value={models[s] ?? ''} onChange={(e) => setModels({ ...models, [s]: e.target.value })} />
         ))}
       </div>
       <Row plain title="Default model" trailing={

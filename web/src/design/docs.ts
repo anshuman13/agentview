@@ -281,8 +281,8 @@ export const COMPONENTS: ComponentDoc[] = [
     dont: '"OK" and "Cancel", or a confirm for something Undo could take back',
   },
   {
-    name: 'QuickPick', slug: 'quickpick', exports: ['QuickPick'],
-    summary: 'A filtered list of choices under an anchor: type to filter, arrows to move, Enter to pick.',
+    name: 'QuickPick', slug: 'quickpick', exports: ['QuickPick', 'Overlay', 'Listbox'],
+    summary: 'A filtered list of choices under an anchor: type to filter, arrows to move, Enter to pick. Its parts are exported: Overlay (the dimmed panel with Back, also the command palette and shortcuts) and Listbox (the option list of any combobox).',
     props: [
       p('title', 'string', 'What is being picked'),
       p('note', 'string', 'One line under the title'),

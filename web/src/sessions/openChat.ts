@@ -1,7 +1,7 @@
 import { getState, send } from '../app/store';
 import type { ChatRun } from '../../../shared/protocol';
 import { stoppedText } from './runLogic';
-import { showSnack } from '../codex/view';
+import { toast } from '../ui';
 
 let looking = 0;
 export const turnPending = () => looking > 0;
@@ -38,5 +38,5 @@ export function showChat(ids: { chatId?: string | null; sessionId?: string | nul
 // Stops a run (Android Hub.runControl).
 export function stopRun(run: ChatRun) {
   send({ type: 'run', run: run.id, op: 'stop' });
-  showSnack(stoppedText(run));
+  toast(stoppedText(run));
 }

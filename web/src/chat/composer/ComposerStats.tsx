@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sinceHeard, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
+import { Pressable, Tooltip } from '../../ui';
 import { compactAt, type ChatEvent } from '../../../../shared/protocol';
 import { contextPercent, filesEdited } from './composerLogic';
 import { ContextPanel } from './ContextPanel';
@@ -36,10 +37,10 @@ export function ComposerStats({ hint }: { hint: string }) {
       {hint && <span className="cp-hint">{hint}</span>}
       <span className="cp-stats">
         {compacting ? <span><Icon name="loading" small spin /> Compacting…</span> : pct !== null && (
-          <button ref={meter} className={`cp-ctx ${level}`} title={`${context!.toLocaleString()} tokens in context. Tap for the breakdown`} onClick={() => setOpen((v) => !v)}>{pct}% context</button>
+          <Tooltip text={`${context!.toLocaleString()} tokens in context. Tap for the breakdown`}><Pressable ref={meter} className={`cp-ctx ${level}`} onClick={() => setOpen((v) => !v)}>{pct}% context</Pressable></Tooltip>
         )}
         {edited > 0 && <span>{edited} {edited === 1 ? 'file' : 'files'} edited</span>}
-        {stale >= 30 && <span className="cp-stale" title="Nothing has arrived from the server. The link is reopened after 50 s of silence.">No update for {stale}s</span>}
+        {stale >= 30 && <Tooltip text="Nothing has arrived from the server. The link is reopened after 50 s of silence."><span className="cp-stale">No update for {stale}s</span></Tooltip>}
       </span>
       {open && <ContextPanel trigger={meter} onClose={() => setOpen(false)} />}
     </div>

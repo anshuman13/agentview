@@ -23,7 +23,7 @@
   flex: none; margin-left: auto; padding: 0 var(--sp-5) 0 var(--sp-4); font-size: var(--fs-xs); font-weight: 400;
   color: var(--fg-muted); font-variant-numeric: tabular-nums; text-align: right;
 }
-.sessions .row .when { min-width: 44px; }
+.sessions .row .when { min-width: var(--touch); }
 .sessions .row .branch { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: var(--sp-2); font-size: var(--fs-xs); font-weight: 400; color: var(--fg-muted); }
 .sessions .row.worktree { gap: var(--sp-3); }
 .sessions .row .acts { display: none; flex: none; gap: var(--sp-1); margin: 0 var(--sp-3) 0 auto; }
@@ -47,7 +47,7 @@
 
 .sessions .row.live { padding-left: var(--sp-4); gap: var(--sp-3); }
 .sessions.chats .row:is(.live, .recent) { padding-left: var(--sp-12); gap: var(--sp-3); }
-.sessions.chats .row.recent { padding-left: 42px; }
+.sessions.chats .row.recent { padding-left: calc(var(--sp-20) + var(--sp-1)); }
 .sessions.chats .row.recent .name { color: var(--fg-muted); }
 .sessions .row.live .state { display: inline-flex; width: var(--icon); justify-content: center; color: var(--fg-muted); flex: none; }
 .sessions .row.live .state.running { color: var(--accent-text); }
@@ -64,7 +64,7 @@
 .sessions .needs .row.live, .sessions .needs .row.recent { padding-left: var(--sp-4); }
 .sessions .row.recent .repo { flex: none; color: var(--fg); }
 
-.sessions .row.live.two { height: auto; min-height: var(--touch-md); padding: var(--sp-2) 0 5px var(--sp-4); align-items: flex-start; }
+.sessions .row.live.two { height: auto; min-height: var(--touch-md); padding: var(--sp-2) 0 calc(2.5 * var(--sp-1)) var(--sp-4); align-items: flex-start; }
 .sessions.chats .row.live.two { padding-left: var(--sp-12); }
 .sessions .needs .row.live.two { padding-left: var(--sp-4); }
 .sessions .row.live.two > .acts { margin-top: var(--sp-1); }
@@ -83,7 +83,7 @@
 .sessions.chats .row.project .acts { display: inline-flex; margin-left: 0; }
 .sessions.chats .row.project:has(.acts):hover :is(.count, .when) { display: inline; }
 .sessions.chats .row .meta { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-2); padding-right: var(--sp-1); font-weight: 400; }
-.sessions.chats .row .meta .count { margin-left: 0; padding: 0 var(--sp-5) 0 var(--sp-1); min-width: 22px; }
+.sessions.chats .row .meta .count { margin-left: 0; padding: 0 var(--sp-5) 0 var(--sp-1); min-width: var(--size-row); }
 .sessions.chats .bin { margin-top: var(--sp-4); border-top: 1px solid var(--border); padding-top: var(--sp-2); }
 .sessions.chats .bin .row.project { color: var(--fg-muted); gap: var(--sp-2); }
 
@@ -93,13 +93,13 @@
 .sessions.workspace .row.repo-row .name { flex: none; overflow: hidden; text-overflow: ellipsis; }
 .sessions.workspace .row.repo-row.dim .name { color: var(--fg-muted); }
 .sessions.workspace .row.repo-row.here .name { color: var(--accent-text); }
-.sessions.workspace .row.repo-row.two { height: auto; min-height: var(--size-row); padding-top: var(--sp-1); padding-bottom: 3px; align-items: flex-start; }
-.sessions.workspace .row.repo-row.two > :is(.twistie, .icon, .acts) { margin-top: 3px; }
+.sessions.workspace .row.repo-row.two { height: auto; min-height: var(--size-row); padding-top: var(--sp-1); padding-bottom: calc(1.5 * var(--sp-1)); align-items: flex-start; }
+.sessions.workspace .row.repo-row.two > :is(.twistie, .icon, .acts) { margin-top: calc(1.5 * var(--sp-1)); }
 .sessions.workspace .row.repo-row .branch-chip {
   display: block; align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.sessions.workspace .row.session { padding-left: 54px; }
-.sessions.workspace .btn.more { margin-left: 54px; }
+.sessions.workspace .row.session { padding-left: calc(var(--sp-24) + var(--sp-3)); }
+.sessions.workspace .btn.more { margin-left: calc(var(--sp-24) + var(--sp-3)); }
 
 @media (max-width: 900px) {
   .sessions .row, .sessions .group, .sessions .row.group-row { height: var(--touch-sm); }
@@ -108,7 +108,7 @@
   .sessions-bar input { height: var(--touch-md); font-size: var(--fs-2xl); }
   .sessions-bar .icon-btn { width: var(--touch-md); height: var(--touch-md); }
   .side-switch button, .sessions .side-switch button { height: var(--touch); font-size: var(--fs-lg); }
-  .sessions .row.live.two { min-height: 48px; padding-top: var(--sp-3); padding-bottom: var(--sp-3); }
+  .sessions .row.live.two { min-height: var(--sp-24); padding-top: var(--sp-3); padding-bottom: var(--sp-3); }
   .sessions .lines { line-height: var(--line-md); }
   .sessions .lines .l2 { font-size: var(--fs-md); }
   .sessions.workspace .row.repo-row.two { min-height: var(--touch-sm); align-items: center; }
@@ -142,7 +142,7 @@
   .chat-row .ui-row:not([aria-current='true']):hover { --state: 0%; }
   /* The More button takes the place of the state, or fades the end of the text: nothing in the row moves on hover. */
   .chat-row .ui-row-wrap:is(:hover, :focus-within, :has(> .icon-btn[aria-expanded='true'])):has(> .icon-btn) > .ui-row > .ui-row-state { visibility: hidden; }
-  .chat-row .ui-row-wrap:is(:hover, :focus-within, :has(> .icon-btn[aria-expanded='true'])):has(> .icon-btn) > .ui-row:not(:has(> .ui-row-state:not(:empty))) > .ui-row-body { mask-image: linear-gradient(to left, transparent var(--size-lg), #000 calc(var(--size-lg) + var(--sp-8))); }
+  .chat-row .ui-row-wrap:is(:hover, :focus-within, :has(> .icon-btn[aria-expanded='true'])):has(> .icon-btn) > .ui-row:not(:has(> .ui-row-state:not(:empty))) > .ui-row-body { mask-image: linear-gradient(to left, transparent var(--size-lg), var(--bg) calc(var(--size-lg) + var(--sp-8))); }
   .chat-row .ui-row-wrap:is(:hover, :focus-within) > .icon-btn, .chat-row .ui-row-wrap > .icon-btn[aria-expanded='true'] { opacity: 1; }
 }
 
@@ -166,10 +166,10 @@
 .bd-title { flex: 1; margin: 0; min-width: 0; font-size: var(--type-headline-size); font-weight: var(--type-headline-weight); line-height: var(--type-headline-line); overflow-wrap: anywhere; }
 .bd-doc { padding: var(--sp-4) var(--list-pad); overflow-wrap: anywhere; }
 .gl-note.err { color: var(--err); }
-@media (min-width: 901px) { .as-sheet.gl-sheet { align-self: center; width: min(600px, 100%); } }
+@media (min-width: 901px) { .as-sheet.gl-sheet { align-self: center; width: min(calc(15 * var(--sp-20)), 100%); } }
 .chat-build { display: flex; }
 .chat-build > .ui-row-wrap { flex: 1; min-width: 0; }
-.chat-build .ui-row { flex: 1; min-width: 0; min-height: 40px; padding-left: calc(var(--list-pad) + var(--lead-w) + var(--sp-6)); }
+.chat-build .ui-row { flex: 1; min-width: 0; min-height: var(--sp-20); padding-left: calc(var(--list-pad) + var(--lead-w) + var(--sp-6)); }
 .chat-build .ui-row-title { font-size: var(--type-meta-size); }
 /* A chat and the build rows under it read as one group: one hairline under the last child, states in one column beside the More button. */
 @media (max-width: 900px) {

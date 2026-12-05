@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useStore } from '../../app/store';
 import { interrupt } from '../chatActions';
-import { Chip, IconButton } from '../../ui';
+import { Chip, IconButton, Pressable, TextField, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { plural } from '../../ui/util';
 import { useChatSettings, type Pick } from '../ChatSettings';
@@ -32,7 +32,7 @@ function AttachButton({ attach }: { attach: (list: File[]) => Promise<void> }) {
   const picker = useRef<HTMLInputElement>(null);
   return (
     <>
-      <input ref={picker} type="file" multiple hidden onChange={(e) => { void attach([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      <TextField bare ref={picker} type="file" multiple hidden onChange={(e) => { void attach([...(e.target.files ?? [])]); e.target.value = ''; }} />
       <IconButton className="attach" icon="file-add" label="Add files" title="Add files for the agent to look at (or paste or drop them)" small onClick={() => picker.current?.click()} />
     </>
   );
@@ -45,15 +45,14 @@ export function SendButton({ typed, shell, submit }: { typed: boolean; shell: bo
   const label = useStore((s) => providerLabel(s.session.provider));
   if (running && !typed) {
     return (
-      <button className="cp-stop" title={stopping ? 'Stopping…' : `Stop ${label}`} aria-label={stopping ? 'Stopping' : 'Stop'} disabled={stopping} onPointerDown={(e) => e.preventDefault()} onClick={interrupt}>
+      <Tooltip text={stopping ? 'Stopping…' : `Stop ${label}`}><Pressable className="cp-stop" aria-label={stopping ? 'Stopping' : 'Stop'} disabled={stopping} onPointerDown={(e) => e.preventDefault()} onClick={interrupt}>
         <Icon name={stopping ? 'loading' : 'debug-stop'} small spin={stopping} />
-      </button>
+      </Pressable></Tooltip>
     );
   }
   return (
-    <button
+    <Tooltip text={shell ? 'Run in the terminal (Enter)' : compacting ? 'Sends when compacting is done (Enter)' : running ? `Send at ${label}'s next step (Enter), stop and send (⌘Enter or hold)` : 'Send (Enter)'}><Pressable
       className="cp-send"
-      title={shell ? 'Run in the terminal (Enter)' : compacting ? 'Sends when compacting is done (Enter)' : running ? `Send at ${label}'s next step (Enter), stop and send (⌘Enter or hold)` : 'Send (Enter)'}
       aria-label={shell ? 'Run' : 'Send'}
       disabled={!typed}
       onPointerDown={(e) => e.preventDefault()}
@@ -61,7 +60,7 @@ export function SendButton({ typed, shell, submit }: { typed: boolean; shell: bo
       onContextMenu={(e) => { if (!running) return; e.preventDefault(); submit(true); }}
     >
       <Icon name={shell ? 'terminal' : 'arrow-up'} small />
-    </button>
+    </Pressable></Tooltip>
   );
 }
 

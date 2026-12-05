@@ -32,7 +32,7 @@
 }
 .ui-menu.sheet .ui-menu-item { min-height: var(--touch); }
 /* A zero-size anchor at the pointer for a right-click menu; the menu opens down and right from the point. */
-.ui-menu-anchor { position: fixed; z-index: var(--z-popover); width: 0; height: 0; }
+.ui-menu-anchor { position: fixed; z-index: var(--z-popover); top: var(--y); left: var(--x); width: 0; height: 0; }
 .ui-menu-anchor > .ui-menu:not(.sheet) { top: 0; right: auto; left: 0; }
 @keyframes ui-sheet-up { from { transform: translateY(100%); } }
 @keyframes ui-sheet-fade { from { background-color: transparent; } }

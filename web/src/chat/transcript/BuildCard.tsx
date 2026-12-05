@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SpawnedBuild } from '../../../../shared/protocol';
 import { useStore } from '../../app/store';
-import { Button, Row } from '../../ui';
+import { Button, Row, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { showChat } from '../../sessions/openChat';
 import { fetchSpawnedBuilds } from '../chatApi';
@@ -34,7 +34,7 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
         trailing={open && <Button variant="plain" size="sm" onClick={() => showChat('chat' in open ? { chatId: open.chat } : { sessionId: open.session })}>Open</Button>} />
       <div className="tr-alarm-body">
         <div className="tr-alarm-label">{card.status}</div>
-        {meta && <div className="tr-alarm-status" title={meta}>{meta}</div>}
+        {meta && <Tooltip text={meta}><div className="tr-alarm-status">{meta}</div></Tooltip>}
       </div>
     </div>
   );

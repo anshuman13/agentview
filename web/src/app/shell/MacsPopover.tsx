@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconButton } from '../../ui';
+import { IconButton, TextField } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { stored, useEscape } from '../../ui/util';
 import { bundled, knownMacs, macPort, macUrl, setApiBase, trusted, useApiBase } from '../api';
@@ -116,7 +116,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
         {netbird && <div className="connect-body warn">{netbird}</div>}
         {bundled && (
           <form className="connect-body" onSubmit={(e) => { e.preventDefault(); void connectTo(); }}>
-            <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="my-mac.netbird.cloud:7777" autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode="url" />
+            <TextField bare value={address} onChange={(e) => setAddress(e.target.value)} placeholder="my-mac.netbird.cloud:7777" autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode="url" />
           </form>
         )}
         {macs && macs.length === 0 && !netbird && <div className="connect-body muted">No other Mac on NetBird runs AgentView.</div>}

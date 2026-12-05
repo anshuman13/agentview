@@ -1,14 +1,15 @@
 import { useAssistantStore } from '../data';
 import { sourcesOf, type Fact } from '../data/wiki/wiki';
-import { copyText, showSnack } from '../view';
+import { copyText } from '../view';
 import { editedClaimText } from '../../../../shared/claimEdit';
 import { shortDate } from './shared';
+import { toast } from '../../ui';
 
 export function useClaimEdits(fact: Fact, page: string) {
   const store = useAssistantStore();
   const edit = (patch: Partial<Fact>, undo: Partial<Fact>, done: string) => {
     void store.editRow('facts', fact, patch);
-    showSnack(done, () => void store.editRow('facts', fact, undo));
+    toast(done, { undo: () => void store.editRow('facts', fact, undo) });
   };
   return {
     save: (draft: string) => {

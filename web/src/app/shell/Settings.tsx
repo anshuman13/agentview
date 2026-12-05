@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Confirm, type ConfirmRequest, IconButton, Row, Section, Sheet } from '../../ui';
+import { Confirm, type ConfirmRequest, IconButton, Pressable, Row, Section, Sheet, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { tauriInvoke } from '../runtime/tauri';
 import { appSettings } from '../appSettings';
@@ -81,7 +81,7 @@ function TranscriptViewSwitch() {
   const view = transcriptView.use();
   return (
     <div className="view-seg" role="radiogroup" aria-label="Transcript view">
-      {TRANSCRIPT_VIEWS.map((v) => <button key={v} role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => setTranscriptView(v)}>{VIEW_LABEL[v]}</button>)}
+      {TRANSCRIPT_VIEWS.map((v) => <Pressable key={v} role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => setTranscriptView(v)}>{VIEW_LABEL[v]}</Pressable>)}
     </div>
   );
 }
@@ -90,7 +90,7 @@ function TranscriptWidthSwitch() {
   const width = transcriptWidth.use();
   return (
     <div className="view-seg" role="radiogroup" aria-label="Transcript width">
-      {TRANSCRIPT_WIDTHS.map((w) => <button key={w} role="radio" aria-checked={width === w} className={width === w ? 'on' : ''} onClick={() => setTranscriptWidth(w)}>{w === 'wide' ? 'Wide' : 'Narrow'}</button>)}
+      {TRANSCRIPT_WIDTHS.map((w) => <Pressable key={w} role="radio" aria-checked={width === w} className={width === w ? 'on' : ''} onClick={() => setTranscriptWidth(w)}>{w === 'wide' ? 'Wide' : 'Narrow'}</Pressable>)}
     </div>
   );
 }
@@ -99,7 +99,10 @@ function CodeFontSizeSwitch() {
   const size = codeFontSize.use();
   return (
     <div className="view-seg" role="radiogroup" aria-label="Code font size">
-      {CODE_FONT_SIZES.map((px) => <button key={px} role="radio" aria-checked={size === px} className={size === px ? 'on' : ''} title={px === 13 ? 'Default' : undefined} onClick={() => setCodeFontSize(px)}>{px}</button>)}
+      {CODE_FONT_SIZES.map((px) => {
+        const b = <Pressable key={px} role="radio" aria-checked={size === px} className={size === px ? 'on' : ''} onClick={() => setCodeFontSize(px)}>{px}</Pressable>;
+        return px === 13 ? <Tooltip key={px} text="Default">{b}</Tooltip> : b;
+      })}
     </div>
   );
 }

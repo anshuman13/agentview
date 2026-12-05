@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { notice } from '../../app/store';
-import { Confirm } from '../../ui';
+import { Confirm, toast } from '../../ui';
 import { assistantStore } from '../../codex/data';
 import { stampedNotes } from '../../codex/data/meetings/meetings';
-import { showSnack } from '../../codex/view';
 import { clock } from '../../codex/tasks/time';
 import { readFlag } from '../../ui/util';
 import type { Meeting } from '../../codex/data/wiki/wiki';
@@ -60,7 +59,7 @@ export function SharedConfirm({ shared, setShared, setText }: { shared: string; 
       if (!notes) return;
       await store.editRow('meetings', cur, { notes });
       if (store.snapshot().meetings.find((x) => x.profile === cur.profile && x.id === cur.id)?.notes !== notes) throw new Error('the notes did not change');
-      showSnack('Added to the notes');
+      toast('Added to the notes');
     } catch (err) {
       notice(`Not saved: ${errText(err)}. The text is back in the composer.`);
       setText((t) => append(t, `${raw} `));

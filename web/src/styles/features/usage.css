@@ -1,4 +1,4 @@
-.usage { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--sp-6); align-items: start; }
+.usage { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(8.5 * var(--sp-20)), 1fr)); gap: var(--sp-6); align-items: start; }
 .usage {
   --usage-five: var(--chart-1);
   --usage-week: var(--chart-4);
@@ -13,7 +13,7 @@
 .usage .usage-limits { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-2) var(--sp-4); align-items: center; }
 .usage .usage-limit { display: contents; }
 .usage .usage-limit-label { font-size: var(--fs-sm); }
-.usage .usage-meter { height: 6px; overflow: hidden; background: var(--sunken); border-radius: var(--radius-pill); }
+.usage .usage-meter { height: var(--sp-3); overflow: hidden; background: var(--sunken); border-radius: var(--radius-pill); }
 .usage .usage-meter > span { display: block; height: 100%; background: var(--accent-fill); border-radius: inherit; }
 .usage .usage-meter > span.high { background: var(--warn); }
 .usage .usage-limit-pct { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; text-align: right; }
@@ -23,19 +23,19 @@
 .usage .usage-chart { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .usage figcaption { display: flex; align-items: center; gap: var(--sp-4); font-size: var(--fs-xs); color: var(--fg-muted); }
 .usage .usage-key { display: inline-flex; align-items: center; gap: var(--sp-2); }
-.usage .usage-key::before { content: ''; width: 10px; height: 2px; border-radius: var(--radius-pill); background: currentColor; }
+.usage .usage-key::before { content: ''; width: var(--sp-5); height: var(--sp-1); border-radius: var(--radius-pill); background: currentColor; }
 .usage .usage-key.five::before { background: var(--usage-five); }
 .usage .usage-key.week::before { background: var(--usage-week); }
 .usage figcaption .usage-key:first-of-type { margin-left: auto; }
 
 .usage svg { display: block; width: 100%; background: var(--sunken); border-radius: var(--radius-sm); }
-.usage .usage-lines { height: 96px; }
+.usage .usage-lines { height: calc(12 * var(--sp-4)); }
 .usage .usage-lines .grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .usage .usage-lines path { fill: none; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .usage .usage-lines path.five { stroke: var(--usage-five); }
 .usage .usage-lines path.week { stroke: var(--usage-week); }
 
-.usage .usage-bars { height: 120px; }
+.usage .usage-bars { height: calc(3 * var(--sp-20)); }
 .usage :is(.usage-bars rect, .usage-swatch).input { fill: var(--usage-input); background: var(--usage-input); }
 .usage :is(.usage-bars rect, .usage-swatch).output { fill: var(--usage-output); background: var(--usage-output); }
 .usage :is(.usage-bars rect, .usage-swatch).cacheWrite { fill: var(--usage-cacheWrite); background: var(--usage-cacheWrite); }
@@ -44,5 +44,5 @@
 
 .usage .usage-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-6); margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); }
 .usage .usage-legend li { display: flex; align-items: center; gap: var(--sp-3); }
-.usage .usage-swatch { width: 8px; height: 8px; border-radius: var(--radius-sm); }
+.usage .usage-swatch { width: var(--sp-4); height: var(--sp-4); border-radius: var(--radius-sm); }
 .usage .usage-total { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--fg-muted); }

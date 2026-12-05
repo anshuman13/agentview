@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cancelUnsent, queuedFor, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, ShowToggle } from '../../ui';
+import { Button, IconButton, ShowToggle, Tooltip } from '../../ui';
 import { readBox, saveBox } from './boxOpen';
 import { insertText, sendNow } from '../chatActions';
 import { imageUrl } from '../chatApi';
@@ -64,11 +64,11 @@ export function UnsentRows() {
 export function UserRow({ it, label, readOnly }: { it: Extract<Item, { kind: 'user' }>; label: string; readOnly?: boolean }) {
   return (
     <div id={`turn-${it.id}`} className={`tr-user ${it.stopping ? 'stopping' : ''} ${it.queued ? 'queued' : ''}`}>
-      {it.voice && <span className="tr-mic" title="Spoken"><Icon name="mic" small /></span>}
+      {it.voice && <Tooltip text="Spoken"><span className="tr-mic" aria-label="Spoken"><Icon name="mic" small /></span></Tooltip>}
       <UserText id={it.id} text={it.text} />
       {it.stopping && <span className="tr-stop"><Icon name="loading" small spin />{`Stopping ${label} to send this`}</span>}
       {it.queued && <span className="tr-stop"><Icon name="clock" small />{`Waiting for ${label}'s next step`}<Button variant="plain" size="sm" className="tl-send-now" title={`Stop ${label}'s current step and send this now`} onClick={() => sendNow(it.id)}>Send now</Button></span>}
-      {!it.stopping && !it.queued && !readOnly && <span className="tr-acts">{it.at > 0 && <span className="tr-sent" title={new Date(it.at).toLocaleString()}>{sentAt(it.at, Date.now())}</span>}<IconButton icon="reply" label="Use again" onClick={() => insertText(it.text)} /></span>}
+      {!it.stopping && !it.queued && !readOnly && <span className="tr-acts">{it.at > 0 && <Tooltip text={new Date(it.at).toLocaleString()}><span className="tr-sent">{sentAt(it.at, Date.now())}</span></Tooltip>}<IconButton icon="reply" label="Use again" onClick={() => insertText(it.text)} /></span>}
     </div>
   );
 }

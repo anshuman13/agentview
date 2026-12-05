@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { IconButton, Menu, MenuItem, MenuSeparator } from '../../ui';
+import { IconButton, Menu, MenuItem, MenuSeparator, TextField } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { command, plural } from '../../ui/util';
 import { send, useStore } from '../../app/store';
@@ -29,7 +29,7 @@ export function AddMenu({ uploading, setPick, attach }: AddMenuProps) {
   };
   return (
     <div className="cp-add">
-      <input ref={picker} type="file" multiple hidden onChange={(e) => { void attach([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      <TextField bare ref={picker} type="file" multiple hidden onChange={(e) => { void attach([...(e.target.files ?? [])]); e.target.value = ''; }} />
       <IconButton
         ref={trigger}
         icon={uploading > 0 ? 'loading' : 'add'}

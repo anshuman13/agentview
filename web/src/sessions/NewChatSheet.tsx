@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { appSettings } from '../app/appSettings';
 import { knownModels, recentInRepo, startChat, startModel, startProvider } from '../app/newChat';
 import { useStore } from '../app/store';
-import { Button, Chip, Row, Section, Sheet } from '../ui';
+import { Button, Chip, Row, Section, Select, Sheet } from '../ui';
 import { Icon } from '../ui/Icon';
 import { START_MODES, checkedModel, newestModels } from '../../../shared/providers';
 import type { Provider } from '../../../shared/protocol';
@@ -62,9 +62,9 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
             <label className="as-date-row">
               <Icon name="repo" /><span>Repo</span>
               <em>{dirs.find((d) => d.cwd === repo)?.name}</em><Icon name="chevron-right" small />
-              <select aria-label="Repo" value={repo} onChange={(e) => setPicked(e.target.value)}>
+              <Select bare aria-label="Repo" value={repo} onChange={(e) => setPicked(e.target.value)}>
                 {dirs.map((d) => <option key={d.cwd} value={d.cwd}>{d.name}</option>)}
-              </select>
+              </Select>
             </label>
           </div>
         </>

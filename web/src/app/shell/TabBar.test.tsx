@@ -15,8 +15,8 @@ describe('TabBar', () => {
   it('lists every tab and marks only the selected one active', () => {
     const html = render();
     for (const name of ['Codex', 'Chat', 'Sessions', 'More']) expect(html).toContain(`<span>${name}</span>`);
-    expect(html.match(/class="active"/g)).toHaveLength(1);
-    expect(html).toMatch(/class="active"><i[^>]*><\/i><span>Chat/);
+    expect(html.match(/class="ui-pressable active"/g)).toHaveLength(1);
+    expect(html).toMatch(/class="ui-pressable active"><i[^>]*><\/i><span>Chat/);
   });
 
   it('shows the Codex dot while something needs you and none at zero', () => {

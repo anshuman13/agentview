@@ -237,6 +237,9 @@ Accessibility: a Row that opens something (button or link) takes its name from t
 
 ### QuickPick
 `<QuickPick title items current anchor onPick onClose extra?>` (`ui/QuickPick.tsx`): a filtered list under an anchor for long lists (models, repos). Type to filter, arrow keys move without wrapping, Enter picks, Esc closes and refocuses the trigger; a bottom sheet on touch. For 2 to 5 values use Chips.
+Its two parts are exported for other pickers: `<Overlay label className onClose anchored? position?>` is the dimmed
+panel with Back (role dialog; the command palette and the shortcuts sheet use it), and `<Listbox>` is the `role="listbox"`
+option list of a combobox whose field keeps focus (composer `@`/`/` pop, wiki recipes, palette results).
 
 ### Panel (EuiPanel)
 `<Panel title action padding>`; `.ui-panel`. Claude's list card (26 Nov 2026): `--group-card` fill (#F7F7F7 / #202020), `--radius-lg`, no shadow, hairline border in dark only. Android `Panel` uses `groupCard` with its hairline.
@@ -373,7 +376,7 @@ Dialog. Android: `Popover(expanded, onDismiss, content)` over the Menu card. Sta
 ### Tooltip
 `<Tooltip text placement describe>` (`ui/Tooltip.tsx`): one caption line on the inverse surface after 500 ms of mouse
 hover or on keyboard focus (`:focus-visible`), never on touch; Esc hides it. The text is wired to the child through
-`aria-describedby` (`describe={false}` when the child's label already says it). IconButton shows its `label` through
+`aria-describedby` (`describe={false}` when the child's label already says it). An empty `text` renders the child alone. IconButton shows its `label` through
 it, so feature code needs no `title=`. Never the only copy of needed information. Android: `Tooltip(text, content)`
 over the Material plain tooltip on long press. Status: built.
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
 import { Back } from '../app/touch/back';
 import { touch } from '../app/touch/touch';
 import { Icon } from './Icon';
@@ -25,16 +25,7 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
   const results = [...items.filter((i) => (i.label + ' ' + (i.detail ?? '')).toLowerCase().includes(q.toLowerCase())), ...(extra?.(q.trim()) ?? [])];
 
   return (
-    <div className={`overlay ${anchor ? 'anchored' : ''}`} onClick={onClose}>
-      <Back close={onClose} />
-      <div
-        className="switcher"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        style={anchor && anchorPosition(anchor, { width: window.innerWidth, height: window.innerHeight })}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Overlay label={title} className="switcher" anchored={!!anchor} position={anchor && anchorPosition(anchor, { width: window.innerWidth, height: window.innerHeight })} onClose={onClose}>
         <input
           ref={input}
           value={q}
@@ -53,7 +44,7 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
           }}
         />
         {note && <p className="muted small pick-note">{note}</p>}
-        <ul id={id} role="listbox" aria-label={title}>
+        <Listbox id={id} aria-label={title}>
           {results.map((i, n) => (
             <li key={i.value} id={`${id}-${n}`} role="option" aria-selected={n === idx} aria-disabled={i.disabled} className={`${n === idx ? 'active' : ''}${i.disabled ? ' muted' : ''}`} onClick={() => !i.disabled && onPick(i.value)}>
               <span>{i.label}</span>
@@ -62,8 +53,32 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
             </li>
           ))}
           {results.length === 0 && <li className="muted" role="presentation">No matches</li>}
-        </ul>
+        </Listbox>
+    </Overlay>
+  );
+}
+
+// A panel over a dimmed page that a press outside, Back or Esc (owned by the caller) closes: the shell of QuickPick,
+// the command palette and the shortcuts sheet.
+export function Overlay({ label, className, anchored, position, onClose, children }: {
+  label: string;
+  className?: string;
+  anchored?: boolean;
+  position?: CSSProperties;
+  onClose: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={`overlay ${anchored ? 'anchored' : ''}`} onClick={onClose}>
+      <Back close={onClose} />
+      <div className={className} role="dialog" aria-modal="true" aria-label={label} style={position} onClick={(e) => e.stopPropagation()}>
+        {children}
       </div>
     </div>
   );
+}
+
+// The option list of a combobox: the field keeps focus and points at an option with aria-activedescendant.
+export function Listbox(props: ComponentPropsWithRef<'ul'>) {
+  return <ul role="listbox" {...props} />;
 }

@@ -4,7 +4,7 @@ import { forkWithDraft } from '../../app/newChat';
 import { insertText, rewindFiles } from '../chatActions';
 import { fetchRewindPreview } from '../chatApi';
 import { useCan } from '../useCan';
-import { Confirm, IconButton } from '../../ui';
+import { Confirm, IconButton, Pressable, Tooltip } from '../../ui';
 import { providerLabel } from '../../../../shared/providers';
 import type { RewindPreview } from '../../../../shared/protocol';
 import { RESTORE_LABEL, restorePlan, rewindTotal, type RestoreChoice, type Rewind } from './steps';
@@ -18,7 +18,7 @@ const DETAIL: Record<RestoreChoice, (label: string, first: string) => string> = 
 function RewindFiles({ files, insertions, deletions }: { files: string[]; insertions: number; deletions: number }) {
   return (
     <div className="rewind-files">
-      {files.map((f) => <div key={f} className="rewind-file" title={f}>{f}</div>)}
+      {files.map((f) => <Tooltip key={f} text={f}><div className="rewind-file">{f}</div></Tooltip>)}
       <div className="rewind-total">
         {rewindTotal(files.length)} <span className="add">+{insertions}</span> <span className="del">−{deletions}</span>
       </div>
@@ -40,7 +40,7 @@ function RewindDialog({ rewind: { id, prompt, before }, preview, onClose }: { re
         <>
           {plan.choices.length > 1 && (
             <div className="rewind-restore" role="radiogroup" aria-label="Restore">
-              {plan.choices.map((c) => <button key={c} role="radio" aria-checked={choice === c} className={choice === c ? 'on' : ''} onClick={() => setChoice(c)}>{RESTORE_LABEL[c]}</button>)}
+              {plan.choices.map((c) => <Pressable key={c} role="radio" aria-checked={choice === c} className={choice === c ? 'on' : ''} onClick={() => setChoice(c)}>{RESTORE_LABEL[c]}</Pressable>)}
             </div>
           )}
           {preview && 'files' in preview && plan.files && <RewindFiles {...preview} />}

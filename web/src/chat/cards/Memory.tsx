@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { appendRule } from '../../../../shared/steering';
 import { setUi, useStore } from '../../app/store';
-import { Badge, Button, Confirm, type ConfirmRequest, EmptyState, LABEL_ON, MenuItem, Row, Section, sectionCount, Sheet, Skeleton } from '../../ui';
+import { Badge, Button, Confirm, type ConfirmRequest, EmptyState, LABEL_ON, MenuItem, Row, Section, sectionCount, Sheet, Skeleton, TextField, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { command } from '../../ui/util';
-import { setView, showSnack } from '../../codex/view';
+import { setView } from '../../codex/view';
 import { useAssistantTable } from '../../codex/data';
 import { MEMORY } from '../../codex/wiki/shared';
 import { useClaimEdits } from '../../codex/wiki/useClaimEdits';
@@ -61,7 +61,7 @@ function AddRule({ file, onSaved }: { file: string; onSaved: () => void }) {
   };
   return (
     <>
-      <div className="ui-fields"><input value={text} placeholder="Add a rule" aria-label="Add a rule" enterKeyHint="done" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} /></div>
+      <div className="ui-fields"><TextField bare value={text} placeholder="Add a rule" aria-label="Add a rule" enterKeyHint="done" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} /></div>
       {note && <div className="muted" role="status">{note}{back &&<Button size="sm" variant="plain" onClick={() => void undo()}>Undo</Button>}</div>}
     </>
   );
@@ -75,11 +75,11 @@ function MemoryEdit({ file, draft, setDraft, onSaved, onForget }: { file: Memory
     setSaving(true);
     try {
       const previous = await saveMemory(file.path, text);
-      showSnack(undo ? 'Memory restored' : 'Memory updated', undo ? undefined : () => void save(previous, true));
+      toast(undo ? 'Memory restored' : 'Memory updated', { undo: undo ? undefined : () => void save(previous, true) });
       setDraft(null);
       onSaved(text);
     } catch {
-      showSnack(undo ? 'Could not undo the memory update' : 'Could not save the memory. Your text is still here.');
+      toast(undo ? 'Could not undo the memory update' : 'Could not save the memory. Your text is still here.');
     }
     setSaving(false);
   };
@@ -95,7 +95,7 @@ function MemoryEdit({ file, draft, setDraft, onSaved, onForget }: { file: Memory
         </>
       ) : (
         <>
-          <div className="ui-fields"><textarea rows={8} aria-label="Memory text" value={draft} onChange={(e) => setDraft(e.target.value)} /></div>
+          <div className="ui-fields"><TextField bare multiline rows={8} aria-label="Memory text" value={draft} onChange={(e) => setDraft(e.target.value)} /></div>
           <div className="gl-actions">
             <Button size="sm" variant="plain" onClick={() => setDraft(null)}>Cancel</Button>
             <Button size="sm" disabled={!draft.trim() || saving} onClick={() => void save(draft)}>Save</Button>
@@ -125,7 +125,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
       setFiles(list);
       setError('');
       if (reloads === 0 && initial) setOpen(list.find((f) => f.path === initial) ?? null);
-    }).catch((err: Error) => (files?.length ? showSnack : setError)(loadErrorText(err.message)));
+    }).catch((err: Error) => { const text = loadErrorText(err.message); if (files?.length) toast(text); else setError(text); });
   }, [reloads]);
   if (open) {
     const edit = () => { setUi({ openFile: file, openEdit: true, follow: false }); onClose(); };

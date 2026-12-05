@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconButton } from '../../ui';
+import { IconButton, Pressable } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import QRCode from 'qrcode';
 import { useEscape } from '../../ui/util';
@@ -39,8 +39,8 @@ export function ConnectPopover({ onClose }: { onClose: () => void }) {
         {urls && urls.length > 0 && (
           <div className="connect-body">
             <div className="connect-tabs">
-              <button className={apk ? '' : 'active'} onClick={() => setApk(false)}>Open in browser</button>
-              <button className={apk ? 'active' : ''} onClick={() => setApk(true)}>Android app</button>
+              <Pressable className={apk ? '' : 'active'} onClick={() => setApk(false)}>Open in browser</Pressable>
+              <Pressable className={apk ? 'active' : ''} onClick={() => setApk(true)}>Android app</Pressable>
             </div>
             {qr && <img className="connect-qr" src={qr} alt={urls[0]} />}
             <div className="connect-url">{apk ? `${urls[0]}/api/app.apk` : urls[0]}</div>

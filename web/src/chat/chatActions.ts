@@ -2,9 +2,10 @@ import { embedded, getState, notice, prompt, send, setUi, subscribe } from '../a
 import { showChat } from '../ui/util';
 import { createStore } from '../ui/createStore';
 import { handoffText } from './composer/composerLogic';
-import { copyText, showSnack } from '../codex/view';
+import { copyText } from '../codex/view';
 import { removeMemory, restoreMemory, type RemovedMemory } from './chatApi';
 import type { MemoryFile } from './cards/memoryLogic';
+import { toast } from '../ui';
 
 // Puts text into the composer; the composer listens.
 export const insertText = (text: string) => window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text } }));
@@ -56,12 +57,12 @@ export async function forgetMemory(file: MemoryFile, restored: () => void) {
   try {
     removed = await removeMemory(file.path);
   } catch {
-    showSnack('Could not forget the memory');
+    toast('Could not forget the memory');
     return false;
   }
-  showSnack('Memory forgotten', () => {
-    restoreMemory(file.path, removed).then(() => restored(), () => showSnack('Could not restore the memory'));
-  });
+  toast('Memory forgotten', { undo: () => {
+    restoreMemory(file.path, removed).then(() => restored(), () => toast('Could not restore the memory'));
+  } });
   return true;
 }
 

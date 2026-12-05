@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Menu, MenuItem } from '../../ui';
+import { cssVars, Menu, MenuItem, Pressable, Tooltip } from '../../ui';
 import { ChangesBadge } from '../../workspace/gitStatus';
 import { GitHubBadge } from '../../ops/pulls';
 import { useCounts } from './counts';
@@ -27,28 +27,28 @@ export function ActivityBar({ showing, sidebar, view, browserShown, showView, op
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   return (
     <aside className="activitybar desktop-only" onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
-      <button className="side-toggle" title={`${sidebar ? 'Hide' : 'Show'} the sidebar (${keyText('⌘B')})`} aria-label={`${sidebar ? 'Hide' : 'Show'} the sidebar`} aria-keyshortcuts={ariaKeys('⌘B')} aria-pressed={sidebar} onClick={toggleSidebar}>
+      <Tooltip text={`${sidebar ? 'Hide' : 'Show'} the sidebar (${keyText('⌘B')})`} describe={false}><Pressable className="side-toggle" aria-label={`${sidebar ? 'Hide' : 'Show'} the sidebar`} aria-keyshortcuts={ariaKeys('⌘B')} aria-pressed={sidebar} onClick={toggleSidebar}>
         <Icon name={sidebar ? 'layout-sidebar-left' : 'layout-sidebar-left-off'} />
-      </button>
+      </Pressable></Tooltip>
       <span className="divider" />
       {shownViews(VIEWS, hidden).map((v) => (
-        <button key={v.id} data-view={v.id} className={(v.id === 'assistant' ? showing === 'assistant' : sidebar && view === v.id) ? 'active' : ''} title={v.id === 'assistant' ? `Codex (${keyText('⌘I')})` : v.title} aria-label={v.title} aria-keyshortcuts={v.id === 'assistant' ? ariaKeys('⌘I') : undefined} onClick={() => showView(v.id)}>
+        <Tooltip key={v.id} text={v.id === 'assistant' ? `Codex (${keyText('⌘I')})` : v.title} describe={false}><Pressable data-view={v.id} className={(v.id === 'assistant' ? showing === 'assistant' : sidebar && view === v.id) ? 'active' : ''} aria-label={v.title} aria-keyshortcuts={v.id === 'assistant' ? ariaKeys('⌘I') : undefined} onClick={() => showView(v.id)}>
           <Icon name={v.icon} />
           {v.id === 'chats' && chats > 0 && <span className="badge">{chats}</span>}
           {v.id === 'changes' && <ChangesBadge />}
           {v.id === 'github' && <GitHubBadge />}
-        </button>
+        </Pressable></Tooltip>
       ))}
       <span className="divider" />
       {pages.map((p) => (
-        <button key={p.id} data-view={p.id} className={showing === p.id ? 'active' : ''} title={p.title} aria-label={p.title} onClick={() => openPage(p.id)}>
+        <Tooltip key={p.id} text={p.title} describe={false}><Pressable data-view={p.id} className={showing === p.id ? 'active' : ''} aria-label={p.title} onClick={() => openPage(p.id)}>
           <Icon name={p.icon} />
-        </button>
+        </Pressable></Tooltip>
       ))}
       <span className="spacer" />
-      <button className={browserShown ? 'active' : ''} title={`Switch between the file and the browser (${keyText('⌘E')})`} aria-label="Switch between the file and the browser" aria-keyshortcuts={ariaKeys('⌘E')} onClick={switchEditor}>
+      <Tooltip text={`Switch between the file and the browser (${keyText('⌘E')})`} describe={false}><Pressable className={browserShown ? 'active' : ''} aria-label="Switch between the file and the browser" aria-keyshortcuts={ariaKeys('⌘E')} onClick={switchEditor}>
         <Icon name="globe" />
-      </button>
+      </Pressable></Tooltip>
       {menu && <ViewsMenu at={menu} hidden={hidden} onClose={() => setMenu(null)} />}
     </aside>
   );
@@ -57,7 +57,7 @@ export function ActivityBar({ showing, sidebar, view, browserShown, showView, op
 function ViewsMenu({ at, hidden, onClose }: { at: { x: number; y: number }; hidden: string[]; onClose: () => void }) {
   const anchor = useRef<HTMLDivElement>(null);
   return (
-    <div ref={anchor} className="ui-menu-anchor" style={{ left: at.x, top: at.y }}>
+    <div ref={anchor} className="ui-menu-anchor" style={cssVars({ '--x': `${at.x}px`, '--y': `${at.y}px` })}>
       <Menu trigger={anchor} onClose={onClose}>
         {VIEWS.map((v) => {
           const shown = !hidden.includes(v.id);

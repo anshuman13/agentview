@@ -5,7 +5,7 @@ import { Composer } from '../../chat/Chat';
 import { Transcript } from '../../chat/transcript/Transcript';
 import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
-import { Sheet } from '../../ui';
+import { Pressable, Sheet, Tooltip } from '../../ui';
 import { agentBack, agentsOf } from '../agents';
 import { agentChipCount, buildHead } from '../runLogic';
 import { useChatRun } from '../useChatRun';
@@ -70,12 +70,12 @@ export function Brief() {
     <div className="brief">
       <div className="brief-status">
         <BriefHead key={sessionId} title={title} cwd={cwd} live={live} savedId={savedId} phone={phone} running={running} hasChanges={briefHasChanges(uncommitted, turns)} />
-        {from && <button className="tl-from" onClick={() => showChat({ sessionId: from.sessionId })}>{from.text}</button>}
+        {from && <Pressable className="tl-from" onClick={() => showChat({ sessionId: from.sessionId })}>{from.text}</Pressable>}
         <div className="tl-line">
           <HeadState state={briefState(waiting, stopping, running)} status={status} chat={live} pending={pending.length} lastReply={lastReplyOf(turns)} lastTool={lastTool} done={doneSteps} next={next} cwd={cwd ?? ''} />
-          {side && (phone || railClosed) && <button className="tl-agents" onClick={() => { if (phone) { setShowAgents(true); setAgentSel(null); } else setRailClosed(false); }}>{agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}<Icon name="chevron-right" small /></button>}
+          {side && (phone || railClosed) && <Pressable className="tl-agents" onClick={() => { if (phone) { setShowAgents(true); setAgentSel(null); } else setRailClosed(false); }}>{agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}<Icon name="chevron-right" small /></Pressable>}
         </div>
-        {head && <div className="tl-build" title={buildHead(run, true) ?? head}>{head}</div>}
+        {head && <Tooltip text={buildHead(run, true) ?? head}><div className="tl-build">{head}</div></Tooltip>}
         <Transcript />
       </div>
       {waiting && <div className="brief-cards"><Pending /></div>}

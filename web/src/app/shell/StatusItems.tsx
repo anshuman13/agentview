@@ -6,7 +6,7 @@ import { Icon } from '../../ui/Icon';
 import { command, spendLines, weekPace } from '../../ui/util';
 import { OFFLINE_DELAY_MS, offlineBanner, type OfflineState } from '../runtime/offlineBanner';
 import { mcpDot, useCounts } from './counts';
-import { Badge } from '../../ui';
+import { Badge, Pressable, Tooltip } from '../../ui';
 import { restartText } from './restartBanner';
 
 export function Restarting() {
@@ -52,9 +52,9 @@ export function Offline() {
 export function McpItem() {
   const { mcp } = useCounts();
   return (
-    <button className="item clickable" title="MCP servers" onClick={() => command('page:mcp')}>
+    <Tooltip text="MCP servers"><Pressable className="item clickable" onClick={() => command('page:mcp')}>
       <span className={`dot ${mcpDot(mcp)}`} /> MCP {mcp.total ? `${mcp.connected}/${mcp.total}` : ''}
-    </button>
+    </Pressable></Tooltip>
   );
 }
 
@@ -62,9 +62,9 @@ export function RunsItem() {
   const { running, waiting } = useCounts();
   if (!running && !waiting) return null;
   return (
-    <button className="item clickable" title="Loops and goals" onClick={() => command('view:chats')}>
+    <Tooltip text="Loops and goals"><Pressable className="item clickable" onClick={() => command('view:chats')}>
       <Icon name="sync" small /> {running} running{waiting > 0 && <span className="warn"> · {waiting} need you</span>}
-    </button>
+    </Pressable></Tooltip>
   );
 }
 
@@ -101,10 +101,10 @@ export function UsageItem() {
   const usage = useUsage();
   if (!usage) return null;
   return (
-    <button className={`item clickable${usage.warn ? ' warn' : ''}`} title={usage.title} onClick={usage.onClick}>
+    <Tooltip text={usage.title}><Pressable className={`item clickable${usage.warn ? ' warn' : ''}`} onClick={usage.onClick}>
       <Icon name="pulse" small />
       {usage.label}
-    </button>
+    </Pressable></Tooltip>
   );
 }
 
@@ -123,8 +123,8 @@ export function CacheItem() {
   const k = (n: number) => `${Math.round(n / 1000)}k`;
   const title = `Prompt cache (${cache.ttlMs >= 3_600_000 ? '1h' : '5m'} TTL) ${left ? 'expires' : 'expired'} at ${new Date(expires).toLocaleTimeString()}. Last request read ${k(cache.readTokens)} cached tokens, wrote ${k(cache.writeTokens)}.`;
   return (
-    <span className={`item ${left ? '' : 'muted'}`} title={title}>
+    <Tooltip text={title}><span className={`item ${left ? '' : 'muted'}`}>
       <Icon name="database" small /> {left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Expired'}
-    </span>
+    </span></Tooltip>
   );
 }

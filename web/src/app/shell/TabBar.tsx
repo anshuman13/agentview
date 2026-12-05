@@ -5,7 +5,7 @@ import { appSettings } from '../appSettings';
 import { track } from '../featureUse';
 import { ChangesBadge } from '../../workspace/gitStatus';
 import { GitHubBadge } from '../../ops/pulls';
-import { IconButton, Sheet } from '../../ui';
+import { IconButton, Pressable, Sheet, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { AssistantCounts } from '../lazy';
 import { usePages, type Page } from '../pages';
@@ -38,26 +38,26 @@ export function TabBar({ tab, more, inChats, inMore, goTab, goSide, toggleMore }
   };
   return (
     <nav className="tabbar mobile-only">
-      <button className={tab === 'assistant' && !more ? 'active' : ''} title="Codex. Hold to talk" {...assistantPress}>
+      <Tooltip text="Codex. Hold to talk"><Pressable className={tab === 'assistant' && !more ? 'active' : ''} {...assistantPress}>
         <Icon name="sparkle" />
         <span>Codex</span>
         {needsYou > 0 && <span className="dot waiting" role="img" aria-label={`${needsYou} need you`} />}
         <Suspense fallback={null}><AssistantCounts /></Suspense>
-      </button>
-      <button className={tab === 'chat' && !more ? 'active' : ''} onClick={() => { track('tab:chat'); goTab('chat'); }}>
+      </Pressable></Tooltip>
+      <Pressable className={tab === 'chat' && !more ? 'active' : ''} onClick={() => { track('tab:chat'); goTab('chat'); }}>
         <Icon name="comment" />
         <span>Chat</span>
         {pendingCount > 0 && <span className="badge" aria-label={`${pendingCount} waiting`}>{pendingCount}</span>}
-      </button>
-      <button className={inChats && !more ? 'active' : ''} onClick={() => { track('tab:sessions'); goSide('chats'); }}>
+      </Pressable>
+      <Pressable className={inChats && !more ? 'active' : ''} onClick={() => { track('tab:sessions'); goSide('chats'); }}>
         <Icon name="comment-discussion" />
         <span>Sessions</span>
         {chats > 0 && <span className="dot waiting" role="img" aria-label={`${chats} unread`} />}
-      </button>
-      <button className={more || inMore ? 'active' : ''} onClick={() => { if (!more) track('sheet:more'); toggleMore(); }}>
+      </Pressable>
+      <Pressable className={more || inMore ? 'active' : ''} onClick={() => { if (!more) track('sheet:more'); toggleMore(); }}>
         <Icon name="ellipsis" />
         <span>More</span>
-      </button>
+      </Pressable>
     </nav>
   );
 }
@@ -90,54 +90,54 @@ export function MoreSheet({ open, onClose, tab, view, showing, project, theme, t
   return (
     <Sheet label="More" onClose={onClose} className="more-sheet" overlayClassName="more-sheet-overlay mobile-only">
       <div className="more-status">
-        <button className="more-project" title={`${cwd}\nStart a chat in another repo`} onClick={act(() => setUi({ repoPicker: true }))}>
+        <Tooltip text={`${cwd}\nStart a chat in another repo`}><Pressable className="more-project" onClick={act(() => setUi({ repoPicker: true }))}>
           <Icon name="folder" small /><span>{project}</span>
-        </button>
+        </Pressable></Tooltip>
         {canNotify && (
           <IconButton icon={notifying ? 'bell' : 'bell-slash'} label={notifying ? 'Turn off notifications' : 'Notify me when the agent finishes or needs you'} onClick={toggleNotify} />
         )}
         <IconButton icon="color-mode" label={`Theme: ${THEME_NAMES[theme]}. Tap to switch`} onClick={toggleTheme} />
       </div>
       {shown('files') && (
-        <button className={tab === 'code' ? 'active' : ''} onClick={() => { track('more:files'); goTab('code'); }}>
+        <Pressable className={tab === 'code' ? 'active' : ''} onClick={() => { track('more:files'); goTab('code'); }}>
           <Icon name="files" /><span>Files</span>
-        </button>
+        </Pressable>
       )}
       {shown('browser') && (
-        <button className={tab === 'browser' ? 'active' : ''} onClick={() => { track('more:browser'); goTab('browser'); }}>
+        <Pressable className={tab === 'browser' ? 'active' : ''} onClick={() => { track('more:browser'); goTab('browser'); }}>
           <Icon name="globe" /><span>Browser</span>
-        </button>
+        </Pressable>
       )}
       {shown('terminal') && (
-        <button className={tab === 'term' ? 'active' : ''} onClick={() => { track('more:terminal'); goTab('term'); }}>
+        <Pressable className={tab === 'term' ? 'active' : ''} onClick={() => { track('more:terminal'); goTab('term'); }}>
           <Icon name="terminal" /><span>Terminal</span>
-        </button>
+        </Pressable>
       )}
       {shown('changes') && (
-        <button className={tab === 'repos' && view === 'changes' ? 'active' : ''} onClick={() => { track('more:changes'); goSide('changes'); }}>
+        <Pressable className={tab === 'repos' && view === 'changes' ? 'active' : ''} onClick={() => { track('more:changes'); goSide('changes'); }}>
           <Icon name="source-control" /><span>Source control</span><ChangesBadge />
-        </button>
+        </Pressable>
       )}
       {shown('github') && (
-        <button className={tab === 'repos' && view === 'github' ? 'active' : ''} onClick={() => { track('more:github'); goSide('github'); }}>
+        <Pressable className={tab === 'repos' && view === 'github' ? 'active' : ''} onClick={() => { track('more:github'); goSide('github'); }}>
           <Icon name="github" /><span>Pull requests</span><GitHubBadge />
-        </button>
+        </Pressable>
       )}
       <span className="more-label">Tools</span>
       {pages.map((p) => (
-        <button key={p.id} className={showing === p.id && tab === 'code' ? 'active' : ''} onClick={act(() => openPage(p.id))}>
+        <Pressable key={p.id} className={showing === p.id && tab === 'code' ? 'active' : ''} onClick={act(() => openPage(p.id))}>
           <Icon name={p.icon} />
           <span>{p.title}</span>
           {p.id === 'mcp' && mcp.total > 0 && <span className="more-meta"><span className={`dot ${mcpDot(mcp)}`} /> {mcp.connected}/{mcp.total}</span>}
-        </button>
+        </Pressable>
       ))}
       <span className="more-divider" />
-      <button onClick={act(onMacs)}>
+      <Pressable onClick={act(onMacs)}>
         <Icon name="vm" /><span>{macName || 'Macs'}</span><span className="more-meta">switch</span>
-      </button>
-      <button onClick={act(() => window.dispatchEvent(new Event('agentview:palette')))}>
+      </Pressable>
+      <Pressable onClick={act(() => window.dispatchEvent(new Event('agentview:palette')))}>
         <Icon name="terminal-cmd" /><span>Command Palette</span>
-      </button>
+      </Pressable>
     </Sheet>
   );
 }

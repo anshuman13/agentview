@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { AssistantNav, Changes, Explorer, GitHub, OpenChats, Sessions } from '../lazy';
 import { Guard } from './Guard';
+import { Pressable } from '../../ui';
 import { VIEWS } from './ActivityBar';
 import { PhoneHeader } from './PhoneHeader';
 import type { Tab, View } from './TabBar';
@@ -23,8 +24,8 @@ export function SidebarPane({ view, tab, chatsView, setView, project, back }: Pr
       <div className={`sidebar-title ${title ? 'headed' : ''}`}>{VIEWS.find((v) => v.id === view)!.title}</div>
       {tab === 'repos' && chatsView && (
         <div className="side-switch mobile-only">
-          <button className={view !== 'sessions' ? 'active' : ''} onClick={() => setView('chats')}>Sessions</button>
-          <button className={view === 'sessions' ? 'active' : ''} onClick={() => setView('sessions')}>Repos</button>
+          <Pressable className={view !== 'sessions' ? 'active' : ''} onClick={() => setView('chats')}>Sessions</Pressable>
+          <Pressable className={view === 'sessions' ? 'active' : ''} onClick={() => setView('sessions')}>Repos</Pressable>
         </div>
       )}
       <SidebarBody view={view} />

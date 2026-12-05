@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { dayNumber, featureRows, type Feature, type FeatureKind, type UsedFeature, type UseDays } from '../../../../shared/featureUse';
 import { ymd } from '../../../../shared/util';
-import { showSnack } from '../../codex/view';
-import { Button, Chip, EmptyState, Loading, MenuItem, Row, Section, Sheet, ShowAll } from '../../ui';
+import { Button, Chip, EmptyState, Loading, MenuItem, Row, Section, Sheet, ShowAll, toast } from '../../ui';
 import { useLoad } from '../../ui/useLoad';
 import { appSettings } from '../appSettings';
 import { fetchFeatureUse, saveHiddenFeatures } from '../featureUseApi';
@@ -41,8 +40,8 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
     return `${KIND[f.kind]} · ${n} ${n === 1 ? 'time' : 'times'} · ${lastUsed(f.last, today)}`;
   };
   const save = (next: string[], text: string, back: string[]) => saveHiddenFeatures(next).then(
-    (r) => { appSettings.patch({ hiddenFeatures: r.hiddenFeatures ?? [] }); showSnack(text, () => void save(back, 'Undone', next)); },
-    () => showSnack(SAVE_FAILED),
+    (r) => { appSettings.patch({ hiddenFeatures: r.hiddenFeatures ?? [] }); toast(text, { undo: () => void save(back, 'Undone', next) }); },
+    () => toast(SAVE_FAILED),
   );
   const menu = (f: Feature) => {
     if (!f.hideable) return null;

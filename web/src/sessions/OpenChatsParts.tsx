@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { IconButton, Row, ShowAll } from '../ui';
+import { IconButton, Row, ShowAll, Tooltip } from '../ui';
 import { ago, markSegments, pressable } from '../ui/util';
 import { queryWords } from '../codex/data/ask/match';
 import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './folders';
@@ -29,14 +29,14 @@ type GroupProps = {
 export function RepoGroupView({ g, open, full, filter, seen, row, savedRow, onToggle, onFull, onNew }: GroupProps) {
   return (
     <div>
-      <div className="row project" title={g.key} {...pressable(onToggle)}>
+      <Tooltip text={g.key}><div className="row project" {...pressable(onToggle)}>
         <span className="twistie"><Icon name={open ? 'chevron-down' : 'chevron-right'} small /></span>
         <span className="name">{g.name}</span>
         <span className="meta"><GroupGlance g={g} seen={seen} /></span>
         <span className="acts">
           <IconButton icon="add" label={`New chat in ${g.name}`} size="sm" small onClick={(e) => { e.stopPropagation(); onNew(); }} />
         </span>
-      </div>
+      </div></Tooltip>
       {open && g.open.filter((c) => !c.pending).map((c) => row(c))}
       {open && (full || filter ? g.recent : g.recent.slice(0, RECENT)).map((s) => savedRow(s))}
       {open && !filter && g.recent.length > RECENT && (
@@ -49,7 +49,7 @@ export function RepoGroupView({ g, open, full, filter, seen, row, savedRow, onTo
 function GroupGlance({ g, seen }: { g: RepoGroup; seen: Record<string, number> }) {
   const live = useStore((s) => s.live);
   const badge = folderBadge(groupGlance(g, seen, live));
-  return badge && <span className="badge new" title={badge.label} aria-label={badge.label}>{badge.count}</span>;
+  return badge && <Tooltip text={badge.label}><span className="badge new" aria-label={badge.label}>{badge.count}</span></Tooltip>;
 }
 
 type MessageHit = { sessionId: string; parentId?: string; role: 'user' | 'assistant'; text: string; at: string; title: string };

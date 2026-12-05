@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react';
 import { send, useStore } from '../../app/store';
 import { compact } from '../chatActions';
 import { can } from '../capabilitiesLogic';
-import { Menu, MenuItem } from '../../ui';
+import { cssVars, Menu, MenuItem } from '../../ui';
 import { contextPanel, type ContextRow } from './composerLogic';
 
 const tone = (r: ContextRow) => (r.tone !== null ? `var(--chart-${(r.tone % 6) + 1})` : r.kind === 'buffer' ? 'var(--fg-muted)' : 'var(--border)');
@@ -18,13 +18,13 @@ export function ContextPanel({ trigger, onClose }: { trigger: RefObject<HTMLElem
       <div className="ctx-head"><span>Context</span><span>{panel.used}</span><span className="ctx-amount">{panel.amount}</span></div>
       <div className="ctx-bar">
         {panel.rows.length
-          ? panel.rows.filter((r) => r.kind !== 'free').map((r) => <span key={r.name} className={r.kind} style={{ width: `${r.part * 100}%`, background: tone(r) }} />)
-          : <span style={{ width: `${panel.fill * 100}%` }} />}
+          ? panel.rows.filter((r) => r.kind !== 'free').map((r) => <span key={r.name} className={r.kind} style={cssVars({ '--w': `${r.part * 100}%`, '--tone': tone(r) })} />)
+          : <span style={cssVars({ '--w': `${panel.fill * 100}%` })} />}
       </div>
       {rowsToo && !s.contextUsage && <div className="ctx-wait">Reading the breakdown…</div>}
       {panel.rows.map((r) => (
         <div key={r.name} className={r.gap ? 'ctx-row gap' : 'ctx-row'}>
-          <i style={{ background: tone(r) }} />
+          <i style={cssVars({ '--tone': tone(r) })} />
           <span>{r.name}</span>
           <span>{r.tokens}</span>
           <span>{r.share}</span>
