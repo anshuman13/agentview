@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { Token } from './transcript/md';
 import { copyText as copyToClipboard } from '../ui/util';
-import { COPIED_MS } from '../ui/DlButton';
+import { COPIED_MS } from '../ui/Button';
 import { getState, notice, setUi } from '../app/store';
 import { runInTerminal } from './chatApi';
 import { fileLinkUi } from './fileLink';

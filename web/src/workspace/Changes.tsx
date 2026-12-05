@@ -4,7 +4,7 @@ import { errText } from '../../../shared/util';
 import { setUi, useStore } from '../app/store';
 import { postGit } from './fileApi';
 import { Icon } from '../ui/Icon';
-import { Confirm, type ConfirmRequest, DlIconButton, ListRow, Menu, MenuItem, MenuSeparator, RowList, SectionHeader, SplitButton, TextField, Tooltip } from '../ui';
+import { Confirm, type ConfirmRequest, IconButton, ListRow, Menu, MenuItem, MenuSeparator, RowList, SectionHeader, SplitButton, TextField, Tooltip } from '../ui';
 import { FileIcon } from './FileIcon';
 import { refresh, useGit } from './gitStatus';
 import { Findings, REVIEW_LOCAL } from '../ops/Findings';
@@ -30,7 +30,7 @@ function Head({ status, onRefresh }: { status: GitStatus | null; onRefresh: () =
     <SectionHeader
       className="scm-head"
       label="Source control"
-      actions={<DlIconButton icon="refresh" label="Refresh" onClick={onRefresh} />}
+      actions={<IconButton icon="refresh" label="Refresh" onClick={onRefresh} />}
       meta={
         <>
           <Icon name="git-branch" />
@@ -50,7 +50,7 @@ function CommitBox({ branch, staged, onCommit }: { branch: string; staged: numbe
   const commit = async () => canCommit && (await onCommit(message)) && setMessage('');
   return (
     <div className="scm-commit">
-      <TextField bare multiline look="dl"
+      <TextField bare multiline className="ui-text"
         value={message}
         rows={Math.min(6, message.split('\n').length)}
         aria-label="Commit message"
@@ -88,9 +88,9 @@ function RowMenu({ file, cwd, onOpen, onDiscard, viewed }: { file: GitFile; cwd:
   };
   return (
     <>
-      <DlIconButton ref={more} icon="kebab-vertical" label="More Actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton ref={more} icon="kebab-vertical" label="More Actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
-        <Menu trigger={more} look="dl" onClose={close}>
+        <Menu trigger={more} onClose={close}>
           <MenuItem icon="go-to-file" onClick={() => { close(); onOpen(); }}>Open File</MenuItem>
           <MenuItem icon="mention" onClick={attach}>Attach as Context</MenuItem>
           {viewed && <MenuItem icon={viewed.on ? 'circle-large-outline' : 'pass'} onClick={() => { close(); viewed.toggle(); }}>{viewed.on ? 'Mark as Not Viewed' : 'Mark as Viewed'}</MenuItem>}
@@ -223,10 +223,10 @@ export function Changes() {
           isSelected={isSelected}
           viewed={viewed}
           onRowClick={clickRow(staged)}
-          actions={<DlIconButton icon="remove" label="Unstage All Changes" onClick={() => run('unstage', paths(staged))} />}
+          actions={<IconButton icon="remove" label="Unstage All Changes" onClick={() => run('unstage', paths(staged))} />}
           rowActions={(f) => (
             <>
-              <DlIconButton icon="remove" label="Unstage Changes" onClick={() => run('unstage', paths(targets(f, staged)))} />
+              <IconButton icon="remove" label="Unstage Changes" onClick={() => run('unstage', paths(targets(f, staged)))} />
               <RowMenu file={f} cwd={cwd} onOpen={() => open(f)} viewed={viewedItem(f)} />
             </>
           )}
@@ -239,13 +239,13 @@ export function Changes() {
           onRowClick={clickRow(changes)}
           actions={
             <>
-              <DlIconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
-              <DlIconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
+              <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
+              <IconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
             </>
           }
           rowActions={(f) => (
             <>
-              <DlIconButton icon="add" label="Stage Changes" onClick={() => run('stage', paths(targets(f, changes)))} />
+              <IconButton icon="add" label="Stage Changes" onClick={() => run('stage', paths(targets(f, changes)))} />
               <RowMenu file={f} cwd={cwd} onOpen={() => open(f)} onDiscard={() => discard(targets(f, changes))} viewed={viewedItem(f)} />
             </>
           )}

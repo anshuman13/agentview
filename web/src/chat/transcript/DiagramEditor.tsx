@@ -3,7 +3,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { isDark, useThemeName } from '../../app/theme';
-import { Dialog, DlButton } from '../../ui';
+import { Dialog, Button } from '../../ui';
 import { DiagramSvg, useDiagram } from './Diagram';
 import { useDiagramEditor } from './useDiagramEditor';
 
@@ -47,8 +47,8 @@ export function DiagramEditor({ src, onClose }: { src: string; onClose: () => vo
         <Preview src={ed.preview} />
       </div>
       <div className="dia-ed-foot">
-        <DlButton variant="secondary" onClick={onClose}>Cancel</DlButton>
-        <DlButton variant="primary" disabled={!ed.canSend} onClick={ed.send}>Send to chat</DlButton>
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button variant="primary" disabled={!ed.canSend} onClick={ed.send}>Send to chat</Button>
       </div>
     </Dialog>
   );

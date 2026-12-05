@@ -16,7 +16,7 @@ import { useHubLifecycle } from './useHubLifecycle';
 import { rowKey, type ItemRow } from './data/sync';
 import type { BulkKind } from './useActions';
 import { Icon } from '../ui/Icon';
-import { cssVars, DlIconButton, Pressable, Skeleton, Tooltip } from '../ui';
+import { cssVars, IconButton, Pressable, Skeleton, Tooltip } from '../ui';
 import { openSearch, searchRun, setTasksLayout, setView, tasksLayout, takeSearchQuery, useSpotBack, useView } from './view';
 import { Composer, prepText } from './AskBar';
 import { AddSheet } from './tasks/AddSheet';
@@ -148,7 +148,7 @@ export function Assistant() {
     <div className={`assistant${list === 'tasks' ? ' tasks' : ''}${board ? ' board' : ''}`} ref={root}>
       <CodexHead title={heading} onMenu={() => setDrawer('open')}
         search={list === 'tasks' && query != null && <SearchBar query={query} setQuery={setQuery} />}
-        action={list === 'tasks' && query == null && !picked && <DlIconButton icon="add" label="Add task" onClick={() => setAdding(true)} />}
+        action={list === 'tasks' && query == null && !picked && <IconButton icon="add" label="Add task" onClick={() => setAdding(true)} />}
         menu={list === 'tasks' && query == null && !picked && <TasksMenu onSearch={() => setQuery('')} onSelect={() => setPicked(new Set())} />} />
       <SyncBanners gate={gate} store={store} calError={calError} retryCalendar={retryCalendar} now={now} />
 

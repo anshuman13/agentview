@@ -1,32 +1,107 @@
-import type { ComponentPropsWithRef, MouseEventHandler, ReactNode } from 'react';
-import { DlButton } from './DlButton';
+import { useEffect, useRef, useState, type ComponentPropsWithRef, type MouseEventHandler, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { Menu } from './Menu';
 import { Tooltip } from './Tooltip';
-import { cx } from './util';
+import { toast } from './Toast';
+import { copyText, cx } from './util';
 
 type Native = Omit<ComponentPropsWithRef<'button'>, 'children'>;
-type Size = 'sm' | 'md';
-type Variant = 'filled' | 'tinted' | 'gray' | 'plain' | 'danger';
-type LegacyVariant = 'primary' | 'secondary' | 'quiet';
-type Tone = 'work' | 'personal' | 'accent';
 
-const variants: Record<LegacyVariant, Variant> = { primary: 'filled', secondary: 'gray', quiet: 'plain' };
-
-export const buttonClass = ({ variant = 'gray', size = 'md' }: { variant?: Variant | LegacyVariant; size?: Size | 'lg' }) => cx('btn', `btn-${variants[variant as LegacyVariant] ?? variant}`, `btn-${size}`);
-
-export function Button({ variant, size, icon, className, type = 'button', href, target, rel, children, ...rest }: Native & {
-  variant?: Variant | LegacyVariant;
-  size?: Size | 'lg';
+// The design language's text button: primary (filled accent, one per view), secondary (filled neutral) or ghost
+// (text only), or danger (neutral fill, error text); 26px, or 22px small. loading spins the icon and disables the
+// button. href renders a link with the same look.
+export function Button({ variant = 'secondary', small, icon, loading, className, type = 'button', disabled, href, target, children, ...rest }: Native & {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  small?: boolean;
   icon?: string;
+  loading?: boolean;
   href?: string;
   target?: string;
-  rel?: string;
   children?: ReactNode;
 }) {
-  const cls = cx(buttonClass({ variant, size }), className);
-  const body = <>{icon && <Icon name={icon} small />}{children}</>;
-  if (href) return <a className={cls} href={href} target={target} rel={rel} title={rest.title} aria-label={rest['aria-label']} onClick={rest.onClick as MouseEventHandler<HTMLElement>}>{body}</a>;
-  return <button type={type} className={cls} {...rest}>{body}</button>;
+  if (href) {
+    return (
+      <a className={cx('bt', `bt-${variant}`, small && 'bt-sm', className)} href={href} target={target} rel={target ? 'noreferrer' : undefined} aria-label={rest['aria-label']} onClick={rest.onClick as unknown as MouseEventHandler<HTMLAnchorElement>}>
+        {icon && <Icon name={icon} small />}
+        {children != null && <span className="bt-label">{children}</span>}
+      </a>
+    );
+  }
+  return (
+    <button type={type} className={cx('bt', `bt-${variant}`, small && 'bt-sm', className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {(icon || loading) && <Icon name={loading ? 'loading' : icon!} spin={loading} small />}
+      {children != null && <span className="bt-label">{children}</span>}
+    </button>
+  );
+}
+
+// A 16px codicon button: 20px in rows, 22px in toolbars. The label is its accessible name and its tooltip; a title
+// that says more replaces the tooltip text and describes the button.
+export function IconButton({ icon, label, toolbar, on, spin, href, className, type = 'button', title, ...rest }: Native & {
+  icon: string;
+  label: string;
+  toolbar?: boolean;
+  on?: boolean;
+  spin?: boolean;
+  href?: string;
+}) {
+  const tip = title ?? label;
+  if (href) return <Tooltip text={tip} describe={tip !== label}><a className={cx('ib', toolbar && 'ib-toolbar', className)} href={href} target="_blank" rel="noreferrer" aria-label={label}><Icon name={icon} spin={spin} /></a></Tooltip>;
+  return (
+    <Tooltip text={tip} describe={tip !== label}>
+      <button type={type} aria-label={label} aria-pressed={on} className={cx('ib', toolbar && 'ib-toolbar', on && 'on', className)} {...rest}>
+        <Icon name={icon} spin={spin} />
+      </button>
+    </Tooltip>
+  );
+}
+
+export const COPIED_MS = 1200;
+
+// A IconButton that copies `text` and then shows a check labelled "Copied" for COPIED_MS, announced to screen
+// readers; no toast unless the copy fails.
+export function CopyButton({ text, label = 'Copy', ...rest }: Omit<Native, 'onClick'> & { text: string | (() => string); label?: string; toolbar?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = () => copyText(typeof text === 'function' ? text() : text).then(() => {
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
+  }, () => toast('Copy failed'));
+  return (
+    <>
+      <IconButton {...rest} icon={copied ? 'check' : 'copy'} label={copied ? 'Copied' : label} onClick={() => void copy()} />
+      <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>
+    </>
+  );
+}
+
+// A primary Button with a chevron that opens a Menu of more actions; menu holds MenuItems and gets close().
+export function SplitButton({ label, icon, disabled, loading, title, onClick, menuLabel = 'More actions', menu, className }: {
+  label: ReactNode;
+  icon?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  title?: string;
+  onClick: () => void;
+  menuLabel?: string;
+  menu: (close: () => void) => ReactNode;
+  className?: string;
+}) {
+  const more = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <div ref={box} className={cx('bt-split', className)}>
+      <Tooltip text={title}><Button variant="primary" icon={icon} disabled={disabled} loading={loading} onClick={onClick}>{label}</Button></Tooltip>
+      <button ref={more} type="button" className="bt bt-primary bt-split-more" aria-label={menuLabel} aria-haspopup="menu" aria-expanded={open} disabled={loading} onClick={() => setOpen(!open)}>
+        <Icon name="chevron-down" small />
+      </button>
+      {open && <Menu trigger={more} anchor={box} onClose={close}>{menu(close)}</Menu>}
+    </div>
+  );
 }
 
 // A button with no chrome of its own: text, a row title or a tile that is clickable. It resets the native look and
@@ -36,49 +111,9 @@ export function Pressable({ link, className, type = 'button', children, ...rest 
 }
 
 export function ShowToggle({ open, count, onClick }: { open?: boolean; count?: number; onClick: () => void }) {
-  return <DlButton variant="ghost" small className="show-toggle" onClick={onClick}>{open ? 'Show less' : count ? `Show more (${count})` : 'Show more'}</DlButton>;
+  return <Button variant="ghost" small className="show-toggle" onClick={onClick}>{open ? 'Show less' : count ? `Show more (${count})` : 'Show more'}</Button>;
 }
 
 export function ShowAll({ count, open, className, onClick }: { count: number; open?: boolean; className?: string; onClick: () => void }) {
-  return <DlButton variant="ghost" small className={className} onClick={onClick}>{open ? 'Show less' : `Show all ${count}`}</DlButton>;
+  return <Button variant="ghost" small className={className} onClick={onClick}>{open ? 'Show less' : `Show all ${count}`}</Button>;
 }
-
-export function IconButton({ icon, label, size = 'md', on, small, spin, className, type = 'button', href, ...rest }: Native & {
-  icon: string;
-  label: string;
-  size?: Size;
-  on?: boolean;
-  small?: boolean;
-  spin?: boolean;
-  href?: string;
-}) {
-  const cls = cx('icon-btn', `icon-btn-${size}`, on && 'on', className);
-  const { title, ...own } = rest;
-  const tip = title ?? label;
-  const glyph = <Icon name={icon} small={small} spin={spin} />;
-  const el = href
-    ? <a className={cls} href={href} target="_blank" rel="noreferrer" aria-label={label}>{glyph}</a>
-    : <button type={type} aria-label={label} className={cls} {...own}>{glyph}</button>;
-  // The label shows as a Tooltip, described only when it says more than the aria-label.
-  return tip ? <Tooltip text={tip} describe={tip !== label}>{el}</Tooltip> : el;
-}
-
-export function Chip({ on, late, tone, quiet, size = 'md', icon, className, type = 'button', href, target, rel, children, ...rest }: Native & {
-  on?: boolean;
-  late?: boolean;
-  tone?: Tone;
-  quiet?: boolean;
-  size?: Size;
-  icon?: string;
-  href?: string;
-  target?: string;
-  rel?: string;
-  children?: ReactNode;
-}) {
-  const cls = cx('chip', 'chip-btn', size === 'sm' && 'chip-sm', on && 'on', late && 'late', tone && `chip-${tone}`, quiet && 'chip-quiet', className);
-  const body = <>{icon && <Icon name={icon} small />}{children}</>;
-  if (href) return <a className={cls} href={href} target={target} rel={rel} title={rest.title} aria-label={rest['aria-label']}>{body}</a>;
-  return <button type={type} className={cls} {...rest}>{body}</button>;
-}
-
-export const chipClass = ({ on, late, tone, quiet }: { on?: boolean; late?: boolean; tone?: Tone; quiet?: boolean }) => cx('chip', 'chip-btn', on && 'on', late && 'late', tone && `chip-${tone}`, quiet && 'chip-quiet');

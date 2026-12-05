@@ -3,7 +3,7 @@ import { useAssistantTable, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from '../data/wiki/wiki';
 import { mentionsOf, type Mentions } from '../data/meetings/mentions';
-import { Confirm, type ConfirmRequest, Dialog, DlButton, DlIconButton, EmptyState } from '../../ui';
+import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, EmptyState } from '../../ui';
 import { ShowMore, capGroups, useWindow } from '../../ui/useWindow';
 import { useEscapeBack, useView, wikiBack } from '../view';
 import { AskBar } from './AskBar';
@@ -62,7 +62,7 @@ export function WikiPage({ id }: { id: string }) {
   return (
     <div className="wk">
       <header className="wk-head wk-page-head">
-        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
+        <IconButton icon="arrow-left" label="Back" onClick={back} />
         {page && (
           <WikiPageHead page={page} isMemory={!pid} groups={groups} pending={pending} renaming={renaming} setRenaming={setRenaming} cancelled={edits.cancelled} onRename={rename} onPropose={() => setClaimDraft((v) => v ?? '')}
             menu={menu} setMenu={setMenu} moreBtn={moreBtn} onAsk={() => setAsking(true)} onArchive={edits.archive} />
@@ -70,7 +70,7 @@ export function WikiPage({ id }: { id: string }) {
       </header>
       <div className="wk-scroll">
         {!page ? (
-          <EmptyState size="md" icon="book" area="wiki" title="This page is gone" action={<DlButton onClick={back}>Back</DlButton>} />
+          <EmptyState size="md" icon="book" area="wiki" title="This page is gone" action={<Button onClick={back}>Back</Button>} />
         ) : (
           <div className="wk-doc">
             <article className="wk-article">

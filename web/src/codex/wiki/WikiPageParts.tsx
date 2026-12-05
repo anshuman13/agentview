@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction } from 'react';
 import { Icon } from '../../ui/Icon';
-import { type ConfirmRequest, DlButton, SectionHeader, sectionCount, TextField } from '../../ui';
+import { type ConfirmRequest, Button, SectionHeader, sectionCount, TextField } from '../../ui';
 import { plural } from '../../ui/util';
 import type { Fact, Page, pageClaims } from '../data/wiki/wiki';
 import { rowKey } from '../data/sync';
@@ -17,11 +17,11 @@ type Review = ReturnType<typeof useReview>;
 export function ProposeForm({ value, setValue, save, placeholder, maxLength }: { value: string; setValue: (v: string | null) => void; save: () => void; placeholder?: string; maxLength?: number }) {
   return (
     <div className="wk-contest-form">
-      <TextField look="dl" multiline autoFocus rows={2} value={value} aria-label="Claim" placeholder={placeholder} maxLength={maxLength} onChange={(e) => setValue(e.target.value)}
+      <TextField multiline autoFocus rows={2} value={value} aria-label="Claim" placeholder={placeholder} maxLength={maxLength} onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === 'Escape') { e.stopPropagation(); setValue(null); } if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save(); }} />
       <div className="wk-contest-btns">
-        <DlButton onClick={() => setValue(null)}>Cancel</DlButton>
-        <DlButton variant="primary" onClick={save}>Save</DlButton>
+        <Button onClick={() => setValue(null)}>Cancel</Button>
+        <Button variant="primary" onClick={save}>Save</Button>
       </div>
     </div>
   );
@@ -35,8 +35,8 @@ export function PendingBanner({ pending, page, decided, setDecided, review, setC
     <div className="wk-pending">
       <span>{page.state === 'proposed' ? 'New page with ' : ''}{pending.length} proposed {pending.length === 1 ? 'claim' : 'claims'}</span>
       <span className="spacer" />
-      <DlButton onClick={() => setConfirm({ title: `Reject ${plural(pending.length, 'claim')}?`, detail: pageTitle(page), action: 'Reject all', run: async () => { review.reject(pending); setDecided(`Rejected ${plural(pending.length, 'claim')}`); } })}>Reject all</DlButton>
-      <DlButton variant="primary" icon="check" onClick={() => { review.approve(pending); setDecided(`Approved ${plural(pending.length, 'claim')}`); }}>Approve all</DlButton>
+      <Button onClick={() => setConfirm({ title: `Reject ${plural(pending.length, 'claim')}?`, detail: pageTitle(page), action: 'Reject all', run: async () => { review.reject(pending); setDecided(`Rejected ${plural(pending.length, 'claim')}`); } })}>Reject all</Button>
+      <Button variant="primary" icon="check" onClick={() => { review.approve(pending); setDecided(`Approved ${plural(pending.length, 'claim')}`); }}>Approve all</Button>
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function ClaimGroups({ groups, page, flash, mentions, review, ungiven }: 
         const open = g.claims.filter((c) => c.fact.state === 'proposed').map((c) => c.fact);
         return (
           <section key={g.heading} id={`h-${slug(g.heading)}`} className="wk-group">
-            <SectionHeader label={g.heading} count={sectionCount(g.claims.length)} meta={open.length > 1 ? <DlButton small variant="ghost" onClick={() => review.approve(open)}>Approve {open.length}</DlButton> : undefined} />
+            <SectionHeader label={g.heading} count={sectionCount(g.claims.length)} meta={open.length > 1 ? <Button small variant="ghost" onClick={() => review.approve(open)}>Approve {open.length}</Button> : undefined} />
             <ul className="ui-group wk-list">
               {g.claims.map(({ fact, old }) => <Claim key={fact.profile + fact.id} fact={fact} old={old} page={page} flash={flash === fact.id} mentions={mentions.get(fact.profile + fact.id)} ungiven={ungiven?.has(rowKey(fact))} />)}
             </ul>

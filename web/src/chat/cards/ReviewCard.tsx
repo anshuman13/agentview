@@ -1,6 +1,6 @@
 import { Spans, useCodeLines } from '../../ui/codeHighlight';
 import { reviewChange } from '../chatActions';
-import { DlButton, Panel } from '../../ui';
+import { Button } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { plural } from '../../ui/util';
 import type { ChatEvent, ReviewFile, ReviewHunk } from '../../../../shared/protocol';
@@ -22,8 +22,8 @@ function Hunk({ id, file, k, h }: { id: string; file: string; k: number; h: Revi
       <div className="pd-actions">
         {h.state ? <span className="pd-hint">{STATE[h.state]}</span> : (
           <>
-            <DlButton small variant="primary" onClick={() => reviewChange(id, 'keep', file, k)}>Keep</DlButton>
-            <DlButton small onClick={() => reviewChange(id, 'undo', file, k)}>Undo</DlButton>
+            <Button small variant="primary" onClick={() => reviewChange(id, 'keep', file, k)}>Keep</Button>
+            <Button small onClick={() => reviewChange(id, 'undo', file, k)}>Undo</Button>
           </>
         )}
       </div>
@@ -43,8 +43,8 @@ function FileReview({ id, f }: { id: string; f: ReviewFile }) {
         <span className="pd-count">
           {undecided ? (
             <>
-              <DlButton small variant="primary" onClick={() => reviewChange(id, 'keep', f.path)}>Keep file</DlButton>
-              {!f.binary && <DlButton small onClick={() => reviewChange(id, 'undo', f.path)}>Undo file</DlButton>}
+              <Button small variant="primary" onClick={() => reviewChange(id, 'keep', f.path)}>Keep file</Button>
+              {!f.binary && <Button small onClick={() => reviewChange(id, 'undo', f.path)}>Undo file</Button>}
             </>
           ) : f.state && STATE[f.state]}
         </span>
@@ -58,19 +58,19 @@ export function ReviewCard({ ev }: { ev: ReviewEvent }) {
   const count = ev.files.reduce((n, f) => n + (f.hunks.length || 1), 0);
   if (ev.result) {
     return (
-      <Panel className="pd review-card">
+      <section className="pd review-card">
         <div className="pd-head"><Icon name="check" small /><span className="pd-title">Reviewed {plural(count, 'change')}</span><span className="pd-count">{ev.result}</span></div>
-      </Panel>
+      </section>
     );
   }
   return (
-    <Panel className="pd review-card">
+    <section className="pd review-card">
       <div className="pd-head">
         <Icon name="diff" small />
         <span className="pd-title">Review {plural(count, 'change')}</span>
       </div>
-      <div className="pd-actions"><DlButton small variant="primary" onClick={() => reviewChange(ev.id, 'keep')}>Keep all</DlButton></div>
+      <div className="pd-actions"><Button small variant="primary" onClick={() => reviewChange(ev.id, 'keep')}>Keep all</Button></div>
       {ev.files.map((f) => <FileReview key={f.path} id={ev.id} f={f} />)}
-    </Panel>
+    </section>
   );
 }

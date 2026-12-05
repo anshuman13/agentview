@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { deleteRequest } from './sessionApi';
 import { notice } from '../app/store';
-import { type ConfirmRequest, DlButton, DlIconButton, ListRow, SectionHeader } from '../ui';
+import { type ConfirmRequest, Button, IconButton, ListRow, SectionHeader } from '../ui';
 import { chatMatches } from '../../../shared/chatSearch';
 import { queryWords } from '../../../shared/match';
 import type { BinnedSession } from '../../../shared/protocol';
@@ -44,14 +44,14 @@ export function Bin({ folders, filter, ask, onRestore }: { folders: Folder[]; fi
   ));
   if (searching) return (
     <div className="bin">
-      <DlButton variant="ghost" small className="more" onClick={() => setOpen((v) => !v)}>{open ? 'Hide the bin' : `Show ${shown.length} in the bin`}</DlButton>
+      <Button variant="ghost" small className="more" onClick={() => setOpen((v) => !v)}>{open ? 'Hide the bin' : `Show ${shown.length} in the bin`}</Button>
       {rows}
     </div>
   );
   return (
     <div className="bin">
       <SectionHeader label="Bin" open={open} onToggle={() => setOpen((v) => !v)} count={list.length}
-        actions={<DlIconButton icon="trash" label="Empty bin" onClick={empty} />} />
+        actions={<IconButton icon="trash" label="Empty bin" onClick={empty} />} />
       {rows}
     </div>
   );
@@ -61,8 +61,8 @@ export function BinRow({ b, folders, onRestore, onDelete }: { b: BinnedSession; 
   return (
     <ListRow size="nav" icon="trash" label={b.title || 'Untitled'} tip={`${b.title}\n${b.cwd}\nDeleted for good after 7 days`} description={metaLine(repoName(folders, b.cwd), binLeft(b.deletedAt))}
       actions={<>
-        <DlIconButton icon="discard" label="Restore chat" onClick={onRestore} />
-        <DlIconButton icon="close" label="Delete for good" onClick={onDelete} />
+        <IconButton icon="discard" label="Restore chat" onClick={onRestore} />
+        <IconButton icon="close" label="Delete for good" onClick={onDelete} />
       </>} />
   );
 }

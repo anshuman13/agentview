@@ -4,7 +4,7 @@ import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import { atRisk, minutesText, type Span } from '../data/tasks/plan';
 import type { ItemRow } from '../data/sync';
-import { Badge, DlButton, ListRow, SectionHeader } from '../../ui';
+import { Badge, Button, ListRow, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
@@ -48,7 +48,7 @@ function MeetingRow({ m, now }: { m: Meeting; now: number }) {
   const link = m.calendar_url ? safeHref(m.calendar_url) : '';
   const soon = link ? joinMinutes(m, now) : null;
   return (
-    <ListRow size="nav" role="button" tabIndex={0} label={meetingTitle(m)} description={soon ? `Starts in ${soon} min` : clock(m.starts_at!)} trailing={live ? <Badge status="running" label="Live" /> : soon ? <DlButton variant="primary" small icon="device-camera-video" href={link} target="_blank" onClick={(e) => e.stopPropagation()}>Join</DlButton> : undefined} onClick={() => openMeeting(m)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(m); } }} />
+    <ListRow size="nav" role="button" tabIndex={0} label={meetingTitle(m)} description={soon ? `Starts in ${soon} min` : clock(m.starts_at!)} trailing={live ? <Badge status="running" label="Live" /> : soon ? <Button variant="primary" small icon="device-camera-video" href={link} target="_blank" onClick={(e) => e.stopPropagation()}>Join</Button> : undefined} onClick={() => openMeeting(m)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(m); } }} />
   );
 }
 
@@ -67,7 +67,7 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText,
   const folded = fold?.kind === 'fold' ? fold.keys.map((k) => byKey.get(k)!) : undefined;
   const header = (doneText || folded) && (
     <>
-      {folded && <DlButton small variant="ghost" onClick={() => { act.moveToToday(folded, now); }}>Move {folded.length} overdue to today</DlButton>}
+      {folded && <Button small variant="ghost" onClick={() => { act.moveToToday(folded, now); }}>Move {folded.length} overdue to today</Button>}
       {doneText && <span className="badge quiet">{doneText}</span>}
     </>
   );

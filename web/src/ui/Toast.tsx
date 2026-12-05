@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { DlButton } from './DlButton';
+import { Button } from './Button';
 import { createStore } from './createStore';
 import { Icon } from './Icon';
 import { cx } from './util';
@@ -68,7 +68,7 @@ export function Toast({ text, tone = 'default', action, onAction, inline, id, on
         <div className={cx('ui-toast', `ui-toast-${tone}`)} key={id} onMouseEnter={() => onHold?.('hover', true)} onMouseLeave={() => onHold?.('hover', false)} onFocus={() => onHold?.('focus', true)} onBlur={() => onHold?.('focus', false)}>
           {icon && <Icon name={icon} small />}
           <span className="ui-toast-text">{text}</span>
-          {action && <DlButton small variant="ghost" onClick={onAction}>{action}</DlButton>}
+          {action && <Button small variant="ghost" onClick={onAction}>{action}</Button>}
         </div>
       )}
     </div>

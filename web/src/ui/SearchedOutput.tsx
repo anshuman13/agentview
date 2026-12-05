@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { queryWords } from '../codex/data/ask/match';
 import { Icon } from './Icon';
-import { DlIconButton } from './DlButton';
+import { IconButton } from './Button';
 import { markSegments, matchLabel, stepMatch } from './util';
 
 export function SearchedOutput({ text, query, setQuery, label, className, jump, children }: { text: string; query: string; setQuery: (q: string) => void; label: string; className: string; jump?: boolean; children?: ReactNode }) {
@@ -30,11 +30,11 @@ export function SearchedOutput({ text, query, setQuery, label, className, jump, 
             if (e.key === 'Escape') { e.stopPropagation(); if (query) change(''); else e.currentTarget.blur(); }
             else if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
           }} />
-          {query && <button className="icon-btn" aria-label="Clear" onClick={() => change('')}><Icon name="close" small /></button>}
+          {query && <IconButton icon="close" label="Clear" onClick={() => change('')} />}
         </label>
         {query.trim() && <span className="muted small">{matchLabel(count)}</span>}
-        <DlIconButton icon="arrow-up" label="Previous match" disabled={!count} onClick={() => step(-1)} />
-        <DlIconButton icon="arrow-down" label="Next match" disabled={!count} onClick={() => step(1)} />
+        <IconButton icon="arrow-up" label="Previous match" disabled={!count} onClick={() => step(-1)} />
+        <IconButton icon="arrow-down" label="Next match" disabled={!count} onClick={() => step(1)} />
       </div>
       {children && !query.trim() ? children : (
         <div className={className} ref={box}>

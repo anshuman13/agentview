@@ -3,7 +3,7 @@ import { queryWords, rowMatcher, type Fact, type Meeting } from '../../data/wiki
 import { openQuestions, topicTimeline, type Question } from '../../data/meetings/meetings';
 import { when } from '../../tasks/time';
 import { Icon } from '../../../ui/Icon';
-import { DlIconButton, ListRow, Pressable, TextField, Tooltip } from '../../../ui';
+import { IconButton, ListRow, Pressable, TextField, Tooltip } from '../../../ui';
 import { openMeeting, setView } from '../../view';
 import { OpenQuestions } from '../OpenQuestions';
 
@@ -14,7 +14,7 @@ export function TopicBar({ topics, active, fresh, onToggle, onAdd, onRemove }: {
       {topics.map((t) => (
         <span key={t} className="mt-topic">
           <Tooltip text={fresh[t] > 0 ? `Show only meetings on this topic · ${fresh[t]} new since your last visit` : 'Show only meetings on this topic'}><Pressable className={`chip pill${active.includes(t) ? '' : ' outline'}`} aria-pressed={active.includes(t)} onClick={() => onToggle(t)}>{t}{fresh[t] > 0 && <span className="mt-topic-new">{fresh[t]}</span>}</Pressable></Tooltip>
-          <DlIconButton icon="close" label={`Stop tracking ${t}`} onClick={() => onRemove(t)} />
+          <IconButton icon="close" label={`Stop tracking ${t}`} onClick={() => onRemove(t)} />
         </span>
       ))}
       <form onSubmit={(e) => { e.preventDefault(); onAdd(text.trim().toLowerCase()); setText(''); }}>

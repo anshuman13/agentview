@@ -7,7 +7,7 @@ import { cadenceLine, withRule, type Cadence } from '../data/tasks/recur';
 import { pad } from '../data/dates';
 import type { Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Dialog, DlIconButton, FilterChip, Menu, Pressable, Select, TextField } from '../../ui';
+import { Dialog, IconButton, FilterChip, Menu, Pressable, Select, TextField } from '../../ui';
 import { readFlag } from '../../ui/util';
 import { goalTitle } from '../../../../shared/util';
 import { FILTER_LABEL, type Filter } from '../view';
@@ -55,17 +55,17 @@ export function DateSheet({ value, cadence, reminder, onDone, onClose }: { value
   return (
     <Dialog bare title="Date" onClose={onClose} className="as-date">
       <div className="as-date-head">
-        <DlIconButton icon="close" label="Cancel" onClick={onClose} />
+        <IconButton icon="close" label="Cancel" onClick={onClose} />
         <span>Date</span>
-        <DlIconButton icon="check" label="Done" className="as-date-ok" onClick={() => done()} />
+        <IconButton icon="check" label="Done" className="as-date-ok" onClick={() => done()} />
       </div>
       <div className="as-date-quick">
         {quickDays(now).map((q) => <Pressable key={q.label} onClick={() => done(q.day, q.time ?? time)}><Icon name={q.icon} /><span>{q.label}</span></Pressable>)}
       </div>
       <div className="as-date-month">
         <span>{m.toLocaleDateString([], { month: 'long', year: m.getFullYear() === now.getFullYear() ? undefined : 'numeric' })}</span>
-        <DlIconButton icon="chevron-left" label="Previous month" onClick={() => shift(-1)} />
-        <DlIconButton icon="chevron-right" label="Next month" onClick={() => shift(1)} />
+        <IconButton icon="chevron-left" label="Previous month" onClick={() => shift(-1)} />
+        <IconButton icon="chevron-right" label="Next month" onClick={() => shift(1)} />
       </div>
       <div className="as-date-grid" role="grid">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="as-date-dow">{d}</span>)}
@@ -77,7 +77,7 @@ export function DateSheet({ value, cadence, reminder, onDone, onClose }: { value
         <label className="as-date-row">
           <Icon name="clock" /><span>Time</span>
           <em>{time ?? 'None'}</em>
-          {time ? <DlIconButton icon="close" label="Clear time" onClick={(e) => { e.preventDefault(); setTime(null); }} /> : <Icon name="chevron-right" small />}
+          {time ? <IconButton icon="close" label="Clear time" onClick={(e) => { e.preventDefault(); setTime(null); }} /> : <Icon name="chevron-right" small />}
           <TextField bare ref={timeInput} type="time" value={time ?? ''} onChange={(e) => setTime(e.target.value || null)} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* opens on focus */ } }} />
         </label>
         {reminder && (

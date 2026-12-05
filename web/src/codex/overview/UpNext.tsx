@@ -4,7 +4,8 @@ import type { Meeting } from '../data/wiki/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
-import { AskRow, Badge, DlButton, ListRow, MenuItem, MoreMenu, Pressable, sectionCount, SectionHeader, toast } from '../../ui';
+import { Badge, Button, ListRow, MenuItem, MoreMenu, Pressable, sectionCount, SectionHeader, toast } from '../../ui';
+import { AskRow } from '../AskRow';
 import { safeHref } from '../../ui/util';
 import { openMeeting, openMeetingNotes, openTask } from '../view';
 import { UNROLL, useActions } from '../useActions';
@@ -45,9 +46,9 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
       )} />
   );
   const taskRow = task && (undated ? (
-    <ListRow size="nav" key="task" className="ov-task" icon={<Check row={task} />} label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={['No date', origin].filter(Boolean).join(' · ')} trailing={<DlButton small onClick={() => doToday(act, task, now)}>Do today</DlButton>} />
+    <ListRow size="nav" key="task" className="ov-task" icon={<Check row={task} />} label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={['No date', origin].filter(Boolean).join(' · ')} trailing={<Button small onClick={() => doToday(act, task, now)}>Do today</Button>} />
   ) : (
-    <ListRow size="nav" key="task" className="ov-task" label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={due != null ? clock(due) : undefined} trailing={<DlButton small onClick={() => { act.done(task); }}>Done</DlButton>} />
+    <ListRow size="nav" key="task" className="ov-task" label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={due != null ? clock(due) : undefined} trailing={<Button small onClick={() => { act.done(task); }}>Done</Button>} />
   ));
   return (
     <section>

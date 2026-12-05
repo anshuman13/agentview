@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { embedded, markSeen, markUnread, notice, send, setUi, useStore } from '../app/store';
-import { Confirm, type ConfirmRequest, DlIconButton, EmptyState, RowList, SectionHeader, toast } from '../ui';
+import { Confirm, type ConfirmRequest, IconButton, EmptyState, RowList, SectionHeader, toast } from '../ui';
 import type { LiveChat } from '../../../shared/protocol';
 import { plural, save, stored } from '../ui/util';
 import { Bin } from './Bin';
@@ -173,8 +173,8 @@ export function OpenChats() {
     <div className="sessions chats">
       <div className="sessions-bar">
         <FilterInput value={filter} set={setFilter} />
-        {done.length > 0 && <DlIconButton toolbar icon="check-all" label="Mark all read" onClick={markAllRead} />}
-        <DlIconButton toolbar icon="add" label="New session in a repo" onClick={() => setNewIn({})} />
+        {done.length > 0 && <IconButton toolbar icon="check-all" label="Mark all read" onClick={markAllRead} />}
+        <IconButton toolbar icon="add" label="New session in a repo" onClick={() => setNewIn({})} />
       </div>
       <RowList label="Sessions" className="sessions-list">
       <NeedsYou n={shownWaiting.length} filter={filter}>

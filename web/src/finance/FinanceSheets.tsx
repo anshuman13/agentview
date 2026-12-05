@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Dialog, DlButton, DlIconButton, TextField, toast } from '../ui';
+import { Dialog, Button, IconButton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useFileDrop } from '../ui/useFileDrop';
 import { cx } from '../ui/util';
@@ -47,7 +47,7 @@ export function UploadSheet({ files, onClose, onUploaded }: { files?: File[]; on
       <div className={cx('fn-upload', drop.over && 'fn-drop')} {...drop.props}>
         <p className="fn-note">An IB activity statement CSV adds history older than the daily sync returns: dividends, fees and old trades. Rows already saved are skipped.</p>
         <TextField bare ref={picker} hidden type="file" multiple accept=".csv,text/csv" onChange={(e) => { void upload(statementFiles([...(e.target.files ?? [])])); e.target.value = ''; }} />
-        <DlButton small icon="cloud-upload" disabled={busy} onClick={() => picker.current?.click()}>{busy ? 'Uploading…' : 'Choose CSV file'}</DlButton>
+        <Button small icon="cloud-upload" disabled={busy} onClick={() => picker.current?.click()}>{busy ? 'Uploading…' : 'Choose CSV file'}</Button>
         <span className="fn-note">or drop it here</span>
         {results.length > 0 && (
           <ul className="fn-results" aria-live="polite">
@@ -61,7 +61,7 @@ export function UploadSheet({ files, onClose, onUploaded }: { files?: File[]; on
         )}
       </div>
       <div className="fn-actions">
-        <DlButton small variant="primary" onClick={onClose}>{results.length && !busy ? 'Done' : 'Close'}</DlButton>
+        <Button small variant="primary" onClick={onClose}>{results.length && !busy ? 'Done' : 'Close'}</Button>
       </div>
     </Dialog>
   );
@@ -106,17 +106,17 @@ export function PersonalSheet({ edit, data, onClose, onSaved }: { edit: Personal
               <div key={i} className="fn-line">
                 <TextField bare aria-label={`Line ${i + 1} name`} placeholder="Name" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />
                 <TextField bare aria-label={`Line ${i + 1} amount`} placeholder="NOK" inputMode="decimal" value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} />
-                <DlIconButton icon="trash" label={`Remove ${l.name || `line ${i + 1}`}`} onClick={() => setForm((f) => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }))} />
+                <IconButton icon="trash" label={`Remove ${l.name || `line ${i + 1}`}`} onClick={() => setForm((f) => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }))} />
               </div>
             ))}
-            <DlButton small icon="add" onClick={() => setForm((f) => ({ ...f, lines: [...f.lines, { name: '', amount: '' }] }))}>Add line</DlButton>
+            <Button small icon="add" onClick={() => setForm((f) => ({ ...f, lines: [...f.lines, { name: '', amount: '' }] }))}>Add line</Button>
           </fieldset>
         )}
         {error && <p className="fn-bad" role="alert">{error}</p>}
         <div className="fn-actions">
-          {remove && <DlButton small disabled={busy} onClick={() => post(remove)}>Remove</DlButton>}
-          <DlButton small onClick={onClose}>Cancel</DlButton>
-          <DlButton small variant="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</DlButton>
+          {remove && <Button small disabled={busy} onClick={() => post(remove)}>Remove</Button>}
+          <Button small onClick={onClose}>Cancel</Button>
+          <Button small variant="primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
         </div>
       </form>
     </Dialog>

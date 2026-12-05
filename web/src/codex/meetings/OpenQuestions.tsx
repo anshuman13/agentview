@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { questionKey, type Question } from '../data/meetings/meetings';
 import { meetingTitle } from '../../../../shared/util';
 import { when } from '../tasks/time';
-import { DlButton, Pressable, sectionCount, SectionHeader } from '../../ui';
+import { Button, Pressable, sectionCount, SectionHeader } from '../../ui';
 import { openMeeting } from '../view';
 import { resolveQuestion, useResolvedQuestions } from './resolvedQuestions';
 
@@ -21,7 +21,7 @@ export function OpenQuestions({ questions }: { questions: Question[] }) {
             <span className="wk-claim-text">{q.text}</span>
             <span className="wk-claim-foot">
               <Pressable className="mt-person" onClick={() => openMeeting(q.meeting)}>{meetingTitle(q.meeting)} · {when(q.at)}</Pressable>
-              <DlButton small aria-label={`Resolve ${q.text}`} onClick={() => resolve(q)}>Resolve</DlButton>
+              <Button small aria-label={`Resolve ${q.text}`} onClick={() => resolve(q)}>Resolve</Button>
             </span>
           </li>
         ))}

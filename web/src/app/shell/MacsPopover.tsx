@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DlIconButton, TextField } from '../../ui';
+import { IconButton, TextField } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { stored, useEscape } from '../../ui/util';
 import { bundled, knownMacs, macPort, macUrl, setApiBase, trusted, useApiBase } from '../api';
@@ -95,7 +95,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
         <div className="connect-head">
           <span>Macs</span>
           <span className="spacer" />
-          <DlIconButton icon="close" label="Close" onClick={onClose} />
+          <IconButton icon="close" label="Close" onClick={onClose} />
         </div>
         <ul className="macs">
           <li className="current">

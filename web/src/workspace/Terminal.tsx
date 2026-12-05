@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { DlIconButton, Menu, MenuItem, MenuSeparator, Pressable, Tooltip } from '../ui';
+import { IconButton, Menu, MenuItem, MenuSeparator, Pressable, Tooltip } from '../ui';
 import { SCROLLBACKS, setTermSettings, termSettings } from './termSettings';
 import { closeTerm, createTerm, listTerms } from './termApi';
 import { notice } from '../app/store';
@@ -20,13 +20,13 @@ function TermBar({ tabs, active, pick, close, add, clear, max, toggleMax }: BarP
         <Tooltip key={t.id} text={t.name}><span className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)}>
           <Icon name="terminal" small />
           <Pressable className="term-tab-name" aria-pressed={t.id === active}>{t.name}</Pressable>
-          <DlIconButton icon="close" label={`Kill ${t.name}`} onClick={(e) => { e.stopPropagation(); close(t.id).catch(() => notice('Could not close the terminal')); }} />
+          <IconButton icon="close" label={`Kill ${t.name}`} onClick={(e) => { e.stopPropagation(); close(t.id).catch(() => notice('Could not close the terminal')); }} />
         </span></Tooltip>
       ))}
-      <DlIconButton toolbar icon="add" label="New terminal" onClick={() => add().catch(() => notice('Terminal unavailable'))} />
-      <DlIconButton toolbar icon="clear-all" label={MAC ? 'Clear (⌘K)' : 'Clear'} aria-keyshortcuts={MAC ? 'Meta+K' : undefined} onClick={clear} />
+      <IconButton toolbar icon="add" label="New terminal" onClick={() => add().catch(() => notice('Terminal unavailable'))} />
+      <IconButton toolbar icon="clear-all" label={MAC ? 'Clear (⌘K)' : 'Clear'} aria-keyshortcuts={MAC ? 'Meta+K' : undefined} onClick={clear} />
       <TermMenu />
-      <DlIconButton toolbar icon={max ? 'screen-normal' : 'screen-full'} label={max ? 'Restore panel size' : 'Maximize panel size'} onClick={toggleMax} />
+      <IconButton toolbar icon={max ? 'screen-normal' : 'screen-full'} label={max ? 'Restore panel size' : 'Maximize panel size'} onClick={toggleMax} />
     </span>
   );
 }
@@ -41,9 +41,9 @@ function TermMenu() {
   };
   return (
     <span className="term-menu" ref={trigger}>
-      <DlIconButton toolbar icon="ellipsis" label="Terminal settings" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
+      <IconButton toolbar icon="ellipsis" label="Terminal settings" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
       {open && (
-        <Menu look="dl" trigger={trigger} onClose={() => setOpen(false)}>
+        <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <MenuItem icon={copyOnSelect ? 'check' : 'blank'} aria-checked={copyOnSelect} onClick={() => set({ copyOnSelect: !copyOnSelect })}>Copy on select</MenuItem>
           <MenuSeparator />
           {SCROLLBACKS.map((n) => (
@@ -147,7 +147,7 @@ export function Terminal({ chat, project, open, onToggle }: Props) {
         {open && tabs && (
           <TermBar tabs={tabs} active={active} pick={pick} close={close} add={add} clear={() => clears.current.get(active)?.()} max={max} toggleMax={() => setMax((m) => !m)} />
         )}
-        <DlIconButton toolbar icon={open ? 'chevron-down' : 'chevron-up'} label={open ? 'Hide the terminal' : 'Show the terminal'} className="term-toggle" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(); }} />
+        <IconButton toolbar icon={open ? 'chevron-down' : 'chevron-up'} label={open ? 'Hide the terminal' : 'Show the terminal'} className="term-toggle" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(); }} />
       </div></Tooltip>
       {chat && tabs && (
         <div className="panel-body" hidden={!open}>

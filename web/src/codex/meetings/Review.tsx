@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAssistantTable, useAssistantStore } from '../data';
-import { Badge, DlIconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, toast } from '../../ui';
+import { Badge, IconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, toast } from '../../ui';
 import { nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from '../data/tasks/review';
 import type { ItemRow } from '../data/sync';
 import type { Patch } from '../data/store';
@@ -14,7 +14,7 @@ function More({ children }: { children: (close: () => void) => ReactNode }) {
   const btn = useRef<HTMLButtonElement>(null);
   return (
     <span className="as-wrap-more">
-      <DlIconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <IconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && <Menu trigger={btn} onClose={() => setMenu(false)}>{children(() => setMenu(false))}</Menu>}
     </span>
   );

@@ -33,13 +33,13 @@ describe('ui index', () => {
   const names = exported();
 
   it('exports the primitives and their Props types', () => {
-    for (const n of ['Button', 'IconButton', 'Chip', 'Row', 'Section', 'Menu', 'Badge', 'Card', 'Panel', 'Skeleton', 'AskRow', 'Confirm', 'QuickPick', 'useRovingFocus']) expect(names).toContain(n);
+    for (const n of ['Button', 'IconButton', 'ListRow', 'SectionHeader', 'Menu', 'Badge', 'Skeleton', 'Confirm', 'QuickPick', 'useRovingFocus']) expect(names).toContain(n);
     const index = readFileSync(join(uiDir, 'index.ts'), 'utf8');
     for (const m of index.matchAll(/^import \{([^}]*)\} from '\.\/[A-Z]/gm)) for (const n of m[1].split(',').map((s) => s.trim())) expect(index, `${n}Props`).toContain(`export type ${n}Props =`);
   });
 
   it('finds a deep import', () => {
-    expect(deepImports(join(src, 'codex/X.tsx'), "import { Button, buttonClass } from '../ui/Button';\nimport { cx } from '../ui/util';\nimport { Row } from '../ui';", names)).toEqual(['codex/X.tsx: Button from ../ui/Button', 'codex/X.tsx: buttonClass from ../ui/Button']);
+    expect(deepImports(join(src, 'codex/X.tsx'), "import { Button, Pressable } from '../ui/Button';\nimport { cx } from '../ui/util';\nimport { Row } from '../ui';", names)).toEqual(['codex/X.tsx: Button from ../ui/Button', 'codex/X.tsx: Pressable from ../ui/Button']);
   });
 
   it('has features import components from ui, never from a file inside it', () => {

@@ -1,18 +1,12 @@
 import type { ComponentType } from 'react';
-import AskRow from './askrow';
 import Badge from './badge';
 import Button from './button';
-import Card from './card';
-import Chip from './chip';
 import Confirm from './confirm';
 import EmptyState from './emptystate';
 import Field from './field';
 import IconButton from './iconbutton';
 import Menu from './menu';
-import Panel from './panel';
 import QuickPick from './quickpick';
-import Row from './row';
-import Section from './section';
 import Skeleton from './skeleton';
 import Stack from './stack';
 import Inline from './inline';
@@ -35,8 +29,6 @@ import Progress from './progress';
 import Spinner from './spinner';
 import ListRow from './listrow';
 import SectionHeader from './sectionheader';
-import DlButton from './dlbutton';
-import DlIconButton from './dliconbutton';
 import SegmentedControl from './segmentedcontrol';
 import FilterBar from './filterbar';
 
@@ -44,17 +36,11 @@ import FilterBar from './filterbar';
 export const DEMOS: Record<string, ComponentType> = {
   button: Button,
   iconbutton: IconButton,
-  chip: Chip,
   field: Field,
   menu: Menu,
-  row: Row,
-  askrow: AskRow,
-  panel: Panel,
-  card: Card,
   badge: Badge,
   emptystate: EmptyState,
   skeleton: Skeleton,
-  section: Section,
   confirm: Confirm,
   quickpick: QuickPick,
   stack: Stack,
@@ -78,8 +64,6 @@ export const DEMOS: Record<string, ComponentType> = {
   spinner: Spinner,
   listrow: ListRow,
   sectionheader: SectionHeader,
-  dlbutton: DlButton,
-  dliconbutton: DlIconButton,
   segmentedcontrol: SegmentedControl,
   filterbar: FilterBar,
 };

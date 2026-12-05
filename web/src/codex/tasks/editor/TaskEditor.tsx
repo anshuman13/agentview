@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import { useTaskDraft } from './draft';
 import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
-import { DlButton, DlIconButton, ListRow, SectionHeader, TextField } from '../../../ui';
+import { Button, IconButton, ListRow, SectionHeader, TextField } from '../../../ui';
 import { fitHeight, keepEndInView, reveal } from '../../../ui/util';
 import { useActions } from '../../useActions';
 import { estimateMin, minutesText, suggestEstimate } from '../../data/tasks/plan';
@@ -53,16 +53,16 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
   return (
     <div className="wk narrow as-page">
       <header className="wk-head">
-        <DlIconButton icon="arrow-left" label="Back" onClick={onClose} />
+        <IconButton icon="arrow-left" label="Back" onClick={onClose} />
       </header>
       <div className="wk-scroll" ref={scroller}>
         <div className={`as-edit ${row.profile}`} data-no-swipe>
           <SectionHeader label={title.trim() || UNTITLED} meta={
             <span className="as-tt-actions">
-              {row.status === 'done' && <DlButton small icon="check" onClick={() => act.reopen(row)}>Not done</DlButton>}
-              {row.status === 'dismissed' && <DlButton small icon="discard" onClick={() => act.restore(row)}>Restore</DlButton>}
-              {row.status !== 'done' && row.status !== 'dismissed' && maybeDone(row.tags, row.text) && <DlButton small icon="discard" onClick={() => { setText(notDonePatch(row.tags, text).text); act.notDone(row, text); }}>Not done</DlButton>}
-              {row.status !== 'done' && row.status !== 'note' && row.status !== 'dismissed' && <DlButton small variant="primary" icon="check" onClick={then(() => { act.done(row); })}>Done</DlButton>}
+              {row.status === 'done' && <Button small icon="check" onClick={() => act.reopen(row)}>Not done</Button>}
+              {row.status === 'dismissed' && <Button small icon="discard" onClick={() => act.restore(row)}>Restore</Button>}
+              {row.status !== 'done' && row.status !== 'dismissed' && maybeDone(row.tags, row.text) && <Button small icon="discard" onClick={() => { setText(notDonePatch(row.tags, text).text); act.notDone(row, text); }}>Not done</Button>}
+              {row.status !== 'done' && row.status !== 'note' && row.status !== 'dismissed' && <Button small variant="primary" icon="check" onClick={then(() => { act.done(row); })}>Done</Button>}
               <TaskMoreMenu row={row} draft={draft} suggested={suggested} addEstimate={addEstimate} then={then} onAsk={onAsk} />
             </span>
           } />

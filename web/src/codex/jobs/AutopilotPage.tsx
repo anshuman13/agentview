@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotConfig, AutopilotReply, AutopilotState } from '../data/store';
-import { Badge, type BadgeSpec, Dialog, DlButton, DlIconButton, FilterChip, ListRow, SectionHeader, ShowAll, Switch, TextField, useReturnFocus } from '../../ui';
+import { Badge, type BadgeSpec, Dialog, Button, IconButton, FilterChip, ListRow, SectionHeader, ShowAll, Switch, TextField, useReturnFocus } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { openTask, setView, useEscapeBack } from '../view';
 import { focusRowOnReturn } from './Autopilot';
@@ -96,10 +96,10 @@ export function AutopilotPage() {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
+        <IconButton icon="arrow-left" label="Back" onClick={back} />
         <h1>Reply for me in Slack</h1>
         <span className="spacer" />
-        <DlIconButton icon="info" label="How it works" onClick={() => setSheet('info')} />
+        <IconButton icon="info" label="How it works" onClick={() => setSheet('info')} />
       </header>
       <div className="wk-scroll">
         <div className="mt-page">
@@ -112,7 +112,7 @@ export function AutopilotPage() {
           <ListRow size="nav" className="jb-wrap" label="How it works" description={c.auto_send && c.away.from && c.away.to
               ? <><span>{`From ${day(c.away.from)} to ${day(c.away.to)} it answers simple questions itself when the thread or your wiki has the answer, and sends one holding note${c.away.backup ? `, naming ${c.away.backup}` : ''}.`}</span><br /><span>Urgent asks and people on the never-answer list always come to you.</span></>
               : <><span>Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.</span><br /><span>Nothing goes out on its own.</span></>} />
-          <div className="jb-fields"><DlButton onClick={() => setView({ list: 'today', open: null, person: null })}>Open the Reply queue</DlButton></div>
+          <div className="jb-fields"><Button onClick={() => setView({ list: 'today', open: null, person: null })}>Open the Reply queue</Button></div>
         </Dialog>
       )}
       {state && c && sheet === 'away' && (

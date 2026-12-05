@@ -31,7 +31,7 @@ vi.mock('./NeedsYou', () => ({ useNeedsYou: () => ({ rows: mocks.needs }), needL
 const realSheet = await import('./overview/NeedsYouSheet');
 vi.mock('./overview/NeedsYouSheet', () => ({ ...realSheet, NeedsYouSheet: () => null }));
 const askRows: { title: string; onClick: () => void }[] = [];
-vi.mock('../ui/AskRow', () => ({ AskRow: (p: { title: string; onClick: () => void }) => { askRows.push(p); return <div className="ov-ask"><button type="button">{p.title}</button></div>; } }));
+vi.mock('./AskRow', () => ({ AskRow: (p: { title: string; onClick: () => void }) => { askRows.push(p); return <div className="ov-ask"><button type="button">{p.title}</button></div>; } }));
 
 const { Overview } = await import('./Overview');
 const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');

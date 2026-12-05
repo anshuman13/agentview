@@ -2,7 +2,8 @@ import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { notice } from '../app/store';
 import { track } from '../app/featureUse';
-import { AskRow, Badge, Confirm, type ConfirmRequest, Dialog, DlButton, DlIconButton, ListRow, Menu, MenuItem, SectionHeader, ShowAll, Skeleton, TextField } from '../ui';
+import { Badge, Confirm, type ConfirmRequest, Dialog, Button, IconButton, ListRow, Menu, MenuItem, SectionHeader, ShowAll, Skeleton, TextField } from '../ui';
+import { AskRow } from '../codex/AskRow';
 import { Counts, Files, splitDiff } from '../ui/DiffFiles';
 import { ago } from '../ui/util';
 import type { ChatRun } from '../../../shared/protocol';
@@ -25,7 +26,7 @@ function ReviseSheet({ onSend, onClose }: { onSend: (text: string) => Promise<un
         </div>
       </div>
       <div className="gl-actions">
-        <DlButton small variant="primary" disabled={!note.trim()} onClick={send}>Send</DlButton>
+        <Button small variant="primary" disabled={!note.trim()} onClick={send}>Send</Button>
       </div>
     </Dialog>
   );
@@ -89,14 +90,14 @@ export function ReviewCard({ run }: { run: ChatRun }) {
       <SectionHeader label={run.title} />
       <div className="ui-group">
         <ListRow size="nav" label={last?.line || run.title} description={meta} trailing={<Badge status="waiting" label="Needs you" />} />
-        {failed ? <ListRow size="nav" label="Could not load the diff" trailing={<DlButton small onClick={() => setTries(tries + 1)}>Retry</DlButton>} /> : diff ? <ReviewFiles diff={diff} all={all} onAll={() => setAll(true)} /> : <Skeleton rows={3} />}
+        {failed ? <ListRow size="nav" label="Could not load the diff" trailing={<Button small onClick={() => setTries(tries + 1)}>Retry</Button>} /> : diff ? <ReviewFiles diff={diff} all={all} onAll={() => setAll(true)} /> : <Skeleton rows={3} />}
         <AskRow
           title="Commit, push and open a PR"
           actions={(
             <>
-              <DlButton small variant="primary" disabled={approving} onClick={approve}>{approving ? 'Approving…' : 'Approve'}</DlButton>
+              <Button small variant="primary" disabled={approving} onClick={approve}>{approving ? 'Approving…' : 'Approve'}</Button>
               <span className="ov-more">
-                <DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+                <IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
                 {menu && (
                   <Menu trigger={more} onClose={() => setMenu(false)}>
                     <MenuItem onClick={pick(() => setRevising(true))}>Revise…</MenuItem>

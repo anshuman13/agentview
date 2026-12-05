@@ -2,7 +2,7 @@ import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { findHere, useWorkspace } from '../sessions/folders';
 import { Icon } from '../ui/Icon';
-import { cssVars, DlIconButton, ListRow, Menu, MenuItem, SearchBox, SectionHeader, Tooltip } from '../ui';
+import { cssVars, IconButton, ListRow, Menu, MenuItem, SearchBox, SectionHeader, Tooltip } from '../ui';
 import { ariaKeys, keyText } from '../app/shell/keys';
 import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
@@ -24,7 +24,7 @@ function FilesMenu({ showHidden, setShowHidden, refresh, collapseAll }: MenuProp
   const more = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={more} onClose={() => setMenu(false)}>
           <MenuItem icon="search" aria-keyshortcuts={ariaKeys('⌘P')} onClick={() => { setMenu(false); setUi({ switcherOpen: true }); }}>Go to File<span className="ex-kbd">{keyText('⌘P')}</span></MenuItem>

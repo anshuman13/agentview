@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { DlIconButton } from '../../ui';
+import { IconButton } from '../../ui';
 import { MIN_MS, voiceEnded, voiceResumes } from './voiceLogic';
 
 type Result = { isFinal: boolean; 0: { transcript: string } };
@@ -103,7 +103,7 @@ export function Voice({ onText, onSubmit, onListen, autoStart }: { onText: (text
 
   return (
     <>
-    <DlIconButton
+    <IconButton
       toolbar
       className={`voice${onSubmit ? ' cp-talk' : ''}${error ? ' error' : ''}`}
       icon={onSubmit ? (listening ? 'debug-stop' : 'unmute') : listening ? 'mic-filled' : 'mic'}

@@ -7,7 +7,7 @@ import { MergeView, unifiedMergeView } from '@codemirror/merge';
 import { classHighlighter } from '@lezer/highlight';
 import { showChat } from '../ui/util';
 import { isDark, useThemeName } from '../app/theme';
-import { Confirm, type ConfirmRequest, cssVars, DlButton, Menu, MenuItem } from '../ui';
+import { Confirm, type ConfirmRequest, cssVars, Button, Menu, MenuItem } from '../ui';
 import { linesQuote } from '../../../shared/linesQuote';
 import { languageFor } from '../ui/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './revertBlock';
@@ -172,7 +172,7 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
       <div className="cd-editor" ref={host} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => { release(); readPick(e.target); }} onPointerCancel={release} onKeyUp={(e) => readPick(e.target)} onContextMenu={onContextMenu} />
       {pick && !menu && (
         <span className="cd-addchat" style={cssVars({ '--x': `${pick.x}px`, '--y': `${pick.y}px` })} onMouseDown={(e) => e.preventDefault()}>
-          <DlButton small variant="primary" icon="comment" onClick={addPick}>Add to chat</DlButton>
+          <Button small variant="primary" icon="comment" onClick={addPick}>Add to chat</Button>
         </span>
       )}
       {menu && (

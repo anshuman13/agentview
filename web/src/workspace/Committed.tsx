@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { errText } from '../../../shared/util';
 import { fetchBranchDiff, fetchBranches, fetchCommitDiff, type BranchDiff, type DiffFiles } from './fileApi';
-import { DlIconButton, ListRow, Menu, MenuItem, MenuSeparator, Pressable, QuickPick, SectionHeader, Tooltip } from '../ui';
+import { IconButton, ListRow, Menu, MenuItem, MenuSeparator, Pressable, QuickPick, SectionHeader, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { Counts, Patch, splitDiff } from '../ui/DiffFiles';
 import { FileIcon } from './FileIcon';
@@ -56,9 +56,9 @@ function DiffMenu({ onFold, hideWs, onHideWs, scope, onScope }: DiffOpts & { onF
   const close = () => setOpen(false);
   return (
     <>
-      <DlIconButton ref={more} icon="ellipsis" label="Diff options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton ref={more} icon="ellipsis" label="Diff options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
-        <Menu trigger={more} look="dl" onClose={close}>
+        <Menu trigger={more} onClose={close}>
           <MenuItem icon={scope === 'all' ? 'check' : 'blank'} aria-checked={scope === 'all'} onClick={() => { close(); onScope('all'); }}>All changes</MenuItem>
           <MenuItem icon={scope === 'uncommitted' ? 'check' : 'blank'} aria-checked={scope === 'uncommitted'} onClick={() => { close(); onScope('uncommitted'); }}>Uncommitted changes</MenuItem>
           <MenuSeparator />

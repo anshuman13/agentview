@@ -6,7 +6,7 @@ import { imageUrl } from '../chat/chatApi';
 import { fileRequest, isDocPath } from './fileApi';
 import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
-import { DlButton, DlIconButton, EmptyState, toast, Tooltip } from '../ui';
+import { Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
 import { FileIcon } from './FileIcon';
 import { isTablePath } from './csv';
@@ -84,7 +84,7 @@ function Breadcrumbs({ path }: { path: string }) {
 }
 
 function Toggle({ on, icon, title, onClick }: { on?: boolean; icon: string; title: string; onClick: () => void }) {
-  return <DlIconButton toolbar icon={icon} label={title} on={on} onClick={onClick} />;
+  return <IconButton toolbar icon={icon} label={title} on={on} onClick={onClick} />;
 }
 
 export function CodePane() {
@@ -175,7 +175,7 @@ export function CodePane() {
           {diff && <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />}
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
           {canEdit && <Toggle on={edit} icon="edit" title={edit ? 'Stop editing' : 'Edit this file'} onClick={() => { if (edit && dirty && !confirm('Drop the unsaved changes? This cannot be undone.')) return; setEdit(!edit); setDirty(false); setSaving(''); }} />}
-          {edit && (dirty || saving) && <DlButton small variant="primary" title="Save (Cmd+S)" loading={saving === 'saving'} disabled={saving === 'saving' || !dirty} onClick={saveNow}>{saving === 'saving' ? 'Saving…' : saving === 'failed' ? 'Save failed' : saving === 'saved' ? 'Saved' : 'Save'}</DlButton>}
+          {edit && (dirty || saving) && <Button small variant="primary" title="Save (Cmd+S)" loading={saving === 'saving'} disabled={saving === 'saving' || !dirty} onClick={saveNow}>{saving === 'saving' ? 'Saving…' : saving === 'failed' ? 'Save failed' : saving === 'saved' ? 'Saved' : 'Save'}</Button>}
           <Toggle on={follow} icon="eye" title="Follow the agent's edits" onClick={() => { saveFlag(FOLLOW_KEY, !follow); setUi({ follow: !follow }); }} />
           <Toggle icon="vscode" title="Open in VS Code" onClick={openInVsCode} />
         </div>

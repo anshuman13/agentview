@@ -13,30 +13,30 @@
 .cd-editor { flex: 1; min-height: 0; overflow: hidden; }
 .cd-editor .cm-editor { height: 100%; background: var(--surf-bg); color: var(--fg); }
 .cd-editor .cm-editor.cm-focused { outline: none; }
-.cd-editor .cm-editor .cm-scroller { overflow: auto; font-family: var(--mono); font-size: var(--code-fs); line-height: var(--line-sm); }
-.cd-editor .cm-editor .cm-content { padding: 0 0 var(--sp-12); }
-.cd-editor .cm-editor .cm-line { padding: 0 var(--sp-12) 0 var(--sp-2); }
+.cd-editor .cm-editor .cm-scroller { overflow: auto; font-family: var(--font-code); font-size: var(--code-fs); line-height: var(--line-sm); }
+.cd-editor .cm-editor .cm-content { padding: 0 0 var(--space-24); }
+.cd-editor .cm-editor .cm-line { padding: 0 var(--space-24) 0 var(--space-4); }
 .cd-editor .cm-editor ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); }
 .cd-editor .cm-editor .cm-gutters { background: var(--surf-bg); border-right: 0; color: var(--fg-faint); }
-.cd-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: var(--control-lg); padding: 0 var(--sp-5) 0 var(--sp-8); }
-.cd-editor .cm-editor .cd-comment-gutter .cm-gutterElement { width: var(--sp-8); cursor: pointer; text-align: center; }
-.cd-comment-plus { display: inline-block; width: var(--sp-8); line-height: var(--sp-8); border-radius: var(--radius-sm); color: var(--on-accent); background: var(--accent); font-family: var(--font); opacity: 0; }
+.cd-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: var(--h-nav); padding: 0 var(--space-8) 0 var(--space-16); }
+.cd-editor .cm-editor .cd-comment-gutter .cm-gutterElement { width: var(--space-16); cursor: pointer; text-align: center; }
+.cd-comment-plus { display: inline-block; width: var(--space-16); line-height: var(--space-16); border-radius: var(--r-control); color: var(--on-accent); background: var(--accent); font-family: var(--font-ui); opacity: 0; }
 .cd-editor .cd-comment-gutter .cm-gutterElement:hover .cd-comment-plus { opacity: 1; }
-.cd-comment { margin: var(--sp-2) var(--sp-12) var(--sp-2) var(--sp-8); padding: var(--sp-4) var(--sp-6); border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--bg); font-family: var(--font); font-size: var(--fs-md); white-space: normal; }
+.cd-comment { margin: var(--space-4) var(--space-24) var(--space-4) var(--space-16); padding: var(--space-8) var(--space-12); border: 1px solid var(--accent); border-radius: var(--r-control); background: var(--surf-bg); font-family: var(--font-ui); font-size: var(--text-body); white-space: normal; }
 .cd-comment.staged { border-color: var(--border); }
-.cd-comment-head { color: var(--fg-muted); font-size: var(--fs-sm); margin-bottom: var(--sp-2); }
+.cd-comment-head { color: var(--fg-muted); font-size: var(--text-small); margin-bottom: var(--space-4); }
 .cd-comment input { width: 100%; border: 0; outline: none; padding: 0; background: transparent; color: var(--fg); font: inherit; }
 .cd-editor .cm-editor .cm-changeGutter { width: var(--icon-sm); padding: 0; }
 .cd-editor .cm-editor :is(.cm-changedLineGutter, .cm-deletedLineGutter) { background: transparent; text-align: center; }
 .cd-editor .cm-editor .cm-changedLineGutter::before { content: '+'; color: var(--diff-add); }
 .cd-editor .cm-editor .cm-deletedLineGutter {
   background-color: var(--diff-del);
-  mask: linear-gradient(transparent var(--sp-4), var(--bg) var(--sp-4), var(--bg) var(--sp-5), transparent var(--sp-5)) center top / calc(3.5 * var(--sp-1)) var(--size-xs) repeat-y;
-  -webkit-mask: linear-gradient(transparent var(--sp-4), var(--bg) var(--sp-4), var(--bg) var(--sp-5), transparent var(--sp-5)) center top / calc(3.5 * var(--sp-1)) var(--size-xs) repeat-y;
+  mask: linear-gradient(transparent var(--space-8), var(--surf-bg) var(--space-8), var(--surf-bg) var(--space-8), transparent var(--space-8)) center top / calc(3.5 * var(--space-2)) var(--icon-md) repeat-y;
+  -webkit-mask: linear-gradient(transparent var(--space-8), var(--surf-bg) var(--space-8), var(--surf-bg) var(--space-8), transparent var(--space-8)) center top / calc(3.5 * var(--space-2)) var(--icon-md) repeat-y;
 }
 .cd-editor .cm-editor .cm-merge-b .cm-changedLine { background: var(--diff-add-bg); }
 .cd-editor .cm-editor .cm-merge-b .cm-changedText { background: var(--diff-add-bg); }
-.cd-editor .cm-editor .cm-merge-b .cm-deletedChunk { padding-left: var(--sp-2); background: var(--diff-del-bg); }
+.cd-editor .cm-editor .cm-merge-b .cm-deletedChunk { padding-left: var(--space-4); background: var(--diff-del-bg); }
 .cd-editor .cm-editor .cm-merge-b .cm-deletedChunk .cm-deletedText { background: var(--diff-del-bg); }
 .cd-editor .cm-mergeView { height: 100%; }
 .cd-editor .cm-mergeView .cm-editor { height: auto; }
@@ -46,25 +46,25 @@
 .cd-editor .cm-editor.cm-merge-b .cm-changedLine { background: var(--diff-add-bg); }
 .cd-editor .cm-editor.cm-merge-b .cm-changedText { background: var(--diff-add-bg); }
 .cd-editor .cm-editor.cm-merge-a .cm-changedLineGutter::before { content: '-'; color: var(--diff-del); }
-.cd-editor .cm-mergeSpacer { background: var(--sunken); }
+.cd-editor .cm-mergeSpacer { background: var(--surf-panel); }
 .cd-editor .cm-editor .cm-collapsedLines {
-  margin: 0; padding: var(--sp-1) 0 var(--sp-1) var(--sp-6); cursor: pointer; font-size: var(--fs-sm);
-  color: var(--fg-faint); background: var(--sunken); border-block: 1px solid var(--border);
+  margin: 0; padding: var(--space-2) 0 var(--space-2) var(--space-12); cursor: pointer; font-size: var(--text-small);
+  color: var(--fg-faint); background: var(--surf-panel); border-block: 1px solid var(--border);
 }
 .cd-editor .cm-editor .cm-collapsedLines:hover { color: var(--fg-muted); }
 .cd-editor .cm-editor .cm-collapsedLines::before, .cd-editor .cm-editor .cm-collapsedLines::after { content: none; }
 
 
 .csv { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.csv-bar { display: flex; align-items: center; gap: var(--sp-6); padding: var(--sp-4) var(--sp-6); border-bottom: 1px solid var(--border); }
-.csv-bar input { flex: 0 1 calc(6.5 * var(--sp-20)); min-width: 0; }
-.csv-count { color: var(--fg-muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csv-bar { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-8) var(--space-12); border-bottom: 1px solid var(--border); }
+.csv-bar input { flex: 0 1 calc(6.5 * calc(var(--space-24) + var(--space-16))); min-width: 0; }
+.csv-count { color: var(--fg-muted); font-size: var(--text-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .csv-scroll { flex: 1; min-height: 0; overflow: auto; }
-.csv table { border-collapse: separate; border-spacing: 0; font: var(--fs-md)/var(--lh-tight) var(--font-mono); }
-.csv :is(th, td) { padding: var(--sp-3) var(--sp-6); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; max-width: var(--column-w); white-space: pre-wrap; overflow-wrap: anywhere; }
-.csv th { position: sticky; top: 0; z-index: var(--z-base); background: var(--surface); color: var(--fg-strong); font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; }
+.csv table { border-collapse: separate; border-spacing: 0; font: var(--text-body)/var(--lh-tight) var(--font-code); }
+.csv :is(th, td) { padding: var(--space-6) var(--space-12); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; max-width: var(--column-w); white-space: pre-wrap; overflow-wrap: anywhere; }
+.csv th { position: sticky; top: 0; z-index: var(--z-base); background: var(--surf-sidebar); color: var(--fg-strong); font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; }
 .csv :is(th, td).num { text-align: right; font-variant-numeric: tabular-nums; }
-.csv .csv-n { position: sticky; left: 0; background: var(--bg); color: var(--fg-faint); text-align: right; cursor: default; }
+.csv .csv-n { position: sticky; left: 0; background: var(--surf-bg); color: var(--fg-faint); text-align: right; cursor: default; }
 .csv th.csv-n { z-index: var(--z-raised); }
 .csv tbody tr:hover td:not(.csv-n) { background: color-mix(in srgb, var(--fg) 4%, transparent); }
 .csv-sort { color: var(--accent); }

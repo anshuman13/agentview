@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useActions } from '../useActions';
-import { AskRow, ListRow, MenuItem, sectionCount, SectionHeader } from '../../ui';
+import { ListRow, MenuItem, sectionCount, SectionHeader } from '../../ui';
+import { AskRow } from '../AskRow';
 import { CardRow } from '../overview/CardRow';
 import { dueText } from '../tasks/taskMeta';
 import { isLateRow, TaskMenuItems } from '../tasks/TaskMenu';

@@ -6,7 +6,8 @@ import { errorText, reviewedSince } from '../data/tasks/engine';
 import { isSaid, type ItemRow } from '../data/sync';
 import { tagList } from '../tasks/AddSheet';
 import { SectionHead } from '../Fold';
-import { AskRow, Badge, DlButton, DlIconButton, FilterChip, Menu, MenuItem, MenuSeparator, TextField, toast } from '../../ui';
+import { Badge, Button, IconButton, FilterChip, Menu, MenuItem, MenuSeparator, TextField, toast } from '../../ui';
+import { AskRow } from '../AskRow';
 import { ago } from '../../ui/util';
 import { ymd } from '../data/dates';
 import { nextNine, SNOOZES } from '../data/tasks/when';
@@ -69,7 +70,7 @@ function HistoryLines({ data, error, who, retry }: { data: ReplyHistory | null; 
   return (
     <div className="ov-ask-history">
       {error ? (
-        <span className="muted small">{error} <DlButton small onClick={retry}>Retry</DlButton></span>
+        <span className="muted small">{error} <Button small onClick={retry}>Retry</Button></span>
       ) : !items ? (
         <span className="muted small">Loading…</span>
       ) : !items.length ? (
@@ -200,9 +201,9 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
       title={taskTitle(row)}
       meta={<>{replyTo(row)} · {ago(reviewedSince(row))}{row.snoozed_until != null && ' · Snoozed'}{isFaq(row) && ' · FAQ'}</>}
       actions={<>
-        {!has && row.source_url && <DlButton small icon="link" onClick={open}>Open</DlButton>}
+        {!has && row.source_url && <Button small icon="link" onClick={open}>Open</Button>}
         <span className="ov-more">
-          <DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+          <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
           {menu && (
             <Menu trigger={more} onClose={() => setMenu(false)}>
               {askMenu(row).map((k) => k === 'Snooze'
@@ -225,8 +226,8 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
               : <span className="ov-ask-draft clamp">{row.draft}</span>}
             {has && (
               <span className="ov-mail-foot" onClick={(e) => e.stopPropagation()}>
-                <DlButton small disabled={busy} onClick={() => { act.snoozeAsk(row, snoozeOptions(Date.now(), row.profile)[0].at); }}>Not now</DlButton>
-                <DlButton small variant="primary" icon={busy ? 'loading' : error ? 'refresh' : primary === 'Approve' ? 'check' : 'send'} disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={() => void send()}>{error ? 'Retry' : primary}</DlButton>
+                <Button small disabled={busy} onClick={() => { act.snoozeAsk(row, snoozeOptions(Date.now(), row.profile)[0].at); }}>Not now</Button>
+                <Button small variant="primary" icon={busy ? 'loading' : error ? 'refresh' : primary === 'Approve' ? 'check' : 'send'} disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={() => void send()}>{error ? 'Retry' : primary}</Button>
               </span>
             )}
           </div>
@@ -285,7 +286,7 @@ export function ReplyQueue({ rows, filtered = false, onClear, onAsk }: { rows: I
   const fine = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
   const batch = both || (fine && !filtered) ? (
     <span className="ov-more">
-      <DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} disabled={sending} onClick={() => setMenu(!menu)} />
+      <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} disabled={sending} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={more} onClose={() => setMenu(false)}>
           {faq.length >= 2 && <MenuItem icon={sending ? 'loading' : 'send'} spin={sending} disabled={sending} onClick={() => { setMenu(false); void sendAll(); }}>{sendText}</MenuItem>}
@@ -296,14 +297,14 @@ export function ReplyQueue({ rows, filtered = false, onClear, onAsk }: { rows: I
       )}
     </span>
   ) : faq.length >= 2 ? (
-    <DlButton small icon={sending ? 'loading' : 'send'} disabled={sending} onClick={() => void sendAll()}>{sendText}</DlButton>
+    <Button small icon={sending ? 'loading' : 'send'} disabled={sending} onClick={() => void sendAll()}>{sendText}</Button>
   ) : admins >= 2 ? (
-    <DlButton small icon="copy" onClick={copyList}>{copyLabel}</DlButton>
+    <Button small icon="copy" onClick={copyList}>{copyLabel}</Button>
   ) : null;
   const dismiss = (
     <span className="ov-queue-filter">
       <FilterChip on onClick={onClear}>Older than {STALE_DAYS} days</FilterChip>
-      <DlButton small icon={dismissing ? 'loading' : 'close'} disabled={dismissing} onClick={() => void dismissAll()}>Dismiss all {rows.length}</DlButton>
+      <Button small icon={dismissing ? 'loading' : 'close'} disabled={dismissing} onClick={() => void dismissAll()}>Dismiss all {rows.length}</Button>
     </span>
   );
   return (

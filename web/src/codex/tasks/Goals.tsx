@@ -4,7 +4,7 @@ import { GOAL, MAX_GOALS, goalsOf } from '../data/tasks/goals';
 import { weekStart } from '../data/dates';
 import type { ItemRow, Profile } from '../data/sync';
 import { attempt, openWeekGoals, useView } from '../view';
-import { DlButton, DlIconButton, FilterChip, SectionHeader, Select, TextField, toast } from '../../ui';
+import { Button, IconButton, FilterChip, SectionHeader, Select, TextField, toast } from '../../ui';
 import { goalTitle } from '../../../../shared/util';
 
 function GoalInput({ row }: { row: ItemRow }) {
@@ -20,7 +20,7 @@ function GoalInput({ row }: { row: ItemRow }) {
     <div className="gl-row" role="listitem">
       <TextField bare ref={input} className="gl-input" value={text} aria-label="Goal" onChange={(e) => setText(e.target.value)} onBlur={() => { if (text.trim()) save(); else setText(row.title ?? ''); }}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') setText(row.title ?? ''); }} />
-      <DlIconButton icon="close" label={`Remove ${goalTitle(row)}`} onClick={() => { void store.update(row, { deleted: 1 }); toast('Goal deleted', { undo: () => void store.update(row, { deleted: 0 }) }); }} />
+      <IconButton icon="close" label={`Remove ${goalTitle(row)}`} onClick={() => { void store.update(row, { deleted: 1 }); toast('Goal deleted', { undo: () => void store.update(row, { deleted: 0 }) }); }} />
     </div>
   );
 }
@@ -67,7 +67,7 @@ export function WeekGoals({ now }: { now: number }) {
   const add = useAddGoal(now);
   return (
     <section className="mt-wk-sec">
-      <SectionHeader label="Goals this week" count={add.goals.length} meta={<DlButton small variant="ghost" onClick={openWeekGoals}>All goals</DlButton>} />
+      <SectionHeader label="Goals this week" count={add.goals.length} meta={<Button small variant="ghost" onClick={openWeekGoals}>All goals</Button>} />
       {add.goals.length > 0 && <div role="list" aria-label="Goals">{add.goals.map((g) => <GoalInput key={g.profile + g.id} row={g} />)}</div>}
       <GoalField {...add} />
     </section>

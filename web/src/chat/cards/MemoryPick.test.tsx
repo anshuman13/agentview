@@ -4,13 +4,13 @@ import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as data from '../../codex/data';
 import * as rowModule from '../../ui/ListRow';
-import * as buttonModule from '../../ui/DlButton';
+import * as buttonModule from '../../ui/Button';
 import * as chatApi from '../chatApi';
 import type { Fact } from '../../codex/data/wiki/wiki';
 import type { MemoryFile } from './memoryLogic';
 
 const RealRow = rowModule.ListRow;
-const RealButton = buttonModule.DlButton;
+const RealButton = buttonModule.Button;
 const rows: ComponentProps<typeof RealRow>[] = [];
 const buttons: ComponentProps<typeof RealButton>[] = [];
 let facts: Fact[] = [];
@@ -28,7 +28,7 @@ vi.mock('react', () => ({
 vi.mock('../../codex/data', () => ({ ...data, useAssistantStore: () => store, useAssistantTable: () => [] }));
 vi.mock('../../ui/Dialog', () => ({ Dialog: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('../../ui/ListRow', () => ({ ...rowModule, ListRow: (p: ComponentProps<typeof RealRow>) => { rows.push(p); return <RealRow {...p} />; } }));
-vi.mock('../../ui/DlButton', () => ({ ...buttonModule, DlButton: (p: ComponentProps<typeof RealButton>) => { buttons.push(p); return <RealButton {...p} />; } }));
+vi.mock('../../ui/Button', () => ({ ...buttonModule, Button: (p: ComponentProps<typeof RealButton>) => { buttons.push(p); return <RealButton {...p} />; } }));
 vi.mock('../chatApi', () => ({ ...chatApi, removeMemory: async (path: string) => { removed.push(path); return { raw: '', lines: [] }; } }));
 const { GivenClaims, MemoryPick } = await import('./Memory');
 

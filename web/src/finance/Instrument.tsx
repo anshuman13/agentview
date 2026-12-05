@@ -1,7 +1,7 @@
 import type { FinanceData } from '../../../shared/finance';
 import { priceSeries } from '../../../shared/market';
 import { detailPage, instrumentNumbers } from '../../../shared/world';
-import { DlButton, DlIconButton, SectionHeader } from '../ui';
+import { Button, IconButton, SectionHeader } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
@@ -27,7 +27,7 @@ const CHANGES = [['1M', 'm1'], ['YTD', 'ytd'], ['1Y', 'y1'], ['5Y', 'y5'], ['10Y
 function Top({ title, name, onBack }: { title: string; name?: string; onBack: () => void }) {
   return (
     <span className="fn-head-top fn-watch-top">
-      <DlIconButton icon="arrow-left" label="Back" onClick={onBack} />
+      <IconButton icon="arrow-left" label="Back" onClick={onBack} />
       <span className="fn-head-label">{title}</span>
       {name && name !== title && <span className="fn-note">{name}</span>}
     </span>
@@ -96,7 +96,7 @@ export function DetailScreen({ symbol, data, mine, market, onBack, onUpload, onW
     <div className="fn-stock">
       <Top title={symbol} onBack={onBack} />
       <div className="fn-note fn-bad" role="alert">{inst.error}</div>
-      <span><DlButton small onClick={() => void inst.reload()}>Retry</DlButton></span>
+      <span><Button small onClick={() => void inst.reload()}>Retry</Button></span>
     </div>
   );
   if (!inst.data) return <div className="fn-stock"><Top title={symbol} onBack={onBack} /><div className="fn-note fn-empty">Loading {symbol}</div></div>;

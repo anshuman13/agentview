@@ -8,18 +8,18 @@ const html = renderToStaticMarkup;
 
 describe('Stack and Inline', () => {
   it('map gap step names to classes', () => {
-    expect(html(<Stack><span /></Stack>)).toBe('<div class="ui-stack ui-gap-6"><span></span></div>');
-    expect(html(<Stack gap="12" align="center" as="section" />)).toBe('<section class="ui-stack ui-gap-12 ui-align-center"></section>');
-    expect(html(<Inline />)).toBe('<div class="ui-inline ui-gap-4"></div>');
-    expect(html(<Inline gap="2" wrap justify="between" align="baseline" />)).toBe('<div class="ui-inline ui-gap-2 ui-wrap ui-justify-between ui-align-baseline"></div>');
+    expect(html(<Stack><span /></Stack>)).toBe('<div class="ui-stack ui-gap-12"><span></span></div>');
+    expect(html(<Stack gap="24" align="center" as="section" />)).toBe('<section class="ui-stack ui-gap-24 ui-align-center"></section>');
+    expect(html(<Inline />)).toBe('<div class="ui-inline ui-gap-8"></div>');
+    expect(html(<Inline gap="4" wrap justify="between" align="baseline" />)).toBe('<div class="ui-inline ui-gap-4 ui-wrap ui-justify-between ui-align-baseline"></div>');
   });
 
-  it('has a gap rule for every step, each an --sp-* token', () => {
+  it('has a gap rule for every step, each a --space-* token', () => {
     const css = readFileSync(new URL('../styles/components/layout.css', import.meta.url), 'utf8');
     const tokens = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
     for (const g of GAPS.filter((g) => g !== '0')) {
-      expect(css).toContain(`.ui-gap-${g} { gap: var(--sp-${g}); }`);
-      expect(tokens).toContain(`--sp-${g}:`);
+      expect(css).toContain(`.ui-gap-${g} { gap: var(--space-${g}); }`);
+      expect(tokens).toContain(`--space-${g}:`);
     }
   });
 });

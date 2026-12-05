@@ -1,24 +1,23 @@
-import { readFileSync } from 'fs'
+import { readFileSync, readdirSync } from 'fs'
 import { join } from 'path'
 import { expect, it } from 'bun:test'
 
 const css = readFileSync(join(__dirname, 'tokens.css'), 'utf8')
-const ladder = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl']
+const root = css.match(/:root\s*\{([\s\S]*?)\n\}/)![1]
+const vars = new Map([...root.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]))
 
-function sizes(body: string) {
-  const vars = new Map([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]))
-  const px = (name: string): number => {
-    const v = vars.get(name)!
-    const ref = v.match(/^var\(--([\w-]+)\)$/)
-    return ref ? px(ref[1]) : parseFloat(v)
-  }
-  return { vars, px }
-}
+it('has four type sizes plus the reading size and nothing else', () => {
+  const sizes = Object.fromEntries([...vars].filter(([k]) => k.startsWith('text-')))
+  expect(sizes).toEqual({ 'text-meta': '11px', 'text-small': '12px', 'text-body': '13px', 'text-title': '16px', 'text-reading': '15px', 'text-reading-line': '21px' })
+  expect([...vars.keys()].filter(k => /^(fs|type)-/.test(k))).toEqual([])
+})
 
-it('keeps the font ladder monotonic', () => {
-  const root = css.match(/:root\s*\{([\s\S]*?)\n\}/)![1]
-  const { px } = sizes(root)
-  const values = ladder.map(step => px(`fs-${step}`))
-  expect(values.slice(0, 7)).toEqual([10, 11, 12, 13, 14, 15, 16])
-  values.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(values[i]))
+it('feature CSS sets font sizes only from the type tokens', () => {
+  const dir = join(__dirname, 'features')
+  const bad = readdirSync(dir).filter(f => f.endsWith('.css')).flatMap(f =>
+    [...readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/font-size:\s*([^;}]+)/g)]
+      .map(m => m[1].trim())
+      .filter(v => !/^(var\(--(text-[a-z]+|code-fs|icon(-[a-z]+)?)\)|inherit|\d*\.?\d+em|\d+%|calc\(.*var\(--(text-[a-z]+|code-fs|icon(-[a-z]+)?)\).*\))( !important)?$/.test(v))
+      .map(v => `${f}: ${v}`))
+  expect(bad).toEqual([])
 })

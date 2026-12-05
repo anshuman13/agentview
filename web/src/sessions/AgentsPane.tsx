@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { send, useStore } from '../app/store';
-import { DlButton, EmptyState, Pressable, SectionHeader, Tooltip } from '../ui';
+import { Button, EmptyState, Pressable, SectionHeader, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { AgentRow, STATUS_ICON } from './AgentRow';
 import { Markdown } from '../chat/Chat';
@@ -84,13 +84,13 @@ function AgentDetail({ a, cwd, now, stack }: { a: Agent; cwd: string; now: numbe
   const meta = [a.type, a.model, took(a, now), usage && tokens(usage.tokens), usage && plural(usage.toolUses, 'tool use'), a.info?.background && 'background'].filter(Boolean);
   return (
     <div className="ag-detail">
-      <SectionHeader label={<><span className={`ag-mark ${a.status}`}><Icon name={STATUS_ICON[a.status]} small spin={running} /></span> <Tooltip text={a.description}><span>{a.description}</span></Tooltip></>} meta={running && !a.group && canStop && <DlButton small icon="debug-stop" title="Stop this agent" onClick={() => send({ type: 'stop_task', toolUseId: a.id })}>Stop</DlButton>}
+      <SectionHeader label={<><span className={`ag-mark ${a.status}`}><Icon name={STATUS_ICON[a.status]} small spin={running} /></span> <Tooltip text={a.description}><span>{a.description}</span></Tooltip></>} meta={running && !a.group && canStop && <Button small icon="debug-stop" title="Stop this agent" onClick={() => send({ type: 'stop_task', toolUseId: a.id })}>Stop</Button>}
       />
       <div className="ag-meta">{meta.join(' · ')}</div>
       {running && a.info?.progress && <div className="ag-progress">{a.info.progress}</div>}
       {running && <Tooltip text={new Date(a.lastAt).toLocaleString()}><div className="muted small">Last activity {elapsed(now - a.lastAt)} ago{a.lastStep && ` · ${a.lastStep}`}</div></Tooltip>}
       <section className="ag-report">
-        {running ? <div className="muted small">The report shows here when the agent finishes.</div> : <><Markdown text={reportText(a)} /><DlButton small icon="copy" onClick={() => copyText(reportText(a), 'Report copied')}>Copy report</DlButton></>}
+        {running ? <div className="muted small">The report shows here when the agent finishes.</div> : <><Markdown text={reportText(a)} /><Button small icon="copy" onClick={() => copyText(reportText(a), 'Report copied')}>Copy report</Button></>}
       </section>
       {a.prompt && (
         <details className="ag-prompt">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { send, useStore } from '../../app/store';
-import { DlIconButton, ListRow } from '../../ui';
+import { IconButton, ListRow } from '../../ui';
 import { TriesBoard } from '../TriesBoard';
 import { ReviewCard } from '../ReviewCard';
 import { stopRun } from '../openChat';
@@ -19,7 +19,7 @@ export function RailHead({ onClose, onBack }: { onClose?: () => void; onBack?: (
   const agents = useStore((s) => agentsOf(s.events));
   const canStop = useCan('stopTask');
   const [board, setBoard] = useState(false);
-  const back = onBack && <DlIconButton icon="arrow-left" label="Back to agents" onClick={onBack} />;
+  const back = onBack && <IconButton icon="arrow-left" label="Back to agents" onClick={onBack} />;
   if (run?.kind === 'job' && run.review === 'pending') return <>{back && <div className="rail-h">{back}</div>}<ReviewCard run={run} /></>;
   const running = agents.filter((a) => a.status === 'running' && !a.group);
   // Tries and jobs have Stop only; a build also pauses after its task and resumes.
@@ -31,12 +31,12 @@ export function RailHead({ onClose, onBack }: { onClose?: () => void; onBack?: (
       <div className="rail-h">
         {back}
         <span className="rail-title">Agents</span>
-        {run?.kind === 'tries' && <DlIconButton icon="layout" label="Open board" onClick={() => setBoard(true)} />}
+        {run?.kind === 'tries' && <IconButton icon="layout" label="Open board" onClick={() => setBoard(true)} />}
         {run?.kind === 'build' && (run.state === 'paused'
-          ? <DlIconButton icon="debug-continue" label={run.why === APPROVE ? 'Build all' : 'Resume'} onClick={() => send({ type: 'run', run: run.id, op: 'resume' })} />
-          : !run.pausing && <DlIconButton icon="debug-pause" label="Pause after this task" onClick={() => send({ type: 'run', run: run.id, op: 'pause' })} />)}
-        {(run || (canStop && running.length > 0)) && <DlIconButton icon="debug-stop" label={run ? 'Stop the run' : 'Stop all agents'} onClick={stop} />}
-        {onClose && <DlIconButton icon="close" label="Close the agents" onClick={onClose} />}
+          ? <IconButton icon="debug-continue" label={run.why === APPROVE ? 'Build all' : 'Resume'} onClick={() => send({ type: 'run', run: run.id, op: 'resume' })} />
+          : !run.pausing && <IconButton icon="debug-pause" label="Pause after this task" onClick={() => send({ type: 'run', run: run.id, op: 'pause' })} />)}
+        {(run || (canStop && running.length > 0)) && <IconButton icon="debug-stop" label={run ? 'Stop the run' : 'Stop all agents'} onClick={stop} />}
+        {onClose && <IconButton icon="close" label="Close the agents" onClick={onClose} />}
       </div>
       {run && <div className="rail-s">{runLine(run)}</div>}
       {run && now && (

@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from 'react';
 import { answerQuestion } from '../chatActions';
-import { DlButton, Panel, Pressable, TextField } from '../../ui';
+import { Button, Pressable, TextField } from '../../ui';
 import type { PendingQuestion } from '../../../../shared/protocol';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
@@ -40,7 +40,7 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
   if (!qq) return null;
 
   return (
-    <Panel ref={ref} className="pd" tabIndex={-1} role="group" aria-label={qq.question}>
+    <section ref={ref} className="pd" tabIndex={-1} role="group" aria-label={qq.question}>
       <div className="pd-head">
         <span className="pd-label">{qq.header || 'Question'}</span>
         {total > 1 && <span className="pd-count">{step + 1} of {total}</span>}
@@ -73,13 +73,13 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
       </div>
       {(step > 0 || multi || other !== null) && (
         <div className="pd-actions pd-nav">
-          {step > 0 && <DlButton small onClick={() => go(step - 1)}>Back</DlButton>}
+          {step > 0 && <Button small onClick={() => go(step - 1)}>Back</Button>}
           {(multi || other !== null) && (
-            <DlButton small disabled={!result} onClick={() => answer(result)}>{step + 1 < total ? 'Next' : 'Done'}</DlButton>
+            <Button small disabled={!result} onClick={() => answer(result)}>{step + 1 < total ? 'Next' : 'Done'}</Button>
           )}
         </div>
       )}
-    </Panel>
+    </section>
   );
 }
 

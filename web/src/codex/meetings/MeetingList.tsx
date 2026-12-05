@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { DlButton, EmptyState, FilterChip, SectionHeader, TextField } from '../../ui';
+import { Button, EmptyState, FilterChip, SectionHeader, TextField } from '../../ui';
 import { ShowMore } from '../../ui/useWindow';
 import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
@@ -69,7 +69,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
             </section>
           ))}
           <ShowMore shown={shown} total={total} onMore={more} />
-          {!groups.length && chips.length > 0 && <EmptyState look="line" size="md" icon="calendar" area="meetings" title="No meetings match" hint="Try fewer filters" action={<DlButton small onClick={() => setFilters([])}>Clear filters</DlButton>} />}
+          {!groups.length && chips.length > 0 && <EmptyState look="line" size="md" icon="calendar" area="meetings" title="No meetings match" hint="Try fewer filters" action={<Button small onClick={() => setFilters([])}>Clear filters</Button>} />}
           {!groups.length && !chips.length && <EmptyState look="line" size="md" icon="calendar" area="meetings" title={query ? 'No meetings match' : 'No past meetings yet'} hint={query ? 'Search covers titles, people, notes, summaries, decisions and transcripts' : 'Coming meetings are listed by day'} />}
         </div>}
       </div>

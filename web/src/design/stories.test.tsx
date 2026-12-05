@@ -39,7 +39,7 @@ describe('design site', () => {
   });
 
   it('has a page for every component the ui index exports', () => {
-    expect(componentExports).toEqual(expect.arrayContaining(['Button', 'Row', 'Menu', 'Dialog']));
+    expect(componentExports).toEqual(expect.arrayContaining(['Button', 'ListRow', 'Menu', 'Dialog']));
     for (const name of componentExports) {
       const page = COMPONENTS.find((c) => c.exports.includes(name));
       expect(page, `${name} has no page: add it to exports in web/src/design/docs.ts`).toBeDefined();
@@ -70,14 +70,14 @@ describe('design site', () => {
 
   it('has a page for every primitive in docs/design-system.md and a section for every page', () => {
     const primitives = docPrimitives();
-    expect(primitives).toEqual(expect.arrayContaining(['Button', 'Row', 'AskRow', 'Section']));
+    expect(primitives).toEqual(expect.arrayContaining(['Button', 'ListRow', 'SectionHeader', 'IconButton']));
     for (const name of primitives) expect(COMPONENTS.some((c) => c.name === name || c.exports.includes(name)), `${name} in docs/design-system.md has no page`).toBe(true);
     for (const c of COMPONENTS) expect(primitives, `${c.name} has no section under Components in docs/design-system.md`).toContain(c.name);
   });
 
   it('lists every grouped token on its token page', () => {
     const all = parseTokens(readFileSync(fileURLToPath(new URL('../styles/tokens.css', import.meta.url)), 'utf8'));
-    expect(all).toEqual(expect.arrayContaining(['--sp-4', '--radius-lg', '--elev-3', '--dur', '--type-body-size', '--accent-text', '--control-lg', '--page-w']));
+    expect(all).toEqual(expect.arrayContaining(['--space-8', '--r-dialog', '--elev-3', '--t-quick', '--text-body', '--accent-text', '--h-control', '--page-w']));
     expect(TOKEN_GROUPS.flatMap((g) => tokensIn(g.slug)).sort()).toEqual([...all].sort());
     for (const g of TOKEN_GROUPS) {
       const html = render(g.slug);
@@ -88,6 +88,6 @@ describe('design site', () => {
   });
 
   it('puts the layout tokens on the spacing page', () => {
-    for (const name of ['--control-sm', '--control-lg', '--page-w', '--column-w', '--field-w', '--avatar-md', '--toast-offset']) expect(tokensIn('spacing')).toContain(name);
+    for (const name of ['--h-nav', '--h-control', '--page-w', '--column-w', '--field-w', '--avatar-md', '--toast-offset']) expect(tokensIn('spacing')).toContain(name);
   });
 });

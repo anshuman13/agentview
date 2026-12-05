@@ -1,17 +1,17 @@
 /* Text, Heading and Link (ui/Text.tsx): type roles and text tones from tokens.css. */
 .ui-text, .ui-heading { margin: 0; min-width: 0; }
-.ui-text-body { font-size: var(--type-body-size); font-weight: var(--type-body-weight); line-height: var(--type-body-line); }
-.ui-text-meta { font-size: var(--type-meta-size); line-height: var(--type-meta-line); color: var(--fg-muted); }
-.ui-text-caption { font-size: var(--type-caption-size); font-weight: var(--type-caption-weight); line-height: var(--type-caption-line); color: var(--fg-muted); }
-.ui-text-label { font-size: var(--type-label-size); font-weight: var(--type-label-weight); line-height: var(--type-label-line); }
-.ui-text-reading { font-size: var(--type-reading-size); font-weight: var(--type-reading-weight); line-height: var(--type-reading-line); }
+.ui-text-body { font-size: var(--text-body); font-weight: 400; line-height: var(--lh); }
+.ui-text-meta { font-size: var(--text-small); line-height: var(--lh-snug); color: var(--fg-muted); }
+.ui-text-caption { font-size: var(--text-meta); font-weight: 400; line-height: var(--lh-tight); color: var(--fg-muted); }
+.ui-text-label { font-size: var(--text-small); font-weight: 600; line-height: var(--lh-tight); }
+.ui-text-reading { font-size: var(--text-reading); font-weight: 400; line-height: var(--text-reading-line); }
 .ui-tone-muted { color: var(--fg-muted); }
 .ui-tone-danger { color: var(--err); }
 .ui-tone-ok { color: var(--ok); }
-.ui-heading-large-title { font-size: var(--type-large-title-size); font-weight: var(--type-large-title-weight); line-height: var(--type-large-title-line); }
-.ui-heading-title { font-size: var(--type-title-size); font-weight: var(--type-title-weight); line-height: var(--type-title-line); }
-.ui-heading-headline { font-size: var(--type-headline-size); font-weight: var(--type-headline-weight); line-height: var(--type-headline-line); }
-.ui-heading-section { font-size: var(--type-section-size); font-weight: var(--type-section-weight); color: var(--fg-muted); }
+.ui-heading-large-title { font-size: var(--text-title); font-weight: 600; line-height: var(--lh-tight); }
+.ui-heading-title { font-size: var(--text-title); font-weight: 600; line-height: var(--lh-tight); }
+.ui-heading-headline { font-size: var(--text-body); font-weight: 600; line-height: var(--lh-snug); }
+.ui-heading-section { font-size: var(--text-small); font-weight: 400; color: var(--fg-muted); }
 .ui-truncate { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ui-link { color: var(--link); text-decoration: none; }
 .ui-link-quiet { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 0.2em; }

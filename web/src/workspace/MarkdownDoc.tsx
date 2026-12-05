@@ -5,7 +5,7 @@ import { mountDiagramsIn } from '../chat/transcript/diagramMount';
 import { isSpecPath, specProgress, specTasks, startTaskPrompt } from '../../../shared/specTasks';
 import { sendToChat, setUi } from '../app/store';
 import { track } from '../app/featureUse';
-import { DlButton, SectionHeader, toast } from '../ui';
+import { Button, SectionHeader, toast } from '../ui';
 import { DocAsk, BlockEditor, useSelectionAsk } from './DocEdit';
 import { replaceBlock } from '../../../shared/docEdit';
 import { copyText } from '../codex/view';
@@ -149,7 +149,7 @@ export function MarkdownDoc({ path, text, onSave }: { path: string; text: string
     <div className="doc-scroll" ref={scroller}>
       {edit.editor}
       {ask.at && <DocAsk path={path} at={ask.at} onDone={ask.clear} open={ask.open} />}
-      {tasks.length > 0 && <SectionHeader label="Tasks" count={specProgress(tasks)} meta={tasks.some((t) => !t.done) && <DlButton small icon="run-all" onClick={() => { track('action:buildAll'); sendToChat(`/build ${path}`); }}>Build all</DlButton>} />}
+      {tasks.length > 0 && <SectionHeader label="Tasks" count={specProgress(tasks)} meta={tasks.some((t) => !t.done) && <Button small icon="run-all" onClick={() => { track('action:buildAll'); sendToChat(`/build ${path}`); }}>Build all</Button>} />}
       <div className="doc-layout">
         <article className="doc" ref={body} onClick={onClick} />
         {outline.length >= 3 && <DocOutline headings={outline} active={active} jump={jump} />}

@@ -9,7 +9,7 @@ describe('TitleBar', () => {
   it('in Tauri drags the window and starts after the traffic lights', () => {
     const html = renderToStaticMarkup(<TitleBar tauri title="repo" />);
     expect(html).toBe('<header class="titlebar" data-tauri-drag-region="true"><span class="titlebar-title" data-tauri-drag-region="true">repo</span></header>');
-    expect(css).toMatch(/\.titlebar \{[^}]*height: var\(--size-bar\);[^}]*padding-left: calc\(var\(--sp-20\) \+ var\(--sp-20\)\);/);
+    expect(css).toMatch(/\.titlebar \{[^}]*height: var\(--h-header\);[^}]*padding-left: calc\(var\(--space-24\) \* 3 \+ var\(--space-8\)\);/);
   });
 
   it('outside Tauri has no bar, so no inset and no drag region', () => {

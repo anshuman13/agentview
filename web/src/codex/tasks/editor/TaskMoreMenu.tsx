@@ -8,7 +8,7 @@ import { useAssistant } from '../../data';
 import { atTime } from '../../data/tasks/engine';
 import type { ItemRow, Profile } from '../../data/sync';
 import { Icon } from '../../../ui/Icon';
-import { DlButton, DlIconButton, Menu, MenuItem, Select, toast } from '../../../ui';
+import { Button, IconButton, Menu, MenuItem, Select, toast } from '../../../ui';
 import { safeHref } from '../../../ui/util';
 import { copyText, FILTER_LABEL, setView } from '../../view';
 import { useActions } from '../../useActions';
@@ -105,7 +105,7 @@ export function TaskMoreMenu({ row, draft, suggested, addEstimate, then, onAsk }
       {(row.status === 'open' || row.status === 'done') && (
         <>
           <MenuItem aria-label="Log time" aria-expanded={logging} onClick={() => setLogging(!logging)} icon="watch">Log time{Number(row.spent) > 0 && ` (${minutesText(Number(row.spent))})`}</MenuItem>
-          {logging && <div className="as-tt-menu-chips">{[15, 30, 60].map((n) => <DlButton small key={n} title={`Add ${minutesText(n)} spent`} onClick={() => logTime(n)}>+{minutesText(n)}</DlButton>)}</div>}
+          {logging && <div className="as-tt-menu-chips">{[15, 30, 60].map((n) => <Button small key={n} title={`Add ${minutesText(n)} spent`} onClick={() => logTime(n)}>+{minutesText(n)}</Button>)}</div>}
           {at != null && row.status === 'open' && (
             <label className="ui-menu-item as-tt-menu-row"><Icon name="bell" small />
               <Select bare value={String(row.remind ?? null)} aria-label="Reminder" onChange={(e) => act.edit(row, { remind: e.target.value === 'null' ? null : Number(e.target.value) })}>
@@ -132,7 +132,7 @@ export function TaskMoreMenu({ row, draft, suggested, addEstimate, then, onAsk }
 
   return (
     <div className="as-tt-more">
-      <DlIconButton ref={moreBtn} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => { setMenu(!menu); setSnoozing(false); }} />
+      <IconButton ref={moreBtn} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => { setMenu(!menu); setSnoozing(false); }} />
       {menu && (
         <Menu key={snoozing ? 'snooze' : 'main'} trigger={moreBtn} className="as-tt-menu" onClose={() => { setMenu(false); setSnoozing(false); }}>
           {snoozing ? snoozeItems : mainItems}

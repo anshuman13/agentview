@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { McpTool } from '../../../shared/protocol';
 import { Icon } from '../ui/Icon';
-import { Checkbox, DlButton, Select, TextField, Tooltip } from '../ui';
+import { Checkbox, Button, Select, TextField, Tooltip } from '../ui';
 import { share } from './mcpActions';
 import { callMcp } from './opsApi';
 import { loadErrorText } from '../../../shared/loadError';
@@ -56,14 +56,14 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
       ))}
       {!fields.length && <div className="muted">This tool takes no input.</div>}
       <div className="mcp-run-acts">
-        <DlButton type="submit" variant="primary" small icon={armed ? 'warning' : 'play'} loading={busy}>{busy ? 'Running' : armed ? 'Confirm run' : 'Run'}</DlButton>
+        <Button type="submit" variant="primary" small icon={armed ? 'warning' : 'play'} loading={busy}>{busy ? 'Running' : armed ? 'Confirm run' : 'Run'}</Button>
         {armed && <span className="bad" role="alert">This tool can change or delete data. Click again to run it.</span>}
         {error && <span className="bad" role="alert">{error}</span>}
       </div>
       {out && (
         <div className="mcp-run-out">
           <pre className={out.isError ? 'bad' : ''}>{out.text ? <Output text={out.text} /> : '(no output)'}</pre>
-          <DlButton icon="insert" onClick={() => void share(lead(out), out.text, `${slug(server)}-${tool.name}.txt`)}>Add to chat</DlButton>
+          <Button icon="insert" onClick={() => void share(lead(out), out.text, `${slug(server)}-${tool.name}.txt`)}>Add to chat</Button>
         </div>
       )}
     </form>

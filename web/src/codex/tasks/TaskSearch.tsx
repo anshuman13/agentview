@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
 import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
 import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
-import { DlButton, DlIconButton, EmptyState, FilterBar, type FilterBarProps, joinFilters, ListRow, sectionCount, SectionHeader, splitFilters, TokenField, type TokenFieldProps } from '../../ui';
+import { Button, IconButton, EmptyState, FilterBar, type FilterBarProps, joinFilters, ListRow, sectionCount, SectionHeader, splitFilters, TokenField, type TokenFieldProps } from '../../ui';
 import { useAssistantData } from '../data';
 import { changeRecent, clearQueries, loadRecent, watchRecent } from '../data/ask/recent';
 import { isTask } from '../data/ask/search';
@@ -30,7 +30,7 @@ export function useTaskSearch(list: List, root: RefObject<HTMLElement | null>) {
 export function SearchBar({ query, setQuery }: { query: string; setQuery: (q: string | null) => void }) {
   return (
     <QueryField className="as-search" autoFocus query={query} onQuery={setQuery} placeholder="Search tasks" aria-label="Search tasks" enterKeyHint="search" onKeyDown={(e) => e.key === 'Escape' && setQuery(null)}
-      end={<DlIconButton icon="close" label="Close search" onClick={() => setQuery(null)} />} />
+      end={<IconButton icon="close" label="Close search" onClick={() => setQuery(null)} />} />
   );
 }
 
@@ -56,7 +56,7 @@ export function RecentQueries({ query, picking, onQuery }: { query: string; pick
   if (!qs.length) return null;
   return (
     <section>
-      <SectionHeader label="Recent searches" meta={<DlButton small variant="ghost" onMouseDown={(e) => e.preventDefault()} onClick={clearQueries}>Clear</DlButton>} />
+      <SectionHeader label="Recent searches" meta={<Button small variant="ghost" onMouseDown={(e) => e.preventDefault()} onClick={clearQueries}>Clear</Button>} />
       <div className="sr-hits" role="tree" aria-label="Recent searches">
         {qs.map((q) => <ListRow key={q} size="nav" data-hit tabIndex={0} icon="history" label={queryTitle(q)} tip={q} aria-label={q} onClick={() => onQuery(q)} />)}
       </div>

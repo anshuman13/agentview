@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Confirm, type ConfirmRequest, Dialog, DlButton, DlIconButton, SectionHeader, SegmentedControl, Switch } from '../../ui';
+import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, SectionHeader, SegmentedControl, Switch } from '../../ui';
 import { tauriInvoke } from '../runtime/tauri';
 import { appSettings } from '../appSettings';
 import { saveFeatureUse } from '../featureUseApi';
@@ -28,9 +28,9 @@ const tauriAppVersion = async () => {
 export function PrivacyGroup({ on, anyHidden, onToggle, onOpen, onInfo }: { on: boolean; anyHidden: boolean; onToggle: () => void; onOpen: () => void; onInfo: () => void }) {
   return (
     <section className="st-group">
-      <SectionHeader label="Privacy" actions={<DlIconButton icon="info" label="About feature analytics" onClick={onInfo} />} />
+      <SectionHeader label="Privacy" actions={<IconButton icon="info" label="About feature analytics" onClick={onInfo} />} />
       <SettingRow label="Feature analytics"><Switch size="sm" aria-label="Feature analytics" checked={on} onChange={onToggle} /></SettingRow>
-      {(on || anyHidden) && <SettingRow label="Feature use"><DlButton small onClick={onOpen}>Show</DlButton></SettingRow>}
+      {(on || anyHidden) && <SettingRow label="Feature use"><Button small onClick={onOpen}>Show</Button></SettingRow>}
     </section>
   );
 }
@@ -49,7 +49,7 @@ function PrivacySettings() {
       <PrivacyGroup on={on} anyHidden={anyHidden} onToggle={toggle} onOpen={() => setSheet('use')} onInfo={() => setSheet('info')} />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {sheet === 'use' && <FeatureUseSheet onClose={() => setSheet(null)} />}
-      {sheet === 'info' && <Dialog size="sm" title="Feature analytics" detail="Counts per feature per day, kept on this Mac for 90 days, never sent anywhere." onClose={() => setSheet(null)} actions={(done) => <DlButton onClick={done}>Close</DlButton>} />}
+      {sheet === 'info' && <Dialog size="sm" title="Feature analytics" detail="Counts per feature per day, kept on this Mac for 90 days, never sent anywhere." onClose={() => setSheet(null)} actions={(done) => <Button onClick={done}>Close</Button>} />}
     </>
   );
 }
@@ -94,7 +94,7 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
         <SectionHeader label="About" />
         <SettingRow label="App version" value={versionText()} />
         {phoneVersion && <SettingRow label="Desktop app" value={phoneVersion} />}
-        {showDesign && <SettingRow label="Design" hint="Primitives and states"><DlButton small onClick={() => location.assign('/design')}>Open</DlButton></SettingRow>}
+        {showDesign && <SettingRow label="Design" hint="Primitives and states"><Button small onClick={() => location.assign('/design')}>Open</Button></SettingRow>}
       </section>
       <AppearanceSettings />
       <ActivityBarSettings />

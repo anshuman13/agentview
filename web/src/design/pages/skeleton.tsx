@@ -1,12 +1,12 @@
-import { Loading, LoadingBar, Panel, Skeleton } from '../../ui';
+import { Loading, LoadingBar, Skeleton } from '../../ui';
 import { Story } from '../parts';
 
 export default function SkeletonDemo() {
   return (
     <>
-      <Story label="skeleton"><Panel><Skeleton rows={3} /></Panel></Story>
-      <Story label="loading"><Panel><Loading /></Panel></Story>
-      <Story label="loading with text"><Panel><Loading text="Loading the audit…" /></Panel></Story>
+      <Story label="skeleton"><div className="ds-list"><Skeleton rows={3} /></div></Story>
+      <Story label="loading"><div className="ds-list"><Loading /></div></Story>
+      <Story label="loading with text"><div className="ds-list"><Loading text="Loading the audit…" /></div></Story>
       <Story label="loading bar"><div className="ds-loadbar"><LoadingBar label="Loading the chat" /></div></Story>
     </>
   );

@@ -1,26 +1,7 @@
-import type { ComponentPropsWithRef, CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { areaVar } from '../../../shared/area';
 import { Icon } from './Icon';
 import { cx } from './util';
-
-
-export function Panel({ title, action, padding = 'md', className, children, ...rest }: {
-  title?: ReactNode;
-  action?: ReactNode;
-  padding?: 'sm' | 'md';
-} & ComponentPropsWithRef<'section'>) {
-  return (
-    <section className={cx('ui-panel', `ui-panel-${padding}`, className)} {...rest}>
-      {(title || action) && (
-        <header className="ui-panel-head">
-          {title && <h3 className="ui-panel-title">{title}</h3>}
-          {action}
-        </header>
-      )}
-      {children}
-    </section>
-  );
-}
 
 // look="line" is the design language's empty state: one 13px muted line and at most one action (icon and hint unused).
 export function EmptyState({ icon, area, title, hint, action, size = 'md', look }: {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../app/store';
-import { DlIconButton, ListRow, SectionHeader, Tooltip } from '../ui';
+import { IconButton, ListRow, SectionHeader, Tooltip } from '../ui';
 import { ago, markSegments } from '../ui/util';
 import { queryWords } from '../codex/data/ask/match';
 import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './folders';
@@ -29,7 +29,7 @@ export function RepoGroupView({ g, open, full, filter, seen, row, savedRow, onTo
   return (
     <div>
       <SectionHeader className="repo-head" label={g.name} open={open} onToggle={onToggle} meta={<GroupGlance g={g} seen={seen} />}
-        actions={<DlIconButton icon="add" label={`New chat in ${g.name}`} onClick={onNew} />} />
+        actions={<IconButton icon="add" label={`New chat in ${g.name}`} onClick={onNew} />} />
       {open && g.open.filter((c) => !c.pending).map((c) => row(c))}
       {open && (full || filter ? g.recent : g.recent.slice(0, RECENT)).map((s) => savedRow(s))}
       {open && !filter && g.recent.length > RECENT && (

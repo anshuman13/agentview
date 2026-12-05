@@ -11,7 +11,7 @@ import { GoalField, useAddGoal } from './Goals';
 import { useMinute } from './split';
 import { dueText } from './taskMeta';
 import { taskTitle } from './taskMeta';
-import { DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator, SectionHeader, Skeleton, TextField, toast } from '../../ui';
+import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator, SectionHeader, Skeleton, TextField, toast } from '../../ui';
 import { AddSheet } from './AddSheet';
 import { goalTitle } from '../../../../shared/util';
 
@@ -45,7 +45,7 @@ function GoalGroup({ goal, items, showProfile, now, reopen, move, rename, remove
   const label = editing ? edit : <>{goalTitle(goal)}{showProfile && ` · ${goal.profile === 'work' ? 'Work' : 'Personal'}`}</>;
   const action = (
     <>
-      <DlIconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <IconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={btn} onClose={() => setMenu(false)}>
           {!past && <MenuItem icon="add" onClick={() => { setMenu(false); addTask(goal); }}>Add task</MenuItem>}
@@ -61,7 +61,7 @@ function GoalGroup({ goal, items, showProfile, now, reopen, move, rename, remove
   return (
     <div className="gl-group">
       <SectionHeader label={label} count={count} meta={action} />
-      {tasks.length ? tasks.map((t) => <ListRow size="nav" key={t.id} label={taskTitle(t)} description={t.status === 'done' ? 'Done' : dueText(t, now)} onClick={() => openTask(t)} tabIndex={0} />) : <EmptyState look="line" size="sm" icon="target" title="No tasks yet" hint="Tasks linked to this goal show here" action={!past && <DlButton small icon="add" onClick={() => addTask(goal)}>Add task</DlButton>} />}
+      {tasks.length ? tasks.map((t) => <ListRow size="nav" key={t.id} label={taskTitle(t)} description={t.status === 'done' ? 'Done' : dueText(t, now)} onClick={() => openTask(t)} tabIndex={0} />) : <EmptyState look="line" size="sm" icon="target" title="No tasks yet" hint="Tasks linked to this goal show here" action={!past && <Button small icon="add" onClick={() => addTask(goal)}>Add task</Button>} />}
     </div>
   );
 }

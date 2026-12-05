@@ -3,7 +3,8 @@ import { useAssistantStore, useAssistantData } from '../data';
 import { errorText } from '../data/tasks/engine';
 import { Markdown } from '../../chat/Chat';
 import { Icon } from '../../ui/Icon';
-import { AskRow, DlButton, EmptyState, ListRow, Panel, Pressable, SectionHeader, Select, toast, Tooltip } from '../../ui';
+import { Button, EmptyState, ListRow, Pressable, SectionHeader, Select, toast, Tooltip } from '../../ui';
+import { AskRow } from '../AskRow';
 import { ago, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useScrolledHeader } from '../scrolledHeader';
@@ -66,7 +67,7 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
   return (
     <div className="wk narrow">
       <CodexHead title="Summary" onMenu={onMenu}
-        action={<DlButton variant="primary" icon={busy ? 'loading' : 'sparkle'} className="mt-take" disabled={busy} onClick={summarize}><span>{busy ? 'Summarizing' : 'Summarize'}</span></DlButton>} />
+        action={<Button variant="primary" icon={busy ? 'loading' : 'sparkle'} className="mt-take" disabled={busy} onClick={summarize}><span>{busy ? 'Summarizing' : 'Summarize'}</span></Button>} />
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page">
           <div className="sm-report">
@@ -81,9 +82,9 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
                 </div>
               ))}
               {!report.groups.length && <EmptyState look="line" size="sm" icon="checklist" title="No tasks in this range" hint="Pick another date or status" />}
-              <DlButton small icon="copy" onClick={() => copyText(report.markdown, 'Summary copied')}>Copy</DlButton>
+              <Button small icon="copy" onClick={() => copyText(report.markdown, 'Summary copied')}>Copy</Button>
             </div>
-            <Panel padding="sm" className="sm-filter">
+            <section className="sm-filter">
               <label><span>Date</span>
                 <Select bare value={range} onChange={(e) => setRange(e.target.value as DateRange)}>
                   <option value="today">Today</option><option value="week">This week</option><option value="last">Last week</option><option value="month">This month</option>
@@ -94,14 +95,14 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
                   <option value="all">All</option><option value="done">Completed</option><option value="open">Not completed</option>
                 </Select>
               </label>
-            </Panel>
+            </section>
           </div>
           {asks > 0 && <Pressable className="as-section review as-toggle" onClick={() => setView({ list: 'tasks' })}>{asks} from Slack to review <Icon name="arrow-right" small /></Pressable>}
           {brief?.text && (
             <section className="sm-brief">
               <div className="wk-meta"><span>Sonnet summary</span><span>{dayLabel(brief.from_at ?? 0, true)} {clock(brief.from_at ?? 0)} to {clock(brief.to_at ?? 0)}</span></div>
               <Markdown text={allBrief || !longBrief ? brief.text : head(briefLines)} />
-              {longBrief && <DlButton small className="ov-more" onClick={() => setAllBrief(!allBrief)}>{allBrief ? 'Show less' : 'Show all'}</DlButton>}
+              {longBrief && <Button small className="ov-more" onClick={() => setAllBrief(!allBrief)}>{allBrief ? 'Show less' : 'Show all'}</Button>}
             </section>
           )}
           {groups.map((g) => (

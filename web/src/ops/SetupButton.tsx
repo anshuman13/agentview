@@ -1,5 +1,5 @@
 import { useStore } from '../app/store';
-import { DlButton } from '../ui';
+import { Button } from '../ui';
 import { askChat } from '../chat/chatActions';
 import { providerLabel } from '../../../shared/providers';
 import { setupPrompt, type SetupKind } from '../../../shared/setupPrompt';
@@ -8,5 +8,5 @@ import { setupPrompt, type SetupKind } from '../../../shared/setupPrompt';
 export function SetupButton({ kind, repo, mcpCommand = '' }: { kind: SetupKind; repo?: string; mcpCommand?: string }) {
   const provider = useStore((s) => s.session.provider);
   const cwd = useStore((s) => s.session.cwd);
-  return <DlButton variant="primary" onClick={() => askChat(setupPrompt(kind, repo ?? cwd.split('/').pop() ?? '', mcpCommand))}>Set up with {providerLabel(provider)}</DlButton>;
+  return <Button variant="primary" onClick={() => askChat(setupPrompt(kind, repo ?? cwd.split('/').pop() ?? '', mcpCommand))}>Set up with {providerLabel(provider)}</Button>;
 }

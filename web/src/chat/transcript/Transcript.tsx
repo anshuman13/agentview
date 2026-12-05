@@ -1,7 +1,7 @@
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { send, setAtLatest, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { CopyButton, DlButton, DlIconButton, EmptyState, LoadingBar, Pressable, Tooltip } from '../../ui';
+import { CopyButton, Button, IconButton, EmptyState, LoadingBar, Pressable, Tooltip } from '../../ui';
 import { Markdown } from '../Chat';
 import { BlockedCard } from '../cards/Pending';
 import { ReviewCard } from '../cards/ReviewCard';
@@ -56,7 +56,7 @@ function Working() {
 
 function EndLine({ text, label, onPress }: { text: string; label: string; onPress: () => void }) {
   const [sent, setSent] = useState(false);
-  return <div className="tr-failed"><span className="tr-failed-text">{text}</span>{!sent && <DlButton small onClick={() => { setSent(true); onPress(); }}>{label}</DlButton>}</div>;
+  return <div className="tr-failed"><span className="tr-failed-text">{text}</span>{!sent && <Button small onClick={() => { setSent(true); onPress(); }}>{label}</Button>}</div>;
 }
 
 // The finished top-level reply a node lies in.
@@ -184,7 +184,7 @@ function RowImpl({ it, cwd, settled, card, answer, fork, rewind, readOnly, fresh
     case 'user':
       return <UserRow it={it} label={label} readOnly={readOnly} />;
     case 'assistant':
-      return <div id={`turn-${it.id}`} className={`tr-assistant ${it.streaming ? 'streaming' : ''}`}><Markdown text={it.text} id={it.streaming ? undefined : it.id} fade={it.streaming} fresh={fresh} />{!it.streaming && (answer || rewind) && <div className="tr-acts">{answer && <CopyButton text={it.text.trim()} label="Copy reply" />}{fork && <DlIconButton icon="repo-forked" label="Fork from here" onClick={() => forkReply(it.id)} />}{rewind && <RewindLink rewind={rewind} />}</div>}</div>;
+      return <div id={`turn-${it.id}`} className={`tr-assistant ${it.streaming ? 'streaming' : ''}`}><Markdown text={it.text} id={it.streaming ? undefined : it.id} fade={it.streaming} fresh={fresh} />{!it.streaming && (answer || rewind) && <div className="tr-acts">{answer && <CopyButton text={it.text.trim()} label="Copy reply" />}{fork && <IconButton icon="repo-forked" label="Fork from here" onClick={() => forkReply(it.id)} />}{rewind && <RewindLink rewind={rewind} />}</div>}</div>;
     case 'system':
       if (it.from) return <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: it.from! })}>{it.text}</Pressable>;
       return <div className={`tr-system${it.error ? ' err' : ''}`}>{it.text}</div>;

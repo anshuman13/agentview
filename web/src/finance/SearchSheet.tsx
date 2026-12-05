@@ -3,7 +3,7 @@ import type { Opened } from '../../../shared/world';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 
-import { Dialog, DlButton, ListRow, SectionHeader, TextField, toast } from '../ui';
+import { Dialog, Button, ListRow, SectionHeader, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { addWatch, searchMarket, type SearchHit } from './marketApi';
 import { fetchOpened, openInstrument } from './worldApi';
@@ -34,7 +34,7 @@ function HitSearch({ title, label, onClose, hit, children }: {
           <Icon name="search" small />
           <TextField bare autoFocus type="search" enterKeyHint="search" value={text} placeholder={label} aria-label={label} onChange={(e) => setText(e.target.value)} />
         </label>
-        <DlButton small type="submit" disabled={!text.trim() || searching}>{searching ? 'Searching…' : 'Search'}</DlButton>
+        <Button small type="submit" disabled={!text.trim() || searching}>{searching ? 'Searching…' : 'Search'}</Button>
       </form>
       <div className="fn-hits" aria-live="polite">
         {searching ? <div className="fn-note"><Icon name="loading" spin /> Searching IB, this can take a minute</div>
@@ -43,7 +43,7 @@ function HitSearch({ title, label, onClose, hit, children }: {
           : hits ? hits.map(hit) : children}
       </div>
       <div className="fn-actions">
-        <DlButton small onClick={onClose}>Close</DlButton>
+        <Button small onClick={onClose}>Close</Button>
       </div>
     </Dialog>
   );

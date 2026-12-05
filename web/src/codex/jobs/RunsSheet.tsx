@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Job, Run } from '../data/wiki/wiki';
 import { ask, runAsk } from '../data/ask/ask';
-import { Badge, Dialog, DlButton, ListRow, sectionCount, SectionHeader } from '../../ui';
+import { Badge, Dialog, Button, ListRow, sectionCount, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Markdown } from '../../chat/Chat';
 import { SearchedOutput } from '../../ui/SearchedOutput';
@@ -12,7 +12,7 @@ import { jobName } from '../../../../shared/util';
 const runBadge = (r: Run) => <Badge status={r.status === 'running' ? 'running' : r.status === 'ok' ? 'done' : 'failed'} reason={r.status === 'ok' ? 'Succeeded' : undefined} />;
 
 function CopyOutput({ r }: { r: Run }) {
-  return <DlButton variant="ghost" small icon="copy" onClick={() => copyText(r.output!, 'Output copied')}>Copy output</DlButton>;
+  return <Button variant="ghost" small icon="copy" onClick={() => copyText(r.output!, 'Output copied')}>Copy output</Button>;
 }
 
 export function RunRow({ r, latest, query, setQuery, onAsk }: { r: Run; latest: boolean; query: string; setQuery: (q: string) => void; onAsk: () => void }) {
@@ -25,7 +25,7 @@ export function RunRow({ r, latest, query, setQuery, onAsk }: { r: Run; latest: 
       />
       {open && r.output && (
         <div className="jb-run-body">
-          <div className="jb-run-tools"><CopyOutput r={r} /><DlButton variant="ghost" small icon="sparkle" onClick={onAsk}>Ask Claude</DlButton></div>
+          <div className="jb-run-tools"><CopyOutput r={r} /><Button variant="ghost" small icon="sparkle" onClick={onAsk}>Ask Claude</Button></div>
           {latest ? <SearchedOutput text={r.output} query={query} setQuery={setQuery} label="Search output" className="jb-output">{output}</SearchedOutput> : output}
         </div>
       )}

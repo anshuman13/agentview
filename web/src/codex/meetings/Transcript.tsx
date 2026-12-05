@@ -5,7 +5,7 @@ import { SUMMARY_TEMPLATES, rememberTemplate, summaryInstructions, templateFor, 
 import { talkTime } from '../data/meetings/talkTime';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { cssVars, DlButton, EmptyState, Loading, SectionHeader, Select, toast, Tooltip } from '../../ui';
+import { cssVars, Button, EmptyState, Loading, SectionHeader, Select, toast, Tooltip } from '../../ui';
 import { SearchedOutput } from '../../ui/SearchedOutput';
 import { markSegments, matchLabel, plural } from '../../ui/util';
 import { queryWords } from '../data/ask/match';
@@ -64,7 +64,7 @@ export function Transcript({ at, got }: { at: string; got: { text: string | null
   return (
     <section className="mt-sec mt-fold">
       <SectionHeader label="Transcript" count={!open && count >= 0 ? matchLabel(count) : undefined} open={open} onToggle={() => setOpen((v) => !v)} />
-      {open && (!got ? <Loading /> : got.error ? <EmptyState look="line" size="sm" title="Could not load the transcript" hint={got.error} action={<DlButton small onClick={got.reload}>Retry</DlButton>} /> : got.text ? <SearchedOutput text={got.text} query={query} setQuery={setQuery} label="Search transcript" className="mt-transcript" jump={!!jump} /> : <EmptyState look="line" size="sm" title="No transcript kept for this meeting" />)}
+      {open && (!got ? <Loading /> : got.error ? <EmptyState look="line" size="sm" title="Could not load the transcript" hint={got.error} action={<Button small onClick={got.reload}>Retry</Button>} /> : got.text ? <SearchedOutput text={got.text} query={query} setQuery={setQuery} label="Search transcript" className="mt-transcript" jump={!!jump} /> : <EmptyState look="line" size="sm" title="No transcript kept for this meeting" />)}
     </section>
   );
 }
@@ -103,9 +103,9 @@ export function TranscriptButton({ m, label }: { m: Meeting; label: string }) {
   const { busy, read } = useRead(m);
   if (!readable(m)) return null;
   return (
-    <DlButton small className="mt-sync" disabled={busy} title="Read the transcript: summary and actions" onClick={read}>
+    <Button small className="mt-sync" disabled={busy} title="Read the transcript: summary and actions" onClick={read}>
       <Icon name={busy ? 'loading' : 'sync'} small spin={busy} /> {busy ? 'Reading' : label}
-    </DlButton>
+    </Button>
   );
 }
 
@@ -134,8 +134,8 @@ export function RoomMic({ m }: { m: Meeting }) {
     <div className="mt-room">
       <Icon name="mic" />
       <span>Were you on the room mic, <b>{m.room}</b>?</span>
-      <DlButton small disabled={busy} onClick={() => void store.editRow('meetings', m, { room_me: 0 })}>No</DlButton>
-      <DlButton variant="primary" small disabled={busy} onClick={yes}>{busy ? 'Reading' : 'Yes, me'}</DlButton>
+      <Button small disabled={busy} onClick={() => void store.editRow('meetings', m, { room_me: 0 })}>No</Button>
+      <Button variant="primary" small disabled={busy} onClick={yes}>{busy ? 'Reading' : 'Yes, me'}</Button>
     </div>
   );
 }

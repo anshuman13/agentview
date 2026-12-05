@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { DlIconButton, Menu, MenuItem } from '../../ui';
+import { IconButton, Menu, MenuItem } from '../../ui';
 import { setTasksLayout, tasksLayout } from '../view';
 
 export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSelect: () => void }) {
@@ -9,7 +9,7 @@ export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSele
   const pick = (act: () => void) => () => { setOpen(false); act(); };
   return (
     <>
-      <DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <Menu trigger={more} onClose={() => setOpen(false)}>
           <MenuItem icon="search" onClick={pick(onSearch)}>Search tasks</MenuItem>

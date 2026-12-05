@@ -1,4 +1,4 @@
-/* Design language components (5 Dec 2026): ListRow, SectionHeader, DlButton, DlIconButton, SplitButton, and the
+/* Design language components (5 Dec 2026): ListRow, SectionHeader, Button, IconButton, SplitButton, and the
    look="dl" Menu and TextField. They sit beside the old ones until the old system is deleted. */
 
 /* ListRow: square, full width; hover is instant, the trailing slot keeps its place. */
@@ -44,7 +44,7 @@
   font-size: var(--text-meta); font-weight: 400; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
 }
 
-/* DlButton: 26px, 12px text; hover fades in 100ms, pressed one step darker. */
+/* Button: 26px, 12px text; hover fades in 100ms, pressed one step darker. */
 .bt {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-4); min-width: 0; height: var(--h-control); padding: var(--space-4) var(--space-8);
   border: 0; border-radius: var(--r-control); font-family: var(--font-ui); font-size: var(--text-small); font-weight: 400; line-height: 16px; white-space: nowrap;
@@ -81,7 +81,7 @@
 .bt-split > .bt:first-child:disabled { opacity: 1; color: color-mix(in srgb, var(--on-accent) 55%, transparent); }
 .bt-split > .bt-split-more { flex: none; width: var(--h-control); padding: 0; border-left: 1px solid color-mix(in srgb, var(--on-accent) 30%, transparent); border-radius: 0 var(--r-control) var(--r-control) 0; }
 
-/* DlIconButton: 16px glyph, 20px box in rows, 22px in toolbars. */
+/* IconButton: 16px glyph, 20px box in rows, 22px in toolbars. */
 .ib {
   flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: var(--space-2); border: 0; border-radius: var(--r-control);
   background: transparent; color: var(--fg); cursor: default; transition: background-color var(--t-quick) var(--curve);
@@ -94,34 +94,14 @@
 .ib:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
 .ib:disabled { opacity: 0.4; }
 
-/* look="dl" Menu: top layer, overlay surface, 24px items; fades and scales in from the trigger's corner unless opened by keyboard. */
-.ui-menu.ui-menu-dl {
-  position: fixed; inset: auto; margin: 0; min-width: 160px; max-height: calc(100vh - 4px); overflow-y: auto; padding: var(--space-4) 0;
-  border: 1px solid var(--border); border-radius: var(--r-menu); background: var(--surf-overlay); color: var(--fg); box-shadow: var(--shadow-md);
-  font-family: var(--font-ui); transform-origin: var(--menu-origin, top left);
-}
-.ui-menu-dl:focus { outline: none; }
-.ui-menu-dl:popover-open:not(.kbd) { animation: dl-menu-in calc(var(--t-open) * 0.8) var(--curve); }
-@keyframes dl-menu-in { from { opacity: 0; transform: scale(0.97); } }
-.ui-menu-dl .ui-menu-item {
-  width: auto; min-height: 24px; height: 24px; margin: 0 var(--space-4); padding: 0 var(--space-8); gap: var(--space-8); border-radius: var(--r-control);
-  font-size: var(--text-body); line-height: 24px; white-space: nowrap; cursor: default; transition: none;
-}
-.ui-menu-dl .ui-menu-item, .ui-menu-dl .ui-menu-item:is(:hover, :focus-visible, :active):not(:disabled) { background: transparent; }
-.ui-menu-dl .ui-menu-item:is(:hover, :focus-visible):not(:disabled) { background: var(--overlay-hover); outline: none; }
-.ui-menu-dl .ui-menu-item .codicon.icon { font-size: 16px; }
-.ui-menu-dl .ui-menu-item:disabled { opacity: 0.4; }
-.ui-menu-dl .ui-menu-key { color: inherit; opacity: 0.7; font-size: var(--text-small); }
-.ui-menu-dl .ui-menu-sep { margin: var(--space-4) 0; border-top: 1px solid var(--border); }
-
-/* look="dl" TextField and TextArea: 26px, 4px radius, 1px accent ring on focus. */
-.ui-textfield-dl.ui-textfield-dl {
+/* TextField and TextArea: 26px, 4px radius, 1px accent ring on focus. */
+.ui-text.ui-text {
   min-height: var(--h-control); padding: var(--space-4) var(--space-6); border: 1px solid var(--border); border-radius: var(--r-control);
   background: var(--field); color: var(--fg); font-family: var(--font-ui); font-size: var(--text-body); line-height: 16px;
 }
-.ui-textfield-dl.ui-textfield-dl:focus-visible { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
-.ui-textfield-dl::placeholder { color: var(--fg-muted); }
-input.ui-textfield-dl.ui-textfield-dl { height: var(--h-control); }
+.ui-text.ui-text:focus-visible { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
+.ui-text::placeholder { color: var(--fg-muted); }
+input.ui-text.ui-text { height: var(--h-control); }
 .lr-point { position: fixed; width: 0; height: 0; pointer-events: none; }
 
 /* SegmentedControl: a 26px track; the picked option sits on the thumb. */

@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { Icon } from '../../../ui/Icon';
-import { DlButton, TextField } from '../../../ui';
+import { Button, TextField } from '../../../ui';
 import { useDrag } from '../../gestures/drag';
 import { addCheck, checkItems, moveCheck, toggleCheck } from './taskChecklist';
 
@@ -69,7 +69,7 @@ export function TaskChecks({ text, putText, scroller }: Props) {
       ))}
       {drag && over === checks.length - 1 && gap}
       {adding && <TextField bare ref={subRef} className="as-sub-input" autoFocus aria-label="New subtask" placeholder="Subtask" enterKeyHint="done" onKeyDown={subInputKey} onBlur={() => { addSub(); setAdding(false); }} />}
-      <DlButton variant="ghost" small icon="add" className="as-tt-add" onMouseDown={(e) => e.preventDefault()} onClick={() => setAdding(true)}>Add subtask</DlButton>
+      <Button variant="ghost" small icon="add" className="as-tt-add" onMouseDown={(e) => e.preventDefault()} onClick={() => setAdding(true)}>Add subtask</Button>
     </div>
   );
 }

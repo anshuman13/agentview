@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { atTime } from '../../data/tasks/engine';
 import type { ItemRow } from '../../data/sync';
 import { Icon } from '../../../ui/Icon';
-import { DlButton, DlIconButton, FilterChip, Menu, MenuItem, Pressable } from '../../../ui';
+import { Button, IconButton, FilterChip, Menu, MenuItem, Pressable } from '../../../ui';
 import { useActions } from '../../useActions';
 import { clock, PickDue } from '../time';
 import { estimateMin, minutesText } from '../../data/tasks/plan';
@@ -79,7 +79,7 @@ export function TaskChips({ row, title, text, putText, addEstimate }: Props) {
       {tags.map((t) => (
         <span key={t} className={'fb-chip'}>
           #{t}
-          <DlIconButton icon="close" label={`Remove #${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} />
+          <IconButton icon="close" label={`Remove #${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} />
         </span>
       ))}
       {cadence !== 'never' && (
@@ -95,7 +95,7 @@ export function TaskChips({ row, title, text, putText, addEstimate }: Props) {
       {tagging && <TagInput onAdd={(v) => setTags([...tags, v])} onClose={() => setTagging(false)} />}
       {!tagging && row.status !== 'note' && (
         <>
-          <DlButton small ref={addBtn} icon="add" aria-haspopup="menu" aria-expanded={adderOpen} onClick={() => { setAdderOpen(!adderOpen); setAdder(null); }}>Add</DlButton>
+          <Button small ref={addBtn} icon="add" aria-haspopup="menu" aria-expanded={adderOpen} onClick={() => { setAdderOpen(!adderOpen); setAdder(null); }}>Add</Button>
           {adderOpen && (
             <Menu key={adder ?? 'main'} trigger={addBtn} className="as-tt-menu" onClose={closeAdd}>
               {adder ? (

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { send, setFindings, setUi, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, Tooltip } from '../ui';
+import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, Tooltip } from '../ui';
 import { since } from '../sessions/folders';
 import type { Finding } from '../../../shared/protocol';
 import { findingFixPrompt, findingsFixPrompt } from '../../../shared/reviewPrompt';
@@ -20,9 +20,9 @@ function FindingRow({ f, open, fix, dismiss }: { f: Finding; open: () => void; f
   return (
     <ListRow size="nav" onClick={open} tabIndex={0} icon={<Icon name={f.verdict === 'CONFIRMED' ? 'error' : 'warning'} small />} label={<Tooltip text={f.failure ?? f.summary}><span>{f.summary}</span></Tooltip>} description={`${f.file}:${f.line}`} trailing={
         <>
-          <DlButton small onClick={(e) => { e.stopPropagation(); fix(); }}>Fix</DlButton>
+          <Button small onClick={(e) => { e.stopPropagation(); fix(); }}>Fix</Button>
           <span className="as-wrap-more">
-            <DlIconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { e.stopPropagation(); setMenu(!menu); }} />
+            <IconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { e.stopPropagation(); setMenu(!menu); }} />
             {menu && (
               <Menu trigger={btn} onClose={() => setMenu(false)}>
                 <MenuItem onClick={(e) => { e.stopPropagation(); setMenu(false); dismiss(); }}>Dismiss</MenuItem>
@@ -52,8 +52,8 @@ export function Findings({ target }: { target: string }) {
     <>
       <SectionHeader label="Findings" count={review.findings.length} meta={(review.at > 0 || showFixAll) ? (
         <>
-          {review.at > 0 && <span className="ui-section-label">Reviewed {since(review.at)}</span>}
-          {showFixAll && <DlButton variant="ghost" small onClick={() => send({ type: 'prompt', text: findingsFixPrompt(review.findings) })}>Fix all</DlButton>}
+          {review.at > 0 && <span className="muted small">Reviewed {since(review.at)}</span>}
+          {showFixAll && <Button variant="ghost" small onClick={() => send({ type: 'prompt', text: findingsFixPrompt(review.findings) })}>Fix all</Button>}
         </>
       ) : undefined} />
       {review.findings.length === 0 ? (

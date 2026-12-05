@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, netWorth, recentPayslips, WORTH_RANGES, worthSeries, type Payslip, type PersonalData, type WorthRange } from '../../../shared/personal';
-import { DlButton, DlIconButton, EmptyState, Pressable, SectionHeader, Skeleton, SegmentedControl } from '../ui';
+import { Button, IconButton, EmptyState, Pressable, SectionHeader, Skeleton, SegmentedControl } from '../ui';
 import { LineChart, PairBars, chartColor } from './charts';
 import { Stat } from './Portfolio';
 import { ymd } from '../../../shared/util';
@@ -14,7 +14,7 @@ const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleD
 const pct = (n: number | null) => (n === null ? '-' : `${n.toLocaleString('nb-NO')} %`);
 const asOf = (day: string | null) => (day ? `as of ${day}` : undefined);
 type OnEdit = (edit: PersonalEdit) => void;
-const editButton = (label: string, onClick: () => void, icon = 'edit') => <DlIconButton icon={icon} label={label} onClick={onClick} />;
+const editButton = (label: string, onClick: () => void, icon = 'edit') => <IconButton icon={icon} label={label} onClick={onClick} />;
 
 const extrasText = (p: Payslip) => p.extras.map((e) => `${e.label} ${amount(e.amount)}`).join(', ') || '-';
 
@@ -198,7 +198,7 @@ function NetWorth({ data, investments, now }: { data: PersonalData; investments:
 
 export function Personal({ page, error, reload, now }: { page: PersonalPage | null; error: string | null; reload: () => void; now: number }) {
   const [edit, setEdit] = useState<PersonalEdit | null>(null);
-  if (error) return <EmptyState look="line" size="sm" icon="graph-line" title="Could not load My finances" hint={error} action={<DlButton small onClick={reload}>Retry</DlButton>} />;
+  if (error) return <EmptyState look="line" size="sm" icon="graph-line" title="Could not load My finances" hint={error} action={<Button small onClick={reload}>Retry</Button>} />;
   if (!page) return <Skeleton />;
   return (
     <div className="fn-personal">

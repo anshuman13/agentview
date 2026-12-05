@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useAssistantData, useCodex } from './data';
 import { GROUP_CAP, openedHits, searchAll, transcriptHits, type Group, type Hit, type Opened, type OpenedKind } from './data/ask/search';
-import { DlButton, EmptyState, FilterBar, ListRow, SectionHeader, ShowAll, ShowToggle } from '../ui';
+import { Button, EmptyState, FilterBar, ListRow, SectionHeader, ShowAll, ShowToggle } from '../ui';
 import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
 import { changeRecent, loadRecent, watchRecent } from './data/ask/recent';
 import { filterChipsShown, parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
@@ -44,7 +44,7 @@ export function Hits({ label, group, open, onAll, said, all = true, scoped }: { 
 
 // A blank field: the last queries (a tap fills the field) and the last opened hits with their live state, each with Clear.
 export function SearchStart({ recent, opened, all, onQuery, onOpen, onClear }: { recent: SearchRecent; opened: Opened[]; all: boolean; onQuery: (q: string) => void; onOpen: (h: Opened) => void; onClear: (which: keyof SearchRecent) => void }) {
-  const clear = (which: keyof SearchRecent) => <DlButton small variant="ghost" onClick={() => onClear(which)}>Clear</DlButton>;
+  const clear = (which: keyof SearchRecent) => <Button small variant="ghost" onClick={() => onClear(which)}>Clear</Button>;
   return (
     <>
       {recent.queries.length > 0 && (

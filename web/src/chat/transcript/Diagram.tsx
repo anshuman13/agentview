@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Pressable, toast } from '../../ui';
-import { COPIED_MS } from '../../ui/DlButton';
+import { COPIED_MS } from '../../ui/Button';
 import { copyText } from '../../ui/util';
 import { useThemeName } from '../../app/theme';
 import { diagramKey } from './diagramLogic';

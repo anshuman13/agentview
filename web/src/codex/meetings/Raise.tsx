@@ -6,7 +6,7 @@ import { meetingTitle, shownTitle } from '../../../../shared/util';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow, Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { DlButton, DlIconButton, Pressable, TextField, toast, Tooltip } from '../../ui';
+import { Button, IconButton, Pressable, TextField, toast, Tooltip } from '../../ui';
 import { when } from '../tasks/time';
 import { openMeeting } from '../view';
 import '../../styles/features/wiki.css';
@@ -44,13 +44,13 @@ export function RaiseWith({ text, profile, people, className }: { text: string; 
   const [open, setOpen] = useState(false);
   if (!people.length || !text.trim()) return null;
   if (!open && className) return <Tooltip text="Raise next time"><Pressable className={className} onClick={() => setOpen(true)}><Icon name="comment" small /> Raise</Pressable></Tooltip>;
-  if (!open) return <DlButton variant="ghost" small icon="comment" title="Raise next time" onClick={() => setOpen(true)}>Raise</DlButton>;
+  if (!open) return <Button variant="ghost" small icon="comment" title="Raise next time" onClick={() => setOpen(true)}>Raise</Button>;
   return (
     <span className="mt-raise">
       {people.map((p) => (
-        <DlButton key={p} small onClick={() => { setOpen(false); void raise(store, text.trim(), p, profile); }}>Raise with {firstName(p)}</DlButton>
+        <Button key={p} small onClick={() => { setOpen(false); void raise(store, text.trim(), p, profile); }}>Raise with {firstName(p)}</Button>
       ))}
-      <DlIconButton icon="close" label="Close" onClick={() => setOpen(false)} />
+      <IconButton icon="close" label="Close" onClick={() => setOpen(false)} />
     </span>
   );
 }
@@ -88,7 +88,7 @@ export function PointList({ points, person = true, meeting = true }: { points: I
             <span className="wk-claim-text">{person && <b>{firstName(r.people ?? '')}: </b>}{shownTitle(r)}</span>
             <span className="wk-claim-foot">
               {m && <Pressable className="mt-person" onClick={() => openMeeting(m)}>{meetingTitle(m)} · {when(m.starts_at!, Date.now(), true)}</Pressable>}
-              <DlButton variant="ghost" small icon="check" aria-label={`Raised ${shownTitle(r)}`} onClick={(e) => { e.stopPropagation(); tick(r); }}>Raised</DlButton>
+              <Button variant="ghost" small icon="check" aria-label={`Raised ${shownTitle(r)}`} onClick={(e) => { e.stopPropagation(); tick(r); }}>Raised</Button>
             </span>
           </li>
         );

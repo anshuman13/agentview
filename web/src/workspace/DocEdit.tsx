@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { sendToChat } from '../app/store';
 
-import { cssVars, DlButton, TextField, toast } from '../ui';
+import { cssVars, Button, TextField, toast } from '../ui';
 import { docAskPrompt } from '../../../shared/docEdit';
 import { useSelectionAt, type SelectionAt } from '../ui/useSelectionAt';
 
@@ -34,10 +34,10 @@ export function DocAsk({ path, at, onDone, open }: { path: string; at: Selection
       {typing ? (
         <>
           <TextField bare autoFocus placeholder="What should change?" value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(); if (e.key === 'Escape') onDone(); }} />
-          <DlButton small variant="primary" disabled={!ask.trim()} onClick={send}>Send</DlButton>
+          <Button small variant="primary" disabled={!ask.trim()} onClick={send}>Send</Button>
         </>
       ) : (
-        <DlButton small variant="primary" icon="sparkle" onClick={() => setTyping(true)}>Ask Claude</DlButton>
+        <Button small variant="primary" icon="sparkle" onClick={() => setTyping(true)}>Ask Claude</Button>
       )}
     </div>
   );
@@ -65,8 +65,8 @@ export function BlockEditor({ raw, onSave, onCancel }: { raw: string; onSave: (t
     <div className="doc-editor">
       <TextField bare multiline ref={area} autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void save(); }} />
       <div className="doc-editor-bar">
-        <DlButton small variant="ghost" onClick={onCancel}>Cancel</DlButton>
-        <DlButton small variant="primary" disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</DlButton>
+        <Button small variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button small variant="primary" disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</Button>
       </div>
     </div>
   );

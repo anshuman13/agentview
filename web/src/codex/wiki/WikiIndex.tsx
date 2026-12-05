@@ -3,7 +3,7 @@ import { useAssistantStore, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Dialog, DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator, RowList, sectionCount, SectionHeader, TextField, toast } from '../../ui';
+import { Dialog, Button, IconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator, RowList, sectionCount, SectionHeader, TextField, toast } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { setView, useFocusBack, useSpotBack, useView } from '../view';
 import { AskBar } from './AskBar';
@@ -63,7 +63,7 @@ function Archived({ pages }: { pages: Page[] }) {
     <RowList label="Archived pages" className="wk-rows">
       {pages.map((p) => (
         <ListRow key={p.profile + p.id} size="nav" icon={pageIcon(p)} label={pageTitle(p)} description={`${p.section || 'Pages'} · Archived ${ago(p.updated_at)}`}
-          actions={<DlButton small variant="ghost" onClick={() => restore(p)}>Restore</DlButton>} />
+          actions={<Button small variant="ghost" onClick={() => restore(p)}>Restore</Button>} />
       ))}
     </RowList>
   );
@@ -83,7 +83,7 @@ function NewPageField({ sort, onDone }: { sort: number; onDone: () => void }) {
   };
   return (
     <div className="wk-new">
-      <TextField look="dl" autoFocus enterKeyHint="done" value={title} placeholder="Page title" aria-label="Page title" onChange={(e) => setTitle(e.target.value)} onBlur={create}
+      <TextField autoFocus enterKeyHint="done" value={title} placeholder="Page title" aria-label="Page title" onChange={(e) => setTitle(e.target.value)} onBlur={create}
         onKeyDown={(e) => { if (e.key === 'Enter') create(); if (e.key === 'Escape') onDone(); }} />
     </div>
   );
@@ -96,7 +96,7 @@ function Results({ pages, facts, stats, query }: { pages: Page[]; facts: Fact[];
   const plain = parseQuery(query).words.join(' ');
   if (!r.pages.length && !r.claims.length) {
     return <EmptyState size="sm" icon="search" title={`Nothing in the wiki matches “${query}”`} hint="Ask sends it to a new chat with every claim"
-      action={<DlButton onClick={() => ask(wikiAskText(query.trim(), pages, facts), 'work')}>Ask the wiki</DlButton>} />;
+      action={<Button onClick={() => ask(wikiAskText(query.trim(), pages, facts), 'work')}>Ask the wiki</Button>} />;
   }
   return (
     <>
@@ -150,7 +150,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
   const proposed = useMemo(() => proposedPageIds(facts), [facts]);
   const sort = Math.max(0, ...(groups.find((g) => g.name === 'Pages')?.pages ?? []).map((p) => p.sort ?? 0)) + 1;
   const choose = (s: NonNullable<typeof sheet>) => () => { setMenu(false); setSheet(s); };
-  const newPageButton = <DlButton onClick={() => setAdding(true)}>New page</DlButton>;
+  const newPageButton = <Button onClick={() => setAdding(true)}>New page</Button>;
   return (
     <div className="wk">
       <CodexHead title="Wiki" onMenu={onMenu}
@@ -158,15 +158,15 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
           <label className="wk-search">
             <Icon name="search" small />
             <TextField bare enterKeyHint="search" value={query} placeholder="Search" aria-label="Search the wiki" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
-            {query && <DlIconButton icon="close" label="Clear" onClick={() => setQuery('')} />}
+            {query && <IconButton icon="close" label="Clear" onClick={() => setQuery('')} />}
           </label>
         )}
-        action={<DlIconButton ref={add} icon="add" label="New page" disabled={adding} onClick={() => setAdding(true)} />}
+        action={<IconButton ref={add} icon="add" label="New page" disabled={adding} onClick={() => setAdding(true)} />}
         menu={(
           <>
-            <DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+            <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
             {menu && (
-              <Menu look="dl" trigger={more} onClose={() => setMenu(false)}>
+              <Menu trigger={more} onClose={() => setMenu(false)}>
                 <MenuItem icon="history" onClick={choose('Feed')}>Feed</MenuItem>
                 <MenuItem icon="note" onClick={choose('Notes')}>Notes</MenuItem>
                 <MenuItem icon="sparkle" onClick={choose('Ask')}>Ask</MenuItem>

@@ -1,7 +1,7 @@
 import { setUi, useStore } from '../store';
 import { FileIcon } from '../../workspace/FileIcon';
 import { Icon } from '../../ui/Icon';
-import { DlIconButton, Tabs, type TabItem } from '../../ui';
+import { IconButton, Tabs, type TabItem } from '../../ui';
 import { pageOf, type Page } from '../pages';
 import { ariaKeys, keyText } from './keys';
 
@@ -48,7 +48,7 @@ export function EditorTabs({ showing, page, work, showWork, closeWork, chatOpen,
       onChange={pick}
       trailing={
         <span className="ed-tool">
-          <DlIconButton toolbar icon={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'} label={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`} aria-keyshortcuts={ariaKeys('⌥⌘B')} onClick={toggleChat} />
+          <IconButton toolbar icon={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'} label={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`} aria-keyshortcuts={ariaKeys('⌥⌘B')} onClick={toggleChat} />
           {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
         </span>
       }

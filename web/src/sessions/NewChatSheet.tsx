@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { appSettings } from '../app/appSettings';
 import { knownModels, recentInRepo, startChat, startModel, startProvider } from '../app/newChat';
 import { useStore } from '../app/store';
-import { Dialog, DlButton, FilterChip, ListRow, SectionHeader, Select } from '../ui';
+import { Dialog, Button, FilterChip, ListRow, SectionHeader, Select } from '../ui';
 import { Icon } from '../ui/Icon';
 import { START_MODES, checkedModel, newestModels } from '../../../shared/providers';
 import type { Provider } from '../../../shared/protocol';
@@ -87,7 +87,7 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
           </div>
         </>
       )}
-      <div className="gl-actions"><DlButton variant="primary" onClick={go}>Start</DlButton></div>
+      <div className="gl-actions"><Button variant="primary" onClick={go}>Start</Button></div>
     </Dialog>
   );
 }

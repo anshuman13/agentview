@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../app/store';
 import { fetchDeployJob, fetchDeployStatus, rollbackDeploy, runDeploy } from './opsApi';
 import { Icon } from '../ui/Icon';
-import { Badge, Confirm, type ConfirmRequest, DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader } from '../ui';
+import { Badge, Confirm, type ConfirmRequest, Button, IconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader } from '../ui';
 import type { DeployEnv, DeployJob, DeployStatus } from '../../../shared/protocol';
 import { ago, usePoll } from '../ui/util';
 import '../styles/features/deploy.css';
@@ -50,9 +50,9 @@ function EnvRow({ env, s, onDeploy, onRollback }: { env: DeployEnv; s: DeploySta
     <ListRow size="nav" label={env.label} description={meta} trailing={
       <>
         {stateBadge(env)}
-        <DlButton small title={`Deploy ${short(s.head.sha)}`} onClick={() => onDeploy(s.head.sha)}>Deploy</DlButton>
+        <Button small title={`Deploy ${short(s.head.sha)}`} onClick={() => onDeploy(s.head.sha)}>Deploy</Button>
         <span className="as-wrap-more">
-          <DlIconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+          <IconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
           {menu && (
             <Menu trigger={btn} onClose={() => setMenu(false)}>
               <MenuItem onClick={run(() => onDeploy())}>Deploy a branch or commit…</MenuItem>
@@ -77,8 +77,8 @@ function DeployLog({ job, close }: { job: DeployJob & { done: boolean }; close: 
           </>
         } meta={
           <>
-            {job.url && <DlIconButton href={job.url} icon="link-external" label="Open in the deploy service" />}
-            {job.done && <DlIconButton icon="close" label="Close" onClick={close} />}
+            {job.url && <IconButton href={job.url} icon="link-external" label="Open in the deploy service" />}
+            {job.done && <IconButton icon="close" label="Close" onClick={close} />}
           </>
         }
       />
@@ -122,7 +122,7 @@ export function Deploy() {
   usePoll(root, 60_000, () => cwd && load(), [cwd, app]);
 
   const s = status;
-  const refresh = <DlIconButton icon="refresh" label="Refresh" spin={loading} onClick={load} />;
+  const refresh = <IconButton icon="refresh" label="Refresh" spin={loading} onClick={load} />;
   const begin = (call: () => Promise<DeployJob>) => call().then((j) => track(cwd, j), (e: Error) => setJob(cwd, { id: '', lines: [e.message], done: true, ok: false, url: '' }));
   const warning = (env: DeployEnv) => (env.name.includes('prod') ? 'This is a production environment.' : env.defaultBranchOnly ? 'Only the default branch deploys here.' : undefined);
 
@@ -154,7 +154,7 @@ export function Deploy() {
         <>
           {s && s.apps.length > 1 && (
             <span className="as-wrap-more">
-              <DlIconButton ref={appBtn} icon="arrow-swap" label="Switch app" aria-haspopup="menu" aria-expanded={appMenu} onClick={() => setAppMenu(!appMenu)} />
+              <IconButton ref={appBtn} icon="arrow-swap" label="Switch app" aria-haspopup="menu" aria-expanded={appMenu} onClick={() => setAppMenu(!appMenu)} />
               {appMenu && (
                 <Menu trigger={appBtn} onClose={() => setAppMenu(false)}>
                   {s.apps.map((a) => <MenuItem key={a} icon={a === s.app ? 'check' : undefined} onClick={() => { setAppMenu(false); setApp(a); }}>{a}</MenuItem>)}

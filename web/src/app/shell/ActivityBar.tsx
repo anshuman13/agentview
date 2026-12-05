@@ -58,7 +58,7 @@ function ViewsMenu({ at, hidden, onClose }: { at: { x: number; y: number }; hidd
   const anchor = useRef<HTMLDivElement>(null);
   return (
     <div ref={anchor} className="ui-menu-anchor" style={cssVars({ '--x': `${at.x}px`, '--y': `${at.y}px` })}>
-      <Menu look="dl" trigger={anchor} onClose={onClose}>
+      <Menu trigger={anchor} onClose={onClose}>
         {VIEWS.map((v) => {
           const shown = !hidden.includes(v.id);
           return <MenuItem key={v.id} icon={shown ? 'check' : 'blank'} aria-checked={shown} disabled={!canHideView(v.id)} onClick={() => toggleHiddenView(v.id)}>{v.title}</MenuItem>;

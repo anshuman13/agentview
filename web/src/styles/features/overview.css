@@ -1,29 +1,25 @@
 /* Overview rows, groups, reply queue. */
-.ov-page .ov-morning { border: var(--hairline); border-radius: var(--radius-lg); background: var(--surface); }
+.ov-page .ov-morning { border: var(--hairline); border-radius: var(--r-dialog); background: var(--surf-sidebar); }
 /* Sections are a SectionHeader over flat rows, no card: the header label and the row text share the page's left edge,
    the row colour bleeds 8px past it, hover is instant and rows have no dividers. */
 .ov-page section > .sh, .ov-page section > .sh .sh-head { padding-left: 0; }
 .ov-page section > .sh { padding-right: 0; }
 .ov-page :is(.as-group, .ui-group) { margin: 0 calc(-1 * var(--space-8)); border: 0; border-radius: 0; background: none; overflow: visible; }
-.ov-page :is(.as-group, .ui-group) :is(.ui-row, .ui-row-wrap) { --list-pad: var(--space-8); }
-.ov-page :is(.as-group, .ui-group) :is(.ui-row, .ui-row-wrap, .ov-ask)::after { display: none; }
+.ov-page :is(.as-group, .ui-group) .ov-ask::after { display: none; }
 .ov-page :is(.as-group, .ui-group) .ov-ask { border-bottom: 0; }
-.ov-page :is(.as-group, .ui-group) .ui-row { min-height: var(--h-nav); transition: none; }
-.ov-page :is(.as-group, .ui-group) .ui-row:is(:hover, :focus-visible) { background: var(--list-hover); }
-.ov-task :is(.ui-row-lead, .ui-row-trail) { position: relative; z-index: var(--z-base); }
 .ov-hit::after { content: ''; position: absolute; inset: 0; }
 .ov-hit:focus-visible { outline: none; }
-.ov-hit:focus-visible::after { outline: var(--sp-1) solid var(--accent); outline-offset: calc(-1 * var(--sp-1)); }
+.ov-hit:focus-visible::after { outline: var(--space-2) solid var(--accent); outline-offset: calc(-1 * var(--space-2)); }
 .ov-more { align-self: flex-start; }
-.ov-hint { margin: var(--sp-3) 0 0; padding: 0 var(--list-pad); font-size: var(--type-meta-size); line-height: var(--type-meta-line); color: var(--meta-fg); }
-.ov-group { display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--group-card); overflow: hidden; }
+.ov-hint { margin: var(--space-6) 0 0; padding: 0 var(--list-pad); font-size: var(--text-small); line-height: var(--lh-snug); color: var(--meta-fg); }
+.ov-group { display: flex; flex-direction: column; border-radius: var(--r-dialog); background: var(--surf-panel); overflow: hidden; }
 .ov-group:empty { display: none; }
 .ov-group > section + section { border-top: 1px solid var(--border); }
-.ov-group .ov-fold { margin: 0; padding: 0 var(--sp-6) var(--sp-8); }
-.ov-fold { display: flex; flex-direction: column; gap: var(--sp-8); margin-top: var(--sp-6); }
+.ov-group .ov-fold { margin: 0; padding: 0 var(--space-12) var(--space-16); }
+.ov-fold { display: flex; flex-direction: column; gap: var(--space-16); margin-top: var(--space-12); }
 
-.ov-queue-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-.ov-queue-filter { display: inline-flex; align-items: center; gap: var(--sp-3); }
+.ov-queue-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); }
+.ov-queue-filter { display: inline-flex; align-items: center; gap: var(--space-6); }
 .ov-queue-group { overflow: visible; }
 /* An ask row: the ListRow, its always-shown actions after it and any content under both; one hover colour. */
 .ov-ask { display: flex; flex-wrap: wrap; align-items: center; }
@@ -33,10 +29,10 @@
 .ov-ask:hover > .ov-ask-actions { background: var(--list-hover); }
 .ov-ask-actions { flex: none; display: inline-flex; align-items: center; gap: var(--space-4); height: var(--h-nav); padding-right: var(--space-8); }
 .ov-more { position: relative; display: inline-flex; }
-.ov-ask-under { display: flex; flex-direction: column; gap: var(--sp-2); padding: 0 var(--list-pad) var(--sp-4); font-size: var(--type-meta-size); line-height: var(--type-meta-line); color: var(--meta-fg); }
+.ov-ask-under { display: flex; flex-direction: column; gap: var(--space-4); padding: 0 var(--list-pad) var(--space-8); font-size: var(--text-small); line-height: var(--lh-snug); color: var(--meta-fg); }
 .ov-ask-under > .badge { align-self: flex-start; }
 .ov-ask-quote { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
-.ov-ask-step { display: flex; align-items: center; gap: var(--sp-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-ask-step { display: flex; align-items: center; gap: var(--space-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-ask-wait { color: var(--fg); }
 .ov-ask-ready { color: var(--fg); }
 .ov-ask-draft { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -44,25 +40,25 @@
 .ov-ask-edit { width: 100%; padding: 0; border: 0; background: transparent; color: var(--fg); font: inherit; resize: vertical; }
 .ov-ask-history { display: flex; flex-direction: column; }
 .ov-ask-err { color: var(--err); overflow-wrap: anywhere; }
-.ov-actions { display: inline-flex; align-items: center; gap: var(--sp-3); }
+.ov-actions { display: inline-flex; align-items: center; gap: var(--space-6); }
 .ov-word { font-weight: 600; }
 .ov-word.input { color: var(--warn); }
 .ov-word.working { color: var(--accent-text); }
 .ov-word.review { color: var(--ok); }
-.ov-morning { margin: 0 0 var(--sp-8); padding: var(--sp-6) var(--sp-8); border-radius: var(--radius-lg); background: var(--group-card); }
-.ov-morning-head { display: flex; align-items: center; gap: var(--sp-4); }
-.ov-morning-head strong { flex: 1; font-size: var(--fs-body); }
-.ov-morning-at { margin: var(--sp-1) 0 0; color: var(--fg-muted); font-size: var(--fs-subheadline); }
+.ov-morning { margin: 0 0 var(--space-16); padding: var(--space-12) var(--space-16); border-radius: var(--r-dialog); background: var(--surf-panel); }
+.ov-morning-head { display: flex; align-items: center; gap: var(--space-8); }
+.ov-morning-head strong { flex: 1; font-size: var(--text-body); }
+.ov-morning-at { margin: var(--space-2) 0 0; color: var(--fg-muted); font-size: var(--text-body); }
 .ov-morning ul:empty { display: none; }
-.ov-morning ul { margin: var(--sp-3) 0 0; padding-left: var(--sp-8); color: var(--fg-muted); font-size: var(--fs-subheadline); line-height: 1.5; }
+.ov-morning ul { margin: var(--space-6) 0 0; padding-left: var(--space-16); color: var(--fg-muted); font-size: var(--text-body); line-height: 1.5; }
 .ov-morning b { color: var(--fg); font-weight: 600; }
 .ov-morning-link { color: var(--accent); }
-.ov-mail { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-4) var(--sp-6); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--fg); }
-.ov-mail-line { display: flex; gap: var(--sp-4); color: var(--fg-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ov-mail { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-8) var(--space-12); border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surf-bg); color: var(--fg); }
+.ov-mail-line { display: flex; gap: var(--space-8); color: var(--fg-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ov-mail-line b { min-width: 2em; color: var(--fg-muted); font-weight: 600; }
-.ov-mail-line + .ov-ask-draft, .ov-mail-line + .ov-ask-edit { padding-top: var(--sp-3); border-top: 1px solid var(--border); }
-.ov-mail-foot { display: flex; justify-content: flex-end; gap: var(--sp-3); padding-top: var(--sp-2); }
-.ov-confirm { display: flex; flex-direction: column; gap: var(--sp-3); padding: 0 var(--list-pad) var(--sp-6); font-size: var(--type-meta-size); line-height: var(--type-meta-line); }
-.ov-confirm-draft { max-height: calc(8 * var(--type-meta-line)); overflow: auto; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--fg); }
+.ov-mail-line + .ov-ask-draft, .ov-mail-line + .ov-ask-edit { padding-top: var(--space-6); border-top: 1px solid var(--border); }
+.ov-mail-foot { display: flex; justify-content: flex-end; gap: var(--space-6); padding-top: var(--space-4); }
+.ov-confirm { display: flex; flex-direction: column; gap: var(--space-6); padding: 0 var(--list-pad) var(--space-12); font-size: var(--text-small); line-height: var(--lh-snug); }
+.ov-confirm-draft { max-height: calc(8 * var(--lh-snug)); overflow: auto; padding: var(--space-8) var(--space-8); border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surf-bg); color: var(--fg); }
 .ov-chats { margin: 0 calc(-1 * var(--space-8)); }
 .ov-chats .ov-word { font-weight: 400; }

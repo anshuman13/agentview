@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { cssVars, DlButton, DlIconButton, Menu, MenuItem, Pressable, TextField, Tooltip } from '../ui';
+import { cssVars, Button, IconButton, Menu, MenuItem, Pressable, TextField, Tooltip } from '../ui';
 import { showChat } from '../ui/util';
 import { MARK_COLOURS, markHex, markOps, type Mark, type MarkOp, type MarkTool } from '../../../shared/markup';
 
@@ -143,13 +143,13 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
         />
       )}
       <div className="markup-bar" role="toolbar" aria-label="Markup">
-        {TOOLS.map((t) => <DlIconButton toolbar key={t.tool} icon={t.icon} label={t.label} on={tool === t.tool} onClick={() => { commitText(); setTool(t.tool); }} />)}
+        {TOOLS.map((t) => <IconButton toolbar key={t.tool} icon={t.icon} label={t.label} on={tool === t.tool} onClick={() => { commitText(); setTool(t.tool); }} />)}
         <span className="markup-colours">
           <Tooltip text="Colour"><Pressable ref={colourBtn} type="button" className="ib ib-toolbar markup-colour" aria-haspopup="menu" aria-expanded={colours} aria-label={`Colour: ${colour}`} onClick={() => setColours((v) => !v)}>
             <span className="markup-swatch" style={cssVars({ '--c': markHex(colour) })} />
           </Pressable></Tooltip>
           {colours && (
-            <Menu look="dl" trigger={colourBtn} onClose={() => setColours(false)}>
+            <Menu trigger={colourBtn} onClose={() => setColours(false)}>
               {MARK_COLOURS.map((c) => (
                 <MenuItem key={c.name} icon={c.name === colour ? 'check' : 'blank'} onClick={() => { setColour(c.name); setColours(false); }}>
                   <span className="markup-swatch" style={cssVars({ '--c': c.hex })} /> {c.name}
@@ -158,10 +158,10 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
             </Menu>
           )}
         </span>
-        <DlIconButton toolbar icon="discard" label="Undo" disabled={!marks.length} onClick={() => setMarks((l) => l.slice(0, -1))} />
-        <DlIconButton toolbar icon="trash" label="Clear marks" disabled={!marks.length} onClick={() => setMarks([])} />
-        <DlButton small variant="primary" onClick={() => void add()}>Add to chat</DlButton>
-        <DlIconButton toolbar icon="close" label="Close markup" onClick={onClose} />
+        <IconButton toolbar icon="discard" label="Undo" disabled={!marks.length} onClick={() => setMarks((l) => l.slice(0, -1))} />
+        <IconButton toolbar icon="trash" label="Clear marks" disabled={!marks.length} onClick={() => setMarks([])} />
+        <Button small variant="primary" onClick={() => void add()}>Add to chat</Button>
+        <IconButton toolbar icon="close" label="Close markup" onClick={onClose} />
       </div>
     </>
   );

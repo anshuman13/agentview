@@ -1,4 +1,4 @@
-import { DlIconButton, EmptyState, ListRow, sectionCount, SectionHeader } from '../../ui';
+import { IconButton, EmptyState, ListRow, sectionCount, SectionHeader } from '../../ui';
 import { copyText, openMeeting, setView, useEscapeBack } from '../view';
 import { plural } from '../../ui/util';
 import { questionKey } from '../data/meetings/meetings';
@@ -28,8 +28,8 @@ export function Person({ name }: { name: string }) {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
-        <DlIconButton icon="copy" label="Copy as Markdown" onClick={copy} />
+        <IconButton icon="arrow-left" label="Back" onClick={back} />
+        <IconButton icon="copy" label="Copy as Markdown" onClick={copy} />
       </header>
       <div className="wk-scroll">
         <article className="mt-page">

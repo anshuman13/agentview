@@ -10,7 +10,7 @@ const v = (name: string) => `var(${name})`;
 function sample(group: TokenGroup, name: string): ReactNode {
   const style = ((): CSSProperties | null => {
     if (group === 'colour') return /-(soft|fill|text)$|^--(surf-|list-(hover|selected|focus)|overlay-hover|bg|surface|raised|fg|border|accent|link|ok|warn|err|hue|c-|chart|heat|syn|diff|prio|work|personal|agent|claude|gain|loss|on-|focus$|field$|sunken|scrim|hover|selected|group-card|white|meta-fg|modified|hairline)/.test(name) ? { background: v(name) } : null;
-    if (group === 'type') return /-weight$/.test(name) ? { fontWeight: v(name) } : /^--(font|mono)/.test(name) ? { fontFamily: v(name) } : /^--(text-(?!reading-line)|fs-|code-fs|row-title|row-meta)|-size$/.test(name) ? { fontSize: v(name) } : null;
+    if (group === 'type') return /-weight$/.test(name) ? { fontWeight: v(name) } : /^--font/.test(name) ? { fontFamily: v(name) } : /^--(text-(?!reading-line)|code-fs)/.test(name) ? { fontSize: v(name) } : null;
     if (group === 'spacing') return { width: v(name) };
     if (group === 'radius') return { borderRadius: v(name) };
     if (group === 'elevation') return /^--z-/.test(name) ? null : { boxShadow: v(name) };
@@ -24,10 +24,10 @@ function sample(group: TokenGroup, name: string): ReactNode {
 const GUIDE: Record<TokenGroup, [string, string]> = {
   colour: ['The accent for interaction only: focus, selection, links, the one primary action', 'Colour as decoration, or a status colour without a word or icon'],
   type: ['Two sizes per screen, body and meta, with weight for hierarchy', 'A literal font size in feature CSS'],
-  spacing: ['Space between groups from the --sp-* scale', 'A one-off margin such as 13px'],
-  radius: ['The radius of the component it is: --radius-sm for fields, --radius-lg for panels', 'A literal border-radius in feature CSS'],
-  elevation: ['Shadows only on sheets, menus and dialogs', 'A shadow on a panel or card, or a numeric z-index'],
-  motion: ['--motion-duration with the enter and exit easing', 'Motion as the only sign that something changed'],
+  spacing: ['Space from the --space-* scale (2, 4, 6, 8, 12, 16, 24)', 'A one-off margin such as 13px'],
+  radius: ['The radius of the component it is: --r-control for controls, --r-menu for menus, --r-dialog for dialogs', 'A literal border-radius in feature CSS'],
+  elevation: ['Shadows only on menus, popovers and dialogs', 'A shadow on a panel or card, or a numeric z-index'],
+  motion: ['--t-quick for hover, --t-open for overlays, both on --curve', 'Motion as the only sign that something changed'],
 };
 
 export function TokenPage({ group }: { group: TokenGroup }) {

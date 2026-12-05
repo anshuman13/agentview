@@ -3,7 +3,7 @@ import { useSyncGate, useAssistantData, useAssistantStore } from './data';
 import { atTime } from './data/tasks/engine';
 import { ignoredToday } from './data/tasks/review';
 import { rowKey, type ItemRow } from './data/sync';
-import { DlButton, EmptyState, Skeleton } from '../ui';
+import { Button, EmptyState, Skeleton } from '../ui';
 import { replyQueue } from './overview/ReplyQueue';
 import { useNeedsYouCount } from '../app/shell/counts';
 import { track } from '../app/featureUse';
@@ -93,7 +93,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
             hint={!next && !task ? nextHint() : pick.lead === 'undated' && !next && todo.some((r) => atTime(r.at) != null) ? nextHint() : undefined} />
         </div>
       ) : (
-        <EmptyState size="md" icon="pass" title={nextHint()} action={<DlButton variant="primary" small onClick={() => setAdding(true)}>New task</DlButton>} />
+        <EmptyState size="md" icon="pass" title={nextHint()} action={<Button variant="primary" small onClick={() => setAdding(true)}>New task</Button>} />
       )}
       <RunningChats />
       <TodayList meetings={meetings} overdue={openLate} risk={risk} tasks={todo} pick={pick} now={now} doneText={todayDone(s.doneToday, dueToday, s.overdue)} unassigned={recent} />

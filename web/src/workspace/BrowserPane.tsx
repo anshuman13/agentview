@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { DlButton, DlIconButton, EmptyState, ListRow, LoadingBar, Menu, MenuItem, RowList, Select, TextField, Tooltip } from '../ui';
+import { Button, IconButton, EmptyState, ListRow, LoadingBar, Menu, MenuItem, RowList, Select, TextField, Tooltip } from '../ui';
 import { useLoad, type Load } from '../ui/useLoad';
 import { ago } from '../ui/util';
 import { fetchDevServers, type DevServer } from './fileApi';
@@ -20,9 +20,9 @@ function ServersButton({ open }: { open: (url: string) => void }) {
   const pick = (url: string) => { setShown(false); open(url); };
   return (
     <div className="browser-servers">
-      <DlIconButton toolbar ref={trigger} icon="server-process" label="Dev servers running from this chat's folder" aria-haspopup="menu" aria-expanded={shown} onClick={() => setShown((v) => !v)} />
+      <IconButton toolbar ref={trigger} icon="server-process" label="Dev servers running from this chat's folder" aria-haspopup="menu" aria-expanded={shown} onClick={() => setShown((v) => !v)} />
       {shown && (
-        <Menu look="dl" trigger={trigger} onClose={() => setShown(false)}>
+        <Menu trigger={trigger} onClose={() => setShown(false)}>
           {load.busy || !load.data ? (
             <MenuItem icon={load.error ? 'warning' : 'loading'} spin={!load.error} disabled>{load.error || 'Looking for dev servers…'}</MenuItem>
           ) : !load.data.length ? (
@@ -63,11 +63,11 @@ function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab,
   };
   return (
     <div className="pane-bar browser-bar">
-      <DlIconButton toolbar icon="arrow-left" label="Back" onClick={() => send({ t: 'back' })} />
-      <DlIconButton toolbar icon="arrow-right" label="Forward" onClick={() => send({ t: 'forward' })} />
-      <DlIconButton toolbar icon="refresh" label="Reload" onClick={() => send({ t: 'reload' })} />
-      <TextField bare look="dl"
-        className="url"
+      <IconButton toolbar icon="arrow-left" label="Back" onClick={() => send({ t: 'back' })} />
+      <IconButton toolbar icon="arrow-right" label="Forward" onClick={() => send({ t: 'forward' })} />
+      <IconButton toolbar icon="refresh" label="Reload" onClick={() => send({ t: 'reload' })} />
+      <TextField bare
+        className="url ui-text"
         placeholder="Address"
         aria-label="Address"
         value={url}
@@ -84,9 +84,9 @@ function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab,
         {tabs.map((t) => <option key={t.id} value={t.id}>{t.title || t.url}</option>)}
       </Select></Tooltip>
       <ServersButton open={(u) => send({ t: 'nav', url: u })} />
-      <DlIconButton toolbar icon="inspect" label={picking ? 'Click an element to add it to the prompt. Esc ends picking' : 'Pick an element on the page and add it to the prompt'} on={picking} onClick={() => setPicking(!picking)} />
-      <DlIconButton toolbar icon="edit" label={marking ? 'Close markup. Esc also closes it' : 'Draw on the page and add it to the chat'} on={marking} onClick={() => setMarking(!marking)} />
-      {tab && <DlIconButton toolbar icon="close" label="Close this tab in Chrome" onClick={() => send({ t: 'close', id: tab.id })} />}
+      <IconButton toolbar icon="inspect" label={picking ? 'Click an element to add it to the prompt. Esc ends picking' : 'Pick an element on the page and add it to the prompt'} on={picking} onClick={() => setPicking(!picking)} />
+      <IconButton toolbar icon="edit" label={marking ? 'Close markup. Esc also closes it' : 'Draw on the page and add it to the chat'} on={marking} onClick={() => setMarking(!marking)} />
+      {tab && <IconButton toolbar icon="close" label="Close this tab in Chrome" onClick={() => send({ t: 'close', id: tab.id })} />}
     </div>
   );
 }
@@ -194,9 +194,9 @@ function Connect({ state, onSetup }: { state: ChromeState; onSetup: () => void }
           look="line"
           title={state.own && state.reason === 'nochrome' ? 'The AgentView Chrome is not running.' : (REASONS[state.reason] ?? state.reason)}
           action={state.reason !== 'server' ? (
-            <DlButton small variant="primary" onClick={() => { setAsked(true); onSetup(); }}>
+            <Button small variant="primary" onClick={() => { setAsked(true); onSetup(); }}>
               {fda ? 'Open Full Disk Access settings' : 'Connect Chrome'}
-            </DlButton>
+            </Button>
           ) : undefined}
         />
         {asked && (

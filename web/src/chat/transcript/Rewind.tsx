@@ -4,7 +4,7 @@ import { forkWithDraft } from '../../app/newChat';
 import { insertText, rewindFiles } from '../chatActions';
 import { fetchRewindPreview } from '../chatApi';
 import { useCan } from '../useCan';
-import { Confirm, DlIconButton, Pressable, Tooltip } from '../../ui';
+import { Confirm, IconButton, Pressable, Tooltip } from '../../ui';
 import { providerLabel } from '../../../../shared/providers';
 import type { RewindPreview } from '../../../../shared/protocol';
 import { RESTORE_LABEL, restorePlan, rewindTotal, type RestoreChoice, type Rewind } from './steps';
@@ -64,7 +64,7 @@ export function RewindLink({ rewind }: { rewind: Rewind }) {
   const open = async () => setPreview(await fetchRewindPreview(rewind.id).catch(() => null));
   return (
     <>
-      <DlIconButton icon="discard" label="Rewind files" onClick={() => void open()} />
+      <IconButton icon="discard" label="Rewind files" onClick={() => void open()} />
       {preview !== undefined && <RewindDialog rewind={rewind} preview={preview} onClose={() => setPreview(undefined)} />}
     </>
   );

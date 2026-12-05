@@ -225,6 +225,7 @@ const GET: Record<string, (u: URL) => unknown> = {
     mode: 'off', watched: [], covered: [], push: { from: 0, to: 0 }, texts: null, scan: null, cost: null, replies: [],
   }),
   '/api/sessions/seen': () => ({}),
+  '/api/travel': () => ({ trips: [], receipts: [] }),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
   '/api/git/status': () => ({

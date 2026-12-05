@@ -1,16 +1,16 @@
 /* Form controls (ui/Forms.tsx): FieldFrame, TextField, Select, Checkbox, Switch, Radio, RadioGroup. Same look as the
    Field section: --field fill, no border at rest, --border-strong while focused, the focus ring on keyboard focus. */
-.ui-field { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
-.ui-field-label { font-size: var(--type-label-size); font-weight: var(--type-label-weight); line-height: var(--type-label-line); color: var(--fg-muted); }
-.ui-field-hint, .ui-field-error { margin: 0; font-size: var(--type-caption-size); line-height: var(--type-caption-line); color: var(--fg-muted); }
+.ui-field { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.ui-field-label { font-size: var(--text-small); font-weight: 600; line-height: var(--lh-tight); color: var(--fg-muted); }
+.ui-field-hint, .ui-field-error { margin: 0; font-size: var(--text-meta); line-height: var(--lh-tight); color: var(--fg-muted); }
 .ui-field-error { color: var(--err); }
 .ui-field-disabled { opacity: 0.5; }
 
 .ui-control {
-  width: 100%; margin: 0; padding: 0 var(--sp-4);
+  width: 100%; margin: 0; padding: 0 var(--space-8);
   background: var(--field); color: var(--fg);
-  border: 1px solid transparent; border-radius: var(--radius);
-  font: inherit; font-size: var(--type-body-size);
+  border: 1px solid transparent; border-radius: var(--r-dialog);
+  font: inherit; font-size: var(--text-body);
 }
 .ui-control::placeholder { color: var(--fg-faint); }
 .ui-control:focus { border-color: var(--border-strong); }
@@ -18,23 +18,23 @@
 .ui-control[aria-invalid='true'] { border-color: var(--err); }
 .ui-control:disabled { cursor: default; }
 .ui-control:read-only:not(select) { background: transparent; border-color: var(--border); }
-.ui-textfield.ui-size-sm, .ui-select.ui-size-sm .ui-control { height: var(--control-sm); }
-.ui-textfield.ui-size-md, .ui-select.ui-size-md .ui-control { height: var(--control-md); }
-.ui-textfield.ui-size-lg, .ui-select.ui-size-lg .ui-control { height: var(--control-lg); }
-.ui-textfield.ui-size-sm, .ui-select.ui-size-sm .ui-control { font-size: var(--type-meta-size); }
-.ui-textfield-multi.ui-textfield { height: auto; padding: var(--sp-2) var(--sp-4); resize: none; line-height: var(--type-body-line); }
+.ui-textfield.ui-size-sm, .ui-select.ui-size-sm .ui-control { height: var(--h-nav); }
+.ui-textfield.ui-size-md, .ui-select.ui-size-md .ui-control { height: var(--h-control); }
+.ui-textfield.ui-size-lg, .ui-select.ui-size-lg .ui-control { height: var(--h-nav); }
+.ui-textfield.ui-size-sm, .ui-select.ui-size-sm .ui-control { font-size: var(--text-small); }
+.ui-textfield-multi.ui-textfield { height: auto; padding: var(--space-4) var(--space-8); resize: none; line-height: var(--lh); }
 
 .ui-select { position: relative; display: block; }
-.ui-select .ui-control { appearance: none; padding-right: calc(var(--sp-4) + var(--size-2xs) + var(--sp-2)); cursor: pointer; }
-.ui-select > .icon { position: absolute; right: var(--sp-4); top: 50%; transform: translateY(-50%); color: var(--fg-muted); pointer-events: none; }
+.ui-select .ui-control { appearance: none; padding-right: calc(var(--space-8) + var(--icon) + var(--space-4)); cursor: pointer; }
+.ui-select > .icon { position: absolute; right: var(--space-8); top: 50%; transform: translateY(-50%); color: var(--fg-muted); pointer-events: none; }
 
-.ui-choice { display: flex; flex-direction: column; gap: var(--sp-1); }
-.ui-choice-row { display: inline-flex; align-items: center; gap: var(--sp-4); cursor: pointer; font-size: var(--type-body-size); line-height: var(--type-body-line); color: var(--fg); }
-.ui-choice.ui-size-sm .ui-choice-row { font-size: var(--type-meta-size); gap: var(--sp-3); }
+.ui-choice { display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-choice-row { display: inline-flex; align-items: center; gap: var(--space-8); cursor: pointer; font-size: var(--text-body); line-height: var(--lh); color: var(--fg); }
+.ui-choice.ui-size-sm .ui-choice-row { font-size: var(--text-small); gap: var(--space-6); }
 .ui-choice-checkbox .ui-field-hint, .ui-choice-checkbox .ui-field-error,
-.ui-choice-radio .ui-field-hint, .ui-choice-radio .ui-field-error { padding-left: calc(var(--size-2xs) + var(--sp-4)); }
-.ui-choice-input { flex: none; margin: 0; padding: 0; width: var(--size-2xs); height: var(--size-2xs); accent-color: var(--accent-fill); cursor: pointer; }
-.ui-choice.ui-size-sm .ui-choice-input { width: calc(var(--size-2xs) - var(--sp-1)); height: calc(var(--size-2xs) - var(--sp-1)); }
+.ui-choice-radio .ui-field-hint, .ui-choice-radio .ui-field-error { padding-left: calc(var(--icon) + var(--space-8)); }
+.ui-choice-input { flex: none; margin: 0; padding: 0; width: var(--icon); height: var(--icon); accent-color: var(--accent-fill); cursor: pointer; }
+.ui-choice.ui-size-sm .ui-choice-input { width: calc(var(--icon) - var(--space-2)); height: calc(var(--icon) - var(--space-2)); }
 .ui-choice-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .ui-choice-input:disabled, .ui-field-disabled .ui-choice-row { cursor: default; }
 .ui-choice-input[aria-invalid='true'] { outline: var(--focus-ring); outline-color: var(--err); }
@@ -42,24 +42,24 @@
 /* Switch: the jobs switch look, a pill track with a round thumb; accent when on. */
 .ui-choice-switch .ui-choice-input {
   appearance: none; position: relative;
-  width: var(--control-md); height: var(--size-sm); border-radius: var(--radius-pill);
-  background: var(--border-strong); transition: background var(--dur) var(--ease);
+  width: var(--h-control); height: var(--icon-lg); border-radius: var(--r-pill);
+  background: var(--border-strong); transition: background var(--t-quick) var(--curve);
 }
 .ui-choice-switch .ui-choice-input::before {
-  content: ''; position: absolute; top: var(--sp-1); left: var(--sp-1);
-  width: calc(var(--size-sm) - 2 * var(--sp-1)); height: calc(var(--size-sm) - 2 * var(--sp-1));
-  border-radius: var(--radius-round); background: var(--fg-strong); transition: transform var(--dur) var(--ease);
+  content: ''; position: absolute; top: var(--space-2); left: var(--space-2);
+  width: calc(var(--icon-lg) - 2 * var(--space-2)); height: calc(var(--icon-lg) - 2 * var(--space-2));
+  border-radius: var(--r-round); background: var(--fg-strong); transition: transform var(--t-quick) var(--curve);
 }
 .ui-choice-switch .ui-choice-input:checked { background: var(--accent); }
-.ui-choice-switch .ui-choice-input:checked::before { background: var(--on-accent); transform: translateX(calc(var(--control-md) - var(--size-sm))); }
-.ui-choice-switch.ui-size-sm .ui-choice-input { width: calc(var(--size-2xs) * 2); height: var(--size-2xs); }
-.ui-choice-switch.ui-size-sm .ui-choice-input::before { width: calc(var(--size-2xs) - 2 * var(--sp-1)); height: calc(var(--size-2xs) - 2 * var(--sp-1)); }
-.ui-choice-switch.ui-size-sm .ui-choice-input:checked::before { transform: translateX(var(--size-2xs)); }
+.ui-choice-switch .ui-choice-input:checked::before { background: var(--on-accent); transform: translateX(calc(var(--h-control) - var(--icon-lg))); }
+.ui-choice-switch.ui-size-sm .ui-choice-input { width: calc(var(--icon) * 2); height: var(--icon); }
+.ui-choice-switch.ui-size-sm .ui-choice-input::before { width: calc(var(--icon) - 2 * var(--space-2)); height: calc(var(--icon) - 2 * var(--space-2)); }
+.ui-choice-switch.ui-size-sm .ui-choice-input:checked::before { transform: translateX(var(--icon)); }
 .ui-choice-switch { flex-direction: column; }
 .ui-choice-switch .ui-choice-row { flex-direction: row-reverse; justify-content: space-between; }
 
-.ui-radiogroup { display: flex; flex-direction: column; gap: var(--sp-3); }
-.ui-radiogroup-inline { flex-direction: row; flex-wrap: wrap; gap: var(--sp-4) var(--sp-8); }
+.ui-radiogroup { display: flex; flex-direction: column; gap: var(--space-6); }
+.ui-radiogroup-inline { flex-direction: row; flex-wrap: wrap; gap: var(--space-8) var(--space-16); }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-choice-switch .ui-choice-input, .ui-choice-switch .ui-choice-input::before { transition: none; }

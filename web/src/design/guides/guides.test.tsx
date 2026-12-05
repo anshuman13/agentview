@@ -56,7 +56,7 @@ describe('page templates', () => {
     const html = renderToStaticMarkup(<DesignPage path="/design/templates" />);
     for (const name of Object.keys(TEMPLATES)) expect(html, name).toContain(`data-template="${name}"`);
     expect(Object.keys(TEMPLATES)).toEqual(['list', 'detail', 'settings', 'sheet']);
-    expect(html).toContain('class="ui-row');
+    expect(html).toContain('class="lr lr-nav"');
     expect(html).not.toContain('role="dialog"');
   });
 });

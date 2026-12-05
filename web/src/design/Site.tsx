@@ -2,7 +2,7 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import { Guard } from '../app/shell/Guard';
 import { THEME_NAMES, applyTheme, useTheme, useThemeName, type Theme } from '../app/theme';
 import { copyText } from '../codex/view';
-import { DlIconButton, SegmentedControl, Toaster } from '../ui';
+import { IconButton, SegmentedControl, Toaster } from '../ui';
 import { COMPONENTS, docBySlug } from './docs';
 import { GUIDES, guideBySlug } from './guides';
 import { GuidePage } from './guides/GuidePage';
@@ -87,7 +87,7 @@ export function DesignPage({ path }: { path?: string } = {}) {
       <div className="ds-main">
         <div className="ds-toolbar">
           <SegmentedControl label="Theme" options={THEMES} value={theme} onChange={(t) => t !== theme && toggleTheme()} />
-          <DlIconButton toolbar icon="link" label="Copy link to this page" onClick={copyLink} />
+          <IconButton toolbar icon="link" label="Copy link to this page" onClick={copyLink} />
         </div>
         <Guard retry key={page}>{body}</Guard>
       </div>

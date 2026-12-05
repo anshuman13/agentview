@@ -3,7 +3,7 @@ import { deleteRequest } from './sessionApi';
 import { send, setUi, useStore } from '../app/store';
 import { appSettings } from '../app/appSettings';
 import { Icon } from '../ui/Icon';
-import { Confirm, type ConfirmRequest, DlIconButton, EmptyState, Pressable } from '../ui';
+import { Confirm, type ConfirmRequest, IconButton, EmptyState, Pressable } from '../ui';
 import type { LiveChat, SavedSession, Worktree } from '../../../shared/protocol';
 import { inside } from '../../../shared/util';
 import { pressable, save, stored } from '../ui/util';
@@ -118,8 +118,8 @@ export function Sessions() {
     <div className="sessions workspace">
       <div className="sessions-bar">
         <FilterInput value={filter} set={setFilter} />
-        <DlIconButton icon="folder-opened" label="Start a chat" aria-keyshortcuts={ariaKeys('⌘O')} onClick={() => setUi({ repoPicker: true })} />
-        <DlIconButton icon="add" label={`New chat in ${repoName(folders, cwd)}`} onClick={() => start(cwd)} />
+        <IconButton icon="folder-opened" label="Start a chat" aria-keyshortcuts={ariaKeys('⌘O')} onClick={() => setUi({ repoPicker: true })} />
+        <IconButton icon="add" label={`New chat in ${repoName(folders, cwd)}`} onClick={() => start(cwd)} />
       </div>
       {error && <div className="hint error" onClick={() => setError(null)}><Icon name="error" small /> {error}</div>}
       <NeedsYou n={waiting.length} filter={filter}>

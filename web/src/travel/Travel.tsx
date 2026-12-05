@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Confirm, type ConfirmRequest, DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, sectionCount, SectionHeader, ShowAll, Skeleton, TextField, toast } from '../ui';
+import { Confirm, type ConfirmRequest, Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, sectionCount, SectionHeader, ShowAll, Skeleton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { ask } from '../codex/data/ask/ask';
 import { copyText, cx, plural, zoom } from '../ui/util';
@@ -76,13 +76,13 @@ function TripList({ trips, receipts, filing, cap, zoomed, archivedOpen, onArchiv
   const { active, archived } = splitTrips(trips, day);
   const rows = all ? active : active.slice(0, FOLD);
   const row = (t: Trip) => <TripCard key={t.id} trip={t} receipts={receipts.filter((r) => r.tripId === t.id)} day={day} zoomed={t.id === zoomed} onOpen={() => onOpen(t.id)} onDrop={(files) => onDrop(files, t.id)} />;
-  const capture = <><DlButton small icon="device-camera" onClick={cap.takePhoto}>Take photo</DlButton><DlButton small icon="add" onClick={cap.addFiles}>Add files</DlButton></>;
+  const capture = <><Button small icon="device-camera" onClick={cap.takePhoto}>Take photo</Button><Button small icon="add" onClick={cap.addFiles}>Add files</Button></>;
   return (
     <div className="tv-trip">
       {cap.inputs}
       {filing > 0 && <div className="ui-group"><ListRow size="nav" icon={<span className="tv-thumb tv-file"><Icon name="loading" spin /></span>} label={`Adding ${plural(filing, 'receipt')}…`} /></div>}
       <section>
-        <SectionHeader label="Trips" count={sectionCount(active.length)} meta={<>{find}{capture}<DlButton small icon="add" onClick={onNew}>New trip</DlButton></>} />
+        <SectionHeader label="Trips" count={sectionCount(active.length)} meta={<>{find}{capture}<Button small icon="add" onClick={onNew}>New trip</Button></>} />
         {active.length ? <div className="tile-grid">{rows.map(row)}</div> : <EmptyState look="line" size="sm" icon="briefcase" area="travel" title="No upcoming trips" hint="Find in calendar or New trip adds one" />}
         {rows.length < active.length && <ShowAll count={active.length} className="ov-more" onClick={() => setAll(true)} />}
       </section>
@@ -126,7 +126,7 @@ function Itinerary({ trip, onAdd, onOpen }: { trip: Trip; onAdd: () => void; onO
   const next = tripState(trip, day) === 'now' ? nextItem(plan, localNow()) : undefined;
   return (
     <section>
-      <SectionHeader label="Itinerary" count={sectionCount(plan.length)} meta={<DlButton small icon="add" onClick={onAdd}>Add item</DlButton>} />
+      <SectionHeader label="Itinerary" count={sectionCount(plan.length)} meta={<Button small icon="add" onClick={onAdd}>Add item</Button>} />
       {plan.length ? groupPlan(plan).map((g) => (
         <div key={g.day}>
           <SectionHeader label={dayLabel(g.day, day)} />
@@ -203,7 +203,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
     <div className={cx('tv-trip', drop.over && 'tv-drop')} {...drop.props}>
       {drop.over && <DropHint />}
       <div className="tv-head">
-        <DlIconButton icon="arrow-left" label="Back" onClick={onBack} />
+        <IconButton icon="arrow-left" label="Back" onClick={onBack} />
         <div className="tv-title">
           <h2 tabIndex={-1}>{trip.name}</h2>
           {tripDates(trip) && (
@@ -211,7 +211,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
           )}
         </div>
         <span className="ov-more">
-          <DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+          <IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
           {menu && (
             <Menu trigger={more} onClose={() => setMenu(false)}>
               <MenuItem icon="sparkle" onClick={() => { setMenu(false); ask(tripAsk(trip, receipts, home), tripKind(trip) === 'work' ? 'work' : 'personal'); }}>Ask Claude</MenuItem>
@@ -303,7 +303,7 @@ export function Travel({ shown }: { shown: boolean }) {
     setFinding(true);
     scanCalendar().then((r) => { toast(scanText(r.added, r.updated)); return reload(); }, (e) => toast(`Calendar not read: ${loadError(e)}`)).finally(() => setFinding(false));
   };
-  const find = <DlButton small icon="calendar" disabled={finding} onClick={findTrips}>{finding ? 'Reading calendar…' : 'Find in calendar'}</DlButton>;
+  const find = <Button small icon="calendar" disabled={finding} onClick={findTrips}>{finding ? 'Reading calendar…' : 'Find in calendar'}</Button>;
   const trip = data?.trips.find((t) => t.id === open);
   const drop = useFileDrop(fileFromList, { ...RECEIPT_DROP, enabled: !!data && !trip });
   const scroller = useRef<HTMLDivElement>(null);
@@ -343,11 +343,11 @@ export function Travel({ shown }: { shown: boolean }) {
   ) : data ? (
     <div className="tv-empty">
       {cap.inputs}
-      <EmptyState look="line" icon="briefcase" area="travel" title="No trips yet. Add one, or start with a receipt" action={<span className="tv-empty-actions">{find}<DlButton small icon="add" onClick={() => setAdding(true)}>New trip</DlButton></span>} />
+      <EmptyState look="line" icon="briefcase" area="travel" title="No trips yet. Add one, or start with a receipt" action={<span className="tv-empty-actions">{find}<Button small icon="add" onClick={() => setAdding(true)}>New trip</Button></span>} />
       <CaptureRow cap={cap} />
     </div>
   ) : error ? (
-    <EmptyState look="line" size="sm" icon="briefcase" title="Could not load trips" hint={error} action={<DlButton small onClick={() => void reload()}>Retry</DlButton>} />
+    <EmptyState look="line" size="sm" icon="briefcase" title="Could not load trips" hint={error} action={<Button small onClick={() => void reload()}>Retry</Button>} />
   ) : (
     <Skeleton />
   );

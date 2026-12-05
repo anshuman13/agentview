@@ -4,7 +4,7 @@ import { rowKey } from '../data/sync';
 import { chatOf, proposals, REJECT_REASONS, replacedClaim, reviewList, similarLive, type Fact } from '../data/wiki/wiki';
 import { proposalSource } from '../../../../shared/proposalSource';
 import { Icon } from '../../ui/Icon';
-import { DlButton, DlIconButton, EmptyState, FilterChip, ListRow, Menu, MenuItem, sectionCount, SectionHeader } from '../../ui';
+import { Button, IconButton, EmptyState, FilterChip, ListRow, Menu, MenuItem, sectionCount, SectionHeader } from '../../ui';
 import { setView, useEscapeBack } from '../view';
 import { ClaimTextForm } from './Claim';
 import { Replaces, useReview } from './Review';
@@ -20,7 +20,7 @@ function ReviewRow({ fact, old, similar, picked, toggle }: { fact: Fact; old?: F
   const meta = [proposalSource(fact)?.label, fact.why].filter(Boolean).join(' · ');
   return (
     <li className="wk-item">
-        <ListRow size="nav" className={picked ? 'selected' : undefined} role="button" tabIndex={0} aria-pressed={picked} onClick={editing ? undefined : toggle} onKeyDown={(e) => { if (!editing && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } }} icon={<span className={`as-check${picked ? ' picked' : ''}`}><Icon name={picked ? 'pass-filled' : 'circle-large-outline'} /></span>} label={editing ? <ClaimTextForm draft={draft} setDraft={setDraft} onSave={() => { edits.save(draft); setEditing(false); }} onCancel={() => setEditing(false)} rows={2} /> : fact.text} description={editing ? undefined : meta} actions={<DlButton small variant="primary" onClick={() => review.approve([fact])}>Approve</DlButton>} menu={(
+        <ListRow size="nav" className={picked ? 'selected' : undefined} role="button" tabIndex={0} aria-pressed={picked} onClick={editing ? undefined : toggle} onKeyDown={(e) => { if (!editing && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } }} icon={<span className={`as-check${picked ? ' picked' : ''}`}><Icon name={picked ? 'pass-filled' : 'circle-large-outline'} /></span>} label={editing ? <ClaimTextForm draft={draft} setDraft={setDraft} onSave={() => { edits.save(draft); setEditing(false); }} onCancel={() => setEditing(false)} rows={2} /> : fact.text} description={editing ? undefined : meta} actions={<Button small variant="primary" onClick={() => review.approve([fact])}>Approve</Button>} menu={(
             <>
               <MenuItem icon="edit" onClick={() => { setDraft(fact.text ?? ''); setEditing(true); }}>Edit</MenuItem>
               <MenuItem icon="book" onClick={() => setView({ open: fact.page_id ?? MEMORY, anchor: fact.id })}>Open page</MenuItem>
@@ -64,14 +64,14 @@ export function ReviewList() {
   return (
     <div className="wk">
       <header className="wk-head wk-page-head">
-        <DlIconButton icon="arrow-left" label="Back to the wiki" onClick={back} />
+        <IconButton icon="arrow-left" label="Back to the wiki" onClick={back} />
         <span role="heading" aria-level={1} className="wk-page-title">Review claims</span>
         <span className="spacer" />
         {open.length > 0 && <span className="wk-review-n" aria-live="polite">{open.length}</span>}
       </header>
       <div className="wk-scroll">
         {!open.length ? (
-          <EmptyState size="md" icon="check" title="Nothing waits for review" action={<DlButton onClick={back}>Back</DlButton>} />
+          <EmptyState size="md" icon="check" title="Nothing waits for review" action={<Button onClick={back}>Back</Button>} />
         ) : (
           <div className="wk-index">
             <div className="wk-main">
@@ -80,7 +80,7 @@ export function ReviewList() {
               </div>
               {view.sections.map((s) => (
                 <section key={s.key}>
-                  <SectionHeader label={s.title} count={sectionCount(s.claims.length)} meta={<DlButton small variant="ghost" onClick={() => pick(s.claims)}>Select</DlButton>} />
+                  <SectionHeader label={s.title} count={sectionCount(s.claims.length)} meta={<Button small variant="ghost" onClick={() => pick(s.claims)}>Select</Button>} />
                   <ul className="ui-group wk-list">
                     {s.claims.map((f) => (
                       <ReviewRow key={rowKey(f)} fact={f} old={f.replaces ? replacedClaim(f, facts) ?? facts.find((o) => o.id === f.replaces && o.profile === f.profile) : undefined} similar={similar.get(rowKey(f))} picked={picked.has(rowKey(f))} toggle={() => toggle(f)} />
@@ -95,16 +95,16 @@ export function ReviewList() {
       {chosen.length > 0 && (
         <div className="as-bulk" role="toolbar" aria-label="Selected claims">
           <span className="as-bulk-n">{chosen.length} selected</span>
-          <DlButton small onClick={() => pick(view.sections.flatMap((s) => s.claims))}>Select all</DlButton>
-          <DlButton small variant="primary" onClick={() => decide(review.approve)}>Approve</DlButton>
-          <DlButton ref={rejectBtn} small aria-haspopup="menu" aria-expanded={reasons} onClick={() => setReasons(!reasons)}>Reject</DlButton>
+          <Button small onClick={() => pick(view.sections.flatMap((s) => s.claims))}>Select all</Button>
+          <Button small variant="primary" onClick={() => decide(review.approve)}>Approve</Button>
+          <Button ref={rejectBtn} small aria-haspopup="menu" aria-expanded={reasons} onClick={() => setReasons(!reasons)}>Reject</Button>
           {reasons && (
-            <Menu look="dl" trigger={rejectBtn} onClose={() => setReasons(false)}>
+            <Menu trigger={rejectBtn} onClose={() => setReasons(false)}>
               <MenuItem onClick={() => decide((list) => review.reject(list))}>Reject</MenuItem>
               {REJECT_REASONS.map((r) => <MenuItem key={r} onClick={() => decide((list) => review.reject(list, r))}>{r}</MenuItem>)}
             </Menu>
           )}
-          <DlIconButton icon="close" label="Clear selection" onClick={() => setPicked(new Set())} />
+          <IconButton icon="close" label="Clear selection" onClick={() => setPicked(new Set())} />
         </div>
       )}
     </div>

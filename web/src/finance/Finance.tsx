@@ -4,7 +4,7 @@ import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
 
 import { ask } from '../codex/data/ask/ask';
 import { loadErrorText } from '../../../shared/loadError';
-import { DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SearchBox, SectionHeader, Select, Skeleton, TextField, toast, Tooltip, SegmentedControl } from '../ui';
+import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SearchBox, SectionHeader, Select, Skeleton, TextField, toast, Tooltip, SegmentedControl } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
@@ -42,9 +42,9 @@ function More({ data, world, mine, syncing, onSearch, onUpload, onSynced }: { da
   const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (
     <span className="ov-more fn-more-menu">
-      <DlIconButton icon="search" label="Search" onClick={onSearch} />
-      <DlIconButton icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
-      <DlIconButton ref={trigger} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton icon="search" label="Search" onClick={onSearch} />
+      <IconButton icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
+      <IconButton ref={trigger} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(mine || !world ? financeAsk(data, Date.now(), !mine) : marketsAsk(world), 'personal'); }}>Ask Claude</MenuItem>
@@ -91,7 +91,7 @@ function AccountRow({ account: a, share, mine, now }: { account: Account; share?
 function PortfolioHidden() {
   return (
     <div className="ui-group">
-      <ListRow size="nav" icon={<Icon name="eye-closed" />} label="Portfolio hidden" trailing={<DlButton small onClick={() => setPortfolioShown(true)}>Show</DlButton>} />
+      <ListRow size="nav" icon={<Icon name="eye-closed" />} label="Portfolio hidden" trailing={<Button small onClick={() => setPortfolioShown(true)}>Show</Button>} />
     </div>
   );
 }
@@ -99,7 +99,7 @@ function PortfolioHidden() {
 function PersonalHidden() {
   return (
     <div className="ui-group">
-      <ListRow size="nav" icon={<Icon name="eye-closed" />} label="My finances hidden" trailing={<DlButton small onClick={() => setPortfolioShown(true)}>Show</DlButton>} />
+      <ListRow size="nav" icon={<Icon name="eye-closed" />} label="My finances hidden" trailing={<Button small onClick={() => setPortfolioShown(true)}>Show</Button>} />
     </div>
   );
 }
@@ -166,7 +166,7 @@ function Transactions({ data }: { data: FinanceData }) {
   const filtered = !!(f.account || f.type || f.text?.trim() || f.from || f.to);
   return (
     <div>
-      <SectionHeader label="Transactions" count={rows.length} meta={filtered ? <DlButton small onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>Clear</DlButton> : undefined} />
+      <SectionHeader label="Transactions" count={rows.length} meta={filtered ? <Button small onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>Clear</Button> : undefined} />
       <div className="fn-filters">
         <SearchBox label="Name or symbol" value={f.text ?? ''} onChange={(text) => set({ text })} />
         {many && (
@@ -217,7 +217,7 @@ function Transactions({ data }: { data: FinanceData }) {
               ))}
             </tbody>
           </table>
-          {rows.length > limit && <div className="fn-more"><DlButton small onClick={() => setLimit(limit + TXN_PAGE)}>Show {Math.min(TXN_PAGE, rows.length - limit)} more of {rows.length - limit}</DlButton></div>}
+          {rows.length > limit && <div className="fn-more"><Button small onClick={() => setLimit(limit + TXN_PAGE)}>Show {Math.min(TXN_PAGE, rows.length - limit)} more of {rows.length - limit}</Button></div>}
         </div>
       ) : <div className="fn-note fn-empty">{data.txns.length ? 'No transactions match' : 'No transactions'}</div>}
     </div>
@@ -318,7 +318,7 @@ export function Finance({ shown }: { shown: boolean }) {
     {upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />}
     {search && <SearchSheet onClose={() => setSearch(false)} onOpen={setSymbol} />}
   </>;
-  if (error) return <EmptyState look="line" size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<DlButton small onClick={() => void reload()}>Retry</DlButton>} />;
+  if (error) return <EmptyState look="line" size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button small onClick={() => void reload()}>Retry</Button>} />;
   if (!raw) return <Skeleton />;
   const data = market.data ? namedHoldings(raw, market.data.watchlist) : raw;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
@@ -352,7 +352,7 @@ export function Finance({ shown }: { shown: boolean }) {
         </>
       ) : <PortfolioHidden />}
     </>
-  ) : <EmptyState look="line" icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<DlButton small icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</DlButton>} />;
+  ) : <EmptyState look="line" icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button small icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
       {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}

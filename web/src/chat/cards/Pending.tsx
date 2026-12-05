@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useStore } from '../../app/store';
 import { allowBlocked, answerPermission, setMode, steer } from '../chatActions';
-import { DlButton, DlIconButton, Menu, MenuItem, Panel, ShowToggle, TextField, Tooltip } from '../../ui';
+import { Button, IconButton, Menu, MenuItem, ShowToggle, TextField, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { pressable, useOnUnmount } from '../../ui/util';
 import { Markdown } from '../Chat';
@@ -53,7 +53,7 @@ function PermissionCard({ p, mode, first, auto }: CardProps & { auto?: boolean }
   const ref = useRef<HTMLElement>(null);
   const Body = BODIES[p.toolName] ?? RowsBody;
   return (
-    <Panel ref={ref} className="pd" tabIndex={-1} role="group" aria-label={p.title}>
+    <section ref={ref} className="pd" tabIndex={-1} role="group" aria-label={p.title}>
       <div className="pd-head">
         <Icon name={ICONS[p.toolName] ?? 'tools'} />
         <Tooltip text={p.title}><span className="pd-title">{p.title}</span></Tooltip>
@@ -61,7 +61,7 @@ function PermissionCard({ p, mode, first, auto }: CardProps & { auto?: boolean }
       <Body tool={p.toolName} input={p.input} title={p.title} />
       {p.detail && <div className="pd-desc">{p.detail}</div>}
       <Decision p={p} mode={mode} first={first} cardRef={ref} yes="Allow" no="Deny" auto={auto} />
-    </Panel>
+    </section>
   );
 }
 
@@ -81,7 +81,7 @@ function PlanCard({ p, mode, first, provider }: CardProps & { provider?: Provide
     setEditing(null);
   };
   return (
-    <Panel ref={ref} className="pd" tabIndex={-1} role="group" aria-label={p.title}>
+    <section ref={ref} className="pd" tabIndex={-1} role="group" aria-label={p.title}>
       <div className="pd-head">
         <Icon name="checklist" />
         <Tooltip text={p.title}><span className="pd-title">{p.title}</span></Tooltip>
@@ -112,7 +112,7 @@ function PlanCard({ p, mode, first, provider }: CardProps & { provider?: Provide
       )}
       {p.detail && <div className="pd-desc">{p.detail}</div>}
       <Decision p={p} mode={mode} first={first} cardRef={ref} yes="Approve" no="Keep planning" onNo={keep} modes={planApproveModes(mode, provider)} />
-    </Panel>
+    </section>
   );
 }
 
@@ -135,10 +135,10 @@ function Decision({ p, mode, first, cardRef, yes, no, onNo, auto, modes }: CardP
   return (
     <>
       <div className="pd-actions">
-        <DlButton small variant="primary" onClick={() => reply(true)}>{yes}{keys && <kbd>Y</kbd>}</DlButton>
+        <Button small variant="primary" onClick={() => reply(true)}>{yes}{keys && <kbd>Y</kbd>}</Button>
         {items.length > 0 && <ModeMenu items={items} label={`More ways to ${yes.toLowerCase()}`} onPick={(m) => { setMode({ mode: m, review: null }); reply(true); }} />}
-        {always && <DlButton small onClick={() => reply(true, true)}>Always allow{keys && <kbd>A</kbd>}</DlButton>}
-        <DlButton small autoFocus={p.confirmFirst} onClick={decline}>{no}<kbd>N</kbd></DlButton>
+        {always && <Button small onClick={() => reply(true, true)}>Always allow{keys && <kbd>A</kbd>}</Button>}
+        <Button small autoFocus={p.confirmFirst} onClick={decline}>{no}<kbd>N</kbd></Button>
       </div>
       {MODE_HINTS[mode] && <div className="pd-hint">{MODE_HINTS[mode]}</div>}
     </>
@@ -150,7 +150,7 @@ function ModeMenu({ items, label, onPick }: { items: ModeItem[]; label: string; 
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <DlIconButton ref={trigger} icon="chevron-down" label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
+      <IconButton ref={trigger} icon="chevron-down" label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           {items.map((it) => <MenuItem key={it.mode} icon={it.mode === 'auto' ? 'zap' : 'edit'} onClick={() => { setOpen(false); onPick(it.mode); }}>{it.label}</MenuItem>)}
@@ -242,11 +242,11 @@ export function Diff({ a, b, path }: { a: string; b: string; path?: string }) {
 export function BlockedCard({ ev }: { ev: Extract<ChatEvent, { kind: 'blocked' }> }) {
   const rule = blockedRule(ev.rule);
   return (
-    <Panel className="pd blocked-card">
+    <section className="pd blocked-card">
       <div className="pd-head"><Icon name="shield" small /><span className="pd-title">Auto mode blocked this</span></div>
       <pre className="pd-code">{rule}</pre>
       {ev.reason && <div className="pd-desc">{ev.reason}</div>}
-      {ev.allowed ? <div className="pd-hint">Allowed for this chat</div> : <div className="pd-actions"><DlButton small variant="primary" onClick={() => allowBlocked(ev.id)}>Allow and retry</DlButton></div>}
-    </Panel>
+      {ev.allowed ? <div className="pd-hint">Allowed for this chat</div> : <div className="pd-actions"><Button small variant="primary" onClick={() => allowBlocked(ev.id)}>Allow and retry</Button></div>}
+    </section>
   );
 }

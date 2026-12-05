@@ -10,7 +10,7 @@ describe('TextField', () => {
     const s = html(<TextField label="Title" defaultValue="x" />);
     expect(s).toMatch(/<label class="ui-field-label"[^>]*for="([^"]+)"/);
     expect(attr(s.split('<input')[1], 'id')).toBe(attr(s, 'for'));
-    expect(s).toContain('class="ui-control ui-textfield ui-size-md"');
+    expect(s).toContain('class="ui-control ui-textfield ui-size-md ui-text"');
     for (const size of ['sm', 'lg'] as const) expect(html(<TextField size={size} />)).toContain(`ui-textfield ui-size-${size}`);
     expect(s).not.toContain('aria-invalid');
     expect(s).not.toContain('aria-describedby');

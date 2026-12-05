@@ -4,33 +4,22 @@
 .ex > .sh { position: relative; flex: none; }
 .ex-kbd { margin-left: auto; color: var(--fg-muted); }
 .ex-folder { flex: none; }
-.ex-editors { flex: none; max-height: 30%; overflow: auto; border-bottom: 1px solid var(--border); padding-bottom: var(--sp-1); }
+.ex-editors { flex: none; max-height: 30%; overflow: auto; border-bottom: 1px solid var(--border); padding-bottom: var(--space-2); }
 .ex-editors { padding: 0; outline: none; }
 .ex-editors .lr.changed .lr-label { color: var(--modified); }
 
-.ex-tree { flex: 1; overflow: auto; outline: none; padding-bottom: var(--sp-4); }
-.ex-tree .ui-row { min-height: var(--h-tree); height: var(--h-tree); gap: var(--space-4); padding-top: 0; padding-bottom: 0; padding-right: var(--space-8); font-size: var(--text-body); line-height: normal; user-select: none; cursor: default; transition: none; }
-.ex-tree .ui-row::after { display: none; }
-.ex-tree .ui-row-lead { width: auto; gap: var(--sp-2); }
+.ex-tree { flex: 1; overflow: auto; outline: none; padding-bottom: var(--space-8); }
 /* Explorer tree rows: square, 22px, the three solid list colours. */
-.ex-tree .ui-row, .ex-tree .ui-row:is(:hover, :focus-visible, :active) { background: transparent; }
-.ex-tree .ui-row:hover { background: var(--list-hover); }
-.ex-tree .ui-row[aria-selected='true'] { background: var(--list-selected); }
-.ex-tree:focus .ui-row[aria-selected='true'] { background: var(--list-focus-selected); outline: var(--focus-ring); outline-offset: -1px; }
-.ex-tree .ui-row.ignored { color: var(--fg-muted); }
-.ex-tree .ui-row.ignored .icon { opacity: 0.7; }
-.ex-guides { position: absolute; left: var(--sp-8); top: 0; bottom: 0; display: flex; pointer-events: none; }
-.ex-guides > span { width: var(--sp-4); border-left: 1px solid transparent; }
+.ex-guides { position: absolute; left: var(--space-16); top: 0; bottom: 0; display: flex; pointer-events: none; }
+.ex-guides > span { width: var(--space-8); border-left: 1px solid transparent; }
 .ex-tree:is(:hover, :focus) .ex-guides > span { border-color: var(--border-strong); }
 .ex-twistie { width: var(--icon); flex: none; display: inline-flex; justify-content: center; color: var(--fg-muted); }
 .ex-twistie .icon { color: inherit; }
 .ex-name.changed { color: var(--modified); }
-.ex-m { color: var(--modified); font-size: var(--fs-xs); flex: none; padding-left: var(--sp-2); }
+.ex-m { color: var(--modified); font-size: var(--text-meta); flex: none; padding-left: var(--space-4); }
 
-.ex-search { flex: none; padding: var(--sp-2) var(--sp-4); }
-.ex-search .page-search { max-width: none; height: var(--size-xl); margin: 0; padding: 0 var(--sp-4); }
-.ex-search .page-search input { font-size: var(--fs-sm); }
-.ex-hint { padding: var(--sp-4) var(--sp-6); color: var(--fg-muted); font-size: var(--fs-sm); }
-.ex-hits .ui-row { height: auto; padding-top: var(--sp-1); padding-bottom: var(--sp-1); user-select: text; }
-.ex-hit-text { font-family: var(--mono); font-size: var(--fs-sm); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
-.ex-tree .ui-row { padding-left: calc(var(--space-8) * (1 + var(--depth, 0))); }
+.ex-search { flex: none; padding: var(--space-4) var(--space-8); }
+.ex-search .page-search { max-width: none; height: var(--h-nav); margin: 0; padding: 0 var(--space-8); }
+.ex-search .page-search input { font-size: var(--text-small); }
+.ex-hint { padding: var(--space-8) var(--space-12); color: var(--fg-muted); font-size: var(--text-small); }
+.ex-hit-text { font-family: var(--font-code); font-size: var(--text-small); white-space: pre; overflow: hidden; text-overflow: ellipsis; }

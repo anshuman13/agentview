@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { send, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { DlIconButton, EmptyState, ListRow, RowList, SectionHeader } from '../ui';
+import { IconButton, EmptyState, ListRow, RowList, SectionHeader } from '../ui';
 import { CheckIcon, StateChip, load, setViewOpen, useList } from './pulls';
 import type { PullRequest } from '../../../shared/protocol';
 import { ago } from '../ui/util';
@@ -22,7 +22,7 @@ function PrRow({ pr, onOpen }: { pr: PullRequest; onOpen: () => void }) {
       label={pr.title}
       description={`#${pr.number} · ${pr.author} · ${pr.branch}${pr.autoMerge ? ' · Auto-merge' : ''} · ${ago(pr.updatedAt)}`}
       trailing={pr.draft ? <span className="gh-draft">Draft</span> : <StateChip state={pr.review} />}
-      actions={chat && <DlIconButton icon="comment" label={`Open the chat that created this pull request: ${chat.title}`} onClick={() => send({ type: 'view', id: chat.id })} />}
+      actions={chat && <IconButton icon="comment" label={`Open the chat that created this pull request: ${chat.title}`} onClick={() => send({ type: 'view', id: chat.id })} />}
     />
   );
 }
@@ -48,7 +48,7 @@ function Problem({ error }: { error: string }) {
 function PrList({ onOpen }: { onOpen: (n: number) => void }) {
   const cwd = useStore((s) => s.session.cwd);
   const { prs, error, loading } = useList();
-  const refresh = <DlIconButton icon="refresh" label="Refresh" spin={loading} disabled={loading} onClick={() => load(cwd, true)} />;
+  const refresh = <IconButton icon="refresh" label="Refresh" spin={loading} disabled={loading} onClick={() => load(cwd, true)} />;
   return (
     <RowList label="Pull requests" className="gh-scroll">
       <SectionHeader label="Pull requests" count={loading && !prs.length ? undefined : prs.length} actions={refresh} />

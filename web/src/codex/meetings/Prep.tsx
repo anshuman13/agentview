@@ -7,7 +7,7 @@ import { betweenRows, personInbox, unanswered } from '../data/tasks/review';
 import { firstName, pointsFor, theirActions } from '../data/meetings/points';
 import { type Meeting } from '../data/wiki/wiki';
 import { briefFor, displayName, openQuestions, peopleOf, priorWith, questionKey } from '../data/meetings/meetings';
-import { DlIconButton, ListRow, SectionHeader } from '../../ui';
+import { IconButton, ListRow, SectionHeader } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { GroupList } from '../overview/DigestCard';
 import type { DigestGroup } from '../overview/digest';
@@ -71,7 +71,7 @@ export function Prep({ m, section }: { m: Meeting; section?: boolean }) {
       <SectionHeader label="Prep" meta={(
         <>
           {badges.map((b) => <span key={b} className="muted">{b}</span>)}
-          <DlIconButton icon="copy" label="Copy agenda" onClick={copy} />
+          <IconButton icon="copy" label="Copy agenda" onClick={copy} />
         </>
       )} />
       <div className="ov-group">

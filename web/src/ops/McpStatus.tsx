@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { getState, useStore } from '../app/store';
-import { DlButton, DlIconButton, EmptyState, LoadingBar, Menu, MenuItem, MenuSeparator, SearchBox } from '../ui';
+import { Button, IconButton, EmptyState, LoadingBar, Menu, MenuItem, MenuSeparator, SearchBox } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useCan } from '../chat/useCan';
 import { ago, save, stored, useTick } from '../ui/util';
@@ -32,9 +32,9 @@ function AddMenu({ claudeAi, account }: { claudeAi: boolean; account?: string })
   const cwd = useStore((s) => s.session.cwd);
   return (
     <span ref={trigger} className="mcp-add">
-      <DlButton variant="primary" icon="add" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Add<Icon name="chevron-down" small /></DlButton>
+      <Button variant="primary" icon="add" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Add<Icon name="chevron-down" small /></Button>
       {open && (
-        <Menu look="dl" trigger={trigger} onClose={() => setOpen(false)}>
+        <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <MenuItem icon="terminal" onClick={() => { setOpen(false); askChat(setupPrompt('mcp', cwd.split('/').pop() ?? '', provider === 'codex' ? 'codex mcp add' : 'claude mcp add')); }}>Add MCP server with {providerLabel(provider)}</MenuItem>
           {claudeAi && <MenuItem icon="globe" onClick={() => { setOpen(false); void openConnectors(account); }}>Add claude.ai connector</MenuItem>}
         </Menu>
@@ -54,9 +54,9 @@ function FilterMenu({ counts, filter, onChange }: { counts: ReturnType<typeof fi
   );
   return (
     <div className="mcp-filter">
-      <DlIconButton ref={trigger} icon="list-filter" label="Filter" toolbar on={narrowed} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
+      <IconButton ref={trigger} icon="list-filter" label="Filter" toolbar on={narrowed} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
       {open && (
-        <Menu look="dl" trigger={trigger} onClose={() => setOpen(false)}>
+        <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <div className="mcp-fhead">Show</div>
           {counts.show.map(([k]) => item(filter.show === k, SHOWS.find(([s]) => s === k)![1], () => onChange({ ...filter, show: k })))}
           {counts.where.length > 2 && <><MenuSeparator /><div className="mcp-fhead">Source</div>
@@ -119,7 +119,7 @@ export function McpPage() {
               <h2>MCP servers</h2>
               <SearchBox value={query} onChange={setQuery} label="Search" />
               <FilterMenu counts={counts} filter={filter} onChange={setFilter} />
-              <DlIconButton icon="refresh" label={busy ? 'Checking' : at ? `Check again (checked ${ago(at, ' ago')})` : 'Check'} toolbar spin={busy} disabled={busy} onClick={() => load(true)} />
+              <IconButton icon="refresh" label={busy ? 'Checking' : at ? `Check again (checked ${ago(at, ' ago')})` : 'Check'} toolbar spin={busy} disabled={busy} onClick={() => load(true)} />
               <AddMenu claudeAi={provider === 'claude'} account={account} />
             </div>
           )}
@@ -127,7 +127,7 @@ export function McpPage() {
             <LoadingBar label="Loading servers" />
           )}
           {narrowed && !list.length && (
-            <div className="mcp-nomatch">{noMatchText(query)}{filter.show !== 'all' || filter.where !== 'all' ? <DlButton variant="ghost" small onClick={() => { setQuery(''); setFilter(ALL); }}>Clear filters</DlButton> : null}</div>
+            <div className="mcp-nomatch">{noMatchText(query)}{filter.show !== 'all' || filter.where !== 'all' ? <Button variant="ghost" small onClick={() => { setQuery(''); setFilter(ALL); }}>Clear filters</Button> : null}</div>
           )}
           {list.length > 0 && (
             <div className="mcp-table" role="table" aria-label="MCP servers">

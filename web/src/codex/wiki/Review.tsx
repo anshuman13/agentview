@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAssistantStore, useCodex } from '../data';
 import { approveAllChanges, approveChanges, proposals, rejectChanges, staleFacts, driftFacts, type Fact } from '../data/wiki/wiki';
-import { DlButton, ListRow, MenuItem, RowList, SectionHeader, sectionCount, ShowAll, toast } from '../../ui';
+import { Button, ListRow, MenuItem, RowList, SectionHeader, sectionCount, ShowAll, toast } from '../../ui';
 import { plural } from '../../ui/util';
 import { Fold } from '../Fold';
 import { setView } from '../view';
@@ -87,7 +87,7 @@ function StaleRow({ fact: f, title }: { fact: Fact; title: Map<string, string | 
       label={f.text ?? ''}
       description={`${pageTitle} · ${months} ${months === 1 ? 'month' : 'months'}${f.used_count ? ` · Used on ${f.used_count} ${f.used_count === 1 ? 'day' : 'days'}` : ''}`}
       onClick={() => setView({ list: 'wiki', open: f.page_id, anchor: f.id })}
-      actions={<DlButton small variant="ghost" onClick={edits.confirm}>Confirm</DlButton>}
+      actions={<Button small variant="ghost" onClick={edits.confirm}>Confirm</Button>}
       menu={<MenuItem icon="archive" danger onClick={edits.retire}>Retire</MenuItem>}
     />
   );

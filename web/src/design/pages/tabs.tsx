@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EmptyState, Row, TabPanel, Tabs, Text } from '../../ui';
+import { EmptyState, ListRow, TabPanel, Tabs, Text } from '../../ui';
 import { Story } from '../parts';
 
 const ITEMS = [{ id: 'open', label: 'Open' }, { id: 'done', label: 'Done' }, { id: 'snoozed', label: 'Snoozed' }];
@@ -16,7 +16,7 @@ function WithPanel() {
     <div>
       <Tabs id="ds-tabs" label="Tasks" items={ITEMS} value={value} onChange={setValue} />
       <TabPanel tabs="ds-tabs" id={value}>
-        {value === 'open' ? <Row title="Reply to Kari" meta="Today" /> : <EmptyState size="sm" icon="checklist" title={`No ${value} tasks`} />}
+        {value === 'open' ? <ListRow size="nav" label="Reply to Kari" description="Today" /> : <EmptyState size="sm" icon="checklist" title={`No ${value} tasks`} />}
       </TabPanel>
     </div>
   );

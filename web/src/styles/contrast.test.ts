@@ -32,7 +32,8 @@ const contrast = (a: string, b: string) => {
 };
 
 const TEXT = ['--fg', '--fg-muted', '--accent-text', '--link', '--err', '--ok', '--warn'];
-const SURFACES = ['--bg', '--surface', '--raised'];
+const SURFACES = ['--surf-bg', '--surf-sidebar', '--surf-panel', '--surf-overlay'];
+const LISTS = ['--list-hover', '--list-selected', '--list-focus-selected', '--overlay-hover'];
 // --border-strong outlines fields, which are also told apart by their fill and label; it is below 3:1 today
 // (docs/design/accessibility.md) and must not get fainter.
 const OUTLINE_FLOOR: Record<string, number> = { dark: 1.95, light: 1.55 };
@@ -48,11 +49,14 @@ describe('token contrast', () => {
     it(`text roles reach 4.5:1 on every surface in ${name}`, () => {
       for (const fg of TEXT) for (const bg of SURFACES) expect(contrast(color(fg), color(bg)), `${fg} on ${bg} in ${name}`).toBeGreaterThanOrEqual(4.5);
     });
-    it(`the focus ring reaches 3:1 on --bg in ${name}`, () => {
-      expect(contrast(color('--focus'), color('--bg'))).toBeGreaterThanOrEqual(3);
+    it(`body text reaches 4.5:1 on every list colour in ${name}`, () => {
+      for (const fg of ['--fg', '--fg-muted']) for (const bg of LISTS) expect(contrast(color(fg), color(bg)), `${fg} on ${bg} in ${name}`).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`the focus ring reaches 3:1 on --surf-bg in ${name}`, () => {
+      expect(contrast(color('--focus'), color('--surf-bg'))).toBeGreaterThanOrEqual(3);
     });
     it(`--border-strong does not get fainter in ${name}`, () => {
-      expect(contrast(color('--border-strong'), color('--bg'))).toBeGreaterThanOrEqual(OUTLINE_FLOOR[name]);
+      expect(contrast(color('--border-strong'), color('--surf-bg'))).toBeGreaterThanOrEqual(OUTLINE_FLOOR[name]);
     });
   }
 });

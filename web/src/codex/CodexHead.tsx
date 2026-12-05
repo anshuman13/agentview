@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { DlIconButton } from '../ui';
+import { IconButton } from '../ui';
 import { HeadLayer, HeadSearch, useHeadSearch } from './HeadSearch';
 import { FILTER_LABEL, headQuery, showHeadSearch, useView } from './view';
 
@@ -27,7 +27,7 @@ export function CodexHead({ title, onMenu, search, action, menu }: Props) {
   return (
     <>
       <header className="codex-head" ref={head}>
-        <DlIconButton icon="menu" label="Lists" className="as-menu" onClick={onMenu} />
+        <IconButton icon="menu" label="Lists" className="as-menu" onClick={onMenu} />
         <span role="heading" aria-level={1}>{title}</span>
         {filter !== 'all' && <span className="muted">{FILTER_LABEL[filter]}</span>}
         <div className="codex-head-end">{searchable && <HeadSearch {...hs} />}{search}{action}{menu}</div>

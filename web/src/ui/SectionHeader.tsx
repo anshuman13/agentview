@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Icon } from './Icon';
 import { cx } from './util';
 
+export const sectionCount = (n: number) => n || undefined;
+
 // A 22px uppercase header over a list: twistie and label (a button that folds the section when onToggle is set),
 // `meta` always shown on the right, then a count badge, and `actions` that show on hover or keyboard focus.
 export function SectionHeader({ label, count, meta, actions, open, onToggle, className }: {

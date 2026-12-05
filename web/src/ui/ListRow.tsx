@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Icon } from './Icon';
 import { Menu } from './Menu';
-import { DlIconButton } from './DlButton';
+import { IconButton } from './Button';
 import { Tooltip } from './Tooltip';
 import { isTypeKey, typeAhead, useRovingFocus, useTypeahead } from './a11y';
 import { cx } from './util';
@@ -42,7 +42,7 @@ export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, desc
   const more = useRef<HTMLButtonElement>(null);
   const point = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState<false | 'button' | { x: number; y: number }>(false);
-  const acts = menu ? <>{actions}<DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={!!open} onClick={() => setOpen(open ? false : 'button')} /></> : actions;
+  const acts = menu ? <>{actions}<IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={!!open} onClick={() => setOpen(open ? false : 'button')} /></> : actions;
   return (
     <div
       ref={setSelf}
@@ -71,7 +71,7 @@ export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, desc
       {open && (
         <span className="lr-menu" onClick={(e) => { e.stopPropagation(); if ((e.target as Element).closest('[role=menuitem]')) setOpen(false); }} onDoubleClick={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
           {typeof open === 'object' && <span ref={point} className="lr-point" style={{ left: open.x, top: open.y }} />}
-          <Menu look="dl" trigger={typeof open === 'object' ? self : more} anchor={typeof open === 'object' ? point : undefined} onClose={() => setOpen(false)}>{menu}</Menu>
+          <Menu trigger={typeof open === 'object' ? self : more} anchor={typeof open === 'object' ? point : undefined} onClose={() => setOpen(false)}>{menu}</Menu>
         </span>
       )}
     </div>

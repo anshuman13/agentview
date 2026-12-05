@@ -1,12 +1,13 @@
 /*
   Design tokens. Modelled on how claude.ai styles itself: a small set of raw
   primitives (scales) that nothing outside this file names by value, and
-  semantic tokens that say what a value is for (bg, raised, fg-muted, accent,
+  semantic tokens that say what a value is for (surf-bg, list-hover, fg-muted, accent,
   err) and are the only thing components read. A theme only reassigns the
   semantic colour tokens on :root[data-theme]; scales are theme independent.
 
-  1. Scales: spacing (2px unit, --sp-N = N * 2px), type, line height, radius,
-     control sizes, elevation, motion, z-index.
+  1. Scales: the design language (docs/design-system.md): system font, four type
+     sizes plus the reading size, --space-*, --h-* heights, --r-* radii, --curve
+     and --t-* motion; plus line height, icon sizes, shadows and z-index.
   2. Semantic colours for dark (default) and light, taken from KiroCrew's
      Claude app look: warm greys and a blue accent. Every colour has
      one meaning, used the same way everywhere:
@@ -38,57 +39,16 @@
   widths) stays local to its feature file.
 */
 :root {
-  --list-pad: var(--sp-8);
-  --md-gap: var(--sp-7);
-  --md-item-gap: var(--sp-2);
-  --md-head-gap: var(--sp-10);
+  --list-pad: var(--space-16);
+  --md-gap: var(--space-12);
+  --md-item-gap: var(--space-4);
+  --md-head-gap: var(--space-16);
   --row-h: 40px;
   --row-state-w: 80px;
-  --row-title: var(--fs-lg);
-  --row-meta: var(--fs-sm);
   --meta-fg: var(--fg-muted);
   --hairline: 1px solid var(--border);
-  --sp-1: 2px;
-  --sp-2: 4px;
-  --sp-3: 6px;
-  --sp-4: 8px;
-  --sp-5: 10px;
-  --sp-6: 12px;
-  --sp-7: 14px;
-  --sp-8: 16px;
-  --sp-10: 20px;
-  --sp-12: 24px;
-  --sp-16: 32px;
-  --sp-20: 40px;
-  --sp-24: 48px;
 
-  --font: 'AV Straight Quotes', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-doc: var(--font);
-  --font-serif: ui-serif, 'Iowan Old Style', Charter, Georgia, 'Noto Serif', serif;
-  --mono: 'JetBrains Mono', 'SF Mono', Menlo, Monaco, monospace;
-  --fs-large-title: 34px;
-  --fs-title1: 28px;
-  --fs-title2: 22px;
-  --fs-title3: 20px;
-  --fs-headline: 17px;
-  --fs-body: 17px;
-  --fs-callout: 16px;
-  --fs-subheadline: 15px;
-  --fs-footnote: 13px;
-  --fs-caption: 12px;
-  --fs-caption2: 11px;
-  --fs-2xs: 10px;
   --code-fs: 13px; /* Settings > Appearance > Code font size */
-  --fs-xs: var(--fs-caption2);
-  --fs-sm: var(--fs-caption);
-  --fs-md: var(--fs-footnote);
-  --fs-lg: 14px;
-  --fs-xl: var(--fs-subheadline);
-  --fs-2xl: var(--fs-callout); /* also the minimum that stops iOS zooming into a focused field */
-  --fs-3xl: 18px;
-  --fs-4xl: var(--fs-title2);
-  --fs-5xl: 26px;
-  --fs-6xl: var(--fs-title1);
   --lh-none: 1;
   --lh-tight: 1.3;
   --lh-snug: 1.4;
@@ -111,25 +71,6 @@
   --icon-xl: 24px;
   --icon-hero: 40px;
 
-  --radius-sm: 6px;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --radius-sheet: 16px;
-  --radius-pill: 999px;
-  --radius-round: 50%;
-
-  --size-2xs: 16px;
-  --size-xs: 18px;
-  --size-sm: 20px;
-  --size-row: 22px;
-  --size-md: 24px;
-  --size-lg: 26px;
-  --size-xl: 28px;
-  --size-2xl: 32px;
-  --size-bar: 35px;
-  --control-sm: 28px;
-  --control-md: 36px;
-  --control-lg: 44px;
   --activitybar-w: 48px;
   --sidebar-w: 300px;
   --page-w: 760px;
@@ -145,13 +86,7 @@
   --shadow-lg: 0 24px 64px -8px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.45);
   --scrim-strong: rgba(0, 0, 0, 0.55);
 
-  --dur-fast: 100ms;
-  --dur: 120ms;
-  --dur-hover: 0ms;
-  --dur-dialog: 170ms;
-  --ease: ease-in-out;
   --motion-duration: 250ms;
-  --motion-ease-in: cubic-bezier(0.2, 0, 0, 1);
   --motion-ease-out: cubic-bezier(0.3, 0, 1, 1);
   --pulse-fast: 1.2s;
   --pulse: 1.4s;
@@ -168,7 +103,6 @@
 
   --white: #ffffff;
 
-  /* Design language (docs/design-system.md): the new scales, beside the old ones until those are deleted. */
   --font-ui: 'AV Straight Quotes', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-code: ui-monospace, 'SF Mono', monospace;
   --text-meta: 11px;
@@ -193,6 +127,8 @@
   --r-control: 4px;
   --r-menu: 6px;
   --r-dialog: 8px;
+  --r-pill: 999px;
+  --r-round: 50%;
   --curve: cubic-bezier(0.2, 0, 0, 1);
   --t-quick: 100ms;
   --t-open: 150ms;
@@ -206,19 +142,12 @@
   }
 }
 
-/* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are bg, sidebar and cards surface, menus raised. */
+/* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are surf-bg, sidebar surf-sidebar, menus surf-overlay. */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --group-card: #202020;
-  --sunken: #151515;
   --field: #2a2a2a;
   --scrim: rgba(0, 0, 0, 0.6);
-  --bg: #191919;
-  --surface: #232424;
-  --raised: #303030;
-  --hover: rgba(255, 255, 255, 0.07);
-  --selected: rgba(255, 255, 255, 0.15);
   --fg-muted-selected: #cccccc;
   --state-hover: 8%;
   --state-hover-control: 8%;
@@ -297,15 +226,8 @@
 /* Light: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, diff-add and syntax from Claude Code, 27 Nov. Status and kind hues are darkened where they also colour text. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --group-card: #f7f7f7;
-  --sunken: #f3f3f3;
   --field: #f3f3f3;
   --scrim: rgba(0, 0, 0, 0.5);
-  --bg: #ffffff;
-  --surface: #fcfcfc;
-  --raised: #ffffff;
-  --hover: rgba(0, 0, 0, 0.06);
-  --selected: rgba(0, 0, 0, 0.11);
   --fg-muted-selected: #575757;
   --state-hover: 6%;
   --state-hover-control: 11%;
@@ -411,46 +333,6 @@
 
 /* Roles (docs/design-system.md): what components read; aliases of the scales above. */
 :root {
-  /* Each role names an Apple iOS text style. Desktop keeps the dense sizes (body is 13px); coarse pointers use Apple's (below). */
-  --type-large-title-size: var(--fs-large-title);
-  --type-large-title-weight: 700;
-  --type-large-title-line: var(--lh-tight);
-  --type-title-size: var(--fs-title2);
-  --type-title-weight: 700;
-  --type-title-line: var(--lh-tight);
-  --type-headline-size: var(--fs-lg);
-  --type-headline-weight: 600;
-  --type-headline-line: var(--lh-snug);
-  --type-body-size: var(--fs-md);
-  --type-body-weight: 400;
-  --type-body-line: var(--lh);
-  --type-callout-size: var(--fs-md);
-  --type-callout-weight: 400;
-  --type-callout-line: var(--lh);
-  --type-subheadline-size: var(--fs-sm);
-  --type-subheadline-weight: 400;
-  --type-subheadline-line: var(--lh-snug);
-  --type-footnote-size: var(--fs-sm);
-  --type-footnote-weight: 400;
-  --type-footnote-line: var(--lh-tight);
-  --type-caption-size: var(--fs-xs);
-  --type-caption-weight: 400;
-  --type-caption-line: var(--lh-tight);
-  --type-meta-size: var(--type-subheadline-size);
-  --type-meta-line: var(--type-subheadline-line);
-  --type-display-size: var(--fs-title1);
-  --type-display-weight: 700;
-  --type-display-line: var(--lh-tight);
-  --type-reading-size: 15px;
-  --type-reading-weight: 400;
-  --type-reading-line: 21px;
-  --type-input-size: 16px; /* fields stay at 16px so iOS does not zoom */
-  --type-label-size: var(--fs-sm);
-  --type-label-weight: 500;
-  --type-label-line: var(--lh-tight);
-  --type-section-size: var(--fs-sm);
-  --type-section-weight: 400;
-
   --elev-0: none;
   --elev-1: 0 0 0 1px var(--border);
   --elev-2: var(--shadow-sm);

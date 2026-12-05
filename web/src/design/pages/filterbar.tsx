@@ -16,7 +16,7 @@ export default function FilterBarDemo() {
         <FilterBar type={{ label: 'Type', value: type, onChange: setType, options: [{ value: 'all', label: 'All' }, { value: 'tasks', label: 'Tasks' }, { value: 'notes', label: 'Notes' }] }} filters={FILTERS} on={on} onToggle={toggle} />
       </Story>
       <Story label="search with tokens">
-        <Stack gap="4">
+        <Stack gap="8">
           <TokenField tokens={FILTERS.filter((f) => on.includes(f.key))} onRemove={(k) => setQuery(joinFilters(on.filter((x) => x !== k), text))} value={text} placeholder="Search" aria-label="Search" onChange={(e) => setQuery(joinFilters(on, e.target.value))} />
           <FilterBar filters={FILTERS} on={on} onToggle={toggle} />
         </Stack>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance';
 import { STOCK_RANGES, chartCloses, type Bar, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
-import { DlButton, DlIconButton, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
+import { Button, IconButton, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
@@ -94,7 +94,7 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
       setState({ busy: false, done: false, error: errText(e) });
     }
   };
-  const action = <DlButton small variant="ghost" icon={state.busy ? undefined : 'refresh'} disabled={state.busy} onClick={() => void refresh()}>{state.busy ? <><Icon name="loading" spin /> Loading</> : 'Refresh'}</DlButton>;
+  const action = <Button small variant="ghost" icon={state.busy ? undefined : 'refresh'} disabled={state.busy} onClick={() => void refresh()}>{state.busy ? <><Icon name="loading" spin /> Loading</> : 'Refresh'}</Button>;
   return (
     <div className="fn-options">
       <SectionHeader label="Options" meta={action} />
@@ -138,21 +138,21 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload, onWatched }:
   const held = mine ? holdingRows(data) : [];
   const top = (
     <span className="fn-head-top fn-watch-top">
-      <DlIconButton icon="arrow-left" label="Back" onClick={onBack} />
+      <IconButton icon="arrow-left" label="Back" onClick={onBack} />
       <span className="fn-head-label">{symbol}</span>
       {stock.data?.entry.name && stock.data.entry.name !== symbol && <span className="fn-note">{stock.data.entry.name}</span>}
       {stock.data && (
-        <DlButton small variant="ghost" icon="sparkle" className="fn-stock-ask" onClick={() => {
+        <Button small variant="ghost" icon="sparkle" className="fn-stock-ask" onClick={() => {
           const d = stock.data!;
           ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, held, d.options), mine ? data.txns : [], d.earnings, d.options, !mine), 'personal');
-        }}>Ask Claude</DlButton>
+        }}>Ask Claude</Button>
       )}
       {stock.data?.watched === false && (
-        <DlButton small icon="add" disabled={!stock.data.entry.conid || watching} onClick={watch}>{watching ? 'Adding…' : 'Add to watchlist'}</DlButton>
+        <Button small icon="add" disabled={!stock.data.entry.conid || watching} onClick={watch}>{watching ? 'Adding…' : 'Add to watchlist'}</Button>
       )}
     </span>
   );
-  if (stock.error) return <div className="fn-stock">{top}<div className="fn-note fn-bad" role="alert">{stock.error}</div><span><DlButton small onClick={() => void stock.reload()}>Retry</DlButton></span></div>;
+  if (stock.error) return <div className="fn-stock">{top}<div className="fn-note fn-bad" role="alert">{stock.error}</div><span><Button small onClick={() => void stock.reload()}>Retry</Button></span></div>;
   if (!stock.data) return <div className="fn-stock">{top}<div className="fn-note fn-empty">Loading {symbol}</div></div>;
   const { entry, quote, bars, earnings } = stock.data;
   const cur = entry.currency ? ` ${entry.currency}` : '';

@@ -2,9 +2,9 @@ import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from 'react';
 import type { HeadingProps, InlineProps, LinkProps, StackProps, TextProps } from '../ui';
 import type { CheckboxProps, RadioGroupProps, SelectProps, SwitchProps, TextFieldProps } from '../ui';
 import type { DialogProps, PopoverProps, ToastProps, TooltipProps } from '../ui';
-import type { DlButtonProps, DlIconButtonProps, FilterBarProps, ListRowProps, SectionHeaderProps, SegmentedControlProps } from '../ui';
+import type { ButtonProps, IconButtonProps, FilterBarProps, ListRowProps, SectionHeaderProps, SegmentedControlProps } from '../ui';
 import type { AvatarProps, ProgressProps, SpinnerProps, TableProps, TabsProps } from '../ui';
-import type { AskRowProps, BadgeProps, ButtonProps, CardProps, ChipProps, ConfirmProps, EmptyStateProps, IconButtonProps, MenuProps, PanelProps, QuickPickProps, RowProps, SectionProps, SkeletonProps } from '../ui';
+import type { BadgeProps, ConfirmProps, EmptyStateProps, MenuProps, QuickPickProps, SkeletonProps } from '../ui';
 
 export type PropDoc = { name: string; type: string; default?: string; description: string };
 
@@ -33,7 +33,7 @@ type NativeDiv = ComponentPropsWithoutRef<'div'>;
 type NativeP = Omit<ComponentPropsWithoutRef<'p'>, 'role'>;
 type NativeH = Omit<ComponentPropsWithoutRef<'h2'>, 'role'>;
 type NativeA = Omit<ComponentPropsWithoutRef<'a'>, 'href'>;
-const GAP = "'0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '10' | '12' | '16' | '20' | '24'";
+const GAP = "'0' | '2' | '4' | '6' | '8' | '12' | '16' | '24'";
 const p = (name: string, type: string, description: string, def?: string): PropDoc => ({ name, type, description, ...(def && { default: def }) });
 type NativeInput = Omit<ComponentPropsWithRef<'input'>, 'size' | 'onChange' | 'ref'>;
 type NativeCheck = Omit<ComponentPropsWithRef<'input'>, 'size' | 'type'>;
@@ -46,60 +46,6 @@ const FIELD = [
 ];
 
 export const COMPONENTS: ComponentDoc[] = [
-  {
-    name: 'Button', slug: 'button', exports: ['Button', 'ShowAll', 'ShowToggle', 'Pressable'],
-    summary: 'iOS button styles: one filled primary action per screen, gray by default. With href it renders a link with the same look.',
-    props: [
-      p('variant', "'filled' | 'tinted' | 'gray' | 'plain' | 'danger'", 'Style; primary, secondary and quiet are the old names', 'gray'),
-      p('size', "'sm' | 'md' | 'lg'", '28, 34 or 50px high', 'md'),
-      p('icon', 'string', 'Codicon or line icon before the label'),
-      p('href', 'string', 'Renders an <a> with the same classes'),
-      p('target', 'string', 'Link target, with href'),
-      p('rel', 'string', 'Link rel, with href'),
-      p('children', 'ReactNode', 'Label'),
-    ],
-    keys: keysOf<ButtonProps, NativeButton>()('variant', 'size', 'icon', 'href', 'target', 'rel', 'children'),
-    variants: ['filled', 'tinted', 'gray', 'plain', 'danger', 'sm', 'md', 'lg', 'disabled', 'with icon'],
-    do: 'One filled Button for the one primary action; the rest gray or plain',
-    dont: 'Two filled Buttons side by side, or a Button styled as a link in running text',
-  },
-  {
-    name: 'IconButton', slug: 'iconbutton', exports: ['IconButton'],
-    summary: 'A square icon-only button; its label is the accessible name and tooltip.',
-    props: [
-      p('icon', 'string', 'Codicon or line icon name'),
-      p('label', 'string', 'Accessible name, shown as the tooltip'),
-      p('size', "'sm' | 'md'", '28 or 36px', 'md'),
-      p('on', 'boolean', 'Toggled on: accent text'),
-      p('small', 'boolean', 'Smaller glyph'),
-      p('spin', 'boolean', 'Spins the glyph (refresh, loading)'),
-      p('href', 'string', 'Renders a link that opens in a new tab'),
-    ],
-    keys: keysOf<IconButtonProps, Omit<ComponentPropsWithRef<'button'>, 'children'>>()('icon', 'label', 'size', 'on', 'small', 'spin', 'href'),
-    variants: ['sm', 'md', 'on', 'disabled', 'spin', 'link'],
-    do: 'A grey glyph with a short label: "More", "Close", "Copy link"',
-    dont: 'A coloured icon, or an IconButton without a label',
-  },
-  {
-    name: 'Chip', slug: 'chip', exports: ['Chip'],
-    summary: 'Filter and quick-pick chips for a pick from 2 to 5 values; a static .chip is a read-only tag.',
-    props: [
-      p('on', 'boolean', 'Selected: neutral selected fill'),
-      p('late', 'boolean', 'Overdue: error text'),
-      p('tone', "'work' | 'personal' | 'accent'", 'Profile or accent tint'),
-      p('quiet', 'boolean', 'Muted text, no fill'),
-      p('size', "'sm' | 'md'", 'Height', 'md'),
-      p('icon', 'string', 'Icon before the label'),
-      p('href', 'string', 'Renders an <a> with the same classes'),
-      p('target', 'string', 'Link target, with href'),
-      p('rel', 'string', 'Link rel, with href'),
-      p('children', 'ReactNode', 'Label'),
-    ],
-    keys: keysOf<ChipProps, NativeButton>()('on', 'late', 'tone', 'quiet', 'size', 'icon', 'href', 'target', 'rel', 'children'),
-    variants: ['sm', 'md', 'on', 'late', 'work', 'personal', 'accent', 'quiet', 'with icon', 'link'],
-    do: 'Three Chips to pick Today, Week or All',
-    dont: 'Decorative Chips that do nothing, or Chips for one on/off setting (that is a Switch)',
-  },
   {
     name: 'Field', slug: 'field', exports: [],
     summary: 'The look of native inputs, textareas and selects: field fill, no border at rest, a strong border while focused.',
@@ -118,75 +64,14 @@ export const COMPONENTS: ComponentDoc[] = [
     props: [
       p('trigger', 'RefObject<HTMLElement | null>', 'The button it opens under and refocuses on close'),
       p('onClose', '() => void', 'Called on Esc, outside press or a pick'),
-      p('anchor', 'RefObject<HTMLElement | null>', 'With look dl, the box it is placed from and at least as wide as (a split button); trigger still gets focus back'),
-      p('look', "'dl'", 'The design language menu: top layer, placed below the trigger and flipped when it does not fit, 24px items, first item focused only when opened by keyboard'),
+      p('anchor', 'RefObject<HTMLElement | null>', 'The box it is placed from and at least as wide as (a split button); trigger still gets focus back'),
       p('className', 'string', 'Extra class on the menu'),
       p('children', 'ReactNode', 'MenuItem and MenuSeparator'),
     ],
-    keys: keysOf<MenuProps>()('trigger', 'anchor', 'onClose', 'look', 'className', 'children'),
-    variants: ['items', 'with icon', 'link', 'separator', 'danger', 'focused', 'look dl'],
+    keys: keysOf<MenuProps>()('trigger', 'anchor', 'onClose', 'className', 'children'),
+    variants: ['items', 'with icon', 'link', 'separator', 'danger', 'focused'],
     do: 'Icons on every item or on none; the danger item last',
     dont: 'Icons on some items only, or a list of choices with icons',
-  },
-  {
-    name: 'Row', slug: 'row', exports: ['Row'],
-    summary: 'A list row: leading, title, one meta line, one state slot and a More menu. A button, a link or plain.',
-    props: [
-      p('leading', 'ReactNode', 'Check, icon or avatar, 24px'),
-      p('title', 'ReactNode', 'Short title'),
-      p('meta', 'ReactNode', 'The current value, in meta type'),
-      p('below', 'ReactNode', 'Content under the text'),
-      p('state', 'ReactNode', 'At most one Badge or status word; null keeps the slot'),
-      p('trailing', 'ReactNode', 'Chevrons or counts outside the anatomy'),
-      p('menu', 'ReactNode', 'MenuItems behind the More button; long press opens it'),
-      p('lines', '1 | 2', 'Lines before an ellipsis', '2'),
-      p('href', 'string', 'Renders a link row'),
-      p('plain', 'boolean', 'A div that holds its own controls'),
-      p('action', 'ReactNode', 'One IconButton sm beside the row'),
-    ],
-    keys: keysOf<RowProps, Omit<ComponentPropsWithoutRef<'button'>, 'title' | 'children'>>()('leading', 'title', 'meta', 'below', 'state', 'trailing', 'menu', 'lines', 'href', 'plain', 'action'),
-    variants: ['button', 'link', 'plain', 'action', 'leading', 'state', 'menu', 'two lines', 'focused'],
-    do: 'Title and its value as meta: "Away" under "Status"',
-    dont: 'A sentence in the meta line, or two state badges in one row',
-  },
-  {
-    name: 'AskRow', slug: 'askrow', exports: ['AskRow'],
-    summary: 'A Row with up to two actions at its end: one primary and a More menu.',
-    props: [
-      p('actions', 'ReactNode', 'One primary Button sm and an optional More IconButton'),
-      p('children', 'ReactNode', 'Content under the row'),
-    ],
-    keys: keysOf<AskRowProps, Omit<RowProps, 'action' | 'href' | 'plain' | 'className'>>()('actions', 'children'),
-    variants: ['no actions', 'one action', 'primary and More', 'focused'],
-    do: 'One primary action, the rest behind More',
-    dont: 'Three buttons side by side at the end of a row',
-  },
-  {
-    name: 'Panel', slug: 'panel', exports: ['Panel', 'SearchBox'],
-    summary: "Claude's list card: group-card fill, large radius, no shadow, optional header. SearchBox is the pill search above a list.",
-    props: [
-      p('title', 'ReactNode', 'Header title'),
-      p('action', 'ReactNode', 'One IconButton sm or plain Button sm in the header'),
-      p('padding', "'sm' | 'md'", 'sm for panels holding rows', 'md'),
-    ],
-    keys: keysOf<PanelProps, Omit<ComponentPropsWithRef<'section'>, 'title'>>()('title', 'action', 'padding'),
-    variants: ['md', 'sm', 'title', 'action', 'no title'],
-    do: 'Separate groups with space and one hairline',
-    dont: 'A Panel inside a Panel',
-  },
-  {
-    name: 'Card', slug: 'card', exports: ['Card', 'CardGrid'],
-    summary: 'A preview card for trips and sketches: cover, one-line title and a meta caption, in a CardGrid.',
-    props: [
-      p('cover', 'ReactNode', 'Image or iframe, 16:10'),
-      p('title', 'ReactNode', 'One line'),
-      p('meta', 'ReactNode', 'Caption under the title'),
-      p('selected', 'boolean', 'Selected layer and aria-pressed'),
-    ],
-    keys: keysOf<CardProps, Omit<ComponentPropsWithoutRef<'button'>, 'title'>>()('cover', 'title', 'meta', 'selected'),
-    variants: ['cover', 'selected', 'extra content'],
-    do: 'Cards for things with a picture: trips, sketches',
-    dont: 'Cards for a list of text items (that is a Row list)',
   },
   {
     name: 'Badge', slug: 'badge', exports: ['Badge'],
@@ -203,7 +88,7 @@ export const COMPONENTS: ComponentDoc[] = [
     dont: 'Free text in a Badge, or two Badges in one row',
   },
   {
-    name: 'EmptyState', slug: 'emptystate', exports: ['EmptyState'],
+    name: 'EmptyState', slug: 'emptystate', exports: ['EmptyState', 'SearchBox'],
     summary: 'A quiet empty prompt: grey icon, a noun-phrase title, one short hint and at most one action.',
     props: [
       p('icon', 'string', 'Grey icon above the title'),
@@ -227,21 +112,6 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['skeleton', 'loading', 'loading with text', 'loading bar'],
     do: 'Skeleton rows the shape of the list that is coming',
     dont: 'A spinner alone with no text, or motion as the only sign of loading',
-  },
-  {
-    name: 'Section', slug: 'section', exports: ['Section'],
-    summary: 'The header above a list: label, quiet count, one trailing action; collapsible with a chevron.',
-    props: [
-      p('label', 'ReactNode', 'Sentence-case label'),
-      p('count', 'number | string | string[]', 'Quiet count badge; sectionCount(n) omits 0'),
-      p('action', 'ReactNode', 'One IconButton sm or plain Button sm'),
-      p('open', 'boolean', 'Expanded, with onToggle'),
-      p('onToggle', '() => void', 'Makes the header a button with aria-expanded'),
-    ],
-    keys: keysOf<SectionProps>()('label', 'count', 'action', 'open', 'onToggle'),
-    variants: ['plain', 'count', 'action', 'collapsible', 'sticky', 'focused'],
-    do: 'The full row count of the list it heads, including rows behind Show all',
-    dont: 'A count over a single card, form or free text',
   },
   {
     name: 'Confirm', slug: 'confirm', exports: ['Confirm'],
@@ -287,7 +157,7 @@ export const COMPONENTS: ComponentDoc[] = [
     name: 'Stack', slug: 'stack', exports: ['Stack'],
     summary: 'A vertical stack with a --sp-* gap: groups on a page, fields in a form. Replaces flex-column feature CSS.',
     props: [
-      p('gap', GAP, 'Space step between children (the --sp-* name)', "'6'"),
+      p('gap', GAP, 'Space between children in px, a --space-* step', "'12'"),
       p('align', "'stretch' | 'start' | 'center' | 'end'", 'Cross-axis alignment', "'stretch'"),
       p('as', "'div' | 'section' | 'ul' | 'ol' | 'header' | 'footer' | 'main' | 'nav' | 'form'", 'Element', "'div'"),
     ],
@@ -300,7 +170,7 @@ export const COMPONENTS: ComponentDoc[] = [
     name: 'Inline', slug: 'inline', exports: ['Inline'],
     summary: 'A horizontal run with a --sp-* gap, centred on the cross axis: a header with its action, a row of buttons or chips.',
     props: [
-      p('gap', GAP, 'Space step between children', "'4'"),
+      p('gap', GAP, 'Space between children in px, a --space-* step', "'8'"),
       p('wrap', 'boolean', 'Wraps onto more lines'),
       p('justify', "'start' | 'between' | 'end' | 'center'", 'Main-axis placement', "'start'"),
       p('align', "'center' | 'start' | 'baseline' | 'stretch'", 'Cross-axis alignment', "'center'"),
@@ -359,12 +229,11 @@ export const COMPONENTS: ComponentDoc[] = [
       p('multiline', 'boolean', 'Renders a textarea'),
       p('rows', 'number', 'Textarea height in lines', '3'),
       p('bare', 'boolean', 'The control alone, without label or frame, for composers and inline editors whose container draws the field'),
-      p('look', "'dl'", 'The design language field: 26px, 4px radius, 1px accent ring on focus'),
       p('onChange', '(e: ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => void', 'Native change event from the input or textarea'),
       p('ref', 'Ref<HTMLInputElement> | Ref<HTMLTextAreaElement>', 'The input, or the textarea with multiline'),
     ],
-    keys: keysOf<TextFieldProps, NativeInput>()('label', 'hint', 'error', 'invalid', 'size', 'multiline', 'rows', 'bare', 'look', 'onChange', 'ref'),
-    variants: ['sm', 'md', 'lg', 'with hint', 'invalid', 'disabled', 'read-only', 'multiline', 'no label', 'look dl'],
+    keys: keysOf<TextFieldProps, NativeInput>()('label', 'hint', 'error', 'invalid', 'size', 'multiline', 'rows', 'bare', 'onChange', 'ref'),
+    variants: ['sm', 'md', 'lg', 'with hint', 'invalid', 'disabled', 'read-only', 'multiline', 'no label', 'search and message'],
     do: 'A short label and, only when needed, one hint line: "Name", "As on the invoice"',
     dont: 'A sentence of help text under every field, or red colour without words saying what is wrong',
   },
@@ -584,7 +453,7 @@ export const COMPONENTS: ComponentDoc[] = [
       p('label', 'ReactNode', 'The row text; truncates after the description'),
       p('description', 'ReactNode', 'Dimmed text after the label; truncates first'),
       p('trailing', 'ReactNode', 'Badge, status letter or counts shown at rest'),
-      p('actions', 'ReactNode', 'DlIconButtons shown on hover or focus in place of trailing'),
+      p('actions', 'ReactNode', 'IconButtons shown on hover or focus in place of trailing'),
       p('menu', 'ReactNode', 'MenuItems: adds a More button to the actions and opens the same menu on right-click at the pointer'),
       p('selected', 'boolean', 'Selected colour; accent-tinted while the list has focus'),
       p('tip', 'string', 'Full text for the tooltip when the label is cut off (defaults to a string label)'),
@@ -605,7 +474,7 @@ export const COMPONENTS: ComponentDoc[] = [
       p('label', 'ReactNode', 'Section name, shown uppercase'),
       p('count', 'number | string', 'Count badge on the right'),
       p('meta', 'ReactNode', 'Always shown on the right before the count (branch, filter)'),
-      p('actions', 'ReactNode', 'DlIconButtons shown on hover or focus'),
+      p('actions', 'ReactNode', 'IconButtons shown on hover or focus'),
       p('open', 'boolean', 'Folded state, with onToggle'),
       p('onToggle', '() => void', 'Makes the label a button that folds the section'),
       p('className', 'string', 'Extra class on the header'),
@@ -616,7 +485,7 @@ export const COMPONENTS: ComponentDoc[] = [
     dont: 'A header with its own background or a box around the list',
   },
   {
-    name: 'DlButton', slug: 'dlbutton', exports: ['DlButton', 'SplitButton'],
+    name: 'Button', slug: 'button', exports: ['Button', 'SplitButton', 'ShowAll', 'ShowToggle', 'Pressable'],
     summary: 'The design language text button: primary (one per view), secondary or ghost; 26px with 12px text, or 22px small; hover fades in 100ms; disabled at 0.4; loading spins. SplitButton is a primary action with a Menu of related ones.',
     props: [
       p('variant', "'primary' | 'secondary' | 'ghost' | 'danger'", 'Filled accent, filled neutral, text only, or neutral with error text', "'secondary'"),
@@ -627,13 +496,13 @@ export const COMPONENTS: ComponentDoc[] = [
       p('target', 'string', 'Link target; adds rel=noreferrer'),
       p('children', 'ReactNode', 'Label'),
     ],
-    keys: keysOf<DlButtonProps, Omit<ComponentPropsWithRef<'button'>, 'children'>>()('variant', 'small', 'icon', 'loading', 'href', 'target', 'children'),
+    keys: keysOf<ButtonProps, Omit<ComponentPropsWithRef<'button'>, 'children'>>()('variant', 'small', 'icon', 'loading', 'href', 'target', 'children'),
     variants: ['primary', 'secondary', 'ghost', 'small', 'disabled', 'loading', 'split'],
-    do: 'One primary DlButton per view; related actions in its SplitButton menu',
+    do: 'One primary Button per view; related actions in its SplitButton menu',
     dont: 'Two primary buttons side by side, or three buttons where one split button fits',
   },
   {
-    name: 'DlIconButton', slug: 'dliconbutton', exports: ['DlIconButton', 'CopyButton'],
+    name: 'IconButton', slug: 'iconbutton', exports: ['IconButton', 'CopyButton'],
     summary: 'The design language icon button: a 16px codicon in a 20px box (rows) or 22px (toolbars), hover background fading in 100ms, pressed one step darker, disabled at 0.4, and its label always as the tooltip. CopyButton copies its text and shows a check labelled Copied for 1200ms instead of a toast.',
     props: [
       p('icon', 'string', 'Codicon name'),
@@ -643,7 +512,7 @@ export const COMPONENTS: ComponentDoc[] = [
       p('spin', 'boolean', 'Spins the glyph'),
       p('href', 'string', 'Renders a link that opens in a new tab'),
     ],
-    keys: keysOf<DlIconButtonProps, Omit<ComponentPropsWithRef<'button'>, 'children'>>()('icon', 'label', 'toolbar', 'on', 'spin', 'href'),
+    keys: keysOf<IconButtonProps, Omit<ComponentPropsWithRef<'button'>, 'children'>>()('icon', 'label', 'toolbar', 'on', 'spin', 'href'),
     variants: ['row', 'toolbar', 'on', 'disabled', 'in a row', 'copy'],
     do: 'A grey glyph with a short title-case label: "Stage Changes"',
     dont: 'A coloured glyph, or an icon button whose meaning needs a sentence',

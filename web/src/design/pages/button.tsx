@@ -1,24 +1,21 @@
-import { Button, Pressable } from '../../ui';
+import { Button, Inline, MenuItem, SplitButton } from '../../ui';
 import { Story } from '../parts';
-
-const sizes = ['sm', 'md', 'lg'] as const;
-const variants = ['filled', 'tinted', 'gray', 'plain', 'danger'] as const;
 
 export default function ButtonDemo() {
   return (
     <>
-      {sizes.map((size) => (
-        <Story key={size} label={size}>
-          {variants.map((variant) => <Button key={variant} variant={variant} size={size}>{variant}</Button>)}
-          <Button size={size} icon="add">With icon</Button>
-          <Button size={size} disabled>Disabled</Button>
-          <Button size={size} variant="primary">primary</Button>
-          <Button size={size} variant="secondary">secondary</Button>
-          <Button size={size} variant="quiet">quiet</Button>
-        </Story>
+      {(['primary', 'secondary', 'ghost'] as const).map((v) => (
+        <Story key={v} label={v}><Inline gap="16"><Button variant={v}>Commit</Button><Button variant={v} icon="check">Commit</Button></Inline></Story>
       ))}
-      <Story label="Pressable"><Pressable>Row title as text</Pressable><Pressable link>Meeting name as a link</Pressable></Story>
-      <Story label="focused"><div className="ds-focus ds-cases">{variants.map((variant) => <Button key={variant} variant={variant}>{variant}</Button>)}</div></Story>
+      <Story label="small"><Inline gap="16"><Button variant="primary" small>Save</Button><Button small>Cancel</Button></Inline></Story>
+      <Story label="disabled"><Inline gap="16"><Button variant="primary" disabled>Commit</Button><Button disabled>Cancel</Button></Inline></Story>
+      <Story label="loading"><Button variant="primary" loading>Committing</Button></Story>
+      <Story label="split">
+        <div className="ds-list">
+          <SplitButton label="Commit" icon="check" onClick={() => {}} menu={(close) => <><MenuItem icon="sparkle" onClick={close}>Write message with Claude</MenuItem><MenuItem icon="search" onClick={close}>Review changes with Claude</MenuItem></>} />
+        </div>
+      </Story>
+      <Story label="focused"><div className="ds-focus ds-cases"><Button variant="primary">Primary</Button><Button>Secondary</Button></div></Story>
     </>
   );
 }

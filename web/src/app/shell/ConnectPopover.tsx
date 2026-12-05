@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DlIconButton, SegmentedControl } from '../../ui';
+import { IconButton, SegmentedControl } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import QRCode from 'qrcode';
 import { useEscape } from '../../ui/util';
@@ -33,7 +33,7 @@ export function ConnectPopover({ onClose }: { onClose: () => void }) {
       <div className="switcher connect" onClick={(e) => e.stopPropagation()}>
         <div className="connect-head">
           <h2>Open on phone</h2>
-          <DlIconButton icon="close" label="Close" onClick={onClose} />
+          <IconButton icon="close" label="Close" onClick={onClose} />
         </div>
         {error && <div className="connect-body connect-msg">{error}</div>}
         {urls && urls.length === 0 && <div className="connect-body connect-msg">NetBird is not connected on this Mac.</div>}

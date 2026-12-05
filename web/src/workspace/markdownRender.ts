@@ -140,7 +140,7 @@ export function addStartButtons(root: ParentNode, tasks: SpecTask[]) {
     if (!tasks[i] || tasks[i].done) return;
     const doing = tasks[i].doing;
     const start = document.createElement(doing ? 'span' : 'button');
-    start.className = doing ? 'badge running doc-start' : 'btn btn-plain btn-sm doc-start';
+    start.className = doing ? 'badge running doc-start' : 'bt bt-ghost bt-sm doc-start';
     if (!doing) start.dataset.task = String(i);
     start.textContent = doing ? 'In progress' : 'Start';
     li.insertBefore(start, li.querySelector(':scope > ul, :scope > ol'));

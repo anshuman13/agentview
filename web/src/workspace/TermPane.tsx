@@ -35,7 +35,7 @@ export function Pane({ id, on, focus, clears, inputs, onGone }: { id: string; on
 
   useEffect(() => {
     const el = host.current!;
-    const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim();
+    const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-code').trim();
     const xt = new XTerm({ fontFamily: mono || "'SF Mono', Menlo, Monaco, monospace", fontSize: 13, scrollback: termSettings().scrollback, cursorBlink: true, theme: termTheme() });
     const retheme = () => (xt.options.theme = termTheme());
     window.addEventListener('agentview:theme', retheme);

@@ -66,7 +66,7 @@ test('the header links the chat PR with its check state', async () => {
 });
 
 test('the themes paint different backgrounds', async () => {
-  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--surf-bg').trim());
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const dark = await bg();

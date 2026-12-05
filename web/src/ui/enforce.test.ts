@@ -1,5 +1,6 @@
-// Design system enforcement: features build UI from `ui` components and tokens.
-// Existing violations sit in enforce.baseline.json (file -> rule -> count). The test fails when a count rises,
+// Design system enforcement: features build UI from `ui` components (ListRow, Button, IconButton, SectionHeader) and
+// the design language tokens (docs/design-system.md). The baseline is empty; violations sit in enforce.baseline.json
+// (file -> rule -> count) only while a migration is under way. The test fails when a count rises,
 // a new file or rule appears, or a count falls without the baseline being lowered, so the baseline only shrinks.
 // After a migration, lower the numbers by hand or run `ENFORCE_SHRINK=1 bun test src/ui/enforce.test.ts` in web/,
 // which only ever lowers or removes entries.
@@ -14,16 +15,19 @@ const src = path.join(__dirname, '..');
 const baselinePath = path.join(__dirname, 'enforce.baseline.json');
 
 export const RULES = [
-  'raw-button', // <button> outside ui/: use Button, IconButton or Chip
+  'raw-button', // <button> outside ui/: use Button, IconButton or FilterChip
+  'old-class', // a deleted system's class (btn, icon-btn, chip-btn, ui-row, ui-section, ui-card, ui-panel): use ListRow, Button or SectionHeader
   'raw-input', // <input>, <select>, <textarea>: use TextField, Select, Checkbox, Switch or RadioGroup
   'inline-style', // style={{ … }}: use a class and tokens
   'title-attr', // title= on an intrinsic element: use Tooltip
   'aria-role', // role="dialog|tab|listbox|menu": use Dialog, Tabs, QuickPick or Menu
   'css-px', // px other than 1px in features/*.css (media conditions exempt): use spacing and size tokens
-  'css-radius', // literal border-radius: use --radius-*
+  'css-old-token', // a deleted token (--sp-*, --fs-*, --type-*, --size-*, --control-*, --radius*, --font, --mono, old surfaces, --dur*, --ease)
+  'css-old-class', // a selector for a deleted system's class: style the ListRow, Button or SectionHeader classes
+  'css-radius', // literal border-radius: use --r-*
   'css-shadow', // literal box-shadow: use --shadow-*
   'css-colour', // #hex, rgb(), rgba(), hsl() or a named colour: use colour tokens
-  'css-duration', // literal duration in transition or animation: use --dur-* / motion tokens
+  'css-duration', // literal duration in transition or animation: use --t-quick, --t-open or the motion tokens
   'css-z', // numeric z-index: use --z-*
 ] as const;
 
@@ -35,6 +39,17 @@ const walk = (dir: string, keep: (name: string) => boolean, skipDir = (_: string
   });
 
 const ROLES = new Set(['dialog', 'tab', 'listbox', 'menu']);
+const OLD_CLASS = /(?<![\w-])(btn|icon-btn|chip-btn|ui-row|ui-section|ui-card|ui-panel)(?:-[\w-]+)?(?![\w-])/g;
+const OLD_TOKEN = /var\(--(sp-\d|fs-|type-|size-|control-|radius|font-serif|font-doc|font\)|mono\)|font-mono|bg\)|surface\)|raised\)|sunken\)|group-card\)|hover\)|selected\)|dur\b|dur-|ease\))/g;
+
+/** String literals in a className value: "a b", {'a'}, {cx('a', x && 'b')}, {`a ${b}`}. */
+const literals = (node: ts.Node): string[] => {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node.text];
+  if (ts.isTemplateExpression(node)) return [node.head.text, ...node.templateSpans.flatMap((t) => [...literals(t.expression), t.literal.text])];
+  const out: string[] = [];
+  ts.forEachChild(node, (c) => void out.push(...literals(c)));
+  return out;
+};
 
 /** TSX rules for one source file. */
 export function scanTsx(code: string, name = 'x.tsx'): Record<string, number> {
@@ -46,6 +61,10 @@ export function scanTsx(code: string, name = 'x.tsx'): Record<string, number> {
       const tag = node.tagName.getText(sf);
       const intrinsic = /^[a-z]/.test(tag) && !tag.includes('.');
       if (tag === 'button') add('raw-button');
+      for (const a of node.attributes.properties) {
+        if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== 'className' || !a.initializer) continue;
+        for (const lit of literals(a.initializer)) for (const _ of lit.matchAll(OLD_CLASS)) add('old-class');
+      }
       if (tag === 'input' || tag === 'select' || tag === 'textarea') add('raw-input');
       for (const a of node.attributes.properties) {
         if (!ts.isJsxAttribute(a)) continue;
@@ -86,9 +105,11 @@ export function scanCss(css: string): Record<string, number> {
   const out: Record<string, number> = {};
   const add = (rule: string, n = 1) => n && (out[rule] = (out[rule] ?? 0) + n);
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of text.matchAll(/([^{}]+)\{/g)) if (!/^\s*@/.test(m[1])) add('css-old-class', [...m[1].replace(/:[\w-]+(?=\()/g, '').matchAll(/\.(btn|icon-btn|chip-btn|ui-row|ui-section|ui-card|ui-panel)(?![\w-])|\.(?:ui-row|ui-section|ui-card|ui-panel)-[\w-]+/g)].length);
   for (const m of text.matchAll(/([-\w]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
     const prop = m[1].toLowerCase();
     const value = m[2].replace(/"[^"]*"|'[^']*'/g, '""').replace(/url\([^)]*\)/g, '');
+    add('css-old-token', [...value.matchAll(OLD_TOKEN)].length);
     add('css-px', [...value.matchAll(/(?<![\w.-])-?(\d*\.?\d+)px\b/g)].filter((p) => Number(p[1]) !== 1).length);
     const bare = stripVars(value);
     if (/radius$/.test(prop) && /(?<![\w-])(?!0(?![.\d]))\d*\.?\d+/.test(bare)) add('css-radius');
@@ -160,16 +181,17 @@ it('uses Button, not hand-made link or wk-act buttons, anywhere outside ui/', ()
 
 it('every rule id fires on a sample', () => {
   const tsx = scanTsx(
-    `const A = () => <div role="dialog" title="x" style={{ color: 'red' }}><button /><input /><select /><textarea /><Foo title="ok" role="tab" style={s} /></div>;`,
+    `const A = () => <div role="dialog" title="x" style={{ color: 'red' }} className="ui-row lr"><button className={cx('btn', on && 'icon-btn-sm')} /><input /><select /><textarea /><Foo title="ok" role="tab" style={s} className={"bt " + x} /></div>;`,
   );
-  expect(tsx).toEqual({ 'aria-role': 2, 'inline-style': 1, 'raw-button': 1, 'raw-input': 3, 'title-attr': 1 });
+  expect(tsx).toEqual({ 'aria-role': 2, 'inline-style': 1, 'old-class': 3, 'raw-button': 1, 'raw-input': 3, 'title-attr': 1 });
   const css = scanCss(`
     /* 9px #fff in a comment */
     @media (max-width: 700px) { .a:hover { padding: 4px 1px; margin: 0 -1px; } }
-    .b { border-radius: 6px; border-top-left-radius: var(--radius-sm); border-radius: 0; box-shadow: 0 1px 2px rgba(0,0,0,.2); box-shadow: var(--shadow-1); }
+    .lr .btn, .ui-row-title:hover, .lr { padding: var(--sp-4) var(--space-4); font: var(--fs-sm) var(--font); background: var(--surf-bg); }
+    .b { border-radius: 6px; border-top-left-radius: var(--r-control); border-radius: 0; box-shadow: 0 1px 2px rgba(0,0,0,.2); box-shadow: var(--shadow-1); }
     .c { color: #abc; background: white; border-color: transparent currentColor; outline-color: var(--green); background: hsl(1 2% 3%); }
-    .d { transition: opacity 120ms ease; transition: opacity var(--dur-fast); animation: spin 1s linear infinite; transition-delay: 0s; z-index: 10; z-index: var(--z-menu); }
+    .d { transition: opacity 120ms ease; transition: opacity var(--t-quick); animation: spin 1s linear infinite; transition-delay: 0s; z-index: 10; z-index: var(--z-menu); }
   `);
-  expect(css).toEqual({ 'css-colour': 4, 'css-duration': 2, 'css-px': 3, 'css-radius': 1, 'css-shadow': 1, 'css-z': 1 });
+  expect(css).toEqual({ 'css-colour': 4, 'css-duration': 2, 'css-old-class': 2, 'css-old-token': 3, 'css-px': 3, 'css-radius': 1, 'css-shadow': 1, 'css-z': 1 });
   expect(Object.keys({ ...tsx, ...css }).sort()).toEqual([...RULES].sort());
 });

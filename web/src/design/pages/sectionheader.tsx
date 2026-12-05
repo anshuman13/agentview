@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DlIconButton, ListRow, SectionHeader } from '../../ui';
+import { IconButton, ListRow, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Story } from '../parts';
 
@@ -15,7 +15,7 @@ export default function SectionHeaderDemo() {
           {open && <ListRow indent={2} icon="file" label="store.ts" />}
         </div>
       </Story>
-      <Story label="meta and actions"><div className="ds-list"><SectionHeader label="Source control" meta={<><Icon name="git-branch" />main</>} actions={<DlIconButton icon="refresh" label="Refresh" />} /></div></Story>
+      <Story label="meta and actions"><div className="ds-list"><SectionHeader label="Source control" meta={<><Icon name="git-branch" />main</>} actions={<IconButton icon="refresh" label="Refresh" />} /></div></Story>
     </>
   );
 }

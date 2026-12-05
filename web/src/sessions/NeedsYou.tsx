@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { matcher, queryWords } from '../codex/data/ask/match';
 import { notice, send, useStore } from '../app/store';
 import { attentionPost } from './sessionApi';
-import { DlIconButton, ListRow, SectionHeader } from '../ui';
+import { IconButton, ListRow, SectionHeader } from '../ui';
 import { ATTENTION_LABEL, type AttentionItem } from '../../../shared/protocol';
 import { ago } from '../ui/util';
 import { PullState, usePullRequests } from '../ops/pulls';
@@ -45,8 +45,8 @@ export function NeedsYou({ n, filter, children }: { n: number; filter: string; c
           description={<>{it.repo} · {it.fixing ? <span className="fixing">Fixing in {live.find((c) => c.id === it.fixing)?.title ?? 'a chat'}</span> : ATTENTION_LABEL[it.kind]}</>}
           trailing={pullOf(it) ? <PullState pr={pullOf(it)!} /> : ago(it.since)}
           actions={<>
-            <DlIconButton icon="sparkle" label="Ask the agent to handle this" onClick={() => void ask(it)} />
-            <DlIconButton icon="close" label="Dismiss until it changes" onClick={() => attentionPost('/api/attention/dismiss', it.id).catch(() => notice('Could not dismiss. It stays in Needs you.'))} />
+            <IconButton icon="sparkle" label="Ask the agent to handle this" onClick={() => void ask(it)} />
+            <IconButton icon="close" label="Dismiss until it changes" onClick={() => attentionPost('/api/attention/dismiss', it.id).catch(() => notice('Could not dismiss. It stays in Needs you.'))} />
           </>}
           onClick={() => { const id = it.chatId ?? it.fixing; id ? send({ type: 'view', id }) : window.open(it.url, '_blank'); }} />
       ))}

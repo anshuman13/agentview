@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import type { Fact, Page } from '../data/wiki/wiki';
 import { hasLiveClaims, wikiMarkdown } from '../data/wiki/wikiMarkdown';
-import { DlButton, MenuItem, MenuSeparator, MoreMenu, TextField } from '../../ui';
+import { Button, MenuItem, MenuSeparator, MoreMenu, TextField } from '../../ui';
 import { copyText, setView } from '../view';
 import { REVIEW } from './shared';
 import { pageTitle } from '../../../../shared/util';
@@ -27,10 +27,10 @@ export function WikiPageHead({ page, isMemory, groups, pending, renaming, setRen
   const pick = (run: () => void) => () => { setMenu(false); run(); };
   return (
     <>
-      {renaming === null ? <span role="heading" aria-level={1} className="wk-page-title">{pageTitle(page)}</span> : <TextField look="dl" autoFocus className="wk-rename" aria-label="Page title" value={renaming} onChange={(e) => setRenaming(e.target.value)} onFocus={(e) => e.target.select()} onBlur={onRename}
+      {renaming === null ? <span role="heading" aria-level={1} className="wk-page-title">{pageTitle(page)}</span> : <TextField autoFocus className="wk-rename" aria-label="Page title" value={renaming} onChange={(e) => setRenaming(e.target.value)} onFocus={(e) => e.target.select()} onBlur={onRename}
         onKeyDown={(e) => { if (e.key === 'Enter') onRename(); if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true; setRenaming(null); } }} />}
       <span className="wk-page-acts">
-          <DlButton icon="add" onClick={onPropose}>{isMemory ? 'Remember' : 'Propose claim'}</DlButton>
+          <Button icon="add" onClick={onPropose}>{isMemory ? 'Remember' : 'Propose claim'}</Button>
           <MoreMenu className="wk-stale-more" button={moreBtn} open={menu} setOpen={setMenu}>
             {!isMemory && <MenuItem icon="sparkle" onClick={pick(onAsk)}>Ask</MenuItem>}
             {!isMemory && <MenuItem icon="edit" onClick={pick(() => { cancelled.current = false; setRenaming(page.title ?? ''); })}>Rename</MenuItem>}

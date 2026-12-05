@@ -6,13 +6,13 @@ import { cx } from './util';
 export const cssVars = (vars: Record<`--${string}`, string | number>) => vars as CSSProperties;
 
 // Space steps: the --sp-* names, never pixel numbers.
-export type Gap = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '10' | '12' | '16' | '20' | '24';
-export const GAPS: readonly Gap[] = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '10', '12', '16', '20', '24'];
+export type Gap = '0' | '2' | '4' | '6' | '8' | '12' | '16' | '24';
+export const GAPS: readonly Gap[] = ['0', '2', '4', '6', '8', '12', '16', '24'];
 
 type Box = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & { children?: ReactNode };
 
 // A vertical stack with --sp-* gaps; replaces flex-column feature CSS.
-export function Stack({ gap = '6', align = 'stretch', as: As = 'div', className, children, ...rest }: {
+export function Stack({ gap = '12', align = 'stretch', as: As = 'div', className, children, ...rest }: {
   gap?: Gap;
   align?: 'stretch' | 'start' | 'center' | 'end';
   as?: 'div' | 'section' | 'ul' | 'ol' | 'header' | 'footer' | 'main' | 'nav' | 'form';
@@ -22,7 +22,7 @@ export function Stack({ gap = '6', align = 'stretch', as: As = 'div', className,
 }
 
 // A horizontal run with --sp-* gaps, centred on the cross axis; wraps when asked.
-export function Inline({ gap = '4', wrap, justify = 'start', align = 'center', className, children, ...rest }: {
+export function Inline({ gap = '8', wrap, justify = 'start', align = 'center', className, children, ...rest }: {
   gap?: Gap;
   wrap?: boolean;
   justify?: 'start' | 'between' | 'end' | 'center';

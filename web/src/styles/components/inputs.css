@@ -2,8 +2,8 @@ input, textarea {
   background: var(--field);
   color: var(--fg);
   border: 1px solid transparent;
-  border-radius: var(--radius);
-  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-dialog);
+  padding: var(--space-4) var(--space-8);
   font: inherit;
   width: 100%;
 }
@@ -12,6 +12,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--border-strong); 
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 textarea { resize: none; }
 select {
-  background: var(--field); color: var(--fg); border: 1px solid transparent; border-radius: var(--radius);
-  font: inherit; font-size: var(--fs-xs); padding: 1px var(--sp-2);
+  background: var(--field); color: var(--fg); border: 1px solid transparent; border-radius: var(--r-dialog);
+  font: inherit; font-size: var(--text-meta); padding: 1px var(--space-4);
 }

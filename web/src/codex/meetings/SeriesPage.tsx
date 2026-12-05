@@ -6,7 +6,7 @@ import { cadenceOf, meetingState, nextInSeries, parseSeriesKey, seriesMeetings, 
 import { NOTES_TEMPLATES, notesTemplateChips, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
 import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
-import { DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SectionHeader, toast } from '../../ui';
+import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SectionHeader, toast } from '../../ui';
 import { plural, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useMinute } from '../tasks/split';
@@ -48,8 +48,8 @@ export function SeriesPage({ series }: { series: string }) {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
-        <DlButton variant="ghost" small onClick={back}>Meetings</DlButton>
+        <IconButton icon="arrow-left" label="Back" onClick={back} />
+        <Button variant="ghost" small onClick={back}>Meetings</Button>
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
@@ -57,8 +57,8 @@ export function SeriesPage({ series }: { series: string }) {
             <>
               <div className="mt-title"><SectionHeader label={meetingTitle(members[0])} meta={(
                 <>
-                  {next && <DlButton variant="primary" small onClick={() => openMeeting(next)}>Open next</DlButton>}
-                  <span className="mt-series-more"><DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+                  {next && <Button variant="primary" small onClick={() => openMeeting(next)}>Open next</Button>}
+                  <span className="mt-series-more"><IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
                     {menu && (
                       <Menu trigger={more} onClose={() => setMenu(false)}>
                         {calendar && <MenuItem icon="calendar" href={calendar} onClick={() => setMenu(false)}>Open calendar</MenuItem>}

@@ -174,32 +174,6 @@ characters stays plain outside the editor.
 
 `/design` is the design system site (web/src/design/Site.tsx): a side nav with an Overview, one page per guide in `docs/design/` (Guidelines, rendered from the Markdown by `design/guides/GuidePage.tsx`, live Do / Don't examples from `design/guides/examples.tsx`, checked by `design/guides/guides.test.tsx`), one page per token group (colour, type, spacing and size, radius, elevation, motion) and one page per component, opened from Settings, About, in dev mode or when the hub reports debug. Features import every component from `web/src/ui` (the index, `ui/index.ts`), never from a file inside it; `ui/index.test.ts` fails on a deep import of a name the index exports, and each component has a `<Name>Props` type there. A component page shows its live demo (`web/src/design/pages/<slug>.tsx`), a props table and a Do / Don't pair from its doc record in `web/src/design/docs.ts`, whose `keys` list is type-checked against the component's own props, so the table cannot drift. Token pages list every token of their group from `tokens.css` (grouped in `design/tokens.ts`) with its live value in the current theme and a sample. The URL carries the state: `/design/<slug>?theme=light|dark&width=phone|desktop`, all optional, unknown slugs show the Overview and unknown values are ignored, for example `/design/chip?theme=light&width=phone`. A query theme is not saved as the app theme. The toolbar's link button copies the page URL. A new primitive gets an export in `ui/index.ts`, a doc record, a demo page and a section here; `web/src/design/stories.test.tsx` checks all four and that every grouped token is on its page.
 
-### Button (iOS button styles)
-`<Button variant size icon href>`; `.btn .btn-{variant} .btn-{size}`. With `href` (plus `target`, `rel`) it renders an `<a>` with the same classes, for buttons that open a link. Variants filled, tinted, gray, plain,
-danger; sizes sm 28px and md 34px (`--radius` 8px, Claude desktop buttons, 26 Nov 2026), lg 50px (12px radius, 17px semibold).
-Gray and plain lay a neutral `--fg` layer at `--state-hover-control` (11% light, 8% dark: Claude #E5E5E5 / #3F3F3F) on hover and press; filled, tinted and danger keep their own colour at `--state-hover`. Pressed equals hover, with no scale. Android `Button` uses `Tokens.radius` for sm and md.
-On coarse pointers sm and md keep their look but get a 44px hit area (an `::after` layer).
-Old names still work: primary is filled, secondary (default) is gray, quiet is plain.
-`<Pressable link>` is the chromeless button for clickable text, row titles and tiles: it resets the native look (no padding, border or fill, inherited font and colour) and keeps the focus ring; `link` gives `--accent-text` and an underline on hover. The feature lays it out; it never draws its own button chrome.
-
-| Variant | Label | `--fill` |
-| --- | --- | --- |
-| filled | `--on-accent` | `--accent-fill` |
-| tinted | `--accent-text` | `--accent` at 15% |
-| gray (default) | `--accent-text` | `--hover` (systemFill) |
-| plain | `--accent-text` | none |
-| danger | `--err` | `--err` at 14% |
-
-### IconButton
-`<IconButton icon label size on>`; square, `--radius` 8px, `--fg-muted`, `--fg` on hover over an `--fg` layer at `--state-hover-control` (pressed the same), `.on`
-is `--accent-text`. 28 / 36px, 44px on touch (Material 48dp target, sized to iOS 44pt). 44px hit area at max-width 480px.
-Glyphs and sizes follow [Iconography](design/iconography.md).
-
-### Chip
-`<Chip on late size icon href>`; `.chip.chip-btn`. Filters and quick picks (Material filter chip). With `href` (plus `target`, `rel`) it renders an `<a>` with the same classes, for chips that open a link.
-Height `--size-2xl`, padding `--sp-4`, label type, `--radius` (8px). Quiet: `--fg-muted`, no fill; hover and press lay `--fg` at `--state-hover-control` like IconButton, with no press scale.
-On: `--fg` over neutral `--selected` (Claude segmented tab, 26 Nov 2026; Android `av.selected`, radius 8dp). Accent chips keep `--accent-soft`. Late: `--err`. Static `.chip` is a read-only tag. 44px hit area at max-width 480px.
-
 ### Field
 Fill `--field` (#F3F3F3 light, #2A2A2A dark, Claude desktop settings fields sampled 26 Nov 2026), no border at rest,
 `--border-strong` border while focused plus the focus ring on keyboard focus, `--radius` 8px, padding `--sp-2 --sp-4`,
@@ -216,21 +190,6 @@ outside closes. At max-width 480px the Menu is a bottom sheet portaled to the bo
 Icons in menus follow [Iconography](design/iconography.md#menus).
 `look="dl"` is the design language menu (Source control first, every menu by the old-system deletion): `popover="manual"` in the top layer, placed in script (`placeMenu`: below with left edges aligned, above only when it does not fit, right edges aligned when it does not fit to the right, clamped 2px inside the viewport), on `--surf-overlay` with a 1px border, `--shadow-md` and `--r-menu`, 24px items with 4px side margins and `--r-control`, `--overlay-hover` on hover and keyboard focus, shortcut 12px at 0.7, disabled 0.4. It fades and scales from 0.97 at the trigger corner in 120ms, not when opened by keyboard, and focuses its first item only when opened by keyboard (`lastInputWasKeyboard`).
 
-### Row
-Height `--row-h` 40px (`--touch` on coarse pointers), padding `--list-pad`. Leading check or
-icon, title in body type up to 2 lines, meta in label type `--meta-fg`, trailing
-IconButton sm or Chip shown on hover. Hairline only between groups.
-`<Row leading title meta trailing lines href onClick>` (web/src/ui/Row.tsx, components/rows.css): 48px
-minimum, title clamps to 1 or 2 lines, a hairline under each row starts at the title, state layers
-as buttons (hover instant, press equals hover, a current or selected row `--state-selected`, one step darker than hover), a button, a link (with href) or a plain div that holds its own controls and passes its props on (`plain`). A button or plain Row takes an optional `action` (one IconButton sm) beside it. Anatomy, left to right: optional leading (24px), title, one meta line, one state slot, optional menu. Title and meta wrap to 2 lines each before an ellipsis (web `lines = 2` by default, Android `lines = 2`, `metaLines = 2`); pass 1 only for a list where a second line would mislead. `state` is the slot, at most one Badge or one short Status language word, at least `--row-state-w` (80px, Android `rowStateW`) and growing to fit it, content at its right edge; a row without a state gives its text the full width. `menu` (the Menu items) adds the one IconButton sm "kebab-vertical" labelled More through the `action` wrapper, last in the row; a long press opens it unless the caller passes `onLongPress`. `trailing` stays for content outside the anatomy (chevrons, counts). `AskRow` (web/src/ui/AskRow.tsx) is a Row with up to two actions at the end (one primary item and a More menu), used for Show all and the overview ask rows. Status: built; the topic timeline and meeting actions in Meetings, the digest, brief and Prep cards, the wiki page claims and search hits, and the Settings page use it.
-
-Testing: Row and Chip are tested by rendering to static markup and asserting the root element, classes and each branch (plain, href, action) in `web/src/ui/Row.test.ts`, `longPress.test.ts` (the press timer) and `Button.test.ts`. A new branch or class on one of them needs a case in its test. `web/src/app/pages.smoke.test.tsx` renders Overview, Tasks, Meetings and `/design` on an empty store; a new top-level page or list gets a case there. `web/src/design/stories.test.tsx` checks that every primitive in this section has a page in `/design`.
-
-Accessibility: a Row that opens something (button or link) takes its name from title and meta, so both must be real text. An IconButton always has `label` (it becomes `aria-label` and shows as its Tooltip; no `title`). Menu items are `role="menuitem"` inside `role="menu"`.
-
-### AskRow
-`<AskRow title meta actions>` (`ui/AskRow.tsx`): a Row with up to two actions at its end, one primary Button sm and an optional More IconButton; see Row.
-
 ### Confirm
 `<Confirm title detail action run onClose input? neutral? extra?>` (`ui/Confirm.tsx`), raised through `confirm()` in `codex/view`: a Dialog with `alert`, icon, title, one detail line, an optional input, Cancel and one action named by its verb. Destructive by default (Button danger), `neutral` for a primary action. Focus on the action (or the input), Esc and the scrim cancel. Android: `ConfirmDialog` over `Dialog`.
 
@@ -239,14 +198,6 @@ Accessibility: a Row that opens something (button or link) takes its name from t
 Its two parts are exported for other pickers: `<Overlay label className onClose anchored? position?>` is the dimmed
 panel with Back (role dialog; the command palette and the shortcuts sheet use it), and `<Listbox>` is the `role="listbox"`
 option list of a combobox whose field keeps focus (composer `@`/`/` pop, wiki recipes, palette results).
-
-### Panel (EuiPanel)
-`<Panel title action padding>`; `.ui-panel`. Claude's list card (26 Nov 2026): `--group-card` fill (#F7F7F7 / #202020), `--radius-lg`, no shadow, hairline border in dark only. Android `Panel` uses `groupCard` with its hairline.
-Padding md `--sp-8`, sm `--sp-2 --sp-6` for panels holding rows. Optional header: title role
-on the left, an action (IconButton sm or Button quiet sm) on the right. No nested panels.
-
-### Card
-`<Card cover title meta selected>` and `<CardGrid>` in `ui/Card.tsx`; `.ui-card`, components/cards.css. A preview card for Travel trips and Sketches, styled as Claude's list card (26 Nov 2026): `--group-card` fill, `--radius-lg` (12px), no shadow, hairline border in dark only; hover and press a 3% `--fg` layer (#F0F0F0 vs Claude #F1F1F1). Cover on top (16:10, an img or iframe fills it), then the title (one line) and a meta caption; children (a state chip, totals) follow in the body. `selected` lays the neutral `--state-selected` layer with a `--border-strong` edge and sets `aria-pressed`. `CardGrid` fills columns of at least 220px and is one column at 600px and below. Tested in `web/src/ui/Card.test.ts`. Android: `Card` and `CardGrid` in `ui/Cards.kt` (`groupCard` fill with a hairline; selected is `av.selected` with a `borderStrong` hairline), columns from `cardColumns`, tested in `CardsTest.kt`.
 
 ### Badge
 `<Badge status label? reason? count?>` in `ui/Badge.tsx`; `.badge`. Pill, `--size-2xs` high, `--fs-2xs` 600, foreground `--bg`.
@@ -276,14 +227,6 @@ Overview cards (`.as-group`), the Meetings list and Meetings day groups are
 inset grouped lists: page `--bg` (#191919 / #FFFFFF), card `--group-card`
 (#202020 / #F7F7F7), `--radius-lg` radius, no border, rows 44px minimum with a hairline
 inset to the text start. The Codex task lists, Goals, Search, Jobs and Summary (`.ui-group`), the editor Links, the wiki page claims and search hits (`.ui-group`) and the Meetings list (`.as-group` under `.mt-page`) use it. Section labels above cards are Footnote size, `--fg-muted`, sentence case. On desktop (above 900px) every sidebar row (chat rows, repo rows, file tree, Bin) is an inset pill (`--sp-4` margin, `--radius` 8px), and chat rows have no hairlines, like Claude's Recents; the phone chat list keeps its hairlines. Android keeps the grouped card, its `groupCard` fill already matches Claude's list card. A grouped card whose rows sit in wrappers (the Reply queue: `.ov-ask`) draws the inset hairline on the wrapper at the row's text start (52px with a lead, else `--list-pad`), never on the row and never full width.
-
-### Section header
-A header that heads a list of rows shows its full row count as the quiet Badge (`count={sectionCount(n)}`), including rows behind "Show all N" or a cap, and omits it at 0. A header over a single card, form or free text shows none. Series counts only its repeated rows, the rest are context.
-
-Label type, `--fg-muted`, padding `--sp-4 --list-pad`, optional count Badge quiet and a
-trailing IconButton sm (a text Button sm plain is allowed too). 44px hit area at max-width 480px. Collapsible headers rotate a chevron; no fill, state layer on hover.
-`<Section label count action open onToggle>` (web/src/ui/Section.tsx, components/sections.css); with
-`onToggle` the header is a button with `aria-expanded`. At max-width 480px a header that heads a group in Tasks, Meetings or the Today block is sticky at the top of its scroll container, opaque `--bg`, `--z-raised`. Status: built; the Meetings day headers, the Codex page and tag page headers, the reply draft header, the Deploy log, the MCP detail pane, every Fold, the report card and next-meeting card heads and the Week goals card and the Settings page use it.
 
 ### Stack
 `<Stack gap align as>` (`ui/Layout.tsx`, `components/layout.css`): a column with a gap from the `--sp-*` steps, named
@@ -430,7 +373,7 @@ indeterminate segment sliding over `--pulse`. Show the count beside it ("3 of 4"
 8px steps, a twistie when `expanded` is set, a bare 16px icon 8px before the label, the label, then the description
 dimmed on the same line; the description truncates before the label, and a cut-off label shows its full text (or `tip`)
 as a Tooltip. The trailing slot is at least 44px (`--w-trail`): `trailing` (badge, status letter, +/- counts) at rest
-and `actions` (DlIconButtons) on hover or keyboard focus in the same place over the row colour, so nothing reflows.
+and `actions` (IconButtons) on hover or keyboard focus in the same place over the row colour, so nothing reflows.
 The whole row is one hover and click target; Enter and Space click it. Hover is instant (`--list-hover`); selected is
 `--list-selected`, and `--list-focus-selected` while the list has focus; the focus ring is 1px at -1px.
 `<RowList label>` holds the rows as a `role="tree"` with one tab stop (the selected row, else the first), arrows,
@@ -441,15 +384,15 @@ Home, End and type-ahead (`ui/a11y`). Source control is the first screen on it. 
 (instantly), `meta` always on the right (a branch, a base picker), a count badge, and `actions` on hover or focus.
 Status: built.
 
-### DlButton (design language)
-`<DlButton variant small icon loading>` (`.bt`): primary (`--accent-fill`), secondary (`--list-selected`) or ghost;
+### Button (design language)
+`<Button variant small icon loading>` (`.bt`): primary (`--accent-fill`), secondary (`--list-selected`) or ghost;
 26px with 12px text and 4px 8px padding, 22px `small`; hover fades in `--t-quick` on `--curve`, pressed one step
 darker, disabled 0.4, focus ring 2px out, `loading` spins the icon and disables it. One primary per view.
-`<SplitButton label icon onClick menu>` is a primary DlButton with a chevron that opens a `look="dl"` Menu of related
+`<SplitButton label icon onClick menu>` is a primary Button with a chevron that opens a `look="dl"` Menu of related
 actions (Source control's Commit). Named Dl until the old Button is deleted, then renamed Button. Status: built.
 
-### DlIconButton (design language)
-`<DlIconButton icon label toolbar on spin>` (`.ib`): a 16px codicon in a 20px box (rows) or 22px (`toolbar`),
+### IconButton (design language)
+`<IconButton icon label toolbar on spin>` (`.ib`): a 16px codicon in a 20px box (rows) or 22px (`toolbar`),
 transparent until hover, which fades in an `--fg` layer at 10% over `--t-quick` (16% pressed); disabled 0.4; the
 label is the accessible name and always the Tooltip. Named Dl until the old IconButton is deleted. Status: built.
 

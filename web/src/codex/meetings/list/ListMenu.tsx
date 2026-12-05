@@ -3,7 +3,7 @@ import { useCodex } from '../../data';
 import { rowKey } from '../../data/sync';
 import { MEETING_CHIPS, type MeetingChip } from '../../data/meetings/meetings';
 import { newNotes } from './newNotes';
-import { DlIconButton, Menu, MenuItem, MenuSeparator, toast } from '../../../ui';
+import { IconButton, Menu, MenuItem, MenuSeparator, toast } from '../../../ui';
 import { setView, useView } from '../../view';
 import { useSnackTask } from '../../tasks/useSnackTask';
 
@@ -31,7 +31,7 @@ export function ListMenu({ mode, setMode, chips, toggleChip, trackTopic }: Props
   }, 'Calendar sync failed');
   return (
     <span className="mt-head-more">
-      <DlIconButton ref={moreBtn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <IconButton ref={moreBtn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={moreBtn} onClose={() => setMenu(false)}>
           {MODES.map(([m, label, icon]) => <MenuItem key={m} icon={mode === m ? 'check' : icon} onClick={pick(() => setMode(mode === m ? '' : m))}>{label}</MenuItem>)}

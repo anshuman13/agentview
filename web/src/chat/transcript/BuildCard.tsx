@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SpawnedBuild } from '../../../../shared/protocol';
 import { useStore } from '../../app/store';
-import { DlButton, ListRow } from '../../ui';
+import { Button, ListRow } from '../../ui';
 import { showChat } from '../../sessions/openChat';
 import { fetchSpawnedBuilds } from '../chatApi';
 import { buildCard } from './buildCardLogic';
@@ -31,7 +31,7 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
   return (
     <div className="tr-build tr-act">
       <ListRow role={go ? 'button' : 'group'} tabIndex={go ? 0 : -1} aria-selected={undefined} icon="tools" label={card.title ? `Build: ${card.title}` : 'Build'} description={meta}
-        trailing={go && <DlButton variant="ghost" small tabIndex={-1} onClick={(e) => { e.stopPropagation(); go(); }}>Open</DlButton>} onClick={go} />
+        trailing={go && <Button variant="ghost" small tabIndex={-1} onClick={(e) => { e.stopPropagation(); go(); }}>Open</Button>} onClick={go} />
     </div>
   );
 }

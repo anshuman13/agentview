@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Job } from '../data/wiki/wiki';
-import { DlButton, DlIconButton, ListRow, SectionHeader, Switch, TextField, useReturnFocus } from '../../ui';
+import { Button, IconButton, ListRow, SectionHeader, Switch, TextField, useReturnFocus } from '../../ui';
 import { useOnUnmount } from '../../ui/util';
 import { setView, useEscapeBack } from '../view';
 import { useMinute } from '../tasks/split';
@@ -50,8 +50,8 @@ export function JobPage({ j }: { j: Job }) {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
-        <DlButton variant="ghost" small onClick={back}>Jobs</DlButton>
+        <IconButton icon="arrow-left" label="Back" onClick={back} />
+        <Button variant="ghost" small onClick={back}>Jobs</Button>
       </header>
       <div className="wk-scroll">
         <article className="mt-page">

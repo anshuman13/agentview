@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
-import { DlButton, DlIconButton, SplitButton } from './DlButton';
+import { Button, IconButton, SplitButton } from './Button';
 import { ListRow, RowList } from './ListRow';
 import { SectionHeader } from './SectionHeader';
 import { placeTip } from './Tooltip';
@@ -11,7 +11,7 @@ const view = { width: 1280, height: 800 };
 
 describe('ListRow', () => {
   it('draws icon, label, description and the trailing slot with rest content and actions', () => {
-    const s = html(<ListRow icon="file" label="login.ts" description="src" trailing="M" actions={<DlIconButton icon="add" label="Stage" />} />);
+    const s = html(<ListRow icon="file" label="login.ts" description="src" trailing="M" actions={<IconButton icon="add" label="Stage" />} />);
     expect(s).toMatch(/^<div role="treeitem" tabindex="-1" aria-selected="false" class="lr lr-tree"/);
     expect(s).toContain('<span class="lr-icon"><i aria-hidden="true" class="codicon codicon-file icon"></i></span>');
     expect(s).toContain('<span class="lr-label">login.ts</span>');
@@ -49,7 +49,7 @@ describe('ListRow', () => {
 
 describe('SectionHeader', () => {
   it('is a fold button with count, meta and actions when it folds', () => {
-    const s = html(<SectionHeader label="Changes" count={3} meta="main" actions={<DlIconButton icon="add" label="Stage All" />} open onToggle={() => {}} />);
+    const s = html(<SectionHeader label="Changes" count={3} meta="main" actions={<IconButton icon="add" label="Stage All" />} open onToggle={() => {}} />);
     expect(s).toMatch(/^<div class="sh"><button type="button" class="sh-head" aria-expanded="true"><i[^>]*codicon-chevron-down/);
     expect(s).toContain('<span class="sh-meta">main</span><span class="sh-count">3</span>');
     expect(s).toContain('<span class="sh-acts">');
@@ -60,14 +60,14 @@ describe('SectionHeader', () => {
   });
 });
 
-describe('DlButton', () => {
+describe('Button', () => {
   it('has the three variants and the small size', () => {
-    for (const v of ['primary', 'secondary', 'ghost'] as const) expect(html(<DlButton variant={v}>Go</DlButton>)).toContain(`class="bt bt-${v}"`);
-    expect(html(<DlButton small>Go</DlButton>)).toContain('class="bt bt-secondary bt-sm"');
+    for (const v of ['primary', 'secondary', 'ghost'] as const) expect(html(<Button variant={v}>Go</Button>)).toContain(`class="bt bt-${v}"`);
+    expect(html(<Button small>Go</Button>)).toContain('class="bt bt-secondary bt-sm"');
   });
 
   it('spins and disables while loading', () => {
-    const s = html(<DlButton icon="check" loading>Commit</DlButton>);
+    const s = html(<Button icon="check" loading>Commit</Button>);
     expect(s).toContain('disabled=""');
     expect(s).toContain('aria-busy="true"');
     expect(s).toContain('codicon-loading');
@@ -81,9 +81,9 @@ describe('DlButton', () => {
   });
 });
 
-describe('DlIconButton', () => {
+describe('IconButton', () => {
   it('names the button with its label and shows it as the tooltip', () => {
-    const s = html(<DlIconButton icon="refresh" label="Refresh" toolbar on />);
+    const s = html(<IconButton icon="refresh" label="Refresh" toolbar on />);
     expect(s).toMatch(/^<button type="button" aria-label="Refresh" aria-pressed="true" class="ib ib-toolbar on"/);
     expect(s).toContain('role="tooltip"');
     expect(s).not.toContain('aria-describedby');

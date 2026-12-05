@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Dialog, Inline, Row, Section, TextField } from '../../ui';
+import { Dialog, Button, Inline, ListRow, SectionHeader, TextField } from '../../ui';
 import { Story } from '../parts';
 
 export default function DialogDemo() {
@@ -9,7 +9,7 @@ export default function DialogDemo() {
       <Story label="open"><Button onClick={() => setOpen(true)}>Open dialog</Button></Story>
       {(['sm', 'md'] as const).map((size) => (
         <Story key={size} label={size}>
-          <Dialog modal={false} size={size} title="Share this list" detail="People you add can see and edit it" onClose={() => {}} actions={<><Button>Cancel</Button><Button variant="filled">Share</Button></>} />
+          <Dialog modal={false} size={size} title="Share this list" detail="People you add can see and edit it" onClose={() => {}} actions={<><Button>Cancel</Button><Button variant="primary">Share</Button></>} />
         </Story>
       ))}
       <Story label="alert with icon">
@@ -17,17 +17,17 @@ export default function DialogDemo() {
       </Story>
       <Story label="bare">
         <Dialog modal={false} bare title="Runs" onClose={() => {}}>
-          <Section label="Runs" />
-          <Row plain title="Morning digest" meta="Ran 2h ago" />
+          <SectionHeader label="Runs" />
+          <ListRow size="nav" label="Morning digest" description="Ran 2h ago" />
         </Dialog>
       </Story>
       <Story label="with a field">
-        <Dialog modal={false} icon="edit" title="Rename list" onClose={() => {}} actions={<><Button>Cancel</Button><Button variant="filled">Rename</Button></>}>
+        <Dialog modal={false} icon="edit" title="Rename list" onClose={() => {}} actions={<><Button>Cancel</Button><Button variant="primary">Rename</Button></>}>
           <TextField label="Name" defaultValue="Groceries" />
         </Dialog>
       </Story>
       {open && (
-        <Dialog title="Share this list" detail="People you add can see and edit it" onClose={() => setOpen(false)} actions={(close) => <Inline gap="4"><Button onClick={close}>Cancel</Button><Button variant="filled" onClick={close}>Share</Button></Inline>}>
+        <Dialog title="Share this list" detail="People you add can see and edit it" onClose={() => setOpen(false)} actions={(close) => <Inline gap="8"><Button onClick={close}>Cancel</Button><Button variant="primary" onClick={close}>Share</Button></Inline>}>
           <TextField label="Email" placeholder="name@example.com" />
         </Dialog>
       )}

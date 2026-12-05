@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { DlButton, ListRow, SectionHeader, ShowAll, TextField, toast } from '../../ui';
+import { Button, ListRow, SectionHeader, ShowAll, TextField, toast } from '../../ui';
 import { reveal } from '../../ui/util';
 import { clearHistory } from '../replyHistory';
 
@@ -57,9 +57,9 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
         : <div className="as-draft-text">{row.draft}</div>}
       {error && <div className="as-draft-err">Not sent: {error}</div>}
       <div className="as-draft-bar">
-        <DlButton small variant={mine ? 'ghost' : undefined} icon={sending ? 'loading' : error ? 'refresh' : 'send'} disabled={sending} onMouseDown={(e) => e.preventDefault()} onClick={() => void send()}>{error ? 'Retry' : mine ? 'Send note' : 'Send'}</DlButton>
-        {!editing && <DlButton variant="ghost" small icon="edit" onClick={() => setEditing(true)}>Edit</DlButton>}
-        <DlButton variant="ghost" small icon="close" disabled={sending} onClick={() => void skip()}>Skip</DlButton>
+        <Button small variant={mine ? 'ghost' : undefined} icon={sending ? 'loading' : error ? 'refresh' : 'send'} disabled={sending} onMouseDown={(e) => e.preventDefault()} onClick={() => void send()}>{error ? 'Retry' : mine ? 'Send note' : 'Send'}</Button>
+        {!editing && <Button variant="ghost" small icon="edit" onClick={() => setEditing(true)}>Edit</Button>}
+        <Button variant="ghost" small icon="close" disabled={sending} onClick={() => void skip()}>Skip</Button>
       </div>
     </div>
   );

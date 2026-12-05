@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { send, useStore } from '../app/store';
-import { Badge, Confirm, type ConfirmRequest, cssVars, Dialog, DlButton, Panel, sectionCount, SectionHeader, TextField } from '../ui';
+import { Badge, Confirm, type ConfirmRequest, cssVars, Dialog, Button, sectionCount, SectionHeader, TextField } from '../ui';
 import { money } from '../ui/util';
 import { billing } from '../../../shared/providers';
 import type { ChatRun, LiveChat } from '../../../shared/protocol';
@@ -13,17 +13,17 @@ function TriesColumns({ run, live, onOpen, onKeep }: { run: ChatRun; live: LiveC
       {tries.map((t) => {
         const c = tryColumn(run, t, live);
         return (
-          <Panel key={c.n} padding="sm" className="tb-col">
+          <section key={c.n} className="tb-col">
             <div className="tb-head"><span className="tb-branch">{c.branch}</span><Badge {...c.state} /></div>
             <div className="tb-line">{c.line || 'No report yet'}</div>
             <div className="tb-meta">{c.edits ? `+${c.edits.add} -${c.edits.del}` : 'No edits'} · {money(c.cost, billing(run.provider))}</div>
             {!c.archived && (
               <div className="tb-actions">
-                <DlButton small onClick={() => onOpen(c.n)}>Open</DlButton>
-                <DlButton small onClick={() => onKeep(c.n)}>Keep try {c.n}</DlButton>
+                <Button small onClick={() => onOpen(c.n)}>Open</Button>
+                <Button small onClick={() => onKeep(c.n)}>Keep try {c.n}</Button>
               </div>
             )}
-          </Panel>
+          </section>
         );
       })}
     </div>
@@ -61,7 +61,7 @@ export function TriesBoard({ runId, onClose }: { runId: string; onClose: () => v
       {open > 0 && (
         <div className="tb-send">
           <TextField bare value={text} placeholder="Message to every open try" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && sendAll()} />
-          <DlButton variant="primary" small disabled={!text.trim()} onClick={sendAll}>Send to all</DlButton>
+          <Button variant="primary" small disabled={!text.trim()} onClick={sendAll}>Send to all</Button>
         </div>
       )}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}

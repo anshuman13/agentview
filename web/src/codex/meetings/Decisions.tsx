@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DlIconButton, EmptyState, ListRow, Select } from '../../ui';
+import { IconButton, EmptyState, ListRow, Select } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { decisionsMarkdown } from '../data/meetings/meetingMarkdown';
 import { decisionLog, type Meeting } from '../data/wiki/wiki';
@@ -24,7 +24,7 @@ export function Decisions({ meetings }: { meetings: Meeting[] }) {
             <option value="">Everyone</option>
             {people.map((p) => <option key={p} value={p}>{p}</option>)}
           </Select>}
-          {rows.length > 0 && <DlIconButton icon="copy" label="Copy as Markdown" onClick={copy} />}
+          {rows.length > 0 && <IconButton icon="copy" label="Copy as Markdown" onClick={copy} />}
         </div>
       )}
       {rows.length > 0 && (

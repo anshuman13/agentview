@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ACCOUNT_LABEL, type Account } from '../../../shared/protocol';
 import { send } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { CopyButton, DlButton, DlIconButton, EmptyState, Menu, MenuItem, SectionHeader, SegmentedControl, TextField, Tooltip } from '../ui';
+import { CopyButton, Button, IconButton, EmptyState, Menu, MenuItem, SectionHeader, SegmentedControl, TextField, Tooltip } from '../ui';
 import { ServerIcon, StatusCell } from './McpServiceRow';
 import { openConnectors, use } from './mcpActions';
 import { runnable, scopeInfo, shortName, toolGroups, toolInputParts, usageText, type Group, type Row, type Usage } from './mcpHelpers';
@@ -27,19 +27,19 @@ export function DetailHead({ row, st, label, canEdit, group, onGroup, hidden, on
       <span className="spacer" />
       <div className="mcp-detail-acts">
         {st.login && (st.login === 'claudeai' ? <ClaudeAiLogin name={row.name} live={Boolean(row.live)} account={row.account} /> : <Login name={row.name} live={Boolean(row.live)} />)}
-        {st.reconnect && <DlButton icon="debug-restart" onClick={() => send({ type: 'mcp_reconnect', name: row.name })}>Reconnect in chat</DlButton>}
-        {st.toggle === 'enable' && <DlButton icon="debug-start" onClick={() => send({ type: 'mcp_toggle', name: row.name, enabled: true })}>Enable</DlButton>}
-        {st.toggle === 'disable' && <DlButton icon="circle-slash" onClick={() => send({ type: 'mcp_toggle', name: row.name, enabled: false })}>Disable for this chat</DlButton>}
-        {st.use && <Tooltip text={`Ask ${label} to use this server in your next message`}><DlButton icon="comment" onClick={() => use(row.name)}>Add to chat</DlButton></Tooltip>}
+        {st.reconnect && <Button icon="debug-restart" onClick={() => send({ type: 'mcp_reconnect', name: row.name })}>Reconnect in chat</Button>}
+        {st.toggle === 'enable' && <Button icon="debug-start" onClick={() => send({ type: 'mcp_toggle', name: row.name, enabled: true })}>Enable</Button>}
+        {st.toggle === 'disable' && <Button icon="circle-slash" onClick={() => send({ type: 'mcp_toggle', name: row.name, enabled: false })}>Disable for this chat</Button>}
+        {st.use && <Tooltip text={`Ask ${label} to use this server in your next message`}><Button icon="comment" onClick={() => use(row.name)}>Add to chat</Button></Tooltip>}
         {canEdit && !row.live && !row.account && <AddToChat name={row.name} />}
-        {st.manage && <DlButton icon="key" onClick={() => openConnectors(row.account)}>Manage on claude.ai</DlButton>}
+        {st.manage && <Button icon="key" onClick={() => openConnectors(row.account)}>Manage on claude.ai</Button>}
         {row.connector?.signInUrl && <a className="bt bt-secondary" href={row.connector.signInUrl} target="_blank" rel="noreferrer"><Icon name="key" small /><span className="bt-label">Sign in</span></a>}
-        {row.connector && <DlButton icon={row.connector.enabled ? 'circle-slash' : 'debug-start'} onClick={() => onToggle(row.connector!.id, !row.connector!.enabled)}>{row.connector.enabled ? 'Turn off' : 'Turn on'}</DlButton>}
+        {row.connector && <Button icon={row.connector.enabled ? 'circle-slash' : 'debug-start'} onClick={() => onToggle(row.connector!.id, !row.connector!.enabled)}>{row.connector.enabled ? 'Turn off' : 'Turn on'}</Button>}
         {url && <a className="bt bt-secondary" href={row.command} target="_blank" rel="noreferrer"><Icon name="link-external" small /><span className="bt-label">Open URL</span></a>}
       </div>
-      <DlIconButton ref={more} icon="kebab-horizontal" label="More" toolbar aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)} />
+      <IconButton ref={more} icon="kebab-horizontal" label="More" toolbar aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)} />
       {menu && (
-        <Menu look="dl" trigger={more} onClose={() => setMenu(false)}>
+        <Menu trigger={more} onClose={() => setMenu(false)}>
           <MenuItem icon={hidden ? 'eye' : 'eye-closed'} onClick={() => { setMenu(false); onHide(); }}>{hidden ? 'Show' : 'Hide'}</MenuItem>
           {!row.account && <MenuItem icon="arrow-swap" onClick={() => { setMenu(false); onGroup(group === 'work' ? 'personal' : 'work'); }}>Move to {group === 'work' ? 'Personal' : 'Work'}</MenuItem>}
         </Menu>
@@ -88,16 +88,16 @@ export function DetailTools({ row, st, label }: { row: Row; st: McpDetailState; 
   const tools = (row.tools ?? []).filter((t) => !q || t.name.toLowerCase().includes(q.toLowerCase()) || t.title?.toLowerCase().includes(q.toLowerCase()) || t.description?.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="mcp-tools">
-      {row.tools?.length ? <div className="mcp-tools-head"><h3>Tools</h3>{row.tools.length > 6 && <TextField bare look="dl" className="mcp-tool-filter" placeholder="Filter tools" aria-label="Filter tools" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} />}</div> : null}
+      {row.tools?.length ? <div className="mcp-tools-head"><h3>Tools</h3>{row.tools.length > 6 && <TextField bare className="mcp-tool-filter ui-text" placeholder="Filter tools" aria-label="Filter tools" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} />}</div> : null}
       {tools.length > 0 && toolGroups(tools).map(([name, list]) => (
         <div key={name} className="mcp-tool-group">
           <SectionHeader label={name} count={list.length} open={!shut.has(name)} onToggle={() => setShut((s) => { const n = new Set(s); if (!n.delete(name)) n.add(name); return n; })} />
           {!shut.has(name) && <>
             {list.map((t) => (
               <div key={t.name} className={`mcp-tool ${run === t.name ? 'open' : ''}`}>
-                <div className="t"><Tooltip text={t.title ? t.name : undefined}><span className="n">{t.title || t.name}</span></Tooltip><span className="spacer" />{t.inputSchema && runnable(row) && <DlIconButton icon={run === t.name ? 'close' : 'play'} className="mcp-insert" on={run === t.name} label={run === t.name ? 'Close' : 'Run this tool'} onClick={() => setRun((r) => (r === t.name ? null : t.name))} />}{row.live && <DlIconButton icon="comment" className="mcp-insert" label={`Ask ${label} to use ${t.name} in your next message`} onClick={() => use(row.name, t.name)} />}</div>
+                <div className="t"><Tooltip text={t.title ? t.name : undefined}><span className="n">{t.title || t.name}</span></Tooltip><span className="spacer" />{t.inputSchema && runnable(row) && <IconButton icon={run === t.name ? 'close' : 'play'} className="mcp-insert" on={run === t.name} label={run === t.name ? 'Close' : 'Run this tool'} onClick={() => setRun((r) => (r === t.name ? null : t.name))} />}{row.live && <IconButton icon="comment" className="mcp-insert" label={`Ask ${label} to use ${t.name} in your next message`} onClick={() => use(row.name, t.name)} />}</div>
                 {t.description && <div className={`d ${expanded.has(t.name) ? 'all' : ''}`}>{t.description}</div>}
-                {t.description && t.description.length > 140 && !expanded.has(t.name) && <DlButton variant="ghost" small className="mcp-more" onClick={() => setExpanded((m) => new Set(m).add(t.name))}>Show more</DlButton>}
+                {t.description && t.description.length > 140 && !expanded.has(t.name) && <Button variant="ghost" small className="mcp-more" onClick={() => setExpanded((m) => new Set(m).add(t.name))}>Show more</Button>}
                 <ToolInputs schema={t.inputSchema} />
                 {run === t.name && <RunForm key={`${row.name}:${t.name}`} server={row.name} tool={t} />}
               </div>

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { dayNumber, featureRows, type Feature, type FeatureKind, type UsedFeature, type UseDays } from '../../../../shared/featureUse';
 import { ymd } from '../../../../shared/util';
-import { Dialog, DlButton, EmptyState, ListRow, LoadingBar, MenuItem, RowList, SectionHeader, SegmentedControl, toast } from '../../ui';
+import { Dialog, Button, EmptyState, ListRow, LoadingBar, MenuItem, RowList, SectionHeader, SegmentedControl, toast } from '../../ui';
 import { useLoad } from '../../ui/useLoad';
 import { appSettings } from '../appSettings';
 import { fetchFeatureUse, saveHiddenFeatures } from '../featureUseApi';
@@ -21,7 +21,7 @@ function FeatureSection<T extends Feature>({ label, rows, meta, menu }: { label:
       <RowList label={label}>
         {shown.map((r) => <ListRow key={r.id} label={r.label} description={meta(r)} menu={menu(r)} />)}
       </RowList>
-      {shown.length < rows.length && <DlButton variant="ghost" small className="st-more" onClick={() => setAll(true)}>Show all {rows.length}</DlButton>}
+      {shown.length < rows.length && <Button variant="ghost" small className="st-more" onClick={() => setAll(true)}>Show all {rows.length}</Button>}
     </section>
   );
 }
@@ -58,7 +58,7 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
         {on && <SegmentedControl label="Days" options={SPANS} value={String(span)} onChange={(v) => setSpan(v === '7' ? 7 : 30)} />}
       </div>
       <div className="st-dialog-body">
-        {error && <EmptyState look="line" title="Could not load feature use" action={<DlButton small onClick={retry}>Retry</DlButton>} />}
+        {error && <EmptyState look="line" title="Could not load feature use" action={<Button small onClick={retry}>Retry</Button>} />}
         {!rows && !error && <LoadingBar label="Loading feature use" />}
         {rows && (
           <>

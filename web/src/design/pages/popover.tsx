@@ -1,7 +1,7 @@
 import { Button, Checkbox, Popover, Stack, Text } from '../../ui';
 import { Story } from '../parts';
 
-const body = <Stack gap="3"><Text role="label">Show</Text><Checkbox label="Done tasks" defaultChecked /><Checkbox label="Snoozed tasks" /></Stack>;
+const body = <Stack gap="6"><Text role="label">Show</Text><Checkbox label="Done tasks" defaultChecked /><Checkbox label="Snoozed tasks" /></Stack>;
 
 export default function PopoverDemo() {
   return (

@@ -3,7 +3,7 @@ import { useAssistantStore, useAssistantData } from '../data';
 import type { ItemRow } from '../data/sync';
 import { errorText, splitTitle } from '../data/tasks/engine';
 import { queryWords, rowMatcher } from '../data/wiki/wiki';
-import { DlButton, DlIconButton, ListRow, RowList, SectionHeader, TextField, toast } from '../../ui';
+import { Button, IconButton, ListRow, RowList, SectionHeader, TextField, toast } from '../../ui';
 import { ago } from '../../ui/util';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { useFocusBack, useView } from '../view';
@@ -37,12 +37,12 @@ function NoteCard({ row }: { row: ItemRow }) {
   if (text !== null) {
     return (
       <div className="wk-note-edit">
-        <TextField look="dl" multiline rows={2} autoFocus value={text} aria-label="Note" onChange={(e) => { setText(e.target.value); setLine(caretLine(e.target)); }} onBlur={save} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
+        <TextField multiline rows={2} autoFocus value={text} aria-label="Note" onChange={(e) => { setText(e.target.value); setLine(caretLine(e.target)); }} onBlur={save} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
         <RelatedStrip text={line} profile={row.profile} skip={row.id} />
         <span className="wk-note-foot">
-          <DlButton small onMouseDown={(e) => e.preventDefault()} onClick={toTask}>Make task</DlButton>
+          <Button small onMouseDown={(e) => e.preventDefault()} onClick={toTask}>Make task</Button>
           <span className="spacer" />
-          <DlIconButton icon="trash" label="Delete" onMouseDown={(e) => e.preventDefault()} onClick={remove} />
+          <IconButton icon="trash" label="Delete" onMouseDown={(e) => e.preventDefault()} onClick={remove} />
         </span>
       </div>
     );
@@ -66,7 +66,7 @@ function NewNoteCard() {
   if (text === null) return <ListRow ref={card} size="nav" icon="add" label="New note" className="wk-add" onClick={() => setText('')} />;
   return (
     <div className="wk-note-edit">
-      <TextField look="dl" multiline rows={2} autoFocus value={text} placeholder="First line is the title" aria-label="New note" onChange={(e) => setText(e.target.value)} onBlur={create} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
+      <TextField multiline rows={2} autoFocus value={text} placeholder="First line is the title" aria-label="New note" onChange={(e) => setText(e.target.value)} onBlur={create} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
     </div>
   );
 }

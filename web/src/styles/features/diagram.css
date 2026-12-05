@@ -4,7 +4,7 @@
 .md-dia-err { margin-top: var(--space-4); color: var(--err); font-size: var(--text-small); }
 .ui-dialog-bare.dia-ed { gap: var(--space-12); width: min(calc(var(--space-24) * 46), calc(100% - var(--space-24) - var(--space-8))); max-height: 86%; }
 .dia-ed-panes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-12); min-height: 0; flex-shrink: 1; overflow: auto; }
-.dia-ed-src { min-height: calc(var(--h-tree) * 8); max-height: 60vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--field); font-family: var(--mono); font-size: var(--text-small); }
+.dia-ed-src { min-height: calc(var(--h-tree) * 8); max-height: 60vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--field); font-family: var(--font-code); font-size: var(--text-small); }
 .dia-ed-src .cm-editor { height: 100%; }
 .dia-ed-src .cm-editor.cm-focused { outline: none; }
 .dia-ed-src:focus-within { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }

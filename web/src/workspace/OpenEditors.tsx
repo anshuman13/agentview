@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { setOpened, useOpened } from './opened';
-import { DlIconButton, EmptyState, ListRow, RowList, SectionHeader } from '../ui';
+import { IconButton, EmptyState, ListRow, RowList, SectionHeader } from '../ui';
 import { save, stored } from '../ui/util';
 import { FileIcon } from './FileIcon';
 import { parentOf } from './useFileTree';
@@ -27,7 +27,7 @@ export function OpenEditors() {
         count={opened.length || undefined}
         open={editorsOpen}
         onToggle={() => setEditorsOpen(!editorsOpen)}
-        actions={opened.length > 0 && <DlIconButton icon="close-all" label="Close All Editors" onClick={() => { setOpened([]); setUi({ openFile: null, follow: false }); }} />}
+        actions={opened.length > 0 && <IconButton icon="close-all" label="Close All Editors" onClick={() => { setOpened([]); setUi({ openFile: null, follow: false }); }} />}
       />
       {editorsOpen && (
         <RowList label="Open editors" className="ex-editors">
@@ -45,7 +45,7 @@ export function OpenEditors() {
                 tip={f}
                 description={parentOf(f)}
                 actions={
-                  <DlIconButton icon="close" label={`Close ${name}`} onClick={(e) => {
+                  <IconButton icon="close" label={`Close ${name}`} onClick={(e) => {
                     const row = e.currentTarget.closest('.lr');
                     ((row?.nextElementSibling ?? row?.previousElementSibling) as HTMLElement | null | undefined)?.focus();
                     close(f);

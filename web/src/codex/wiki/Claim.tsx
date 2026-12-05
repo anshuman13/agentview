@@ -1,7 +1,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import { contestOf, sourcesOf, type Fact } from '../data/wiki/wiki';
 import type { Mentions } from '../data/meetings/mentions';
-import { DlButton, DlIconButton, ListRow, TextField } from '../../ui';
+import { Button, IconButton, ListRow, TextField } from '../../ui';
 import { ago } from '../../ui/util';
 import { SourceChip } from './Chips';
 import { ClaimMenu } from './ClaimMenu';
@@ -12,11 +12,11 @@ import { actionsFor, shortDate, type ClaimButton } from './shared';
 export function ClaimTextForm({ draft, setDraft, onSave, onCancel, rows }: { draft: string; setDraft: (v: string) => void; onSave: () => void; onCancel: () => void; rows: number }) {
   return (
     <span className="wk-contest-form">
-      <TextField look="dl" multiline autoFocus rows={rows} value={draft} aria-label="Claim" onChange={(e) => setDraft(e.target.value)}
+      <TextField multiline autoFocus rows={rows} value={draft} aria-label="Claim" onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === 'Escape') onCancel(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onSave(); }} />
       <span className="wk-contest-btns">
-        <DlButton onClick={onCancel}>Cancel</DlButton>
-        <DlButton variant="primary" onClick={onSave}>Save</DlButton>
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button variant="primary" onClick={onSave}>Save</Button>
       </span>
     </span>
   );
@@ -55,9 +55,9 @@ export const Claim = memo(function Claim({ fact, old, page, flash, mentions, sta
   const { buttons, menu: items } = actionsFor(fact, { stale, editing, contesting });
   const actions = { ...edits, edit: startEdit, contest: () => setContesting(true) };
   const button: Record<ClaimButton, ReactNode> = {
-    reject: <DlIconButton key="reject" icon="close" label="Reject" onClick={(e) => keepFocus(e.currentTarget, () => review.reject([fact]))} />,
-    approve: <DlIconButton key="approve" icon="check" label="Approve" onClick={(e) => keepFocus(e.currentTarget, () => review.approve([fact]))} />,
-    confirm: <DlButton key="confirm" small onClick={edits.confirm}>Confirm</DlButton>,
+    reject: <IconButton key="reject" icon="close" label="Reject" onClick={(e) => keepFocus(e.currentTarget, () => review.reject([fact]))} />,
+    approve: <IconButton key="approve" icon="check" label="Approve" onClick={(e) => keepFocus(e.currentTarget, () => review.approve([fact]))} />,
+    confirm: <Button key="confirm" small onClick={edits.confirm}>Confirm</Button>,
     more: <ClaimMenu key="more" fact={fact} items={items} actions={actions} open={menu} setOpen={setMenu} mentions={mentions} stale={stale} />,
   };
   return (
@@ -74,11 +74,11 @@ export const Claim = memo(function Claim({ fact, old, page, flash, mentions, sta
           )} trailing={buttons.map((b) => button[b])} />
       {contesting && (
         <div className="wk-contest-form">
-          <TextField look="dl" multiline autoFocus rows={2} value={note} aria-label="Why this claim is wrong" placeholder="What is wrong or out of date? Link a source if you have one." onChange={(e) => setNote(e.target.value)}
+          <TextField multiline autoFocus rows={2} value={note} aria-label="Why this claim is wrong" placeholder="What is wrong or out of date? Link a source if you have one." onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') setContesting(false); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) contest(); }} />
           <div className="wk-contest-btns">
-            <DlButton onClick={() => setContesting(false)}>Cancel</DlButton>
-            <DlButton variant="primary" onClick={contest}>Contest</DlButton>
+            <Button onClick={() => setContesting(false)}>Cancel</Button>
+            <Button variant="primary" onClick={contest}>Contest</Button>
           </div>
         </div>
       )}

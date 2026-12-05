@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAssistantTable } from '../data';
-import { DlButton, EmptyState, ListRow, SectionHeader } from '../../ui';
+import { Button, EmptyState, ListRow, SectionHeader } from '../../ui';
 import { dayLabel } from '../data/dates';
 import { hoursText, weekReview } from '../data/load';
 import { unanswered, waitingByPerson } from '../data/tasks/review';
@@ -56,8 +56,8 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
       <div className="mt-log-bar mt-week-bar">
         <span className="mt-load-share">Since {dayLabel(r.start)}: {plural(r.meetings, 'meeting')}, {hoursText(r.hours)}</span>
         <span className="mt-week-acts">
-          <DlButton icon="checklist" title="Done, slipped, stuck and waiting tasks" onClick={() => setReview(!review)}><span>{review ? 'Summary' : 'Review'}</span></DlButton>
-          <DlButton icon="copy" title="Copy the week as Markdown" onClick={copy}><span>Copy as Markdown</span></DlButton>
+          <Button icon="checklist" title="Done, slipped, stuck and waiting tasks" onClick={() => setReview(!review)}><span>{review ? 'Summary' : 'Review'}</span></Button>
+          <Button icon="copy" title="Copy the week as Markdown" onClick={copy}><span>Copy as Markdown</span></Button>
         </span>
       </div>
       {review ? <Review now={now} /> : <>

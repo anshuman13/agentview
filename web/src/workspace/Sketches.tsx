@@ -5,7 +5,7 @@ import { setUi, useStore } from '../app/store';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 import { useThemeName } from '../app/theme';
-import { Confirm, type ConfirmRequest, cssVars, DlButton, DlIconButton, EmptyState, FilterChip, Menu, MenuItem, Pressable, SearchBox, SectionHeader, ShowAll, Skeleton, toast } from '../ui';
+import { Confirm, type ConfirmRequest, cssVars, Button, IconButton, EmptyState, FilterChip, Menu, MenuItem, Pressable, SearchBox, SectionHeader, ShowAll, Skeleton, toast } from '../ui';
 import { ago, showChat, zoom } from '../ui/util';
 import { SKETCH_SEARCH_MIN, sketchDoc, sketchMatches, sketchOpenable, sketchRename, sketchTitle, type SketchTheme } from '../../../shared/sketches';
 import { CopyPathItems } from './CopyPathItems';
@@ -72,7 +72,7 @@ export function SketchList({ sketches, onOpen, onChanged, zoomed }: { sketches: 
           ))}
         </div>
       ) : (
-        <EmptyState look="line" size="sm" icon="search" title="No sketches match" action={<DlButton small onClick={() => setQuery('')}>Clear search</DlButton>} />
+        <EmptyState look="line" size="sm" icon="search" title="No sketches match" action={<Button small onClick={() => setQuery('')}>Clear search</Button>} />
       )}
       {rows.length < shown.length && <ShowAll count={shown.length} className="ov-more" onClick={() => setAll(true)} />}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
@@ -86,7 +86,7 @@ function CardMenu({ name, items }: { name: string; items: (close: () => void) =>
   const close = () => setOpen(false);
   return (
     <span className="sk-menu">
-      <DlIconButton ref={btn} icon="kebab-vertical" label={`More for ${sketchTitle(name)}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton ref={btn} icon="kebab-vertical" label={`More for ${sketchTitle(name)}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && <Menu trigger={btn} onClose={close}>{items(close)}</Menu>}
     </span>
   );
@@ -162,7 +162,7 @@ function SketchView({ file, device, theme, onDevice, onTheme, onBack }: { file: 
   return (
     <div className="sk-view">
       <div className="bd-head sk-head">
-        <DlIconButton icon="arrow-left" label="Back" onClick={onBack} />
+        <IconButton icon="arrow-left" label="Back" onClick={onBack} />
         <h2 className="bd-title" tabIndex={-1}>{sketchTitle(file.name)}</h2>
         <span className="sk-pick">
           {(['desktop', 'phone'] as const).map((d) => <FilterChip key={d} on={device === d} onClick={() => onDevice(d)}>{d === 'desktop' ? 'Desktop' : 'Phone'}</FilterChip>)}
@@ -171,7 +171,7 @@ function SketchView({ file, device, theme, onDevice, onTheme, onBack }: { file: 
           {(['light', 'dark'] as const).map((t) => <FilterChip key={t} on={theme === t} onClick={() => onTheme(t)}>{t === 'light' ? 'Light' : 'Dark'}</FilterChip>)}
         </span>
         <span className="ov-more">
-          <DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+          <IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
           {menu && (
             <Menu trigger={more} onClose={() => setMenu(false)}>
               <MenuItem onClick={() => { setMenu(false); setUi({ openFile: file.path, follow: false }); }}>Open file</MenuItem>
@@ -181,7 +181,7 @@ function SketchView({ file, device, theme, onDevice, onTheme, onBack }: { file: 
         </span>
       </div>
       {problem ? (
-        <EmptyState look="line" size="sm" title="Could not load the sketch" hint={problem === 'large' ? 'Too large to show' : 'It may have moved. Go back to the list'} action={problem === 'failed' ? <DlButton small onClick={reload}>Retry</DlButton> : undefined} />
+        <EmptyState look="line" size="sm" title="Could not load the sketch" hint={problem === 'large' ? 'Too large to show' : 'It may have moved. Go back to the list'} action={problem === 'failed' ? <Button small onClick={reload}>Retry</Button> : undefined} />
       ) : html === null ? (
         <Skeleton />
       ) : (
@@ -226,9 +226,9 @@ export function Sketches({ shown }: { shown: boolean }) {
       {data?.length ? (
         <div className="sk-list" hidden={!!file}><SketchList sketches={data} zoomed={zoomed} onOpen={openSketch} onChanged={() => void reload()} /></div>
       ) : data ? (
-        <EmptyState look="line" icon="paintcan" title="No sketches yet. Ask for one with /sketch <what>" action={<DlButton small onClick={newSketch}>New sketch</DlButton>} />
+        <EmptyState look="line" icon="paintcan" title="No sketches yet. Ask for one with /sketch <what>" action={<Button small onClick={newSketch}>New sketch</Button>} />
       ) : error ? (
-        <EmptyState look="line" size="sm" icon="paintcan" title="Could not load sketches" hint={error} action={<DlButton small onClick={() => void reload()}>Retry</DlButton>} />
+        <EmptyState look="line" size="sm" icon="paintcan" title="Could not load sketches" hint={error} action={<Button small onClick={() => void reload()}>Retry</Button>} />
       ) : (
         <Skeleton />
       )}

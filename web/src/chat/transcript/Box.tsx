@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { DlButton, ListRow } from '../../ui';
+import { Button, ListRow } from '../../ui';
 import { readBox, saveBox } from './boxOpen';
 
-export const LinkAction = ({ label, title, onClick }: { label: string; title?: string; onClick: () => void }) => <DlButton variant="ghost" small className="tr-link" aria-description={title} onClick={onClick}>{label}</DlButton>;
+export const LinkAction = ({ label, title, onClick }: { label: string; title?: string; onClick: () => void }) => <Button variant="ghost" small className="tr-link" aria-description={title} onClick={onClick}>{label}</Button>;
 
 // A transcript fold: one 22px row (twistie, icon, title, dimmed meta, state at rest and actions on hover) over its
 // body, with no box around it. With onOpen the row has no body to fold: it opens the thing instead.

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { WATCH_SORTS, quotesAsOf, sparkline, watchRows, type WatchRow, type WatchSort } from '../../../shared/market';
 
 import { loadErrorText } from '../../../shared/loadError';
-import { DlButton, DlIconButton, Pressable, SectionHeader, toast } from '../ui';
+import { Button, IconButton, Pressable, SectionHeader, toast } from '../ui';
 import { cx } from '../ui/util';
 import { Sparkline } from './charts';
 import { removeWatch, type MarketPage } from './marketApi';
@@ -59,7 +59,7 @@ function WatchTable({ market, rows, mine, sort, onSort, onRemove, onOpen }: {
                 <td className="num"><Sparkline closes={sp.closes} up={sp.up} /></td>
                 {onRemove && (
                   <td className="num">
-                    {(mine || r.source !== 'holding') && <DlIconButton icon="trash" label={r.source === 'holding' ? 'Held in your portfolio' : `Remove ${r.symbol}`} disabled={r.source === 'holding'} onClick={() => onRemove(r)}
+                    {(mine || r.source !== 'holding') && <IconButton icon="trash" label={r.source === 'holding' ? 'Held in your portfolio' : `Remove ${r.symbol}`} disabled={r.source === 'holding'} onClick={() => onRemove(r)}
                     />}
                   </td>
                 )}
@@ -88,7 +88,7 @@ export function WatchlistScreen({ market, mine, onChanged, onOpen }: { market: M
   const rows = market ? watchRows(market, sort) : [];
   return (
     <div className="fn-watch-screen">
-      <SectionHeader label="Watchlist" count={market?.watchlist.length} meta={<DlButton small icon="add" className="fn-watch-add" disabled={!market} onClick={() => setAdding(true)}>Add symbol</DlButton>} />
+      <SectionHeader label="Watchlist" count={market?.watchlist.length} meta={<Button small icon="add" className="fn-watch-add" disabled={!market} onClick={() => setAdding(true)}>Add symbol</Button>} />
       {adding && market && <AddSymbolSheet held={market.watchlist.map((w) => w.symbol)} onClose={() => setAdding(false)} onAdded={onChanged} />}
       {market && <QuotesAsOf market={market} />}
       {market ? (

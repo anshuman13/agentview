@@ -35,7 +35,7 @@ describe('Dialog', () => {
 
   it('passes close to function slots', () => {
     const s = html(<Dialog title="t" onClose={() => {}} actions={(close) => <Button onClick={close}>{typeof close}</Button>} />);
-    expect(s).toContain('>function</button>');
+    expect(s).toContain('>function</span></button>');
   });
 });
 

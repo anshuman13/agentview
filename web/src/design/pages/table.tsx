@@ -16,7 +16,7 @@ const COLUMNS: TableColumn<Cost>[] = [
 ];
 type Person = { name: string; role: string };
 const PEOPLE: TableColumn<Person>[] = [
-  { key: 'name', header: 'Name', render: (r) => <Inline gap="4"><Avatar name={r.name} size="sm" />{r.name}</Inline> },
+  { key: 'name', header: 'Name', render: (r) => <Inline gap="8"><Avatar name={r.name} size="sm" />{r.name}</Inline> },
   { key: 'role', header: 'Role' },
 ];
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { nameHueVar } from '../../../shared/nameHue';
 import { useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { Confirm, type ConfirmRequest, cssVars, DlButton, DlIconButton, EmptyState, ListRow, SectionHeader, Select, Skeleton, TextField, Tooltip } from '../ui';
+import { Confirm, type ConfirmRequest, cssVars, Button, IconButton, EmptyState, ListRow, SectionHeader, Select, Skeleton, TextField, Tooltip } from '../ui';
 import { Findings } from './Findings';
 import { Markdown } from '../chat/Chat';
 import { Counts, Files, splitDiff } from '../ui/DiffFiles';
@@ -53,21 +53,21 @@ function ActionBar({ pr, busy, act, confirm, method, setMethod }: { pr: PullRequ
     <div className="gh-actionbar">
       <TextField bare multiline className="gh-text" placeholder="Leave a comment" aria-label="Comment" value={text} rows={2} onChange={(e) => setText(e.target.value)} />
       <div className="gh-actions">
-        <DlButton small variant="primary" icon="check" disabled={busy} onClick={approve}>Approve</DlButton>
-        <DlButton small icon="request-changes" disabled={busy || needsText} title={needsText ? 'Write a comment first' : ''} onClick={() => review('request_changes')}>Request changes</DlButton>
-        <DlButton small icon="comment" disabled={busy || needsText} title={needsText ? 'Write a comment first' : ''} onClick={() => review('comment')}>Comment</DlButton>
+        <Button small variant="primary" icon="check" disabled={busy} onClick={approve}>Approve</Button>
+        <Button small icon="request-changes" disabled={busy || needsText} title={needsText ? 'Write a comment first' : ''} onClick={() => review('request_changes')}>Request changes</Button>
+        <Button small icon="comment" disabled={busy || needsText} title={needsText ? 'Write a comment first' : ''} onClick={() => review('comment')}>Comment</Button>
       </div>
       <div className="gh-actions">
         <span className="gh-merge">
-          <DlButton small icon="git-merge" disabled={busy} onClick={merge}>Merge</DlButton>
+          <Button small icon="git-merge" disabled={busy} onClick={merge}>Merge</Button>
           <Tooltip text="Merge method"><Select bare value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="squash">Squash</option>
             <option value="merge">Merge commit</option>
             <option value="rebase">Rebase</option>
           </Select></Tooltip>
         </span>
-        <DlButton small icon="git-branch" disabled={busy} title={`Check out ${pr.branch} in this folder`} onClick={() => act('checkout', 'checkout', {})}>Checkout</DlButton>
-        <DlButton small icon="sparkle" className="gh-claude" title="Send a review prompt to the chat" onClick={askReview}>Ask {label} to review</DlButton>
+        <Button small icon="git-branch" disabled={busy} title={`Check out ${pr.branch} in this folder`} onClick={() => act('checkout', 'checkout', {})}>Checkout</Button>
+        <Button small icon="sparkle" className="gh-claude" title="Send a review prompt to the chat" onClick={askReview}>Ask {label} to review</Button>
       </div>
     </div>
   );
@@ -119,9 +119,9 @@ function DetailSettings({ pr, busy, act, confirm, method }: { pr: PullRequest; b
     <div className="as-group gh-group">
       <ListRow size="nav" icon={<Avatar login={pr.author} />} label={pr.title} description={`${pr.author} · ${pr.branch} · ${ago(pr.updatedAt)}`} trailing={<><Counts a={pr.additions} d={pr.deletions} />{pr.draft ? <span className="chip outline pill sm">Draft</span> : <StateChip state={pr.review} />}</>}
       />
-      <ListRow size="nav" label="Merge when checks pass" description={autoMergeMeta(pr.autoMerge)} trailing={<DlButton small variant="ghost" disabled={busy} onClick={toggleAutoMerge}>{on ? 'Turn off' : 'Turn on'}</DlButton>}
+      <ListRow size="nav" label="Merge when checks pass" description={autoMergeMeta(pr.autoMerge)} trailing={<Button small variant="ghost" disabled={busy} onClick={toggleAutoMerge}>{on ? 'Turn off' : 'Turn on'}</Button>}
       />
-      <ListRow size="nav" label="Archive chat when merged or closed" description={pr.archiveChat ? 'Moves its chats to the bin' : 'Off'} trailing={<DlButton small variant="ghost" disabled={busy} onClick={() => act('archive', 'archive', { on: !pr.archiveChat })}>{pr.archiveChat ? 'Turn off' : 'Turn on'}</DlButton>}
+      <ListRow size="nav" label="Archive chat when merged or closed" description={pr.archiveChat ? 'Moves its chats to the bin' : 'Off'} trailing={<Button small variant="ghost" disabled={busy} onClick={() => act('archive', 'archive', { on: !pr.archiveChat })}>{pr.archiveChat ? 'Turn off' : 'Turn on'}</Button>}
       />
     </div>
   );
@@ -138,7 +138,7 @@ function DetailSections({ pr, d, busy, fix }: { pr: PullRequest; d: PullRequestD
       </div>
       <SectionHeader label="Checks" count={d.checks.length} />
       <div className="as-group gh-group">
-        {d.checks.map((c, i) => <ListRow size="nav" key={i} href={c.url || undefined} icon={<CheckIcon state={c.state} />} label={c.name} actions={c.state === 'failure' && <DlButton small icon="sparkle" disabled={busy} onClick={() => void fix(c)}>Fix with Claude</DlButton>} />)}
+        {d.checks.map((c, i) => <ListRow size="nav" key={i} href={c.url || undefined} icon={<CheckIcon state={c.state} />} label={c.name} actions={c.state === 'failure' && <Button small icon="sparkle" disabled={busy} onClick={() => void fix(c)}>Fix with Claude</Button>} />)}
         {!d.checks.length && <EmptyState look="line" size="sm" title="No checks" />}
       </div>
       <SectionHeader label="Reviews" count={d.reviews.length} />
@@ -168,10 +168,10 @@ export function PullDetail({ pr, onBack }: { pr: PullRequest; onBack: () => void
   return (
     <div className="gh-detail">
       <div className="gh-bar">
-        <DlIconButton icon="arrow-left" label="Back" autoFocus onClick={onBack} />
+        <IconButton icon="arrow-left" label="Back" autoFocus onClick={onBack} />
         <span className="gh-num">#{pr.number}</span>
         <span className="spacer" />
-        <DlIconButton icon="open" label="Open on GitHub" href={pr.url} />
+        <IconButton icon="open" label="Open on GitHub" href={pr.url} />
       </div>
       <div className="gh-scroll">
         <DetailSettings pr={pr} busy={!!busy} act={act} confirm={setAsk} method={method} />
