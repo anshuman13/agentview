@@ -1,12 +1,12 @@
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAssistantTable, useAssistantStore } from '../data';
-import { Badge, buttonClass, EmptyState, IconButton, Menu, MenuItem, Row, Section } from '../../ui';
+import { Badge, buttonClass, EmptyState, IconButton, Menu, MenuItem, Row, Section, toast } from '../../ui';
 import { nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from '../data/tasks/review';
 import type { ItemRow } from '../data/sync';
 import type { Patch } from '../data/store';
 import { PickTime, when } from '../tasks/time';
 import { taskTitle } from '../tasks/taskMeta';
-import { copyText, showSnack, useView } from '../view';
+import { copyText, useView } from '../view';
 import { safeHref } from '../../ui/util';
 
 function More({ children }: { children: (close: () => void) => ReactNode }) {
@@ -44,7 +44,7 @@ export function Review({ now }: { now: number }) {
   const change = (row: ItemRow, patch: Patch, text: string) => {
     const before = Object.fromEntries(Object.keys(patch).map((k) => [k, row[k as keyof ItemRow]])) as Patch;
     void store.update(row, patch);
-    showSnack(text, () => void store.update(row, before));
+    toast(text, { undo: () => void store.update(row, before) });
   };
   const reschedule = (row: ItemRow, t: number) => change(row, { at: t, rolls: null, rolled_from: null }, `Due ${when(t)}`);
   const actions = (row: ItemRow) => (

@@ -5,10 +5,10 @@ import { mountDiagramsIn } from '../chat/transcript/diagramMount';
 import { isSpecPath, specProgress, specTasks, startTaskPrompt } from '../../../shared/specTasks';
 import { sendToChat, setUi } from '../app/store';
 import { track } from '../app/featureUse';
-import { Button, Section } from '../ui';
+import { Button, Section, toast } from '../ui';
 import { DocAsk, BlockEditor, useSelectionAsk } from './DocEdit';
 import { replaceBlock } from '../../../shared/docEdit';
-import { copyText, showSnack } from '../codex/view';
+import { copyText } from '../codex/view';
 import { headingsOf, renderDoc, toHtml, type Block, type Heading } from './markdownRender';
 import '../styles/features/doc.css';
 
@@ -61,7 +61,7 @@ function useBlockEdit(text: string, blocks: Block[], onSave?: (text: string) => 
   };
   const save = async (value: string) => {
     const next = edit && replaceBlock(text, blocks[edit.i], value);
-    if (next == null) return showSnack('The file changed while you edited. Copy your text and try again.');
+    if (next == null) return toast('The file changed while you edited. Copy your text and try again.');
     if (next === text) return close();
     if (await onSave!(next)) close();
   };

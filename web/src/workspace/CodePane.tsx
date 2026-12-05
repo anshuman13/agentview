@@ -7,11 +7,11 @@ import { imageUrl } from '../chat/chatApi';
 import { fileRequest, isDocPath } from './fileApi';
 import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
-import { EmptyState, IconButton, Menu, MenuItem } from '../ui';
+import { EmptyState, IconButton, Menu, MenuItem, toast } from '../ui';
 import { readFlag, saveFlag, useSlot } from '../ui/util';
 import { FileIcon } from './FileIcon';
 import { isTablePath } from './csv';
-import { showSnack } from '../codex/view';
+
 import { getOpened, getOpenedChat, setOpened, setOpenedChat } from './opened';
 import type { FileData } from './Editor';
 import '../styles/features/code.css';
@@ -171,7 +171,7 @@ export function CodePane() {
       return true;
     } catch (e) {
       setSaving('failed');
-      showSnack(`Not saved: ${(e as Error).message}`);
+      toast(`Not saved: ${(e as Error).message}`);
       return false;
     }
   };

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
 import { Back } from '../app/touch/back';
-import { showSnack } from '../codex/view';
+
 import { ask } from '../codex/data/ask/ask';
 import { loadErrorText } from '../../../shared/loadError';
-import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Row, SearchBox, Section, Skeleton } from '../ui';
+import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Row, SearchBox, Section, Skeleton, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
@@ -38,7 +38,7 @@ function More({ data, world, mine, syncing, onSearch, onUpload, onSynced }: { da
   const trigger = useRef<HTMLButtonElement>(null);
   const sync = () => {
     setOpen(false);
-    syncFinance().then((r) => showSnack(r.message), (e) => showSnack(`Sync not started: ${loadErrorText(errText(e))}`)).finally(onSynced);
+    syncFinance().then((r) => toast(r.message), (e) => toast(`Sync not started: ${loadErrorText(errText(e))}`)).finally(onSynced);
   };
   const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (

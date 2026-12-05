@@ -6,12 +6,12 @@ import { cadenceOf, meetingState, nextInSeries, parseSeriesKey, seriesMeetings, 
 import { NOTES_TEMPLATES, notesTemplateChips, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
 import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
-import { Button, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, Section } from '../../ui';
+import { Button, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, Section, toast } from '../../ui';
 import { plural, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useMinute } from '../tasks/split';
 import { Capped } from '../Fold';
-import { openMeeting, setView, showSnack, useEscapeBack } from '../view';
+import { openMeeting, setView, useEscapeBack } from '../view';
 import { ActionRow } from './ActionRow';
 import '../../styles/features/meetings.css';
 
@@ -42,7 +42,7 @@ export function SeriesPage({ series }: { series: string }) {
     const pick = keys[(keys.indexOf(current) + 1) % keys.length];
     rememberNotesTemplate(members[0], pick);
     setMenu(false);
-    showSnack(`Notes template: ${NOTES_TEMPLATES[pick].label}`);
+    toast(`Notes template: ${NOTES_TEMPLATES[pick].label}`);
   };
   const openCount = (m: Meeting) => open.filter((x) => x.m === m).length;
   return (

@@ -3,8 +3,8 @@ import { useAssistantTable, useAssistantStore } from '../data';
 import { GOAL, MAX_GOALS, goalsOf } from '../data/tasks/goals';
 import { weekStart } from '../data/dates';
 import type { ItemRow, Profile } from '../data/sync';
-import { attempt, openWeekGoals, showSnack, useView } from '../view';
-import { Button, Chip, chipClass, IconButton, Section, Select, TextField } from '../../ui';
+import { attempt, openWeekGoals, useView } from '../view';
+import { Button, Chip, chipClass, IconButton, Section, Select, TextField, toast } from '../../ui';
 import { goalTitle } from '../../../../shared/util';
 
 function GoalInput({ row }: { row: ItemRow }) {
@@ -20,7 +20,7 @@ function GoalInput({ row }: { row: ItemRow }) {
     <div className="gl-row" role="listitem">
       <TextField bare ref={input} className="gl-input" value={text} aria-label="Goal" onChange={(e) => setText(e.target.value)} onBlur={() => { if (text.trim()) save(); else setText(row.title ?? ''); }}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') setText(row.title ?? ''); }} />
-      <IconButton icon="close" label={`Remove ${goalTitle(row)}`} title="Remove goal" size="sm" small onClick={() => { void store.update(row, { deleted: 1 }); showSnack('Goal deleted', () => void store.update(row, { deleted: 0 })); }} />
+      <IconButton icon="close" label={`Remove ${goalTitle(row)}`} title="Remove goal" size="sm" small onClick={() => { void store.update(row, { deleted: 1 }); toast('Goal deleted', { undo: () => void store.update(row, { deleted: 0 }) }); }} />
     </div>
   );
 }

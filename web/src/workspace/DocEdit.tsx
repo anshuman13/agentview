@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { sendToChat } from '../app/store';
-import { showSnack } from '../codex/view';
-import { Button } from '../ui';
+
+import { Button, toast } from '../ui';
 import { docAskPrompt } from '../../../shared/docEdit';
 import { useSelectionAt, type SelectionAt } from '../ui/useSelectionAt';
 
@@ -25,7 +25,7 @@ export function DocAsk({ path, at, onDone, open }: { path: string; at: Selection
   const send = () => {
     if (!ask.trim()) return;
     sendToChat(docAskPrompt(path, at.quote, ask));
-    showSnack('Sent to the chat');
+    toast('Sent to the chat');
     document.getSelection()?.removeAllRanges();
     onDone();
   };

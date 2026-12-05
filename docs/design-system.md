@@ -384,8 +384,7 @@ over the Material plain tooltip on long press. Status: built.
 `toast(text, { undo, action, tone, ms })` and `<Toaster>` (`ui/Toast.tsx`): one short message at the bottom
 (`--toast-offset`, above the tab bar on phones) after a change, with Undo when it can be taken back; a new one
 replaces the last and restarts the 5 s timer. The inverse surface with a plain action, an optional ok or err icon.
-The one `<Toaster>` in App keeps a polite `role="status"` region mounted so each message is announced. `showSnack`
-in `codex/view` is an alias until the last web migration task. Android: `Toast` over `SnackHost`. Status: built.
+The one `<Toaster>` in App keeps a polite `role="status"` region mounted so each message is announced. Android: `Toast` over `SnackHost`. Status: built.
 
 ### Tabs
 `<Tabs items value onChange label variant size id trailing>` and `<TabPanel tabs id>` (`ui/Data.tsx`,

@@ -3,13 +3,13 @@ import { useAssistantStore, useAssistantData } from '../data';
 import { errorText } from '../data/tasks/engine';
 import { Markdown } from '../../chat/Chat';
 import { Icon } from '../../ui/Icon';
-import { AskRow, Button, Chip, EmptyState, Panel, Pressable, Row, Section, Select, Tooltip } from '../../ui';
+import { AskRow, Button, Chip, EmptyState, Panel, Pressable, Row, Section, Select, toast, Tooltip } from '../../ui';
 import { ago, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useScrolledHeader } from '../gestures/usePullRefresh';
 import { CodexHead } from '../CodexHead';
 import { dayLabel } from '../data/dates';
-import { copyText, openTask, setView, showSnack, useView } from '../view';
+import { copyText, openTask, setView, useView } from '../view';
 import { buildReport, type DateRange, type StatusFilter } from './report';
 import '../../styles/features/wiki.css';
 import '../../styles/features/meetings.css';
@@ -40,8 +40,8 @@ function useSlack() {
   const summarize = () => {
     setBusy(true);
     store.summarizeSlack().then(
-      (n) => showSnack(n ? `Summary ready, ${n} suggested ${n === 1 ? 'task' : 'tasks'}` : 'Summary ready'),
-      (err) => showSnack(`Summary failed: ${errorText(err)}`),
+      (n) => toast(n ? `Summary ready, ${n} suggested ${n === 1 ? 'task' : 'tasks'}` : 'Summary ready'),
+      (err) => toast(`Summary failed: ${errorText(err)}`),
     ).finally(() => setBusy(false));
   };
   return { brief, asks, busy, summarize };

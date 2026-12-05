@@ -1,7 +1,7 @@
 import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
-import { Button } from '../../../ui';
-import { showSnack } from '../../view';
+import { Button, toast } from '../../../ui';
+
 import { clock } from '../time';
 import { minutesText } from '../../data/tasks/plan';
 import { parseLog, removeSession } from '../../data/tasks/timeLog';
@@ -13,10 +13,10 @@ export function TaskTimeLog({ row }: { row: ItemRow }) {
   const sessions = parseLog(row.time_log).sort((a, b) => b.at - a.at);
   const byHand = spent - sessions.reduce((n, s) => n + s.min, 0);
   const removeTime = (id: string, min: number) => {
-    if (snap.phase !== 'ready') return showSnack('Unlock Codex to remove the time');
+    if (snap.phase !== 'ready') return toast('Unlock Codex to remove the time');
     const before = { spent: row.spent ?? null, time_log: row.time_log ?? null };
     void store.update(row, removeSession(row.time_log, row.spent, id));
-    showSnack(`Removed ${minutesText(min)}`, () => void store.update(row, before));
+    toast(`Removed ${minutesText(min)}`, { undo: () => void store.update(row, before) });
   };
   if (sessions.length === 0 && byHand <= 0) return null;
   return (

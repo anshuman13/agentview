@@ -5,9 +5,9 @@ import { estimateMin, focusTitle, minutesText } from './data/tasks/plan';
 import { appendSession } from './data/tasks/timeLog';
 import { apiUrl, fetchJson } from '../app/api';
 import { Icon } from '../ui/Icon';
-import { Button, cssVars } from '../ui';
+import { Button, cssVars, toast } from '../ui';
 import { save, stored } from '../ui/util';
-import { showSnack } from './view';
+
 import { shownTitle, UNTITLED } from '../../../shared/util';
 
 // One focus timer at a time, kept in this browser so it survives a reload.
@@ -44,14 +44,14 @@ function finish() {
   const f = read();
   if (!f) return true;
   const store = assistantStore();
-  if (store.snapshot().phase !== 'ready') return showSnack('Unlock Codex to log the time'), false;
+  if (store.snapshot().phase !== 'ready') return toast('Unlock Codex to log the time'), false;
   write(null);
   const min = Math.min(Math.round((Date.now() - f.start) / 60_000), f.end ? LENGTH : Infinity);
   const row = store.snapshot().items.find((r) => r.profile === f.profile && r.id === f.id && !r.deleted);
-  if (!row || min < 1) return showSnack(min < 1 ? 'Under a minute, not logged' : 'Task gone, time not logged');
+  if (!row || min < 1) return toast(min < 1 ? 'Under a minute, not logged' : 'Task gone, time not logged');
   const before = { spent: row.spent ?? null, time_log: row.time_log ?? null };
   void store.update(row, { spent: (Number(before.spent) || 0) + min, time_log: appendSession(before.time_log, { id: String(f.start), at: f.start, min }) });
-  showSnack(`Logged ${minutesText(min)}`, () => void store.update(row, before));
+  toast(`Logged ${minutesText(min)}`, { undo: () => void store.update(row, before) });
   return true;
 }
 

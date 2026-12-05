@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createRequire } from 'node:module';
 import type { ItemRow } from './data/sync';
 import * as data from './data';
-import * as view from './view';
+import * as ui from '../ui';
 import { dismissedKeys } from '../../../shared/dismissed';
 
 const empty = { meetings: [], chats: [] as unknown[], briefs: [], items: [], jobs: [], runs: [] };
@@ -23,7 +23,7 @@ vi.mock('./data', () => ({
 }));
 vi.mock('./useActions', () => ({ useActions: () => ({}) }));
 vi.mock('../ui/haptic', () => ({ haptic: () => {} }));
-vi.mock('./view', () => ({ ...view, showSnack: (...args: unknown[]) => mocks.snack(...args) }));
+vi.mock('../ui', () => ({ ...ui, toast: (text: string, o?: { undo?: () => void }) => (o ? mocks.snack(text, o.undo) : mocks.snack(text)) }));
 vi.mock('../ui/Row', () => ({ Row: ({ title, menu }: { title: string; menu?: React.ReactNode }) => <div>{title}{menu}</div> }));
 vi.mock('./meetings/ActionRow', () => ({ ActionRow: ({ row, extraItems }: { row: ItemRow; extraItems?: (c: (f: () => void) => () => void) => React.ReactNode }) => <div>{row.title}{extraItems?.((f) => f)}</div> }));
 

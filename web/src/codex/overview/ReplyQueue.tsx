@@ -6,12 +6,12 @@ import { errorText, reviewedSince } from '../data/tasks/engine';
 import { isSaid, type ItemRow } from '../data/sync';
 import { tagList } from '../tasks/AddSheet';
 import { SectionHead } from '../Fold';
-import { AskRow, Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, TextField } from '../../ui';
+import { AskRow, Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, TextField, toast } from '../../ui';
 import { haptic } from '../../ui/haptic';
 import { ago } from '../../ui/util';
 import { ymd } from '../data/dates';
 import { nextNine, SNOOZES } from '../data/tasks/when';
-import { copyText, openTask, showSnack } from '../view';
+import { copyText, openTask } from '../view';
 import { useActions } from '../useActions';
 import { Icon } from '../../ui/Icon';
 import { askParts } from '../tasks/editor/taskChecklist';
@@ -159,7 +159,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
         if (history) loadLines();
       }
       haptic('success');
-      showSnack(sentText(r.status));
+      toast(sentText(r.status));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -172,14 +172,14 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
     try {
       if (row.source === 'gmail') {
         await store.update(row, { status: 'dismissed' });
-        showSnack('Dismissed', () => void store.update(row, { status: row.status }));
+        toast('Dismissed', { undo: () => void store.update(row, { status: row.status }) });
       } else {
         await store.skipAsk(row.id);
-        showSnack('Skipped, no reply sent');
+        toast('Skipped, no reply sent');
       }
       haptic('tap');
     } catch (err) {
-      showSnack((err as Error).message);
+      toast((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -267,7 +267,7 @@ export function ReplyQueue({ rows, filtered = false, onClear, onAsk }: { rows: I
     }
     setSending(false);
     if (sent) haptic('success');
-    showSnack(sent === faq.length ? `Sent ${sent} FAQ answers` : `Sent ${sent} of ${faq.length} FAQ answers`);
+    toast(sent === faq.length ? `Sent ${sent} FAQ answers` : `Sent ${sent} of ${faq.length} FAQ answers`);
   };
   // Dismissing keeps the drafts and sends nothing; one Undo restores each row that went through unless its status changed since.
   const dismissAll = async () => {
@@ -280,7 +280,7 @@ export function ReplyQueue({ rows, filtered = false, onClear, onAsk }: { rows: I
       const cur = store.snapshot().items.find((i) => i.profile === r.profile && i.id === r.id);
       if (cur?.status === 'dismissed') void store.update(cur, { status: r.status });
     });
-    showSnack(failed ? `Dismissed ${done.length} of ${rows.length}: ${errorText(failed.reason)}` : `${rows.length} dismissed`, done.length ? undo : undefined);
+    toast(failed ? `Dismissed ${done.length} of ${rows.length}: ${errorText(failed.reason)}` : `${rows.length} dismissed`, { undo: done.length ? undo : undefined });
   };
   const sendText = `Send all ${faq.length} FAQ answers`;
   const copyLabel = `Copy ${admins} access and limit requests`;

@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Button, IconButton, Sheet } from '../ui';
+import { Button, IconButton, Sheet, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useFileDrop } from '../ui/useFileDrop';
 import { cx } from '../ui/util';
-import { showSnack } from '../codex/view';
+
 import type { PersonalChange, PersonalData } from '../../../shared/personal';
 import { uploadStatement } from './financeApi';
 import { changePersonal } from './personalApi';
 import { editFields, editTitle, formChange, initialForm, linesLabel, removeChange, type Form, type Line, type PersonalEdit } from './personalForm';
 
 export const statementFiles = (files: File[]) => files.filter((f) => /\.csv$/i.test(f.name) || f.type === 'text/csv');
-export const STATEMENT_DROP = { accept: statementFiles, onRefused: () => showSnack('Only IB activity statement CSV files can be uploaded') };
+export const STATEMENT_DROP = { accept: statementFiles, onRefused: () => toast('Only IB activity statement CSV files can be uploaded') };
 
 type Result = { name: string; text: string; ok?: boolean };
 

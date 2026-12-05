@@ -2,8 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Opened } from '../../../shared/world';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { showSnack } from '../codex/view';
-import { Button, Row, Section, Sheet } from '../ui';
+
+import { Button, Row, Section, Sheet, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { addWatch, searchMarket, type SearchHit } from './marketApi';
 import { fetchOpened, openInstrument } from './worldApi';
@@ -58,7 +58,7 @@ export function SearchSheet({ onClose, onOpen }: { onClose: () => void; onOpen: 
   const open = (h: SearchHit) => {
     if (opening) return;
     setOpening(h.conid);
-    openInstrument(h).then((r) => go(r.key), (e) => showSnack(`Could not open ${h.symbol}: ${loadError(e)}`)).finally(() => setOpening(null));
+    openInstrument(h).then((r) => go(r.key), (e) => toast(`Could not open ${h.symbol}: ${loadError(e)}`)).finally(() => setOpening(null));
   };
   return (
     <HitSearch
@@ -94,8 +94,8 @@ export function AddSymbolSheet({ held, onClose, onAdded }: { held: string[]; onC
     if (adding) return;
     setAdding(h.symbol);
     addWatch(h).then(
-      (r) => { showSnack(r.added.length ? `Added ${h.symbol}, loading 2 years of prices` : `${h.symbol} is already on the watchlist`); onAdded(); onClose(); },
-      (e) => showSnack(`Could not add ${h.symbol}: ${loadError(e)}`),
+      (r) => { toast(r.added.length ? `Added ${h.symbol}, loading 2 years of prices` : `${h.symbol} is already on the watchlist`); onAdded(); onClose(); },
+      (e) => toast(`Could not add ${h.symbol}: ${loadError(e)}`),
     ).finally(() => setAdding(null));
   };
   return (

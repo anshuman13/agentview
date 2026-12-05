@@ -6,10 +6,11 @@ import type { Change, ItemRow, Profile, PulledChange, Reply, SyncRow } from './s
 import type { Table, Tables } from './wiki/wiki';
 import { apiUrl } from '../../app/api';
 import { hub, LONG_TIMEOUT, QUICK_TIMEOUT, REPLY_TIMEOUT, SYNC_TIMEOUT } from './hubFetch';
-import { showSnack, snackParked } from '../view';
+import { snackParked } from '../view';
 
 export { tauriInvoke } from '../../app/runtime/tauri';
 import { tauriInvoke, type Invoke } from '../../app/runtime/tauri';
+import { toast } from '../../ui';
 
 // The hub through the chosen Mac's AgentView, which forwards to wherever that Mac's hub runs.
 export const hubUrl = () => apiUrl('/api/assistant');
@@ -227,7 +228,7 @@ export class LocalStore extends BaseStore implements AssistantStore {
       await this.refresh([name]);
       this.syncNow();
     } catch (err) {
-      showSnack(`Not saved: ${errorText(err)}`);
+      toast(`Not saved: ${errorText(err)}`);
     }
   };
 
@@ -273,7 +274,7 @@ export class LocalStore extends BaseStore implements AssistantStore {
       await this.refresh(['items']);
       this.syncNow();
     } catch (err) {
-      showSnack(`Not saved: ${errorText(err)}`);
+      toast(`Not saved: ${errorText(err)}`);
     }
   }
 

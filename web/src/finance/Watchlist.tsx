@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { WATCH_SORTS, quotesAsOf, sparkline, watchRows, type WatchRow, type WatchSort } from '../../../shared/market';
-import { showSnack } from '../codex/view';
+
 import { loadErrorText } from '../../../shared/loadError';
-import { Button, IconButton, Section } from '../ui';
+import { Button, IconButton, Section, toast } from '../ui';
 import { cx } from '../ui/util';
 import { Sparkline } from './charts';
 import { removeWatch, type MarketPage } from './marketApi';
@@ -87,8 +87,8 @@ export function WatchlistScreen({ market, mine, onChanged, onOpen }: { market: M
     if (busy) return;
     setBusy(r.symbol);
     removeWatch(r.symbol).then(
-      () => { showSnack(`Removed ${r.symbol}`); onChanged(); },
-      (e) => showSnack(`Could not remove ${r.symbol}: ${loadErrorText(errText(e))}`),
+      () => { toast(`Removed ${r.symbol}`); onChanged(); },
+      (e) => toast(`Could not remove ${r.symbol}: ${loadErrorText(errText(e))}`),
     ).finally(() => setBusy(null));
   };
   const rows = market ? watchRows(market, sort) : [];

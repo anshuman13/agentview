@@ -4,8 +4,8 @@ import { madeAt, newId, type ItemRow, type Paused, type Profile } from '../data/
 import type { JobPreset } from '../data/tasks/presets';
 import { clock } from '../tasks/time';
 import { dayLabel, dayStart } from '../data/dates';
-import { showSnack, useView } from '../view';
-import type { BadgeSpec } from '../../ui';
+import { useView } from '../view';
+import { type BadgeSpec, toast } from '../../ui';
 import { jobScan, queued, runMeta, runsOf } from '../../../../shared/jobRuns';
 import { jobName } from '../../../../shared/util';
 
@@ -83,12 +83,12 @@ type Store = ReturnType<typeof useAssistantStore>;
 
 export function runNow(store: Store, j: Job) {
   void store.editRow('jobs', j, { next_run_at: Date.now() });
-  showSnack('Starts within a minute');
+  toast('Starts within a minute');
 }
 
 export function removeJob(store: Store, j: Job) {
   void store.editRow('jobs', j, { deleted: 1 });
-  showSnack(`Deleted ${jobName(j)}`, () => void store.editRow('jobs', j, { deleted: 0 }));
+  toast(`Deleted ${jobName(j)}`, { undo: () => void store.editRow('jobs', j, { deleted: 0 }) });
 }
 
 export function useJobs() {

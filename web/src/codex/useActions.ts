@@ -8,9 +8,10 @@ import { snoozeLaterAt, todayAt } from './data/tasks/reschedule';
 import type { Patch } from './data/store';
 import type { ItemRow, Profile } from './data/sync';
 import { stopFocusFor } from './focus';
-import { FILTER_LABEL, showSnack } from './view';
+import { FILTER_LABEL } from './view';
 import { when } from './tasks/time';
 import { notDonePatch, reopenPatch, restoreToast } from '../../../shared/autoDone';
+import { toast } from '../ui';
 
 // A reschedule to a future day starts over, so it clears the rollover history; one to today or earlier keeps it.
 export const UNROLL = { rolls: null, rolled_from: null };
@@ -33,7 +34,7 @@ function markDone(store: BulkStore, r: ItemRow) {
   const key = r.profile + r.id;
   if (capturing.has(key)) return null;
   capturing.add(key);
-  const made = store.capture(`${next.title}\n${next.text}`, 'task', r.profile, next.at).catch((err) => (showSnack(`Next repeat not created: ${errorText(err)}`), null));
+  const made = store.capture(`${next.title}\n${next.text}`, 'task', r.profile, next.at).catch((err) => (toast(`Next repeat not created: ${errorText(err)}`), null));
   void Promise.allSettled([made, store.update(r, { status: 'done' })]).then(() => capturing.delete(key));
   return {
     next,
@@ -70,13 +71,13 @@ export function bulkApply(store: BulkStore, rows: ItemRow[], kind: BulkKind, now
     delete: `Deleted ${plural(n, 'task')}`,
     clear: `Cleared ${n}`,
   }[kind];
-  showSnack(text, () => {
+  toast(text, { undo: () => {
     const items = store.snapshot().items;
     for (const { r, patch, undo } of applied) {
       const cur = items.find((x) => sameRow(x, r));
       if (cur && Object.entries(patch).every(([k, v]) => (cur[k as keyof ItemRow] ?? null) === (v ?? null))) undo(cur);
     }
-  });
+  } });
 }
 
 export function useActions() {
@@ -84,12 +85,12 @@ export function useActions() {
   const change = (r: ItemRow, patch: Patch, text: string) => {
     const before = Object.fromEntries(Object.keys(patch).map((k) => [k, r[k as keyof ItemRow]])) as Patch;
     void store.update(r, patch);
-    showSnack(text, () => void store.update(r, before));
+    toast(text, { undo: () => void store.update(r, before) });
   };
   return {
     done: (r: ItemRow) => {
       const d = markDone(store, r);
-      if (d) showSnack(d.next ? `Done · next ${when(d.next.at)}` : 'Done', d.undo);
+      if (d) toast(d.next ? `Done · next ${when(d.next.at)}` : 'Done', { undo: d.undo });
     },
     snoozeAsk: (r: ItemRow, until: number) => change(r, { snoozed_until: until }, `Snoozed to ${when(until)}`),
     tomorrow: (r: ItemRow) => { const at = nextNine(undefined, r.profile); change(r, { at, ...UNROLL }, `Moved to ${when(at)}`); },
@@ -103,7 +104,7 @@ export function useActions() {
     moveToToday: (rows: ItemRow[], now = Date.now()) => {
       const before = rows.map((r) => ({ r, at: r.at, rolls: r.rolls, rolled_from: r.rolled_from }));
       for (const r of rows) void store.update(r, { at: todayAt(r.at, now), ...UNROLL });
-      showSnack(rows.length === 1 ? 'Moved to Today' : `Moved ${rows.length} to Today`,() => before.forEach(({ r, ...prev }) => void store.update(r, prev)));
+      toast(rows.length === 1 ? 'Moved to Today' : `Moved ${rows.length} to Today`, { undo: () => before.forEach(({ r, ...prev }) => void store.update(r, prev)) });
     },
     bulk: (rows: ItemRow[], kind: BulkKind) => bulkApply(store, rows, kind),
     remove: (r: ItemRow) => {
@@ -114,9 +115,9 @@ export function useActions() {
     skip: (r: ItemRow, at: number) => change(r, { at, ...unrollFor(at) }, `Skipped · next ${when(at)}`),
     due: (r: ItemRow, at: number | null, text?: string) => change(r, { at, ...unrollFor(at), ...(text != null && { text }) }, at == null ? 'Due time cleared' : `Due ${when(at)}`),
     edit: (r: ItemRow, patch: Patch) => void store.update(r, patch),
-    move: (r: ItemRow, to: Profile) => store.move(r, to).then(() => showSnack(`Moved to ${FILTER_LABEL[to]}`, () => {
+    move: (r: ItemRow, to: Profile) => store.move(r, to).then(() => toast(`Moved to ${FILTER_LABEL[to]}`, { undo: () => {
       const moved = store.snapshot().items.find((x) => x.profile === to && x.id === r.id);
-      void store.move(moved ?? { ...r, profile: to }, r.profile, r.goal).catch((err) => showSnack(`Not moved: ${errorText(err)}`));
-    }), (err) => showSnack(`Not moved: ${errorText(err)}`)),
+      void store.move(moved ?? { ...r, profile: to }, r.profile, r.goal).catch((err) => toast(`Not moved: ${errorText(err)}`));
+    } }), (err) => toast(`Not moved: ${errorText(err)}`)),
   };
 }

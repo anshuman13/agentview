@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { showSnack } from '../codex/view';
+
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 import { Back } from '../app/touch/back';
 import { useNarrow } from '../app/shell/useNarrow';
-import { Button, Card, CardGrid, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, Row, Section, sectionCount, ShowAll, Skeleton } from '../ui';
+import { Button, Card, CardGrid, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, Row, Section, sectionCount, ShowAll, Skeleton, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { ask } from '../codex/data/ask/ask';
 import { copyText, cx, plural, zoom } from '../ui/util';
@@ -61,7 +61,7 @@ function CaptureRow({ cap, narrow }: { cap: Capture; narrow: boolean }) {
 
 const ZOOM = 'tv-zoom';
 
-const RECEIPT_DROP = { accept: receiptFiles, onRefused: () => showSnack('Only images and PDFs can be added as receipts') };
+const RECEIPT_DROP = { accept: receiptFiles, onRefused: () => toast('Only images and PDFs can be added as receipts') };
 const DropHint = () => <div className="tv-drop-hint" role="status"><Icon name="cloud-upload" />Drop images or PDFs to add receipts</div>;
 
 function TripCard({ trip, receipts, day, zoomed, onOpen, onDrop }: { trip: Trip; receipts: Receipt[]; day: string; zoomed: boolean; onOpen: () => void; onDrop: (files: File[]) => void }) {
@@ -110,7 +110,7 @@ function NotesField({ trip, onSaved }: { trip: Trip; onSaved: () => void }) {
   useEffect(() => setText(trip.notes), [trip.id, trip.notes]);
   const save = () => {
     if (text === trip.notes) return;
-    saveTrip({ id: trip.id, name: trip.name, from: trip.from, to: trip.to, notes: text }).then(onSaved, (e) => showSnack(`Notes not saved: ${loadError(e)}`));
+    saveTrip({ id: trip.id, name: trip.name, from: trip.from, to: trip.to, notes: text }).then(onSaved, (e) => toast(`Notes not saved: ${loadError(e)}`));
   };
   const leave = useRef(save);
   leave.current = save;
@@ -163,7 +163,7 @@ function Checklist({ trip }: { trip: Trip }) {
     setFlipped((f) => ({ ...f, [c.id]: !c.done }));
     setCheck(trip.id, c.id, !c.done).catch(() => {
       setFlipped((f) => ({ ...f, [c.id]: c.done }));
-      showSnack('Could not save the checklist');
+      toast('Could not save the checklist');
     });
   };
   return (
@@ -200,7 +200,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
         const { blob, name } = await shrink(f);
         await uploadReceipt(trip.id, blob, name);
       } catch (e) {
-        showSnack(`${f.name} not added: ${loadError(e)}`);
+        toast(`${f.name} not added: ${loadError(e)}`);
       } finally {
         setUploading((n) => n - 1);
       }
@@ -231,7 +231,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
               <MenuItem icon="home" onClick={() => { setMenu(false); setHoming(true); }}>Home address</MenuItem>
               <MenuItem icon="edit" onClick={() => { setMenu(false); setEditing(true); }}>Edit trip</MenuItem>
               <MenuItem icon="cloud-download" href={exportUrl(trip.id)} onClick={() => setMenu(false)}>Export receipts (CSV)</MenuItem>
-              <MenuItem icon="copy" onClick={() => { setMenu(false); copyText(summary()).then(() => showSnack('Summary copied'), () => showSnack('Copy failed')); }}>Copy summary</MenuItem>
+              <MenuItem icon="copy" onClick={() => { setMenu(false); copyText(summary()).then(() => toast('Summary copied'), () => toast('Copy failed')); }}>Copy summary</MenuItem>
               <MenuItem icon="trash" danger onClick={() => {
                 setMenu(false);
                 setConfirm({ title: `Delete ${trip.name}?`, detail: 'Its receipts and their files are deleted too.', action: 'Delete', run: async () => { await deleteTrip(trip.id); onBack(); await reload(); } });
@@ -291,9 +291,9 @@ export function Travel({ shown }: { shown: boolean }) {
       try {
         const { blob, name } = await shrink(f);
         const r = await uploadReceipt(tripId, blob, name);
-        showSnack(`Added to ${trips.current.find((t) => t.id === r.tripId)?.name ?? 'a trip'}${r.read === 'failed' ? ', could not read it' : ''}`);
+        toast(`Added to ${trips.current.find((t) => t.id === r.tripId)?.name ?? 'a trip'}${r.read === 'failed' ? ', could not read it' : ''}`);
       } catch (e) {
-        showSnack(`Receipt not added: ${loadError(e)}`);
+        toast(`Receipt not added: ${loadError(e)}`);
       } finally {
         setFiling((n) => n - 1);
       }
@@ -315,7 +315,7 @@ export function Travel({ shown }: { shown: boolean }) {
   };
   const findTrips = () => {
     setFinding(true);
-    scanCalendar().then((r) => { showSnack(scanText(r.added, r.updated)); return reload(); }, (e) => showSnack(`Calendar not read: ${loadError(e)}`)).finally(() => setFinding(false));
+    scanCalendar().then((r) => { toast(scanText(r.added, r.updated)); return reload(); }, (e) => toast(`Calendar not read: ${loadError(e)}`)).finally(() => setFinding(false));
   };
   const find = <Button size="sm" icon="calendar" disabled={finding} onClick={findTrips}>{finding ? 'Reading calendar…' : 'Find in calendar'}</Button>;
   const trip = data?.trips.find((t) => t.id === open);

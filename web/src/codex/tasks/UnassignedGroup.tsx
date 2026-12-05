@@ -3,9 +3,9 @@ import type { AssistantStore } from '../data/store';
 import { atTime, statusTime } from '../data/tasks/engine';
 import { rowKey, type ItemRow } from '../data/sync';
 import { live } from '../data/wiki/wiki';
-import { openMeeting, showSnack } from '../view';
+import { openMeeting } from '../view';
 import { Fold } from '../Fold';
-import { Button, Pressable, Row } from '../../ui';
+import { Button, Pressable, Row, toast } from '../../ui';
 import { dayLabel } from './days';
 import { taskTitle } from './taskMeta';
 import { unassignedGroups, type UnassignedGroup } from '../../../../shared/unassigned';
@@ -20,19 +20,19 @@ const still = (store: Store, r: ItemRow, status: string) => store.snapshot().ite
 
 function change(store: Store, r: ItemRow, status: string, text: string) {
   void store.update(r, { status });
-  showSnack(text, () => { if (still(store, r, status)) void store.update(r, { status: 'unassigned' }); });
+  toast(text, { undo: () => { if (still(store, r, status)) void store.update(r, { status: 'unassigned' }); } });
 }
 
 // Dismisses every row of one meeting with one snack and one Undo.
 export function notMineAll(store: Store, rows: ItemRow[]) {
   for (const r of rows) void store.update(r, { status: 'dismissed' });
-  showSnack(rows.length === 1 ? 'Moved to Not mine' : `Moved ${rows.length} to Not mine`, () => rows.forEach((r) => { if (still(store, r, 'dismissed')) void store.update(r, { status: 'unassigned' }); }));
+  toast(rows.length === 1 ? 'Moved to Not mine' : `Moved ${rows.length} to Not mine`, { undo: () => rows.forEach((r) => { if (still(store, r, 'dismissed')) void store.update(r, { status: 'unassigned' }); }) });
 }
 
 // Brings every dropped row back to Unassigned with one snack and one Undo.
 export function restoreAll(store: Store, rows: ItemRow[]) {
   for (const r of rows) void store.update(r, reopenPatch(r.tags, 'suggested'));
-  showSnack(rows.length === 1 ? 'Back to unassigned' : `${rows.length} back to unassigned`, () => rows.forEach((r) => { if (still(store, r, 'unassigned')) void store.update(r, { status: r.status, tags: r.tags }); }));
+  toast(rows.length === 1 ? 'Back to unassigned' : `${rows.length} back to unassigned`, { undo: () => rows.forEach((r) => { if (still(store, r, 'unassigned')) void store.update(r, { status: r.status, tags: r.tags }); }) });
 }
 
 function DroppedRow({ row, meeting, now }: { row: ItemRow; meeting?: { title: string | null; starts_at: number | null }; now: number }) {

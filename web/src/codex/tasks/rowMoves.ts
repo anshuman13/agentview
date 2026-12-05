@@ -2,9 +2,10 @@ import type { Patch } from '../data/store';
 import type { ItemRow } from '../data/sync';
 import type { Drop } from '../gestures/drag';
 import { moveTo } from './days';
-import { showSnack } from '../view';
+
 import { UNROLL, useActions } from './Task';
 import type { Day } from './TaskGroup';
+import { toast } from '../../ui';
 
 type Act = ReturnType<typeof useActions>;
 
@@ -26,7 +27,7 @@ export function dropRow(act: Act, days: Day[], startOfDay: number, row: ItemRow,
 }
 
 const movedSnack = (act: Act, row: ItemRow, label: string) =>
-  showSnack(`Moved to ${label}`, () => act.edit(row, { at: row.at, rank: row.rank, rolls: row.rolls, rolled_from: row.rolled_from }));
+  toast(`Moved to ${label}`, { undo: () => act.edit(row, { at: row.at, rank: row.rank, rolls: row.rolls, rolled_from: row.rolled_from }) });
 
 // A drop on a week strip day moves the task to that day and keeps its rank.
 export function dropOnDay(act: Act, row: ItemRow, day: number, label: string) {
@@ -40,5 +41,5 @@ export function dropOnDay(act: Act, row: ItemRow, day: number, label: string) {
 export function moveOverdue(act: Act, overdue: ItemRow[], startOfDay: number) {
   const moved = overdue.map((r) => ({ r, before: { at: r.at, rolls: r.rolls, rolled_from: r.rolled_from } as Patch, at: moveTo(r, startOfDay) }));
   for (const m of moved) if (m.at !== undefined) act.edit(m.r, { at: m.at, ...UNROLL });
-  showSnack(`Moved ${moved.length} to Today`, () => moved.forEach((m) => act.edit(m.r, m.before)));
+  toast(`Moved ${moved.length} to Today`, { undo: () => moved.forEach((m) => act.edit(m.r, m.before)) });
 }

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import type { ItemRow } from '../data/sync';
-import { AskRow, Button, IconButton, Row, Section, sectionCount, Sheet } from '../../ui';
+import { AskRow, Button, IconButton, Row, Section, sectionCount, Sheet, toast } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { Fold } from '../Fold';
 import { CAP } from '../data/tasks/needsYou';
@@ -12,7 +12,7 @@ import { clearHistory } from '../replyHistory';
 import type { SentReply } from '../data/store';
 import { followUpText } from '../data/meetings/meetingMarkdown';
 import { haptic } from '../../ui/haptic';
-import { copyText, openTask, showSnack } from '../view';
+import { copyText, openTask } from '../view';
 import { ago } from '../../ui/util';
 import { reviewedSince } from '../data/tasks/engine';
 import { ReplyQueue, staleAsks } from './ReplyQueue';
@@ -81,7 +81,7 @@ export function confirmOps(set: (c: Confirm) => void, send: Send) {
         const r = await send(row.id, false, (row.draft ?? '').trim());
         if (r.status === 'sent' || r.status === 'dry') clearHistory(row.people);
         haptic('success');
-        showSnack(sentText(r.status));
+        toast(sentText(r.status));
         set(CLOSED);
       } catch (err) {
         set({ key, busy: false, error: (err as Error).message });

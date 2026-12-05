@@ -7,7 +7,7 @@ import { errorText } from './data/tasks/engine';
 import { seriesKey, seriesTitleOf } from './data/meetings/meetings';
 import type { Meeting } from './data/wiki/wiki';
 import { clearScroll, saveScroll, takeScroll } from './scrollStore';
-import { hideToast, PHONE, toast, useToast } from '../ui';
+import { PHONE, toast } from '../ui';
 import { narrow } from '../app/shell/useNarrow';
 import { copyText as copyToClipboard } from '../ui/util';
 
@@ -165,17 +165,8 @@ export function setTasksLayout(l: TasksLayout) {
   try { localStorage.setItem(LAYOUT_KEY, l); } catch { /* private mode */ }
 }
 
-// The snack is the ui Toast now; showSnack stays as its alias until the last web migration task.
-export function showSnack(text: string, undo?: () => void, ms?: number) {
-  toast(text, { undo, ms });
-}
-export const snackParked = (rows: unknown[]) => showSnack(rows.length === 1 ? '1 change not synced, edit it to retry' : `${rows.length} changes not synced, edit them to retry`);
-export const useSnack = () => {
-  const t = useToast();
-  return t && { text: t.text, id: t.id, undo: t.action?.run };
-};
-export const copyText = (text: string, done: string) => void copyToClipboard(text).then(() => showSnack(done), () => showSnack('Copy failed'));
-export const hideSnack = hideToast;
+export const snackParked = (rows: unknown[]) => toast(rows.length === 1 ? '1 change not synced, edit it to retry' : `${rows.length} changes not synced, edit them to retry`);
+export const copyText = (text: string, done: string) => void copyToClipboard(text).then(() => toast(done), () => toast('Copy failed'));
 
 // Escape (unless a field has focus, or inField is set) and the phone back button go back from a wiki page or meeting.
 export function useEscapeBack(back: () => void, { inField = false } = {}) {
@@ -209,7 +200,7 @@ export async function attempt(task: () => Promise<unknown>, failText: string) {
     await task();
     return true;
   } catch (err) {
-    showSnack(`${failText}: ${errorText(err)}`);
+    toast(`${failText}: ${errorText(err)}`);
     return false;
   }
 }

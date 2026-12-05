@@ -8,9 +8,9 @@ import { useAssistant } from '../../data';
 import { atTime } from '../../data/tasks/engine';
 import type { ItemRow, Profile } from '../../data/sync';
 import { Icon } from '../../../ui/Icon';
-import { Chip, IconButton, Menu, MenuItem, Select } from '../../../ui';
+import { Chip, IconButton, Menu, MenuItem, Select, toast } from '../../../ui';
 import { safeHref } from '../../../ui/util';
-import { copyText, FILTER_LABEL, setView, showSnack } from '../../view';
+import { copyText, FILTER_LABEL, setView } from '../../view';
 import { useActions } from '../../useActions';
 import { clock, PickTime } from '../time';
 import { snoozeText, snoozes } from '../../AskBar';
@@ -54,7 +54,7 @@ export function TaskMoreMenu({ row, draft, suggested, addEstimate, then, onAsk }
   const logTime = (n: number) => {
     const before = row.spent ?? null;
     write({ spent: (Number(before) || 0) + n });
-    showSnack(`Logged ${minutesText(n)}`, () => write({ spent: before }));
+    toast(`Logged ${minutesText(n)}`, { undo: () => write({ spent: before }) });
   };
   // The move waits for the last save, so the phone's store copies the saved title and notes to the other profile.
   const move = () => {
@@ -75,7 +75,7 @@ export function TaskMoreMenu({ row, draft, suggested, addEstimate, then, onAsk }
       setText(p.details ?? '');
       if (p.at != null && row.at == null) act.edit(row, { at: p.at });
     } catch (err) {
-      showSnack(`Not tidied: ${(err as Error).message}`);
+      toast(`Not tidied: ${(err as Error).message}`);
     } finally {
       setTidying(false);
     }

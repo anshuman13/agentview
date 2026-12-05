@@ -5,11 +5,11 @@ import { SUMMARY_TEMPLATES, rememberTemplate, summaryInstructions, templateFor, 
 import { talkTime } from '../data/meetings/talkTime';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, cssVars, EmptyState, Loading, Section, Select, Tooltip } from '../../ui';
+import { Button, cssVars, EmptyState, Loading, Section, Select, toast, Tooltip } from '../../ui';
 import { SearchedOutput } from '../../ui/SearchedOutput';
 import { markSegments, matchLabel, plural } from '../../ui/util';
 import { queryWords } from '../data/ask/match';
-import { showSnack, transcriptQueryFor } from '../view';
+import { transcriptQueryFor } from '../view';
 import { rowKey } from '../data/sync';
 import { useSnackTask } from '../tasks/useSnackTask';
 
@@ -79,7 +79,7 @@ export function SummaryFormat({ m, series }: { m: Meeting; series: Meeting[] }) 
   const choose = (key: SummaryTemplate) => run(async () => {
     await store.fetchTranscript(m, summaryInstructions(key));
     rememberTemplate(m, key);
-    showSnack(`Summary rewritten as ${SUMMARY_TEMPLATES[key].label}`);
+    toast(`Summary rewritten as ${SUMMARY_TEMPLATES[key].label}`);
   }, 'Summary failed');
   const suggested = templateFor(m, series);
   return (
@@ -94,7 +94,7 @@ export function useRead(m: Meeting) {
   const store = useAssistantStore();
   const [busy, run] = useSnackTask();
   const read = () => run(async () => {
-    showSnack((await store.fetchTranscript(m)) ? 'Read the transcript' : 'No transcript found yet');
+    toast((await store.fetchTranscript(m)) ? 'Read the transcript' : 'No transcript found yet');
   }, 'Transcript sync failed');
   return { busy, read };
 }
@@ -123,9 +123,9 @@ export function RoomMic({ m }: { m: Meeting }) {
       const { error } = store.snapshot().sync;
       if (error) throw new Error(`the room mic answer did not sync: ${error}`);
       await store.fetchTranscript(m);
-      showSnack('Read again with the room mic as you');
+      toast('Read again with the room mic as you');
     } catch (err) {
-      showSnack(`Transcript sync failed: ${errorText(err)}`);
+      toast(`Transcript sync failed: ${errorText(err)}`);
     } finally {
       setBusy(false);
     }

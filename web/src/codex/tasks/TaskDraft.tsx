@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, Row, Section, ShowAll, TextField } from '../../ui';
+import { Button, Row, Section, ShowAll, TextField, toast } from '../../ui';
 import { reveal } from '../../ui/util';
 import { clearHistory } from '../replyHistory';
-import { showSnack } from '../view';
+
 import { haptic } from '../../ui/haptic';
 import { LINK_LIMIT, linkDomain, linkPath, linksIn, linkTitle } from '../data/ask/links';
 import { tagList } from './AddSheet';
@@ -31,7 +31,7 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
       const r = await store.sendReply(row.id, changed, text.trim());
       if (r.status === 'sent' || r.status === 'dry') clearHistory(row.people);
       haptic('success');
-      showSnack(r.status === 'answered' ? 'Not sent: someone already answered in the thread' : r.status === 'changed' ? 'Not sent: the thread changed since the draft' : 'Reply sent');
+      toast(r.status === 'answered' ? 'Not sent: someone already answered in the thread' : r.status === 'changed' ? 'Not sent: the thread changed since the draft' : 'Reply sent');
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -45,7 +45,7 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
     try {
       await store.skipAsk(row.id);
       haptic('tap');
-      showSnack('Skipped, no reply sent');
+      toast('Skipped, no reply sent');
     } catch (err) {
       setError((err as Error).message);
     } finally {

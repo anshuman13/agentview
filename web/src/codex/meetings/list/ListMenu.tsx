@@ -3,8 +3,8 @@ import { useCodex } from '../../data';
 import { rowKey } from '../../data/sync';
 import { MEETING_CHIPS, type MeetingChip } from '../../data/meetings/meetings';
 import { newNotes } from './newNotes';
-import { IconButton, Menu, MenuItem, MenuSeparator } from '../../../ui';
-import { setView, showSnack, useView } from '../../view';
+import { IconButton, Menu, MenuItem, MenuSeparator, toast } from '../../../ui';
+import { setView, useView } from '../../view';
 import { useSnackTask } from '../../tasks/useSnackTask';
 
 export type ListMode = '' | 'log' | 'load' | 'week';
@@ -27,7 +27,7 @@ export function ListMenu({ mode, setMode, chips, toggleChip, trackTopic }: Props
   };
   const syncCalendar = () => runSync(async () => {
     const n = await store.syncCalendar();
-    showSnack(n ? `${n} meeting${n > 1 ? 's' : ''} updated from the calendar` : 'Calendar is up to date');
+    toast(n ? `${n} meeting${n > 1 ? 's' : ''} updated from the calendar` : 'Calendar is up to date');
   }, 'Calendar sync failed');
   return (
     <span className="mt-head-more">

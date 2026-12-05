@@ -18,7 +18,7 @@ import type { BulkKind } from './useActions';
 import { Icon } from '../ui/Icon';
 import { cssVars, IconButton, Pressable, Skeleton, Tooltip } from '../ui';
 import { haptic } from '../ui/haptic';
-import { openSearch, searchRun, setTasksLayout, setView, tasksLayout, takeSearchQuery, showSnack, useSpotBack, useView } from './view';
+import { openSearch, searchRun, setTasksLayout, setView, tasksLayout, takeSearchQuery, useSpotBack, useView } from './view';
 import { Composer, prepText } from './AskBar';
 import { AddSheet } from './tasks/AddSheet';
 import { TagPage } from './tasks/TagPage';

@@ -4,9 +4,9 @@ import { rowKey } from '../data/sync';
 import { listOf, othersOf, type Meeting } from '../data/wiki/wiki';
 import { actionCount, actionsOf, isEvent, isSolo, meetingState, myActions, pageMeta, peopleOf, pinsOf, seriesMeetings, seriesOf, seriesTitleOf } from '../data/meetings/meetings';
 import { useMinute } from '../tasks/split';
-import { Button, IconButton, Section } from '../../ui';
+import { Button, IconButton, Section, toast } from '../../ui';
 import { safeHref } from '../../ui/util';
-import { clearTranscriptQuery, notesFocusFor, setView, showSnack, transcriptQueryFor, useEscapeBack } from '../view';
+import { clearTranscriptQuery, notesFocusFor, setView, transcriptQueryFor, useEscapeBack } from '../view';
 import { Prep } from './Prep';
 import { MeetingMenu, MeetingMore, NoteActions, Notes, StateLine } from './MeetingPageParts';
 import { DecisionsSection, LinksSection, MyActions, SummarySections, ToReview } from './MeetingSections';
@@ -51,7 +51,7 @@ export function MeetingPage({ m }: { m: Meeting }) {
     const previous = m.notes;
     void store.editRow('meetings', m, { notes: '' });
     setEditing(false);
-    showSnack('Notes deleted', () => void store.editRow('meetings', m, { notes: previous }));
+    toast('Notes deleted', { undo: () => void store.editRow('meetings', m, { notes: previous }) });
   };
   const meta = pageMeta(m, event);
   const notes = (

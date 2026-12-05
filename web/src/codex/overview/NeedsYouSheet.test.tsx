@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ItemRow } from '../data/sync';
 
-const realView = await import('../view');
+const realUi = await import('../../ui');
 const snacks: string[] = [];
-vi.mock('../view', () => ({ ...realView, showSnack: (t: string) => { snacks.push(t); } }));
+vi.mock('../../ui', () => ({ ...realUi, toast: (t: string) => { snacks.push(t); } }));
 vi.mock('../../ui/haptic', () => ({ haptic: () => {} }));
 const { CLOSED, askKey, confirmOps, needRow } = await import('./NeedsYouSheet');
 type Confirm = typeof CLOSED;

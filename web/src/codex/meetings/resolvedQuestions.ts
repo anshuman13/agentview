@@ -3,7 +3,7 @@ import { apiUrl, fetchJson } from '../../app/api';
 import { useStore } from '../../app/store';
 import { createStore } from '../../ui/createStore';
 import { save, storedStrings } from '../../ui/util';
-import { showSnack } from '../view';
+import { toast } from '../../ui';
 
 const RESOLVED = 'agentview.questionsResolved';
 const RESOLVED_URL = '/api/questions/resolved';
@@ -37,5 +37,5 @@ export function useResolvedQuestions() {
 
 export function resolveQuestion(key: string) {
   hold([...new Set([...store.get(), key])]);
-  post(key).catch(() => showSnack('Could not save. It may show again on other devices.'));
+  post(key).catch(() => toast('Could not save. It may show again on other devices.'));
 }

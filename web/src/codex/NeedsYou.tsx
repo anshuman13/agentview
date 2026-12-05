@@ -11,11 +11,11 @@ import { CAP, endedMeetings, groupNeeds, rankNeeds, untracked } from './data/tas
 import { needsYou } from './summary/needsYou';
 import { Swipe } from './gestures/Swipe';
 import { ago, firstLine, plural, safeHref } from '../ui/util';
-import { AskRow, MenuItem, Section, sectionCount } from '../ui';
+import { AskRow, MenuItem, Section, sectionCount, toast } from '../ui';
 import { CardRow } from './overview/CardRow';
 import { replyQueue, staleAsks, STALE_DAYS } from './overview/ReplyQueue';
 import { haptic } from '../ui/haptic';
-import { copyText, openMeeting, setView, showSnack, useView } from './view';
+import { copyText, openMeeting, setView, useView } from './view';
 import type { useSplit } from './tasks/split';
 import { dismissedKeys, withDismissal } from '../../../shared/dismissed';
 import { chatName, jobName, meetingTitle } from '../../../shared/util';
@@ -73,8 +73,8 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
   const current = (b: Brief) => store.snapshot().briefs.find((r) => r.profile === b.profile && r.id === b.id) ?? b;
   const hideBullet = (b: Brief, x: Bullet) => void store.editRow('briefs', b, { dismissed: withDismissal(current(b).dismissed, bulletKey(x), true, Date.now()) });
   const unhideBullet = (b: Brief, x: Bullet) => void store.editRow('briefs', b, { dismissed: withDismissal(current(b).dismissed, bulletKey(x), false, Date.now()) });
-  const dismissChat = (c: Chat) => { hideChat(c); showSnack('Dismissed', () => unhideChat(c)); };
-  const dismissBullet = (b: Brief, x: Bullet) => { hideBullet(b, x); showSnack('Dismissed', () => unhideBullet(b, x)); };
+  const dismissChat = (c: Chat) => { hideChat(c); toast('Dismissed', { undo: () => unhideChat(c) }); };
+  const dismissBullet = (b: Brief, x: Bullet) => { hideBullet(b, x); toast('Dismissed', { undo: () => unhideBullet(b, x) }); };
   const capture = (key: string, title: string, profile: Chat['profile'], type: 'task' | 'note', fill: (r: ItemRow) => Promise<unknown> | undefined, hide: () => void, unhide: () => void) => {
     if (pending.current.has(key)) return;
     pending.current.add(key);
@@ -83,10 +83,10 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
       .then(async (r) => { await fill(r); return r; })
       .then((r) => {
         hide();
-        showSnack(type === 'note' ? NOTED : 'Added to Tasks', () => { pending.current.delete(key); unhide(); void store.update(r, { deleted: 1 }); });
+        toast(type === 'note' ? NOTED : 'Added to Tasks', { undo: () => { pending.current.delete(key); unhide(); void store.update(r, { deleted: 1 }); } });
       }, (err) => {
         pending.current.delete(key);
-        showSnack(type === 'note' ? NOTE_FAILED : `Could not add: ${errorText(err)}`);
+        toast(type === 'note' ? NOTE_FAILED : `Could not add: ${errorText(err)}`);
       });
   };
   const chatTask = (c: Chat) => {

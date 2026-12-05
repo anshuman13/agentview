@@ -3,8 +3,8 @@ import { useAssistantStore } from '../data';
 import type { ItemRow } from '../data/sync';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, cssVars, Pressable } from '../../ui';
-import { showSnack } from '../view';
+import { Button, cssVars, Pressable, toast } from '../../ui';
+
 import { pinText } from '../../../../shared/util';
 
 type Sel = { text: string; x: number; y: number };
@@ -37,9 +37,9 @@ export function PinnableSummary({ m }: { m: Meeting }) {
     try {
       const row = await store.capture(text, 'note', m.profile, null, { id: m.id, title: m.title });
       await store.update(row, { title: text.slice(0, 120), text });
-      showSnack('Pinned');
+      toast('Pinned');
     } catch {
-      showSnack('Not pinned');
+      toast('Not pinned');
     }
   };
   return (
@@ -57,7 +57,7 @@ export function PinList({ pins, onOpen }: { pins: ItemRow[]; onOpen?: (r: ItemRo
   const store = useAssistantStore();
   const unpin = (r: ItemRow) => {
     void store.update(r, { deleted: 1 });
-    showSnack('Unpinned', () => void store.update(r, { deleted: 0 }));
+    toast('Unpinned', { undo: () => void store.update(r, { deleted: 0 }) });
   };
   return (
     <ul className="wk-claims mt-pins">

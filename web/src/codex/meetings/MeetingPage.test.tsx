@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Meeting } from '../data/wiki/wiki';
 import * as data from '../data';
-import * as view from '../view';
+import * as ui from '../../ui';
 import { stubGlobal } from '../../../../testing';
 
 vi.mock('../data', () => ({
@@ -12,7 +12,7 @@ vi.mock('../data', () => ({
   useCodex: () => ({ meetings: [] }),
 }));
 const snacks: { text: string; undo?: () => void }[] = [];
-vi.mock('../view', () => ({ ...view, showSnack: (text: string, undo?: () => void) => snacks.push({ text, undo }) }));
+vi.mock('../../ui', () => ({ ...ui, toast: (text: string, o?: { undo?: () => void }) => snacks.push({ text, undo: o?.undo }) }));
 
 stubGlobal('window', {});
 

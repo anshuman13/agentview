@@ -4,14 +4,14 @@ import { GOAL, MAX_GOALS, goalHistory, goalSummary, goalsOf, moveBlock, reopenBl
 import { weekStart } from '../data/dates';
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
-import { attempt, openTask, showSnack, useView } from '../view';
+import { attempt, openTask, useView } from '../view';
 import { useScrolledHeader } from '../gestures/usePullRefresh';
 import { CodexHead } from '../CodexHead';
 import { GoalField, useAddGoal } from './Goals';
 import { useMinute } from './split';
 import { dueText } from './taskMeta';
 import { taskTitle } from './taskMeta';
-import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, Skeleton, TextField } from '../../ui';
+import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, Skeleton, TextField, toast } from '../../ui';
 import { AddSheet } from './AddSheet';
 import { goalTitle } from '../../../../shared/util';
 
@@ -82,7 +82,7 @@ export function GoalsPage({ onMenu }: { onMenu: () => void }) {
     const title = (g.title ?? '').trim().slice(0, 120);
     if (!title || busy.current) return;
     busy.current = true;
-    if (await attempt(() => store.capture(title, GOAL, g.profile, weekStart(now)), 'Goal not reopened')) showSnack('Goal reopened');
+    if (await attempt(() => store.capture(title, GOAL, g.profile, weekStart(now)), 'Goal not reopened')) toast('Goal reopened');
     busy.current = false;
   };
   const move = async (g: ItemRow) => {
@@ -90,16 +90,16 @@ export function GoalsPage({ onMenu }: { onMenu: () => void }) {
     busy.current = true;
     const d = new Date(weekStart(now));
     const at = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime();
-    if (await attempt(() => store.update(g, { at }), 'Goal not moved')) showSnack('Moved to next week', () => void store.update(g, { at: g.at as number }));
+    if (await attempt(() => store.update(g, { at }), 'Goal not moved')) toast('Moved to next week', { undo: () => void store.update(g, { at: g.at as number }) });
     busy.current = false;
   };
   const rename = async (g: ItemRow, title: string) => {
-    if (goalsOf(items, atTime(g.at) ?? now, g.profile).some((r) => r.id !== g.id && titleKey(r.title) === titleKey(title))) return showSnack('Already a goal that week');
+    if (goalsOf(items, atTime(g.at) ?? now, g.profile).some((r) => r.id !== g.id && titleKey(r.title) === titleKey(title))) return toast('Already a goal that week');
     await attempt(() => store.update(g, { title }), 'Goal not renamed');
   };
   const remove = (g: ItemRow) => {
     void store.update(g, { deleted: 1 });
-    showSnack('Goal deleted', () => void store.update(g, { deleted: 0 }));
+    toast('Goal deleted', { undo: () => void store.update(g, { deleted: 0 }) });
   };
   return (
     <div className="wk narrow">

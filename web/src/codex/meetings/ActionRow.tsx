@@ -12,9 +12,9 @@ import { PickTime, when } from '../tasks/time';
 import { taskTitle } from '../tasks/taskMeta';
 import { snoozeText, snoozes } from '../AskBar';
 import { Icon } from '../../ui/Icon';
-import { Badge, Button, cssVars, IconButton, Menu, MenuItem, MenuSeparator, Row } from '../../ui';
+import { Badge, Button, cssVars, IconButton, Menu, MenuItem, MenuSeparator, Row, toast } from '../../ui';
 import { haptic } from '../../ui/haptic';
-import { copyText, openTask, showSnack } from '../view';
+import { copyText, openTask } from '../view';
 import { Swipe } from '../gestures/Swipe';
 import { actionMenu } from '../../../../shared/actionMenu';
 import { safeHref } from '../../ui/util';
@@ -34,12 +34,12 @@ export function confirmAll(store: AssistantStore, rows: ItemRow[]) {
   const undo = rows.map((r) => [r, before(r, acceptPatch(r))] as const);
   for (const r of rows) void store.update(r, acceptPatch(r));
   const open = (r: ItemRow) => store.snapshot().items.find((i) => i.profile === r.profile && i.id === r.id)?.status === 'open';
-  showSnack(`${rows.length} added to Today`, () => undo.forEach(([r, prev]) => { if (open(r)) void store.update(r, prev); }));
+  toast(`${rows.length} added to Today`, { undo: () => undo.forEach(([r, prev]) => { if (open(r)) void store.update(r, prev); }) });
 }
 
 export function dismissAll(store: AssistantStore, rows: ItemRow[]) {
   for (const r of rows) void store.update(r, { status: 'dismissed' });
-  showSnack(`${rows.length} dismissed`, () => rows.forEach((r) => void store.update(r, { status: r.status })));
+  toast(`${rows.length} dismissed`, { undo: () => rows.forEach((r) => void store.update(r, { status: r.status })) });
 }
 
 const Pop = ({ anchor, children }: { anchor: RefObject<HTMLElement | null>; children: ReactNode }) => {
@@ -134,7 +134,7 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
   const change = (patch: Patch, text: string) => {
     const prev = before(row, patch);
     void store.update(row, patch);
-    showSnack(text, () => void store.update(row, prev));
+    toast(text, { undo: () => void store.update(row, prev) });
   };
   const status = row.status ?? '';
   const done = status === 'done';

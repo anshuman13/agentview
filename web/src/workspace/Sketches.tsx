@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { setUi, useStore } from '../app/store';
-import { showSnack } from '../codex/view';
+
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 import { useNarrow } from '../app/shell/useNarrow';
 import { useThemeName } from '../app/theme';
 import { Back } from '../app/touch/back';
-import { Button, Card, CardGrid, Chip, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, SearchBox, Section, ShowAll, Skeleton } from '../ui';
+import { Button, Card, CardGrid, Chip, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, SearchBox, Section, ShowAll, Skeleton, toast } from '../ui';
 import { ago, showChat, zoom } from '../ui/util';
 import { SKETCH_SEARCH_MIN, sketchDoc, sketchMatches, sketchOpenable, sketchRename, sketchTitle, type SketchTheme } from '../../../shared/sketches';
 import { CopyPathItems } from './CopyPathItems';
@@ -39,14 +39,14 @@ export function SketchList({ sketches, onOpen, onChanged, zoomed }: { sketches: 
     input: { value: sketchTitle(s.name), placeholder: 'Sketch name', maxLength: 120 },
     run: (to) => {
       const file = sketchRename(to);
-      if (!file) return Promise.resolve(showSnack('Not a valid sketch name'));
+      if (!file) return Promise.resolve(toast('Not a valid sketch name'));
       if (file === s.name) return Promise.resolve();
-      return renameSketch(s.name, to).then(() => { focusAfter.current = file; changed(); }, (e) => showSnack(`Not renamed: ${loadError(e)}`));
+      return renameSketch(s.name, to).then(() => { focusAfter.current = file; changed(); }, (e) => toast(`Not renamed: ${loadError(e)}`));
     },
   });
   const remove = (s: SketchFile) => setAsk({
     title: `Delete ${sketchTitle(s.name)}?`, detail: 'The file is removed from .claude/sketches. This cannot be undone.', action: 'Delete', icon: 'trash',
-    run: () => deleteSketch(s.name).then(() => { const i = rows.indexOf(s); focusAfter.current = (rows[i + 1] ?? rows[i - 1])?.name ?? null; changed(); }, (e) => showSnack(`Not deleted: ${loadError(e)}`)),
+    run: () => deleteSketch(s.name).then(() => { const i = rows.indexOf(s); focusAfter.current = (rows[i + 1] ?? rows[i - 1])?.name ?? null; changed(); }, (e) => toast(`Not deleted: ${loadError(e)}`)),
   });
   return (
     <>
@@ -62,7 +62,7 @@ export function SketchList({ sketches, onOpen, onChanged, zoomed }: { sketches: 
               <CardMenu name={s.name} items={(close) => (
                 <>
                   <MenuItem icon="edit" onClick={() => { close(); rename(s); }}>Rename</MenuItem>
-                  <MenuItem icon="desktop-download" onClick={() => { close(); downloadSketch(s).catch((e) => showSnack(`Not downloaded: ${loadError(e)}`)); }}>Download</MenuItem>
+                  <MenuItem icon="desktop-download" onClick={() => { close(); downloadSketch(s).catch((e) => toast(`Not downloaded: ${loadError(e)}`)); }}>Download</MenuItem>
                   <MenuItem icon="trash" danger onClick={() => { close(); remove(s); }}>Delete</MenuItem>
                 </>
               )} />
@@ -121,7 +121,6 @@ export function ThumbFrame({ file, theme, scale }: { file: SketchFile; theme: Sk
 }
 
 const ZOOM = 'sk-zoom';
-
 
 const newSketch = () => {
   showChat();

@@ -16,7 +16,8 @@ const meetings = [
 vi.mock('../data', () => ({ ...data, useAssistantData: () => ({ items: [], meetings }), useAssistantStore: () => ({}) }));
 const realView = await import('../view');
 const snacks: string[] = [];
-vi.mock('../view', () => ({ ...realView, showSnack: (text: string) => { snacks.push(text); } }));
+const realUi = await import('../../ui');
+vi.mock('../../ui', () => ({ ...realUi, toast: (text: string) => { snacks.push(text); } }));
 
 const { UnassignedSection, notMineAll, restoreAll } = await import('./UnassignedGroup');
 

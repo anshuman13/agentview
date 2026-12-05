@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import type { ItemRow } from '../data/sync';
 import * as view from '../view';
+import * as ui from '../../ui';
 
 const snacks: { text: string; undo?: () => void }[] = [];
-vi.mock('../view', () => ({ ...view, FILTER_LABEL: {}, showSnack: (text: string, undo?: () => void) => snacks.push({ text, undo }) }));
+vi.mock('../view', () => ({ ...view, FILTER_LABEL: {} }));
+vi.mock('../../ui', () => ({ ...ui, toast: (text: string, o?: { undo?: () => void }) => snacks.push({ text, undo: o?.undo }) }));
 vi.mock('../focus', () => ({ stopFocusFor: () => {} }));
 
 const { bulkApply } = await import('../useActions');

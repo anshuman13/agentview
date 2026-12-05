@@ -4,10 +4,10 @@ import type { Meeting } from '../data/wiki/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
-import { AskRow, Badge, Button, MenuItem, MoreMenu, Pressable, Row, Section, sectionCount } from '../../ui';
+import { AskRow, Badge, Button, MenuItem, MoreMenu, Pressable, Row, Section, sectionCount, toast } from '../../ui';
 import { haptic } from '../../ui/haptic';
 import { safeHref } from '../../ui/util';
-import { openMeeting, openMeetingNotes, openTask, showSnack } from '../view';
+import { openMeeting, openMeetingNotes, openTask } from '../view';
 import { UNROLL, useActions } from '../useActions';
 import { clock } from '../tasks/time';
 import { moveTo } from '../tasks/days';
@@ -20,7 +20,7 @@ const stop = (e: MouseEvent) => e.stopPropagation();
 // Do today gives an undated task today's 09:00 slot (date only), as dropping it on Today does.
 export function doToday(act: Pick<ReturnType<typeof useActions>, 'edit'>, task: ItemRow, now: number) {
   act.edit(task, { at: moveTo(task, new Date(now).setHours(0, 0, 0, 0)), ...UNROLL });
-  showSnack('Moved to Today', () => act.edit(task, { at: task.at, rolls: task.rolls, rolled_from: task.rolled_from }));
+  toast('Moved to Today', { undo: () => act.edit(task, { at: task.at, rolls: task.rolls, rolled_from: task.rolled_from }) });
 }
 
 // What to do now, from upNextRows: the Needs you rows with their inline action and "N more" opening the sheet, then the

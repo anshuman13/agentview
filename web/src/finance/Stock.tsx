@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance';
 import { STOCK_RANGES, chartCloses, type Bar, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
-import { Button, Chip, IconButton, Section } from '../ui';
+import { Button, Chip, IconButton, Section, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { addWatch, refreshOptions } from './marketApi';
-import { showSnack } from '../codex/view';
+
 import { loadErrorText } from '../../../shared/loadError';
 import { weeklyPoints } from '../../../shared/world';
 import { Stat, TradeGapNote } from './Portfolio';
@@ -130,8 +130,8 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload, onWatched }:
     if (!e?.conid || watching) return;
     setWatching(true);
     addWatch({ symbol: e.symbol, conid: e.conid, exchange: e.exchange, secType: e.secType, name: e.name, currency: e.currency || undefined }).then(
-      () => { showSnack(`Added ${e.symbol} to the watchlist`); void stock.reload(); onWatched?.(); },
-      (err) => showSnack(`Could not add ${e.symbol}: ${loadErrorText(err instanceof Error ? err.message : String(err))}`),
+      () => { toast(`Added ${e.symbol} to the watchlist`); void stock.reload(); onWatched?.(); },
+      (err) => toast(`Could not add ${e.symbol}: ${loadErrorText(err instanceof Error ? err.message : String(err))}`),
     ).finally(() => setWatching(false));
   };
   const today = ymd(Date.now());

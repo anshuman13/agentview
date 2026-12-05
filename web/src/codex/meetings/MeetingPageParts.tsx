@@ -5,13 +5,13 @@ import { parseWhen, stripWhen } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
 import { displayName, meetingState } from '../data/meetings/meetings';
 import { when } from '../tasks/time';
-import { Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, Pressable, TextField } from '../../ui';
+import { Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, Pressable, TextField, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { safeHref } from '../../ui/util';
 import { Voice, useDictation } from '../../chat/composer/Voice';
 import { unmadeActions } from '../../../../shared/noteActions';
 import { shownTitle } from '../../../../shared/util';
-import { clearNotesFocus, copyText, openSeries, setView, showSnack } from '../view';
+import { clearNotesFocus, copyText, openSeries, setView } from '../view';
 import { Fold } from '../Fold';
 import { ActionRow } from './ActionRow';
 import { Series } from './Series';
@@ -51,7 +51,7 @@ export function AddAction({ m }: { m: Meeting }) {
 // Marks a missing transcript as done, so the warning goes; Undo puts the previous value back.
 export function dismissTranscript(store: ReturnType<typeof useAssistantStore>, m: Meeting) {
   void store.editRow('meetings', m, { transcript: 'done' });
-  showSnack('Transcript dismissed', () => void store.editRow('meetings', m, { transcript: m.transcript }));
+  toast('Transcript dismissed', { undo: () => void store.editRow('meetings', m, { transcript: m.transcript }) });
 }
 
 // One line on where the meeting is, so an empty action list always has a reason.
@@ -95,7 +95,7 @@ export function NoteActions({ m, all }: { m: Meeting; all: ItemRow[] }) {
     setBusy(true);
     try {
       const rows = (await Promise.all(lines.map((t) => captureAction(store, m, t)))).filter((r) => r !== null);
-      showSnack(lines.length === 1 ? 'Added 1 action' : `Added ${lines.length} actions`, () => rows.forEach((r) => void store.update(r, { deleted: 1 })));
+      toast(lines.length === 1 ? 'Added 1 action' : `Added ${lines.length} actions`, { undo: () => rows.forEach((r) => void store.update(r, { deleted: 1 })) });
     } finally {
       setBusy(false);
     }

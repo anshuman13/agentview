@@ -6,25 +6,25 @@ import { meetingTitle, shownTitle } from '../../../../shared/util';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow, Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, Pressable, TextField, Tooltip } from '../../ui';
+import { Button, IconButton, Pressable, TextField, toast, Tooltip } from '../../ui';
 import { when } from '../tasks/time';
-import { openMeeting, showSnack } from '../view';
+import { openMeeting } from '../view';
 import '../../styles/features/wiki.css';
 import '../../styles/features/meetings.css';
 
 export async function raise(store: AssistantStore, text: string, person: string, profile: Profile) {
   const t = splitTitle(text);
   if (pointsOf(store.snapshot().items, person).some((r) => r.profile === profile && r.title === t.title && (r.text ?? null) === t.text)) {
-    showSnack(`Already raised with ${firstName(person)}`);
+    toast(`Already raised with ${firstName(person)}`);
     return true;
   }
   try {
     const row = await store.capture(text, 'note', profile);
     await store.update(row, { status: POINT, source: 'raise', people: person });
-    showSnack(`Raise with ${firstName(person)} next time`, () => void store.update(row, { deleted: 1 }));
+    toast(`Raise with ${firstName(person)} next time`, { undo: () => void store.update(row, { deleted: 1 }) });
     return true;
   } catch {
-    showSnack('Not saved');
+    toast('Not saved');
     return false;
   }
 }
@@ -77,7 +77,7 @@ export function PointList({ points, person = true, meeting = true }: { points: I
   const { meetings } = useCodex();
   const tick = (r: ItemRow) => {
     void store.update(r, { status: RAISED });
-    showSnack('Raised', () => void store.update(r, { status: POINT }));
+    toast('Raised', { undo: () => void store.update(r, { status: POINT }) });
   };
   return (
     <ul className="wk-claims">
