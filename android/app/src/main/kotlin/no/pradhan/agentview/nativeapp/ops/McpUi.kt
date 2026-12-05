@@ -351,8 +351,9 @@ private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<S
     val (scope, where) = mcpScope(r.server.scope)
     val caps = hub.store.state.value.session?.capabilities ?: Capabilities()
     val canEdit = caps.can("mcpEdit")
-    val canUse = mcpCanUse(r)
-    val canManage = caps.can("connectors") && mcpCanManage(r) && !hub.readOnly
+    val st = mcpDetailState(r, canEdit, caps.can("connectors"))
+    val canUse = st.use
+    val canManage = st.manage && !hub.readOnly
     val use = { tool: String? -> hub.draftPrompt(useText(r.name, tool)) }
     var q by rememberSaveable(r.name) { mutableStateOf("") }
     val link = openLink()
@@ -367,7 +368,7 @@ private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<S
             MoreButton { close ->
                 MenuItem(if (hidden) "Show" else "Hide", if (hidden) "eye" else "eye-closed", { close(); setGroup(mcpHideKey(r), if (hidden) "shown" else "hidden") })
                 if (r.account == null) MenuItem("Move to ${if (group == "work") "Personal" else "Work"}", "arrow-swap", { close(); setGroup(mcpGroupKey(r), if (group == "work") "personal" else "work") })
-                if (canEdit && r.live) MenuItem(if (r.status == "disabled") "Enable" else "Disable for this chat", if (r.status == "disabled") "play" else "circle-slash", { close(); hub.command(mcpToggleCmd(r.name, r.status == "disabled")) })
+                st.toggle?.let { t -> val on = t == "enable"; MenuItem(if (on) "Enable" else "Disable for this chat", if (on) "play" else "circle-slash", { close(); hub.command(mcpToggleCmd(r.name, on)) }) }
                 if (url) MenuItem("Open URL", "link-external", { close(); link(r.server.command) })
             }
         }
@@ -385,15 +386,15 @@ private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<S
                 item {
                     Group(Modifier.padding(top = Tokens.sp4)) {
                         ListRow("Status", r.server.version?.let { "v$it" }, trailing = {
-                            if (r.live && (r.status == "failed" || r.status == "needs-auth")) Button("Reconnect", { hub.command(mcpReconnectCmd(r.name)) }, size = ButtonSize.Sm)
+                            if (st.reconnect) Button("Reconnect", { hub.command(mcpReconnectCmd(r.name)) }, size = ButtonSize.Sm)
                             else Badge(label, tone)
                         })
-                        r.server.error?.takeIf { r.live || r.status != "needs-auth" }?.let { Hairline(); ListRow("Error", it, lines = 3) }
-                        if (canEdit && !hub.readOnly) mcpLogin(r)?.let { kind -> Hairline(); McpLoginRow(hub, r, kind, recheck) }
+                        r.server.error?.takeIf { st.showError }?.let { Hairline(); ListRow("Error", it, lines = 3) }
+                        if (!hub.readOnly) st.login?.let { kind -> Hairline(); McpLoginRow(hub, r, kind, recheck) }
                         r.server.command?.let { Hairline(); ListRow(if (url) "URL" else "Command", it) }
                         r.server.env?.takeIf { it.isNotEmpty() }?.let { Hairline(); ListRow("Env", it.joinToString("  ")) }
                         Hairline(); ListRow("From", r.source ?: (scope + if (where.isNotEmpty()) " · $where" else ""))
-                        Hairline(); ListRow("In chat", if (r.live) "Loaded" else "Not loaded")
+                        Hairline(); ListRow("In chat", st.inChat)
                         Hairline(); ListRow(if (r.account != null) "Account" else "Group", if (r.account != null) ACCOUNT_LABEL[r.account] ?: r.account else if (group == "work") "Work" else "Personal")
                         if (!canEdit && r.connector == null) { Hairline(); ListRow("Edit", "~/.codex/config.toml, then Reconnect") }
                         mcpUsage(r, calls)?.let { Hairline(); ListRow("Used in this chat", it) }
@@ -402,7 +403,7 @@ private fun McpDetail(hub: Hub, r: McpRow, calls: Pair<Int, Int>?, groups: Map<S
                 if ((r.server.tools?.size ?: 0) > 6) item { SearchField(q, { q = it }, "Filter tools") }
                 if (tools.isEmpty()) item {
                     SectionHeader("Tools", (r.server.tools?.size ?: 0).toString())
-                    Group { mcpNoTools(r).let { (title, hint) -> EmptyState(if (r.server.tools.isNullOrEmpty()) title else "No tool matches", hint.takeIf { r.server.tools.isNullOrEmpty() }) } }
+                    Group { st.noTools.let { (title, hint) -> EmptyState(if (r.server.tools.isNullOrEmpty()) title else "No tool matches", hint.takeIf { r.server.tools.isNullOrEmpty() }) } }
                 }
                 mcpToolGroups(tools).filter { it.second.isNotEmpty() }.forEach { (name, list) ->
                     item(key = name) { SectionHeader(name, list.size.toString()) }

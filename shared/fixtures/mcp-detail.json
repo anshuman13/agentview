@@ -1,0 +1,20 @@
+[
+  {"name": "live connected local server: add to chat, disable, no login", "row": {"name": "grafana", "status": "connected", "type": "stdio", "live": true}, "canEdit": true, "connectors": true,
+   "expected": {"login": null, "reconnect": false, "toggle": "disable", "use": true, "manage": false, "showError": false, "inChat": "Loaded", "noTools": {"title": "No tools reported", "hint": null}}},
+  {"name": "live disabled server enables", "row": {"name": "zeta", "status": "disabled", "type": "stdio", "live": true}, "canEdit": true, "connectors": false,
+   "expected": {"login": null, "reconnect": false, "toggle": "enable", "use": false, "manage": false, "showError": false, "inChat": "Loaded", "noTools": {"title": "No tools yet", "hint": "They load once the server connects"}}},
+  {"name": "live failed server reconnects and shows its error", "row": {"name": "beta", "status": "failed", "type": "http", "live": true, "error": "boom"}, "canEdit": false, "connectors": false,
+   "expected": {"login": null, "reconnect": true, "toggle": null, "use": false, "manage": false, "showError": true, "inChat": "Loaded", "noTools": {"title": "No tools yet", "hint": "They load once the server connects"}}},
+  {"name": "probed claude.ai connector needing login logs in on claude.ai and hides its error", "row": {"name": "claude.ai Slack", "status": "needs-auth", "type": "claudeai", "error": "needs auth", "account": "alt"}, "canEdit": true, "connectors": true,
+   "expected": {"login": "claudeai", "reconnect": false, "toggle": null, "use": false, "manage": false, "showError": false, "inChat": "Not loaded", "noTools": {"title": "No tools yet", "hint": "Connect to load them"}}},
+  {"name": "live local server needing login uses OAuth, reconnects and shows its error", "row": {"name": "linear", "status": "needs-auth", "type": "http", "live": true, "error": "401"}, "canEdit": true, "connectors": true,
+   "expected": {"login": "oauth", "reconnect": true, "toggle": "disable", "use": false, "manage": false, "showError": true, "inChat": "Loaded", "noTools": {"title": "No tools yet", "hint": "Connect to load them"}}},
+  {"name": "no login without edit rights", "row": {"name": "linear", "status": "needs-auth", "type": "http"}, "canEdit": false, "connectors": true,
+   "expected": {"login": null, "reconnect": false, "toggle": null, "use": false, "manage": false, "showError": false, "inChat": "Not loaded", "noTools": {"title": "No tools yet", "hint": "Connect to load them"}}},
+  {"name": "app connector needing login signs in through its own link, not Connect", "row": {"name": "Notion", "status": "needs-auth", "type": "claudeai", "connector": true}, "canEdit": true, "connectors": true,
+   "expected": {"login": null, "reconnect": false, "toggle": null, "use": false, "manage": false, "showError": false, "inChat": "Not loaded", "noTools": {"title": "No tools yet", "hint": "Connect to load them"}}},
+  {"name": "signed-in claude.ai connector is managed on claude.ai only with the connectors right", "row": {"name": "claude.ai Gmail", "status": "connected", "type": "claudeai", "account": "main"}, "canEdit": true, "connectors": true,
+   "expected": {"login": null, "reconnect": false, "toggle": null, "use": false, "manage": true, "showError": false, "inChat": "Not loaded", "noTools": {"title": "No tools reported", "hint": null}}},
+  {"name": "signed-in claude.ai connector without the connectors right", "row": {"name": "claude.ai Gmail", "status": "connected", "type": "claudeai", "account": "main"}, "canEdit": true, "connectors": false,
+   "expected": {"login": null, "reconnect": false, "toggle": null, "use": false, "manage": false, "showError": false, "inChat": "Not loaded", "noTools": {"title": "No tools reported", "hint": null}}}
+]

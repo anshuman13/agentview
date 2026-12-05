@@ -257,6 +257,9 @@ import no.pradhan.agentview.nativeapp.ops.mcpFilterCounts
 import no.pradhan.agentview.nativeapp.ops.mcpValidFilter
 import no.pradhan.agentview.nativeapp.ops.McpFilter
 import no.pradhan.agentview.nativeapp.ops.McpMenu
+import no.pradhan.agentview.nativeapp.net.Connector
+import no.pradhan.agentview.nativeapp.ops.McpLogin
+import no.pradhan.agentview.nativeapp.ops.mcpDetailState
 import no.pradhan.agentview.nativeapp.ops.setupPrompt
 import no.pradhan.agentview.nativeapp.workspace.Finding
 import no.pradhan.agentview.nativeapp.workspace.findingFixPrompt
@@ -1545,6 +1548,27 @@ class SharedCasesTest {
             val groups = protocolJson.decodeFromString(ListSerializer(ConnectorGroup.serializer()), c.getValue("groups").toString())
             val want = c.getValue("expected").jsonArray.map { it.jsonObject.let { e -> listOf("name", "where", "source", "type", "state").map { k -> e.str(k) } } }
             assertEquals(c.str("name"), want, connectorRows(groups).map { listOf(it.name, mcpWhere(it), mcpSource(it), mcpType(it), mcpState(it).first) })
+        }
+    }
+
+    @Test fun mcpDetail() {
+        for (c in cases("mcp-detail")) {
+            val r = c.getValue("row").jsonObject
+            fun flag(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.booleanOrNull == true
+            val row = McpRow(McpServer(r.str("name"), r.str("status"), type = r.prim("type")?.contentOrNull, error = r.prim("error")?.contentOrNull), live = flag(r, "live"), account = r.prim("account")?.contentOrNull, connector = if (flag(r, "connector")) Connector(r.str("name"), status = "needs-auth") else null)
+            val st = mcpDetailState(row, flag(c, "canEdit"), flag(c, "connectors"))
+            val e = c.getValue("expected").jsonObject
+            val login = when (e.prim("login")?.contentOrNull) { "claudeai" -> McpLogin.ClaudeAi; "oauth" -> McpLogin.OAuth; else -> null }
+            val nt = e.getValue("noTools").jsonObject
+            val name = c.str("name")
+            assertEquals(name, login, st.login)
+            assertEquals(name, flag(e, "reconnect"), st.reconnect)
+            assertEquals(name, e.prim("toggle")?.contentOrNull, st.toggle)
+            assertEquals(name, flag(e, "use"), st.use)
+            assertEquals(name, flag(e, "manage"), st.manage)
+            assertEquals(name, flag(e, "showError"), st.showError)
+            assertEquals(name, e.str("inChat"), st.inChat)
+            assertEquals(name, nt.str("title") to nt.prim("hint")?.contentOrNull, st.noTools)
         }
     }
 

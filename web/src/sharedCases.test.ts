@@ -80,6 +80,7 @@ import type { ItemRow } from './codex/data/sync';
 import { agendaMarkdown, draftFor, followUpText, hasContent, linearIssue, personMarkdown, toMarkdown } from './codex/data/meetings/meetingMarkdown';
 import { filterCounts, mcpList, mcpMatches, sourceOf, stateOf, statusCounts, toggleConnector, typeOf, validFilter, whereOf, type McpFilter, type Row as McpRow } from './ops/mcpHelpers';
 import { connectorRows } from './ops/mcpRows';
+import { mcpDetailState } from './ops/mcpLogic';
 import { actionCount, displayName, filterMeetings, groupMeetings, inSeries, isEvent, meetingEmpty, meetingState, sameName, seriesTitle, type MeetingChip, type MeetingState, type Question } from './codex/data/meetings/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/dismissed';
 import { closedByCodex, maybeDone, maybeDonePatch, notDonePatch, reopenPatch, restoreToast } from '../../shared/autoDone';
@@ -684,6 +685,12 @@ describe('cases shared with the Android app', () => {
     it(`mcpList: ${c.name}`, () => expect(mcpList(rows, filter, isHidden).map((r) => r.name)).toEqual(c.expected));
     if (c.counts) it(`statusCounts: ${c.name}`, () => expect(statusCounts(rows)).toEqual(c.counts));
     if (c.menu) it(`filterCounts: ${c.name}`, () => expect(menu).toEqual(c.menu));
+  }
+
+  type McpDetailCase = { name: string; row: McpRow & { connector?: boolean }; canEdit: boolean; connectors: boolean; expected: object };
+  for (const c of cases<McpDetailCase>('mcp-detail')) {
+    const row = { ...c.row, connector: c.row.connector ? { id: c.row.name, name: c.row.name, status: 'needs-auth' as const, enabled: false } : undefined };
+    it(`mcpDetailState: ${c.name}`, () => expect(mcpDetailState(row, { edit: c.canEdit, connectors: c.connectors })).toEqual(c.expected));
   }
 
   for (const c of cases<{ name: string; groups: ConnectorGroup[]; expected: object[] }>('connector-rows')) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACCOUNT_LABEL, MCP_BAD, type Account } from '../../../shared/protocol';
+import { ACCOUNT_LABEL, type Account } from '../../../shared/protocol';
 import { send, useStore } from '../app/store';
 import { providerLabel } from '../../../shared/providers';
 import { useCan } from '../chat/useCan';
@@ -12,6 +12,7 @@ import { Section } from '../ui/Section';
 import { openConnectors, use } from './mcpActions';
 import { runnable, scopeInfo, shortName, toolGroups, toolInputParts, usageText, type Group, type Row, type Usage } from './mcpHelpers';
 import { CallRow } from './McpCallRow';
+import { mcpDetailState } from './mcpLogic';
 import { AddToChat, ClaudeAiLogin, Login } from './McpLogin';
 import { RunForm } from './McpRunForm';
 import { Code } from '../ui/codeHighlight';
@@ -21,6 +22,7 @@ export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose, on
   const label = providerLabel(useStore((s) => s.session.provider));
   const canEdit = useCan('mcpEdit');
   const connectors = useCan('connectors');
+  const st = mcpDetailState(row, { edit: canEdit, connectors });
   const [q, setQ] = useState('');
   const [shut, setShut] = useState<Set<string>>(() => new Set());
   const [run, setRun] = useState<string | null>(null);
@@ -48,13 +50,13 @@ export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose, on
         <span className="mcp-detail-st"><StatusCell row={row} />{row.version && <span className="muted mono"> v{row.version}</span>}</span>
         <span className="spacer" />
         <div className="mcp-detail-acts">
-          {canEdit && row.status === 'needs-auth' && (row.type === 'claudeai' ? <ClaudeAiLogin name={row.name} live={Boolean(row.live)} account={row.account} /> : <Login name={row.name} live={Boolean(row.live)} />)}
-          {row.live && MCP_BAD.includes(row.status) && <Button icon="debug-restart" onClick={() => send({ type: 'mcp_reconnect', name: row.name })}>Reconnect in chat</Button>}
-          {canEdit && row.live && row.status === 'disabled' && <Button icon="debug-start" onClick={() => send({ type: 'mcp_toggle', name: row.name, enabled: true })}>Enable</Button>}
-          {canEdit && row.live && row.status !== 'disabled' && <Button icon="circle-slash" onClick={() => send({ type: 'mcp_toggle', name: row.name, enabled: false })}>Disable for this chat</Button>}
-          {row.live && row.status === 'connected' && <Button icon="comment" onClick={() => use(row.name)} title={`Ask ${label} to use this server in your next message`}>Add to chat</Button>}
+          {st.login && (st.login === 'claudeai' ? <ClaudeAiLogin name={row.name} live={Boolean(row.live)} account={row.account} /> : <Login name={row.name} live={Boolean(row.live)} />)}
+          {st.reconnect && <Button icon="debug-restart" onClick={() => send({ type: 'mcp_reconnect', name: row.name })}>Reconnect in chat</Button>}
+          {st.toggle === 'enable' && <Button icon="debug-start" onClick={() => send({ type: 'mcp_toggle', name: row.name, enabled: true })}>Enable</Button>}
+          {st.toggle === 'disable' && <Button icon="circle-slash" onClick={() => send({ type: 'mcp_toggle', name: row.name, enabled: false })}>Disable for this chat</Button>}
+          {st.use && <Button icon="comment" onClick={() => use(row.name)} title={`Ask ${label} to use this server in your next message`}>Add to chat</Button>}
           {canEdit && !row.live && !row.account && <AddToChat name={row.name} />}
-          {connectors && row.type === 'claudeai' && row.status !== 'needs-auth' && <Button icon="key" onClick={() => openConnectors(row.account)}>Manage on claude.ai</Button>}
+          {st.manage && <Button icon="key" onClick={() => openConnectors(row.account)}>Manage on claude.ai</Button>}
           {row.connector?.signInUrl && <Button icon="key" href={row.connector.signInUrl} target="_blank" rel="noreferrer">Sign in</Button>}
           {row.connector && <Button icon={row.connector.enabled ? 'circle-slash' : 'debug-start'} onClick={() => onToggle(row.connector!.id, !row.connector!.enabled)}>{row.connector.enabled ? 'Turn off' : 'Turn on'}</Button>}
           {url && <Button icon="link-external" href={row.command} target="_blank" rel="noreferrer">Open URL</Button>}
@@ -70,10 +72,10 @@ export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose, on
       {row.command && <div className="mcp-detail-cmd mono">{row.command}<IconButton icon="copy" label="Copy" size="sm" small onClick={() => void navigator.clipboard.writeText(row.command!)} /></div>}
       {!canEdit && !row.connector && <div className="muted">Edit ~/.codex/config.toml, then Reconnect</div>}
       <dl className="mcp-kv">
-        {row.error && (row.live || row.status !== 'needs-auth') && <><dt>Error</dt><dd className="bad mono wrap">{row.error}</dd></>}
+        {st.showError && <><dt>Error</dt><dd className="bad mono wrap">{row.error}</dd></>}
         {row.env && <><dt>Env</dt><dd className="mono wrap">{row.env.join('  ')}</dd></>}
         {row.source ? <><dt>From</dt><dd>{row.source}</dd></> : <><dt>From</dt><dd>{scope}{where ? <span className="muted mono"> · {where}</span> : null}</dd></>}
-        <dt>In chat</dt><dd>{row.live ? 'Loaded' : 'Not loaded'}</dd>
+        <dt>In chat</dt><dd>{st.inChat}</dd>
         {row.account ? <><dt>Account</dt><dd>{ACCOUNT_LABEL[row.account as Account] ?? row.account} Claude account</dd></> : <>
           <dt>Group</dt>
           <dd className="mcp-seg">
@@ -106,7 +108,7 @@ export function Detail({ row, usage, group, onGroup, hidden, onHide, onClose, on
           </div>
         ))}
         {row.tools && row.tools.length > 0 && tools.length === 0 && <EmptyState size="sm" title="No tool matches" />}
-        {!row.tools?.length && <EmptyState size="sm" title={row.status === 'connected' ? 'No tools reported' : 'No tools yet'} hint={row.status === 'connected' ? undefined : row.status === 'needs-auth' ? 'Connect to load them' : 'They load once the server connects'} />}
+        {!row.tools?.length && <EmptyState size="sm" title={st.noTools.title} hint={st.noTools.hint ?? undefined} />}
       </div>
     </section>
   );
