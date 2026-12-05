@@ -30,53 +30,67 @@ private fun nz7(n: Int) = if (n == 0) 7 else n
 
 private fun at(now: Long, days: Int, hour: Int, minute: Int = 0) = atHour(today(now).plusDays(days.toLong()), hour, minute)
 
-// "in 1 hour", "2 hours from now", "tomorrow 9", "fri at 14:30", "this evening", "today"; "today" alone gives at = null, which keeps the task in Today.
-fun parseWhen(text: String, now: Long): When? {
-    REL_RE.find(text)?.let { r ->
-        val n = r.groups[1]?.value ?: r.groupValues[3]
-        val unit = (r.groups[2]?.value ?: r.groupValues[4]).lowercase()
-        val amount = if (n.startsWith("half", true)) 0.5 else if (Regex("^(an?|one)$", RegexOption.IGNORE_CASE).matches(n)) 1.0 else n.toDouble()
-        val key = if (unit == "m" || unit.startsWith("min")) 'm' else unit[0]
-        val spans = mutableListOf(span(r))
-        val perDay = if (key == 'd') 1 else if (key == 'w') 7 else 0
-        var target = now
-        if (perDay > 0 && (amount * perDay) % 1.0 == 0.0) {
-            val day = today(now).plusDays((amount * perDay).toLong())
-            val rest = text.substring(r.range.last + 1)
-            val t = TIME_RE.find(rest)
-            if (t != null && (t.groups[2] != null || t.groups[3] != null || AT_RE.containsMatchIn(t.value)) && rest.substring(0, t.range.first).isBlank()) {
-                val (h, m) = clockOf(t, null) ?: return null
-                spans.add(span(t, r.range.last + 1))
-                return When(atHour(day, h, m), spans)
-            }
-            val clock = Instant.ofEpochMilli(now).atZone(codexZone).toLocalTime()
-            target = day.atTime(clock).atZone(codexZone).toInstant().toEpochMilli()
-        } else if (perDay > 0) target = now + (amount * perDay * DAY_MS).toLong()
-        else target = now + (amount * if (key == 'm') 60_000 else 3_600_000).toLong()
-        return When((target + 59_999) / 60_000 * 60_000, spans)
+private fun roundUp(ms: Long) = (ms + 59_999) / 60_000 * 60_000
+private fun explicit(t: MatchResult) = t.groups[2] != null || t.groups[3] != null || AT_RE.containsMatchIn(t.value)
+
+// A time written right after a whole-day span ("in 2 days at 9"), or null when there is none.
+private fun timeAfterDays(text: String, end: Int): MatchResult? {
+    val rest = text.substring(end)
+    val t = TIME_RE.find(rest) ?: return null
+    return t.takeIf { explicit(it) && rest.substring(0, it.range.first).isBlank() }
+}
+
+// "in 1 hour", "half an hour", "2 days from now", "in 3 days 14:00".
+private fun parseRelative(text: String, r: MatchResult, now: Long): When? {
+    val n = r.groups[1]?.value ?: r.groupValues[3]
+    val unit = (r.groups[2]?.value ?: r.groupValues[4]).lowercase()
+    val amount = if (n.startsWith("half", true)) 0.5 else if (Regex("^(an?|one)$", RegexOption.IGNORE_CASE).matches(n)) 1.0 else n.toDouble()
+    val key = if (unit == "m" || unit.startsWith("min")) 'm' else unit[0]
+    val spans = mutableListOf(span(r))
+    val perDay = if (key == 'd') 1 else if (key == 'w') 7 else 0
+    if (perDay > 0 && (amount * perDay) % 1.0 == 0.0) {
+        val day = today(now).plusDays((amount * perDay).toLong())
+        val end = r.range.last + 1
+        timeAfterDays(text, end)?.let { t ->
+            val (h, m) = clockOf(t, null) ?: return null
+            return When(atHour(day, h, m), spans + listOf(span(t, end)))
+        }
+        val clock = Instant.ofEpochMilli(now).atZone(codexZone).toLocalTime()
+        return When(roundUp(day.atTime(clock).atZone(codexZone).toInstant().toEpochMilli()), spans)
     }
+    val ms = if (perDay > 0) amount * perDay * DAY_MS else amount * if (key == 'm') 60_000 else 3_600_000
+    return When(roundUp(now + ms.toLong()), spans)
+}
+
+private fun isEow(word: String) = word == "eow" || word.startsWith("end of")
+
+// Days from today for a day word: "today", "tmrw", "next week", "eow", "next fri", "on thursday".
+private fun daysOf(word: String, now: Long): Int {
+    val w = word.lowercase().removePrefix("on ")
+    val dw = dow(now)
+    val nextMonday = nz7((8 - dw) % 7)
+    return when {
+        w == "today" -> 0
+        w == "tomorrow" || w == "tmrw" -> 1
+        w == "next week" -> nextMonday
+        isEow(w) -> if (dw == 0) -2 else 5 - dw
+        w.startsWith("next ") -> nextMonday + ((WEEKDAYS.indexOfFirst { it.startsWith(w.substring(5, 8)) } + 6) % 7)
+        else -> nz7((WEEKDAYS.indexOfFirst { it.startsWith(w.take(3)) } - dw + 7) % 7)
+    }
+}
+
+// "tomorrow 9", "fri at 14:30", "this evening", "today", "at 3pm".
+private fun parseDayTime(text: String, now: Long): When? {
     val d = DATE_RE.find(text)
     val p = PART_RE.find(text)
-    var days: Int? = null
-    var eow = false
+    var days = d?.let { daysOf(it.groupValues[1], now) }
+    val eow = d != null && isEow(d.groupValues[1].lowercase().removePrefix("on "))
     var hour: Int? = p?.let { PARTS[it.groupValues[1].lowercase()] }
-    if (d != null) {
-        val w = d.groupValues[1].lowercase().removePrefix("on ")
-        val dw = dow(now)
-        when {
-            w == "today" -> days = 0
-            w == "tomorrow" || w == "tmrw" -> days = 1
-            w == "next week" -> days = nz7((8 - dw) % 7)
-            w == "eow" || w.startsWith("end of") -> { eow = true; days = if (dw == 0) -2 else 5 - dw }
-            w.startsWith("next ") -> { val i = WEEKDAYS.indexOfFirst { it.startsWith(w.substring(5, 8)) }; days = nz7((8 - dw) % 7) + ((i + 6) % 7) }
-            else -> { val i = WEEKDAYS.indexOfFirst { it.startsWith(w.take(3)) }; days = nz7((i - dw + 7) % 7) }
-        }
-    }
     val anchor = if (d != null && p != null) (if (d.range.first > p.range.first) d else p) else d ?: p
     val offset = anchor?.let { it.range.first + it.value.length } ?: 0
     val rest = text.substring(offset)
     val t = TIME_RE.find(rest)
-    val timed = t != null && (t.groups[2] != null || t.groups[3] != null || AT_RE.containsMatchIn(t.value) || (anchor != null && rest.substring(0, t.range.first).isBlank()))
+    val timed = t != null && (explicit(t) || (anchor != null && rest.substring(0, t.range.first).isBlank()))
     if (d == null && p == null && !timed) return null
     val spans = listOfNotNull(d, p).map { span(it) }.toMutableList()
     var minute = 0
@@ -96,6 +110,13 @@ fun parseWhen(text: String, now: Long): When? {
     }
     if (days == null) days = if (at(now, 0, hour, minute) > now) 0 else 1
     return When(at(now, days, hour, minute), spans.sortedBy { it.first })
+}
+
+// Reads a date and time from the text: a relative span first, else a day word, part of day and time.
+// "today" without a time gives at = null, which keeps the task in Today.
+fun parseWhen(text: String, now: Long): When? {
+    val r = REL_RE.find(text)
+    return if (r != null) parseRelative(text, r, now) else parseDayTime(text, now)
 }
 
 fun stripWhen(text: String, w: When?): String {
