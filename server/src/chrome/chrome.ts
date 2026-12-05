@@ -1,4 +1,4 @@
-import type { Peer } from '../http/peer.js';
+import type { Peer } from '../peer.js';
 import { call, connect, connected, events, sendState, setup, stopRetrying, type Msg } from './cdp.js';
 import { chromeRunning, endpoint, launchProfile, openMac, ownProfile } from './launch.js';
 import { forgetViewer, frame, hooks, resetFrames, viewers, viewport } from './frames.js';

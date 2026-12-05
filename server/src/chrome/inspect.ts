@@ -1,4 +1,4 @@
-import { OPEN, type Peer } from '../http/peer.js';
+import { OPEN, type Peer } from '../peer.js';
 import { call } from './cdp.js';
 import { tabs, view } from './tabs.js';
 

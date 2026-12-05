@@ -1,4 +1,4 @@
-import { OPEN, type Peer } from '../http/peer.js';
+import { OPEN, type Peer } from '../peer.js';
 
 export type Ack = { session?: string; id: number };
 const MAX_UNFLUSHED = 3;

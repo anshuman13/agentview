@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import type { Peer } from '../http/peer.js';
+import type { Peer } from '../peer.js';
 import { chromeRunning, endpoint, failure, launchProfile, openMac, ownProfile } from './launch.js';
 import { viewers } from './frames.js';
 import { errText } from '../../../shared/util.js';

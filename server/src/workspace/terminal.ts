@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { OPEN, type Peer } from '../http/peer.js';
+import { OPEN, type Peer } from '../peer.js';
 import { parseFrame } from '../json.js';
 import { OutputBuffer } from './outputBuffer.js';
 

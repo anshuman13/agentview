@@ -26,7 +26,7 @@ import { Ring, frame } from './http/stream.js';
 import { alarmPhone, createClients, type Client, type Live } from './http/clients.js';
 import { serveWeb } from './http/web.js';
 import { createRoutes, writers } from './http/routes.js';
-import { OPEN, Peer, type SocketData } from './http/peer.js';
+import { OPEN, Peer, type SocketData } from './peer.js';
 import { allowedPeer, allowedRequest, appOrigin, requester } from './http/access.js';
 import { Host } from './host/client.js';
 import { migrateSettings } from './migrateSettings.js';

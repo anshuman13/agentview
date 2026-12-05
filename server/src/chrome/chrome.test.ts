@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { OPEN, type Peer } from '../http/peer.js';
+import { OPEN, type Peer } from '../peer.js';
 import { frame, hooks, resetFrames, viewers } from './chrome.js';
 
 function viewer() {
