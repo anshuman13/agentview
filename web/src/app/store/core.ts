@@ -124,4 +124,5 @@ export function useStore<T>(selector: (s: State) => T): T {
   );
 }
 
-export const api = (path: string) => apiUrl(`${path}${path.includes('?') ? '&' : '?'}chat=${encodeURIComponent(state.session.id)}`);
+export const chatPath = (path: string) => `${path}${path.includes('?') ? '&' : '?'}chat=${encodeURIComponent(state.session.id)}`;
+export const api = (path: string) => apiUrl(chatPath(path));

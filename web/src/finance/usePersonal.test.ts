@@ -11,7 +11,7 @@ vi.mock('react', () => ({
   useEffect: (run: () => void) => { run(); },
 }));
 const fetchJson = vi.fn(() => Promise.resolve({ data: {}, investments: null }));
-vi.mock('../app/api', () => ({ apiUrl: (p: string) => p, fetchJson }));
+vi.mock('../app/api', () => ({ apiUrl: (p: string) => p, fetchJson, postJson: fetchJson }));
 
 const { usePersonal } = await import('./usePersonal');
 
