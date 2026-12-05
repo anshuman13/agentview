@@ -59,6 +59,8 @@
 .bt-secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--list-selected) 88%, var(--fg)); }
 .bt-secondary:active:not(:disabled) { background: color-mix(in srgb, var(--list-selected) 80%, var(--fg)); }
 .bt-ghost { background: transparent; color: var(--fg); }
+.bt-danger { background: var(--list-selected); color: var(--err); }
+.bt-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--list-selected) 88%, var(--fg)); }
 .bt-ghost:hover:not(:disabled) { background: var(--list-hover); }
 .bt-ghost:active:not(:disabled) { background: var(--list-selected); }
 .bt:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }

@@ -617,13 +617,15 @@ export const COMPONENTS: ComponentDoc[] = [
     name: 'DlButton', slug: 'dlbutton', exports: ['DlButton', 'SplitButton'],
     summary: 'The design language text button: primary (one per view), secondary or ghost; 26px with 12px text, or 22px small; hover fades in 100ms; disabled at 0.4; loading spins. SplitButton is a primary action with a Menu of related ones.',
     props: [
-      p('variant', "'primary' | 'secondary' | 'ghost'", 'Filled accent, filled neutral or text only', "'secondary'"),
+      p('variant', "'primary' | 'secondary' | 'ghost' | 'danger'", 'Filled accent, filled neutral, text only, or neutral with error text', "'secondary'"),
       p('small', 'boolean', '22px high'),
       p('icon', 'string', 'Codicon before the label'),
       p('loading', 'boolean', 'Spinner in place of the icon; disabled while on'),
+      p('href', 'string', 'Renders a link with the button look'),
+      p('target', 'string', 'Link target; adds rel=noreferrer'),
       p('children', 'ReactNode', 'Label'),
     ],
-    keys: keysOf<DlButtonProps, Omit<ComponentPropsWithRef<'button'>, 'children'>>()('variant', 'small', 'icon', 'loading', 'children'),
+    keys: keysOf<DlButtonProps, Omit<ComponentPropsWithRef<'button'>, 'children'>>()('variant', 'small', 'icon', 'loading', 'href', 'target', 'children'),
     variants: ['primary', 'secondary', 'ghost', 'small', 'disabled', 'loading', 'split'],
     do: 'One primary DlButton per view; related actions in its SplitButton menu',
     dont: 'Two primary buttons side by side, or three buttons where one split button fits',
@@ -659,8 +661,8 @@ export const COMPONENTS: ComponentDoc[] = [
     dont: 'A segmented control for filters that combine (use FilterBar chips), or more than 6 options',
   },
   {
-    name: 'FilterBar', slug: 'filterbar', exports: ['FilterBar', 'TokenField'],
-    summary: 'The one filter row: a SegmentedControl for the type, then toggle chips that show a check when on. TokenField is the search field beside it, showing the active filters as removable tokens instead of query words; splitFilters and joinFilters turn a query into tokens and text and back.',
+    name: 'FilterBar', slug: 'filterbar', exports: ['FilterBar', 'FilterChip', 'TokenField'],
+    summary: 'The one filter row: a SegmentedControl for the type, then toggle chips that show a check when on. FilterChip is one such chip on its own. TokenField is the search field beside it, showing the active filters as removable tokens instead of query words; splitFilters and joinFilters turn a query into tokens and text and back.',
     props: [
       p('type', '{ label, options, value, onChange }', 'The SegmentedControl in front of the chips'),
       p('filters', 'Filter[]', 'Toggle chips: key and label'),

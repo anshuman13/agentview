@@ -33,17 +33,19 @@ export function FilterBar<T extends string>({ type, filters = [], on = [], onTog
       {type && <SegmentedControl {...type} />}
       {filters.length > 0 && (
         <div className="fb-chips" role="group" aria-label={label}>
-          {filters.map((f) => {
-            const pressed = on.includes(f.key);
-            return (
-              <button key={f.key} type="button" className={cx('fb-chip', pressed && 'on')} aria-pressed={pressed} onClick={() => onToggle?.(f.key)}>
-                {pressed && <Icon name="check" small />}{f.label}
-              </button>
-            );
-          })}
+          {filters.map((f) => <FilterChip key={f.key} on={on.includes(f.key)} onClick={() => onToggle?.(f.key)}>{f.label}</FilterChip>)}
         </div>
       )}
     </div>
+  );
+}
+
+// One toggle chip of a FilterBar, for a filter that stands alone: a check when on, aria-pressed.
+export function FilterChip({ on, className, type = 'button', children, ...rest }: { on?: boolean; children?: ReactNode } & Omit<ComponentPropsWithRef<'button'>, 'children'>) {
+  return (
+    <button type={type} className={cx('fb-chip', on && 'on', className)} aria-pressed={!!on} {...rest}>
+      {on && <Icon name="check" small />}{children}
+    </button>
   );
 }
 

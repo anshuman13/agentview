@@ -23,7 +23,7 @@ import { ListRow, RowList } from './ListRow';
 import { SectionHeader } from './SectionHeader';
 import { CopyButton, DlButton, DlIconButton, SplitButton } from './DlButton';
 import { SegmentedControl } from './SegmentedControl';
-import { FilterBar, TokenField } from './FilterBar';
+import { FilterBar, FilterChip, TokenField } from './FilterBar';
 
 export { AskRow } from './AskRow';
 export { Badge, LABEL_ON, type BadgeSpec } from './Badge';
@@ -48,7 +48,7 @@ export { ListRow, RowList } from './ListRow';
 export { SectionHeader } from './SectionHeader';
 export { CopyButton, DlButton, DlIconButton, SplitButton } from './DlButton';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl';
-export { FilterBar, joinFilters, splitFilters, TokenField, type Filter } from './FilterBar';
+export { FilterBar, FilterChip, joinFilters, splitFilters, TokenField, type Filter } from './FilterBar';
 export * from './a11y';
 
 export type AskRowProps = ComponentProps<typeof AskRow>;
@@ -108,4 +108,5 @@ export type DlIconButtonProps = ComponentProps<typeof DlIconButton>;
 export type SplitButtonProps = ComponentProps<typeof SplitButton>;
 export type SegmentedControlProps = ComponentProps<typeof SegmentedControl>;
 export type FilterBarProps = ComponentProps<typeof FilterBar>;
+export type FilterChipProps = ComponentProps<typeof FilterChip>;
 export type TokenFieldProps = ComponentProps<typeof TokenField>;

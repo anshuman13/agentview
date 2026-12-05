@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentPropsWithRef, type MouseEventHandler, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { Menu } from './Menu';
 import { Tooltip } from './Tooltip';
@@ -8,14 +8,25 @@ import { copyText, cx } from './util';
 type Native = Omit<ComponentPropsWithRef<'button'>, 'children'>;
 
 // The design language's text button: primary (filled accent, one per view), secondary (filled neutral) or ghost
-// (text only); 26px, or 22px small. loading spins the icon and disables the button.
-export function DlButton({ variant = 'secondary', small, icon, loading, className, type = 'button', disabled, children, ...rest }: Native & {
-  variant?: 'primary' | 'secondary' | 'ghost';
+// (text only), or danger (neutral fill, error text); 26px, or 22px small. loading spins the icon and disables the
+// button. href renders a link with the same look.
+export function DlButton({ variant = 'secondary', small, icon, loading, className, type = 'button', disabled, href, target, children, ...rest }: Native & {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   small?: boolean;
   icon?: string;
   loading?: boolean;
+  href?: string;
+  target?: string;
   children?: ReactNode;
 }) {
+  if (href) {
+    return (
+      <a className={cx('bt', `bt-${variant}`, small && 'bt-sm', className)} href={href} target={target} rel={target ? 'noreferrer' : undefined} aria-label={rest['aria-label']} onClick={rest.onClick as unknown as MouseEventHandler<HTMLAnchorElement>}>
+        {icon && <Icon name={icon} small />}
+        {children != null && <span className="bt-label">{children}</span>}
+      </a>
+    );
+  }
   return (
     <button type={type} className={cx('bt', `bt-${variant}`, small && 'bt-sm', className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
       {(icon || loading) && <Icon name={loading ? 'loading' : icon!} spin={loading} small />}
