@@ -199,64 +199,82 @@ const ibDay = (s: string) => (/^\d{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4,
 
 // The sync answer (IB_SYNC_PROMPT) as rows for accountId on day (YYYY-MM-DD); null when it holds no JSON object. Malformed rows are dropped.
 export const parseIbSync = (text: string, accountId: string, day: string): IbSyncImport | null => {
+  const raw = jsonObject(text);
+  if (!raw) return null;
+  const baseCurrency = str(raw.currency) || 'NOK';
+  const rates = ibRates(raw.balances, baseCurrency);
+  const holdings = list(raw.positions).flatMap((p) => ibHolding(p, rates, accountId, day) ?? []);
+  const txns = list(raw.trades).flatMap((t) => ibTrade(t, accountId) ?? []);
+  const snapshots = withTotal(navSnapshots(raw.nav, accountId), num(raw.net_liquidation), accountId, day);
+  return { account: { id: accountId, name: accountId, baseCurrency, updatedAt: 0, source: IB_SYNC }, holdings, txns, snapshots };
+};
+
+const IB_SYNC = 'IB sync';
+
+// The first {...} in text as an object; null when there is none or it does not parse.
+const jsonObject = (text: string): Record<string, unknown> | null => {
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return null;
-  let raw: Record<string, unknown>;
   try {
-    raw = JSON.parse(m[0]);
+    const raw = JSON.parse(m[0]);
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
   } catch {
     return null;
   }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const source = 'IB sync';
-  const baseCurrency = str(raw.currency) || 'NOK';
+};
+
+// NOK per unit of each currency in the balances, the base currency at 1.
+const ibRates = (balances: unknown, baseCurrency: string): Record<string, number> => {
   const rates: Record<string, number> = { [baseCurrency]: 1 };
-  for (const b of list(raw.balances)) {
+  for (const b of list(balances)) {
     const rate = num(b.exchange_rate);
     if (str(b.currency) && str(b.currency) !== 'BASE' && rate) rates[str(b.currency)] = rate;
   }
-  const holdings: Holding[] = [];
-  for (const p of list(raw.positions)) {
-    const desc = str(p.contract_description);
-    const quantity = num(p.position);
-    const valueLocal = num(p.market_value);
-    const currency = str(p.currency);
-    if (!desc || quantity === null || valueLocal === null || !currency) continue;
-    const rate = rates[currency];
-    const conid = num(p.contract_id);
-    holdings.push({ accountId, symbol: desc.split(/\s/)[0], name: desc, currency, quantity, costLocal: (num(p.average_price) ?? 0) * quantity, valueLocal, valueNok: rate ? valueLocal * rate : null, day, ...(conid ? { conid } : {}) });
-  }
-  const txns: Txn[] = [];
-  for (const t of list(raw.trades)) {
-    const key = str(t.trade_id);
-    const date = ibDay(str(t.trade_time));
-    const side = str(t.side).toUpperCase();
-    const quantity = num(t.size);
-    const price = num(t.price);
-    const currency = str(t.currency);
-    if (!key || !date || (side !== 'BUY' && side !== 'SELL') || quantity === null || price === null || !currency) continue;
-    const size = Math.abs(num(t.net_amount) ?? quantity * price);
-    const amount = side === 'BUY' ? -size : size;
-    const type: TxnType = str(t.sec_type) === 'CASH' ? 'other' : side === 'BUY' ? 'buy' : 'sell';
-    const symbol = str(t.symbol);
-    txns.push({ key, accountId, date, type, symbol, name: str(t.company_name) || symbol, quantity: Math.abs(quantity), price, amount, fee: Math.abs(num(t.commission) ?? 0), currency, amountNok: currency === 'NOK' ? amount : null, source });
-  }
-  let snapshots: Snapshot[] = [];
-  const nav = raw.nav && typeof raw.nav === 'object' ? (raw.nav as Record<string, unknown>) : {};
-  const dates = Array.isArray(nav.dates) ? nav.dates : [];
+  return rates;
+};
+
+const ibHolding = (p: Record<string, unknown>, rates: Record<string, number>, accountId: string, day: string): Holding | null => {
+  const desc = str(p.contract_description);
+  const quantity = num(p.position);
+  const valueLocal = num(p.market_value);
+  const currency = str(p.currency);
+  if (!desc || quantity === null || valueLocal === null || !currency) return null;
+  const rate = rates[currency];
+  const conid = num(p.contract_id);
+  return { accountId, symbol: desc.split(/\s/)[0], name: desc, currency, quantity, costLocal: (num(p.average_price) ?? 0) * quantity, valueLocal, valueNok: rate ? valueLocal * rate : null, day, ...(conid ? { conid } : {}) };
+};
+
+const ibTrade = (t: Record<string, unknown>, accountId: string): Txn | null => {
+  const key = str(t.trade_id);
+  const date = ibDay(str(t.trade_time));
+  const side = str(t.side).toUpperCase();
+  const quantity = num(t.size);
+  const price = num(t.price);
+  const currency = str(t.currency);
+  if (!key || !date || (side !== 'BUY' && side !== 'SELL') || quantity === null || price === null || !currency) return null;
+  const size = Math.abs(num(t.net_amount) ?? quantity * price);
+  const amount = side === 'BUY' ? -size : size;
+  const type: TxnType = str(t.sec_type) === 'CASH' ? 'other' : side === 'BUY' ? 'buy' : 'sell';
+  const symbol = str(t.symbol);
+  return { key, accountId, date, type, symbol, name: str(t.company_name) || symbol, quantity: Math.abs(quantity), price, amount, fee: Math.abs(num(t.commission) ?? 0), currency, amountNok: currency === 'NOK' ? amount : null, source: IB_SYNC };
+};
+
+const navSnapshots = (navField: unknown, accountId: string): Snapshot[] => {
+  const nav = navField && typeof navField === 'object' ? (navField as Record<string, unknown>) : {};
   const values = Array.isArray(nav.nav) ? nav.nav : [];
   const cps = Array.isArray(nav.cps) ? nav.cps : [];
-  dates.forEach((d, i) => {
+  return (Array.isArray(nav.dates) ? nav.dates : []).flatMap((d, i) => {
     const valueNok = num(values[i]);
     const twr = num(cps[i]);
-    if (ibDay(str(d)) && valueNok !== null) snapshots.push({ accountId, day: ibDay(str(d)), valueNok, ...(twr !== null ? { twr } : {}) });
+    return ibDay(str(d)) && valueNok !== null ? [{ accountId, day: ibDay(str(d)), valueNok, ...(twr !== null ? { twr } : {}) }] : [];
   });
-  const total = num(raw.net_liquidation);
-  if (total !== null && day) {
-    const twr = snapshots.find((s) => s.day === day)?.twr;
-    snapshots = [...snapshots.filter((s) => s.day !== day), { accountId, day, valueNok: total, ...(twr !== undefined ? { twr } : {}) }];
-  }
-  return { account: { id: accountId, name: accountId, baseCurrency, updatedAt: 0, source }, holdings, txns, snapshots };
+};
+
+// Today's net liquidation replaces the snapshot for day, keeping its twr.
+const withTotal = (snapshots: Snapshot[], total: number | null, accountId: string, day: string): Snapshot[] => {
+  if (total === null || !day) return snapshots;
+  const twr = snapshots.find((s) => s.day === day)?.twr;
+  return [...snapshots.filter((s) => s.day !== day), { accountId, day, valueNok: total, ...(twr !== undefined ? { twr } : {}) }];
 };
 
 // What one row tells apart. Buys and sells use the price, so a statement's proceeds and the sync's net amount (which may hold the fee) still match.
@@ -321,42 +339,62 @@ export const cleanRows = (kind: RowKind, rows: unknown, day: string): { imports:
   for (const [i, row] of rows.entries()) {
     const r = row && typeof row === 'object' ? (row as Record<string, unknown>) : {};
     const bad = (field: string) => ({ error: `Row ${i + 1}: missing or invalid ${field}` });
-    const accountId = str(r.account);
-    if (!accountId) return bad('account');
-    const date = r.date === undefined && kind === 'holdings' ? day : ibDay(str(r.date));
-    if (!date) return bad('date');
-    const symbol = str(r.symbol);
-    const name = str(r.name) || symbol;
-    if (!name) return bad('symbol or name');
-    const currency = str(r.currency).toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) return bad('currency');
-    const opt = (v: unknown) => (v === undefined || v === null || v === '' ? 0 : num(v));
-    const quantity = opt(r.quantity);
-    const price = opt(r.price);
-    if (quantity === null) return bad('quantity');
-    if (price === null) return bad('price');
-    const rate = r.nokRate === undefined || r.nokRate === null || r.nokRate === '' ? (currency === 'NOK' ? 1 : null) : num(r.nokRate);
-    if (rate === null && r.nokRate !== undefined && r.nokRate !== null && r.nokRate !== '') return bad('nokRate');
-    const imp = byAccount.get(accountId) ?? { account: { id: accountId, name: accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'Claude' }, holdings: [], txns: [] };
-    byAccount.set(accountId, imp);
-    if (kind === 'transactions') {
-      const type = str(r.type).toLowerCase() as TxnType;
-      if (!TXN_TYPES.includes(type)) return bad('type');
-      const amount = r.amount === undefined || r.amount === '' ? null : num(r.amount);
-      if (amount === null) return bad('amount');
-      const fee = opt(r.fee);
-      if (fee === null) return bad('fee');
-      imp.txns.push({ key: '', accountId, date, type, symbol, name, quantity: Math.abs(quantity), price, amount, fee: Math.abs(fee), currency, amountNok: rate === null ? null : amount * rate, source: 'Claude' });
-    } else {
-      if (!quantity) return bad('quantity');
-      const valueLocal = r.value === undefined || r.value === '' ? (price ? price * quantity : null) : num(r.value);
-      if (valueLocal === null) return bad('value');
-      const costLocal = opt(r.cost);
-      if (costLocal === null) return bad('cost');
-      imp.holdings.push({ accountId, symbol: symbol || name, name, currency, quantity, costLocal, valueLocal, valueNok: rate === null ? null : valueLocal * rate, day: date });
-    }
+    const base = rowBase(r, kind, day);
+    if (typeof base === 'string') return bad(base);
+    const out = kind === 'transactions' ? rowTxn(r, base) : rowHolding(r, base);
+    if (typeof out === 'string') return bad(out);
+    const imp = byAccount.get(base.accountId) ?? { account: { id: base.accountId, name: base.accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'Claude' }, holdings: [], txns: [] };
+    byAccount.set(base.accountId, imp);
+    if ('type' in out) imp.txns.push(out);
+    else imp.holdings.push(out);
   }
   return { imports: [...byAccount.values()] };
+};
+
+type RowBase = { accountId: string; date: string; symbol: string; name: string; currency: string; quantity: number; price: number; rate: number | null };
+
+const blank = (v: unknown) => v === undefined || v === null || v === '';
+const opt = (v: unknown) => (blank(v) ? 0 : num(v));
+
+// The fields both kinds share, or the name of the first bad one.
+const rowBase = (r: Record<string, unknown>, kind: RowKind, day: string): RowBase | string => {
+  const accountId = str(r.account);
+  if (!accountId) return 'account';
+  const date = r.date === undefined && kind === 'holdings' ? day : ibDay(str(r.date));
+  if (!date) return 'date';
+  const symbol = str(r.symbol);
+  const name = str(r.name) || symbol;
+  if (!name) return 'symbol or name';
+  const currency = str(r.currency).toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) return 'currency';
+  const quantity = opt(r.quantity);
+  const price = opt(r.price);
+  if (quantity === null) return 'quantity';
+  if (price === null) return 'price';
+  const rate = blank(r.nokRate) ? (currency === 'NOK' ? 1 : null) : num(r.nokRate);
+  if (rate === null && !blank(r.nokRate)) return 'nokRate';
+  return { accountId, date, symbol, name, currency, quantity, price, rate };
+};
+
+const rowTxn = (r: Record<string, unknown>, b: RowBase): Txn | string => {
+  const type = str(r.type).toLowerCase() as TxnType;
+  if (!TXN_TYPES.includes(type)) return 'type';
+  const amount = r.amount === undefined || r.amount === '' ? null : num(r.amount);
+  if (amount === null) return 'amount';
+  const fee = opt(r.fee);
+  if (fee === null) return 'fee';
+  const { accountId, date, symbol, name, quantity, price, currency, rate } = b;
+  return { key: '', accountId, date, type, symbol, name, quantity: Math.abs(quantity), price, amount, fee: Math.abs(fee), currency, amountNok: rate === null ? null : amount * rate, source: 'Claude' };
+};
+
+const rowHolding = (r: Record<string, unknown>, b: RowBase): Holding | string => {
+  const { accountId, date, symbol, name, quantity, price, currency, rate } = b;
+  if (!quantity) return 'quantity';
+  const valueLocal = r.value === undefined || r.value === '' ? (price ? price * quantity : null) : num(r.value);
+  if (valueLocal === null) return 'value';
+  const costLocal = opt(r.cost);
+  if (costLocal === null) return 'cost';
+  return { accountId, symbol: symbol || name, name, currency, quantity, costLocal, valueLocal, valueNok: rate === null ? null : valueLocal * rate, day: date };
 };
 
 // Each account's holdings from its latest day, the rows the page and the totals use.
