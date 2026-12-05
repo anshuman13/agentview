@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Section } from '../ui';
+import { SectionHeader } from '../ui';
 import type { ComponentDoc } from './docs';
 
 export function Story({ label, children }: { label: string; children: ReactNode }) {
@@ -38,11 +38,11 @@ export function ComponentPage({ doc, demo }: { doc: ComponentDoc; demo: ReactNod
     <article className="ds-article" data-page={doc.slug}>
       <h1 className="ds-title">{doc.name}</h1>
       <p className="ds-summary">{doc.summary}</p>
-      <Section label="Demo" />
+      <SectionHeader label="Demo" />
       <div className="ds-block">{demo}</div>
-      <Section label="Props" />
+      <SectionHeader label="Props" />
       <PropsTable doc={doc} />
-      <Section label="Do and don't" />
+      <SectionHeader label="Do and don't" />
       <DoDont good={doc.do} bad={doc.dont} />
     </article>
   );

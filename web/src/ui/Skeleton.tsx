@@ -1,4 +1,3 @@
-import { Spinner } from './Data';
 
 export function Skeleton({ rows = 4 }: { rows?: number }) {
   return (
@@ -8,13 +7,9 @@ export function Skeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
-export function Loading({ text = 'Loading…' }: { text?: string }) {
-  return (
-    <div className="ui-loading" role="status" aria-busy="true">
-      <Spinner />
-      <span>{text}</span>
-    </div>
-  );
+// A pane still loading: the 2px LoadingBar along its top, never a centred spinner.
+export function Loading({ text = 'Loading' }: { text?: string }) {
+  return <div className="ui-loading" aria-busy="true"><LoadingBar label={text} /></div>;
 }
 
 // The design language's loading state: a 2px bar along the top of the panel it sits in (the panel needs

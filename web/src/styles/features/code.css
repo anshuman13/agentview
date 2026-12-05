@@ -1,31 +1,23 @@
-.cd-pane { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--bg); }
-.cd-bar { flex: none; display: flex; align-items: center; gap: var(--sp-4); height: var(--size-xl); padding: 0 var(--sp-3) 0 var(--sp-7); color: var(--fg-muted); font-size: var(--fs-md); }
-.cd-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-1); white-space: nowrap; overflow: hidden; }
+.cd-pane { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surf-bg); font-family: var(--font-ui); }
+.cd-bar { flex: none; display: flex; align-items: center; gap: var(--space-8); height: var(--h-tree); padding: 0 var(--space-8) 0 var(--space-16); color: var(--fg-muted); font-size: var(--text-small); }
+.cd-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; overflow: hidden; }
 .cd-crumbs > .icon { flex: none; color: var(--fg-faint); }
-.cd-crumb { display: inline-flex; align-items: center; gap: calc(2.5 * var(--sp-1)); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cd-crumb { display: inline-flex; align-items: center; gap: var(--space-4); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cd-crumb:last-child { flex: none; color: var(--fg); }
 .cd-crumb .icon { color: var(--fg-muted); }
-.cd-actions { flex: none; display: flex; align-items: center; gap: 1px; }
-.cd-btn {
-  width: var(--size-row); height: var(--size-row); padding: 0; flex: none; border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--fg-muted); display: inline-flex; align-items: center; justify-content: center;
-}
-.cd-btn:hover { background: var(--hover); color: var(--fg); }
-.cd-btn.on { background: var(--accent-soft); color: var(--fg); }
-.cd-save { width: auto; padding: 0 var(--sp-3); font-size: var(--fs-sm); color: var(--fg); }
-.cd-save:disabled { opacity: 0.6; }
+.cd-actions { flex: none; display: flex; align-items: center; gap: var(--space-2); }
 
 .cd-linemenu { position: fixed; z-index: var(--z-popover); }
 .cd-linemenu > .ui-menu { top: 0; right: auto; left: 0; white-space: nowrap; }
 .cd-addchat { position: fixed; z-index: var(--z-popover); }
 .cd-editor { flex: 1; min-height: 0; overflow: hidden; }
-.cd-editor .cm-editor { height: 100%; background: var(--bg); color: var(--fg); }
+.cd-editor .cm-editor { height: 100%; background: var(--surf-bg); color: var(--fg); }
 .cd-editor .cm-editor.cm-focused { outline: none; }
 .cd-editor .cm-editor .cm-scroller { overflow: auto; font-family: var(--mono); font-size: var(--code-fs); line-height: var(--line-sm); }
 .cd-editor .cm-editor .cm-content { padding: 0 0 var(--sp-12); }
 .cd-editor .cm-editor .cm-line { padding: 0 var(--sp-12) 0 var(--sp-2); }
 .cd-editor .cm-editor ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); }
-.cd-editor .cm-editor .cm-gutters { background: var(--bg); border-right: 0; color: var(--fg-faint); }
+.cd-editor .cm-editor .cm-gutters { background: var(--surf-bg); border-right: 0; color: var(--fg-faint); }
 .cd-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: var(--control-lg); padding: 0 var(--sp-5) 0 var(--sp-8); }
 .cd-editor .cm-editor .cd-comment-gutter .cm-gutterElement { width: var(--sp-8); cursor: pointer; text-align: center; }
 .cd-comment-plus { display: inline-block; width: var(--sp-8); line-height: var(--sp-8); border-radius: var(--radius-sm); color: var(--on-accent); background: var(--accent); font-family: var(--font); opacity: 0; }
@@ -42,17 +34,17 @@
   mask: linear-gradient(transparent var(--sp-4), var(--bg) var(--sp-4), var(--bg) var(--sp-5), transparent var(--sp-5)) center top / calc(3.5 * var(--sp-1)) var(--size-xs) repeat-y;
   -webkit-mask: linear-gradient(transparent var(--sp-4), var(--bg) var(--sp-4), var(--bg) var(--sp-5), transparent var(--sp-5)) center top / calc(3.5 * var(--sp-1)) var(--size-xs) repeat-y;
 }
-.cd-editor .cm-editor .cm-merge-b .cm-changedLine { background: color-mix(in srgb, var(--diff-add) var(--tint), transparent); }
-.cd-editor .cm-editor .cm-merge-b .cm-changedText { background: color-mix(in srgb, var(--diff-add) 30%, transparent); }
-.cd-editor .cm-editor .cm-merge-b .cm-deletedChunk { padding-left: var(--sp-2); background: color-mix(in srgb, var(--diff-del) var(--tint), transparent); }
-.cd-editor .cm-editor .cm-merge-b .cm-deletedChunk .cm-deletedText { background: color-mix(in srgb, var(--diff-del) 30%, transparent); }
+.cd-editor .cm-editor .cm-merge-b .cm-changedLine { background: var(--diff-add-bg); }
+.cd-editor .cm-editor .cm-merge-b .cm-changedText { background: var(--diff-add-bg); }
+.cd-editor .cm-editor .cm-merge-b .cm-deletedChunk { padding-left: var(--sp-2); background: var(--diff-del-bg); }
+.cd-editor .cm-editor .cm-merge-b .cm-deletedChunk .cm-deletedText { background: var(--diff-del-bg); }
 .cd-editor .cm-mergeView { height: 100%; }
 .cd-editor .cm-mergeView .cm-editor { height: auto; }
 .cd-editor .cm-mergeViewEditor + .cm-mergeViewEditor { border-left: 1px solid var(--border); }
-.cd-editor .cm-editor.cm-merge-a .cm-changedLine { background: color-mix(in srgb, var(--diff-del) var(--tint), transparent); }
-.cd-editor .cm-editor.cm-merge-a .cm-changedText { background: color-mix(in srgb, var(--diff-del) 30%, transparent); }
-.cd-editor .cm-editor.cm-merge-b .cm-changedLine { background: color-mix(in srgb, var(--diff-add) var(--tint), transparent); }
-.cd-editor .cm-editor.cm-merge-b .cm-changedText { background: color-mix(in srgb, var(--diff-add) 30%, transparent); }
+.cd-editor .cm-editor.cm-merge-a .cm-changedLine { background: var(--diff-del-bg); }
+.cd-editor .cm-editor.cm-merge-a .cm-changedText { background: var(--diff-del-bg); }
+.cd-editor .cm-editor.cm-merge-b .cm-changedLine { background: var(--diff-add-bg); }
+.cd-editor .cm-editor.cm-merge-b .cm-changedText { background: var(--diff-add-bg); }
 .cd-editor .cm-editor.cm-merge-a .cm-changedLineGutter::before { content: '-'; color: var(--diff-del); }
 .cd-editor .cm-mergeSpacer { background: var(--sunken); }
 .cd-editor .cm-editor .cm-collapsedLines {

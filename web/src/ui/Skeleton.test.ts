@@ -6,15 +6,14 @@ import { Loading } from './Skeleton';
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 
 describe('Loading', () => {
-  it('shows a spinner and the default line as a status', () => {
+  it('is the 2px loading bar on a busy box, not a spinner', () => {
     const out = html(createElement(Loading));
-    expect(out).toContain('role="status"');
     expect(out).toContain('aria-busy="true"');
-    expect(out).toContain('spin');
-    expect(out).toContain('<span>Loading…</span>');
+    expect(out).toContain('class="ui-loadbar" role="progressbar" aria-label="Loading"');
+    expect(out).not.toContain('spin');
   });
 
-  it('shows custom text', () => {
-    expect(html(createElement(Loading, { text: 'Loading the audit…' }))).toContain('<span>Loading the audit…</span>');
+  it('names the bar with custom text', () => {
+    expect(html(createElement(Loading, { text: 'Loading the audit' }))).toContain('aria-label="Loading the audit"');
   });
 });

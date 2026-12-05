@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
 import { Avatar, initials, Progress, Spinner, Table, TabPanel, Tabs, tabId, tabPanelId } from './Data';
-import { Loading } from './Skeleton';
 
 const html = renderToStaticMarkup;
 const ITEMS = [{ id: 'open', label: 'Open' }, { id: 'done', label: 'Done', onClose: () => {}, closeLabel: 'Close done' }];
@@ -65,9 +64,8 @@ describe('Progress and Spinner', () => {
     expect(i).toContain('ui-progress-indeterminate');
     expect(i).not.toContain('aria-valuenow');
   });
-  it('spins quietly as decoration, or as a status with a label; Loading uses it', () => {
+  it('spins quietly as decoration, or as a status with a label', () => {
     expect(html(<Spinner size="sm" />)).toStartWith('<span class="ui-spinner ui-spinner-sm" aria-hidden="true">');
     expect(html(<Spinner label="Loading" />)).toStartWith('<span class="ui-spinner ui-spinner-md" role="status" aria-label="Loading">');
-    expect(html(<Loading />)).toContain('ui-spinner');
   });
 });

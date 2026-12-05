@@ -57,6 +57,47 @@ async function mcpData(page: Page) {
   await page.route('**/api/mcp/icon*', (r) => r.fulfill({ status: 404, body: '' }));
 }
 
+const loginOld = 'import { find } from "./users";\n\n// Signs the user in.\nexport function login(id: string) {\n  const ttl = 60;\n  return find(id);\n}\n';
+const loginNew = 'import { find } from "./users";\n\n// Signs the user in for an hour.\nexport function login(id: string) {\n  const ttl = 3600;\n  const user = find(id);\n  return { user, ttl };\n}\n';
+
+async function openCode(page: Page) {
+  await page.route((u) => u.pathname === '/api/file', (r) => r.fulfill({ json: { content: loginNew, original: loginOld } }));
+  await page.goto('/');
+  await page.locator('.activitybar [data-view="changes"]').click();
+  await page.locator('.scm-file').filter({ hasText: 'login.ts' }).click();
+  await expect(page.locator('.cd-pane .cm-editor').first()).toBeVisible();
+  await page.mouse.move(640, 790);
+}
+
+async function openTerminal(page: Page) {
+  await page.route((u) => u.pathname === '/api/terms', (r) => r.fulfill({ json: [{ id: 'k1', name: 'zsh' }, { id: 'k2', name: 'bun test' }] }));
+  await page.routeWebSocket((u) => u.pathname === '/ws' && u.searchParams.has('term'), () => {});
+  await openCode(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('agentview:terminal')));
+  await expect(page.locator('.term-tab').filter({ hasText: 'bun test' })).toBeVisible();
+}
+
+async function openBrowser(page: Page) {
+  await page.routeWebSocket((u) => u.pathname === '/ws' && u.search.includes('chrome'), (ws) => {
+    ws.onMessage(() => {});
+    ws.send(JSON.stringify({ t: 'state', state: 'on' }));
+    ws.send(JSON.stringify({ t: 'tabs', tabs: [{ id: 'a', url: 'http://localhost:5173/settings', title: 'Dev app' }], current: 'a', pinned: null }));
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Switch between the file and the browser' }).click();
+  await expect(page.getByRole('textbox', { name: 'Address' })).toHaveValue('http://localhost:5173/settings');
+  await page.mouse.move(640, 790);
+}
+
+async function openPalette(page: Page) {
+  await page.goto('/');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(palette).toBeVisible({ timeout: 500 });
+  }).toPass();
+}
+
 const screens: Record<string, (page: Page) => Promise<void>> = {
   'source-control': async (page) => {
     await page.goto('/');
@@ -188,6 +229,44 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
     await page.getByRole('menuitem', { name: 'Feed' }).click();
     await expect(page.getByRole('tree', { name: 'Recently updated' })).toBeVisible();
+  },
+  code: openCode,
+  'code-split': async (page) => {
+    await openCode(page);
+    const split = page.getByRole('button', { name: 'Show the change side by side' });
+    if (await split.count()) await split.click();
+    await expect(page.locator('.cd-pane .cm-mergeView')).toBeVisible();
+    await page.mouse.move(640, 790);
+  },
+  'code-tab-hover': async (page) => {
+    await openCode(page);
+    await page.getByRole('tab', { name: /login\.ts/ }).hover();
+  },
+  terminal: openTerminal,
+  browser: openBrowser,
+  palette: async (page) => {
+    await openPalette(page);
+    await page.mouse.move(640, 790);
+  },
+  'palette-query': async (page) => {
+    await openPalette(page);
+    await page.getByRole('dialog', { name: 'Command palette' }).getByRole('textbox').fill('the');
+    await page.mouse.move(640, 790);
+  },
+  'file-switcher': async (page) => {
+    await page.route((u) => u.pathname === '/api/files', (r) => r.fulfill({ json: ['src/login.ts', 'src/session/store.ts', 'src/users.ts', 'README.md'] }));
+    await page.goto('/');
+    await expect(page.locator('.sidebar')).toBeVisible();
+    await page.keyboard.press('Meta+p');
+    await expect(page.getByRole('dialog').getByText('store.ts')).toBeVisible();
+  },
+  'design-site': async (page) => {
+    await page.goto('/design/listrow');
+    await expect(page.locator('.ds-article')).toBeVisible();
+  },
+  'design-overview': async (page) => {
+    await page.goto('/design');
+    await expect(page.locator('.ds-overview').first()).toBeVisible();
   },
 };
 
@@ -378,4 +457,17 @@ test('wiki rows highlight their full width, More included, with a bare icon 8px 
   const i = (await icon.boundingBox())!;
   const l = (await row.locator('.lr-label').boundingBox())!;
   expect(Math.round(l.x - i.x - i.width)).toBe(8);
+});
+
+test('editor tabs are underline tabs and the code toolbar buttons carry their names', async ({ page }) => {
+  await openCode(page);
+  const tab = page.getByRole('tab', { name: /login\.ts/ });
+  const line = await tab.evaluate((el) => {
+    const s = getComputedStyle(el, '::after');
+    return { height: s.height, bottom: s.bottom, radius: getComputedStyle(el).borderRadius };
+  });
+  expect(line).toEqual({ height: '2px', bottom: '0px', radius: '0px' });
+  await expect(page.getByRole('button', { name: 'Show the change side by side' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Word wrap' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.ui-spinner')).toHaveCount(0);
 });

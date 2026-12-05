@@ -1,7 +1,7 @@
 import { setUi, useStore } from '../store';
 import { FileIcon } from '../../workspace/FileIcon';
 import { Icon } from '../../ui/Icon';
-import { Pressable, Tabs, Tooltip, type TabItem } from '../../ui';
+import { DlIconButton, Tabs, type TabItem } from '../../ui';
 import { pageOf, type Page } from '../pages';
 import { ariaKeys, keyText } from './keys';
 
@@ -47,10 +47,10 @@ export function EditorTabs({ showing, page, work, showWork, closeWork, chatOpen,
       value={showing}
       onChange={pick}
       trailing={
-        <Tooltip text={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`}><Pressable className="ui-tabs-tool" aria-keyshortcuts={ariaKeys('⌥⌘B')} onClick={toggleChat}>
-          <Icon name={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'} small />
+        <span className="ed-tool">
+          <DlIconButton toolbar icon={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'} label={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`} aria-keyshortcuts={ariaKeys('⌥⌘B')} onClick={toggleChat} />
           {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
-        </Pressable></Tooltip>
+        </span>
       }
     />
   );

@@ -6,7 +6,7 @@ import { imageUrl } from '../chat/chatApi';
 import { fileRequest, isDocPath } from './fileApi';
 import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
-import { EmptyState, IconButton, Pressable, toast, Tooltip } from '../ui';
+import { DlButton, DlIconButton, EmptyState, toast, Tooltip } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
 import { FileIcon } from './FileIcon';
 import { isTablePath } from './csv';
@@ -62,7 +62,7 @@ class Guard extends Component<{ children: ReactNode }, { error: boolean }> {
     return { error: true };
   }
   render() {
-    return this.state.error ? <EmptyState size="sm" title="This file could not be shown" /> : this.props.children;
+    return this.state.error ? <EmptyState look="line" title="This file could not be shown" /> : this.props.children;
   }
 }
 
@@ -84,11 +84,7 @@ function Breadcrumbs({ path }: { path: string }) {
 }
 
 function Toggle({ on, icon, title, onClick }: { on?: boolean; icon: string; title: string; onClick: () => void }) {
-  return (
-    <Tooltip text={title}><Pressable className={`cd-btn${on ? ' on' : ''}`} aria-pressed={on} onClick={onClick}>
-      <Icon name={icon} small />
-    </Pressable></Tooltip>
-  );
+  return <DlIconButton toolbar icon={icon} label={title} on={on} onClick={onClick} />;
 }
 
 export function CodePane() {
@@ -179,14 +175,14 @@ export function CodePane() {
           {diff && <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />}
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
           {canEdit && <Toggle on={edit} icon="edit" title={edit ? 'Stop editing' : 'Edit this file'} onClick={() => { if (edit && dirty && !confirm('Drop the unsaved changes? This cannot be undone.')) return; setEdit(!edit); setDirty(false); setSaving(''); }} />}
-          {edit && (dirty || saving) && <Tooltip text="Save (Cmd+S)"><Pressable className="cd-btn cd-save" disabled={saving === 'saving' || !dirty} onClick={saveNow}>{saving === 'saving' ? 'Saving…' : saving === 'failed' ? 'Save failed' : saving === 'saved' ? 'Saved' : 'Save'}</Pressable></Tooltip>}
+          {edit && (dirty || saving) && <DlButton small variant="primary" title="Save (Cmd+S)" loading={saving === 'saving'} disabled={saving === 'saving' || !dirty} onClick={saveNow}>{saving === 'saving' ? 'Saving…' : saving === 'failed' ? 'Save failed' : saving === 'saved' ? 'Saved' : 'Save'}</DlButton>}
           <Toggle on={follow} icon="eye" title="Follow the agent's edits" onClick={() => { saveFlag(FOLLOW_KEY, !follow); setUi({ follow: !follow }); }} />
           <Toggle icon="vscode" title="Open in VS Code" onClick={openInVsCode} />
         </div>
       </div>
-      {file?.error && <EmptyState size="sm" title={file.error === 'path outside project' ? 'This file is outside the project folder' : file.error} />}
+      {file?.error && <EmptyState look="line" title={file.error === 'path outside project' ? 'This file is outside the project folder' : file.error} />}
       {file?.image && <div className="cd-empty"><img src={imageUrl(file.path, readChat)} alt={file.path} /></div>}
-      {file?.binary && <EmptyState size="sm" title="Binary file" />}
+      {file?.binary && <EmptyState look="line" title="Binary file" />}
       {file && !file.error && !file.image && !file.binary && (
         <Guard key={`${file.path}:${showDoc}`}>
           <Suspense fallback={null}>{showDoc ? (isTable ? <CsvTable path={file.path} text={file.content} /> : <MarkdownDoc path={file.path} text={file.content} onSave={saveText} />) : <Editor file={file} diff={diff} split={split} wrap={wrap} changesOnly={changesOnly} line={openLine} viewRef={viewRef} edit={edit} onDirty={setDirty} onSave={(t) => void saveText(t)} />}</Suspense>

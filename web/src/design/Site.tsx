@@ -1,8 +1,8 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Guard } from '../app/shell/Guard';
-import { THEME_NAMES, applyTheme, useTheme, useThemeName } from '../app/theme';
+import { THEME_NAMES, applyTheme, useTheme, useThemeName, type Theme } from '../app/theme';
 import { copyText } from '../codex/view';
-import { Chip, IconButton, Toaster } from '../ui';
+import { DlIconButton, SegmentedControl, Toaster } from '../ui';
 import { COMPONENTS, docBySlug } from './docs';
 import { GUIDES, guideBySlug } from './guides';
 import { GuidePage } from './guides/GuidePage';
@@ -21,6 +21,7 @@ export const NAV: NavGroup[] = [
   { label: 'Components', pages: COMPONENTS },
 ];
 
+const THEMES = (Object.keys(THEME_NAMES) as Theme[]).map((t) => ({ value: t, label: THEME_NAMES[t] }));
 const known = (slug: string) => NAV.some((g) => g.pages.some((p) => p.slug === slug));
 const isToken = (slug: string): slug is TokenGroup => TOKEN_GROUPS.some((g) => g.slug === slug);
 
@@ -85,8 +86,8 @@ export function DesignPage({ path }: { path?: string } = {}) {
       </nav>
       <div className="ds-main">
         <div className="ds-toolbar">
-          <Chip on={theme === 'light'} onClick={toggleTheme}>{THEME_NAMES[theme]}</Chip>
-          <IconButton icon="link" label="Copy link to this page" size="sm" onClick={copyLink} />
+          <SegmentedControl label="Theme" options={THEMES} value={theme} onChange={(t) => t !== theme && toggleTheme()} />
+          <DlIconButton toolbar icon="link" label="Copy link to this page" onClick={copyLink} />
         </div>
         <Guard retry key={page}>{body}</Guard>
       </div>

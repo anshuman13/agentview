@@ -42,7 +42,7 @@ pre.wrap { white-space: pre-wrap; word-break: break-word; font-family: inherit; 
 .line-icon > svg { display: block; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .line-icon path { vector-effect: non-scaling-stroke; }
 .hint { padding: var(--sp-1) var(--sp-6); font-size: var(--fs-xs); }
-.ui-loading { margin: auto; padding: var(--sp-12); display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); font-size: var(--fs-md); color: var(--fg-muted); }
+.ui-loading { position: relative; flex: 1; align-self: stretch; min-height: var(--space-2); }
 
 
 .md { word-break: break-word; }

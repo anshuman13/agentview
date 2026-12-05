@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { copyText } from '../../codex/view';
-import { Pressable } from '../../ui';
+import { Pressable, toast } from '../../ui';
+import { COPIED_MS } from '../../ui/DlButton';
+import { copyText } from '../../ui/util';
 import { useThemeName } from '../../app/theme';
 import { diagramKey } from './diagramLogic';
 import { cachedDiagram, renderDiagram, type DiagramResult } from './renderDiagram';
@@ -35,6 +36,12 @@ export function DiagramSvg({ svg }: { svg: string }) {
 export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) => void }) {
   const r = useDiagram(src);
   const [source, setSource] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(t);
+  }, [copied]);
   const error = r && 'error' in r ? r.error : null;
   const svg = r && 'svg' in r && !source ? r.svg : null;
   return (
@@ -42,7 +49,8 @@ export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) =
       <div className="md-acts">
         {onEdit && <Pressable className="md-copy" onClick={() => onEdit(src)}>Edit</Pressable>}
         {!error && <Pressable className="md-copy" aria-pressed={source} onClick={() => setSource(!source)}>Source</Pressable>}
-        <Pressable className="md-copy" onClick={() => copyText(src, 'Diagram copied')}>Copy</Pressable>
+        <Pressable className="md-copy" onClick={() => copyText(src).then(() => setCopied(true), () => toast('Copy failed'))}>{copied ? 'Copied' : 'Copy'}</Pressable>
+        <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>
       </div>
       {svg !== null || !r ? <DiagramSvg svg={svg ?? ''} /> : <pre><code>{src}</code></pre>}
       {error && <div className="md-dia-err">{error}</div>}

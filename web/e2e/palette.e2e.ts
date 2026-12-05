@@ -34,12 +34,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(palette.locator('.palette-item .palette-group')).toHaveCount(1);
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath(`palette-all-${scheme}.png`) });
-    const tabs = palette.getByRole('group', { name: 'Type' });
+    const tabs = palette.getByRole('radiogroup', { name: 'Type' });
     const box = (await tabs.boundingBox())!;
     expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await expect(palette.getByRole('button', { name: 'Commands', exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(palette.getByRole('radio', { name: 'Commands', exact: true })).toBeInViewport({ ratio: 1 });
     expect(box.height).toBeLessThan(48);
-    await palette.getByRole('button', { name: 'Meetings', exact: true }).click();
+    await palette.getByRole('radio', { name: 'Meetings', exact: true }).click();
     await expect(palette.getByText('Transcript · Work', { exact: false })).toBeVisible();
     await expect(palette.getByText('Weekly rollout status', { exact: false })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`palette-meetings-${scheme}.png`) });
@@ -82,9 +82,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(rows.nth(2)).toContainText('Write the rollout plan');
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath(`palette-recent-${scheme}.png`) });
-    await palette.getByRole('button', { name: 'Tasks', exact: true }).click();
+    await palette.getByRole('radio', { name: 'Tasks', exact: true }).click();
     await expect(palette.getByText('payments is:open')).toHaveCount(0);
-    await palette.getByRole('button', { name: 'All', exact: true }).click();
+    await palette.getByRole('radio', { name: 'All', exact: true }).click();
     await palette.getByRole('textbox').press('Enter');
     await expect(palette.getByRole('textbox')).toHaveValue('payments is:open');
     await expect(palette.getByText('Recent searches')).toHaveCount(0);

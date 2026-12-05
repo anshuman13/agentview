@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useThemeName } from '../../app/theme';
-import { Section } from '../../ui';
+import { SectionHeader } from '../../ui';
 import { DoDont } from '../parts';
 import { TOKEN_GROUPS, liveValue, tokensIn, type TokenGroup } from '../tokens';
 
@@ -37,14 +37,14 @@ export function TokenPage({ group }: { group: TokenGroup }) {
     <article className="ds-article" data-page={group}>
       <h1 className="ds-title">{meta.name}</h1>
       <p className="ds-summary">{meta.summary}</p>
-      <Section label="Tokens" count={tokensIn(group).length} />
+      <SectionHeader label="Tokens" count={tokensIn(group).length} />
       <table className="ds-props ds-tokens">
         <thead><tr><th>Token</th><th>Value</th><th>Sample</th></tr></thead>
         <tbody>
           {tokensIn(group).map((name) => <tr key={name}><td><code>{name}</code></td><td><code>{liveValue(name)}</code></td><td>{sample(group, name)}</td></tr>)}
         </tbody>
       </table>
-      <Section label="Do and don't" />
+      <SectionHeader label="Do and don't" />
       <DoDont good={GUIDE[group][0]} bad={GUIDE[group][1]} />
     </article>
   );

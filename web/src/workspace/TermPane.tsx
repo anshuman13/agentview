@@ -12,11 +12,11 @@ function termTheme() {
   const v = (name: string) => css.getPropertyValue(`--${name}`).trim();
   const [red, green, yellow, blue, magenta, cyan] = ['hue-red', 'hue-green', 'hue-amber', 'hue-blue', 'hue-magenta', 'hue-sky'].map(v);
   return {
-    background: v('surface'),
+    background: v('surf-panel'),
     foreground: v('fg'),
     cursor: v('fg'),
-    selectionBackground: v('accent-soft'),
-    selectionInactiveBackground: v('hover'),
+    selectionBackground: v('selection'),
+    selectionInactiveBackground: v('selection-inactive'),
     black: v('sunken'),
     red, green, yellow, blue, magenta, cyan,
     white: v('fg'),

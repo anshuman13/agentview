@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Icon } from '../ui/Icon';
-import { Button, EmptyState, IconButton, Menu, MenuItem, Row, Select, TextField, Tooltip } from '../ui';
+import { DlButton, DlIconButton, EmptyState, ListRow, LoadingBar, Menu, MenuItem, RowList, Select, TextField, Tooltip } from '../ui';
 import { useLoad, type Load } from '../ui/useLoad';
 import { ago } from '../ui/util';
 import { fetchDevServers, type DevServer } from './fileApi';
@@ -21,9 +20,9 @@ function ServersButton({ open }: { open: (url: string) => void }) {
   const pick = (url: string) => { setShown(false); open(url); };
   return (
     <div className="browser-servers">
-      <IconButton ref={trigger} icon="server-process" label="Dev servers" title="Dev servers running from this chat's folder" on={shown} onClick={() => setShown((v) => !v)} />
+      <DlIconButton toolbar ref={trigger} icon="server-process" label="Dev servers running from this chat's folder" aria-haspopup="menu" aria-expanded={shown} onClick={() => setShown((v) => !v)} />
       {shown && (
-        <Menu trigger={trigger} onClose={() => setShown(false)}>
+        <Menu look="dl" trigger={trigger} onClose={() => setShown(false)}>
           {load.busy || !load.data ? (
             <MenuItem icon={load.error ? 'warning' : 'loading'} spin={!load.error} disabled>{load.error || 'Looking for dev servers…'}</MenuItem>
           ) : !load.data.length ? (
@@ -42,11 +41,11 @@ function ServersButton({ open }: { open: (url: string) => void }) {
 function DevServerList({ load, open }: { load: Load<DevServer[]>; open: (url: string) => void }) {
   if (!load.data?.length) return null;
   return (
-    <div className="dev-servers">
+    <RowList className="dev-servers" label="Dev servers">
       {load.data.map((s) => (
-        <Row key={s.port} leading={<Icon name="server-process" />} title={`${s.name} :${s.port}`} meta={startedText(s.startedAt)} lines={1} onClick={() => open(devServerUrl(s.port))} />
+        <ListRow key={s.port} size="nav" icon="server-process" label={`${s.name} :${s.port}`} description={startedText(s.startedAt)} onClick={() => open(devServerUrl(s.port))} />
       ))}
-    </div>
+    </RowList>
   );
 }
 
@@ -64,10 +63,10 @@ function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab,
   };
   return (
     <div className="pane-bar browser-bar">
-      <IconButton icon="arrow-left" label="Back" onClick={() => send({ t: 'back' })} />
-      <IconButton icon="arrow-right" label="Forward" onClick={() => send({ t: 'forward' })} />
-      <IconButton icon="refresh" label="Reload" onClick={() => send({ t: 'reload' })} />
-      <TextField bare
+      <DlIconButton toolbar icon="arrow-left" label="Back" onClick={() => send({ t: 'back' })} />
+      <DlIconButton toolbar icon="arrow-right" label="Forward" onClick={() => send({ t: 'forward' })} />
+      <DlIconButton toolbar icon="refresh" label="Reload" onClick={() => send({ t: 'reload' })} />
+      <TextField bare look="dl"
         className="url"
         placeholder="Address"
         aria-label="Address"
@@ -85,9 +84,9 @@ function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab,
         {tabs.map((t) => <option key={t.id} value={t.id}>{t.title || t.url}</option>)}
       </Select></Tooltip>
       <ServersButton open={(u) => send({ t: 'nav', url: u })} />
-      <IconButton icon="inspect" label="Pick an element" on={picking} aria-pressed={picking} title={picking ? 'Click an element to add it to the prompt. Esc ends picking' : 'Pick an element on the page and add it to the prompt'} onClick={() => setPicking(!picking)} />
-      <IconButton icon="edit" label="Mark up" on={marking} aria-pressed={marking} title={marking ? 'Close markup. Esc also closes it' : 'Draw on the page and add it to the chat'} onClick={() => setMarking(!marking)} />
-      {tab && <IconButton icon="close" label="Close tab" title="Close this tab in Chrome" onClick={() => send({ t: 'close', id: tab.id })} />}
+      <DlIconButton toolbar icon="inspect" label={picking ? 'Click an element to add it to the prompt. Esc ends picking' : 'Pick an element on the page and add it to the prompt'} on={picking} onClick={() => setPicking(!picking)} />
+      <DlIconButton toolbar icon="edit" label={marking ? 'Close markup. Esc also closes it' : 'Draw on the page and add it to the chat'} on={marking} onClick={() => setMarking(!marking)} />
+      {tab && <DlIconButton toolbar icon="close" label="Close this tab in Chrome" onClick={() => send({ t: 'close', id: tab.id })} />}
     </div>
   );
 }
@@ -154,7 +153,10 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
         />
         {marking && hasFrame && <Markup img={img} onClose={() => setMarkingNow(false)} />}
         {!hasFrame && (
-          <EmptyState size="md" icon="globe" title={tabs.length ? 'Waiting for the tab to draw' : 'No tab open in Chrome'} hint="Chrome only draws the tab that is in front. Pick a tab above to bring it forward" action={<DevServerList load={servers} open={(u) => send({ t: 'nav', url: u })} />} />
+          <div className="browser-empty">
+            <EmptyState look="line" title={tabs.length ? 'Waiting for the tab to draw. Chrome only draws the tab in front' : 'No tab open in Chrome'} />
+            <DevServerList load={servers} open={(u) => send({ t: 'nav', url: u })} />
+          </div>
         )}
         <TextField bare multiline ref={kbd} className="chrome-kbd" aria-label="Type into the page" autoCapitalize="off" autoComplete="off" spellCheck={false} onKeyDown={input.onKey} onInput={input.onText} onPaste={(e) => { e.preventDefault(); send({ t: 'text', text: e.clipboardData.getData('text') }); }} />
       </div>
@@ -177,35 +179,36 @@ function Connect({ state, onSetup }: { state: ChromeState; onSetup: () => void }
   if (state.state === 'connecting') {
     return (
       <div className="browser-pane">
-        <EmptyState size="md" icon="loading" title="Connecting to Chrome…" hint={state.own ? undefined : 'If Chrome asks to allow remote debugging, click Allow'} />
+        <LoadingBar label="Connecting to Chrome" />
+        <div className="browser-empty">
+          <EmptyState look="line" title={state.own ? 'Connecting to Chrome…' : 'Connecting to Chrome… If Chrome asks to allow remote debugging, click Allow'} />
+        </div>
       </div>
     );
   }
   const fda = state.reason === 'nofda';
   return (
     <div className="browser-pane">
-      <EmptyState
-        size="md"
-        icon="globe"
-        title="Show your Chrome here"
-        hint={<>
-          <div>{state.own && state.reason === 'nochrome' ? 'The AgentView Chrome is not running.' : (REASONS[state.reason] ?? state.reason)}</div>
-          {asked && (
-            <div>
-              {state.own
-                ? 'AgentView opens its own Chrome window and connects on its own.'
-                : fda
-                ? 'If AgentView is already in the Full Disk Access list, select it and remove it with the minus button. Then drag AgentView from the Finder window into the list and turn it on. AgentView connects on its own; if it does not, quit and reopen it from the menu bar.'
-                : 'In the Chrome tab that opened, tick "Allow remote debugging for this browser instance", then click Allow. AgentView connects on its own.'}
-            </div>
-          )}
-        </>}
-        action={state.reason !== 'server' ? (
-          <Button variant="primary" size="sm" onClick={() => { setAsked(true); onSetup(); }}>
-            {fda ? 'Open Full Disk Access settings' : 'Connect Chrome'}
-          </Button>
-        ) : undefined}
-      />
+      <div className="browser-empty">
+        <EmptyState
+          look="line"
+          title={state.own && state.reason === 'nochrome' ? 'The AgentView Chrome is not running.' : (REASONS[state.reason] ?? state.reason)}
+          action={state.reason !== 'server' ? (
+            <DlButton small variant="primary" onClick={() => { setAsked(true); onSetup(); }}>
+              {fda ? 'Open Full Disk Access settings' : 'Connect Chrome'}
+            </DlButton>
+          ) : undefined}
+        />
+        {asked && (
+          <p className="browser-help">
+            {state.own
+              ? 'AgentView opens its own Chrome window and connects on its own.'
+              : fda
+              ? 'If AgentView is already in the Full Disk Access list, select it and remove it with the minus button. Then drag AgentView from the Finder window into the list and turn it on. AgentView connects on its own; if it does not, quit and reopen it from the menu bar.'
+              : 'In the Chrome tab that opened, tick "Allow remote debugging for this browser instance", then click Allow. AgentView connects on its own.'}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

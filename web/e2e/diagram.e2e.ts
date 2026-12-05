@@ -90,7 +90,7 @@ test('Source toggles the text and Copy copies it', async () => {
   await source.click();
   await expect(flow().locator('.md-dia-svg svg')).toBeVisible();
   await flow().getByRole('button', { name: 'Copy' }).click();
-  await expect(page.getByText('Diagram copied')).toBeVisible();
+  await expect(flow().getByRole('button', { name: 'Copied' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('flowchart TD');
 });
 
