@@ -33,7 +33,7 @@ export function ClaimMenu({ fact, items, actions, open, setOpen, mentions, stale
     restore: <MenuItem key="restore" icon="history" onClick={pick(actions.restore)}>Restore</MenuItem>,
   };
   return (
-    <MoreMenu className="wk-stale-more" icon="kebab-vertical" open={open} setOpen={setOpen}>
+    <MoreMenu className="wk-stale-more" open={open} setOpen={setOpen}>
       {items.slice(0, -1).map((i) => menuItem[i])}
       {extra.length > 0 && <MenuSeparator />}
       {extra.map((s, i) => <MenuItem key={i} icon={SOURCE_ICON[s.kind]} href={safeHref(s.url)} onClick={() => setOpen(false)}>{KIND[s.kind]}: {s.label}</MenuItem>)}

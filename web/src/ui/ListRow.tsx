@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Icon } from './Icon';
 import { Menu } from './Menu';
 import { DlIconButton } from './DlButton';
@@ -14,7 +14,8 @@ const ROW = '.lr';
 // description truncates before the label. The whole row, actions included, is one hover and click target; Enter and
 // Space click it. `menu` (MenuItems) adds a More button to the actions and opens the same menu on right-click, at the
 // pointer; picking an item closes it. Put rows in a RowList for arrow keys, Home/End and type-ahead.
-export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, description, trailing, actions, menu, selected, tip, onClick, className, ...rest }: {
+export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, description, trailing, actions, menu, selected, tip, onClick, className, ref, ...rest }: {
+  ref?: Ref<HTMLDivElement>;
   size?: 'tree' | 'nav';
   indent?: number;
   expanded?: boolean;
@@ -34,13 +35,14 @@ export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, desc
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(e); }
   };
   const self = useRef<HTMLDivElement>(null);
+  const setSelf = (el: HTMLDivElement | null) => { self.current = el; if (typeof ref === 'function') ref(el); else if (ref) ref.current = el; };
   const more = useRef<HTMLButtonElement>(null);
   const point = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState<false | 'button' | { x: number; y: number }>(false);
   const acts = menu ? <>{actions}<DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={!!open} onClick={() => setOpen(open ? false : 'button')} /></> : actions;
   return (
     <div
-      ref={self}
+      ref={setSelf}
       role="treeitem"
       tabIndex={-1}
       aria-selected={selected ?? false}

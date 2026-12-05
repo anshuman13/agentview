@@ -3,7 +3,7 @@ import { useAssistantTable, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from '../data/wiki/wiki';
 import { mentionsOf, type Mentions } from '../data/meetings/mentions';
-import { Button, Confirm, type ConfirmRequest, Dialog, EmptyState, IconButton } from '../../ui';
+import { Confirm, type ConfirmRequest, Dialog, DlButton, DlIconButton, EmptyState } from '../../ui';
 import { ShowMore, capGroups, useWindow } from '../../ui/useWindow';
 import { useEscapeBack, useView, wikiBack } from '../view';
 import { AskBar } from './AskBar';
@@ -11,7 +11,6 @@ import { usePageEdits } from './usePageEdits';
 import { useClaimAnchor } from './useClaimAnchor';
 import { WikiPageHead } from './WikiPageHead';
 import { ClaimGroups, OlderClaims, PendingBanner, ProposeForm } from './WikiPageParts';
-import { PageTile } from './PageTile';
 import { useReview } from './Review';
 import { MEMORY, memoryPage } from './shared';
 import { pageTitle } from '../../../../shared/util';
@@ -63,7 +62,7 @@ export function WikiPage({ id }: { id: string }) {
   return (
     <div className="wk">
       <header className="wk-head wk-page-head">
-        <IconButton icon="arrow-left" label="Back" onClick={back} />
+        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
         {page && (
           <WikiPageHead page={page} isMemory={!pid} groups={groups} pending={pending} renaming={renaming} setRenaming={setRenaming} cancelled={edits.cancelled} onRename={rename} onPropose={() => setClaimDraft((v) => v ?? '')}
             menu={menu} setMenu={setMenu} moreBtn={moreBtn} onAsk={() => setAsking(true)} onArchive={edits.archive} />
@@ -71,12 +70,11 @@ export function WikiPage({ id }: { id: string }) {
       </header>
       <div className="wk-scroll">
         {!page ? (
-          <EmptyState size="md" icon="book" area="wiki" title="This page is gone" action={<Button size="sm" onClick={back}>Back</Button>} />
+          <EmptyState size="md" icon="book" area="wiki" title="This page is gone" action={<DlButton onClick={back}>Back</DlButton>} />
         ) : (
           <div className="wk-doc">
             <article className="wk-article">
               {claimDraft !== null && <ProposeForm value={claimDraft} setValue={setClaimDraft} save={saveClaim} {...(!pid && { placeholder: 'What to remember', maxLength: 400 })} />}
-              {pid && <PageTile page={page} />}
               {page.summary && <p className="wk-lede">{page.summary}</p>}
               <PendingBanner pending={pending} page={page} decided={decided} setDecided={setDecided} review={review} setConfirm={setConfirm} />
               <ClaimGroups groups={visible} page={pageTitle(page)} flash={flash} mentions={mentions} review={review} ungiven={ungiven} />

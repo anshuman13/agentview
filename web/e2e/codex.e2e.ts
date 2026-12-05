@@ -114,16 +114,16 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/?view=assistant');
     await page.getByRole('treeitem', { name: 'Wiki', exact: true }).first().click();
     await page.getByRole('textbox', { name: 'Search the wiki' }).fill('rollout');
-    const cards = page.locator('.wk-cards .wk-card');
+    const cards = page.getByRole('tree', { name: 'Pages' }).locator('.lr');
     await expect(cards).toHaveCount(2);
     await expect(cards.nth(0)).toContainText('Rollout plan');
     await expect(cards.nth(1)).toContainText('Payments');
     const bold = (l: ReturnType<typeof page.locator>) => l.locator('b').evaluateAll((bs) => bs.map((b) => b.textContent).join(''));
-    expect(await bold(cards.nth(0).locator('.wk-card-title'))).toBe('Rollout');
-    expect(await bold(cards.nth(0).locator('.wk-card-summary'))).toBe('');
-    expect(await bold(cards.nth(1).locator('.wk-card-title'))).toBe('');
-    expect(await bold(cards.nth(1).locator('.wk-card-summary'))).toBe('rollout');
-    const claim = page.locator('.wk-main .ui-group .ui-row-title').filter({ hasText: 'ten percent' });
+    expect(await bold(cards.nth(0).locator('.lr-label'))).toBe('Rollout');
+    expect(await bold(cards.nth(0).locator('.lr-desc'))).toBe('');
+    expect(await bold(cards.nth(1).locator('.lr-label'))).toBe('');
+    expect(await bold(cards.nth(1).locator('.lr-desc'))).toBe('rollout');
+    const claim = page.getByRole('tree', { name: 'Claims' }).locator('.lr-label').filter({ hasText: 'ten percent' });
     expect(await bold(claim)).toBe('rollout');
     for (const card of await cards.all()) {
       const [scrollW, clientW] = await card.evaluate((n) => [n.scrollWidth, n.clientWidth]);

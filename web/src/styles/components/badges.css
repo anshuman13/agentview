@@ -45,7 +45,7 @@ select.chip.chip-btn { max-width: 14rem; text-overflow: ellipsis; }
 .chip.chip-btn:hover { color: var(--fg); } .chip.chip-btn.late:hover { color: var(--err); }
 
 /* Hue text on a --tint wash of the same hue; callers set --h. */
-.tint, .chip:is(.st-err, .st-warn, .st-ok, .st-run), .wk-tile, .tv-state.now { color: var(--h); background: color-mix(in srgb, var(--h) var(--tint), transparent); }
+.tint, .chip:is(.st-err, .st-warn, .st-ok, .st-run), .tv-state.now { color: var(--h); background: color-mix(in srgb, var(--h) var(--tint), transparent); }
 .codex-tile { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius); }
 .codex-tile .codicon.icon { font-size: var(--icon-lg); }
 

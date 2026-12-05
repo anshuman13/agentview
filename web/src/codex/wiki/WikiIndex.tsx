@@ -3,14 +3,13 @@ import { useAssistantStore, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, Dialog, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Pressable, Row, Section, sectionCount, TextField, toast, Tooltip } from '../../ui';
+import { Dialog, DlButton, DlIconButton, EmptyState, IconButton, ListRow, Menu, MenuItem, MenuSeparator, RowList, SectionHeader, sectionCount, TextField, toast } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
-import { CardRow } from '../overview/CardRow';
 import { setView, useFocusBack, useSpotBack, useView } from '../view';
 import { AskBar } from './AskBar';
 import { Feed } from './Feed';
 import { Notes } from './Notes';
-import { PageTile } from './PageTile';
+import { pageIcon } from './shared';
 import { NeedsLook, ToReview } from './Review';
 import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
@@ -31,34 +30,7 @@ function sections(pages: Page[]) {
 }
 
 export function Overview({ page }: { page: Page }) {
-  return (
-    <Pressable className="wk-overview" onClick={() => setView({ open: page.id, anchor: null })}>
-      <span className="wk-overview-mark"><Icon name="organization" /></span>
-      <span className="wk-overview-body">
-        <span className="wk-overview-title">{pageTitle(page)}</span>
-        <span className="wk-overview-summary">{page.summary}</span>
-      </span>
-      <Icon name="chevron-right" />
-    </Pressable>
-  );
-}
-
-function PageCard({ page, stats, query }: { page: Page; stats: Map<string | null, PageStats>; query: string }) {
-  const st = stats.get(page.id) ?? NO_STATS;
-  const m = wikiCardSearch(page, query);
-  return (
-    <Pressable className="wk-card" onClick={() => setView({ open: page.id, anchor: null })}>
-      <PageTile page={page} />
-      <span className="wk-card-title"><Hl text={pageTitle(page)} hits={m.titleHits} /></span>
-      <span className="wk-card-summary"><Hl text={m.summary} hits={m.summaryHits} /></span>
-      <span className="wk-card-foot">
-        <span>{shortDate(Math.max(page.updated_at, st.updated))}</span>
-        <span className="spacer" />
-        {st.contested > 0 && <Tooltip text={`${st.contested} contested`}><span className="wk-flag"><Icon name="warning" small /> {st.contested}</span></Tooltip>}
-        <Tooltip text="Claims"><span>{plural(st.claims, 'claim')}</span></Tooltip>
-      </span>
-    </Pressable>
-  );
+  return <ListRow size="nav" icon="organization" label={pageTitle(page)} description={page.summary} onClick={() => setView({ open: page.id, anchor: null })} />;
 }
 
 function PageRow({ page, proposed }: { page: Page; proposed: Set<string | null> }) {
@@ -69,19 +41,15 @@ function PageRow({ page, proposed }: { page: Page; proposed: Set<string | null> 
     toast(`Archived ${pageTitle(page)}`, { undo: () => void store.editRow('pages', page, { state: null }) });
   };
   return (
-    <CardRow
-      leading={<PageTile page={page} />}
-      title={pageTitle(page)}
-      badge={needsReview(page, proposed) ? { status: 'waiting', label: 'Needs review' } : null}
-      onOpen={open}
+    <ListRow size="nav" icon={pageIcon(page)} label={pageTitle(page)} onClick={open}
+      trailing={needsReview(page, proposed) ? <span className="wk-flag">Needs review</span> : undefined}
       menu={(
         <>
           <MenuItem icon="file" onClick={open}>Open</MenuItem>
           <MenuSeparator />
           <MenuItem icon="archive" danger onClick={archive}>Archive</MenuItem>
         </>
-      )}
-    />
+      )} />
   );
 }
 
@@ -92,12 +60,12 @@ function Archived({ pages }: { pages: Page[] }) {
     toast(`Restored ${pageTitle(p)}`, { undo: () => void store.editRow('pages', p, { state: 'retired' }) });
   };
   return (
-    <div className="ui-group">
+    <RowList label="Archived pages" className="wk-rows">
       {pages.map((p) => (
-        <Row key={p.profile + p.id} plain leading={<PageTile page={p} />} title={pageTitle(p)} meta={`${p.section || 'Pages'} · Archived ${ago(p.updated_at)}`}
-          trailing={<Button variant="plain" size="sm" onClick={() => restore(p)}>Restore</Button>} />
+        <ListRow key={p.profile + p.id} size="nav" icon={pageIcon(p)} label={pageTitle(p)} description={`${p.section || 'Pages'} · Archived ${ago(p.updated_at)}`}
+          actions={<DlButton small variant="ghost" onClick={() => restore(p)}>Restore</DlButton>} />
       ))}
-    </div>
+    </RowList>
   );
 }
 
@@ -114,8 +82,8 @@ function NewPageField({ sort, onDone }: { sort: number; onDone: () => void }) {
     setView({ open: page.id, anchor: null });
   };
   return (
-    <div className="wk-card wk-new editing">
-      <TextField bare autoFocus enterKeyHint="done" value={title} placeholder="Page title" aria-label="Page title" onChange={(e) => setTitle(e.target.value)} onBlur={create}
+    <div className="wk-new">
+      <TextField look="dl" autoFocus enterKeyHint="done" value={title} placeholder="Page title" aria-label="Page title" onChange={(e) => setTitle(e.target.value)} onBlur={create}
         onKeyDown={(e) => { if (e.key === 'Enter') create(); if (e.key === 'Escape') onDone(); }} />
     </div>
   );
@@ -128,24 +96,34 @@ function Results({ pages, facts, stats, query }: { pages: Page[]; facts: Fact[];
   const plain = parseQuery(query).words.join(' ');
   if (!r.pages.length && !r.claims.length) {
     return <EmptyState size="sm" icon="search" title={`Nothing in the wiki matches “${query}”`} hint="Ask sends it to a new chat with every claim"
-      action={<Button size="sm" onClick={() => ask(wikiAskText(query.trim(), pages, facts), 'work')}>Ask the wiki</Button>} />;
+      action={<DlButton onClick={() => ask(wikiAskText(query.trim(), pages, facts), 'work')}>Ask the wiki</DlButton>} />;
   }
   return (
     <>
       {r.pages.length > 0 && (
         <section>
-          <Section label="Pages" count={sectionCount(r.pages.length)} />
-          <div className="wk-cards">{r.pages.map((p) => <PageCard key={p.profile + p.id} page={p} stats={stats} query={query} />)}</div>
+          <SectionHeader label="Pages" count={sectionCount(r.pages.length)} />
+          <RowList label="Pages" className="wk-rows">
+            {r.pages.map((p) => {
+              const m = wikiCardSearch(p, query);
+              const st = stats.get(p.id) ?? NO_STATS;
+              return (
+                <ListRow key={p.profile + p.id} size="nav" icon={pageIcon(p)} tip={pageTitle(p)} label={<Hl text={pageTitle(p)} hits={m.titleHits} />} description={<Hl text={m.summary} hits={m.summaryHits} />}
+                  trailing={<>{st.contested > 0 && <span className="wk-flag"><Icon name="warning" small /> {st.contested}</span>}{plural(st.claims, 'claim')}</>}
+                  onClick={() => setView({ open: p.id, anchor: null })} />
+              );
+            })}
+          </RowList>
         </section>
       )}
       {r.claims.length > 0 && (
         <section>
-          <Section label="Claims" count={sectionCount(r.claims.length)} />
-          <div className="ui-group">
+          <SectionHeader label="Claims" count={sectionCount(r.claims.length)} />
+          <RowList label="Claims" className="wk-rows">
             {r.claims.slice(0, n).map((f) => (
-              <Row key={f.profile + f.id} lines={2} title={<Hl text={f.text ?? ''} hits={matchHits(f.text, plain)} />} meta={f.page_id ? title.get(f.page_id) : 'Memory'} onClick={() => setView({ open: f.page_id ?? MEMORY, anchor: f.id })} />
+              <ListRow key={f.profile + f.id} size="nav" tip={f.text ?? ''} label={<Hl text={f.text ?? ''} hits={matchHits(f.text, plain)} />} description={f.page_id ? title.get(f.page_id) : 'Memory'} onClick={() => setView({ open: f.page_id ?? MEMORY, anchor: f.id })} />
             ))}
-          </div>
+          </RowList>
           <ShowMore shown={n} total={r.claims.length} onMore={more} />
         </section>
       )}
@@ -172,7 +150,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
   const proposed = useMemo(() => proposedPageIds(facts), [facts]);
   const sort = Math.max(0, ...(groups.find((g) => g.name === 'Pages')?.pages ?? []).map((p) => p.sort ?? 0)) + 1;
   const choose = (s: NonNullable<typeof sheet>) => () => { setMenu(false); setSheet(s); };
-  const newPageButton = <Button size="sm" variant="tinted" onClick={() => setAdding(true)}>New page</Button>;
+  const newPageButton = <DlButton onClick={() => setAdding(true)}>New page</DlButton>;
   return (
     <div className="wk">
       <CodexHead title="Wiki" onMenu={onMenu}
@@ -183,12 +161,12 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
             {query && <IconButton icon="close" small label="Clear" onClick={() => setQuery('')} />}
           </label>
         )}
-        action={<IconButton ref={add} size="sm" icon="add" label="New page" disabled={adding} onClick={() => setAdding(true)} />}
+        action={<DlIconButton ref={add} icon="add" label="New page" disabled={adding} onClick={() => setAdding(true)} />}
         menu={(
           <>
-            <IconButton ref={more} size="sm" icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+            <DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
             {menu && (
-              <Menu trigger={more} onClose={() => setMenu(false)}>
+              <Menu look="dl" trigger={more} onClose={() => setMenu(false)}>
                 <MenuItem icon="history" onClick={choose('Feed')}>Feed</MenuItem>
                 <MenuItem icon="note" onClick={choose('Notes')}>Notes</MenuItem>
                 <MenuItem icon="sparkle" onClick={choose('Ask')}>Ask</MenuItem>
@@ -204,16 +182,16 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
             {query.trim() ? <><Results pages={pages} facts={facts} stats={stats} query={query} /><Notes query={query} /></> : (
               <>
                 <ToReview facts={facts} />
-                {overview && <Overview page={overview} />}
-                <div className="ui-group">
-                  <Row title="Memory" meta={plural(stats.get(null)?.claims ?? 0, 'claim')} trailing={<Icon name="chevron-right" small />} onClick={() => setView({ open: MEMORY, anchor: null })} />
-                </div>
+                <RowList label="Wiki" className="wk-rows">
+                  {overview && <Overview page={overview} />}
+                  <ListRow size="nav" icon="database" label="Memory" description={plural(stats.get(null)?.claims ?? 0, 'claim')} onClick={() => setView({ open: MEMORY, anchor: null })} />
+                </RowList>
                 {groups.length ? groups.map((s) => (
                   <section key={s.name}>
-                    <Section label={s.name} count={s.pages.length} />
-                    <div className="as-group ov-queue-group">
+                    <SectionHeader label={s.name} count={s.pages.length} />
+                    <RowList label={s.name} className="wk-rows">
                       {s.pages.map((p) => <PageRow key={p.profile + p.id} page={p} proposed={proposed} />)}
-                    </div>
+                    </RowList>
                   </section>
                 )) : !adding && <EmptyState size="sm" icon="book" area="wiki" title="No pages yet" action={newPageButton} />}
                 <NeedsLook />

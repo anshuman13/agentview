@@ -1,8 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAssistantStore, useCodex } from '../data';
 import { approveAllChanges, approveChanges, proposals, rejectChanges, staleFacts, driftFacts, type Fact } from '../data/wiki/wiki';
-import { Button, MenuItem, Row, Section, sectionCount, ShowAll, toast } from '../../ui';
-import { Icon } from '../../ui/Icon';
+import { DlButton, ListRow, MenuItem, RowList, SectionHeader, sectionCount, ShowAll, toast } from '../../ui';
 import { plural } from '../../ui/util';
 import { Fold } from '../Fold';
 import { setView } from '../view';
@@ -50,9 +49,9 @@ export function ToReview({ facts }: { facts: Fact[] }) {
   const n = proposals(facts).length;
   if (!n) return null;
   return (
-    <div className="ui-group">
-      <Row title={`${plural(n, 'claim')} to review`} trailing={<Icon name="chevron-right" small />} onClick={() => setView({ open: REVIEW, anchor: null })} />
-    </div>
+    <RowList label="To review" className="wk-rows">
+      <ListRow size="nav" icon="checklist" label={`${plural(n, 'claim')} to review`} onClick={() => setView({ open: REVIEW, anchor: null })} />
+    </RowList>
   );
 }
 
@@ -63,8 +62,8 @@ function Rows<T>({ label, list, row }: { label: string; list: T[]; row: (t: T) =
   if (!list.length) return null;
   return (
     <div>
-      <Section label={label} count={sectionCount(list.length)} />
-      <div className="as-group">{(all ? list : list.slice(0, LOOK_CAP)).map(row)}</div>
+      <SectionHeader label={label} count={sectionCount(list.length)} />
+      <RowList label={label} className="wk-rows">{(all ? list : list.slice(0, LOOK_CAP)).map(row)}</RowList>
       {!all && list.length > LOOK_CAP && <ShowAll count={list.length} onClick={() => setAll(true)} />}
     </div>
   );
@@ -83,12 +82,12 @@ function StaleRow({ fact: f, title }: { fact: Fact; title: Map<string, string | 
   const edits = useClaimEdits(f, pageTitle ?? '');
   const months = Math.floor((Date.now() - (f.at ?? 0)) / (30 * 86_400_000));
   return (
-    <Row
-      lines={2}
-      title={f.text}
-      meta={`${pageTitle} · ${months} ${months === 1 ? 'month' : 'months'}${f.used_count ? ` · Used on ${f.used_count} ${f.used_count === 1 ? 'day' : 'days'}` : ''}`}
+    <ListRow
+      size="nav"
+      label={f.text ?? ''}
+      description={`${pageTitle} · ${months} ${months === 1 ? 'month' : 'months'}${f.used_count ? ` · Used on ${f.used_count} ${f.used_count === 1 ? 'day' : 'days'}` : ''}`}
       onClick={() => setView({ list: 'wiki', open: f.page_id, anchor: f.id })}
-      action={<Button variant="tinted" size="sm" onClick={edits.confirm}>Confirm</Button>}
+      actions={<DlButton small variant="ghost" onClick={edits.confirm}>Confirm</DlButton>}
       menu={<MenuItem icon="archive" danger onClick={edits.retire}>Retire</MenuItem>}
     />
   );
@@ -99,11 +98,11 @@ const staleRow = (title: Map<string, string | null>) => (f: Fact) => <StaleRow k
 // Claims a later meeting decision may have changed; opening one goes to the claim to edit or replace it.
 function driftRow(title: Map<string, string | null>) {
   return ({ fact: f, decision: d }: ReturnType<typeof driftFacts>[number]) => (
-    <Row
+    <ListRow
       key={f.profile + f.id}
-      lines={2}
-      title={f.text}
-      meta={`${title.get(`${f.profile}:${f.page_id}`)} · ${meetingTitle(d.meeting)}, ${shortDate(d.at)}: ${d.text}`}
+      size="nav"
+      label={f.text ?? ''}
+      description={`${title.get(`${f.profile}:${f.page_id}`)} · ${meetingTitle(d.meeting)}, ${shortDate(d.at)}: ${d.text}`}
       onClick={() => setView({ list: 'wiki', open: f.page_id, anchor: f.id })}
     />
   );

@@ -4,7 +4,7 @@ import { rowKey } from '../data/sync';
 import { chatOf, proposals, REJECT_REASONS, replacedClaim, reviewList, similarLive, type Fact } from '../data/wiki/wiki';
 import { proposalSource } from '../../../../shared/proposalSource';
 import { Icon } from '../../ui/Icon';
-import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Row, Section, sectionCount } from '../../ui';
+import { Chip, DlButton, DlIconButton, EmptyState, Menu, MenuItem, Row, SectionHeader, sectionCount } from '../../ui';
 import { setView, useEscapeBack } from '../view';
 import { ClaimTextForm } from './Claim';
 import { Replaces, useReview } from './Review';
@@ -25,7 +25,7 @@ function ReviewRow({ fact, old, similar, picked, toggle }: { fact: Fact; old?: F
           leading={<span className={`as-check${picked ? ' picked' : ''}`}><Icon name={picked ? 'pass-filled' : 'circle-large-outline'} /></span>}
           title={editing ? <ClaimTextForm draft={draft} setDraft={setDraft} onSave={() => { edits.save(draft); setEditing(false); }} onCancel={() => setEditing(false)} rows={2} /> : fact.text}
           meta={editing ? undefined : meta}
-          action={<Button variant="primary" size="sm" onClick={() => review.approve([fact])}>Approve</Button>}
+          action={<DlButton small variant="primary" onClick={() => review.approve([fact])}>Approve</DlButton>}
           menu={(
             <>
               <MenuItem icon="edit" onClick={() => { setDraft(fact.text ?? ''); setEditing(true); }}>Edit</MenuItem>
@@ -70,14 +70,14 @@ export function ReviewList() {
   return (
     <div className="wk">
       <header className="wk-head wk-page-head">
-        <IconButton icon="arrow-left" label="Back" title="Back to the wiki" onClick={back} />
-        <h1>Review claims</h1>
+        <DlIconButton icon="arrow-left" label="Back to the wiki" onClick={back} />
+        <span role="heading" aria-level={1} className="wk-page-title">Review claims</span>
         <span className="spacer" />
         {open.length > 0 && <span className="wk-review-n" aria-live="polite">{open.length}</span>}
       </header>
       <div className="wk-scroll">
         {!open.length ? (
-          <EmptyState size="md" icon="check" title="Nothing waits for review" action={<Button size="sm" onClick={back}>Back</Button>} />
+          <EmptyState size="md" icon="check" title="Nothing waits for review" action={<DlButton onClick={back}>Back</DlButton>} />
         ) : (
           <div className="wk-index">
             <div className="wk-main">
@@ -86,7 +86,7 @@ export function ReviewList() {
               </div>
               {view.sections.map((s) => (
                 <section key={s.key}>
-                  <Section label={s.title} count={sectionCount(s.claims.length)} action={<Button size="sm" variant="plain" onClick={() => pick(s.claims)}>Select</Button>} />
+                  <SectionHeader label={s.title} count={sectionCount(s.claims.length)} meta={<DlButton small variant="ghost" onClick={() => pick(s.claims)}>Select</DlButton>} />
                   <ul className="ui-group wk-list">
                     {s.claims.map((f) => (
                       <ReviewRow key={rowKey(f)} fact={f} old={f.replaces ? replacedClaim(f, facts) ?? facts.find((o) => o.id === f.replaces && o.profile === f.profile) : undefined} similar={similar.get(rowKey(f))} picked={picked.has(rowKey(f))} toggle={() => toggle(f)} />
@@ -101,16 +101,16 @@ export function ReviewList() {
       {chosen.length > 0 && (
         <div className="as-bulk" role="toolbar" aria-label="Selected claims">
           <span className="as-bulk-n">{chosen.length} selected</span>
-          <Button variant="gray" size="sm" onClick={() => pick(view.sections.flatMap((s) => s.claims))}>Select all</Button>
-          <Button variant="filled" size="sm" onClick={() => decide(review.approve)}>Approve</Button>
-          <Button ref={rejectBtn} variant="danger" size="sm" aria-haspopup="menu" aria-expanded={reasons} onClick={() => setReasons(!reasons)}>Reject</Button>
+          <DlButton small onClick={() => pick(view.sections.flatMap((s) => s.claims))}>Select all</DlButton>
+          <DlButton small variant="primary" onClick={() => decide(review.approve)}>Approve</DlButton>
+          <DlButton ref={rejectBtn} small aria-haspopup="menu" aria-expanded={reasons} onClick={() => setReasons(!reasons)}>Reject</DlButton>
           {reasons && (
-            <Menu trigger={rejectBtn} onClose={() => setReasons(false)}>
+            <Menu look="dl" trigger={rejectBtn} onClose={() => setReasons(false)}>
               <MenuItem onClick={() => decide((list) => review.reject(list))}>Reject</MenuItem>
               {REJECT_REASONS.map((r) => <MenuItem key={r} onClick={() => decide((list) => review.reject(list, r))}>{r}</MenuItem>)}
             </Menu>
           )}
-          <IconButton icon="close" size="sm" label="Clear selection" onClick={() => setPicked(new Set())} />
+          <DlIconButton icon="close" label="Clear selection" onClick={() => setPicked(new Set())} />
         </div>
       )}
     </div>

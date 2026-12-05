@@ -6,7 +6,6 @@ import { REVIEW } from './shared';
 
 export { AskBar } from './AskBar';
 export { Feed } from './Feed';
-export { PageTile } from './PageTile';
 export { SOURCE_ICON, shortDate } from './shared';
 
 const WikiIndex = lazy(() => import('./WikiIndex').then((m) => ({ default: m.WikiIndex })));

@@ -11,6 +11,9 @@ const wiki = [
   row('pages', 'p1', { title: 'Release process', section: 'Engineering', summary: 'How a release goes out', sort: 1, state: 'live' }),
   row('pages', 'p2', { title: 'On-call', section: 'Engineering', summary: 'Who is on call and how to page', sort: 2, state: 'live' }),
   row('pages', 'p3', { title: 'Hiring plan', section: 'Team', summary: 'Open roles this quarter', sort: 3, state: 'live' }),
+  row('facts', 'f1', { text: 'Releases go out on Tuesdays after the payments check.', page_id: 'p1', heading: 'Steps', state: 'live', at: day }),
+  row('facts', 'f2', { text: 'The release owner posts the notes in the team channel.', page_id: 'p1', heading: 'Steps', state: 'live', at: day }),
+  row('facts', 'f3', { text: 'A hotfix skips the Tuesday window.', page_id: 'p1', heading: 'Exceptions', state: 'proposed', at: day }),
 ];
 const hour = (h: number) => new Date(morning).setHours(h, 0, 0, 0);
 const tasks = [
@@ -169,6 +172,22 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
   wiki: async (page) => {
     await codexList(page, 'Wiki');
     await expect(page.getByText('Release process').first()).toBeVisible();
+  },
+  'wiki-hover': async (page) => {
+    await screens.wiki(page);
+    await page.locator('.wk-rows .lr').filter({ hasText: 'Release process' }).hover();
+  },
+  'wiki-page': async (page) => {
+    await screens.wiki(page);
+    await page.locator('.wk-rows .lr').filter({ hasText: 'Release process' }).click();
+    await expect(page.getByText('Releases go out on Tuesdays').first()).toBeVisible();
+    await page.locator('.wk-item').first().hover();
+  },
+  'wiki-feed': async (page) => {
+    await screens.wiki(page);
+    await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Feed' }).click();
+    await expect(page.getByRole('tree', { name: 'Recently updated' })).toBeVisible();
   },
 };
 
@@ -329,4 +348,34 @@ test('the chat has no cards and flat rows', async ({ page }) => {
   }
   const fold = (await page.locator('.page-work .tr-box > .lr').first().boundingBox())!;
   expect(fold.height).toBe(22);
+});
+
+test('wiki rows highlight their full width, More included, with a bare icon 8px from the label', async ({ page }) => {
+  await screens.wiki(page);
+  const row = page.locator('.wk-rows .lr').filter({ hasText: 'Release process' });
+  await row.hover();
+  const more = row.getByRole('button', { name: 'More' });
+  await expect(more).toBeVisible();
+  const r = (await row.boundingBox())!;
+  const m = (await more.boundingBox())!;
+  const main = (await page.locator('.wk-main').boundingBox())!;
+  expect(Math.round(r.x)).toBe(Math.round(main.x - 8));
+  expect(Math.round(r.width)).toBe(Math.round(main.width + 16));
+  expect(m.x).toBeGreaterThan(r.x);
+  expect(m.x + m.width).toBeLessThanOrEqual(r.x + r.width);
+  const hover = await row.evaluate((n) => {
+    const probe = document.createElement('div');
+    probe.style.background = 'var(--list-hover)';
+    n.parentElement!.append(probe);
+    const c = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return c;
+  });
+  expect(await row.evaluate((n) => getComputedStyle(n).backgroundColor)).toBe(hover);
+  expect(await row.locator('.lr-acts').evaluate((n) => getComputedStyle(n).backgroundColor)).toBe(hover);
+  const icon = row.locator('.lr-icon');
+  expect(await icon.evaluate((n) => [getComputedStyle(n).backgroundColor, getComputedStyle(n).width].join(' '))).toBe('rgba(0, 0, 0, 0) 16px');
+  const i = (await icon.boundingBox())!;
+  const l = (await row.locator('.lr-label').boundingBox())!;
+  expect(Math.round(l.x - i.x - i.width)).toBe(8);
 });

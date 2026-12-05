@@ -16,3 +16,7 @@ export function shortDate(t: number, now = Date.now()) {
 
 export const actionsFor = (fact: Fact, opts?: { stale?: boolean; editing?: boolean; contesting?: boolean }) => claimActions(fact.state, !!contestOf(fact), opts);
 export type { ClaimButton, ClaimMenuItem };
+
+// A page's bare 16px icon, picked by its section.
+const SECTION_ICON: Record<string, string> = { Company: 'organization', Directory: 'person', Domain: 'symbol-namespace' };
+export const pageIcon = (page: Page) => SECTION_ICON[page.section ?? ''] ?? 'file';
