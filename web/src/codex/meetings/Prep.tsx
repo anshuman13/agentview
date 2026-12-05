@@ -7,7 +7,7 @@ import { betweenRows, personInbox, unanswered } from '../data/tasks/review';
 import { firstName, pointsFor, theirActions } from '../data/meetings/points';
 import { type Meeting } from '../data/wiki/wiki';
 import { briefFor, displayName, openQuestions, peopleOf, priorWith, questionKey } from '../data/meetings/meetings';
-import { IconButton, Row, Section } from '../../ui';
+import { DlIconButton, ListRow, SectionHeader } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { GroupList } from '../overview/DigestCard';
 import type { DigestGroup } from '../overview/digest';
@@ -68,32 +68,32 @@ export function Prep({ m, section }: { m: Meeting; section?: boolean }) {
   ];
   return (
     <div className={section ? 'mt-sec' : undefined} onClick={(e) => e.stopPropagation()}>
-      <Section label="Prep" action={(
+      <SectionHeader label="Prep" meta={(
         <>
           {badges.map((b) => <span key={b} className="muted">{b}</span>)}
-          <IconButton icon="copy" label="Copy agenda" size="sm" onClick={copy} />
+          <DlIconButton icon="copy" label="Copy agenda" onClick={copy} />
         </>
       )} />
       <div className="ov-group">
         {groups.map((g) => (
-          <GroupList key={g.outcome} foldKey={`codex.prepFold.${m.profile}:${m.id}:${g.outcome}`} capOpen group={g} render={(r) => PLAIN.includes(g.outcome) ? <Row plain lines={2} title={r.title} /> : <Row title={r.title} meta={r.meta} onClick={r.open} />} />
+          <GroupList key={g.outcome} foldKey={`codex.prepFold.${m.profile}:${m.id}:${g.outcome}`} capOpen group={g} render={(r) => PLAIN.includes(g.outcome) ? <ListRow size="nav" label={r.title} /> : <ListRow size="nav" label={r.title} description={r.meta} onClick={r.open} tabIndex={0} />} />
         ))}
       </div>
       {person && between.length > 0 && (
         <>
-          <Section label={`Between you and ${firstName(displayName(person))}`} count={between.length} />
+          <SectionHeader label={`Between you and ${firstName(displayName(person))}`} count={between.length} />
           <div className="ov-group">
             {between.map((b, i) => {
               const href = safeHref(b.url);
-              return <Row key={i} title={b.title || UNTITLED} meta={b.meta || undefined} href={href} onClick={b.task ? () => openTask(b.task!) : undefined} />;
+              return <ListRow size="nav" key={i} label={b.title || UNTITLED} description={b.meta || undefined} href={href} onClick={b.task ? () => openTask(b.task!) : undefined} tabIndex={0} />;
             })}
-            <Row title="Open person" onClick={() => setView({ person })} />
+            <ListRow size="nav" label="Open person" onClick={() => setView({ person })} tabIndex={0} />
           </div>
         </>
       )}
       {points.length > 0 && (
         <>
-          <Section label="To raise" count={points.length} />
+          <SectionHeader label="To raise" count={points.length} />
           <PointList points={points} meeting={false} />
         </>
       )}

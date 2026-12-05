@@ -3,7 +3,7 @@ import { live, type Brief } from '../data/wiki/wiki';
 import { openTask, type Filter } from '../view';
 import { liveMorning, morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
 import { clock } from '../../../../shared/util';
-import { IconButton, Pressable, SectionHeader } from '../../ui';
+import { DlIconButton, Pressable, SectionHeader } from '../../ui';
 import { useAssistantData } from '../data';
 import { save, stored } from '../../ui/util';
 
@@ -41,7 +41,7 @@ export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: 
         <section key={b.profile + b.id} className="ov-morning">
           <div className="ov-morning-head">
             <strong>{filter === 'all' && `${b.profile === 'work' ? 'Work' : 'Personal'} · `}{headline}</strong>
-            <IconButton size="sm" icon="close" label="Close brief" onClick={() => close(b)} />
+            <DlIconButton icon="close" label="Close brief" onClick={() => close(b)} />
           </div>
           {b.text && <p className="ov-morning-at">{b.to_at ? `At ${clock(b.to_at)}: ` : ''}{b.text}</p>}
           <ul>

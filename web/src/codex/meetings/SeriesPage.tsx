@@ -6,7 +6,7 @@ import { cadenceOf, meetingState, nextInSeries, parseSeriesKey, seriesMeetings, 
 import { NOTES_TEMPLATES, notesTemplateChips, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
 import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
-import { Button, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, Section, toast } from '../../ui';
+import { DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SectionHeader, toast } from '../../ui';
 import { plural, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useMinute } from '../tasks/split';
@@ -48,17 +48,17 @@ export function SeriesPage({ series }: { series: string }) {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <IconButton icon="arrow-left" label="Back" onClick={back} />
-        <Button variant="plain" size="sm" onClick={back}>Meetings</Button>
+        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
+        <DlButton variant="ghost" small onClick={back}>Meetings</DlButton>
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
-          {!members.length ? <EmptyState size="md" icon="calendar" area="meetings" title="No meetings" /> : (
+          {!members.length ? <EmptyState look="line" size="md" icon="calendar" area="meetings" title="No meetings" /> : (
             <>
-              <div className="mt-title"><Section label={meetingTitle(members[0])} action={(
+              <div className="mt-title"><SectionHeader label={meetingTitle(members[0])} meta={(
                 <>
-                  {next && <Button variant="filled" size="sm" onClick={() => openMeeting(next)}>Open next</Button>}
-                  <span className="mt-series-more"><IconButton ref={more} icon="kebab-vertical" label="More" size="sm" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+                  {next && <DlButton variant="primary" small onClick={() => openMeeting(next)}>Open next</DlButton>}
+                  <span className="mt-series-more"><DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
                     {menu && (
                       <Menu trigger={more} onClose={() => setMenu(false)}>
                         {calendar && <MenuItem icon="calendar" href={calendar} onClick={() => setMenu(false)}>Open calendar</MenuItem>}
@@ -79,16 +79,16 @@ export function SeriesPage({ series }: { series: string }) {
                     <ActionRow row={r} meeting={m} />
                     <Pressable className="mt-person mt-series-from" onClick={() => openMeeting(m)}>{day(m)}</Pressable>
                   </div>
-                )} /></div> : <EmptyState size="sm" icon="check" title="Nothing open" />}
+                )} /></div> : <EmptyState look="line" size="sm" icon="check" title="Nothing open" />}
               </section>
               <section className="mt-sec">
-                <Section label="Occurrences" count={members.length} />
+                <SectionHeader label="Occurrences" count={members.length} />
                 <div className="as-group">
                   <Capped items={members} render={(m) => {
                     const decisions = listOf(m.decisions).length;
                     const left = openCount(m);
                     const meta = [decisions > 0 && plural(decisions, 'decision'), left > 0 && `${left} open`].filter(Boolean).join(', ');
-                    return <Row key={m.profile + m.id} className={meetingState(m, now) === 'missing' ? 'mt-occ muted' : 'mt-occ'} title={`${day(m)}, ${clock(m.starts_at!)}`} meta={meta || undefined} onClick={() => openMeeting(m)} />;
+                    return <ListRow size="nav" key={m.profile + m.id} className={meetingState(m, now) === 'missing' ? 'mt-occ muted' : 'mt-occ'} label={`${day(m)}, ${clock(m.starts_at!)}`} description={meta || undefined} onClick={() => openMeeting(m)} tabIndex={0} />;
                   }} />
                 </div>
               </section>

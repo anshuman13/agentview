@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { shellRows, type ShellRow } from '../../../../shared/backgroundShells';
 import { useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, Pressable, Tooltip } from '../../ui';
+import { DlButton, DlIconButton, Pressable, Tooltip } from '../../ui';
 import { useTick } from '../../ui/util';
 import { clearShells, stopTask } from '../chatActions';
 import { Shell } from '../transcript/StepRows';
@@ -26,7 +26,7 @@ export function BackgroundShells() {
           <span className={t.failed ? 'cp-bg-time cp-bg-failed' : 'cp-bg-time'}>{t.time}</span>
           <Icon name={open === t.toolUseId ? 'chevron-down' : 'chevron-right'} small />
         </Pressable>
-        {stop && <IconButton icon="debug-stop" label={`Stop ${t.label}`} size="sm" onClick={() => stopTask(t.toolUseId)} />}
+        {stop && <DlIconButton icon="debug-stop" label={`Stop ${t.label}`} onClick={() => stopTask(t.toolUseId)} />}
       </div>
       {open === t.toolUseId && <ShellOutput text={t.detail} command={shells.find((x) => x.toolUseId === t.toolUseId)?.command} />}
     </div>
@@ -42,7 +42,7 @@ export function BackgroundShells() {
       {finished.length > 0 && (
         <div className="cp-bg-row cp-bg-head">
           <span className="cp-bg-label">Finished {finished.length}</span>
-          <Button variant="quiet" size="sm" onClick={clearShells}>Clear</Button>
+          <DlButton variant="ghost" small onClick={clearShells}>Clear</DlButton>
         </div>
       )}
       {finished.map((t) => row(t, false))}

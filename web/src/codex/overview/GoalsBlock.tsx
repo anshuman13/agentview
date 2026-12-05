@@ -4,7 +4,7 @@ import type { ItemRow } from '../data/sync';
 import { live, type Meeting } from '../data/wiki/wiki';
 import { openWeekGoals, type Filter } from '../view';
 import { Icon } from '../../ui/Icon';
-import { Row } from '../../ui';
+import { ListRow } from '../../ui';
 import { goalTitle } from '../../../../shared/util';
 
 // This week's goals with their progress; At risk leads the meta when the open tasks need more than the free work minutes left.
@@ -16,10 +16,10 @@ export function GoalsBlock({ items, meetings, filter, now }: { items: ItemRow[];
   // One goal shows itself; several fold into one row that opens the week's goals.
   if (goals.length > 1) {
     const meta = goalsLine(goals.map((g) => ({ ...goalProgress(items, g), risk: goalAtRisk(items, g, free) })));
-    return <div className="ui-group"><Row title="Goals this week" meta={meta} onClick={openWeekGoals} trailing={<Icon name="chevron-right" small />} /></div>;
+    return <div className="ui-group"><ListRow size="nav" label="Goals this week" description={meta} onClick={openWeekGoals} trailing={<Icon name="chevron-right" small />} tabIndex={0} /></div>;
   }
   const g = goals[0];
   const { done, total } = goalProgress(items, g);
   const meta = [goalAtRisk(items, g, free) && 'At risk', total ? `${done}/${total} done` : 'No tasks yet', total > 0 && (done === total ? 'All done' : `Next: ${goalNext(items, g)}`)].filter(Boolean).join(' · ');
-  return <div className="ui-group"><Row title={goalTitle(g)} meta={meta} onClick={openWeekGoals} trailing={<Icon name="chevron-right" small />} /></div>;
+  return <div className="ui-group"><ListRow size="nav" label={goalTitle(g)} description={meta} onClick={openWeekGoals} trailing={<Icon name="chevron-right" small />} tabIndex={0} /></div>;
 }

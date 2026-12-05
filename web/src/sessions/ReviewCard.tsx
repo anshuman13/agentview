@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { notice } from '../app/store';
 import { track } from '../app/featureUse';
-import { AskRow, Badge, Button, Confirm, type ConfirmRequest, Dialog, IconButton, Menu, MenuItem, Row, Section, ShowAll, Skeleton, TextField } from '../ui';
+import { AskRow, Badge, Confirm, type ConfirmRequest, Dialog, DlButton, DlIconButton, ListRow, Menu, MenuItem, SectionHeader, ShowAll, Skeleton, TextField } from '../ui';
 import { Counts, Files, splitDiff } from '../ui/DiffFiles';
 import { ago } from '../ui/util';
 import type { ChatRun } from '../../../shared/protocol';
@@ -17,7 +17,7 @@ function ReviseSheet({ onSend, onClose }: { onSend: (text: string) => Promise<un
   const send = () => void onSend(note.trim()).then(onClose, () => setFailed(true));
   return (
     <Dialog bare title="Revise" onClose={onClose}>
-      <Section label="Revise" />
+      <SectionHeader label="Revise" />
       <div className="ui-group">
         <div className="ui-fields">
           <TextField bare multiline rows={4} autoFocus aria-label="What should change?" placeholder="What should change?" value={note} onChange={(e) => { setNote(e.target.value); setFailed(false); }} />
@@ -25,7 +25,7 @@ function ReviseSheet({ onSend, onClose }: { onSend: (text: string) => Promise<un
         </div>
       </div>
       <div className="gl-actions">
-        <Button size="sm" variant="filled" disabled={!note.trim()} onClick={send}>Send</Button>
+        <DlButton small variant="primary" disabled={!note.trim()} onClick={send}>Send</DlButton>
       </div>
     </Dialog>
   );
@@ -36,7 +36,7 @@ export function ReviewFiles({ diff, all, onAll }: { diff: RunDiff; all: boolean;
   return (
     <>
       <Files files={all ? diff.files : diff.files.slice(0, SHOWN)} diffs={diffs} />
-      {!all && diff.files.length > SHOWN && <Row plain title={<ShowAll count={diff.files.length} onClick={onAll} />} />}
+      {!all && diff.files.length > SHOWN && <ListRow size="nav" label={<ShowAll count={diff.files.length} onClick={onAll} />} />}
     </>
   );
 }
@@ -86,17 +86,17 @@ export function ReviewCard({ run }: { run: ChatRun }) {
   const pick = (fn: () => void) => () => { setMenu(false); fn(); };
   return (
     <>
-      <Section label={run.title} />
+      <SectionHeader label={run.title} />
       <div className="ui-group">
-        <Row title={last?.line || run.title} meta={meta} state={<Badge status="waiting" label="Needs you" />} />
-        {failed ? <Row plain title="Could not load the diff" trailing={<Button size="sm" onClick={() => setTries(tries + 1)}>Retry</Button>} /> : diff ? <ReviewFiles diff={diff} all={all} onAll={() => setAll(true)} /> : <Skeleton rows={3} />}
+        <ListRow size="nav" label={last?.line || run.title} description={meta} trailing={<Badge status="waiting" label="Needs you" />} />
+        {failed ? <ListRow size="nav" label="Could not load the diff" trailing={<DlButton small onClick={() => setTries(tries + 1)}>Retry</DlButton>} /> : diff ? <ReviewFiles diff={diff} all={all} onAll={() => setAll(true)} /> : <Skeleton rows={3} />}
         <AskRow
           title="Commit, push and open a PR"
           actions={(
             <>
-              <Button size="sm" variant="filled" disabled={approving} onClick={approve}>{approving ? 'Approving…' : 'Approve'}</Button>
+              <DlButton small variant="primary" disabled={approving} onClick={approve}>{approving ? 'Approving…' : 'Approve'}</DlButton>
               <span className="ov-more">
-                <IconButton ref={more} size="sm" icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+                <DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
                 {menu && (
                   <Menu trigger={more} onClose={() => setMenu(false)}>
                     <MenuItem onClick={pick(() => setRevising(true))}>Revise…</MenuItem>

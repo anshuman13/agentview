@@ -5,7 +5,7 @@ import { parseWhen, stripWhen } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
 import { displayName, meetingState } from '../data/meetings/meetings';
 import { when } from '../tasks/time';
-import { Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, Pressable, TextField, toast } from '../../ui';
+import { DlButton, DlIconButton, Menu, MenuItem, MenuSeparator, Pressable, TextField, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { safeHref } from '../../ui/util';
 import { Voice, useDictation } from '../../chat/composer/Voice';
@@ -68,7 +68,7 @@ export function StateLine({ m, now }: { m: Meeting; now: number }) {
     <div className={`mt-state ${state}`}>
       <span>{parts.join(' · ')}</span>
       {(state === 'waiting' || state === 'missing') && <TranscriptButton m={m} label={state === 'missing' ? 'Retry' : 'Read now'} />}
-      {state === 'missing' && <Button size="sm" title="Nothing to add for this meeting" onClick={() => dismissTranscript(store, m)}>Dismiss</Button>}
+      {state === 'missing' && <DlButton small title="Nothing to add for this meeting" onClick={() => dismissTranscript(store, m)}>Dismiss</DlButton>}
     </div>
   );
 }
@@ -100,7 +100,7 @@ export function NoteActions({ m, all }: { m: Meeting; all: ItemRow[] }) {
       setBusy(false);
     }
   };
-  return <Button size="sm" disabled={busy} onClick={() => void make()}>{lines.length === 1 ? 'Add 1 action' : `Add ${lines.length} actions`}</Button>;
+  return <DlButton small disabled={busy} onClick={() => void make()}>{lines.length === 1 ? 'Add 1 action' : `Add ${lines.length} actions`}</DlButton>;
 }
 
 type MenuProps = { m: Meeting; all: ItemRow[]; state: string; deleteNotes: () => void };
@@ -113,7 +113,7 @@ export function MeetingMenu({ m, all, state, deleteNotes }: MenuProps) {
   const copyable = hasContent(m, all);
   const canRead = state === 'done' && readable(m);
   return (
-    <span className="mt-more"><IconButton ref={more} icon="kebab-vertical" label="More" size="sm" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+    <span className="mt-more"><DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={more} onClose={() => setMenu(false)}>
           {link && <MenuItem icon="calendar" href={link} onClick={() => setMenu(false)}>Open calendar</MenuItem>}
@@ -151,7 +151,7 @@ export function MeetingMore({ m, all, state, prior, family, people, decisions, o
       <Fold id="meeting-context" title="Context" count={(talkers ? 1 : 0) + (prior.length ? 1 : 0) + (family.length >= 2 ? 1 : 0) + (people.length ? 1 : 0)}>
         {transcript?.text && <TalkTime text={transcript.text} actions={all.filter((r) => r.status !== 'dismissed').length} decisions={decisions.length} />}
         <Series m={m} prior={prior} />
-        {family.length >= 2 && <div className="mt-chips"><Chip title="Open the whole series" onClick={() => openSeries(m)}>{family[0].title} · {family.length}</Chip></div>}
+        {family.length >= 2 && <div className="mt-chips"><DlButton small title="Open the whole series" onClick={() => openSeries(m)}>{family[0].title} · {family.length}</DlButton></div>}
         {people.length > 0 && <div className="mt-people"><span>{people.slice(0, 3).map((p, i) => <span key={p}>{i > 0 && ', '}<Pressable className="mt-person" onClick={() => setView({ person: p })}>{displayName(p)}</Pressable></span>)}{people.length > 3 ? ` and ${people.length - 3} more` : ''}</span></div>}
       </Fold>
 

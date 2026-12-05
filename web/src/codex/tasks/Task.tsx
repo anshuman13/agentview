@@ -1,6 +1,6 @@
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Badge, Row } from '../../ui';
+import { Badge, ListRow } from '../../ui';
 import { Hl } from '../../ui/util';
 import { searchMarks } from '../../../../shared/taskSearch';
 import { useActions } from '../useActions';
@@ -19,7 +19,7 @@ export { searchMarks };
 // inDay: the row sits under its day header, so it shows only an exact clock time.
 // picking: selection mode, where a tap on a selectable row calls onOpen to toggle it and selected shows it chosen.
 // mark: a search query whose plain words are bold in the title, or in a snippet in the meta when the title has none.
-export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected, mark, today, stacked }: { row: ItemRow; onOpen: () => void; onGrab?: (e: React.PointerEvent) => void; lifted?: boolean; inDay?: boolean; picking?: boolean; selected?: boolean; mark?: string; today?: { late: boolean; risk?: string }; stacked?: boolean }) {
+export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected, mark, today }: { row: ItemRow; onOpen: () => void; onGrab?: (e: React.PointerEvent) => void; lifted?: boolean; inDay?: boolean; picking?: boolean; selected?: boolean; mark?: string; today?: { late: boolean; risk?: string } }) {
   const act = useActions();
   const now = Date.now();
   const { isDone, isNote, pickable, late, due, dueClass, overdue, badge: badgeKind } = taskRowState(row, now, { inDay, today, picking });
@@ -45,14 +45,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
     </>
   ) : preview;
   const body = (
-    <Row plain className={`tk-row ${row.profile}${isDone ? ' checked' : ''}${lifted ? ' lifted' : ''}${selected ? ' selected' : ''}`} data-row={row.profile + row.id} onPointerDown={picking ? undefined : onGrab} onClick={picking && !pickable ? undefined : onOpen} role="button" aria-pressed={picking && pickable ? !!selected : undefined} tabIndex={0} onKeyDown={(e) => e.target === e.currentTarget && (picking ? (pickable && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen())) : rowKey(e, row, onOpen, act))}
-      leading={picking && !isNote ? <span className={`as-check${isDone ? ' on' : selected ? ' picked' : ''}`}><Icon name={selected || isDone ? 'pass-filled' : 'circle-large-outline'} /></span> : <Check row={row} />}
-      title={text ? text.title : marks ? <Hl text={shownTitle(row)} hits={marks.title} /> : shownTitle(row)}
-      meta={meta}
-      state={stacked ? undefined : badge}
-      below={stacked ? badge : undefined}
-      menu={!picking && <TaskMenuItems row={row} late={late > 0} onOpen={onOpen} />}
-    />
+    <ListRow size="nav" className={`tk-row ${row.profile}${isDone ? ' checked' : ''}${lifted ? ' lifted' : ''}${selected ? ' selected' : ''}`} data-row={row.profile + row.id} onPointerDown={picking ? undefined : onGrab} onClick={picking && !pickable ? undefined : onOpen} aria-pressed={picking && pickable ? !!selected : undefined} tabIndex={0} onKeyDown={(e) => e.target === e.currentTarget && (picking ? (pickable && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen())) : rowKey(e, row, onOpen, act))} icon={picking && !isNote ? <span className={`as-check${isDone ? ' on' : selected ? ' picked' : ''}`}><Icon name={selected || isDone ? 'pass-filled' : 'circle-large-outline'} /></span> : <Check row={row} />} label={text ? text.title : marks ? <Hl text={shownTitle(row)} hits={marks.title} /> : shownTitle(row)} description={meta} trailing={badge} menu={!picking && <TaskMenuItems row={row} late={late > 0} onOpen={onOpen} />} />
   );
   return body;
 }

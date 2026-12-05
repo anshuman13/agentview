@@ -3,7 +3,7 @@ import type { Opened } from '../../../shared/world';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 
-import { Button, Dialog, Row, Section, TextField, toast } from '../ui';
+import { Dialog, DlButton, ListRow, SectionHeader, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { addWatch, searchMarket, type SearchHit } from './marketApi';
 import { fetchOpened, openInstrument } from './worldApi';
@@ -34,7 +34,7 @@ function HitSearch({ title, label, onClose, hit, children }: {
           <Icon name="search" small />
           <TextField bare autoFocus type="search" enterKeyHint="search" value={text} placeholder={label} aria-label={label} onChange={(e) => setText(e.target.value)} />
         </label>
-        <Button size="sm" type="submit" disabled={!text.trim() || searching}>{searching ? 'Searching…' : 'Search'}</Button>
+        <DlButton small type="submit" disabled={!text.trim() || searching}>{searching ? 'Searching…' : 'Search'}</DlButton>
       </form>
       <div className="fn-hits" aria-live="polite">
         {searching ? <div className="fn-note"><Icon name="loading" spin /> Searching IB, this can take a minute</div>
@@ -43,7 +43,7 @@ function HitSearch({ title, label, onClose, hit, children }: {
           : hits ? hits.map(hit) : children}
       </div>
       <div className="fn-actions">
-        <Button size="sm" onClick={onClose}>Close</Button>
+        <DlButton small onClick={onClose}>Close</DlButton>
       </div>
     </Dialog>
   );
@@ -66,21 +66,14 @@ export function SearchSheet({ onClose, onOpen }: { onClose: () => void; onOpen: 
       label="Stock, ETF or index"
       onClose={onClose}
       hit={(h) => (
-        <Row
-          key={h.conid}
-          lines={1}
-          title={<><span className="fn-inst-name">{h.symbol}</span> {h.name}</>}
-          meta={meta(h.exchange, h.secType)}
-          state={opening === h.conid ? 'Opening…' : undefined}
-          disabled={!!opening}
-          onClick={() => open(h)}
+        <ListRow size="nav" key={h.conid} label={<><span className="fn-inst-name">{h.symbol}</span> {h.name}</>} description={meta(h.exchange, h.secType)} trailing={opening === h.conid ? 'Opening…' : undefined} disabled={!!opening} onClick={() => open(h)} tabIndex={0}
         />
       )}
     >
       {opened && opened.length > 0 && (
         <div className="fn-opened">
-          <Section label="Opened" count={opened.length} />
-          {opened.map((o) => <Row key={o.key} lines={1} title={<><span className="fn-inst-name">{o.key}</span> {o.name}</>} meta={meta(o.exchange, o.secType)} onClick={() => go(o.key)} />)}
+          <SectionHeader label="Opened" count={opened.length} />
+          {opened.map((o) => <ListRow size="nav" key={o.key} label={<><span className="fn-inst-name">{o.key}</span> {o.name}</>} description={meta(o.exchange, o.secType)} onClick={() => go(o.key)} tabIndex={0} />)}
         </div>
       )}
     </HitSearch>
@@ -106,14 +99,7 @@ export function AddSymbolSheet({ held, onClose, onAdded }: { held: string[]; onC
       hit={(h) => {
         const on = held.includes(h.symbol);
         return (
-          <Row
-            key={h.conid}
-            lines={1}
-            title={<><span className="fn-inst-name">{h.symbol}</span> {h.name}</>}
-            meta={meta(h.exchange, h.secType)}
-            state={on ? 'On watchlist' : adding === h.symbol ? 'Adding…' : undefined}
-            disabled={on || !!adding}
-            onClick={() => add(h)}
+          <ListRow size="nav" key={h.conid} label={<><span className="fn-inst-name">{h.symbol}</span> {h.name}</>} description={meta(h.exchange, h.secType)} trailing={on ? 'On watchlist' : adding === h.symbol ? 'Adding…' : undefined} disabled={on || !!adding} onClick={() => add(h)} tabIndex={0}
           />
         );
       }}

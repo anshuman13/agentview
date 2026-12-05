@@ -4,7 +4,7 @@ import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
 
 import { ask } from '../codex/data/ask/ask';
 import { loadErrorText } from '../../../shared/loadError';
-import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, SearchBox, Section, Select, Skeleton, TextField, toast, Tooltip } from '../ui';
+import { DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SearchBox, SectionHeader, Select, Skeleton, TextField, toast, Tooltip, SegmentedControl } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
@@ -42,9 +42,9 @@ function More({ data, world, mine, syncing, onSearch, onUpload, onSynced }: { da
   const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (
     <span className="ov-more fn-more-menu">
-      <IconButton size="sm" icon="search" label="Search" onClick={onSearch} />
-      <IconButton size="sm" icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
-      <IconButton ref={trigger} size="sm" icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <DlIconButton icon="search" label="Search" onClick={onSearch} />
+      <DlIconButton icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
+      <DlIconButton ref={trigger} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(mine || !world ? financeAsk(data, Date.now(), !mine) : marketsAsk(world), 'personal'); }}>Ask Claude</MenuItem>
@@ -75,12 +75,7 @@ function AccountRow({ account: a, share, mine, now }: { account: Account; share?
   const hint = a.lastError && syncErrorHint(a.lastError.message);
   return (
     <div className="fn-account">
-      <Row
-        plain
-        leading={<Icon name="graph-line" />}
-        title={a.name === a.id ? a.id : `${a.name} · ${a.id}`}
-        meta={<><Tooltip text={a.updatedAt ? new Date(a.updatedAt).toLocaleString() : undefined}><span className={cx(st.stale && 'fn-stale')}>{st.text}</span></Tooltip> · {a.source}</>}
-        state={mine ? <span className="fn-num">{share ? nok(share.valueNok) : 'No holdings'}</span> : undefined}
+      <ListRow size="nav" icon={<Icon name="graph-line" />} label={a.name === a.id ? a.id : `${a.name} · ${a.id}`} description={<><Tooltip text={a.updatedAt ? new Date(a.updatedAt).toLocaleString() : undefined}><span className={cx(st.stale && 'fn-stale')}>{st.text}</span></Tooltip> · {a.source}</>} trailing={mine ? <span className="fn-num">{share ? nok(share.valueNok) : 'No holdings'}</span> : undefined}
       />
       {a.lastError && (
         <div className="fn-error" role="alert">
@@ -96,7 +91,7 @@ function AccountRow({ account: a, share, mine, now }: { account: Account; share?
 function PortfolioHidden() {
   return (
     <div className="ui-group">
-      <Row plain leading={<Icon name="eye-closed" />} title="Portfolio hidden" state={<Button size="sm" onClick={() => setPortfolioShown(true)}>Show</Button>} />
+      <ListRow size="nav" icon={<Icon name="eye-closed" />} label="Portfolio hidden" trailing={<DlButton small onClick={() => setPortfolioShown(true)}>Show</DlButton>} />
     </div>
   );
 }
@@ -104,7 +99,7 @@ function PortfolioHidden() {
 function PersonalHidden() {
   return (
     <div className="ui-group">
-      <Row plain leading={<Icon name="eye-closed" />} title="My finances hidden" state={<Button size="sm" onClick={() => setPortfolioShown(true)}>Show</Button>} />
+      <ListRow size="nav" icon={<Icon name="eye-closed" />} label="My finances hidden" trailing={<DlButton small onClick={() => setPortfolioShown(true)}>Show</DlButton>} />
     </div>
   );
 }
@@ -118,7 +113,7 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
   const many = data.accounts.length > 1;
   return (
     <div>
-      <Section label="Holdings" count={rows.length} action={<span className="fn-ranges">{HOLDING_SORTS.map((s) => <Chip key={s} size="sm" on={s === sort} aria-pressed={s === sort} onClick={() => setSort(s)}>{SORT_LABEL[s]}</Chip>)}</span>} />
+      <SectionHeader label="Holdings" count={rows.length} meta={<span className="fn-ranges"><SegmentedControl label="Sort holdings" options={HOLDING_SORTS.map((v) => ({ value: v, label: SORT_LABEL[v] }))} value={sort} onChange={setSort} /></span>} />
       {rows.length ? (
         <div className="fn-table-wrap">
           <table className="fn-table">
@@ -171,7 +166,7 @@ function Transactions({ data }: { data: FinanceData }) {
   const filtered = !!(f.account || f.type || f.text?.trim() || f.from || f.to);
   return (
     <div>
-      <Section label="Transactions" count={rows.length} action={filtered ? <Button size="sm" onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>Clear</Button> : undefined} />
+      <SectionHeader label="Transactions" count={rows.length} meta={filtered ? <DlButton small onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>Clear</DlButton> : undefined} />
       <div className="fn-filters">
         <SearchBox label="Name or symbol" value={f.text ?? ''} onChange={(text) => set({ text })} />
         {many && (
@@ -222,7 +217,7 @@ function Transactions({ data }: { data: FinanceData }) {
               ))}
             </tbody>
           </table>
-          {rows.length > limit && <div className="fn-more"><Button size="sm" onClick={() => setLimit(limit + TXN_PAGE)}>Show {Math.min(TXN_PAGE, rows.length - limit)} more of {rows.length - limit}</Button></div>}
+          {rows.length > limit && <div className="fn-more"><DlButton small onClick={() => setLimit(limit + TXN_PAGE)}>Show {Math.min(TXN_PAGE, rows.length - limit)} more of {rows.length - limit}</DlButton></div>}
         </div>
       ) : <div className="fn-note fn-empty">{data.txns.length ? 'No transactions match' : 'No transactions'}</div>}
     </div>
@@ -234,7 +229,7 @@ function DividendsFees({ data }: { data: FinanceData }) {
   if (!df.years.length) return null;
   return (
     <div>
-      <Section label="Dividends and fees" />
+      <SectionHeader label="Dividends and fees" />
       {df.note && <div className="fn-note">{df.note}</div>}
       <div className="fn-table-wrap">
         <table className="fn-table">
@@ -323,7 +318,7 @@ export function Finance({ shown }: { shown: boolean }) {
     {upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />}
     {search && <SearchSheet onClose={() => setSearch(false)} onOpen={setSymbol} />}
   </>;
-  if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />;
+  if (error) return <EmptyState look="line" size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<DlButton small onClick={() => void reload()}>Retry</DlButton>} />;
   if (!raw) return <Skeleton />;
   const data = market.data ? namedHoldings(raw, market.data.watchlist) : raw;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
@@ -342,7 +337,7 @@ export function Finance({ shown }: { shown: boolean }) {
     <>
       {mine && <Header data={data} />}
       <div>
-        <Section label="Accounts" count={data.accounts.length} />
+        <SectionHeader label="Accounts" count={data.accounts.length} />
         <div className="ui-group">
           {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} mine={mine} now={now} />)}
         </div>
@@ -357,7 +352,7 @@ export function Finance({ shown }: { shown: boolean }) {
         </>
       ) : <PortfolioHidden />}
     </>
-  ) : <EmptyState icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button size="sm" icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} />;
+  ) : <EmptyState look="line" icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<DlButton small icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</DlButton>} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
       {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}

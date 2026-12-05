@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { embedded, send, setUi, useStore } from '../store';
-import { IconButton, Tooltip } from '../../ui';
+import { DlIconButton, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { chatPlace, useWorkspace } from '../../sessions/folders';
 
@@ -37,8 +37,8 @@ export function SideChat({ beside }: { beside: string }) {
         <Icon name="comment-discussion" small />
         {chat ? <Tooltip text={`${chat.title}\n${chat.cwd}`} describe={false}><span className="name">{`${chatPlace(folders, chat.cwd)} · ${chat.title}`}</span></Tooltip> : <span className="name">Chat</span>}
         <span className="spacer" />
-        <IconButton icon="arrow-left" label="Show this chat in the main column" size="sm" small onClick={() => send({ type: 'view', id: beside })} />
-        <IconButton icon="close" label="Close the side chat" size="sm" small onClick={() => setUi({ beside: null })} />
+        <DlIconButton icon="arrow-left" label="Show this chat in the main column" onClick={() => send({ type: 'view', id: beside })} />
+        <DlIconButton icon="close" label="Close the side chat" onClick={() => setUi({ beside: null })} />
       </div>
       <iframe key={beside} className="beside-frame" aria-label="Side chat" src={`/?chat=${encodeURIComponent(beside)}`} />
     </section>

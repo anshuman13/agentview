@@ -3,7 +3,7 @@ import { queryWords, rowMatcher, type Fact, type Meeting } from '../../data/wiki
 import { openQuestions, topicTimeline, type Question } from '../../data/meetings/meetings';
 import { when } from '../../tasks/time';
 import { Icon } from '../../../ui/Icon';
-import { IconButton, Pressable, Row, TextField, Tooltip } from '../../../ui';
+import { DlIconButton, ListRow, Pressable, TextField, Tooltip } from '../../../ui';
 import { openMeeting, setView } from '../../view';
 import { OpenQuestions } from '../OpenQuestions';
 
@@ -14,7 +14,7 @@ export function TopicBar({ topics, active, fresh, onToggle, onAdd, onRemove }: {
       {topics.map((t) => (
         <span key={t} className="mt-topic">
           <Tooltip text={fresh[t] > 0 ? `Show only meetings on this topic · ${fresh[t]} new since your last visit` : 'Show only meetings on this topic'}><Pressable className={`chip pill${active.includes(t) ? '' : ' outline'}`} aria-pressed={active.includes(t)} onClick={() => onToggle(t)}>{t}{fresh[t] > 0 && <span className="mt-topic-new">{fresh[t]}</span>}</Pressable></Tooltip>
-          <IconButton icon="close" small label={`Stop tracking ${t}`} onClick={() => onRemove(t)} />
+          <DlIconButton icon="close" label={`Stop tracking ${t}`} onClick={() => onRemove(t)} />
         </span>
       ))}
       <form onSubmit={(e) => { e.preventDefault(); onAdd(text.trim().toLowerCase()); setText(''); }}>
@@ -33,12 +33,7 @@ export function TopicTimeline({ topic, meetings, facts }: { topic: string; meeti
       <OpenQuestions questions={questions} />
       <section>
         {entries.map((e, i) => (
-          <Row
-            key={i}
-            leading={<Icon name={e.kind === 'claim' ? 'book' : e.kind === 'decision' ? 'check' : 'calendar'} small />}
-            title={e.text}
-            trailing={when(e.at)}
-            onClick={() => (e.meeting ? openMeeting(e.meeting) : setView({ list: 'wiki', open: e.fact?.page_id ?? null, anchor: null }))}
+          <ListRow size="nav" key={i} icon={<Icon name={e.kind === 'claim' ? 'book' : e.kind === 'decision' ? 'check' : 'calendar'} small />} label={e.text} trailing={when(e.at)} onClick={() => (e.meeting ? openMeeting(e.meeting) : setView({ list: 'wiki', open: e.fact?.page_id ?? null, anchor: null }))} tabIndex={0}
           />
         ))}
       </section>

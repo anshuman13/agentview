@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { appendRule } from '../../../../shared/steering';
 import { setUi, useStore } from '../../app/store';
-import { Badge, Button, Confirm, type ConfirmRequest, Dialog, EmptyState, LABEL_ON, MenuItem, Row, Section, sectionCount, Skeleton, TextField, toast } from '../../ui';
+import { Badge, Confirm, type ConfirmRequest, Dialog, DlButton, EmptyState, LABEL_ON, ListRow, MenuItem, sectionCount, SectionHeader, Skeleton, TextField, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { command } from '../../ui/util';
 import { setView } from '../../codex/view';
@@ -62,7 +62,7 @@ function AddRule({ file, onSaved }: { file: string; onSaved: () => void }) {
   return (
     <>
       <div className="ui-fields"><TextField bare value={text} placeholder="Add a rule" aria-label="Add a rule" enterKeyHint="done" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} /></div>
-      {note && <div className="muted" role="status">{note}{back &&<Button size="sm" variant="plain" onClick={() => void undo()}>Undo</Button>}</div>}
+      {note && <div className="muted" role="status">{note}{back &&<DlButton small variant="ghost" onClick={() => void undo()}>Undo</DlButton>}</div>}
     </>
   );
 }
@@ -88,8 +88,8 @@ function MemoryEdit({ file, draft, setDraft, onSaved, onForget }: { file: Memory
       {draft === null ? (
         <>
           <div className="gl-actions">
-            <Button size="sm" variant="plain" icon="edit" onClick={() => setDraft(file.text)}>Edit</Button>
-            {!isMemoryIndex(file.path) && <Button size="sm" variant="plain" icon="trash" disabled={saving} onClick={() => busy(onForget)}>Forget</Button>}
+            <DlButton small variant="ghost" icon="edit" onClick={() => setDraft(file.text)}>Edit</DlButton>
+            {!isMemoryIndex(file.path) && <DlButton small variant="ghost" icon="trash" disabled={saving} onClick={() => busy(onForget)}>Forget</DlButton>}
           </div>
           <div className="bd-doc"><Markdown text={file.text || 'Empty'} /></div>
         </>
@@ -97,8 +97,8 @@ function MemoryEdit({ file, draft, setDraft, onSaved, onForget }: { file: Memory
         <>
           <div className="ui-fields"><TextField bare multiline rows={8} aria-label="Memory text" value={draft} onChange={(e) => setDraft(e.target.value)} /></div>
           <div className="gl-actions">
-            <Button size="sm" variant="plain" onClick={() => setDraft(null)}>Cancel</Button>
-            <Button size="sm" disabled={!draft.trim() || saving} onClick={() => void save(draft)}>Save</Button>
+            <DlButton small variant="ghost" onClick={() => setDraft(null)}>Cancel</DlButton>
+            <DlButton small disabled={!draft.trim() || saving} onClick={() => void save(draft)}>Save</DlButton>
           </div>
         </>
       )}
@@ -143,7 +143,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
     };
     return (
       <Dialog key="file" bare title={open.name} onClose={onClose}>
-        <Section label={open.name} action={<Button size="sm" variant="plain" onClick={back}>Back</Button>} />
+        <SectionHeader label={open.name} meta={<DlButton small variant="ghost" onClick={back}>Back</DlButton>} />
         <div className="bd-doc muted">
           <div>{memoryWhere(open, cwd)}</div>
           {mark && <div>{markLine(mark, open.at)}</div>}
@@ -152,7 +152,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
           <MemoryEdit file={open} draft={draft} setDraft={setDraft} onSaved={(text) => { setOpen({ ...open, text }); reload(); }} onForget={() => leave(forgetMemory(open, reload))} />
         ) : (
           <>
-            {open.path === `${cwd}/${file}` && <div className="gl-actions"><Button size="sm" variant="plain" icon="edit" onClick={edit}>Edit</Button></div>}
+            {open.path === `${cwd}/${file}` && <div className="gl-actions"><DlButton small variant="ghost" icon="edit" onClick={edit}>Edit</DlButton></div>}
             <div className="bd-doc"><Markdown text={open.text || 'Empty'} /></div>
           </>
         )}
@@ -163,11 +163,11 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
   const retry = () => { setError(''); reload(); };
   return (
     <Dialog key="list" bare title="Memory" onClose={onClose}>
-      <Section label="Memory" />
+      <SectionHeader label="Memory" />
       {files === null && !error && <Skeleton rows={3} />}
-      {error && !files?.length && <EmptyState size="sm" title="Could not load memory" hint={error} action={<Button size="sm" onClick={retry}>Retry</Button>} />}
+      {error && !files?.length && <EmptyState size="sm" title="Could not load memory" hint={error} action={<DlButton small onClick={retry}>Retry</DlButton>} />}
       {!error && files?.length === 0 && <EmptyState size="sm" title={`No ${file} or memory files`} hint="Add a rule below to create one" />}
-      {files?.map((f) => <Row key={f.path} title={f.name} meta={[f.description, memoryWhere(f, cwd)].filter(Boolean).join(' · ')} state={markBadge(markOf(f))} trailing={<>{f.at ? since(f.at, now) : null}<Icon name="chevron-right" small /></>} onClick={() => setOpen(f)} />)}
+      {files?.map((f) => <ListRow size="nav" key={f.path} label={f.name} description={[f.description, memoryWhere(f, cwd)].filter(Boolean).join(' · ')} trailing={<>{markBadge(markOf(f))}{<>{f.at ? since(f.at, now) : null}<Icon name="chevron-right" small /></>}</>} onClick={() => setOpen(f)} tabIndex={0} />)}
       {files && <AddRule file={file} onSaved={reload} />}
       <GivenClaims facts={facts} cwd={cwd} onClose={onClose} />
     </Dialog>
@@ -186,11 +186,11 @@ export function GivenClaims({ facts, cwd, onClose }: { facts: Fact[]; cwd: strin
   };
   return (
     <>
-      <Section label="From the wiki" count={sectionCount(given.length)} />
+      <SectionHeader label="From the wiki" count={sectionCount(given.length)} />
       <div className="gl-hint muted">New chats get these</div>
       {given.length ? given.map((f) => <GivenClaim key={f.id} fact={f} open={() => openMemory(f.id)} />)
         : <EmptyState size="sm" title="Nothing from the wiki yet" hint="Memory claims on the wiki are given to every new chat in this profile" />}
-      {left > 0 && <div className="gl-hint muted">{`${left} more not given: new chats get the ${PREFERENCES} newest, up to ${PREFERENCE_CHARS} characters`}<Button size="sm" variant="plain" onClick={() => openMemory()}>Open Memory</Button></div>}
+      {left > 0 && <div className="gl-hint muted">{`${left} more not given: new chats get the ${PREFERENCES} newest, up to ${PREFERENCE_CHARS} characters`}<DlButton small variant="ghost" onClick={() => openMemory()}>Open Memory</DlButton></div>}
     </>
   );
 }
@@ -198,10 +198,9 @@ export function GivenClaims({ facts, cwd, onClose }: { facts: Fact[]; cwd: strin
 function GivenClaim({ fact, open }: { fact: Fact; open: () => void }) {
   const { retire } = useClaimEdits(fact, 'Memory');
   return (
-    <Row leading={<Icon name="lightbulb" />} title={fact.text} meta={fact.at ? since(fact.at) : undefined} onClick={open}
-      menu={<>
+    <ListRow size="nav" icon={<Icon name="lightbulb" />} label={fact.text} description={fact.at ? since(fact.at) : undefined} onClick={open} menu={<>
         <MenuItem icon="book" onClick={open}>Open in wiki</MenuItem>
         <MenuItem icon="archive" danger onClick={retire}>Retire</MenuItem>
-      </>} />
+      </>} tabIndex={0} />
   );
 }

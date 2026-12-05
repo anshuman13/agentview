@@ -13,8 +13,8 @@ const ROW = '.lr';
 // `actions` in the same place on hover or keyboard focus, over the row colour so the label never reflows. The
 // description truncates before the label. The whole row, actions included, is one hover and click target; Enter and
 // Space click it. `menu` (MenuItems) adds a More button to the actions and opens the same menu on right-click, at the
-// pointer; picking an item closes it. Put rows in a RowList for arrow keys, Home/End and type-ahead.
-export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, description, trailing, actions, menu, selected, tip, onClick, className, ref, ...rest }: {
+// pointer; picking an item closes it. href opens a link in a new tab on click; disabled dims the row and ignores clicks. Put rows in a RowList for arrow keys, Home/End and type-ahead.
+export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, description, trailing, actions, menu, selected, tip, href, disabled, onClick: click, className, ref, ...rest }: {
   ref?: Ref<HTMLDivElement>;
   size?: 'tree' | 'nav';
   indent?: number;
@@ -27,8 +27,11 @@ export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, desc
   menu?: ReactNode;
   selected?: boolean;
   tip?: string;
+  href?: string;
+  disabled?: boolean;
   onClick?: (e: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) => void;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onClick'>) {
+  const onClick = disabled ? undefined : click ?? (href ? () => window.open(href, '_blank', 'noreferrer') : undefined);
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     rest.onKeyDown?.(e);
     if (e.defaultPrevented || e.target !== e.currentTarget) return;
@@ -47,6 +50,7 @@ export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, desc
       tabIndex={-1}
       aria-selected={selected ?? false}
       aria-expanded={expanded}
+      aria-disabled={disabled || undefined}
       {...rest}
       className={cx('lr', `lr-${size}`, selected && 'selected', className)}
       style={{ ...rest.style, '--lr-indent': indent } as CSSProperties}

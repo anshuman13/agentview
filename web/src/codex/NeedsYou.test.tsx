@@ -23,7 +23,7 @@ vi.mock('./data', () => ({
 }));
 vi.mock('./useActions', () => ({ useActions: () => ({}) }));
 vi.mock('../ui', () => ({ ...ui, toast: (text: string, o?: { undo?: () => void }) => (o ? mocks.snack(text, o.undo) : mocks.snack(text)) }));
-vi.mock('../ui/Row', () => ({ Row: ({ title, menu }: { title: string; menu?: React.ReactNode }) => <div>{title}{menu}</div> }));
+vi.mock('../ui/ListRow', () => ({ ListRow: ({ label, menu }: { label: string; menu?: React.ReactNode }) => <div>{label}{menu}</div>, RowList: ({ children }: { children?: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('./meetings/ActionRow', () => ({ ActionRow: ({ row, extraItems }: { row: ItemRow; extraItems?: (c: (f: () => void) => () => void) => React.ReactNode }) => <div>{row.title}{extraItems?.((f) => f)}</div> }));
 
 const { NeedsYou, useNeedsYou } = await import('./NeedsYou');

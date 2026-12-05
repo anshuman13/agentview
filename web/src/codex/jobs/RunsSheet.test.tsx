@@ -17,7 +17,7 @@ describe('RunRow', () => {
     expect(html).toContain('<h2');
     expect(html).toContain('<li');
     expect(html).not.toContain('<mark');
-    expect(html).toMatch(/<button[^>]*>.*Copy output<\/button>/);
+    expect(html).toMatch(/<button[^>]*>.*Copy output<\/span><\/button>/);
   });
 
   it('leaves file paths in the output as plain code', () => {

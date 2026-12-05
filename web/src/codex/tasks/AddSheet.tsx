@@ -7,7 +7,7 @@ import { cadenceLine, withRule, type Cadence } from '../data/tasks/recur';
 import { pad } from '../data/dates';
 import type { Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Chip, chipClass, Dialog, IconButton, Menu, Pressable, Select, TextField } from '../../ui';
+import { Dialog, DlIconButton, FilterChip, Menu, Pressable, Select, TextField } from '../../ui';
 import { readFlag } from '../../ui/util';
 import { goalTitle } from '../../../../shared/util';
 import { FILTER_LABEL, type Filter } from '../view';
@@ -32,7 +32,7 @@ export function Flag({ priority }: { priority: number | null | undefined }) {
 }
 
 // The repeat, tags and estimate read from the typed text, as read-only chips.
-export const ParsedChips = ({ chips }: { chips: [string, string][] }) => <>{chips.map(([icon, label]) => <span key={`${icon}${label}`} className={chipClass({ on: true })}><Icon name={icon} small />{label}</span>)}</>;
+export const ParsedChips = ({ chips }: { chips: [string, string][] }) => <>{chips.map(([icon, label]) => <span key={`${icon}${label}`} className={'fb-chip on'}><Icon name={icon} small />{label}</span>)}</>;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const startOf = (t: number) => new Date(t).setHours(0, 0, 0, 0);
@@ -55,17 +55,17 @@ export function DateSheet({ value, cadence, reminder, onDone, onClose }: { value
   return (
     <Dialog bare title="Date" onClose={onClose} className="as-date">
       <div className="as-date-head">
-        <IconButton icon="close" label="Cancel" onClick={onClose} />
+        <DlIconButton icon="close" label="Cancel" onClick={onClose} />
         <span>Date</span>
-        <IconButton icon="check" label="Done" className="as-date-ok" onClick={() => done()} />
+        <DlIconButton icon="check" label="Done" className="as-date-ok" onClick={() => done()} />
       </div>
       <div className="as-date-quick">
         {quickDays(now).map((q) => <Pressable key={q.label} onClick={() => done(q.day, q.time ?? time)}><Icon name={q.icon} /><span>{q.label}</span></Pressable>)}
       </div>
       <div className="as-date-month">
         <span>{m.toLocaleDateString([], { month: 'long', year: m.getFullYear() === now.getFullYear() ? undefined : 'numeric' })}</span>
-        <IconButton icon="chevron-left" label="Previous month" onClick={() => shift(-1)} />
-        <IconButton icon="chevron-right" label="Next month" onClick={() => shift(1)} />
+        <DlIconButton icon="chevron-left" label="Previous month" onClick={() => shift(-1)} />
+        <DlIconButton icon="chevron-right" label="Next month" onClick={() => shift(1)} />
       </div>
       <div className="as-date-grid" role="grid">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="as-date-dow">{d}</span>)}
@@ -77,7 +77,7 @@ export function DateSheet({ value, cadence, reminder, onDone, onClose }: { value
         <label className="as-date-row">
           <Icon name="clock" /><span>Time</span>
           <em>{time ?? 'None'}</em>
-          {time ? <IconButton icon="close" small label="Clear time" onClick={(e) => { e.preventDefault(); setTime(null); }} /> : <Icon name="chevron-right" small />}
+          {time ? <DlIconButton icon="close" label="Clear time" onClick={(e) => { e.preventDefault(); setTime(null); }} /> : <Icon name="chevron-right" small />}
           <TextField bare ref={timeInput} type="time" value={time ?? ''} onChange={(e) => setTime(e.target.value || null)} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* opens on focus */ } }} />
         </label>
         {reminder && (
@@ -146,11 +146,11 @@ export function AddSheet({ filter, voice, goal, onClose }: { filter: Filter; voi
         <TextField bare className="as-quick-notes" value={notes} placeholder="Description" aria-label="Description" onChange={(e) => setNotes(e.target.value)} />
         {(chips.length > 0 || typedDue != null) && (
           <div className="as-quick-parsed">
-            {typedDue != null && <span className={chipClass({ on: true })}><Icon name="calendar" small />{cap(when(typedDue))}</span>}
+            {typedDue != null && <span className={'fb-chip on'}><Icon name="calendar" small />{cap(when(typedDue))}</span>}
             <ParsedChips chips={chips} />
           </div>
         )}
-        {linked && <div className="as-quick-goal"><Chip on icon="target" title="Remove the goal" onClick={() => setGoalId(undefined)}>Goal: {goalTitle(linked)} <Icon name="close" small /></Chip></div>}
+        {linked && <div className="as-quick-goal"><FilterChip on title="Remove the goal" onClick={() => setGoalId(undefined)}>Goal: {goalTitle(linked)} <Icon name="close" small /></FilterChip></div>}
         <div className="as-quick-bar">
           <Pressable className={`as-quick-tool${pick ? ' on' : ''}`} aria-label="Date" onMouseDown={(e) => e.preventDefault()} onClick={() => setDating(true)}>
             <Icon name="calendar" />{pick && <span>{pick.at == null ? 'Today' : cap(when(pick.at))}</span>}{pick && pick.cadence !== 'never' && <Icon name="sync" small />}{pick?.remind != null && <Icon name={pick.remind < 0 ? 'bell-slash' : 'bell'} small />}

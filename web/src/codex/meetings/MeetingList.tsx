@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, Chip, EmptyState, Section, TextField } from '../../ui';
+import { DlButton, EmptyState, FilterChip, SectionHeader, TextField } from '../../ui';
 import { ShowMore } from '../../ui/useWindow';
 import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
@@ -55,7 +55,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
         {mode === 'log' ? <Decisions meetings={mine} /> : mode === 'load' ? <Load meetings={mine} now={now} /> : mode === 'week' ? <Week meetings={mine} facts={myFacts} now={now} /> : <div className="mt-page mt-page-list">
           {chips.length > 0 && (
             <div className="mt-chips" role="group" aria-label="Filters">
-              {chips.map((c) => <Chip key={c} on aria-pressed onClick={() => toggleChip(c)}>{c}</Chip>)}
+              {chips.map((c) => <FilterChip key={c} on aria-pressed onClick={() => toggleChip(c)}>{c}</FilterChip>)}
             </div>
           )}
           {(active.length > 0 || topicBar) && <TopicBar topics={topics} active={active} fresh={fresh} onToggle={toggleTopic}
@@ -64,13 +64,13 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
           {!query && !chips.length && <ComingDays meetings={mine} now={now} />}
           {visible.map((g) => (
             <section key={g.label}>
-              <Section label={g.label} />
+              <SectionHeader label={g.label} />
               <div className="as-group">{g.rows.map((m) => <MeetingRow key={m.profile + m.id} m={m} now={now} said={said.get(rowKey(m))} query={query} noDay />)}</div>
             </section>
           ))}
           <ShowMore shown={shown} total={total} onMore={more} />
-          {!groups.length && chips.length > 0 && <EmptyState size="md" icon="calendar" area="meetings" title="No meetings match" hint="Try fewer filters" action={<Button size="sm" onClick={() => setFilters([])}>Clear filters</Button>} />}
-          {!groups.length && !chips.length && <EmptyState size="md" icon="calendar" area="meetings" title={query ? 'No meetings match' : 'No past meetings yet'} hint={query ? 'Search covers titles, people, notes, summaries, decisions and transcripts' : 'Coming meetings are listed by day'} />}
+          {!groups.length && chips.length > 0 && <EmptyState look="line" size="md" icon="calendar" area="meetings" title="No meetings match" hint="Try fewer filters" action={<DlButton small onClick={() => setFilters([])}>Clear filters</DlButton>} />}
+          {!groups.length && !chips.length && <EmptyState look="line" size="md" icon="calendar" area="meetings" title={query ? 'No meetings match' : 'No past meetings yet'} hint={query ? 'Search covers titles, people, notes, summaries, decisions and transcripts' : 'Coming meetings are listed by day'} />}
         </div>}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { EmptyState, IconButton, Row, Select } from '../../ui';
+import { DlIconButton, EmptyState, ListRow, Select } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { decisionsMarkdown } from '../data/meetings/meetingMarkdown';
 import { decisionLog, type Meeting } from '../data/wiki/wiki';
@@ -24,16 +24,16 @@ export function Decisions({ meetings }: { meetings: Meeting[] }) {
             <option value="">Everyone</option>
             {people.map((p) => <option key={p} value={p}>{p}</option>)}
           </Select>}
-          {rows.length > 0 && <IconButton icon="copy" label="Copy as Markdown" onClick={copy} />}
+          {rows.length > 0 && <DlIconButton icon="copy" label="Copy as Markdown" onClick={copy} />}
         </div>
       )}
       {rows.length > 0 && (
         <div className="as-group">
-          {rows.slice(0, shown).map((d, i) => <Row key={`${d.meeting.profile}:${d.meeting.id}:${i}`} lines={2} title={d.text} meta={`${meetingTitle(d.meeting)} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} />)}
+          {rows.slice(0, shown).map((d, i) => <ListRow size="nav" key={`${d.meeting.profile}:${d.meeting.id}:${i}`} label={d.text} description={`${meetingTitle(d.meeting)} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} tabIndex={0} />)}
         </div>
       )}
       <ShowMore shown={shown} total={rows.length} onMore={more} />
-      {!rows.length &&<EmptyState size="sm" icon="check" title={who ? 'No decisions with this person' : 'No decisions yet'} hint="Decisions come from the meeting summaries" />}
+      {!rows.length &&<EmptyState look="line" size="sm" icon="check" title={who ? 'No decisions with this person' : 'No decisions yet'} hint="Decisions come from the meeting summaries" />}
     </div>
   );
 }

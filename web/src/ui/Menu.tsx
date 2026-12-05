@@ -1,6 +1,6 @@
 import { Children, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react';
 import { Icon } from './Icon';
-import { IconButton } from './Button';
+import { DlIconButton } from './DlButton';
 import { cx } from './util';
 export { letterItem, typeAhead } from './a11y';
 import { isTypeKey, lastInputWasKeyboard, letterItem, placeMenu, typeAhead, useDismiss, useRovingFocus, useTypeahead } from './a11y';
@@ -102,8 +102,8 @@ export function MoreMenu({ open, setOpen, icon = 'kebab-horizontal', className, 
   const ref = button ?? own;
   return (
     <span className={className}>
-      <IconButton ref={ref} size="sm" icon={icon} label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
-      {open && <Menu trigger={ref} onClose={() => setOpen(false)}>{children}</Menu>}
+      <DlIconButton ref={ref} icon={icon} label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      {open && <Menu look="dl" trigger={ref} onClose={() => setOpen(false)}>{children}</Menu>}
     </span>
   );
 }

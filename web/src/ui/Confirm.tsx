@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from './Button';
+import { DlButton } from './DlButton';
 import { Dialog } from './Dialog';
 
 export type ConfirmRequest = {
@@ -38,9 +38,9 @@ export function Confirm({ title, detail, body, warning, action, icon, cancel, ne
       onClose={onClose}
       actions={(close) => (
         <>
-          <Button onClick={close}>{cancel ?? 'Cancel'}</Button>
-          {extra && <Button onClick={() => { void extra.run(); close(); }}>{extra.label}</Button>}
-          <Button ref={ok} variant={calm ? 'filled' : 'danger'} disabled={Boolean(input && !value.trim())} onClick={() => go(close)}>{action}</Button>
+          <DlButton onClick={close}>{cancel ?? 'Cancel'}</DlButton>
+          {extra && <DlButton onClick={() => { void extra.run(); close(); }}>{extra.label}</DlButton>}
+          <DlButton ref={ok} variant={calm ? 'primary' : 'danger'} disabled={Boolean(input && !value.trim())} onClick={() => go(close)}>{action}</DlButton>
         </>
       )}
     >

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Button, Card, CardGrid, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, Section, sectionCount, ShowAll, Skeleton, TextField, toast } from '../ui';
+import { Confirm, type ConfirmRequest, DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, sectionCount, SectionHeader, ShowAll, Skeleton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { ask } from '../codex/data/ask/ask';
 import { copyText, cx, plural, zoom } from '../ui/util';
@@ -61,9 +61,12 @@ function TripCard({ trip, receipts, day, zoomed, onOpen, onDrop }: { trip: Trip;
   const drop = useFileDrop(onDrop, RECEIPT_DROP);
   const c = tripCard(trip, receipts, day);
   return (
-    <Card className={cx('tv-card', drop.over && 'tv-drop')} cover={c.cover ? <img src={receiptUrl(c.cover)} alt="" loading="lazy" /> : <span className="tv-strip"><Icon name="briefcase" /></span>} title={trip.name} meta={tripMeta(trip, c)} style={zoomed ? { viewTransitionName: ZOOM } : undefined} onClick={onOpen} {...drop.props}>
+    <Pressable className={cx('tile', 'tv-card', drop.over && 'tv-drop')} style={zoomed ? { viewTransitionName: ZOOM } : undefined} onClick={onOpen} {...drop.props}>
+      <span className="tile-cover">{c.cover ? <img src={receiptUrl(c.cover)} alt="" loading="lazy" /> : <span className="tv-strip"><Icon name="briefcase" /></span>}</span>
+      <span className="tile-title">{trip.name}</span>
+      <span className="tile-meta">{tripMeta(trip, c)}</span>
       {c.stateText && <span className={cx('tv-state', c.state)}>{c.stateText}</span>}
-    </Card>
+    </Pressable>
   );
 }
 
@@ -73,20 +76,20 @@ function TripList({ trips, receipts, filing, cap, zoomed, archivedOpen, onArchiv
   const { active, archived } = splitTrips(trips, day);
   const rows = all ? active : active.slice(0, FOLD);
   const row = (t: Trip) => <TripCard key={t.id} trip={t} receipts={receipts.filter((r) => r.tripId === t.id)} day={day} zoomed={t.id === zoomed} onOpen={() => onOpen(t.id)} onDrop={(files) => onDrop(files, t.id)} />;
-  const capture = <><Button size="sm" icon="device-camera" onClick={cap.takePhoto}>Take photo</Button><Button size="sm" icon="add" onClick={cap.addFiles}>Add files</Button></>;
+  const capture = <><DlButton small icon="device-camera" onClick={cap.takePhoto}>Take photo</DlButton><DlButton small icon="add" onClick={cap.addFiles}>Add files</DlButton></>;
   return (
     <div className="tv-trip">
       {cap.inputs}
-      {filing > 0 && <div className="ui-group"><Row plain leading={<span className="tv-thumb tv-file"><Icon name="loading" spin /></span>} title={`Adding ${plural(filing, 'receipt')}…`} /></div>}
+      {filing > 0 && <div className="ui-group"><ListRow size="nav" icon={<span className="tv-thumb tv-file"><Icon name="loading" spin /></span>} label={`Adding ${plural(filing, 'receipt')}…`} /></div>}
       <section>
-        <Section label="Trips" count={sectionCount(active.length)} action={<>{find}{capture}<Button size="sm" icon="add" onClick={onNew}>New trip</Button></>} />
-        {active.length ? <CardGrid>{rows.map(row)}</CardGrid> : <EmptyState size="sm" icon="briefcase" area="travel" title="No upcoming trips" hint="Find in calendar or New trip adds one" />}
+        <SectionHeader label="Trips" count={sectionCount(active.length)} meta={<>{find}{capture}<DlButton small icon="add" onClick={onNew}>New trip</DlButton></>} />
+        {active.length ? <div className="tile-grid">{rows.map(row)}</div> : <EmptyState look="line" size="sm" icon="briefcase" area="travel" title="No upcoming trips" hint="Find in calendar or New trip adds one" />}
         {rows.length < active.length && <ShowAll count={active.length} className="ov-more" onClick={() => setAll(true)} />}
       </section>
       {archived.length > 0 && (
         <section>
-          <Section label="Archived" count={archived.length} open={archivedOpen} onToggle={onArchived} />
-          {archivedOpen && <CardGrid>{archived.map(row)}</CardGrid>}
+          <SectionHeader label="Archived" count={archived.length} open={archivedOpen} onToggle={onArchived} />
+          {archivedOpen && <div className="tile-grid">{archived.map(row)}</div>}
         </section>
       )}
     </div>
@@ -109,7 +112,7 @@ function NotesField({ trip, onSaved }: { trip: Trip; onSaved: () => void }) {
   useEffect(() => () => leave.current(), []);
   return (
     <section>
-      <Section label="Notes" />
+      <SectionHeader label="Notes" />
       <div className="ui-group"><div className="ui-fields">
         <TextField bare multiline className="tv-notes" rows={3} aria-label="Trip notes" placeholder="Booking codes, addresses" value={text} onChange={(e) => setText(e.target.value)} onBlur={save} />
       </div></div>
@@ -123,24 +126,18 @@ function Itinerary({ trip, onAdd, onOpen }: { trip: Trip; onAdd: () => void; onO
   const next = tripState(trip, day) === 'now' ? nextItem(plan, localNow()) : undefined;
   return (
     <section>
-      <Section label="Itinerary" count={sectionCount(plan.length)} action={<Button size="sm" icon="add" onClick={onAdd}>Add item</Button>} />
+      <SectionHeader label="Itinerary" count={sectionCount(plan.length)} meta={<DlButton small icon="add" onClick={onAdd}>Add item</DlButton>} />
       {plan.length ? groupPlan(plan).map((g) => (
         <div key={g.day}>
-          <Section label={dayLabel(g.day, day)} />
+          <SectionHeader label={dayLabel(g.day, day)} />
           <div className="ui-group">
             {g.items.map((i) => (
-              <Row
-                key={i.id}
-                className={cx('tv-item', i.id === next?.id && 'tv-next')}
-                leading={<><span className={cx('tv-when', !i.start && 'all')}><span>{i.start || 'All day'}</span>{i.end && <span>{i.end}</span>}</span><Icon name={KIND_ICONS[i.kind]} /></>}
-                title={i.title}
-                meta={itemMeta(i)}
-                onClick={() => onOpen(i)}
+              <ListRow size="nav" key={i.id} className={cx('tv-item', i.id === next?.id && 'tv-next')} icon={<><span className={cx('tv-when', !i.start && 'all')}><span>{i.start || 'All day'}</span>{i.end && <span>{i.end}</span>}</span><Icon name={KIND_ICONS[i.kind]} /></>} label={i.title} description={itemMeta(i)} onClick={() => onOpen(i)} tabIndex={0}
               />
             ))}
           </div>
         </div>
-      )) : <EmptyState size="sm" icon="calendar" title="No plan yet" hint="Find in calendar fills it in, or add an item" />}
+      )) : <EmptyState look="line" size="sm" icon="calendar" title="No plan yet" hint="Find in calendar fills it in, or add an item" />}
     </section>
   );
 }
@@ -160,9 +157,9 @@ function Checklist({ trip }: { trip: Trip }) {
   };
   return (
     <section>
-      <Section label="Checklist" count={sectionCount(items.filter((c) => !c.done).length)} />
+      <SectionHeader label="Checklist" count={sectionCount(items.filter((c) => !c.done).length)} />
       <div className="ui-group">
-        {items.map((c) => <Row key={c.id} className={cx('tv-check', c.done && 'done')} leading={<Icon name={c.done ? 'check' : 'circle-outline'} />} title={c.text} aria-pressed={c.done} onClick={() => flip(c)} />)}
+        {items.map((c) => <ListRow size="nav" key={c.id} className={cx('tv-check', c.done && 'done')} icon={<Icon name={c.done ? 'check' : 'circle-outline'} />} label={c.text} aria-pressed={c.done} onClick={() => flip(c)} tabIndex={0} />)}
       </div>
     </section>
   );
@@ -206,7 +203,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
     <div className={cx('tv-trip', drop.over && 'tv-drop')} {...drop.props}>
       {drop.over && <DropHint />}
       <div className="tv-head">
-        <IconButton icon="arrow-left" label="Back" onClick={onBack} />
+        <DlIconButton icon="arrow-left" label="Back" onClick={onBack} />
         <div className="tv-title">
           <h2 tabIndex={-1}>{trip.name}</h2>
           {tripDates(trip) && (
@@ -214,7 +211,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
           )}
         </div>
         <span className="ov-more">
-          <IconButton ref={more} size="sm" icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+          <DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
           {menu && (
             <Menu trigger={more} onClose={() => setMenu(false)}>
               <MenuItem icon="sparkle" onClick={() => { setMenu(false); ask(tripAsk(trip, receipts, home), tripKind(trip) === 'work' ? 'work' : 'personal'); }}>Ask Claude</MenuItem>
@@ -239,14 +236,14 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
       <Checklist trip={trip} />
 
       <section>
-        <Section label="Receipts" count={sectionCount(receipts.length)} />
+        <SectionHeader label="Receipts" count={sectionCount(receipts.length)} />
         {receipts.length || uploading ? (
           <div className="ui-group">
-            {uploading > 0 && <Row plain leading={<span className="tv-thumb tv-file"><Icon name="loading" spin /></span>} title={`Uploading ${uploading}…`} />}
-            {rows.map((r) => <Row key={r.id} leading={<Thumb r={r} />} title={r.merchant || r.name} meta={receiptMeta(r)} onClick={() => setOpen(r.id)} />)}
+            {uploading > 0 && <ListRow size="nav" icon={<span className="tv-thumb tv-file"><Icon name="loading" spin /></span>} label={`Uploading ${uploading}…`} />}
+            {rows.map((r) => <ListRow size="nav" key={r.id} icon={<Thumb r={r} />} label={r.merchant || r.name} description={receiptMeta(r)} onClick={() => setOpen(r.id)} tabIndex={0} />)}
           </div>
         ) : (
-          <EmptyState size="sm" icon="file-media" title="No receipts yet" hint="Take a photo or add a PDF; Claude fills in the amount" />
+          <EmptyState look="line" size="sm" icon="file-media" title="No receipts yet" hint="Take a photo or add a PDF; Claude fills in the amount" />
         )}
         {rows.length < sorted.length && <ShowAll count={sorted.length} className="ov-more" onClick={() => setAll(true)} />}
         {receipts.length > 0 && <div className="tv-total">Total {totalsText(receipts) || 'none yet'}</div>}
@@ -306,7 +303,7 @@ export function Travel({ shown }: { shown: boolean }) {
     setFinding(true);
     scanCalendar().then((r) => { toast(scanText(r.added, r.updated)); return reload(); }, (e) => toast(`Calendar not read: ${loadError(e)}`)).finally(() => setFinding(false));
   };
-  const find = <Button size="sm" icon="calendar" disabled={finding} onClick={findTrips}>{finding ? 'Reading calendar…' : 'Find in calendar'}</Button>;
+  const find = <DlButton small icon="calendar" disabled={finding} onClick={findTrips}>{finding ? 'Reading calendar…' : 'Find in calendar'}</DlButton>;
   const trip = data?.trips.find((t) => t.id === open);
   const drop = useFileDrop(fileFromList, { ...RECEIPT_DROP, enabled: !!data && !trip });
   const scroller = useRef<HTMLDivElement>(null);
@@ -346,11 +343,11 @@ export function Travel({ shown }: { shown: boolean }) {
   ) : data ? (
     <div className="tv-empty">
       {cap.inputs}
-      <EmptyState icon="briefcase" area="travel" title="No trips yet. Add one, or start with a receipt" action={<span className="tv-empty-actions">{find}<Button size="sm" icon="add" onClick={() => setAdding(true)}>New trip</Button></span>} />
+      <EmptyState look="line" icon="briefcase" area="travel" title="No trips yet. Add one, or start with a receipt" action={<span className="tv-empty-actions">{find}<DlButton small icon="add" onClick={() => setAdding(true)}>New trip</DlButton></span>} />
       <CaptureRow cap={cap} />
     </div>
   ) : error ? (
-    <EmptyState size="sm" icon="briefcase" title="Could not load trips" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />
+    <EmptyState look="line" size="sm" icon="briefcase" title="Could not load trips" hint={error} action={<DlButton small onClick={() => void reload()}>Retry</DlButton>} />
   ) : (
     <Skeleton />
   );

@@ -2,7 +2,7 @@ import { syncErrorHint } from '../../../shared/finance';
 import { useState } from 'react';
 import { heatStep, movers, sectorRows, type SectorRange, type WorldRow, type WorldSection, type WorldView } from '../../../shared/world';
 import { Icon } from '../ui/Icon';
-import { Pressable, Section, Tooltip } from '../ui';
+import { Pressable, SectionHeader, Tooltip } from '../ui';
 import { cx } from '../ui/util';
 import { HeatLegend, Sparkline, Treemap, type HeatTile } from './charts';
 import { pct } from './financeLogic';
@@ -22,7 +22,7 @@ function Head({ label, section: s }: { label: string; section: WorldSection }) {
   const hint = s.error && syncErrorHint(s.error);
   return (
     <>
-      <Section label={label} action={s.asOf ? <span className="fn-note">as of {when(s.asOf)}</span> : <span className="fn-note">not synced yet</span>} />
+      <SectionHeader label={label} meta={s.asOf ? <span className="fn-note">as of {when(s.asOf)}</span> : <span className="fn-note">not synced yet</span>} />
       {s.error && (
         <div className="fn-error" role="alert">
           <Icon name="error" />
@@ -270,7 +270,7 @@ export function SectorsSection({ section, onOpen }: { section: WorldSection; onO
 }
 
 export function Markets({ world, error, watchlist = [], onOpen }: { world: WorldPage | null; error: string | null; watchlist?: WorldRow[]; onOpen: (key: string) => void }) {
-  if (!world) return error ? <div><Section label="Markets" /><div className="fn-error" role="alert"><Icon name="error" /><span>Could not load markets: {error}</span></div></div> : null;
+  if (!world) return error ? <div><SectionHeader label="Markets" /><div className="fn-error" role="alert"><Icon name="error" /><span>Could not load markets: {error}</span></div></div> : null;
   return (
     <>
       <MacroStrip section={world.macro} onOpen={onOpen} />

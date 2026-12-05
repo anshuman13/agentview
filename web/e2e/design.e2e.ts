@@ -268,6 +268,27 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.goto('/design');
     await expect(page.locator('.ds-overview').first()).toBeVisible();
   },
+  tasks: (page) => codexList(page, 'Tasks'),
+  meetings: (page) => codexList(page, 'Meetings'),
+  jobs: (page) => codexList(page, 'Jobs'),
+  goals: (page) => codexList(page, 'Goals'),
+  finance: async (page) => {
+    await page.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
+    await page.goto('/?page=finance&view=portfolio');
+    await expect(page.locator('.fn-total')).toBeVisible();
+  },
+  'finance-personal': async (page) => {
+    await page.goto('/?page=finance&view=personal');
+    await expect(page.locator('.page-body')).toBeVisible();
+  },
+  travel: async (page) => {
+    await page.goto('/?page=travel');
+    await expect(page.locator('.page-body')).toBeVisible();
+  },
+  sketches: async (page) => {
+    await page.goto('/?page=sketches');
+    await expect(page.locator('.page-body')).toBeVisible();
+  },
 };
 
 for (const [name, open] of Object.entries(screens)) {

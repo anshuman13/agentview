@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { SERIES_RANGES, holdingRows, summary, tradeGap, valueSeries, type FinanceData, type SeriesRange } from '../../../shared/finance';
 import { INDEX_SYMBOLS, drawdown, gainBars, portfolioLine, realisedGain, rebased, sectorShares, taxEstimate } from '../../../shared/market';
-import { Chip, Pressable, Section } from '../ui';
+import { Pressable, SectionHeader, SegmentedControl } from '../ui';
 import { cx } from '../ui/util';
 import { BarChart, LineChart, ShareBars, chartColor } from './charts';
 import type { MarketPage } from './marketApi';
@@ -18,7 +18,7 @@ const VIEW_LABEL: Record<View, string> = { value: 'Value', vs: 'vs SPY QQQ' };
 const SOURCE_LABEL = { twr: 'Time-weighted return, deposits excluded', value: 'NOK value, deposits count as gains' };
 
 function Ranges({ range, onRange }: { range: SeriesRange; onRange: (r: SeriesRange) => void }) {
-  return <>{SERIES_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => onRange(r)}>{r}</Chip>)}</>;
+  return <SegmentedControl label="Range" options={SERIES_RANGES.map((v) => ({ value: v, label: v }))} value={range} onChange={onRange} />;
 }
 
 function VsIndexes({ data, range, today }: { data: FinanceData; range: SeriesRange; today: string }) {
@@ -56,14 +56,14 @@ export function ValueChart({ data, now }: { data: FinanceData; now: number }) {
   const change = pts.length > 1 ? pts[pts.length - 1].valueNok - pts[0].valueNok : 0;
   const chips = (
     <span className="fn-ranges">
-      {(['value', 'vs'] as const).map((v) => <Chip key={v} size="sm" on={v === view} aria-pressed={v === view} onClick={() => setView(v)}>{VIEW_LABEL[v]}</Chip>)}
+      <SegmentedControl label="Chart" options={(['value', 'vs'] as const).map((v) => ({ value: v, label: VIEW_LABEL[v] }))} value={view} onChange={setView} />
       <span className="fn-chip-gap" />
       <Ranges range={range} onRange={setRange} />
     </span>
   );
   return (
     <div>
-      <Section label="Value" action={chips} />
+      <SectionHeader label="Value" meta={chips} />
       {view === 'vs' ? <VsIndexes data={data} range={range} today={today} /> : (
         <figure className="fn-chart">
           {pts.length > 0 && <figcaption><span className={tone(change)}>{signedNok(change)}</span></figcaption>}
@@ -107,7 +107,7 @@ export function Portfolio({ data, market, now, onUpload }: { data: FinanceData; 
   const ddDays = dd.peakDay && dd.troughDay ? `${dd.peakDay} to ${dd.troughDay}` : undefined;
   return (
     <div className="fn-portfolio">
-      <Section label="Portfolio" />
+      <SectionHeader label="Portfolio" />
       <div className="fn-sub-head"><span className="fn-split-label">Gain per holding</span></div>
       <BarChart rows={gains.map((g) => ({ key: g.symbol, label: g.symbol || g.name, value: g.gainNok }))} format={nok} label="Gain per holding in NOK" />
       <div className="fn-allocation">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { setUi } from '../app/store';
-import { Row } from '../ui';
+import { ListRow } from '../ui';
 import { FileIcon } from './FileIcon';
 import { searchFiles, type SearchHit } from './fileApi';
 import { errText } from '../../../shared/util';
@@ -26,14 +26,7 @@ export function FileSearch({ query }: { query: string }) {
   return (
     <div className="ex-tree ex-hits" role="list" aria-label="Search results">
       {found.hits.map((h) => (
-        <Row
-          key={`${h.path}:${h.line}`}
-          plain
-          role="listitem"
-          leading={<FileIcon name={h.path.split('/').pop() ?? h.path} />}
-          title={<span className="ex-hit-text">{h.text}</span>}
-          meta={`${h.path}:${h.line}`}
-          onClick={() => setUi({ openFile: h.path, openLine: h.line, follow: false })}
+        <ListRow size="nav" key={`${h.path}:${h.line}`} role="listitem" icon={<FileIcon name={h.path.split('/').pop() ?? h.path} />} label={<span className="ex-hit-text">{h.text}</span>} description={`${h.path}:${h.line}`} onClick={() => setUi({ openFile: h.path, openLine: h.line, follow: false })} tabIndex={0}
         />
       ))}
       {found.more && <div className="ex-hint">First 200 results</div>}

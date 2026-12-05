@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useAssistant } from '../data';
 import { tagTasks } from '../data/tasks/tagTasks';
 import { rowKey } from '../data/sync';
-import { EmptyState, IconButton, Pressable, Section, sectionCount } from '../../ui';
+import { DlIconButton, EmptyState, Pressable, sectionCount, SectionHeader } from '../../ui';
 import { setView, useEscapeBack } from '../view';
 import { TaskRow } from './Task';
 
@@ -14,16 +14,16 @@ export function TagPage({ tag }: { tag: string }) {
   return (
     <div className="assistant tasks">
       <div className="tasks-head">
-        <IconButton icon="arrow-left" label="Back" onClick={back} />
-        <Section label={<Pressable className="as-crumb" onClick={back}>Tasks</Pressable>} />
+        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
+        <SectionHeader label={<Pressable className="as-crumb" onClick={back}>Tasks</Pressable>} />
       </div>
       <div className="as-scroll">
-        <Section label={`#${tag}`} count={sectionCount(rows.length)} />
+        <SectionHeader label={`#${tag}`} count={sectionCount(rows.length)} />
         {rows.length ? (
           <div className="ui-group">
             {rows.map((r) => <TaskRow key={r.profile + r.id} row={r} onOpen={() => setView({ open: rowKey(r) })} />)}
           </div>
-        ) : <EmptyState size="sm" icon="checklist" title={`No open tasks with #${tag}`} />}
+        ) : <EmptyState look="line" size="sm" icon="checklist" title={`No open tasks with #${tag}`} />}
       </div>
     </div>
   );

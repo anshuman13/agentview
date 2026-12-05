@@ -9,7 +9,7 @@ import { withRule } from './data/tasks/recur';
 import { captureTask } from './tasks/captureTask';
 import type { ItemRow, Profile } from './data/sync';
 import { Icon } from '../ui/Icon';
-import { Chip, chipClass, Pressable, TextField, Tooltip } from '../ui';
+import { DlButton, FilterChip, Pressable, TextField, Tooltip } from '../ui';
 import { Voice, useDictation } from '../chat/composer/Voice';
 import { readFlag, reveal } from '../ui/util';
 import { FILTER_LABEL, type Filter } from './view';
@@ -120,27 +120,27 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
       {(typed || focused) && <div className="as-chips" onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button') && document.activeElement === area.current) e.preventDefault(); }}>
         {typed ? (
           <>
-            <Chip on icon={MODE[m].icon} title="A task or a question for Claude" onClick={cycle}>{MODE[m].label}</Chip>
-            {(m !== 'ask' || filter === 'all') && <Chip tone={prof} title="Work or personal" onClick={() => setProfile(prof === 'work' ? 'personal' : 'work')}>{FILTER_LABEL[prof]}</Chip>}
+            <DlButton small title="A task or a question for Claude" onClick={cycle}>{MODE[m].label}</DlButton>
+            {(m !== 'ask' || filter === 'all') && <DlButton small title="Work or personal" onClick={() => setProfile(prof === 'work' ? 'personal' : 'work')}>{FILTER_LABEL[prof]}</DlButton>}
             {m === 'task' && asking && !dated ? (
               <>
                 <span className="as-ask">When?</span>
-                {snoozes().filter((s) => QUICK.includes(s.label)).map((s) => <Chip key={s.label} tone="accent" icon="clock" onClick={() => void submit(s.at(new Date(), prof))}>{snoozeText(s, new Date(), prof)}</Chip>)}
-                <Chip onClick={() => void submit(null)}>No time</Chip>
-                <PickTime className={chipClass({ tone: 'accent' })} onPick={(t) => void submit(t)} />
+                {snoozes().filter((s) => QUICK.includes(s.label)).map((s) => <DlButton small key={s.label} icon="clock" onClick={() => void submit(s.at(new Date(), prof))}>{snoozeText(s, new Date(), prof)}</DlButton>)}
+                <DlButton small onClick={() => void submit(null)}>No time</DlButton>
+                <PickTime className={'fb-chip on'} onPick={(t) => void submit(t)} />
               </>
             ) : m === 'task' && (dated ? (
-              <Chip tone="accent" on title="Remove the time" onClick={() => { setPick(null); setNoWhen(true); }}><Icon name="clock" small /> {due != null ? when(due) : 'Today'} <Icon name="close" small /></Chip>
+              <DlButton small title="Remove the time" onClick={() => { setPick(null); setNoWhen(true); }}><Icon name="clock" small /> {due != null ? when(due) : 'Today'} <Icon name="close" small /></DlButton>
             ) : (
               <>
-                {snoozes().filter((s) => QUICK.includes(s.label)).map((s) => <Chip key={s.label} tone="accent" icon="clock" onClick={() => setPick(s.at(new Date(), prof))}>{snoozeText(s, new Date(), prof)}</Chip>)}
-                <PickTime className={chipClass({ tone: 'accent' })} onPick={setPick} />
+                {snoozes().filter((s) => QUICK.includes(s.label)).map((s) => <DlButton small key={s.label} icon="clock" onClick={() => setPick(s.at(new Date(), prof))}>{snoozeText(s, new Date(), prof)}</DlButton>)}
+                <PickTime className={'fb-chip on'} onPick={setPick} />
               </>
             ))}
             {m === 'task' && <ParsedChips chips={captureChips(c)} />}
           </>
         ) : (
-          recipes(next).map((r) => <Chip key={r.label} icon="sparkle" onClick={() => ask(askText(r.q, r.profile ?? prof, items, undefined, meetings), r.profile ?? prof)}>{r.label}</Chip>)
+          recipes(next).map((r) => <DlButton small key={r.label} icon="sparkle" onClick={() => ask(askText(r.q, r.profile ?? prof, items, undefined, meetings), r.profile ?? prof)}>{r.label}</DlButton>)
         )}
       </div>}
       <div className="cp-card as-card">

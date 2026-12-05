@@ -3,7 +3,7 @@ import { useAssistantData } from '../data';
 import { JOB_PRESETS, type JobPreset } from '../data/tasks/presets';
 import { rowKey } from '../data/sync';
 import type { Job, Run } from '../data/wiki/wiki';
-import { Badge, Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row } from '../../ui';
+import { Badge, DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator } from '../../ui';
 import { setView, useView } from '../view';
 import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
@@ -26,14 +26,10 @@ function JobRow({ j, runs, paused, now, store, enable }: { j: Job; runs: Run[]; 
   const state = jobState(j, runs, now, paused);
   return (
     <div className={`ui-row-wrap${j.enabled ? '' : ' off'}`}>
-      <Row
-        title={jobName(j)}
-        meta={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')}
-        trailing={state && <Badge {...state} />}
-        onClick={() => setView({ open: rowKey(j) })}
+      <ListRow size="nav" label={jobName(j)} description={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')} trailing={state && <Badge {...state} />} onClick={() => setView({ open: rowKey(j) })} tabIndex={0}
       />
       <span className="jb-more">
-        <IconButton ref={more} size="sm" icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+        <DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
         {open && (
           <Menu trigger={more} onClose={() => setOpen(false)}>
             <MenuItem icon="play" disabled={!canRunNow(j, runs, now)} onClick={choose(() => runNow(store, j))}>Run now</MenuItem>
@@ -61,7 +57,7 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
   };
   return (
     <div className="wk narrow">
-      <CodexHead title="Jobs" onMenu={onMenu} action={<IconButton icon="add" label="New job" onClick={() => add()} />} />
+      <CodexHead title="Jobs" onMenu={onMenu} action={<DlIconButton icon="add" label="New job" onClick={() => add()} />} />
       <div className="wk-scroll" ref={pull.ref}>
         <div className="mt-page">
           <Autopilot />
@@ -70,8 +66,8 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
               {jobs.map((j) => <JobRow key={rowKey(j)} j={j} runs={runs} paused={paused} now={now} store={store} enable={enable} />)}
             </div>
           )}
-          {!jobs.length && <EmptyState size="md" icon="history" area="jobs" title="No jobs yet" hint="A job runs a prompt on a schedule, can add tasks, and sends you the result" />}
-          {!jobs.length && <div className="jb-presets">{Object.values(JOB_PRESETS).map((p) => <Button key={p.name} size="sm" icon="sparkle" onClick={() => add(p)}>{p.name}</Button>)}</div>}
+          {!jobs.length && <EmptyState look="line" size="md" icon="history" area="jobs" title="No jobs yet" hint="A job runs a prompt on a schedule, can add tasks, and sends you the result" />}
+          {!jobs.length && <div className="jb-presets">{Object.values(JOB_PRESETS).map((p) => <DlButton key={p.name} small icon="sparkle" onClick={() => add(p)}>{p.name}</DlButton>)}</div>}
         </div>
       </div>
     </div>

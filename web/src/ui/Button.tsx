@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, MouseEventHandler, ReactNode } from 'react';
+import { DlButton } from './DlButton';
 import { Icon } from './Icon';
 import { Tooltip } from './Tooltip';
 import { cx } from './util';
@@ -35,11 +36,11 @@ export function Pressable({ link, className, type = 'button', children, ...rest 
 }
 
 export function ShowToggle({ open, count, onClick }: { open?: boolean; count?: number; onClick: () => void }) {
-  return <Button variant="quiet" size="sm" className="show-toggle" onClick={onClick}>{open ? 'Show less' : count ? `Show more (${count})` : 'Show more'}</Button>;
+  return <DlButton variant="ghost" small className="show-toggle" onClick={onClick}>{open ? 'Show less' : count ? `Show more (${count})` : 'Show more'}</DlButton>;
 }
 
 export function ShowAll({ count, open, className, onClick }: { count: number; open?: boolean; className?: string; onClick: () => void }) {
-  return <Button variant="quiet" size="sm" className={className} onClick={onClick}>{open ? 'Show less' : `Show all ${count}`}</Button>;
+  return <DlButton variant="ghost" small className={className} onClick={onClick}>{open ? 'Show less' : `Show all ${count}`}</DlButton>;
 }
 
 export function IconButton({ icon, label, size = 'md', on, small, spin, className, type = 'button', href, ...rest }: Native & {

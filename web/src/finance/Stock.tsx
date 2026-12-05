@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance';
 import { STOCK_RANGES, chartCloses, type Bar, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
 import { ask } from '../codex/data/ask/ask';
-import { Button, Chip, IconButton, Pressable, Section, toast } from '../ui';
+import { DlButton, DlIconButton, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
@@ -44,7 +44,7 @@ export function usePriceScale() {
   };
   const controls = (
     <span className="fn-ranges">
-      {STOCK_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}
+      <SegmentedControl label="Range" options={STOCK_RANGES.map((v) => ({ value: v, label: v }))} value={range} onChange={setRange} />
       <span className="view-seg fn-scale" role="radiogroup" aria-label="Price scale">
         {([false, true] as const).map((v) => (
           <Pressable key={String(v)} type="button" role="radio" aria-checked={log === v} className={log === v ? 'on' : ''} onClick={() => setLog(v)}>{v ? 'Log' : 'Linear'}</Pressable>
@@ -59,7 +59,7 @@ export function usePriceScale() {
 function EarningsBlock({ earnings }: { earnings: Earnings | null }) {
   return (
     <div className="fn-earnings">
-      <Section label="Earnings" />
+      <SectionHeader label="Earnings" />
       {earnings?.nextDate && <div className="fn-stats"><Stat label="Next date" value={longDay(earnings.nextDate)} /></div>}
       {earnings?.summary ? (
         <div className="fn-insight">
@@ -94,10 +94,10 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
       setState({ busy: false, done: false, error: errText(e) });
     }
   };
-  const action = <Button size="sm" variant="quiet" icon={state.busy ? undefined : 'refresh'} disabled={state.busy} onClick={() => void refresh()}>{state.busy ? <><Icon name="loading" spin /> Loading</> : 'Refresh'}</Button>;
+  const action = <DlButton small variant="ghost" icon={state.busy ? undefined : 'refresh'} disabled={state.busy} onClick={() => void refresh()}>{state.busy ? <><Icon name="loading" spin /> Loading</> : 'Refresh'}</DlButton>;
   return (
     <div className="fn-options">
-      <Section label="Options" action={action} />
+      <SectionHeader label="Options" meta={action} />
       {state.error && <div className="fn-note fn-bad" role="alert">{state.error}</div>}
       {snap ? (
         <>
@@ -138,21 +138,21 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload, onWatched }:
   const held = mine ? holdingRows(data) : [];
   const top = (
     <span className="fn-head-top fn-watch-top">
-      <IconButton size="sm" icon="arrow-left" label="Back" onClick={onBack} />
+      <DlIconButton icon="arrow-left" label="Back" onClick={onBack} />
       <span className="fn-head-label">{symbol}</span>
       {stock.data?.entry.name && stock.data.entry.name !== symbol && <span className="fn-note">{stock.data.entry.name}</span>}
       {stock.data && (
-        <Button size="sm" variant="quiet" icon="sparkle" className="fn-stock-ask" onClick={() => {
+        <DlButton small variant="ghost" icon="sparkle" className="fn-stock-ask" onClick={() => {
           const d = stock.data!;
           ask(stockAsk(d.entry, keyNumbers(symbol, d.quote, held, d.options), mine ? data.txns : [], d.earnings, d.options, !mine), 'personal');
-        }}>Ask Claude</Button>
+        }}>Ask Claude</DlButton>
       )}
       {stock.data?.watched === false && (
-        <Button size="sm" icon="add" disabled={!stock.data.entry.conid || watching} onClick={watch}>{watching ? 'Adding…' : 'Add to watchlist'}</Button>
+        <DlButton small icon="add" disabled={!stock.data.entry.conid || watching} onClick={watch}>{watching ? 'Adding…' : 'Add to watchlist'}</DlButton>
       )}
     </span>
   );
-  if (stock.error) return <div className="fn-stock">{top}<div className="fn-note fn-bad" role="alert">{stock.error}</div><span><Button size="sm" onClick={() => void stock.reload()}>Retry</Button></span></div>;
+  if (stock.error) return <div className="fn-stock">{top}<div className="fn-note fn-bad" role="alert">{stock.error}</div><span><DlButton small onClick={() => void stock.reload()}>Retry</DlButton></span></div>;
   if (!stock.data) return <div className="fn-stock">{top}<div className="fn-note fn-empty">Loading {symbol}</div></div>;
   const { entry, quote, bars, earnings } = stock.data;
   const cur = entry.currency ? ` ${entry.currency}` : '';
@@ -167,7 +167,7 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload, onWatched }:
     <div className="fn-stock">
       {top}
       <div>
-        <Section label="Price" action={controls} />
+        <SectionHeader label="Price" meta={controls} />
         <figure className="fn-chart">
           {series.changeAbs !== null && (
             <figcaption>
@@ -182,7 +182,7 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload, onWatched }:
         </figure>
       </div>
       <div>
-        <Section label="Key numbers" />
+        <SectionHeader label="Key numbers" />
         <div className="fn-stats">
           <Stat label="Last" value={k.last === null ? '-' : `${num(k.last)}${cur}`} note={k.at ? time(k.at) + (quoteSession({ at: k.at }, entry) === 'after hours' ? ', after hours' : '') : undefined} />
           <Stat label="Day" value={k.dayAbs === null ? '-' : sign(k.dayAbs)} className={tone(k.dayAbs)} note={k.dayPct === null ? undefined : pct(k.dayPct)} />

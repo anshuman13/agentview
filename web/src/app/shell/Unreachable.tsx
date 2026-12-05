@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiBase, bundled } from '../api';
-import { Button, EmptyState } from '../../ui';
+import { DlButton, EmptyState } from '../../ui';
 import { useMacName } from './macName';
 import { retryNow, useStore } from '../store';
 
@@ -19,6 +19,6 @@ export function useUnreachable() {
 export function Unreachable() {
   const name = useMacName() || apiBase().replace(/^https?:\/\//, '');
   return (
-    <EmptyState size="md" icon="plug" title={`Can't reach ${name}`} hint="NetBird must be connected and AgentView running on that Mac" action={<Button size="sm" onClick={retryNow}>Retry</Button>} />
+    <EmptyState size="md" icon="plug" title={`Can't reach ${name}`} hint="NetBird must be connected and AgentView running on that Mac" action={<DlButton small onClick={retryNow}>Retry</DlButton>} />
   );
 }

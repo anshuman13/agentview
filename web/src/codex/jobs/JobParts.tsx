@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react';
 import type { Job } from '../data/wiki/wiki';
-import { Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, sectionCount, Select, TextField } from '../../ui';
+import { Badge, DlButton, DlIconButton, ListRow, Menu, MenuItem, MenuSeparator, sectionCount, SectionHeader, Select, TextField } from '../../ui';
 import { nextRun } from '../../../../shared/schedule';
 import { DAYS, DAY_NAMES, KINDS, type Kind, at, canRunNow, jobState, parseSchedule, removeJob, rowNote, runNow, scheduleOf, useJobs } from './schedule';
 import { useShownMcp } from '../../ops/mcpShown';
@@ -33,9 +33,9 @@ export function JobActions({ j, prompt, nameInput, back }: { j: Job; prompt: str
   return (
     <span className="jb-actions">
       {state && <Badge {...state} />}
-      <Button size="sm" variant="filled" icon="play" disabled={!canRun} onClick={() => runNow(store, j)}>Run now</Button>
+      <DlButton small variant="primary" icon="play" disabled={!canRun} onClick={() => runNow(store, j)}>Run now</DlButton>
       <span className="jb-more">
-        <IconButton ref={more} size="sm" icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+        <DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
         {menu && (
           <Menu trigger={more} onClose={() => setMenu(false)}>
             <MenuItem icon="edit" onClick={pick(() => { nameInput.current?.focus(); nameInput.current?.select(); })}>Edit</MenuItem>
@@ -94,7 +94,7 @@ export function JobTools({ j }: { j: Job }) {
   return (
     <section className="mt-sec">
       <h2>Allowed tools</h2>
-      <Button ref={add} size="sm" icon="plug" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add connector</Button>
+      <DlButton ref={add} small icon="plug" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>Add connector</DlButton>
       {adding && (
         <Menu trigger={add} onClose={() => setAdding(false)}>
           <MenuItem icon={picked.includes('browser') ? 'check' : undefined} onClick={() => { setAdding(false); toggle('browser'); }}>Chrome</MenuItem>
@@ -103,7 +103,7 @@ export function JobTools({ j }: { j: Job }) {
           ))}
         </Menu>
       )}
-      {picked.length > 0 && <div className="jb-tools">{picked.map((id) => <Chip key={id} size="sm" icon="close" aria-label={`Remove ${labelOf(id)}`} onClick={() => toggle(id)}>{labelOf(id)}</Chip>)}</div>}
+      {picked.length > 0 && <div className="jb-tools">{picked.map((id) => <DlButton small key={id} icon="close" aria-label={`Remove ${labelOf(id)}`} onClick={() => toggle(id)}>{labelOf(id)}</DlButton>)}</div>}
       <div className="muted small">Connectors it may use beyond reading, with no one watching. Chrome is AgentView's own browser; a server lets it use every tool that server has.</div>
     </section>
   );
@@ -123,14 +123,14 @@ export function JobRepo({ j }: { j: Job }) {
   return (
     <section className="mt-sec">
       <h2>Repo</h2>
-      <Button ref={pick} size="sm" icon="repo" aria-haspopup="menu" aria-expanded={picking} onClick={() => setPicking(!picking)}>Pick repo</Button>
+      <DlButton ref={pick} small icon="repo" aria-haspopup="menu" aria-expanded={picking} onClick={() => setPicking(!picking)}>Pick repo</DlButton>
       {picking && (
         <Menu trigger={pick} onClose={() => setPicking(false)}>
           {folders.filter((f) => f.repo?.branch).map((f) => <MenuItem key={f.cwd} icon={f.cwd === j.repo ? 'check' : undefined} onClick={() => set(f.cwd)}>{f.name}</MenuItem>)}
           <MenuItem icon={j.repo ? undefined : 'check'} onClick={() => set(null)}>None</MenuItem>
         </Menu>
       )}
-      {j.repo && <div className="jb-tools"><Chip size="sm" icon="close" aria-label={`Remove ${repoName(j.repo)}`} onClick={() => set(null)}>{repoName(j.repo)}</Chip></div>}
+      {j.repo && <div className="jb-tools"><DlButton small icon="close" aria-label={`Remove ${repoName(j.repo)}`} onClick={() => set(null)}>{repoName(j.repo)}</DlButton></div>}
     </section>
   );
 }
@@ -147,7 +147,7 @@ export function JobAccount({ j }: { j: Job }) {
   return (
     <section className="mt-sec">
       <h2>Account</h2>
-      <Button ref={pick} size="sm" icon="account" aria-haspopup="menu" aria-expanded={picking} onClick={() => setPicking(!picking)}>Pick account</Button>
+      <DlButton ref={pick} small icon="account" aria-haspopup="menu" aria-expanded={picking} onClick={() => setPicking(!picking)}>Pick account</DlButton>
       {picking && (
         <Menu trigger={pick} onClose={() => setPicking(false)}>
           <MenuItem icon={current ? undefined : 'check'} onClick={() => set(null)}>Auto</MenuItem>
@@ -172,7 +172,7 @@ export function JobProvider({ j }: { j: Job }) {
   return (
     <section className="mt-sec">
       <h2>Provider</h2>
-      <Button ref={pick} size="sm" aria-haspopup="menu" aria-expanded={picking} onClick={() => setPicking(!picking)}>{providerLabel(current)}</Button>
+      <DlButton ref={pick} small aria-haspopup="menu" aria-expanded={picking} onClick={() => setPicking(!picking)}>{providerLabel(current)}</DlButton>
       {picking && (
         <Menu trigger={pick} onClose={() => setPicking(false)}>
           {providers.filter((p) => p.enabled || p.id === current).map((p) => <MenuItem key={p.id} icon={p.id === current ? 'check' : undefined} onClick={() => set(p.id)}>{p.label}</MenuItem>)}
@@ -187,9 +187,9 @@ export function JobTasks({ tasks, id }: { tasks: ItemRow[]; id: string }) {
   if (!tasks.length) return null;
   return (
     <section className="mt-sec">
-      <Section label="Tasks it added" count={sectionCount(tasks.length)} />
+      <SectionHeader label="Tasks it added" count={sectionCount(tasks.length)} />
       <Group rows={tasks} name={id} row={(r) => (
-        <Row key={r.profile + r.id} title={shownTitle(r)} meta={[r.status === 'done' ? 'Done' : null, ago(madeAt(r), ' ago')].filter(Boolean).join(' · ')} onClick={() => openTask(r)} />
+        <ListRow size="nav" key={r.profile + r.id} label={shownTitle(r)} description={[r.status === 'done' ? 'Done' : null, ago(madeAt(r), ' ago')].filter(Boolean).join(' · ')} onClick={() => openTask(r)} tabIndex={0} />
       )} />
     </section>
   );

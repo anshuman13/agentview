@@ -1,5 +1,5 @@
 import { Icon } from '../../ui/Icon';
-import { Chip, Tooltip } from '../../ui';
+import { DlButton, Tooltip } from '../../ui';
 import { safeHref } from '../../ui/util';
 import type { Source } from '../data/wiki/wiki';
 import { SOURCE_ICON } from './shared';
@@ -10,6 +10,6 @@ export function SourceChip({ s }: { s: Source }) {
   const href = safeHref(s.url);
   const name = KIND[s.kind];
   const label = `${name}: ${s.label}`;
-  if (href) return <Chip size="sm" quiet icon={SOURCE_ICON[s.kind]} href={href} target="_blank" rel="noopener noreferrer" title={s.label} aria-label={label}>{name}</Chip>;
+  if (href) return <DlButton small icon={SOURCE_ICON[s.kind]} href={href} target="_blank" title={s.label} aria-label={label}>{name}</DlButton>;
   return <Tooltip text={s.label}><span className="chip" aria-label={label}><Icon name={SOURCE_ICON[s.kind]} small /> {name}</span></Tooltip>;
 }

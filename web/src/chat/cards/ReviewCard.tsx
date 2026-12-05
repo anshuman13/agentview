@@ -1,6 +1,6 @@
 import { Spans, useCodeLines } from '../../ui/codeHighlight';
 import { reviewChange } from '../chatActions';
-import { Button, Panel } from '../../ui';
+import { DlButton, Panel } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { plural } from '../../ui/util';
 import type { ChatEvent, ReviewFile, ReviewHunk } from '../../../../shared/protocol';
@@ -22,8 +22,8 @@ function Hunk({ id, file, k, h }: { id: string; file: string; k: number; h: Revi
       <div className="pd-actions">
         {h.state ? <span className="pd-hint">{STATE[h.state]}</span> : (
           <>
-            <Button size="sm" variant="filled" onClick={() => reviewChange(id, 'keep', file, k)}>Keep</Button>
-            <Button size="sm" variant="gray" onClick={() => reviewChange(id, 'undo', file, k)}>Undo</Button>
+            <DlButton small variant="primary" onClick={() => reviewChange(id, 'keep', file, k)}>Keep</DlButton>
+            <DlButton small onClick={() => reviewChange(id, 'undo', file, k)}>Undo</DlButton>
           </>
         )}
       </div>
@@ -43,8 +43,8 @@ function FileReview({ id, f }: { id: string; f: ReviewFile }) {
         <span className="pd-count">
           {undecided ? (
             <>
-              <Button size="sm" variant="filled" onClick={() => reviewChange(id, 'keep', f.path)}>Keep file</Button>
-              {!f.binary && <Button size="sm" variant="gray" onClick={() => reviewChange(id, 'undo', f.path)}>Undo file</Button>}
+              <DlButton small variant="primary" onClick={() => reviewChange(id, 'keep', f.path)}>Keep file</DlButton>
+              {!f.binary && <DlButton small onClick={() => reviewChange(id, 'undo', f.path)}>Undo file</DlButton>}
             </>
           ) : f.state && STATE[f.state]}
         </span>
@@ -69,7 +69,7 @@ export function ReviewCard({ ev }: { ev: ReviewEvent }) {
         <Icon name="diff" small />
         <span className="pd-title">Review {plural(count, 'change')}</span>
       </div>
-      <div className="pd-actions"><Button size="sm" variant="filled" onClick={() => reviewChange(ev.id, 'keep')}>Keep all</Button></div>
+      <div className="pd-actions"><DlButton small variant="primary" onClick={() => reviewChange(ev.id, 'keep')}>Keep all</DlButton></div>
       {ev.files.map((f) => <FileReview key={f.path} id={ev.id} f={f} />)}
     </Panel>
   );

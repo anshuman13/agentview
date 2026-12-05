@@ -63,7 +63,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(split.locator('.fn-swatch').first()).toHaveCSS('background-color', seg);
     }
     // Value chips (view and range) and every portfolio stat stay inside the page.
-    for (const chip of await page.locator('.fn-ranges button').all()) await inPage(chip);
+    for (const chip of await page.locator('.fn-ranges [role=radio]').all()) await inPage(chip);
     for (const stat of await page.locator('.fn-stat').all()) await inPage(stat);
     // MSFT and others are held without a synced buy, so Realised says the older trades are missing.
     await expect(page.locator('.fn-portfolio .fn-gap')).toContainText('are not in the IB sync');
@@ -198,13 +198,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.emulateMedia({ colorScheme: scheme });
     await p.goto('/?page=finance&symbol=SPX.CBOE');
     await expect(p.locator('.fn-stock .fn-plot')).toBeVisible();
-    await p.locator('.fn-stock .fn-ranges').getByRole('button', { name: '10Y' }).click();
+    await p.locator('.fn-stock .fn-ranges').getByRole('radio', { name: '10Y' }).click();
     await p.locator('.fn-scale').getByRole('radio', { name: 'Log' }).click();
     await expect(p.getByRole('img', { name: 'SPX closes, 10Y, log scale' })).toBeAttached();
     await expect(p.locator('.fn-stock')).toContainText('History from');
     await expect(p.locator('.fn-stock .fn-stat')).toHaveCount(8);
     await expect(p.locator('.fn-tenors')).toHaveCount(0);
-    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges button', '.fn-scale', '.fn-stock .fn-chart', '.fn-stock .fn-plot', '.fn-stock .fn-stat']);
+    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges [role=radio]', '.fn-scale', '.fn-stock .fn-chart', '.fn-stock .fn-plot', '.fn-stock .fn-stat']);
     await p.close();
   });
 
@@ -228,7 +228,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.locator('.fn-hits').getByText('Advanced Micro Devices Inc').click();
     await expect(p.locator('.fn-stock .fn-plot')).toBeVisible();
     await expect(p.locator('.fn-stock').getByRole('button', { name: 'Add to watchlist' })).toBeVisible();
-    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges button', '.fn-stock .fn-chart', '.fn-stock .fn-stat']);
+    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges [role=radio]', '.fn-stock .fn-chart', '.fn-stock .fn-stat']);
     await p.close();
   });
 
@@ -237,7 +237,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.emulateMedia({ colorScheme: scheme });
     await p.goto('/?page=finance&symbol=AAPL');
     await expect(p.locator('.fn-stock .fn-plot')).toBeVisible();
-    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges button', '.fn-stock .fn-chart', '.fn-stock .fn-stat', '.fn-earnings', '.fn-options .fn-table-wrap']);
+    await inColumn(p, ['.fn-stock .fn-watch-top', '.fn-stock .fn-ranges [role=radio]', '.fn-stock .fn-chart', '.fn-stock .fn-stat', '.fn-earnings', '.fn-options .fn-table-wrap']);
     // The options snapshot has six rows (bid to break-even) for the call and the put; the earnings preview shows.
     await expect(p.locator('.fn-options tbody tr')).toHaveCount(6);
     await expect(p.locator('.fn-options thead')).toContainText('Put');
@@ -268,7 +268,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(p.locator('.fn-personal')).toBeVisible();
     for (const label of ['Income', 'Cash', 'Mortgage', 'Budget', 'Pension', 'Net worth']) await expect(p.locator('.fn-personal').getByText(label, { exact: true }).first()).toBeVisible();
     await expect(p.locator('.fn-pairs .fn-bars-row')).toHaveCount(12);
-    await inColumn(p, ['.fn-views', '.fn-personal .fn-stat', '.fn-personal .fn-table-wrap', '.fn-pairs', '.fn-personal .fn-chart', '.fn-personal .fn-ranges button']);
+    await inColumn(p, ['.fn-views', '.fn-personal .fn-stat', '.fn-personal .fn-table-wrap', '.fn-pairs', '.fn-personal .fn-chart', '.fn-personal .fn-ranges [role=radio]']);
     for (const el of await p.locator('.fn-personal .fn-plot').all()) {
       const b = await box(el);
       expect(b.x + b.width).toBeLessThanOrEqual(p.viewportSize()!.width);

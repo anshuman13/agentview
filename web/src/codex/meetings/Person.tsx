@@ -1,4 +1,4 @@
-import { EmptyState, IconButton, Row, Section, sectionCount } from '../../ui';
+import { DlIconButton, EmptyState, ListRow, sectionCount, SectionHeader } from '../../ui';
 import { copyText, openMeeting, setView, useEscapeBack } from '../view';
 import { plural } from '../../ui/util';
 import { questionKey } from '../data/meetings/meetings';
@@ -28,13 +28,13 @@ export function Person({ name }: { name: string }) {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <IconButton icon="arrow-left" label="Back" onClick={back} />
-        <IconButton icon="copy" label="Copy as Markdown" onClick={copy} />
+        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
+        <DlIconButton icon="copy" label="Copy as Markdown" onClick={copy} />
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
-          <div className="mt-title"><Section label={shown} /></div>
-          <Row plain className="mt-person" leading={<Avatars people={[shown]} />} title={email || plural(mine.length, 'meeting')} meta={email ? plural(mine.length, 'meeting') : undefined} />
+          <div className="mt-title"><SectionHeader label={shown} /></div>
+          <ListRow size="nav" className="mt-person" icon={<Avatars people={[shown]} />} label={email || plural(mine.length, 'meeting')} description={email ? plural(mine.length, 'meeting') : undefined} />
 
           {inbox.dm && <SlackDm dm={inbox.dm} />}
           <Asks name={name} rows={waiting} />
@@ -45,7 +45,7 @@ export function Person({ name }: { name: string }) {
           <Commitments name={name} commitments={commitments} />
 
           <section className="mt-sec">
-            <Section label={`Raise with ${firstName(shown)}`} count={sectionCount(points.length)} />
+            <SectionHeader label={`Raise with ${firstName(shown)}`} count={sectionCount(points.length)} />
             {points.length > 0 && <PointList points={points} person={false} />}
             <AddPoint person={name} profile={mine[0]?.profile ?? 'work'} />
           </section>
@@ -54,14 +54,14 @@ export function Person({ name }: { name: string }) {
 
           {pins.length > 0 && (
             <section className="mt-sec">
-              <Section label="Pinned" count={sectionCount(pins.length)} />
+              <SectionHeader label="Pinned" count={sectionCount(pins.length)} />
               <PinList pins={pins} onOpen={(r) => openMeeting({ profile: r.profile, id: r.meeting_id! })} />
             </section>
           )}
 
           <section className="mt-sec">
-            <Section label="Meetings" count={sectionCount(mine.length)} />
-            {mine.length > 0 ? <Group rows={mine} name={name} row={(m) => <MeetingRow key={m.profile + m.id} m={m} now={now} />} /> : <EmptyState size="sm" icon="calendar" area="meetings" title="No meetings" />}
+            <SectionHeader label="Meetings" count={sectionCount(mine.length)} />
+            {mine.length > 0 ? <Group rows={mine} name={name} row={(m) => <MeetingRow key={m.profile + m.id} m={m} now={now} />} /> : <EmptyState look="line" size="sm" icon="calendar" area="meetings" title="No meetings" />}
           </section>
 
           <WikiClaims name={name} claims={claims} pageTitle={pageTitle} />

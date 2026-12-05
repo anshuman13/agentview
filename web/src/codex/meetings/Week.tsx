@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAssistantTable } from '../data';
-import { Button, EmptyState, Row, Section as Head } from '../../ui';
+import { DlButton, EmptyState, ListRow, SectionHeader } from '../../ui';
 import { dayLabel } from '../data/dates';
 import { hoursText, weekReview } from '../data/load';
 import { unanswered, waitingByPerson } from '../data/tasks/review';
@@ -19,7 +19,7 @@ function Section({ title, rows }: { title: string; rows: ReactNode[] }) {
   if (!rows.length) return null;
   return (
     <section className="mt-wk-sec">
-      <Head label={title} count={rows.length} />
+      <SectionHeader label={title} count={rows.length} />
       <div className="as-group">{rows.slice(0, MAX)}</div>
       {rows.length > MAX && <div className="mt-load-share">+{rows.length - MAX} more</div>}
     </section>
@@ -56,24 +56,24 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
       <div className="mt-log-bar mt-week-bar">
         <span className="mt-load-share">Since {dayLabel(r.start)}: {plural(r.meetings, 'meeting')}, {hoursText(r.hours)}</span>
         <span className="mt-week-acts">
-          <Button icon="checklist" title="Done, slipped, stuck and waiting tasks" onClick={() => setReview(!review)}><span>{review ? 'Summary' : 'Review'}</span></Button>
-          <Button icon="copy" title="Copy the week as Markdown" onClick={copy}><span>Copy as Markdown</span></Button>
+          <DlButton icon="checklist" title="Done, slipped, stuck and waiting tasks" onClick={() => setReview(!review)}><span>{review ? 'Summary' : 'Review'}</span></DlButton>
+          <DlButton icon="copy" title="Copy the week as Markdown" onClick={copy}><span>Copy as Markdown</span></DlButton>
         </span>
       </div>
       {review ? <Review now={now} /> : <>
       <WeekGoals now={now} />
       <Section title="Decisions" rows={r.decisions.map((d, i) => (
-        <Row key={i} lines={2} title={d.text} meta={`${meetingTitle(d.meeting)} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} />
+        <ListRow size="nav" key={i} label={d.text} description={`${meetingTitle(d.meeting)} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} tabIndex={0} />
       ))} />
       <Section title="New claims" rows={r.claims.map((f) => (
-        <Row key={f.profile + f.id} lines={2} title={text(f.text)} onClick={() => setView({ list: 'wiki', open: f.page_id ?? null, anchor: null })} />
+        <ListRow size="nav" key={f.profile + f.id} label={text(f.text)} onClick={() => setView({ list: 'wiki', open: f.page_id ?? null, anchor: null })} tabIndex={0} />
       ))} />
-      <Section title="Tasks done" rows={r.done.map((i) => <Row key={i.profile + i.id} plain title={shownTitle(i)} />)} />
+      <Section title="Tasks done" rows={r.done.map((i) => <ListRow size="nav" key={i.profile + i.id} label={shownTitle(i)} />)} />
       <Section title="Open meeting actions" rows={r.open.map((i) => {
         const m = byKey.get(`${i.profile}:${i.meeting_id}`);
-        return <Row key={i.profile + i.id} title={shownTitle(i)} meta={m && meetingTitle(m)} onClick={() => m && openMeeting(m)} />;
+        return <ListRow size="nav" key={i.profile + i.id} label={shownTitle(i)} description={m && meetingTitle(m)} onClick={() => m && openMeeting(m)} tabIndex={0} />;
       })} />
-      {empty && <EmptyState size="sm" icon="calendar" area="meetings" title="Nothing this week yet" />}
+      {empty && <EmptyState look="line" size="sm" icon="calendar" area="meetings" title="Nothing this week yet" />}
       </>}
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, netWorth, recentPayslips, WORTH_RANGES, worthSeries, type Payslip, type PersonalData, type WorthRange } from '../../../shared/personal';
-import { Button, Chip, EmptyState, IconButton, Pressable, Section, Skeleton } from '../ui';
+import { DlButton, DlIconButton, EmptyState, Pressable, SectionHeader, Skeleton, SegmentedControl } from '../ui';
 import { LineChart, PairBars, chartColor } from './charts';
 import { Stat } from './Portfolio';
 import { ymd } from '../../../shared/util';
@@ -14,7 +14,7 @@ const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleD
 const pct = (n: number | null) => (n === null ? '-' : `${n.toLocaleString('nb-NO')} %`);
 const asOf = (day: string | null) => (day ? `as of ${day}` : undefined);
 type OnEdit = (edit: PersonalEdit) => void;
-const editButton = (label: string, onClick: () => void, icon = 'edit') => <IconButton icon={icon} label={label} size="sm" onClick={onClick} />;
+const editButton = (label: string, onClick: () => void, icon = 'edit') => <DlIconButton icon={icon} label={label} onClick={onClick} />;
 
 const extrasText = (p: Payslip) => p.extras.map((e) => `${e.label} ${amount(e.amount)}`).join(', ') || '-';
 
@@ -24,13 +24,13 @@ function Income({ data, year, onEdit }: { data: PersonalData; year: number; onEd
   const months = [...data.payslips].sort((a, b) => b.month.localeCompare(a.month));
   if (!months.length && !years.length) return (
     <div>
-      <Section label="Income" action={add} />
+      <SectionHeader label="Income" meta={add} />
       <span className="fn-note">No payslips yet. Import them with the finance tool's import_payslips.</span>
     </div>
   );
   return (
     <div>
-      <Section label="Income" action={add} />
+      <SectionHeader label="Income" meta={add} />
       <div className="fn-stats">
         <Stat label={`Gross ${year}`} value={nok(ytd.gross)} note={`${ytd.months} ${ytd.months === 1 ? 'month' : 'months'}`} />
         <Stat label={`Tax ${year}`} value={nok(ytd.tax)} />
@@ -87,7 +87,7 @@ function Cash({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
   const { total, monthsCovered } = cashSummary(data);
   return (
     <div>
-      <Section label="Cash" action={editButton('Add cash account', () => onEdit({ kind: 'cash' }), 'add')} />
+      <SectionHeader label="Cash" meta={editButton('Add cash account', () => onEdit({ kind: 'cash' }), 'add')} />
       <div className="fn-stats">
         <Stat label="Total cash" value={nok(total)} note={monthsCovered === null ? 'covers - months of outgoings' : `covers ${monthsCovered.toLocaleString('nb-NO')} months of outgoings`} />
       </div>
@@ -117,7 +117,7 @@ function Mortgage({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
   const split = mortgageSplit(m);
   return (
     <div>
-      <Section label="Mortgage" action={editButton('Edit mortgage', () => onEdit({ kind: 'mortgage' }))} />
+      <SectionHeader label="Mortgage" meta={editButton('Edit mortgage', () => onEdit({ kind: 'mortgage' }))} />
       <div className="fn-stats">
         <Stat label="Property value" value={nok(m.propertyValue)} note={asOf(m.valueAsOf)} />
         <Stat label="Balance" value={nok(m.balance)} note={asOf(m.asOf)} />
@@ -136,7 +136,7 @@ function Budget({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
   const b = budgetSummary(data);
   return (
     <div>
-      <Section label="Budget" action={editButton('Edit budget', () => onEdit({ kind: 'budget' }))} />
+      <SectionHeader label="Budget" meta={editButton('Edit budget', () => onEdit({ kind: 'budget' }))} />
       <div className="fn-stats">
         <Stat label="Monthly income" value={nok(b.income)} note={data.budget.income === null ? 'average net of the last 3 payslips' : undefined} />
         <Stat label="Outgoings" value={nok(b.outgoings)} />
@@ -165,7 +165,7 @@ function Pension({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
   const p = data.pension;
   return (
     <div>
-      <Section label="Pension" action={editButton('Edit pension', () => onEdit({ kind: 'pension' }))} />
+      <SectionHeader label="Pension" meta={editButton('Edit pension', () => onEdit({ kind: 'pension' }))} />
       <div className="fn-stats">
         <Stat label="Balance" value={nok(p.balance)} note={asOf(p.asOf)} />
         <Stat label="Employer rate" value={pct(p.ratePct)} />
@@ -178,10 +178,10 @@ function NetWorth({ data, investments, now }: { data: PersonalData; investments:
   const [range, setRange] = useState<WorthRange>('1Y');
   const w = netWorth(data, investments);
   const pts = worthSeries(data.snapshots, range, ymd(now));
-  const ranges = <span className="fn-ranges">{WORTH_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>;
+  const ranges = <span className="fn-ranges"><SegmentedControl label="Range" options={WORTH_RANGES.map((v) => ({ value: v, label: v }))} value={range} onChange={setRange} /></span>;
   return (
     <div>
-      <Section label="Net worth" action={ranges} />
+      <SectionHeader label="Net worth" meta={ranges} />
       <div className="fn-stats">
         <Stat label="Total" value={nok(w.total)} />
         <Stat label="Cash" value={nok(w.cash)} />
@@ -198,7 +198,7 @@ function NetWorth({ data, investments, now }: { data: PersonalData; investments:
 
 export function Personal({ page, error, reload, now }: { page: PersonalPage | null; error: string | null; reload: () => void; now: number }) {
   const [edit, setEdit] = useState<PersonalEdit | null>(null);
-  if (error) return <EmptyState size="sm" icon="graph-line" title="Could not load My finances" hint={error} action={<Button size="sm" onClick={reload}>Retry</Button>} />;
+  if (error) return <EmptyState look="line" size="sm" icon="graph-line" title="Could not load My finances" hint={error} action={<DlButton small onClick={reload}>Retry</DlButton>} />;
   if (!page) return <Skeleton />;
   return (
     <div className="fn-personal">

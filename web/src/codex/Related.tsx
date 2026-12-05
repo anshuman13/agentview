@@ -4,7 +4,7 @@ import { useAssistantData, useCodex } from './data';
 import { related, relatedToTask, type Related as Hit } from './data/ask/search';
 import { dayLabel } from './data/dates';
 import { Icon } from '../ui/Icon';
-import { Row, Section } from '../ui';
+import { ListRow, SectionHeader } from '../ui';
 import { safeHref } from '../ui/util';
 import { openMeeting, setView } from './view';
 import { MEMORY } from './wiki/shared';
@@ -28,18 +28,17 @@ function RelatedList({ hits }: { hits: Hit[] }) {
   if (!hits.length) return null;
   return (
     <div className="as-rel" role="group" aria-label="Related">
-      <Section label="Related" count={hits.length} />
+      <SectionHeader label="Related" count={hits.length} />
       {hits.map((h) => {
         const common = {
-          leading: <Icon name={ICON[h.kind]} small />,
-          title: <><span className="sr-only">{KIND[h.kind]}: </span>{h.title}</>,
-          meta: h.kind === 'meeting' && h.at > 0 ? dayLabel(h.at) : KIND[h.kind],
+          icon: ICON[h.kind],
+          label: <><span className="sr-only">{KIND[h.kind]}: </span>{h.title}</>,
+          description: h.kind === 'meeting' && h.at > 0 ? dayLabel(h.at) : KIND[h.kind],
           onMouseDown: keep,
         };
         return h.kind === 'slack'
-          ? <Row key={h.kind + h.id} {...common} href={safeHref(h.url)} />
-          : <Row key={h.kind + h.id} {...common}
-            onClick={leave(() => (h.kind === 'meeting' ? openMeeting(h) : setView({ list: 'wiki', open: h.page ?? MEMORY, anchor: h.id, person: null })))} />;
+          ? <ListRow size="nav" key={h.kind + h.id} {...common} href={safeHref(h.url)} />
+          : <ListRow size="nav" key={h.kind + h.id} {...common} onClick={leave(() => (h.kind === 'meeting' ? openMeeting(h) : setView({ list: 'wiki', open: h.page ?? MEMORY, anchor: h.id, person: null })))} tabIndex={0} />;
       })}
     </div>
   );

@@ -1,7 +1,7 @@
 import { useSyncStatus } from '../data';
 import { clock } from '../tasks/time';
 import { scanText } from '../nav';
-import { Button, Row } from '../../ui';
+import { DlButton, ListRow } from '../../ui';
 import { openConnectors } from '../../ops/mcpActions';
 
 const ACCOUNT_OF: Record<string, string> = { 'calendar:work': 'alt', 'calendar:personal': 'main' };
@@ -14,9 +14,7 @@ export function CalendarSyncBanner() {
   return (
     <div className="as-group">
       {bad.map((h) => (
-        <Row key={h.scan} title={`Calendar sync failed${h.scan === 'calendar:personal' ? ' (personal)' : bad.length > 1 ? ' (work)' : ''}`}
-          meta={h.ok ? `Last synced ${clock(h.ok)}` : 'Never synced'}
-          action={<Button size="sm" onClick={() => void openConnectors(ACCOUNT_OF[h.scan])}>Reconnect</Button>} />
+        <ListRow size="nav" key={h.scan} label={`Calendar sync failed${h.scan === 'calendar:personal' ? ' (personal)' : bad.length > 1 ? ' (work)' : ''}`} description={h.ok ? `Last synced ${clock(h.ok)}` : 'Never synced'} actions={<DlButton small onClick={() => void openConnectors(ACCOUNT_OF[h.scan])}>Reconnect</DlButton>} />
       ))}
     </div>
   );

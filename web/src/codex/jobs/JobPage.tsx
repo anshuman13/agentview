@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Job } from '../data/wiki/wiki';
-import { Button, IconButton, Row, Section, Switch, TextField, useReturnFocus } from '../../ui';
+import { DlButton, DlIconButton, ListRow, SectionHeader, Switch, TextField, useReturnFocus } from '../../ui';
 import { useOnUnmount } from '../../ui/util';
 import { setView, useEscapeBack } from '../view';
 import { useMinute } from '../tasks/split';
@@ -50,13 +50,13 @@ export function JobPage({ j }: { j: Job }) {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <IconButton icon="arrow-left" label="Back" title="Back to jobs" onClick={back} />
-        <Button variant="plain" size="sm" onClick={back}>Jobs</Button>
+        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
+        <DlButton variant="ghost" small onClick={back}>Jobs</DlButton>
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
           <TextField bare ref={nameInput} className="wk-title jb-name" value={name} placeholder="Job name" aria-label="Job name" onChange={(e) => setName(e.target.value)} onBlur={save} />
-          <Section label={j.profile === 'work' ? 'Work account' : 'Personal account'} action={<JobActions j={j} prompt={prompt} nameInput={nameInput} back={back} />} />
+          <SectionHeader label={j.profile === 'work' ? 'Work account' : 'Personal account'} meta={<JobActions j={j} prompt={prompt} nameInput={nameInput} back={back} />} />
           <JobWhen j={j} custom={custom} setCustom={setCustom} customOk={customOk} saveCustom={saveCustom} />
           <section className="mt-sec">
             <h2>Prompt</h2>
@@ -68,7 +68,7 @@ export function JobPage({ j }: { j: Job }) {
           {(!j.repo || jobProvider(j) === 'claude') && <JobAccount j={j} />}
           {!j.repo && <JobTools j={j} />}
           <div className="as-group" key={j.id}>
-            {!j.repo && <Row plain title="Only push when it found something" meta="A reply starting with NOTHING NEW is kept in the runs but not pushed" trailing={<Switch checked={!!j.quiet} aria-label="Only push when it found something" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; void store.editRow('jobs', j, { quiet: on ? 1 : 0 }); }} />} />}
+            {!j.repo && <ListRow size="nav" label="Only push when it found something" description="A reply starting with NOTHING NEW is kept in the runs but not pushed" trailing={<Switch checked={!!j.quiet} aria-label="Only push when it found something" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; void store.editRow('jobs', j, { quiet: on ? 1 : 0 }); }} />} />}
             <RunsRow latest={list[0]} onOpen={() => setRunsOpen(true)} />
           </div>
           <JobTasks tasks={tasks} id={j.id} />

@@ -5,7 +5,7 @@ import { estimateMin, focusTitle, minutesText } from './data/tasks/plan';
 import { appendSession } from './data/tasks/timeLog';
 import { apiUrl, fetchJson } from '../app/api';
 import { Icon } from '../ui/Icon';
-import { Button, cssVars, toast } from '../ui';
+import { cssVars, DlButton, toast } from '../ui';
 import { save, stored } from '../ui/util';
 
 import { shownTitle, UNTITLED } from '../../../shared/util';
@@ -111,8 +111,8 @@ export function FocusBar() {
         <Icon name="watch" small />
         <span className="as-focus-title">{focusTitle(title).slice(7) || UNTITLED}</span>
         {left > 0
-          ? <><span className="as-focus-time" role="timer">{elapsed(left)}</span><Button size="sm" icon="debug-stop" aria-label="Stop the focus timer" onClick={stopFocus}>Stop</Button></>
-          : <><span className="as-focus-time over">Time's up</span><Button size="sm" onClick={stopFocus}>Log {LENGTH}m</Button><Button size="sm" onClick={discardFocus}>Discard</Button></>}
+          ? <><span className="as-focus-time" role="timer">{elapsed(left)}</span><DlButton small icon="debug-stop" aria-label="Stop the focus timer" onClick={stopFocus}>Stop</DlButton></>
+          : <><span className="as-focus-time over">Time's up</span><DlButton small onClick={stopFocus}>Log {LENGTH}m</DlButton><DlButton small onClick={discardFocus}>Discard</DlButton></>}
       </div>
     );
   }
@@ -124,7 +124,7 @@ export function FocusBar() {
       <Icon name="watch" small />
       <span className="as-focus-title">{focusTitle(title).slice(7) || UNTITLED}</span>
       <span className="as-focus-time" role="timer">{elapsed(ms)}{est != null && <span className="muted"> / {minutesText(est)}</span>}</span>
-      <Button size="sm" icon="debug-stop" aria-label="Stop the focus timer" onClick={stopFocus}>Stop</Button>
+      <DlButton small icon="debug-stop" aria-label="Stop the focus timer" onClick={stopFocus}>Stop</DlButton>
     </div>
   );
 }

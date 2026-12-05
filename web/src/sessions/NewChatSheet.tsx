@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { appSettings } from '../app/appSettings';
 import { knownModels, recentInRepo, startChat, startModel, startProvider } from '../app/newChat';
 import { useStore } from '../app/store';
-import { Button, Chip, Dialog, Row, Section, Select } from '../ui';
+import { Dialog, DlButton, FilterChip, ListRow, SectionHeader, Select } from '../ui';
 import { Icon } from '../ui/Icon';
 import { START_MODES, checkedModel, newestModels } from '../../../shared/providers';
 import type { Provider } from '../../../shared/protocol';
@@ -36,19 +36,19 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
   };
   return (
     <Dialog bare title="New chat" onClose={onClose}>
-      <Section label="Start as" />
+      <SectionHeader label="Start as" />
       <div className="ui-group">
         <div className="ui-fields">
-          <div className="gl-chips">{START_MODES.map((m) => <Chip key={m.label} on={m === start} onClick={() => setStart(m)}>{m.label}</Chip>)}</div>
+          <div className="gl-chips">{START_MODES.map((m) => <FilterChip key={m.label} on={m === start} onClick={() => setStart(m)}>{m.label}</FilterChip>)}</div>
         </div>
       </div>
       {providers.filter((p) => p.enabled).length > 1 && (
         <>
-          <Section label="Provider" />
+          <SectionHeader label="Provider" />
           <div className="ui-group">
             <div className="ui-fields">
               <div className="gl-chips">
-                {providers.map((p) => <Chip key={p.id} on={p.id === provider} disabled={!p.enabled} onClick={() => { setProvider(p.id); setModel(startModel(p.id)); }}>{p.label}</Chip>)}
+                {providers.map((p) => <FilterChip key={p.id} on={p.id === provider} disabled={!p.enabled} onClick={() => { setProvider(p.id); setModel(startModel(p.id)); }}>{p.label}</FilterChip>)}
               </div>
               {providers.filter((p) => !p.enabled && p.note).map((p) => <div key={p.id} className="gl-note">{`${p.label}: ${p.note}`}</div>)}
             </div>
@@ -57,7 +57,7 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
       )}
       {!fixed && (
         <>
-          <Section label="Repo" />
+          <SectionHeader label="Repo" />
           <div className="ui-group">
             <label className="as-date-row">
               <Icon name="repo" /><span>Repo</span>
@@ -71,23 +71,23 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
       )}
       {recent.length > 0 && (
         <>
-          <Section label="Continue" />
+          <SectionHeader label="Continue" />
           <div className="ui-group">
-            {recent.map((s) => <Row key={s.sessionId} lines={1} leading={<Icon name="history" />} title={s.title.trim() || UNTITLED} meta={since(s.lastModified)} onClick={() => resume(s.sessionId)} />)}
+            {recent.map((s) => <ListRow size="nav" key={s.sessionId} icon={<Icon name="history" />} label={s.title.trim() || UNTITLED} description={since(s.lastModified)} onClick={() => resume(s.sessionId)} tabIndex={0} />)}
           </div>
         </>
       )}
       {models.length > 0 && (
         <>
-          <Section label="Model" />
+          <SectionHeader label="Model" />
           <div className="ui-group">
             <div className="ui-fields">
-              <div className="gl-chips">{models.map((m) => <Chip key={m.value} on={m.value === checked} onClick={() => setModel(m.value)}>{m.displayName || m.value}</Chip>)}</div>
+              <div className="gl-chips">{models.map((m) => <FilterChip key={m.value} on={m.value === checked} onClick={() => setModel(m.value)}>{m.displayName || m.value}</FilterChip>)}</div>
             </div>
           </div>
         </>
       )}
-      <div className="gl-actions"><Button variant="filled" size="lg" onClick={go}>Start</Button></div>
+      <div className="gl-actions"><DlButton variant="primary" onClick={go}>Start</DlButton></div>
     </Dialog>
   );
 }

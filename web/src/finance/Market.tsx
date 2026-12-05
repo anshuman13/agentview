@@ -1,5 +1,5 @@
 import { STRESS_NOTE, vixTerm } from '../../../shared/market';
-import { Section, Tooltip } from '../ui';
+import { SectionHeader, Tooltip } from '../ui';
 import { cx } from '../ui/util';
 import { CurveChart, chartColor } from './charts';
 import type { MarketPage } from './marketApi';
@@ -14,7 +14,7 @@ export function VixTerm({ market }: { market: MarketPage }) {
   const term = vixTerm(market.gauges, market.closes);
   return (
     <div>
-      <Section label="Term structure" action={term.at ? <span className="fn-note">as of {when(term.at)}</span> : undefined} />
+      <SectionHeader label="Term structure" meta={term.at ? <span className="fn-note">as of {when(term.at)}</span> : undefined} />
       <figure className="fn-chart">
         {term.stress && <figcaption><span className="fn-stress">{STRESS_NOTE}</span></figcaption>}
         <CurveChart

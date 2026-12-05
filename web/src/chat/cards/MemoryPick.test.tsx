@@ -3,14 +3,14 @@ import { createRequire } from 'node:module';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as data from '../../codex/data';
-import * as rowModule from '../../ui/Row';
-import * as buttonModule from '../../ui/Button';
+import * as rowModule from '../../ui/ListRow';
+import * as buttonModule from '../../ui/DlButton';
 import * as chatApi from '../chatApi';
 import type { Fact } from '../../codex/data/wiki/wiki';
 import type { MemoryFile } from './memoryLogic';
 
-const RealRow = rowModule.Row;
-const RealButton = buttonModule.Button;
+const RealRow = rowModule.ListRow;
+const RealButton = buttonModule.DlButton;
 const rows: ComponentProps<typeof RealRow>[] = [];
 const buttons: ComponentProps<typeof RealButton>[] = [];
 let facts: Fact[] = [];
@@ -27,8 +27,8 @@ vi.mock('react', () => ({
 }));
 vi.mock('../../codex/data', () => ({ ...data, useAssistantStore: () => store, useAssistantTable: () => [] }));
 vi.mock('../../ui/Dialog', () => ({ Dialog: ({ children }: { children: ReactNode }) => <>{children}</> }));
-vi.mock('../../ui/Row',() => ({ Row: (p: ComponentProps<typeof RealRow>) => { rows.push(p); return <RealRow {...p} />; } }));
-vi.mock('../../ui/Button', () => ({ ...buttonModule, Button: (p: ComponentProps<typeof RealButton>) => { buttons.push(p); return <RealButton {...p} />; } }));
+vi.mock('../../ui/ListRow', () => ({ ...rowModule, ListRow: (p: ComponentProps<typeof RealRow>) => { rows.push(p); return <RealRow {...p} />; } }));
+vi.mock('../../ui/DlButton', () => ({ ...buttonModule, DlButton: (p: ComponentProps<typeof RealButton>) => { buttons.push(p); return <RealButton {...p} />; } }));
 vi.mock('../chatApi', () => ({ ...chatApi, removeMemory: async (path: string) => { removed.push(path); return { raw: '', lines: [] }; } }));
 const { GivenClaims, MemoryPick } = await import('./Memory');
 
@@ -47,9 +47,9 @@ describe('GivenClaims', () => {
     const html = renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={() => {}} />);
     expect(html).toContain('From the wiki');
     expect(html).toContain('New chats get these');
-    expect(html).not.toContain('Remember</button>');
+    expect(html).not.toContain('Remember</span></button>');
     expect(html).not.toContain('Nothing from the wiki yet');
-    expect(html.match(/class="ui-row[ "]/g)).toHaveLength(2);
+    expect(html.match(/class="lr lr-nav[ "]/g)).toHaveLength(2);
     expect(html).toContain('Ship small diffs');
     expect(html).toContain('Ask before pushing');
     expect(html).not.toContain('Disputed rule');
@@ -60,9 +60,9 @@ describe('GivenClaims', () => {
   it('says how many claims new chats do not get', () => {
     const many = Array.from({ length: 17 }, (_, i) => fact({ id: `p${i}`, text: `Preference ${i}`, at: now - i * 1000 }));
     const html = renderToStaticMarkup(<GivenClaims facts={many} cwd="/w/repo" onClose={() => {}} />);
-    expect(html.match(/class="ui-row[ "]/g)).toHaveLength(15);
+    expect(html.match(/class="lr lr-nav[ "]/g)).toHaveLength(15);
     expect(html).toContain('2 more not given: new chats get the 15 newest, up to 1500 characters');
-    expect(html).toContain('Open Memory</button>');
+    expect(html).toContain('Open Memory</span></button>');
     expect(renderToStaticMarkup(<GivenClaims facts={many.slice(0, 3)} cwd="/w/repo" onClose={() => {}} />)).not.toContain('more not given');
   });
 
@@ -70,14 +70,14 @@ describe('GivenClaims', () => {
     const html = renderToStaticMarkup(<GivenClaims facts={[]} cwd="/w/repo" onClose={() => {}} />);
     expect(html).toContain('From the wiki');
     expect(html).toContain('Nothing from the wiki yet');
-    expect(html).not.toContain('Remember</button>');
+    expect(html).not.toContain('Remember</span></button>');
   });
 
   it('retires a claim from its More menu', () => {
     facts = [fact({ id: 'a', text: 'Ship small diffs' }), fact({ id: 'b', text: 'Ask before pushing' })];
     rows.length = 0;
     renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={() => {}} />);
-    const items = (rows.find((r) => r.title === 'Ship small diffs')!.menu as ReactElement<{ children: ReactElement<{ icon: string; children: string; onClick: () => void }>[] }>).props.children;
+    const items = (rows.find((r) => r.label === 'Ship small diffs')!.menu as ReactElement<{ children: ReactElement<{ icon: string; children: string; onClick: () => void }>[] }>).props.children;
     expect(items.map((i) => [i.props.icon, i.props.children])).toEqual([['book', 'Open in wiki'], ['archive', 'Retire']]);
     items[1].props.onClick();
     expect(facts.find((f) => f.id === 'a')?.state).toBe('retired');
@@ -93,7 +93,7 @@ describe('MemoryPick', () => {
     states.push([file]);
     const html = renderToStaticMarkup(<MemoryPick cwd="/w/repo" onClose={() => {}} />);
     expect(html).toContain('Prefers short replies · Memory · .claude<');
-    expect(html).toContain('<span class="ui-row-trail">14w ago');
+    expect(html).toContain('Stale</span>14w ago');
     expect(html).toContain('>Stale<');
   });
 

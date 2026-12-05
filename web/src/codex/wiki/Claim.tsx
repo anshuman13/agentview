@@ -1,7 +1,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import { contestOf, sourcesOf, type Fact } from '../data/wiki/wiki';
 import type { Mentions } from '../data/meetings/mentions';
-import { DlButton, DlIconButton, Row, TextField } from '../../ui';
+import { DlButton, DlIconButton, ListRow, TextField } from '../../ui';
 import { ago } from '../../ui/util';
 import { SourceChip } from './Chips';
 import { ClaimMenu } from './ClaimMenu';
@@ -62,19 +62,16 @@ export const Claim = memo(function Claim({ fact, old, page, flash, mentions, sta
   };
   return (
     <li className={`wk-item${flash ? ' flash' : ''}`} id={`claim-${fact.id}`}>
-        <Row plain lines={2}
-          title={editing ? (
+        <ListRow size="nav" label={editing ? (
             <ClaimTextForm draft={draft} setDraft={setDraft} onSave={save} onCancel={() => setEditing(false)} rows={2} />
-          ) : fact.text}
-          meta={editing ? undefined : (
+          ) : fact.text} description={editing ? undefined : (
             <>
               {ungiven && <span>Not given to chats</span>}
               {proposed && <span>Proposed</span>}
               {c && <span>Contested by {c.by} - {ago(c.at, ' ago')}</span>}
               {sources[0] && <SourceChip s={sources[0]} />}
             </>
-          )}
-          trailing={buttons.map((b) => button[b])} />
+          )} trailing={buttons.map((b) => button[b])} />
       {contesting && (
         <div className="wk-contest-form">
           <TextField look="dl" multiline autoFocus rows={2} value={note} aria-label="Why this claim is wrong" placeholder="What is wrong or out of date? Link a source if you have one." onChange={(e) => setNote(e.target.value)}

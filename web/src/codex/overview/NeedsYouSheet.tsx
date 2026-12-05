@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { ItemRow } from '../data/sync';
-import { AskRow, Button, Dialog, IconButton, Row, Section, sectionCount, toast } from '../../ui';
+import { AskRow, Dialog, DlButton, DlIconButton, ListRow, sectionCount, SectionHeader, toast } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { Fold } from '../Fold';
 import { CAP } from '../data/tasks/needsYou';
@@ -24,7 +24,7 @@ function IgnoredToday({ list }: { list: Ignored[] }) {
     <Fold id="ignored-today" title="Ignored today" count={list.length} remember={false}>
       <div className="as-group ov-queue-group">
         {(all ? list : list.slice(0, CAP)).map((e) => (
-          <Row key={e.url} plain lines={1} title={e.from} meta={e.gist} action={<IconButton size="sm" icon="link-external" label="Open" href={safeHref(e.url)} />} />
+          <ListRow size="nav" key={e.url} label={e.from} description={e.gist} actions={<DlIconButton icon="link-external" label="Open" href={safeHref(e.url)} />} />
         ))}
         {!all && list.length > CAP && <AskRow title={`Show all ${list.length}`} onClick={() => setAll(true)} />}
       </div>
@@ -44,7 +44,7 @@ export function NeedsYouSheet({ needs, queue, ignored, now, onClose, onAsk }: { 
   };
   return (
     <Dialog bare title="Needs you" onClose={onClose}>
-      <Section label="Needs you" count={sectionCount(needs.rows.length + queue.length)} />
+      <SectionHeader label="Needs you" count={sectionCount(needs.rows.length + queue.length)} />
       <NeedsYou n={needs} now={now} onShowOld={showOld} />
       <ReplyQueue rows={filtered ? old : queue} filtered={filtered} onClear={() => setOnlyStale(false)} onAsk={onAsk} />
       {!filtered && <IgnoredToday list={ignored} />}
@@ -55,7 +55,7 @@ export function NeedsYouSheet({ needs, queue, ignored, now, onClose, onAsk }: { 
 // The quiet inline button for a preview row's main action, from the shared needAction map; none for other kinds.
 export function needButton(x: Need, n: Pick<ReturnType<typeof useNeedsYou>, 'runAgain' | 'dismissChat'>) {
   const act = needAction(x.kind);
-  const button = (label: string, run: () => void, disabled = false) => <Button variant="plain" size="sm" disabled={disabled} onClick={run}>{label}</Button>;
+  const button = (label: string, run: () => void, disabled = false) => <DlButton variant="ghost" small disabled={disabled} onClick={run}>{label}</DlButton>;
   if (act === 'runAgain' && x.kind === 'failedJob') return button('Run again', () => { n.runAgain(x.job); }, !x.canRun);
   if (act === 'followUp' && x.kind === 'justEnded') return button('Copy follow-up', () => copyText(followUpText(x.meeting, x.actions), 'Follow-up copied'));
   if (act === 'dismiss' && x.kind === 'dm') return button('Dismiss', () => n.dismissChat(x.chat));
@@ -103,8 +103,8 @@ export function AskConfirm({ row, c, ops }: { row: ItemRow; c: Confirm; ops: Ops
       <span className="ov-ask-draft ov-confirm-draft">{row.draft}</span>
       {c.error && <span className="ov-ask-err">Not sent: {c.error}</span>}
       <span className="ov-mail-foot">
-        <Button size="sm" disabled={c.busy} onClick={ops.cancel}>Cancel</Button>
-        <Button size="sm" variant="primary" icon={c.busy ? 'loading' : c.error ? 'refresh' : 'send'} disabled={c.busy} onClick={() => void ops.send(c.key!, row)}>{c.error ? 'Retry' : 'Send'}</Button>
+        <DlButton small disabled={c.busy} onClick={ops.cancel}>Cancel</DlButton>
+        <DlButton small variant="primary" icon={c.busy ? 'loading' : c.error ? 'refresh' : 'send'} disabled={c.busy} onClick={() => void ops.send(c.key!, row)}>{c.error ? 'Retry' : 'Send'}</DlButton>
       </span>
     </div>
   );
@@ -112,16 +112,18 @@ export function AskConfirm({ row, c, ops }: { row: ItemRow; c: Confirm; ops: Ops
 
 // One Needs you row in Up next, from its needsPreview key: it opens what its sheet row opens, with its main action inline.
 // A Slack ask with a ready draft gets a quiet Send that opens the confirm block under it; only the block's Send posts.
+// A preview row with its main action always shown after it, in one hover colour.
+const withActions = (key: string, row: ReactNode, act: ReactNode) => <div key={key} className="ov-ask">{row}{act && <span className="ov-ask-actions">{act}</span>}</div>;
+
 export function needRow(key: string, needs: ReturnType<typeof useNeedsYou>, queue: ItemRow[], onSheet: () => void, c: Confirm = CLOSED, ops?: Ops) {
   const need = needs.rows.find((x) => x.keys[0] === key);
   if (need) {
     const l = needLine(need, onSheet);
-    return <Row key={key} lines={1} title={l.title} meta={l.meta} onClick={l.open} action={needButton(need, needs)} />;
+    return withActions(key, <ListRow size="nav" label={l.title} description={l.meta} onClick={l.open} tabIndex={0} />, needButton(need, needs));
   }
   const r = queue.find((q) => askKey(q) === key)!;
   const open = c.key === key;
   const send = ops && askAction(r) === 'send';
-  const row = <Row key={key} lines={1} title={taskTitle(r)} meta={`${replyTo(r)} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)}
-    action={send && !open ? <Button variant="plain" size="sm" onClick={() => { ops.open(key); }}>Send</Button> : undefined} />;
+  const row = withActions(key, <ListRow size="nav" label={taskTitle(r)} description={`${replyTo(r)} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)} tabIndex={0} />, send && !open ? <DlButton variant="ghost" small onClick={() => { ops.open(key); }}>Send</DlButton> : undefined);
   return open && send ? <Fragment key={key}>{row}<AskConfirm row={r} c={c} ops={ops} /></Fragment> : row;
 }

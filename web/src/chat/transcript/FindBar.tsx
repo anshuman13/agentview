@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, TextField, Tooltip } from '../../ui';
+import { DlButton, DlIconButton, TextField, Tooltip } from '../../ui';
 import { stepMatch } from '../../ui/util';
 import { loadEarlier, rootOf } from '../../app/store';
 import { findInChat, findStart } from '../../../../shared/findInChat';
@@ -86,14 +86,14 @@ export function FindBar({ events, earlier, start, go, onClose }: { events: ChatE
       </label>
       {query.trim().length >= 2 && <Tooltip text={label}><span className="muted small tr-find-count">{label}</span></Tooltip>}
       {query.trim().length >= 2 && !hits.length && earlier > 0 ? (
-        <Button size="sm" disabled={loading} onClick={() => { setLoading(true); loadEarlier().finally(() => setLoading(false)); }}>{loading ? 'Loading…' : 'Load earlier'}</Button>
+        <DlButton small disabled={loading} onClick={() => { setLoading(true); loadEarlier().finally(() => setLoading(false)); }}>{loading ? 'Loading…' : 'Load earlier'}</DlButton>
       ) : (
         <>
-          <IconButton size="sm" icon="arrow-up" label="Previous match" disabled={!hits.length} onClick={() => step(-1)} />
-          <IconButton size="sm" icon="arrow-down" label="Next match" disabled={!hits.length} onClick={() => step(1)} />
+          <DlIconButton icon="arrow-up" label="Previous match" disabled={!hits.length} onClick={() => step(-1)} />
+          <DlIconButton icon="arrow-down" label="Next match" disabled={!hits.length} onClick={() => step(1)} />
         </>
       )}
-      <IconButton size="sm" icon="close" label="Close" onClick={onClose} />
+      <DlIconButton icon="close" label="Close" onClick={onClose} />
     </div>
   );
 }

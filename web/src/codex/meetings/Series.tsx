@@ -4,7 +4,7 @@ import { dayLabel } from '../data/dates';
 import { seriesRepeats } from '../data/meetings/meetings';
 import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
-import { Row, Section, sectionCount } from '../../ui';
+import { ListRow, sectionCount, SectionHeader } from '../../ui';
 import { openMeeting } from '../view';
 import { shownTitle } from '../../../../shared/util';
 
@@ -21,17 +21,17 @@ export function Series({ m, prior }: { m: Meeting; prior: Meeting[] }) {
   const decisions = prior.slice(0, 3).flatMap((x) => listOf(x.decisions).map((t) => t.trim()).filter(Boolean).map((text) => ({ x, text })));
   return (
     <section className="mt-sec">
-      <Section label="Series" count={sectionCount(repeats.decisions.length + repeats.questions.length)} />
+      <SectionHeader label="Series" count={sectionCount(repeats.decisions.length + repeats.questions.length)} />
       <p className="mt-series">{prior.length} earlier, last on {date(prior[0])}</p>
       {repeats.decisions.length + repeats.questions.length > 0 && <div className="as-group">
-        {repeats.decisions.map((text, i) => <Row key={`d${i}`} lines={2} title={text} meta={`Decided again, also on ${date(prior[0])}`} onClick={() => openMeeting(prior[0])} />)}
-        {repeats.questions.map((text, i) => <Row key={`q${i}`} lines={2} title={text} meta={`Asked again, also on ${date(prior[0])}`} onClick={() => openMeeting(prior[0])} />)}
+        {repeats.decisions.map((text, i) => <ListRow size="nav" key={`d${i}`} label={text} description={`Decided again, also on ${date(prior[0])}`} onClick={() => openMeeting(prior[0])} tabIndex={0} />)}
+        {repeats.questions.map((text, i) => <ListRow size="nav" key={`q${i}`} label={text} description={`Asked again, also on ${date(prior[0])}`} onClick={() => openMeeting(prior[0])} tabIndex={0} />)}
       </div>}
       {decisions.length > 0 && <div className="as-group">{decisions.map(({ x, text }, i) => (
-        <Row key={i} lines={2} title={text} meta={`Decided ${date(x)}`} onClick={() => openMeeting(x)} />
+        <ListRow size="nav" key={i} label={text} description={`Decided ${date(x)}`} onClick={() => openMeeting(x)} tabIndex={0} />
       ))}</div>}
       {undone.length > 0 && <div className="as-group">{undone.map(({ x, r }) => (
-        <Row key={r.profile + r.id} lines={2} title={shownTitle(r)} meta={`Still open from ${date(x)}`} onClick={() => openMeeting(x)} />
+        <ListRow size="nav" key={r.profile + r.id} label={shownTitle(r)} description={`Still open from ${date(x)}`} onClick={() => openMeeting(x)} tabIndex={0} />
       ))}</div>}
     </section>
   );

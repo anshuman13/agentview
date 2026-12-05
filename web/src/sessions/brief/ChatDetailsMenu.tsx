@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { IconButton, Menu, MenuItem } from '../../ui';
+import { DlIconButton, Menu, MenuItem } from '../../ui';
 import { forkChat, setOutputStyle } from '../../chat/chatActions';
 import { useStore } from '../../app/store';
 import { TRANSCRIPT_VIEWS } from '../../chat/transcript/steps';
@@ -27,7 +27,7 @@ export function ChatDetailsMenu({ icon = 'kebab-horizontal', running, hasChanges
   const choose = (fn: () => void) => () => { setMore(false); fn(); };
   return (
     <span className="tl-more">
-      <IconButton ref={moreBtn} size="sm" icon={icon} label="Chat details" aria-haspopup="menu" aria-expanded={more} onClick={() => { setMore(!more); setStyles(false); setViews(false); }} />
+      <DlIconButton ref={moreBtn} icon={icon} label="Chat details" aria-haspopup="menu" aria-expanded={more} onClick={() => { setMore(!more); setStyles(false); setViews(false); }} />
       {more && (
         <Menu trigger={moreBtn} onClose={() => setMore(false)}>
           <MenuItem icon="edit" disabled={!rename} shortcut="R" onClick={rename && choose(rename)}>Rename</MenuItem>

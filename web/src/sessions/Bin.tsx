@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { deleteRequest } from './sessionApi';
 import { notice } from '../app/store';
-import { Button, type ConfirmRequest, DlIconButton, ListRow, SectionHeader } from '../ui';
+import { type ConfirmRequest, DlButton, DlIconButton, ListRow, SectionHeader } from '../ui';
 import { chatMatches } from '../../../shared/chatSearch';
 import { queryWords } from '../../../shared/match';
 import type { BinnedSession } from '../../../shared/protocol';
@@ -44,7 +44,7 @@ export function Bin({ folders, filter, ask, onRestore }: { folders: Folder[]; fi
   ));
   if (searching) return (
     <div className="bin">
-      <Button variant="quiet" size="sm" className="more" onClick={() => setOpen((v) => !v)}>{open ? 'Hide the bin' : `Show ${shown.length} in the bin`}</Button>
+      <DlButton variant="ghost" small className="more" onClick={() => setOpen((v) => !v)}>{open ? 'Hide the bin' : `Show ${shown.length} in the bin`}</DlButton>
       {rows}
     </div>
   );

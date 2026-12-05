@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { ItemRow } from '../data/sync';
 import type { Drag } from '../gestures/drag';
-import { Section, sectionCount } from '../../ui';
+import { sectionCount, SectionHeader } from '../../ui';
 import { TaskRow } from './Task';
 import { shownTitle } from '../../../../shared/util';
 
@@ -45,7 +45,7 @@ export function DayGroup({ d, action, ...list }: Omit<ListProps, 'rows' | 'secti
   const droppable = d.day != null || d.key === 'nodate';
   return (
     <section id={`tasks-${d.key}`} data-day={d.key} className={list.drag?.over?.section === d.key && droppable ? 'as-target' : undefined}>
-      <Section label={d.label} count={sectionCount(d.rows.length)} action={action} />
+      <SectionHeader label={d.label} count={sectionCount(d.rows.length)} meta={action} />
       <TaskList {...list} rows={d.rows} sectionKey={d.key} droppable={droppable} inDay={d.day != null} />
     </section>
   );

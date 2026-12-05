@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { send, useStore } from '../app/store';
-import { Badge, Button, Confirm, type ConfirmRequest, cssVars, Dialog, Panel, Section, sectionCount, TextField } from '../ui';
+import { Badge, Confirm, type ConfirmRequest, cssVars, Dialog, DlButton, Panel, sectionCount, SectionHeader, TextField } from '../ui';
 import { money } from '../ui/util';
 import { billing } from '../../../shared/providers';
 import type { ChatRun, LiveChat } from '../../../shared/protocol';
@@ -19,8 +19,8 @@ function TriesColumns({ run, live, onOpen, onKeep }: { run: ChatRun; live: LiveC
             <div className="tb-meta">{c.edits ? `+${c.edits.add} -${c.edits.del}` : 'No edits'} · {money(c.cost, billing(run.provider))}</div>
             {!c.archived && (
               <div className="tb-actions">
-                <Button size="sm" onClick={() => onOpen(c.n)}>Open</Button>
-                <Button size="sm" variant="tinted" onClick={() => onKeep(c.n)}>Keep try {c.n}</Button>
+                <DlButton small onClick={() => onOpen(c.n)}>Open</DlButton>
+                <DlButton small onClick={() => onKeep(c.n)}>Keep try {c.n}</DlButton>
               </div>
             )}
           </Panel>
@@ -56,12 +56,12 @@ export function TriesBoard({ runId, onClose }: { runId: string; onClose: () => v
   };
   return (
     <Dialog bare title="Tries" onClose={onClose}>
-      <Section label={run.title} count={sectionCount(run.tries.length)} />
+      <SectionHeader label={run.title} count={sectionCount(run.tries.length)} />
       <TriesColumns run={run} live={live} onOpen={openTry} onKeep={keep} />
       {open > 0 && (
         <div className="tb-send">
           <TextField bare value={text} placeholder="Message to every open try" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && sendAll()} />
-          <Button variant="filled" size="sm" disabled={!text.trim()} onClick={sendAll}>Send to all</Button>
+          <DlButton variant="primary" small disabled={!text.trim()} onClick={sendAll}>Send to all</DlButton>
         </div>
       )}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}

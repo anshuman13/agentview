@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, Row, Section, ShowAll, TextField, toast } from '../../ui';
+import { DlButton, ListRow, SectionHeader, ShowAll, TextField, toast } from '../../ui';
 import { reveal } from '../../ui/util';
 import { clearHistory } from '../replyHistory';
 
@@ -51,15 +51,15 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
   };
   return (
     <div className="as-draft">
-      <Section label={mine ? <><Icon name="person" small /> Needs your decision · holding note</> : 'Reply draft'} />
+      <SectionHeader label={mine ? <><Icon name="person" small /> Needs your decision · holding note</> : 'Reply draft'} />
       {editing
         ? <TextField bare multiline className="as-draft-text" autoFocus rows={3} value={text} aria-label="Reply draft" onChange={(e) => setText(e.target.value)} onFocus={reveal} onBlur={keep} />
         : <div className="as-draft-text">{row.draft}</div>}
       {error && <div className="as-draft-err">Not sent: {error}</div>}
       <div className="as-draft-bar">
-        <Button size="sm" variant={mine ? 'quiet' : undefined} icon={sending ? 'loading' : error ? 'refresh' : 'send'} disabled={sending} onMouseDown={(e) => e.preventDefault()} onClick={() => void send()}>{error ? 'Retry' : mine ? 'Send note' : 'Send'}</Button>
-        {!editing && <Button variant="quiet" size="sm" icon="edit" onClick={() => setEditing(true)}>Edit</Button>}
-        <Button variant="quiet" size="sm" icon="close" disabled={sending} onClick={() => void skip()}>Skip</Button>
+        <DlButton small variant={mine ? 'ghost' : undefined} icon={sending ? 'loading' : error ? 'refresh' : 'send'} disabled={sending} onMouseDown={(e) => e.preventDefault()} onClick={() => void send()}>{error ? 'Retry' : mine ? 'Send note' : 'Send'}</DlButton>
+        {!editing && <DlButton variant="ghost" small icon="edit" onClick={() => setEditing(true)}>Edit</DlButton>}
+        <DlButton variant="ghost" small icon="close" disabled={sending} onClick={() => void skip()}>Skip</DlButton>
       </div>
     </div>
   );
@@ -72,7 +72,7 @@ function LinkRow({ url }: { url: string }) {
     const wait = setTimeout(() => void linkTitle(url).then((t) => { if (current) setTitle(t); }), 500);
     return () => { current = false; clearTimeout(wait); };
   }, [url]);
-  return <Row href={url} title={title ?? linkDomain(url)} meta={title ? linkDomain(url) : linkPath(url) || undefined} trailing={<Icon name="link-external" small />} />;
+  return <ListRow size="nav" href={url} label={title ?? linkDomain(url)} description={title ? linkDomain(url) : linkPath(url) || undefined} trailing={<Icon name="link-external" small />} />;
 }
 
 // The URLs in the notes as readable rows, from the text as typed.
@@ -83,7 +83,7 @@ export function Links({ text }: { text: string }) {
   const shown = all ? urls : urls.slice(0, LINK_LIMIT);
   return (
     <div className="as-links">
-      <Section label="Links" count={urls.length} />
+      <SectionHeader label="Links" count={urls.length} />
       <div className="ui-group">{shown.map((u) => <LinkRow key={u} url={u} />)}</div>
       {urls.length > LINK_LIMIT && <ShowAll count={urls.length} open={all} onClick={() => setAll(!all)} />}
     </div>

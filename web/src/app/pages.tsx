@@ -1,6 +1,4 @@
-import { Suspense, type CSSProperties } from 'react';
-import { areaVar } from '../../../shared/area';
-import { Icon } from '../ui/Icon';
+import { Suspense } from 'react';
 import { shownFeature } from '../../../shared/featureUse';
 import { Deploy, Finance, Loading, McpPage, Settings, Sketches, Travel, Usage } from './lazy';
 import { appSettings } from './appSettings';
@@ -26,12 +24,11 @@ export const pageOf = (id: Page) => PAGES.find((p) => p.id === id)!;
 
 export function PageView({ page, shown }: { page: Page; shown: boolean }) {
   const p = pageOf(page);
-  const hue = areaVar(page);
   return (
     <div className={`editor ${shown ? 'shown' : ''}`}>
       <div className={`page page-${page}`}>
         <header className="page-hero">
-          <h1>{hue && <span className="tint codex-tile" style={{ '--h': hue } as CSSProperties} aria-hidden><Icon name={p.icon} /></span>}{p.title}</h1>
+          <h1>{p.title}</h1>
           <div id={`page-${page}-extra`} ref={slotRef(`page-${page}-extra`)} className="page-extra" />
         </header>
         <div className="page-body"><Suspense fallback={<Loading />}>{page === 'mcp' ? <McpPage /> : page === 'sketches' ? <Sketches shown={shown} /> : page === 'travel' ? <Travel shown={shown} /> : page === 'finance' ? <Finance shown={shown} /> : page === 'usage' ? <Usage /> : page === 'settings' ? <Settings /> : <Deploy />}</Suspense></div>

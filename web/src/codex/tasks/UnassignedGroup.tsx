@@ -5,7 +5,7 @@ import { rowKey, type ItemRow } from '../data/sync';
 import { live } from '../data/wiki/wiki';
 import { openMeeting } from '../view';
 import { Fold } from '../Fold';
-import { Button, Pressable, Row, toast } from '../../ui';
+import { DlButton, ListRow, Pressable, toast } from '../../ui';
 import { dayLabel } from './days';
 import { taskTitle } from './taskMeta';
 import { unassignedGroups, type UnassignedGroup } from '../../../../shared/unassigned';
@@ -39,18 +39,16 @@ function DroppedRow({ row, meeting, now }: { row: ItemRow; meeting?: { title: st
   const { restore } = useActions();
   const meta = meeting ? `${meetingTitle(meeting)}${meeting.starts_at != null ? ` · ${dayLabel(meeting.starts_at, now)}` : ''}` : `No meeting · ${dayLabel(statusTime(row), now)}`;
   return (
-    <Row plain className="mt-act unassigned" title={taskTitle(row)} meta={meta}
-      trailing={<Button variant="plain" size="sm" onClick={() => restore(row)}>Restore</Button>} />
+    <ListRow size="nav" className="mt-act unassigned" label={taskTitle(row)} description={meta} trailing={<DlButton variant="ghost" small onClick={() => restore(row)}>Restore</DlButton>} />
   );
 }
 
 function UnassignedRow({ row, store, now }: { row: ItemRow; store: Store; now: number }) {
   const at = atTime(row.at);
   return (
-    <Row plain className="mt-act unassigned" title={taskTitle(row)} meta={at != null ? dayLabel(at, now) : undefined}
-      trailing={<>
-        <Button variant="tinted" size="sm" onClick={() => change(store, row, 'open', 'Added to Today')}>Take it</Button>
-        <Button variant="plain" size="sm" onClick={() => change(store, row, 'dismissed', 'Moved to Not mine')}>Not mine</Button>
+    <ListRow size="nav" className="mt-act unassigned" label={taskTitle(row)} description={at != null ? dayLabel(at, now) : undefined} trailing={<>
+        <DlButton small onClick={() => change(store, row, 'open', 'Added to Today')}>Take it</DlButton>
+        <DlButton variant="ghost" small onClick={() => change(store, row, 'dismissed', 'Moved to Not mine')}>Not mine</DlButton>
       </>} />
   );
 }
@@ -75,7 +73,7 @@ export function UnassignedSection({ rows, dropped = [], now = Date.now() }: { ro
         <div className="ov-unassigned-head">
           {m ? <Pressable className="ov-unassigned-title" onClick={() => openMeeting(m)}>{meetingTitle(g)}</Pressable> : <span className="ov-unassigned-title">No meeting</span>}
           {g.at != null && <span className="ov-unassigned-day">{dayLabel(g.at, now)}</span>}
-          <Button variant="plain" size="sm" onClick={() => notMineAll(store, rs)}>Not mine for all</Button>
+          <DlButton variant="ghost" small onClick={() => notMineAll(store, rs)}>Not mine for all</DlButton>
         </div>
         {rs.map((r) => <UnassignedRow key={rowKey(r)} row={r} store={store} now={now} />)}
       </div>
@@ -91,7 +89,7 @@ export function UnassignedSection({ rows, dropped = [], now = Date.now() }: { ro
           <div className="ov-unassigned-old">
             <Fold id="tasks-unassigned-old" remember={false} count={oldRows.length}
               title={<>Older than a week<span className="ov-unassigned-meta">{plural(oldRows.length, 'action')} from {plural(old.length, 'meeting')}</span></>}
-              action={<Button variant="plain" size="sm" onClick={() => notMineAll(store, oldRows)}>Not mine for all</Button>}>
+              action={<DlButton variant="ghost" small onClick={() => notMineAll(store, oldRows)}>Not mine for all</DlButton>}>
               {old.map(group)}
             </Fold>
           </div>
@@ -100,7 +98,7 @@ export function UnassignedSection({ rows, dropped = [], now = Date.now() }: { ro
           <div className="ov-unassigned-old">
             <Fold id="tasks-unassigned-dropped" remember={false} count={dropped.length}
               title={<>Dropped after 14 days<span className="ov-unassigned-meta">{dropped.length} this week</span></>}
-              action={<Button variant="plain" size="sm" onClick={() => restoreAll(store, dropped)}>Restore all</Button>}>
+              action={<DlButton variant="ghost" small onClick={() => restoreAll(store, dropped)}>Restore all</DlButton>}>
               <div className="ov-unassigned">
                 {dropped.map((r) => <DroppedRow key={rowKey(r)} row={r} now={now} meeting={r.meeting_id ? meetings.find((m) => m.profile === r.profile && m.id === r.meeting_id) : undefined} />)}
               </div>

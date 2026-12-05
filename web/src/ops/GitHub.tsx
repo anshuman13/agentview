@@ -41,7 +41,7 @@ function Problem({ error }: { error: string }) {
   const setup = setupFor(error);
   if (!setup) return <div className="gh-error" role="alert"><Icon name="error" small /> {error}</div>;
   return (
-    <EmptyState size="md" icon={setup.icon} title={setup.title} hint={<>{setup.text}{setup.cmd && <pre className="gh-cmd">{setup.cmd}</pre>}</>} />
+    <EmptyState look="line" size="md" icon={setup.icon} title={setup.title} hint={<>{setup.text}{setup.cmd && <pre className="gh-cmd">{setup.cmd}</pre>}</>} />
   );
 }
 
@@ -55,7 +55,7 @@ function PrList({ onOpen }: { onOpen: (n: number) => void }) {
       {error ? (
         <Problem error={error} />
       ) : !prs.length ? (
-        !loading && <EmptyState size="sm" title="No pull requests" />
+        !loading && <EmptyState look="line" size="sm" title="No pull requests" />
       ) : (
         <>
           <PrGroup title="Waiting for my review" empty="No pull requests waiting for you" prs={prs.filter((p) => p.reviewRequested)} onOpen={(p) => onOpen(p.number)} />

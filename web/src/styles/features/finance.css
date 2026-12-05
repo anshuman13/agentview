@@ -3,7 +3,7 @@
 .fn-head { display: flex; flex-direction: column; gap: var(--sp-2); }
 .fn-head-top { display: flex; align-items: center; justify-content: space-between; min-height: var(--size-xl); }
 .fn-top { display: flex; flex-direction: column; gap: var(--sp-4); padding-top: var(--sp-4); }
-.fn-title { font-family: var(--font-serif); font-size: var(--type-title-size); line-height: var(--type-title-line); color: var(--fg-strong); }
+.fn-title { font-family: var(--font-ui); font-size: var(--text-title); font-weight: 600; line-height: var(--h-control); color: var(--fg-strong); }
 .fn-views { max-width: var(--column-w); }
 .fn-head-label, .fn-split-label { color: var(--fg-muted); font-size: var(--type-footnote-size); }
 .fn-total { font-size: var(--type-display-size); font-weight: 600; line-height: 1.2; }
@@ -164,7 +164,7 @@
 .fn-sector-gain { background: var(--heat-gain-2); }
 .fn-sector-loss { background: var(--heat-loss-2); }
 .fn-opened { display: flex; flex-direction: column; }
-.fn-opened > .ui-section { padding: 0 var(--sp-4); }
+.fn-opened > .sh { padding: 0 var(--sp-4); }
 .fn-link { all: unset; cursor: pointer; }
 .fn-link:hover { color: var(--accent); }
 .fn-link:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }

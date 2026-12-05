@@ -281,8 +281,8 @@ describe('Overview', () => {
     expect(html).toContain('Chore 5');
     expect(html).not.toContain('Chore 6');
     view.calls.length = 0;
-    const tree = TodayList({ meetings: [], overdue: [], tasks: rows, pick: { meeting: null, task: null, lead: null }, risk: new Map(), now }) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ title: string; onClick: () => void }>[] }>[] }>;
-    const more = tree.props.children[1].props.children.find((r) => r.props.title === '4 more in Tasks')!;
+    const tree = TodayList({ meetings: [], overdue: [], tasks: rows, pick: { meeting: null, task: null, lead: null }, risk: new Map(), now }) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ label: string; onClick: () => void }>[] }>[] }>;
+    const more = tree.props.children[1].props.children.find((r) => r.props.label === '4 more in Tasks')!;
     more.props.onClick();
     expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
   });
@@ -304,8 +304,8 @@ describe('Overview', () => {
     stubGlobal('document', { getElementById: (id: string) => ({ scrollIntoView: () => scrolled.push(id) }) });
     try {
       view.calls.length = 0;
-      const tree = TodayList({ meetings: [], overdue: [], tasks: [], pick: { meeting: null, task: null, lead: null }, risk: new Map(), now, unassigned: 6 }) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ title: string; onClick: () => void }>[] }>[] }>;
-      tree.props.children[1].props.children.find((r) => r.props.title === '6 from recent meetings')!.props.onClick();
+      const tree = TodayList({ meetings: [], overdue: [], tasks: [], pick: { meeting: null, task: null, lead: null }, risk: new Map(), now, unassigned: 6 }) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ label: string; onClick: () => void }>[] }>[] }>;
+      tree.props.children[1].props.children.find((r) => r.props.label === '6 from recent meetings')!.props.onClick();
       expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
       expect(saved['codex.fold.tasks-unassigned']).toBe('true');
       expect(scrolled).toEqual(['tasks-unassigned']);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Button, Chip, Dialog, TextField, toast } from '../ui';
+import { Dialog, DlButton, FilterChip, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { CATEGORIES, PLAN_KINDS, tripState, type PlanItem, type Receipt, type Trip } from '../../../shared/travel';
 import { deleteReceipt, receiptUrl, saveHome, saveTrip, updateReceipt } from './travelApi';
@@ -29,8 +29,8 @@ export function TripSheet({ trip, onClose, onSaved }: { trip?: Trip; onClose: ()
         <label className="tv-date">To<TextField bare type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
       </div>
       <div className="tv-actions">
-        <Button size="sm" onClick={onClose}>Cancel</Button>
-        <Button size="sm" variant="filled" disabled={busy || !name.trim()} onClick={save}>Save</Button>
+        <DlButton small onClick={onClose}>Cancel</DlButton>
+        <DlButton small variant="primary" disabled={busy || !name.trim()} onClick={save}>Save</DlButton>
       </div>
     </Dialog>
   );
@@ -51,8 +51,8 @@ export function HomeSheet({ home, onClose, onSaved }: { home: string; onClose: (
         <TextField bare autoFocus aria-label="Home address" placeholder="Street, city" value={value} enterKeyHint="done" onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
       </div>
       <div className="tv-actions">
-        <Button size="sm" onClick={onClose}>Cancel</Button>
-        <Button size="sm" variant="filled" disabled={busy} onClick={save}>Save</Button>
+        <DlButton small onClick={onClose}>Cancel</DlButton>
+        <DlButton small variant="primary" disabled={busy} onClick={save}>Save</DlButton>
       </div>
     </Dialog>
   );
@@ -80,7 +80,7 @@ export function PlanItemSheet({ trip, item, today, onClose, onSaved }: { trip: T
       <h2 className="tv-sheet-title">{item ? 'Edit item' : 'Add item'}</h2>
       <div className="ui-fields">
         <div className="tv-chips" role="group" aria-label="Kind">
-          {PLAN_KINDS.map((k) => <Chip key={k} size="sm" on={f.kind === k} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{KIND_LABELS[k]}</Chip>)}
+          {PLAN_KINDS.map((k) => <FilterChip key={k} on={f.kind === k} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{KIND_LABELS[k]}</FilterChip>)}
         </div>
         <TextField bare autoFocus aria-label="Title" placeholder="Title, such as OSL to ARN" value={f.title} onChange={set('title')} />
         <label className="tv-date">Day<TextField bare type="date" value={f.day} onChange={set('day')} /></label>
@@ -90,8 +90,8 @@ export function PlanItemSheet({ trip, item, today, onClose, onSaved }: { trip: T
         <TextField bare aria-label="Booking or flight number" placeholder="Booking or flight number" value={f.ref} onChange={set('ref')} />
       </div>
       <div className="tv-actions">
-        {item ? <Button size="sm" variant="danger" icon="trash" disabled={busy} onClick={remove}>Delete</Button> : <Button size="sm" onClick={onClose}>Cancel</Button>}
-        <Button size="sm" variant="filled" disabled={busy || !f.title.trim() || !f.day} onClick={save}>Save</Button>
+        {item ? <DlButton small variant="danger" icon="trash" disabled={busy} onClick={remove}>Delete</DlButton> : <DlButton small onClick={onClose}>Cancel</DlButton>}
+        <DlButton small variant="primary" disabled={busy || !f.title.trim() || !f.day} onClick={save}>Save</DlButton>
       </div>
     </Dialog>
   );
@@ -121,13 +121,13 @@ export function ReceiptSheet({ receipt: r, onClose, onSaved }: { receipt: Receip
         </div>
         <TextField bare type="date" aria-label="Date" value={f.date} onChange={set('date')} />
         <div className="tv-chips" role="group" aria-label="Category">
-          {CATEGORIES.map((c) => <Chip key={c} size="sm" on={f.category === c} aria-pressed={f.category === c} onClick={() => setF({ ...f, category: c })}>{c}</Chip>)}
+          {CATEGORIES.map((c) => <FilterChip key={c} on={f.category === c} aria-pressed={f.category === c} onClick={() => setF({ ...f, category: c })}>{c}</FilterChip>)}
         </div>
         <TextField bare aria-label="Note" placeholder="Note, such as dinner with the Bergen team" value={f.note} onChange={set('note')} />
       </div>
       <div className="tv-actions">
-        <Button size="sm" variant="danger" icon="trash" onClick={() => void remove()}>Delete</Button>
-        <Button size="sm" variant="filled" disabled={busy} onClick={save}>Save</Button>
+        <DlButton small variant="danger" icon="trash" onClick={() => void remove()}>Delete</DlButton>
+        <DlButton small variant="primary" disabled={busy} onClick={save}>Save</DlButton>
       </div>
     </Dialog>
   );

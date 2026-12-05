@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore } from '../data';
 import type { Meeting } from '../data/wiki/wiki';
 import { fitHeight } from '../../ui/util';
-import { Chip, TextField } from '../../ui';
+import { FilterChip, TextField } from '../../ui';
 import { NOTES_TEMPLATES, notesTemplateCaret, notesTemplateChips, notesTemplateText, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
 import { caretLine, RelatedStrip } from '../Related';
 
@@ -67,7 +67,7 @@ export function MeetingNotes({ m, templates }: { m: Meeting; templates?: boolean
         onChange={(e) => change(e.target)} onBlur={() => { const typed = pending.current !== null; flush(); if (!typed) setText(row.current.notes ?? ''); }} />
       {templates && !text && (
         <div className="mt-templates">
-          {chips.map((c) => <Chip key={c.key} on={c.selected} className="pill" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(c.key)}>{NOTES_TEMPLATES[c.key].label}</Chip>)}
+          {chips.map((c) => <FilterChip key={c.key} on={c.selected} className="pill" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(c.key)}>{NOTES_TEMPLATES[c.key].label}</FilterChip>)}
         </div>
       )}
       <RelatedStrip text={line} profile={m.profile} skip={m.id} />

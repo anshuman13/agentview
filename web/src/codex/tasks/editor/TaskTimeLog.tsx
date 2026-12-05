@@ -1,6 +1,6 @@
 import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
-import { Button, toast } from '../../../ui';
+import { DlButton, toast } from '../../../ui';
 
 import { clock } from '../time';
 import { minutesText } from '../../data/tasks/plan';
@@ -26,7 +26,7 @@ export function TaskTimeLog({ row }: { row: ItemRow }) {
           <div key={s.id}>
             <span>{new Date(s.at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} {clock(s.at)}</span>
             <span>{minutesText(s.min)}</span>
-            <Button variant="quiet" size="sm" icon="close" aria-label={`Remove ${minutesText(s.min)}`} onClick={() => removeTime(s.id, s.min)}>Remove</Button>
+            <DlButton variant="ghost" small icon="close" aria-label={`Remove ${minutesText(s.min)}`} onClick={() => removeTime(s.id, s.min)}>Remove</DlButton>
           </div>
         ))}
         {byHand > 0 && <div className="as-tt-log-rest"><span>Earlier or added by hand: {minutesText(byHand)}</span></div>}

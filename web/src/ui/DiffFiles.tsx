@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { toggled } from '../workspace/diffView';
 import { FileIcon } from '../workspace/FileIcon';
-import { Row } from './Row';
+import { ListRow, RowList } from './ListRow';
 import '../styles/features/github.css';
 
 export const Counts = ({ a, d }: { a: number; d: number }) => <span className="gh-counts"><span className="add">+{a}</span> <span className="del">-{d}</span></span>;
@@ -27,18 +27,18 @@ export function Files({ files, diffs, fold }: { files: { path: string; additions
     if (fold) setOpen(new Set(fold.open ? files.map((f) => f.path) : []));
   }, [fold?.n]);
   return (
-    <>
+    <RowList label="Files">
       {files.map((f) => {
         const name = f.path.split('/').pop()!;
         const shown = open.has(f.path);
         return (
           <Fragment key={f.path}>
-            <Row
-              title={name}
-              leading={<FileIcon name={name} />}
-              meta={f.path.includes('/') && breakAtSlashes(f.path.slice(0, -name.length - 1))}
+            <ListRow
+              label={name}
+              icon={<FileIcon name={name} />}
+              description={f.path.includes('/') && breakAtSlashes(f.path.slice(0, -name.length - 1))}
               trailing={<Counts a={f.additions} d={f.deletions} />}
-              aria-expanded={shown}
+              expanded={shown}
               onClick={() => setOpen(toggled(open, f.path))}
             />
             {shown && (
@@ -47,7 +47,7 @@ export function Files({ files, diffs, fold }: { files: { path: string; additions
           </Fragment>
         );
       })}
-    </>
+    </RowList>
   );
 }
 

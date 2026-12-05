@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from 'react';
 import { answerQuestion } from '../chatActions';
-import { Button, Panel, Pressable, TextField } from '../../ui';
+import { DlButton, Panel, Pressable, TextField } from '../../ui';
 import type { PendingQuestion } from '../../../../shared/protocol';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
@@ -73,9 +73,9 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
       </div>
       {(step > 0 || multi || other !== null) && (
         <div className="pd-actions pd-nav">
-          {step > 0 && <Button size="sm" onClick={() => go(step - 1)}>Back</Button>}
+          {step > 0 && <DlButton small onClick={() => go(step - 1)}>Back</DlButton>}
           {(multi || other !== null) && (
-            <Button size="sm" disabled={!result} onClick={() => answer(result)}>{step + 1 < total ? 'Next' : 'Done'}</Button>
+            <DlButton small disabled={!result} onClick={() => answer(result)}>{step + 1 < total ? 'Next' : 'Done'}</DlButton>
           )}
         </div>
       )}

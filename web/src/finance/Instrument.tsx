@@ -1,7 +1,7 @@
 import type { FinanceData } from '../../../shared/finance';
 import { priceSeries } from '../../../shared/market';
 import { detailPage, instrumentNumbers } from '../../../shared/world';
-import { Button, IconButton, Section } from '../ui';
+import { DlButton, DlIconButton, SectionHeader } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
@@ -27,7 +27,7 @@ const CHANGES = [['1M', 'm1'], ['YTD', 'ytd'], ['1Y', 'y1'], ['5Y', 'y5'], ['10Y
 function Top({ title, name, onBack }: { title: string; name?: string; onBack: () => void }) {
   return (
     <span className="fn-head-top fn-watch-top">
-      <IconButton size="sm" icon="arrow-left" label="Back" onClick={onBack} />
+      <DlIconButton icon="arrow-left" label="Back" onClick={onBack} />
       <span className="fn-head-label">{title}</span>
       {name && name !== title && <span className="fn-note">{name}</span>}
     </span>
@@ -58,7 +58,7 @@ function InstrumentScreen({ page, market, onBack }: { page: InstrumentPage; mark
       {tags && <div className="fn-note">{tags}</div>}
       {page.key === VIX_KEY && market && <VixTerm market={market} />}
       <div>
-        <Section label="Price" action={controls} />
+        <SectionHeader label="Price" meta={controls} />
         <figure className="fn-chart">
           {series.changeAbs !== null && (
             <figcaption>
@@ -72,7 +72,7 @@ function InstrumentScreen({ page, market, onBack }: { page: InstrumentPage; mark
         </figure>
       </div>
       <div>
-        <Section label="Key numbers" />
+        <SectionHeader label="Key numbers" />
         <div className="fn-stats">
           <Stat label="Last" value={n.last === null ? '-' : value(n.last)} note={n.at ? time(n.at) + (r?.stale && r.day ? `, quote from ${r.day}` : '') : undefined} />
           <Stat label="Day" value={pct(n.changes.day)} className={tone(n.changes.day)} note={n.dayAbs === null ? undefined : sign(n.dayAbs)} />
@@ -96,7 +96,7 @@ export function DetailScreen({ symbol, data, mine, market, onBack, onUpload, onW
     <div className="fn-stock">
       <Top title={symbol} onBack={onBack} />
       <div className="fn-note fn-bad" role="alert">{inst.error}</div>
-      <span><Button size="sm" onClick={() => void inst.reload()}>Retry</Button></span>
+      <span><DlButton small onClick={() => void inst.reload()}>Retry</DlButton></span>
     </div>
   );
   if (!inst.data) return <div className="fn-stock"><Top title={symbol} onBack={onBack} /><div className="fn-note fn-empty">Loading {symbol}</div></div>;

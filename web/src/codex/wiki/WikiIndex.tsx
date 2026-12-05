@@ -3,7 +3,7 @@ import { useAssistantStore, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Dialog, DlButton, DlIconButton, EmptyState, IconButton, ListRow, Menu, MenuItem, MenuSeparator, RowList, SectionHeader, sectionCount, TextField, toast } from '../../ui';
+import { Dialog, DlButton, DlIconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator, RowList, sectionCount, SectionHeader, TextField, toast } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { setView, useFocusBack, useSpotBack, useView } from '../view';
 import { AskBar } from './AskBar';
@@ -158,7 +158,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
           <label className="wk-search">
             <Icon name="search" small />
             <TextField bare enterKeyHint="search" value={query} placeholder="Search" aria-label="Search the wiki" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
-            {query && <IconButton icon="close" small label="Clear" onClick={() => setQuery('')} />}
+            {query && <DlIconButton icon="close" label="Clear" onClick={() => setQuery('')} />}
           </label>
         )}
         action={<DlIconButton ref={add} icon="add" label="New page" disabled={adding} onClick={() => setAdding(true)} />}

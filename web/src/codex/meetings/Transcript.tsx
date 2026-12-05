@@ -5,7 +5,7 @@ import { SUMMARY_TEMPLATES, rememberTemplate, summaryInstructions, templateFor, 
 import { talkTime } from '../data/meetings/talkTime';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, cssVars, EmptyState, Loading, Section, Select, toast, Tooltip } from '../../ui';
+import { cssVars, DlButton, EmptyState, Loading, SectionHeader, Select, toast, Tooltip } from '../../ui';
 import { SearchedOutput } from '../../ui/SearchedOutput';
 import { markSegments, matchLabel, plural } from '../../ui/util';
 import { queryWords } from '../data/ask/match';
@@ -63,8 +63,8 @@ export function Transcript({ at, got }: { at: string; got: { text: string | null
   const count = useMemo(() => got?.text && query.trim() ? markSegments(got.text, queryWords(query)).filter((s) => s.hit).length : -1, [got?.text, query]);
   return (
     <section className="mt-sec mt-fold">
-      <Section label="Transcript" count={!open && count >= 0 ? matchLabel(count) : undefined} open={open} onToggle={() => setOpen((v) => !v)} />
-      {open && (!got ? <Loading /> : got.error ? <EmptyState size="sm" title="Could not load the transcript" hint={got.error} action={<Button size="sm" onClick={got.reload}>Retry</Button>} /> : got.text ? <SearchedOutput text={got.text} query={query} setQuery={setQuery} label="Search transcript" className="mt-transcript" jump={!!jump} /> : <EmptyState size="sm" title="No transcript kept for this meeting" />)}
+      <SectionHeader label="Transcript" count={!open && count >= 0 ? matchLabel(count) : undefined} open={open} onToggle={() => setOpen((v) => !v)} />
+      {open && (!got ? <Loading /> : got.error ? <EmptyState look="line" size="sm" title="Could not load the transcript" hint={got.error} action={<DlButton small onClick={got.reload}>Retry</DlButton>} /> : got.text ? <SearchedOutput text={got.text} query={query} setQuery={setQuery} label="Search transcript" className="mt-transcript" jump={!!jump} /> : <EmptyState look="line" size="sm" title="No transcript kept for this meeting" />)}
     </section>
   );
 }
@@ -103,9 +103,9 @@ export function TranscriptButton({ m, label }: { m: Meeting; label: string }) {
   const { busy, read } = useRead(m);
   if (!readable(m)) return null;
   return (
-    <Button size="sm" className="mt-sync" disabled={busy} title="Read the transcript: summary and actions" onClick={read}>
+    <DlButton small className="mt-sync" disabled={busy} title="Read the transcript: summary and actions" onClick={read}>
       <Icon name={busy ? 'loading' : 'sync'} small spin={busy} /> {busy ? 'Reading' : label}
-    </Button>
+    </DlButton>
   );
 }
 
@@ -134,8 +134,8 @@ export function RoomMic({ m }: { m: Meeting }) {
     <div className="mt-room">
       <Icon name="mic" />
       <span>Were you on the room mic, <b>{m.room}</b>?</span>
-      <Button size="sm" disabled={busy} onClick={() => void store.editRow('meetings', m, { room_me: 0 })}>No</Button>
-      <Button variant="primary" size="sm" disabled={busy} onClick={yes}>{busy ? 'Reading' : 'Yes, me'}</Button>
+      <DlButton small disabled={busy} onClick={() => void store.editRow('meetings', m, { room_me: 0 })}>No</DlButton>
+      <DlButton variant="primary" small disabled={busy} onClick={yes}>{busy ? 'Reading' : 'Yes, me'}</DlButton>
     </div>
   );
 }

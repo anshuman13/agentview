@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useActions } from '../useActions';
-import { AskRow, MenuItem, Row, Section, sectionCount } from '../../ui';
+import { AskRow, ListRow, MenuItem, sectionCount, SectionHeader } from '../../ui';
 import { CardRow } from '../overview/CardRow';
 import { dueText } from '../tasks/taskMeta';
 import { isLateRow, TaskMenuItems } from '../tasks/TaskMenu';
@@ -33,7 +33,7 @@ export function Asks({ name, rows }: { name: string; rows: ItemRow[] }) {
   if (!rows.length) return null;
   return (
     <section className="mt-sec">
-      <Section label="Waiting on you" count={rows.length} />
+      <SectionHeader label="Waiting on you" count={rows.length} />
       <Group rows={rows} name={name} row={(r) => {
         const href = safeHref(r.source_url);
         const gmail = r.source === 'gmail';
@@ -64,7 +64,7 @@ export function OpenTasks({ name, rows }: { name: string; rows: ItemRow[] }) {
   const now = Date.now();
   return (
     <section className="mt-sec">
-      <Section label="Open tasks" count={rows.length} />
+      <SectionHeader label="Open tasks" count={rows.length} />
       <Group rows={rows} name={name} row={(r) => (
         <CardRow
           key={r.profile + r.id}
@@ -85,9 +85,9 @@ export function SlackDm({ dm }: { dm: NonNullable<Inbox['dm']> }) {
   const href = safeHref(dm.url);
   return (
     <section className="mt-sec">
-      <Section label="Slack DM" />
+      <SectionHeader label="Slack DM" />
       <div className="as-group">
-        <Row title={(dm.summary ?? '').split('\n')[0] || 'Slack DM'} meta={dm.last_at ? ago(dm.last_at, ' ago') : undefined} href={href} plain={!href} />
+        <ListRow size="nav" label={(dm.summary ?? '').split('\n')[0] || 'Slack DM'} description={dm.last_at ? ago(dm.last_at, ' ago') : undefined} href={href} />
       </div>
     </section>
   );
@@ -97,10 +97,10 @@ export function UnansweredMail({ name, mail }: { name: string; mail: Inbox['mail
   if (!mail.length) return null;
   return (
     <section className="mt-sec">
-      <Section label="Unanswered mail" count={sectionCount(mail.length)} />
+      <SectionHeader label="Unanswered mail" count={sectionCount(mail.length)} />
       <Group rows={mail} name={name} row={(w) => {
         const href = safeHref(w.url);
-        return <Row key={w.thread} title={w.subject} meta={`sent ${ago(w.sent_at, ' ago')}`} href={href} plain={!href} />;
+        return <ListRow size="nav" key={w.thread} label={w.subject} description={`sent ${ago(w.sent_at, ' ago')}`} href={href} />;
       }} />
     </section>
   );
@@ -110,9 +110,9 @@ export function Commitments({ name, commitments }: { name: string; commitments: 
   if (!commitments.length) return null;
   return (
     <section className="mt-sec">
-      <Section label="Commitments" count={sectionCount(commitments.length)} />
+      <SectionHeader label="Commitments" count={sectionCount(commitments.length)} />
       <Group rows={commitments} name={name} row={(c) => (
-        <Row key={c.meeting.profile + c.meeting.id + c.what} title={c.what} meta={meetingTitle(c.meeting)} onClick={() => openMeeting(c.meeting)} />
+        <ListRow size="nav" key={c.meeting.profile + c.meeting.id + c.what} label={c.what} description={meetingTitle(c.meeting)} onClick={() => openMeeting(c.meeting)} tabIndex={0} />
       )} />
     </section>
   );
@@ -122,9 +122,9 @@ export function WikiClaims({ name, claims, pageTitle }: { name: string; claims: 
   if (!claims.length) return null;
   return (
     <section className="mt-sec">
-      <Section label="In the wiki" count={sectionCount(claims.length)} />
+      <SectionHeader label="In the wiki" count={sectionCount(claims.length)} />
       <Group rows={claims} name={name} row={(f) => (
-        <Row key={f.id} title={f.text} meta={f.page_id ? pageTitle.get(f.page_id) : undefined} onClick={() => openWikiFrom(f.page_id ?? MEMORY, f.id)} />
+        <ListRow size="nav" key={f.id} label={f.text} description={f.page_id ? pageTitle.get(f.page_id) : undefined} onClick={() => openWikiFrom(f.page_id ?? MEMORY, f.id)} tabIndex={0} />
       )} />
     </section>
   );

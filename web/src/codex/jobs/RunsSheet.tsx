@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Job, Run } from '../data/wiki/wiki';
 import { ask, runAsk } from '../data/ask/ask';
-import { Badge, Button, Dialog, Row, Section, sectionCount } from '../../ui';
+import { Badge, Dialog, DlButton, ListRow, sectionCount, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Markdown } from '../../chat/Chat';
 import { SearchedOutput } from '../../ui/SearchedOutput';
@@ -12,7 +12,7 @@ import { jobName } from '../../../../shared/util';
 const runBadge = (r: Run) => <Badge status={r.status === 'running' ? 'running' : r.status === 'ok' ? 'done' : 'failed'} reason={r.status === 'ok' ? 'Succeeded' : undefined} />;
 
 function CopyOutput({ r }: { r: Run }) {
-  return <Button variant="plain" size="sm" icon="copy" onClick={() => copyText(r.output!, 'Output copied')}>Copy output</Button>;
+  return <DlButton variant="ghost" small icon="copy" onClick={() => copyText(r.output!, 'Output copied')}>Copy output</DlButton>;
 }
 
 export function RunRow({ r, latest, query, setQuery, onAsk }: { r: Run; latest: boolean; query: string; setQuery: (q: string) => void; onAsk: () => void }) {
@@ -21,17 +21,11 @@ export function RunRow({ r, latest, query, setQuery, onAsk }: { r: Run; latest: 
   const output = r.output && <div className="jb-md"><Markdown text={r.output} files={false} /></div>;
   return (
     <div className="jb-run">
-      <Row
-        plain={!r.output}
-        title={at(r.started_at ?? 0)}
-        meta={meta || undefined}
-        trailing={<>{runBadge(r)}{r.output && <Icon name={open ? 'chevron-down' : 'chevron-right'} small />}</>}
-        aria-expanded={r.output ? open : undefined}
-        onClick={r.output ? () => setOpen(!open) : undefined}
+      <ListRow size="nav" label={at(r.started_at ?? 0)} description={meta || undefined} trailing={<>{runBadge(r)}{r.output && <Icon name={open ? 'chevron-down' : 'chevron-right'} small />}</>} aria-expanded={r.output ? open : undefined} onClick={r.output ? () => setOpen(!open) : undefined} tabIndex={0}
       />
       {open && r.output && (
         <div className="jb-run-body">
-          <div className="jb-run-tools"><CopyOutput r={r} /><Button variant="plain" size="sm" icon="sparkle" onClick={onAsk}>Ask Claude</Button></div>
+          <div className="jb-run-tools"><CopyOutput r={r} /><DlButton variant="ghost" small icon="sparkle" onClick={onAsk}>Ask Claude</DlButton></div>
           {latest ? <SearchedOutput text={r.output} query={query} setQuery={setQuery} label="Search output" className="jb-output">{output}</SearchedOutput> : output}
         </div>
       )}
@@ -40,8 +34,8 @@ export function RunRow({ r, latest, query, setQuery, onAsk }: { r: Run; latest: 
 }
 
 export function RunsRow({ latest, onOpen }: { latest?: Run; onOpen: () => void }) {
-  if (!latest) return <Row plain title="Runs" meta="Not run yet" />;
-  return <Row title="Runs" meta={at(latest.started_at ?? 0)} trailing={<>{runBadge(latest)}<Icon name="chevron-right" small /></>} onClick={onOpen} />;
+  if (!latest) return <ListRow size="nav" label="Runs" description="Not run yet" />;
+  return <ListRow size="nav" label="Runs" description={at(latest.started_at ?? 0)} trailing={<>{runBadge(latest)}<Icon name="chevron-right" small /></>} onClick={onOpen} tabIndex={0} />;
 }
 
 // The 10 latest runs of a job in a bottom sheet; the latest starts open with the output search.
@@ -50,7 +44,7 @@ export function RunsSheet({ job, runs, query, setQuery, onClose }: { job: Job; r
   const askAbout = (r: Run) => { if (ask(runAsk(jobName(job), r.started_at ?? 0, r.output!), job.profile)) onClose(); };
   return (
     <Dialog bare title="Runs" onClose={onClose}>
-      <Section label="Runs" count={sectionCount(shown.length)} />
+      <SectionHeader label="Runs" count={sectionCount(shown.length)} />
       <div className="as-group">
         {shown.map((r, i) => <RunRow key={r.id} r={r} latest={i === 0} query={query} setQuery={setQuery} onAsk={() => askAbout(r)} />)}
       </div>

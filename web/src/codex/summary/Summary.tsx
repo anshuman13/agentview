@@ -3,7 +3,7 @@ import { useAssistantStore, useAssistantData } from '../data';
 import { errorText } from '../data/tasks/engine';
 import { Markdown } from '../../chat/Chat';
 import { Icon } from '../../ui/Icon';
-import { AskRow, Button, Chip, EmptyState, Panel, Pressable, Row, Section, Select, toast, Tooltip } from '../../ui';
+import { AskRow, DlButton, EmptyState, ListRow, Panel, Pressable, SectionHeader, Select, toast, Tooltip } from '../../ui';
 import { ago, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useScrolledHeader } from '../scrolledHeader';
@@ -66,22 +66,22 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
   return (
     <div className="wk narrow">
       <CodexHead title="Summary" onMenu={onMenu}
-        action={<Button variant="primary" icon={busy ? 'loading' : 'sparkle'} className="mt-take" disabled={busy} onClick={summarize}><span>{busy ? 'Summarizing' : 'Summarize'}</span></Button>} />
+        action={<DlButton variant="primary" icon={busy ? 'loading' : 'sparkle'} className="mt-take" disabled={busy} onClick={summarize}><span>{busy ? 'Summarizing' : 'Summarize'}</span></DlButton>} />
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page">
           <div className="sm-report">
             <div className="sm-body">
-              <Section label={report.title} />
+              <SectionHeader label={report.title} />
               {report.groups.map((g) => (
                 <div key={g.name} className="sm-group">
-                  <Section label={g.name} count={g.lines.length} />
+                  <SectionHeader label={g.name} count={g.lines.length} />
                   <div className="ui-group">
-                    {g.lines.map((l) => <Row key={l.row.profile + l.row.id} title={l.text} meta={dayLabel(l.at)} onClick={() => openTask(l.row)} />)}
+                    {g.lines.map((l) => <ListRow size="nav" key={l.row.profile + l.row.id} label={l.text} description={dayLabel(l.at)} onClick={() => openTask(l.row)} tabIndex={0} />)}
                   </div>
                 </div>
               ))}
-              {!report.groups.length && <EmptyState size="sm" icon="checklist" title="No tasks in this range" hint="Pick another date or status" />}
-              <Button size="sm" icon="copy" onClick={() => copyText(report.markdown, 'Summary copied')}>Copy</Button>
+              {!report.groups.length && <EmptyState look="line" size="sm" icon="checklist" title="No tasks in this range" hint="Pick another date or status" />}
+              <DlButton small icon="copy" onClick={() => copyText(report.markdown, 'Summary copied')}>Copy</DlButton>
             </div>
             <Panel padding="sm" className="sm-filter">
               <label><span>Date</span>
@@ -101,24 +101,24 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
             <section className="sm-brief">
               <div className="wk-meta"><span>Sonnet summary</span><span>{dayLabel(brief.from_at ?? 0, true)} {clock(brief.from_at ?? 0)} to {clock(brief.to_at ?? 0)}</span></div>
               <Markdown text={allBrief || !longBrief ? brief.text : head(briefLines)} />
-              {longBrief && <Chip quiet className="ov-more" onClick={() => setAllBrief(!allBrief)}>{allBrief ? 'Show less' : 'Show all'}</Chip>}
+              {longBrief && <DlButton small className="ov-more" onClick={() => setAllBrief(!allBrief)}>{allBrief ? 'Show less' : 'Show all'}</DlButton>}
             </section>
           )}
           {groups.map((g) => (
             <div key={g.kind}>
-              <Section label={g.label} count={g.chats.length} />
+              <SectionHeader label={g.label} count={g.chats.length} />
               <div className="ui-group">
                 {(openKinds.includes(g.kind) ? g.chats : g.chats.slice(0, FIRST)).map((c) => {
                   const summary = c.summary ?? '';
-                  const row = { title: summary ? <Tooltip text={summary}><span>{c.name || UNTITLED}</span></Tooltip> : <span>{c.name || UNTITLED}</span>, meta: `${c.last_at ? `${ago(c.last_at)} ago · ` : ''}${summary.split('\n')[0]}` };
+                  const row = { label: summary ? <Tooltip text={summary}><span>{c.name || UNTITLED}</span></Tooltip> : <span>{c.name || UNTITLED}</span>, description: `${c.last_at ? `${ago(c.last_at)} ago · ` : ''}${summary.split('\n')[0]}` };
                   const url = safeHref(c.url);
-                  return url ? <Row key={c.profile + c.id} {...row} href={url} /> : <Row key={c.profile + c.id} {...row} plain />;
+                  return url ? <ListRow size="nav" key={c.profile + c.id} {...row} href={url} /> : <ListRow size="nav" key={c.profile + c.id} {...row} />;
                 })}
                 {g.chats.length > FIRST && !openKinds.includes(g.kind) && <AskRow title={`Show all ${g.chats.length}`} onClick={() => setOpenKinds([...openKinds, g.kind])} />}
               </div>
             </div>
           ))}
-          {!chats.length && !brief?.text && <EmptyState size="md" icon="comment-discussion" title="Nothing read yet" hint="Slack is read every 15 minutes on weekdays from 07 to 19" />}
+          {!chats.length && !brief?.text && <EmptyState look="line" size="md" icon="comment-discussion" title="Nothing read yet" hint="Slack is read every 15 minutes on weekdays from 07 to 19" />}
         </div>
       </div>
     </div>

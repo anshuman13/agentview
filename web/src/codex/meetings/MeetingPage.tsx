@@ -4,7 +4,7 @@ import { rowKey } from '../data/sync';
 import { listOf, othersOf, type Meeting } from '../data/wiki/wiki';
 import { actionCount, actionsOf, isEvent, isSolo, meetingState, myActions, pageMeta, peopleOf, pinsOf, seriesMeetings, seriesOf, seriesTitleOf } from '../data/meetings/meetings';
 import { useMinute } from '../tasks/split';
-import { Button, IconButton, Section, toast } from '../../ui';
+import { DlButton, DlIconButton, SectionHeader, toast } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { clearTranscriptQuery, notesFocusFor, setView, transcriptQueryFor, useEscapeBack } from '../view';
 import { Prep } from './Prep';
@@ -64,17 +64,17 @@ export function MeetingPage({ m }: { m: Meeting }) {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <IconButton icon="arrow-left" label="Back" title={event ? 'Back' : 'Back to meetings'} onClick={back} />
-        <Button variant="plain" size="sm" onClick={back}>{event ? 'Event' : 'Meetings'}</Button>
+        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
+        <DlButton variant="ghost" small onClick={back}>{event ? 'Event' : 'Meetings'}</DlButton>
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
           <div className="mt-title">
-            <Section label={meetingTitle(m)} action={(
+            <SectionHeader label={meetingTitle(m)} meta={(
               <>
                 {state === 'live' && link && !event
-                  ? <Button variant="filled" size="sm" icon="device-camera-video" href={link} target="_blank" rel="noreferrer">Join</Button>
-                  : <Button variant="filled" size="sm" icon="edit" onClick={takeNotes}>Notes</Button>}
+                  ? <DlButton variant="primary" small icon="device-camera-video" href={link} target="_blank">Join</DlButton>
+                  : <DlButton variant="primary" small icon="edit" onClick={takeNotes}>Notes</DlButton>}
                 <MeetingMenu m={m} all={all} state={state} deleteNotes={deleteNotes} />
               </>
             )} />
@@ -100,7 +100,7 @@ export function MeetingPage({ m }: { m: Meeting }) {
             </>
           )}
 
-          {!event && <Section label="More" open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)} />}
+          {!event && <SectionHeader label="More" open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)} />}
           {!event && moreOpen && <MeetingMore m={m} all={all} state={state} prior={prior} family={family} people={people} decisions={decisions} others={others} count={count} transcript={transcript} talkers={talkers} />}
         </article>
       </div>

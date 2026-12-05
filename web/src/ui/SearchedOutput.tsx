@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { queryWords } from '../codex/data/ask/match';
 import { Icon } from './Icon';
-import { IconButton } from './Button';
+import { DlIconButton } from './DlButton';
 import { markSegments, matchLabel, stepMatch } from './util';
 
 export function SearchedOutput({ text, query, setQuery, label, className, jump, children }: { text: string; query: string; setQuery: (q: string) => void; label: string; className: string; jump?: boolean; children?: ReactNode }) {
@@ -33,8 +33,8 @@ export function SearchedOutput({ text, query, setQuery, label, className, jump, 
           {query && <button className="icon-btn" aria-label="Clear" onClick={() => change('')}><Icon name="close" small /></button>}
         </label>
         {query.trim() && <span className="muted small">{matchLabel(count)}</span>}
-        <IconButton size="sm" icon="arrow-up" label="Previous match" disabled={!count} onClick={() => step(-1)} />
-        <IconButton size="sm" icon="arrow-down" label="Next match" disabled={!count} onClick={() => step(1)} />
+        <DlIconButton icon="arrow-up" label="Previous match" disabled={!count} onClick={() => step(-1)} />
+        <DlIconButton icon="arrow-down" label="Next match" disabled={!count} onClick={() => step(1)} />
       </div>
       {children && !query.trim() ? children : (
         <div className={className} ref={box}>

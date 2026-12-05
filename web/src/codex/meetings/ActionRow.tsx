@@ -12,7 +12,7 @@ import { PickTime, when } from '../tasks/time';
 import { taskTitle } from '../tasks/taskMeta';
 import { snoozeText, snoozes } from '../AskBar';
 import { Icon } from '../../ui/Icon';
-import { Badge, Button, cssVars, IconButton, Menu, MenuItem, MenuSeparator, Row, toast } from '../../ui';
+import { Badge, cssVars, DlButton, DlIconButton, ListRow, Menu, MenuItem, MenuSeparator, toast } from '../../ui';
 import { copyText, openTask } from '../view';
 import { actionMenu } from '../../../../shared/actionMenu';
 import { safeHref } from '../../ui/util';
@@ -156,16 +156,10 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
     dismissed: ['Restore', () => { const p = reopenPatch(row.tags, 'suggested'); change(p, restoreToast(p.status)); }],
   }[status] as [string, () => void] | undefined;
   const el = (
-    <Row
-      plain
-      className={`mt-act ${status}`}
-      {...(status === 'suggested' && { tabIndex: 0, onKeyDown: reviewKeys(accept, dismiss) })}
-      title={taskTitle(row)}
-      meta={meta}
-      trailing={<>
+    <ListRow size="nav" className={`mt-act ${status}`} {...(status === 'suggested' && { tabIndex: 0, onKeyDown: reviewKeys(accept, dismiss) })} label={taskTitle(row)} description={meta} trailing={<>
         {badge && !noBadge && <Badge {...badge} />}
-        {primary && <Button size="sm" onClick={primary[1]}>{primary[0]}</Button>}
-        <IconButton ref={kebab} icon="kebab-horizontal" size="sm" small label="More" aria-haspopup="menu" aria-expanded={menu != null} onClick={() => setMenu(menu === 'more' ? null : 'more')} />
+        {primary && <DlButton small onClick={primary[1]}>{primary[0]}</DlButton>}
+        <DlIconButton ref={kebab} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu != null} onClick={() => setMenu(menu === 'more' ? null : 'more')} />
         {menu && <ActionMenus row={row} meeting={meeting} menu={menu} setMenu={setMenu} kebab={kebab} dismiss={dismiss} pickWho={pickWho} extraItems={extraItems} />}
       </>}
     />

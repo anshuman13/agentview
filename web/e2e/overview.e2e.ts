@@ -137,7 +137,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(section.getByRole('button', { name: 'Copy follow-up' })).toBeVisible();
     await expect(section.getByRole('button', { name: 'Dismiss' })).toBeVisible();
     await expect(section.getByRole('button', { name: 'Run again' })).toHaveCount(1);
-    await expect(section.getByRole('button', { name: '4 more' }).locator('.ui-row-title')).toHaveCSS('color', await section.getByRole('button', { name: 'Copy follow-up' }).evaluate((e) => getComputedStyle(e).color));
+    await expect(section.locator('[data-more] .lr-label')).toHaveCSS('color', await section.getByRole('button', { name: 'Copy follow-up' }).evaluate((e) => getComputedStyle(e).color));
     await section.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`overview-needs-${scheme}.png`) });
@@ -192,7 +192,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/?view=assistant');
     await page.getByRole('treeitem', { name: 'Overview', exact: true }).first().click();
     await expect(page.getByText('Can you share the eval numbers?')).toBeVisible();
-    const ask = page.locator('.ui-row-wrap', { hasText: 'Can you share the eval numbers?' });
+    const ask = page.locator('.ov-ask', { hasText: 'Can you share the eval numbers?' });
     await ask.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(ask.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0);
     const block = page.getByRole('group', { name: 'Confirm reply' });

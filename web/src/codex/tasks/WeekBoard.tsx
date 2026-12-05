@@ -61,7 +61,7 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
               {c.tasks.map((k) => {
                 const r = byKey.get(k) as ItemRow;
                 const late = (atTime(r.at) ?? startOfDay) < startOfDay;
-                return <TaskRow key={k} row={r} onOpen={() => onOpen(r)} onGrab={start(r, r.profile + r.id, shownTitle(r))} lifted={drag?.key === r.profile + r.id} inDay={!late} today={late ? { late } : undefined} stacked />;
+                return <TaskRow key={k} row={r} onOpen={() => onOpen(r)} onGrab={start(r, r.profile + r.id, shownTitle(r))} lifted={drag?.key === r.profile + r.id} inDay={!late} today={late ? { late } : undefined} />;
               })}
               {!c.tasks.length && !c.meetings.length && <p className="tk-col-empty">Nothing planned</p>}
             </section>

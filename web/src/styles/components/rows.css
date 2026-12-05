@@ -36,6 +36,6 @@ div.ui-row:is(:hover, :active) { --state: 0%; }
 .ui-row-menu { display: contents; }
 .ui-row-trail { flex: none; display: inline-flex; align-items: center; gap: var(--sp-4); font-size: var(--type-label-size); color: var(--fg-muted); }
 
-.ui-group { display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--group-card); overflow: hidden; }
+.ui-group { display: flex; flex-direction: column; }
 .ui-group:has(.ui-menu) { overflow: visible; }
 .ui-fields { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4) var(--sp-8) var(--sp-8); }

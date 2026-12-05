@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { Section, ShowAll } from '../../ui';
+import { SectionHeader, ShowAll } from '../../ui';
 import { save, stored } from '../../ui/util';
 import { visibleRows, type DigestGroup } from './digest';
 
@@ -10,7 +10,7 @@ export function GroupList<R>({ foldKey, capOpen, group, render }: { foldKey: str
   const rows = visibleRows(group, all, capOpen);
   return (
     <>
-      <Section label={group.label} count={group.rows.length} open={open} onToggle={toggle} />
+      <SectionHeader label={group.label} count={group.rows.length} open={open} onToggle={toggle} />
       {open && rows.map((r, i) => <Fragment key={i}>{render(r)}</Fragment>)}
       {open && !all && rows.length < group.rows.length && <ShowAll count={group.rows.length} className="ov-more" onClick={() => setAll(true)} />}
     </>

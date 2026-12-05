@@ -3,7 +3,7 @@ import type { Meeting } from '../data/wiki/wiki';
 import { atTime } from '../data/tasks/engine';
 import { estimateMin, planToday, timedMeetings, type Span } from '../data/tasks/plan';
 import type { ItemRow } from '../data/sync';
-import { Button, DlButton, Row, SectionHeader, toast } from '../../ui';
+import { DlButton, ListRow, SectionHeader, toast } from '../../ui';
 import { plural } from '../../ui/util';
 
 import { useActions } from '../useActions';
@@ -30,17 +30,16 @@ export function PlanDay({ meetings, tasks, now }: { meetings: Meeting[]; tasks: 
     else toast('No estimated task fits the free time today');
   };
   // The offer shows in the morning only; later the day is already planned or gone.
-  if (!plan) return new Date(now).getHours() < 12 && tasks.some((r) => !hasTime(atTime(r.at)) && estimateMin(shownTitle(r)) != null) ? <Button variant="quiet" size="sm" onClick={propose}>Plan my day</Button> : null;
+  if (!plan) return new Date(now).getHours() < 12 && tasks.some((r) => !hasTime(atTime(r.at)) && estimateMin(shownTitle(r)) != null) ? <DlButton variant="ghost" small onClick={propose}>Plan my day</DlButton> : null;
   return (
     <section>
       <SectionHeader label="Plan my day" meta={<DlButton small variant="ghost" onClick={() => setPlan(null)}>Close</DlButton>} />
       <div className="as-group">
         {[...plan].sort((a, b) => a.span[0] - b.span[0]).map((x) => (
-          <Row key={x.task.profile + x.task.id} plain title={taskTitle(x.task)} meta={`${clock(x.span[0])} - ${clock(x.span[1])}`}
-            trailing={<Button variant="quiet" size="sm" onClick={() => accept([x])}>Accept</Button>} />
+          <ListRow size="nav" key={x.task.profile + x.task.id} label={taskTitle(x.task)} description={`${clock(x.span[0])} - ${clock(x.span[1])}`} trailing={<DlButton variant="ghost" small onClick={() => accept([x])}>Accept</DlButton>} />
         ))}
       </div>
-      <Button variant="primary" size="sm" onClick={() => accept(plan)}>Accept all</Button>
+      <DlButton variant="primary" small onClick={() => accept(plan)}>Accept all</DlButton>
     </section>
   );
 }

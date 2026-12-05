@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useStore } from '../../app/store';
 import { allowBlocked, answerPermission, setMode, steer } from '../chatActions';
-import { Button, IconButton, Menu, MenuItem, Panel, ShowToggle, TextField, Tooltip } from '../../ui';
+import { DlButton, DlIconButton, Menu, MenuItem, Panel, ShowToggle, TextField, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { pressable, useOnUnmount } from '../../ui/util';
 import { Markdown } from '../Chat';
@@ -135,10 +135,10 @@ function Decision({ p, mode, first, cardRef, yes, no, onNo, auto, modes }: CardP
   return (
     <>
       <div className="pd-actions">
-        <Button size="sm" variant="filled" onClick={() => reply(true)}>{yes}{keys && <kbd>Y</kbd>}</Button>
+        <DlButton small variant="primary" onClick={() => reply(true)}>{yes}{keys && <kbd>Y</kbd>}</DlButton>
         {items.length > 0 && <ModeMenu items={items} label={`More ways to ${yes.toLowerCase()}`} onPick={(m) => { setMode({ mode: m, review: null }); reply(true); }} />}
-        {always && <Button size="sm" onClick={() => reply(true, true)}>Always allow{keys && <kbd>A</kbd>}</Button>}
-        <Button size="sm" autoFocus={p.confirmFirst} onClick={decline}>{no}<kbd>N</kbd></Button>
+        {always && <DlButton small onClick={() => reply(true, true)}>Always allow{keys && <kbd>A</kbd>}</DlButton>}
+        <DlButton small autoFocus={p.confirmFirst} onClick={decline}>{no}<kbd>N</kbd></DlButton>
       </div>
       {MODE_HINTS[mode] && <div className="pd-hint">{MODE_HINTS[mode]}</div>}
     </>
@@ -150,7 +150,7 @@ function ModeMenu({ items, label, onPick }: { items: ModeItem[]; label: string; 
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <IconButton ref={trigger} icon="chevron-down" label={label} size="sm" small aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
+      <DlIconButton ref={trigger} icon="chevron-down" label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           {items.map((it) => <MenuItem key={it.mode} icon={it.mode === 'auto' ? 'zap' : 'edit'} onClick={() => { setOpen(false); onPick(it.mode); }}>{it.label}</MenuItem>)}
@@ -246,7 +246,7 @@ export function BlockedCard({ ev }: { ev: Extract<ChatEvent, { kind: 'blocked' }
       <div className="pd-head"><Icon name="shield" small /><span className="pd-title">Auto mode blocked this</span></div>
       <pre className="pd-code">{rule}</pre>
       {ev.reason && <div className="pd-desc">{ev.reason}</div>}
-      {ev.allowed ? <div className="pd-hint">Allowed for this chat</div> : <div className="pd-actions"><Button size="sm" variant="filled" onClick={() => allowBlocked(ev.id)}>Allow and retry</Button></div>}
+      {ev.allowed ? <div className="pd-hint">Allowed for this chat</div> : <div className="pd-actions"><DlButton small variant="primary" onClick={() => allowBlocked(ev.id)}>Allow and retry</DlButton></div>}
     </Panel>
   );
 }

@@ -2,7 +2,7 @@ import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { findHere, useWorkspace } from '../sessions/folders';
 import { Icon } from '../ui/Icon';
-import { cssVars, IconButton, ListRow, Menu, MenuItem, Row as UiRow, SearchBox, SectionHeader, Tooltip } from '../ui';
+import { cssVars, DlIconButton, ListRow, Menu, MenuItem, SearchBox, SectionHeader, Tooltip } from '../ui';
 import { ariaKeys, keyText } from '../app/shell/keys';
 import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
@@ -24,7 +24,7 @@ function FilesMenu({ showHidden, setShowHidden, refresh, collapseAll }: MenuProp
   const more = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <IconButton ref={more} icon="kebab-vertical" label="More" size="sm" small aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <DlIconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={more} onClose={() => setMenu(false)}>
           <MenuItem icon="search" aria-keyshortcuts={ariaKeys('⌘P')} onClick={() => { setMenu(false); setUi({ switcherOpen: true }); }}>Go to File<span className="ex-kbd">{keyText('⌘P')}</span></MenuItem>
@@ -41,17 +41,7 @@ type TreeRowProps = { r: Row; id: string; open: boolean; loading: boolean; chang
 
 function TreeRow({ r, id, open, loading, changed, selected, onClick, onMenu }: TreeRowProps) {
   return (
-    <UiRow
-      plain
-      id={id}
-      role="treeitem"
-      aria-level={r.depth + 1}
-      aria-expanded={r.dir ? open : undefined}
-      aria-selected={selected}
-      data-path={r.path}
-      className={r.hidden ? 'ignored' : undefined}
-      style={cssVars({ '--depth': r.depth })}
-      leading={
+    <ListRow size="nav" id={id} role="treeitem" aria-level={r.depth + 1} aria-expanded={r.dir ? open : undefined} aria-selected={selected} data-path={r.path} className={r.hidden ? 'ignored' : undefined} style={cssVars({ '--depth': r.depth })} icon={
         <>
           <span className="ex-guides">{Array.from({ length: r.depth }, (_, k) => <span key={k} />)}</span>
           <span className="ex-twistie">
@@ -59,11 +49,7 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onMenu }: T
           </span>
           <FileIcon name={r.name} dir={r.dir} open={open} />
         </>
-      }
-      title={<Tooltip text={r.path}><span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span></Tooltip>}
-      trailing={changed && <span className="ex-m">M</span>}
-      onClick={onClick}
-      onContextMenu={(e) => { e.preventDefault(); onMenu({ x: e.clientX, y: e.clientY }); }}
+      } label={<Tooltip text={r.path}><span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span></Tooltip>} trailing={changed && <span className="ex-m">M</span>} onClick={onClick} onContextMenu={(e) => { e.preventDefault(); onMenu({ x: e.clientX, y: e.clientY }); }} tabIndex={0}
     />
   );
 }

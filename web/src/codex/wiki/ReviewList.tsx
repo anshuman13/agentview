@@ -4,7 +4,7 @@ import { rowKey } from '../data/sync';
 import { chatOf, proposals, REJECT_REASONS, replacedClaim, reviewList, similarLive, type Fact } from '../data/wiki/wiki';
 import { proposalSource } from '../../../../shared/proposalSource';
 import { Icon } from '../../ui/Icon';
-import { Chip, DlButton, DlIconButton, EmptyState, Menu, MenuItem, Row, SectionHeader, sectionCount } from '../../ui';
+import { DlButton, DlIconButton, EmptyState, FilterChip, ListRow, Menu, MenuItem, sectionCount, SectionHeader } from '../../ui';
 import { setView, useEscapeBack } from '../view';
 import { ClaimTextForm } from './Claim';
 import { Replaces, useReview } from './Review';
@@ -20,13 +20,7 @@ function ReviewRow({ fact, old, similar, picked, toggle }: { fact: Fact; old?: F
   const meta = [proposalSource(fact)?.label, fact.why].filter(Boolean).join(' · ');
   return (
     <li className="wk-item">
-        <Row plain lines={2} className={picked ? 'selected' : undefined} role="button" tabIndex={0} aria-pressed={picked} onClick={editing ? undefined : toggle}
-          onKeyDown={(e) => { if (!editing && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } }}
-          leading={<span className={`as-check${picked ? ' picked' : ''}`}><Icon name={picked ? 'pass-filled' : 'circle-large-outline'} /></span>}
-          title={editing ? <ClaimTextForm draft={draft} setDraft={setDraft} onSave={() => { edits.save(draft); setEditing(false); }} onCancel={() => setEditing(false)} rows={2} /> : fact.text}
-          meta={editing ? undefined : meta}
-          action={<DlButton small variant="primary" onClick={() => review.approve([fact])}>Approve</DlButton>}
-          menu={(
+        <ListRow size="nav" className={picked ? 'selected' : undefined} role="button" tabIndex={0} aria-pressed={picked} onClick={editing ? undefined : toggle} onKeyDown={(e) => { if (!editing && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } }} icon={<span className={`as-check${picked ? ' picked' : ''}`}><Icon name={picked ? 'pass-filled' : 'circle-large-outline'} /></span>} label={editing ? <ClaimTextForm draft={draft} setDraft={setDraft} onSave={() => { edits.save(draft); setEditing(false); }} onCancel={() => setEditing(false)} rows={2} /> : fact.text} description={editing ? undefined : meta} actions={<DlButton small variant="primary" onClick={() => review.approve([fact])}>Approve</DlButton>} menu={(
             <>
               <MenuItem icon="edit" onClick={() => { setDraft(fact.text ?? ''); setEditing(true); }}>Edit</MenuItem>
               <MenuItem icon="book" onClick={() => setView({ open: fact.page_id ?? MEMORY, anchor: fact.id })}>Open page</MenuItem>
@@ -82,7 +76,7 @@ export function ReviewList() {
           <div className="wk-index">
             <div className="wk-main">
               <div className="wk-review-chips" role="group" aria-label="Filter claims">
-                {view.filters.map((c) => <Chip key={c.key} on={view.filter === c.key} onClick={() => setFilter(c.key)}>{c.label} {c.count}</Chip>)}
+                {view.filters.map((c) => <FilterChip key={c.key} on={view.filter === c.key} onClick={() => setFilter(c.key)}>{c.label} {c.count}</FilterChip>)}
               </div>
               {view.sections.map((s) => (
                 <section key={s.key}>

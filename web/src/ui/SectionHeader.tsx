@@ -6,7 +6,7 @@ import { cx } from './util';
 // `meta` always shown on the right, then a count badge, and `actions` that show on hover or keyboard focus.
 export function SectionHeader({ label, count, meta, actions, open, onToggle, className }: {
   label: ReactNode;
-  count?: number;
+  count?: number | string;
   meta?: ReactNode;
   actions?: ReactNode;
   open?: boolean;

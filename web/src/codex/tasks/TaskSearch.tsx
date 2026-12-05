@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
 import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
 import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
-import { DlButton, DlIconButton, EmptyState, FilterBar, joinFilters, ListRow, Row, Section, SectionHeader, sectionCount, splitFilters, TokenField, type FilterBarProps, type TokenFieldProps } from '../../ui';
+import { DlButton, DlIconButton, EmptyState, FilterBar, type FilterBarProps, joinFilters, ListRow, sectionCount, SectionHeader, splitFilters, TokenField, type TokenFieldProps } from '../../ui';
 import { useAssistantData } from '../data';
 import { changeRecent, clearQueries, loadRecent, watchRecent } from '../data/ask/recent';
 import { isTask } from '../data/ask/search';
@@ -82,7 +82,7 @@ export const slashSearch = (items: ItemRow[], filter: string, query: string, now
 export const rememberFound = (query: string, r: { profile: string; id: string }) =>
   changeRecent((p) => ({ queries: rememberQuery(p.queries, query), opened: rememberOpen(p.opened, `task:${r.profile}:${r.id}`) }));
 
-export const SearchEverything = ({ query }: { query: string }) => <Row leading={<Icon name="search" />} title={`Search everything for "${query.trim()}"`} onClick={() => openSearch(query.trim())} />;
+export const SearchEverything = ({ query }: { query: string }) => <ListRow size="nav" icon={<Icon name="search" />} label={`Search everything for "${query.trim()}"`} onClick={() => openSearch(query.trim())} tabIndex={0} />;
 
 export function SearchResults({ query, rows }: { query: string; rows: (rs: ItemRow[], key?: string, droppable?: boolean, mark?: string) => ReactElement }) {
   const { items } = useAssistantData();
@@ -90,8 +90,8 @@ export function SearchResults({ query, rows }: { query: string; rows: (rs: ItemR
   const found = slashSearch(items, filter, query);
   return (
     <section className="as-results">
-      <Section label="Results" count={sectionCount(found.length)} />
-      {found.length ? rows(found, undefined, false, query) : <EmptyState size="sm" icon="search" title="No task matches" />}
+      <SectionHeader label="Results" count={sectionCount(found.length)} />
+      {found.length ? rows(found, undefined, false, query) : <EmptyState look="line" size="sm" icon="search" title="No task matches" />}
       <SearchEverything query={query} />
     </section>
   );

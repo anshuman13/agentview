@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotConfig, AutopilotReply, AutopilotState } from '../data/store';
-import { Badge, type BadgeSpec, Button, Chip, Dialog, IconButton, Row, Section, ShowAll, Switch, TextField, useReturnFocus } from '../../ui';
+import { Badge, type BadgeSpec, Dialog, DlButton, DlIconButton, FilterChip, ListRow, SectionHeader, ShowAll, Switch, TextField, useReturnFocus } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { openTask, setView, useEscapeBack } from '../view';
 import { focusRowOnReturn } from './Autopilot';
@@ -32,34 +32,34 @@ function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () 
     <Dialog bare title="Activity" onClose={onClose}>
       {replies.length > 0 && (
         <>
-          <Section label="Seen" count={state.replies.length} />
+          <SectionHeader label="Seen" count={state.replies.length} />
           <div className="as-group">
             {replies.map((r) => {
-              const props = { title: `${r.who}${r.chat ? ` · ${r.chat}` : ''}`, lines: 2 as const, trailing: <Badge {...seen(r)} />, meta: r.text ? `${when(r.at)} · ${r.text}` : when(r.at) };
-              return askRow(r) || r.url ? <Row key={r.id} {...props} onClick={() => openAsk(r)} /> : <Row key={r.id} plain {...props} />;
+              const props = { label: `${r.who}${r.chat ? ` · ${r.chat}` : ''}`, trailing: <Badge {...seen(r)} />, description: r.text ? `${when(r.at)} · ${r.text}` : when(r.at) };
+              return askRow(r) || r.url ? <ListRow size="nav" key={r.id} {...props} onClick={() => openAsk(r)} tabIndex={0} /> : <ListRow size="nav" key={r.id} {...props} />;
             })}
             {!all && state.replies.length > 5 && <div className="jb-fields"><ShowAll count={state.replies.length} onClick={() => setAll(true)} /></div>}
           </div>
         </>
       )}
-      {spend && <Row plain className="jb-wrap" title="Spend" meta={spend} />}
+      {spend && <ListRow size="nav" className="jb-wrap" label="Spend" description={spend} />}
     </Dialog>
   );
 }
 
 // Reading and drafting is the main setting; sending on its own is a beta behind Auto send, with its settings under it.
 function SettingRows({ state, onOpen, onToggle }: { state: AutopilotState; onOpen: (which: Which) => void; onToggle: (key: 'auto_send' | 'dry_run', on: boolean) => void }) {
-  const setting = (which: Which, title: string, meta: string) => <Row title={title} meta={meta} trailing={<Icon name="chevron-right" small />} onClick={() => onOpen(which)} />;
+  const setting = (which: Which, title: string, meta: string) => <ListRow size="nav" label={title} description={meta} trailing={<Icon name="chevron-right" small />} onClick={() => onOpen(which)} tabIndex={0} />;
   const auto = !!state.config.auto_send;
   return (
     <div className="ui-group">
       {setting('covers', 'Covers', coversValue(state))}
       {setting('activity', 'Activity', activityValue(state))}
-      <Row plain title="Auto send (beta)" meta={auto ? 'Sends replies itself while away' : 'Off: every draft waits for you'} trailing={<Switch checked={auto} aria-label="Auto send (beta)" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; onToggle('auto_send', on); }} />} />
+      <ListRow size="nav" label="Auto send (beta)" description={auto ? 'Sends replies itself while away' : 'Off: every draft waits for you'} trailing={<Switch checked={auto} aria-label="Auto send (beta)" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; onToggle('auto_send', on); }} />} />
       {auto && setting('away', 'Away', awayValue(state))}
       {auto && setting('never', 'Never answers', neverValue(state))}
       {auto && setting('model', 'Model', modelValue(state))}
-      {auto && <Row plain title="Dry run" trailing={<Switch checked={state.config.dry_run} aria-label="Dry run" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; onToggle('dry_run', on); }} />} />}
+      {auto && <ListRow size="nav" label="Dry run" trailing={<Switch checked={state.config.dry_run} aria-label="Dry run" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; onToggle('dry_run', on); }} />} />}
     </div>
   );
 }
@@ -96,29 +96,28 @@ export function AutopilotPage() {
   return (
     <div className="wk narrow">
       <header className="wk-head">
-        <IconButton icon="arrow-left" label="Back" title="Back to jobs" onClick={back} />
+        <DlIconButton icon="arrow-left" label="Back" onClick={back} />
         <h1>Reply for me in Slack</h1>
         <span className="spacer" />
-        <IconButton icon="info" label="How it works" onClick={() => setSheet('info')} />
+        <DlIconButton icon="info" label="How it works" onClick={() => setSheet('info')} />
       </header>
       <div className="wk-scroll">
         <div className="mt-page">
-          {error && <div className="ui-group"><Row plain title="Could not load or save" meta={error} /></div>}
+          {error && <div className="ui-group"><ListRow size="nav" label="Could not load or save" description={error} /></div>}
           {state && <SettingRows state={state} onOpen={setSheet} onToggle={(key, on) => void save({ [key]: on })} />}
         </div>
       </div>
       {state && c && sheet === 'info' && (
         <Dialog bare title="How it works" onClose={close}>
-          <Row plain className="jb-wrap" title="How it works"
-            meta={c.auto_send && c.away.from && c.away.to
+          <ListRow size="nav" className="jb-wrap" label="How it works" description={c.auto_send && c.away.from && c.away.to
               ? <><span>{`From ${day(c.away.from)} to ${day(c.away.to)} it answers simple questions itself when the thread or your wiki has the answer, and sends one holding note${c.away.backup ? `, naming ${c.away.backup}` : ''}.`}</span><br /><span>Urgent asks and people on the never-answer list always come to you.</span></>
               : <><span>Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.</span><br /><span>Nothing goes out on its own.</span></>} />
-          <div className="jb-fields"><Button onClick={() => setView({ list: 'today', open: null, person: null })}>Open the Reply queue</Button></div>
+          <div className="jb-fields"><DlButton onClick={() => setView({ list: 'today', open: null, person: null })}>Open the Reply queue</DlButton></div>
         </Dialog>
       )}
       {state && c && sheet === 'away' && (
         <Dialog bare title="Away" onClose={close}>
-          <Section label="Away" />
+          <SectionHeader label="Away" />
           <div className="jb-fields">
             <div className="jb-when">
               <TextField bare type="date" aria-label="Away from" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} onBlur={saveForm} />
@@ -132,16 +131,16 @@ export function AutopilotPage() {
       )}
       {state && c && sheet === 'covers' && (
         <Dialog bare title="Covers" onClose={close}>
-          <Section label="Covers" />
+          <SectionHeader label="Covers" />
           <div className="jb-fields" role="group" aria-label="Covers">
-            <Chip on={c.dms} aria-pressed={c.dms} onClick={() => void save({ dms: !c.dms })}>DMs</Chip>
-            {state.watched.map((n) => <Chip key={n} on={state.covered.includes(n)} aria-pressed={state.covered.includes(n)} onClick={() => toggleChannel(n)}>#{n}</Chip>)}
+            <FilterChip on={c.dms} aria-pressed={c.dms} onClick={() => void save({ dms: !c.dms })}>DMs</FilterChip>
+            {state.watched.map((n) => <FilterChip key={n} on={state.covered.includes(n)} aria-pressed={state.covered.includes(n)} onClick={() => toggleChannel(n)}>#{n}</FilterChip>)}
           </div>
         </Dialog>
       )}
       {state && c && sheet === 'never' && (
         <Dialog bare title="Never answers" onClose={close}>
-          <Section label="Never answers" />
+          <SectionHeader label="Never answers" />
           <div className="jb-fields">
             {field('manager', 'Manager', 'Your manager, name or Slack user id')}
             {field('escalate', 'Never answer', 'Names or Slack user ids, comma separated')}
@@ -150,9 +149,9 @@ export function AutopilotPage() {
       )}
       {state && c && sheet === 'model' && (
         <Dialog bare title="Model" onClose={close}>
-          <Section label="Model" />
+          <SectionHeader label="Model" />
           <div className="jb-fields" role="group" aria-label="Draft model">
-            {(['sonnet', 'opus'] as const).map((m) => <Chip key={m} on={c.model === m} aria-pressed={c.model === m} onClick={() => { if (c.model !== m) void save({ model: m }); }}>{m === 'opus' ? 'Opus' : 'Sonnet'}</Chip>)}
+            {(['sonnet', 'opus'] as const).map((m) => <FilterChip key={m} on={c.model === m} aria-pressed={c.model === m} onClick={() => { if (c.model !== m) void save({ model: m }); }}>{m === 'opus' ? 'Opus' : 'Sonnet'}</FilterChip>)}
           </div>
         </Dialog>
       )}

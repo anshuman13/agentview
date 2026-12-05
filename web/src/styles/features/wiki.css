@@ -126,7 +126,7 @@ a.wk-src:hover { color: var(--fg); background: var(--border-strong); }
 /* Older: retired and aged claims, folded under a rule, in muted text. */
 .wk-older { margin-top: var(--sp-20); padding-top: var(--sp-8); border-top: 1px dashed var(--border-strong); }
 .wk-stale-more { position: relative; display: inline-flex; }
-.wk-older .ui-section-label { display: inline-flex; align-items: center; gap: var(--sp-4); }
+.wk-older .sh-label { display: inline-flex; align-items: center; gap: var(--sp-4); }
 .wk-older-hint { padding: 0 var(--list-pad) var(--sp-3); font-size: var(--fs-sm); color: var(--fg-faint); }
 
 /* List tokens (--row-h, --row-title, --row-meta, --meta-fg, --hairline): flat rows, hairlines, quiet meta. */
@@ -135,15 +135,14 @@ a.wk-src:hover { color: var(--fg); background: var(--border-strong); }
 
 .sm-report { display: flex; flex-direction: column-reverse; gap: var(--sp-8); align-items: stretch; }
 .sm-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4); align-items: flex-start; }
-.sm-body > :is(.ui-section, .sm-group) { align-self: stretch; }
+.sm-body > :is(.sh, .sm-group) { align-self: stretch; }
 .sm-filter { display: flex; flex-direction: column; }
 .sm-filter label { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: var(--row-h); font-size: var(--row-meta); color: var(--meta-fg); }
 .sm-filter select { border: 0; background: transparent; color: var(--fg); font: inherit; text-align: right; cursor: pointer; }
 
 /* Meetings: day groups as iOS inset grouped cards on a grey page in light. */
 .wk:has(.mt-page) { background: var(--bg); }
-.wk .mt-page .as-group { border: 0; border-radius: var(--radius-lg); background: var(--group-card); overflow: hidden; }
-.wk .mt-page section > .ui-section .ui-section-head { padding: var(--sp-3) var(--sp-8); font-size: var(--type-footnote-size); font-weight: 400; }
+
 
 
 :is(.assistant, .wk):has(> .hs-layer) { position: relative; }

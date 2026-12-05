@@ -10,7 +10,7 @@ import { failedJobs } from '../../../shared/jobRuns';
 import { CAP, endedMeetings, groupNeeds, rankNeeds, untracked } from './data/tasks/needsYou';
 import { needsYou } from './summary/needsYou';
 import { ago, firstLine, plural, safeHref } from '../ui/util';
-import { AskRow, MenuItem, Section, sectionCount, toast } from '../ui';
+import { AskRow, MenuItem, sectionCount, SectionHeader, toast } from '../ui';
 import { CardRow } from './overview/CardRow';
 import { replyQueue, staleAsks, STALE_DAYS } from './overview/ReplyQueue';
 import { copyText, openMeeting, setView, useView } from './view';
@@ -168,7 +168,7 @@ export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsY
         const all = expanded.includes(g.key);
         return (
           <section key={g.key}>
-            <Section label={g.label} count={sectionCount(g.rows.length)} />
+            <SectionHeader label={g.label} count={sectionCount(g.rows.length)} />
             <div className="as-group ov-queue-group">
               {(all ? g.rows : g.rows.slice(0, CAP)).map(rowOf)}
               {!all && g.rows.length > CAP && (

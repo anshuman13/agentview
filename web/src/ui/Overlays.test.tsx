@@ -44,12 +44,12 @@ describe('Confirm', () => {
     const s = html(<Confirm title="Delete this list?" detail="Its tasks move to Inbox" action="Delete" run={async () => {}} onClose={() => {}} />);
     expect(s).toContain('role="alertdialog"');
     expect(s).toContain('ui-dialog-warn');
-    expect(s).toMatch(/btn-gray[^>]*>Cancel</);
-    expect(s).toMatch(/btn-danger[^>]*>Delete</);
+    expect(s).toMatch(/bt-secondary[^>]*><span class="bt-label">Cancel</);
+    expect(s).toMatch(/bt-danger[^>]*><span class="bt-label">Delete</);
     const named = html(<Confirm title="Rename" detail="" action="Rename" input={{ value: '', placeholder: 'Name' }} run={async () => {}} onClose={() => {}} />);
     expect(named).toContain('ui-dialog-neutral');
     expect(named).toContain('class="ui-dialog-input"');
-    expect(named).toMatch(/btn-filled[^>]*disabled=""[^>]*>Rename</);
+    expect(named).toMatch(/bt-primary[^>]*disabled=""[^>]*><span class="bt-label">Rename</);
   });
 });
 
@@ -110,7 +110,7 @@ describe('Toast', () => {
     expect(s).toContain('aria-live="polite"');
     expect(s).toContain('class="ui-toast ui-toast-ok"');
     expect(s).toContain('codicon-pass');
-    expect(s).toMatch(/btn-plain[^>]*>Undo</);
+    expect(s).toMatch(/bt-ghost[^>]*><span class="bt-label">Undo</);
     expect(html(<Toast />)).toBe('<div class="ui-toast-region" role="status" aria-live="polite" aria-atomic="true"></div>');
     expect(html(<Toast text="x" inline />)).toContain('ui-toast-region ui-toast-inline');
   });

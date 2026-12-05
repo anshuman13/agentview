@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconButton } from '../../ui';
+import { DlIconButton } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { apiBase, macOrigin, shell } from '../api';
 import { connectInfo } from './macApi';
@@ -50,7 +50,7 @@ export function SwitchedBanner() {
     <div className="app-update">
       <Icon name="vm" small />
       <span>Switched to {name}</span>
-      <IconButton icon="close" label="Close" size="sm" small onClick={() => setShown(false)} />
+      <DlIconButton icon="close" label="Close" onClick={() => setShown(false)} />
     </div>
   );
 }

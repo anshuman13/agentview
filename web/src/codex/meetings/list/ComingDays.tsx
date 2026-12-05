@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { live, type Meeting } from '../../data/wiki/wiki';
 import { dayEnd, dayLabel, dayStart } from '../../data/dates';
-import { EmptyState, Section, sectionCount } from '../../../ui';
+import { EmptyState, sectionCount, SectionHeader } from '../../../ui';
 import { MeetingRow } from './MeetingRow';
 import { uniqueEvents } from '../../../../../shared/sameEvent';
 
@@ -21,11 +21,11 @@ export function ComingDays({ meetings, now }: { meetings: Meeting[]; now: number
     <>
       {days.map(([d, rows]) => (
         <section key={d}>
-          <Section label={label(d)} count={sectionCount(rows.length)} />
+          <SectionHeader label={label(d)} count={sectionCount(rows.length)} />
           <div className="as-group">{rows.map((m) => <MeetingRow key={m.profile + m.id} m={m} now={now} noDay />)}</div>
         </section>
       ))}
-      {!days.length && <EmptyState size="sm" icon="calendar" area="meetings" title="Nothing on the calendar this week" />}
+      {!days.length && <EmptyState look="line" size="sm" icon="calendar" area="meetings" title="Nothing on the calendar this week" />}
     </>
   );
 }

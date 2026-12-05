@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { stubGlobal } from '../../../../testing';
-import * as buttonModule from '../../ui/Button';
+import * as buttonModule from '../../ui/DlButton';
 import type { Agent } from '../agents';
 
 stubGlobal('document', { documentElement: { dataset: {}, style: {} }, visibilityState: 'visible', addEventListener: () => {}, removeEventListener: () => {} });
@@ -14,9 +14,9 @@ stubGlobal('location', { search: '', hash: '' });
 
 const react = createRequire(import.meta.url)('react') as typeof import('react');
 vi.mock('react', () => ({ ...react, useSyncExternalStore: (subscribe: never, get: () => unknown) => react.useSyncExternalStore(subscribe, get, get) }));
-const icons: ComponentProps<typeof buttonModule.IconButton>[] = [];
-const RealIconButton = buttonModule.IconButton;
-vi.mock('../../ui/Button', () => ({ ...buttonModule, IconButton: (p: ComponentProps<typeof RealIconButton>) => { icons.push(p); return <RealIconButton {...p} />; } }));
+const icons: ComponentProps<typeof buttonModule.DlIconButton>[] = [];
+const RealIconButton = buttonModule.DlIconButton;
+vi.mock('../../ui/DlButton', () => ({ ...buttonModule, DlIconButton: (p: ComponentProps<typeof RealIconButton>) => { icons.push(p); return <RealIconButton {...p} />; } }));
 vi.mock('../useChatRun', () => ({ useChatRun: () => undefined }));
 const { RailHead } = await import('./RailHead');
 const { agentBack } = await import('../agents');

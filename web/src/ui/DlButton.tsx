@@ -36,13 +36,15 @@ export function DlButton({ variant = 'secondary', small, icon, loading, classNam
 }
 
 // A 16px codicon button: 20px in rows, 22px in toolbars. The label is its accessible name and always its tooltip.
-export function DlIconButton({ icon, label, toolbar, on, spin, className, type = 'button', ...rest }: Native & {
+export function DlIconButton({ icon, label, toolbar, on, spin, href, className, type = 'button', ...rest }: Native & {
   icon: string;
   label: string;
   toolbar?: boolean;
   on?: boolean;
   spin?: boolean;
+  href?: string;
 }) {
+  if (href) return <Tooltip text={label} describe={false}><a className={cx('ib', toolbar && 'ib-toolbar', className)} href={href} target="_blank" rel="noreferrer" aria-label={label}><Icon name={icon} spin={spin} /></a></Tooltip>;
   return (
     <Tooltip text={label} describe={false}>
       <button type={type} aria-label={label} aria-pressed={on} className={cx('ib', toolbar && 'ib-toolbar', on && 'on', className)} {...rest}>

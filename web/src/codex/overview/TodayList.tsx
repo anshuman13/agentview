@@ -4,7 +4,7 @@ import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import { atRisk, minutesText, type Span } from '../data/tasks/plan';
 import type { ItemRow } from '../data/sync';
-import { Badge, Button, DlButton, Row, SectionHeader } from '../../ui';
+import { Badge, DlButton, ListRow, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
@@ -48,10 +48,7 @@ function MeetingRow({ m, now }: { m: Meeting; now: number }) {
   const link = m.calendar_url ? safeHref(m.calendar_url) : '';
   const soon = link ? joinMinutes(m, now) : null;
   return (
-    <Row plain role="button" tabIndex={0} title={meetingTitle(m)} meta={soon ? `Starts in ${soon} min` : clock(m.starts_at!)}
-      trailing={live ? <Badge status="running" label="Live" /> : soon ? <Button variant="filled" size="sm" icon="device-camera-video" href={link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Join</Button> : undefined}
-      onClick={() => openMeeting(m)}
-      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(m); } }} />
+    <ListRow size="nav" role="button" tabIndex={0} label={meetingTitle(m)} description={soon ? `Starts in ${soon} min` : clock(m.starts_at!)} trailing={live ? <Badge status="running" label="Live" /> : soon ? <DlButton variant="primary" small icon="device-camera-video" href={link} target="_blank" onClick={(e) => e.stopPropagation()}>Join</DlButton> : undefined} onClick={() => openMeeting(m)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(m); } }} />
   );
 }
 
@@ -82,8 +79,7 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText,
       if (k === 'unassigned') showSection('tasks-unassigned');
     };
     return (
-      <Row key={k} plain role="button" tabIndex={0} className="ov-task" title={title} meta={meta} trailing={trailing ?? <Icon name="chevron-right" small />} onClick={toTasks}
-        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTasks(); } }} />
+      <ListRow size="nav" key={k} role="button" tabIndex={0} className="ov-task" label={title} description={meta} trailing={trailing ?? <Icon name="chevron-right" small />} onClick={toTasks} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTasks(); } }} />
     );
   };
   const rowOf = (x: TodayEntry) => {

@@ -2,7 +2,7 @@ import { memo, type CSSProperties } from 'react';
 import { nameHueVar } from '../../../../../shared/nameHue';
 import { type Meeting } from '../../data/wiki/wiki';
 import { meetingBadge, meetingMeta, meetingRowSearch } from '../../data/meetings/meetings';
-import { Badge, MenuItem, Row, Tooltip } from '../../../ui';
+import { Badge, ListRow, MenuItem, Tooltip } from '../../../ui';
 import { Hl, safeHref } from '../../../ui/util';
 import { openMeeting, openMeetingAt, openMeetingNotes } from '../../view';
 import { ProfileDot } from '../../ProfileDot';
@@ -27,22 +27,12 @@ export const MeetingRow = memo(function MeetingRow({ m, now, said, query = '', n
   const { titleHits, saidHits, openAt } = meetingRowSearch(m, query, said);
   const open = () => (openAt ? openMeetingAt(m, openAt) : openMeeting(m));
   return (
-    <Row
-      plain
-      role="button"
-      tabIndex={0}
-      className={(m.ends_at ?? m.starts_at!) <= now ? 'past' : undefined}
-      title={<><ProfileDot profile={m.profile} />{titleHits.length ? <Hl text={m.title ?? ''} hits={titleHits} /> : meetingTitle(m)}</>}
-      meta={said ? <Tooltip text="From the transcript"><span className="mt-said">{saidHits.length ? <Hl text={said} hits={saidHits} /> : said}</span></Tooltip> : meetingMeta(m, now, noDay)}
-      state={badge ? <Badge status="running" label={badge} /> : null}
-      menu={(
+    <ListRow size="nav" role="button" tabIndex={0} className={(m.ends_at ?? m.starts_at!) <= now ? 'past' : undefined} label={<><ProfileDot profile={m.profile} />{titleHits.length ? <Hl text={m.title ?? ''} hits={titleHits} /> : meetingTitle(m)}</>} description={said ? <Tooltip text="From the transcript"><span className="mt-said">{saidHits.length ? <Hl text={said} hits={saidHits} /> : said}</span></Tooltip> : meetingMeta(m, now, noDay)} trailing={badge ? <Badge status="running" label={badge} /> : null} menu={(
         <>
           {calendar && <MenuItem icon="calendar" href={calendar}>Open calendar</MenuItem>}
           <MenuItem icon="edit" onClick={() => openMeetingNotes(m)}>Notes</MenuItem>
         </>
-      )}
-      onClick={open}
-      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}
+      )} onClick={open} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}
     />
   );
 });

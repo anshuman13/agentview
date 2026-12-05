@@ -4,7 +4,7 @@ import type { Meeting } from '../data/wiki/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
-import { AskRow, Badge, DlButton, MenuItem, MoreMenu, Pressable, Row, SectionHeader, sectionCount, toast } from '../../ui';
+import { AskRow, Badge, DlButton, ListRow, MenuItem, MoreMenu, Pressable, sectionCount, SectionHeader, toast } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { openMeeting, openMeetingNotes, openTask } from '../view';
 import { UNROLL, useActions } from '../useActions';
@@ -33,10 +33,7 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
   const titles = useMeetingTitles();
   const origin = task ? taskMetaParts(task, titles).origin : '';
   const meetingRow = meeting && (
-    <Row plain key="meeting" role="button" tabIndex={0} title={meetingTitle(meeting)} meta={[countdown(meeting, now), meetingMeta(meeting, now)].filter(Boolean).join(' · ')}
-      onClick={() => openMeeting(meeting)}
-      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(meeting); } }}
-      trailing={(
+    <ListRow size="nav" key="meeting" role="button" tabIndex={0} label={meetingTitle(meeting)} description={[countdown(meeting, now), meetingMeta(meeting, now)].filter(Boolean).join(' · ')} onClick={() => openMeeting(meeting)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMeeting(meeting); } }} trailing={(
         <span className="ov-actions" onClick={stop}>
           {meetingBadge(meeting, now) && <Badge status="running" label="Live" />}
           <MoreMenu className="ov-more" open={menu} setOpen={setMenu}>
@@ -48,13 +45,9 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
       )} />
   );
   const taskRow = task && (undated ? (
-    <Row plain key="task" className="ov-task" leading={<Check row={task} />} title={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>}
-      meta={['No date', origin].filter(Boolean).join(' · ')}
-      trailing={<DlButton small onClick={() => doToday(act, task, now)}>Do today</DlButton>} />
+    <ListRow size="nav" key="task" className="ov-task" icon={<Check row={task} />} label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={['No date', origin].filter(Boolean).join(' · ')} trailing={<DlButton small onClick={() => doToday(act, task, now)}>Do today</DlButton>} />
   ) : (
-    <Row plain key="task" className="ov-task" title={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>}
-      meta={due != null ? clock(due) : undefined}
-      trailing={<DlButton small onClick={() => { act.done(task); }}>Done</DlButton>} />
+    <ListRow size="nav" key="task" className="ov-task" label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={due != null ? clock(due) : undefined} trailing={<DlButton small onClick={() => { act.done(task); }}>Done</DlButton>} />
   ));
   return (
     <section>

@@ -1,4 +1,4 @@
-import { Chip } from '../../ui';
+import { DlButton } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { markChip } from './composerLogic';
 import { elementChip, type PickedElement } from '../../../../shared/elementPick';
@@ -10,9 +10,9 @@ type Props = { marks: string[]; remove: (i: number) => void; elements: PickedEle
 function ElementChip({ el, drop }: { el: PickedElement; drop: () => void }) {
   return (
     <span className="cp-el">
-      <Chip size="sm" icon="inspect" aria-label={`Remove element ${elementChip(el)}`} onClick={drop}>
+      <DlButton small icon="inspect" aria-label={`Remove element ${elementChip(el)}`} onClick={drop}>
         <span className="cp-el-name">{elementChip(el)}</span><Icon name="close" small />
-      </Chip>
+      </DlButton>
       <span className="cp-el-card" role="tooltip">
         {el.shot && <img src={`data:image/jpeg;base64,${el.shot}`} alt="" />}
         <code>{el.selector}</code>
@@ -28,16 +28,16 @@ export function AttachmentsBar({ marks, remove, elements, drop, comments, dropCo
     <div className="cp-uses">
       {elements.map((el, i) => <ElementChip key={`el${i}${el.selector}`} el={el} drop={() => drop(i)} />)}
       {comments.map((c, i) => (
-        <Chip key={`c${i}${c.path}${c.line}`} size="sm" icon="comment" title={c.text} aria-label={`Remove comment on ${c.path}:${c.line}`} onClick={() => dropComment(i)}>
+        <DlButton small key={`c${i}${c.path}${c.line}`} icon="comment" title={c.text} aria-label={`Remove comment on ${c.path}:${c.line}`} onClick={() => dropComment(i)}>
           {commentChip(c)}<Icon name="close" small />
-        </Chip>
+        </DlButton>
       ))}
       {marks.map((m, i) => {
         const { kind, path, name } = markChip(m);
         return (
-          <Chip key={`${i}${m}`} size="sm" icon={kind === 'Image' ? 'file-media' : 'file'} title={path} aria-label={`Remove ${kind.toLowerCase()} ${name}`} onClick={() => remove(i)}>
+          <DlButton small key={`${i}${m}`} icon={kind === 'Image' ? 'file-media' : 'file'} title={path} aria-label={`Remove ${kind.toLowerCase()} ${name}`} onClick={() => remove(i)}>
             {name}<Icon name="close" small />
-          </Chip>
+          </DlButton>
         );
       })}
     </div>

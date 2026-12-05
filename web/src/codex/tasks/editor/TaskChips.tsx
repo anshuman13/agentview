@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { atTime } from '../../data/tasks/engine';
 import type { ItemRow } from '../../data/sync';
 import { Icon } from '../../../ui/Icon';
-import { Chip, chipClass, IconButton, Menu, MenuItem, Pressable } from '../../../ui';
+import { DlButton, DlIconButton, FilterChip, Menu, MenuItem, Pressable } from '../../../ui';
 import { useActions } from '../../useActions';
 import { clock, PickDue } from '../time';
 import { estimateMin, minutesText } from '../../data/tasks/plan';
@@ -60,15 +60,15 @@ export function TaskChips({ row, title, text, putText, addEstimate }: Props) {
   return (
     <div className="as-tags">
       {timed && (
-        <PickDue className={chipClass({ quiet: true, late: at != null && at < Date.now() && row.status === 'open' })} value={at} onPick={pickDue} remind={row.remind ?? null} onRemind={(r) => act.edit(row, { remind: r })} skipAt={skipAt} onSkip={() => skipAt != null && act.skip(row, skipAt)}>
+        <PickDue className={`fb-chip${at != null && at < Date.now() && row.status === 'open' ? ' late' : ''}`} value={at} onPick={pickDue} remind={row.remind ?? null} onRemind={(r) => act.edit(row, { remind: r })} skipAt={skipAt} onSkip={() => skipAt != null && act.skip(row, skipAt)}>
           <Icon name="calendar" small /> {dueLabel(at)}{row.remind != null && at != null && <Icon name={row.remind < 0 ? 'bell-slash' : 'bell'} small />}
         </PickDue>
       )}
       {!!row.priority && (
         <>
-          <Chip ref={flagBtn} quiet on aria-label="Priority" title="Priority" aria-haspopup="menu" aria-expanded={flagging} onClick={() => setFlagging(!flagging)}>
+          <FilterChip ref={flagBtn} on aria-label="Priority" title="Priority" aria-haspopup="menu" aria-expanded={flagging} onClick={() => setFlagging(!flagging)}>
             <Flag priority={row.priority} /> {PRIORITIES.find(([p]) => p === row.priority)?.[1]}
-          </Chip>
+          </FilterChip>
           {flagging && (
             <Menu trigger={flagBtn} className="as-tt-menu" onClose={() => setFlagging(false)}>
               {priorityItems(() => setFlagging(false))}
@@ -77,14 +77,14 @@ export function TaskChips({ row, title, text, putText, addEstimate }: Props) {
         </>
       )}
       {tags.map((t) => (
-        <span key={t} className={chipClass({ quiet: true })}>
+        <span key={t} className={'fb-chip'}>
           #{t}
-          <IconButton icon="close" label={`Remove #${t}`} small onClick={() => setTags(tags.filter((x) => x !== t))} />
+          <DlIconButton icon="close" label={`Remove #${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} />
         </span>
       ))}
       {cadence !== 'never' && (
         <>
-          <Chip ref={repeatBtn} quiet on icon="sync" aria-label="Repeat" title="Repeat" aria-haspopup="menu" aria-expanded={repeating} disabled={row.status !== 'open'} onClick={() => setRepeating(!repeating)}>{REPEAT_LABEL[cadence]}</Chip>
+          <FilterChip ref={repeatBtn} on aria-label="Repeat" title="Repeat" aria-haspopup="menu" aria-expanded={repeating} disabled={row.status !== 'open'} onClick={() => setRepeating(!repeating)}>{REPEAT_LABEL[cadence]}</FilterChip>
           {repeating && (
             <Menu trigger={repeatBtn} className="as-tt-menu" onClose={() => setRepeating(false)}>
               {repeatItems(() => setRepeating(false))}
@@ -95,7 +95,7 @@ export function TaskChips({ row, title, text, putText, addEstimate }: Props) {
       {tagging && <TagInput onAdd={(v) => setTags([...tags, v])} onClose={() => setTagging(false)} />}
       {!tagging && row.status !== 'note' && (
         <>
-          <Chip ref={addBtn} quiet icon="add" aria-haspopup="menu" aria-expanded={adderOpen} onClick={() => { setAdderOpen(!adderOpen); setAdder(null); }}>Add</Chip>
+          <DlButton small ref={addBtn} icon="add" aria-haspopup="menu" aria-expanded={adderOpen} onClick={() => { setAdderOpen(!adderOpen); setAdder(null); }}>Add</DlButton>
           {adderOpen && (
             <Menu key={adder ?? 'main'} trigger={addBtn} className="as-tt-menu" onClose={closeAdd}>
               {adder ? (

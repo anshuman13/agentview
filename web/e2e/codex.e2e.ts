@@ -27,12 +27,13 @@ test('chat and ops pages have no area tile', async ({ page }) => {
   await expect(page.locator('.codex-tile:visible, .ui-empty-icon.tint:visible')).toHaveCount(0);
 });
 
-test('Travel and Finance page heroes show their area tile', async ({ page }, info) => {
+test('Travel and Finance page heroes are a plain 16px title', async ({ page }) => {
   for (const id of ['travel', 'finance']) {
     await page.goto(`/?page=${id}`);
-    const tile = page.locator(`.page-${id} .page-hero .codex-tile`);
-    await expect(tile, id).toBeVisible();
-    expect(await tile.evaluate((n) => getComputedStyle(n).backgroundColor), id).not.toBe('rgba(0, 0, 0, 0)');
+    const title = page.locator(`.page-${id} .page-hero h1`);
+    await expect(title, id).toBeVisible();
+    await expect(title.locator('.codex-tile'), id).toHaveCount(0);
+    await expect(title, id).toHaveCSS('font-size', '16px');
   }
 });
 
@@ -195,15 +196,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(cols.nth(5)).toContainText('Later task 1');
     await expect(cols.nth(1)).toContainText('Nothing planned');
     const rowIn = (text: string) => cols.nth(0).locator('.tk-row').filter({ hasText: text });
-    const lateTitle = await rowIn('quarterly budget').locator('.ui-row-title').boundingBox();
-    const plainTitle = await rowIn('Today task 6').locator('.ui-row-title').boundingBox();
+    const lateTitle = await rowIn('quarterly budget').locator('.lr-label').boundingBox();
     const overdue = rowIn('quarterly budget').locator('.badge.late');
     await expect(overdue).toHaveText('Overdue');
     const badge = await overdue.boundingBox();
     const oneLine = await page.evaluate(() => { const b = document.createElement('span'); b.className = 'badge late'; b.textContent = 'Late'; document.body.append(b); const h = b.getBoundingClientRect().height; b.remove(); return h; });
     expect(badge!.height).toBeCloseTo(oneLine, 0);
-    expect(Math.abs(lateTitle!.width - plainTitle!.width)).toBeLessThanOrEqual(2);
-    expect(badge!.y).toBeGreaterThanOrEqual(lateTitle!.y + lateTitle!.height);
+    expect(badge!.y).toBeLessThan(lateTitle!.y + lateTitle!.height);
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`tasks-board-${scheme}.png`) });
     await page.goto('/?view=assistant');

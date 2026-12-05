@@ -21,7 +21,7 @@ function setup(send = vi.fn(async () => ({ status: 'sent' as const, url: null })
 describe('Up next ask Send', () => {
   it('shows a quiet Send and no draft until tapped, and the first tap posts nothing', () => {
     const t = setup();
-    expect(t.html()).toContain('>Send</button>');
+    expect(t.html()).toContain('>Send</span></button>');
     expect(t.html()).not.toContain('87.2%');
     t.ops.open(askKey(ask()));
     expect(t.send).not.toHaveBeenCalled();
@@ -65,7 +65,7 @@ describe('Up next ask Send', () => {
 
   it('gives no Send to a needs-you ask, a Gmail ask or an ask with no draft', () => {
     const t = setup();
-    for (const r of [ask({ tags: 'needs-you' }), ask({ source: 'gmail' }), ask({ draft: '' })]) expect(t.html(r)).not.toContain('>Send</button>');
+    for (const r of [ask({ tags: 'needs-you' }), ask({ source: 'gmail' }), ask({ draft: '' })]) expect(t.html(r)).not.toContain('>Send</span></button>');
   });
 });
 

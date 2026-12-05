@@ -1,6 +1,6 @@
 import { Icon } from '../ui/Icon';
 import { nameHueVar } from '../../../shared/nameHue';
-import { cssVars, IconButton, ShowAll, Tooltip } from '../ui';
+import { cssVars, DlIconButton, ShowAll, Tooltip } from '../ui';
 import { ago, pressable } from '../ui/util';
 import { providerMark } from '../../../shared/providers';
 import type { SavedSession, Worktree } from '../../../shared/protocol';
@@ -32,9 +32,9 @@ export function RepoRow({ d, active, here, open, icon, creating, toggle, newTree
       </span>
       <span className="acts">
         {d.repo?.paseo && (
-          <IconButton icon="git-branch-create" small label="New worktree" disabled={creating} onClick={(e) => { e.stopPropagation(); newTree(); }} />
+          <DlIconButton icon="git-branch-create" label="New worktree" disabled={creating} onClick={(e) => { e.stopPropagation(); newTree(); }} />
         )}
-        <IconButton icon="add" small label={`New chat in ${d.name}`} onClick={(e) => { e.stopPropagation(); start(); }} />
+        <DlIconButton icon="add" label={`New chat in ${d.name}`} onClick={(e) => { e.stopPropagation(); start(); }} />
       </span>
     </div></Tooltip>
   );
@@ -54,9 +54,9 @@ export function WorktreeRow({ w, removing, start, remove }: { w: Worktree; remov
         <span className="busy"><Icon name="loading" small spin /></span>
       ) : (
         <span className="acts">
-          <IconButton icon="add" small label="New chat in this worktree" onClick={start} />
+          <DlIconButton icon="add" label="New chat in this worktree" onClick={start} />
           {w.removable && (
-            <IconButton icon="trash" small label="Remove worktree" title="Remove worktree, keep the branch" onClick={remove} />
+            <DlIconButton icon="trash" label="Remove worktree" onClick={remove} />
           )}
         </span>
       )}
@@ -70,7 +70,7 @@ export function SessionRow({ s, selected, opening, open, remove }: { s: ChatSess
       <span className="name">{opening ? 'Opening… ' : ''}{s.title}</span>
       <span className="when">{s.subs && `${s.subs} · `}{providerMark(s.provider) && `${providerMark(s.provider)} · `}{ago(s.lastModified)}</span>
       <span className="acts">
-        <IconButton icon="trash" small label="Delete chat" onClick={(e) => { e.stopPropagation(); remove(); }} />
+        <DlIconButton icon="trash" label="Delete chat" onClick={(e) => { e.stopPropagation(); remove(); }} />
       </span>
     </div></Tooltip>
   );
