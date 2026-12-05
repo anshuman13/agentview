@@ -29,7 +29,7 @@ You are currently away
 
 ## Status words
 - Outcomes are nouns in sentence case: Sent, Failed, Skipped, Waiting, Edited. Counts as "1 sent", "2 failed".
-- "Needs you" is the only phrase for something waiting on the user's reply or decision: the Overview row and sheet,
+- "Needs you" is the only phrase for something waiting on the user's reply or decision: the Home row and its dialog,
   Reply queue asks tagged `needs-you` and Sessions chat states, never a task. Suggested tasks, meeting actions and
   person rows say "To review", wiki pages "Needs review", held autopilot replies "Held". Use them as Badges, not in
   prose.

@@ -3,12 +3,12 @@ import css from '../styles/tokens.css?raw';
 export type TokenGroup = 'colour' | 'type' | 'spacing' | 'radius' | 'elevation' | 'motion';
 
 export const TOKEN_GROUPS: { slug: TokenGroup; name: string; summary: string }[] = [
-  { slug: 'colour', name: 'Colour', summary: 'Semantic colours per theme, hues, area marks, status, charts, code, state layers and focus' },
-  { slug: 'type', name: 'Type', summary: 'Fonts, the Apple size scale, the step ladder, line heights and type roles' },
-  { slug: 'spacing', name: 'Spacing and size', summary: 'The 2px spacing unit, control sizes, icons, layout widths, avatars and toast offset' },
-  { slug: 'radius', name: 'Radius', summary: 'The shape scale from fields to sheets' },
-  { slug: 'elevation', name: 'Elevation', summary: 'Levels 0 to 3, shadows and the stacking order' },
-  { slug: 'motion', name: 'Motion', summary: 'Durations, easing and pulses' },
+  { slug: 'colour', name: 'Colour', summary: 'Surfaces, list colours, text, status, hues, charts, code and focus' },
+  { slug: 'type', name: 'Type', summary: 'Fonts, the four sizes and the reading size, line heights and tracking' },
+  { slug: 'spacing', name: 'Spacing and size', summary: 'Space steps, row and control heights, icons and layout widths' },
+  { slug: 'radius', name: 'Radius', summary: 'Control, menu and dialog radii, pill and round' },
+  { slug: 'elevation', name: 'Elevation', summary: 'Overlay shadows, levels and the stacking order' },
+  { slug: 'motion', name: 'Motion', summary: 'The curve, the quick and open durations, the hover delay and pulses' },
 ];
 
 // First match wins; anything else is a colour or state role.

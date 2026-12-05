@@ -15,14 +15,14 @@ export type Guide = { slug: string; name: string; summary: string; source: strin
 export const GUIDES: Guide[] = [
   { slug: 'principles', name: 'Principles', summary: 'Calm, content first, one accent, function first, say less, space not boxes', source: principles },
   { slug: 'voice', name: 'Voice and tone', summary: 'Short labels, value as meta, status words, errors and confirms', source: voice },
-  { slug: 'layout', name: 'Layout and grid', summary: 'Page widths, the spacing rhythm, density and folding', source: layout },
-  { slug: 'hierarchy', name: 'Hierarchy and typography', summary: 'Two sizes per screen and which type role where', source: hierarchy },
-  { slug: 'colour-usage', name: 'Colour usage', summary: 'When the accent, status, profile and area hues are used', source: colourUsage },
+  { slug: 'layout', name: 'Layout and grid', summary: 'The workbench, page widths, spacing, density and folding', source: layout },
+  { slug: 'hierarchy', name: 'Hierarchy and typography', summary: 'Four sizes, two weights and which size where', source: hierarchy },
+  { slug: 'colour-usage', name: 'Colour usage', summary: 'Surfaces, list colours, the accent, status and hues', source: colourUsage },
   { slug: 'iconography', name: 'Iconography', summary: 'Codicons and line icons, sizes and the action-to-icon table', source: iconography },
-  { slug: 'motion-usage', name: 'Motion', summary: 'Durations, easing, what moves and reduced motion', source: motionUsage },
-  { slug: 'accessibility', name: 'Accessibility', summary: 'Contrast, focus, targets, labels and ARIA', source: accessibility },
+  { slug: 'motion-usage', name: 'Motion', summary: 'One curve, two durations, what moves and reduced motion', source: motionUsage },
+  { slug: 'accessibility', name: 'Accessibility', summary: 'Contrast, focus, keyboard, labels and ARIA', source: accessibility },
   { slug: 'patterns', name: 'Content patterns', summary: 'Empty states, errors, loading, confirmations and undo', source: patterns },
-  { slug: 'templates', name: 'Page templates', summary: 'List, detail, settings and sheet pages', source: templates },
+  { slug: 'templates', name: 'Page templates', summary: 'List, detail, settings and dialog pages', source: templates },
 ];
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);

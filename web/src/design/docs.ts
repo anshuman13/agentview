@@ -89,13 +89,13 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     name: 'EmptyState', slug: 'emptystate', exports: ['EmptyState', 'SearchBox'],
-    summary: 'A quiet empty prompt: grey icon, a noun-phrase title, one short hint and at most one action.',
+    summary: 'An empty pane or list: look="line" is one muted 13px line with at most one action; the centred form (grey icon, noun-phrase title, one hint) is for a whole empty view.',
     props: [
       p('icon', 'string', 'Grey icon above the title'),
       p('area', 'string', 'Codex area that tints the icon'),
       p('title', 'ReactNode', 'Sentence-case noun phrase, no period'),
       p('hint', 'ReactNode', 'One short line, no period'),
-      p('action', 'ReactNode', 'One Button sm'),
+      p('action', 'ReactNode', 'One small Button'),
       p('size', "'sm' | 'md'", 'md for a view, sm inside a panel', 'md'),
       p('look', "'line'", 'Design language: one 13px muted line and at most one action; icon and hint unused'),
     ],
@@ -106,7 +106,7 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     name: 'Skeleton', slug: 'skeleton', exports: ['Skeleton', 'Loading', 'LoadingBar'],
-    summary: 'Skeleton rows stand in for a list while it loads; Loading is a centred spinner with one line. LoadingBar is the design language loading state: a 2px bar along the top of its panel, shown after 150ms.',
+    summary: 'LoadingBar is the loading state: a 2px bar along the top of its panel, shown after 150ms. Loading puts it in a box with one line; Skeleton rows stand in for a list where its shape matters.',
     props: [p('rows', 'number', 'Skeleton rows', '4')],
     keys: keysOf<SkeletonProps>()('rows'),
     variants: ['skeleton', 'loading', 'loading with text', 'loading bar'],
@@ -151,11 +151,11 @@ export const COMPONENTS: ComponentDoc[] = [
     keys: keysOf<QuickPickProps>()('title', 'note', 'items', 'current', 'anchor', 'extra', 'onPick', 'onClose'),
     variants: ['list', 'current', 'disabled item'],
     do: 'A QuickPick for a long list such as models or repos',
-    dont: 'A QuickPick for 2 to 5 values (those are Chips)',
+    dont: 'A QuickPick for 2 to 6 values (those are a SegmentedControl)',
   },
   {
     name: 'Stack', slug: 'stack', exports: ['Stack'],
-    summary: 'A vertical stack with a --sp-* gap: groups on a page, fields in a form. Replaces flex-column feature CSS.',
+    summary: 'A vertical stack with a --space-* gap: groups on a page, fields in a form. Replaces flex-column feature CSS.',
     props: [
       p('gap', GAP, 'Space between children in px, a --space-* step', "'12'"),
       p('align', "'stretch' | 'start' | 'center' | 'end'", 'Cross-axis alignment', "'stretch'"),
@@ -168,7 +168,7 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     name: 'Inline', slug: 'inline', exports: ['Inline'],
-    summary: 'A horizontal run with a --sp-* gap, centred on the cross axis: a header with its action, a row of buttons or chips.',
+    summary: 'A horizontal run with a --space-* gap, centred on the cross axis: a header with its action, a row of buttons or chips.',
     props: [
       p('gap', GAP, 'Space between children in px, a --space-* step', "'8'"),
       p('wrap', 'boolean', 'Wraps onto more lines'),
@@ -204,7 +204,7 @@ export const COMPONENTS: ComponentDoc[] = [
     ],
     keys: keysOf<HeadingProps, NativeH>()('level', 'role', 'truncate'),
     variants: ['large-title', 'title', 'headline', 'section', 'level 3 with title look', 'truncate'],
-    do: 'One title per page, then Section labels over groups',
+    do: 'One title per page, then SectionHeaders over groups',
     dont: 'Bold body text standing in for a heading, or a heading on every row',
   },
   {
@@ -225,7 +225,7 @@ export const COMPONENTS: ComponentDoc[] = [
     summary: 'A labelled text input, or a textarea with multiline. FieldFrame is the shared anatomy (label, control, hint, error) that Select and RadioGroup use too.',
     props: [
       ...FIELD,
-      p('size', "'sm' | 'md' | 'lg'", '28, 36 or 44px high (--control-*)', "'md'"),
+      p('size', "'sm' | 'md' | 'lg'", 'Kept for callers; inputs are 26px (--h-control), sm uses 12px text', "'md'"),
       p('multiline', 'boolean', 'Renders a textarea'),
       p('rows', 'number', 'Textarea height in lines', '3'),
       p('bare', 'boolean', 'The control alone, without label or frame, for composers and inline editors whose container draws the field'),
@@ -239,17 +239,17 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     name: 'Select', slug: 'select', exports: ['Select'],
-    summary: 'A native select with the field look and a chevron: one pick from 6 or more values, or where space is short. Native, so phones show their own picker.',
+    summary: 'A native select with the field look and a chevron: one pick from 6 or more values, or where space is short.',
     props: [
       ...FIELD,
-      p('size', "'sm' | 'md' | 'lg'", 'Height from --control-*', "'md'"),
+      p('size', "'sm' | 'md' | 'lg'", 'md 26px (--h-control), sm and lg 28px (--h-nav)', "'md'"),
       p('options', 'SelectOption[]', '{ value, label, disabled } list; <option> children work too'),
       p('bare', 'boolean', 'The native select alone, styled by className (a chip-style picker or an inline filter)'),
     ],
     keys: keysOf<SelectProps, NativeSelect>()('label', 'hint', 'error', 'invalid', 'size', 'options', 'bare'),
     variants: ['sm', 'md', 'lg', 'with hint', 'invalid', 'disabled'],
     do: 'A Select for "Repeat" with Never, Every day, Every week, Every month',
-    dont: 'A Select for two or three choices that fit on screen (Chips or a RadioGroup)',
+    dont: 'A Select for two or three choices that fit on screen (a SegmentedControl or a RadioGroup)',
   },
   {
     name: 'Checkbox', slug: 'checkbox', exports: ['Checkbox'],
@@ -332,7 +332,7 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     name: 'Tooltip', slug: 'tooltip', exports: ['Tooltip'],
-    summary: 'A short label beside its trigger after 500ms of mouse hover, at once on keyboard focus, never on touch; once one has shown, neighbours show at once for 300ms. In the top layer, placed from the trigger and flipped or clamped at the viewport edges. Esc hides it. Its text is wired to the child through aria-describedby. IconButton shows its label through it.',
+    summary: 'A short label beside its trigger after 500ms of mouse hover, at once on keyboard focus; once one has shown, neighbours show at once for 300ms. In the top layer, placed from the trigger and flipped or clamped at the viewport edges. Esc hides it. Its text is wired to the child through aria-describedby. IconButton shows its label through it.',
     props: [
       p('text', 'string', 'One short line'),
       p('placement', "'top' | 'bottom'", 'Side of the trigger; flips when there is no room', "'top'"),
@@ -440,7 +440,7 @@ export const COMPONENTS: ComponentDoc[] = [
     keys: keysOf<SpinnerProps>()('size', 'label', 'className'),
     variants: ['md', 'sm', 'Loading'],
     do: 'A Spinner sm in a button or row meta while one thing loads',
-    dont: 'A Spinner for a whole list (use Skeleton), or a coloured one',
+    dont: 'A Spinner centred on a pane or list (use LoadingBar), or a coloured one',
   },
   {
     name: 'ListRow', slug: 'listrow', exports: ['ListRow', 'RowList'],

@@ -1,11 +1,12 @@
 # Colour usage
 
 Colour carries meaning, never decoration. The values are on the Colour token page and in the Colour roles table of
-[docs/design-system.md](../design-system.md#colour-roles-eui-semantic-roles).
+[docs/design-system.md](../design-system.md#colour-roles).
 
 ## The accent
 - Blue `--accent` marks interaction only: focus, selection, links and the one primary action of a page.
-- Selected rows, segments and chips are neutral `--selected`, not blue.
+- Selected rows are neutral `--list-selected`; only the selected row of the focused list is accent-tinted
+  (`--list-focus-selected`), and a FilterChip that is on uses the same colour.
 - Never: a blue heading, a blue icon that does not act, two filled primary buttons on a screen.
 
 ```do
@@ -42,5 +43,7 @@ example: colour-only
 - Violet is the meeting hue and the syntax keyword hue; no state or interaction role is violet.
 
 ## Surfaces
-- Page content on `--bg`; chrome behind content on `--surface`; menus, sheets and dialogs on `--raised`.
-- Code and inputs sit on `--sunken` or `--field`. Contrast targets are in [Accessibility](accessibility.md).
+- Editor and pages on `--surf-bg`; activity bar, sidebar, tab bar and agents rail on `--surf-sidebar`; terminal, tool
+  output and code blocks on `--surf-panel`; menus, popovers, dialogs, tooltips and toasts on `--surf-overlay`.
+- Rows use the three solid list colours: `--list-hover`, `--list-selected` and `--list-focus-selected`; menu items
+  use `--overlay-hover`. Fields sit on `--field`. Every surface and list colour is solid hex, never an alpha layer. Contrast targets are in [Accessibility](accessibility.md).

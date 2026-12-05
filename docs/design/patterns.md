@@ -1,11 +1,12 @@
 # Content patterns
 
 How a screen says it is empty, failed, loading or about to change something. Wording follows
-[Voice and tone](voice.md); the components are EmptyState, Skeleton, Loading, Spinner, Progress, Confirm (a Dialog) and Toast.
+[Voice and tone](voice.md); the components are EmptyState, LoadingBar, Skeleton, Progress, Confirm (a Dialog) and Toast.
 
 ## Empty states
-- An empty list or page shows one EmptyState: a grey icon, a sentence-case noun phrase with no period, at most one
-  short hint line and at most one action ("New task", "Set up with Slack"). md for a whole view, sm inside a panel.
+- An empty list or pane shows one EmptyState line (`look="line"`): a sentence-case noun phrase with no period and at
+  most one action ("New task", "Set up with Slack"). A whole empty view may use the centred form with a grey icon
+  and one hint line.
 - A block on a page with nothing in it is not rendered at all; only the page itself says it is empty.
 - The empty state says what shows here and how it gets here, never how the feature works.
 
@@ -32,10 +33,11 @@ Error 500: fetch failed at /api/assistant/changes
 ```
 
 ## Loading
-- Lists show a Skeleton of the rows they wait for (4 by default); a whole page with no rows shape shows Loading with
-  one line of text ("Loading tasks…"). Inline loading in a row meta ends in an ellipsis.
-- A Spinner is never alone: it always has its line of text (Loading, or a Spinner sm beside a row meta), and it is
-  neutral grey, never the accent. Work with a known end shows Progress with its count ("3 of 4").
+- A loading pane shows the 2px LoadingBar along its top, only after 150ms, so quick loads show nothing. Skeleton rows
+  stand in only where the list's shape matters. There are no centred spinners. Inline loading in a row description
+  ends in an ellipsis.
+- A Spinner is only inline (a Button's `loading`, a row's state), never alone on a pane, and neutral grey, never the
+  accent. Work with a known end shows Progress with its count ("3 of 4").
 
 ```do
 example: skeleton-rows
@@ -46,11 +48,11 @@ example: spinner-alone
 ```
 
 ## Confirmations and undo
-- Reversible actions (done, snooze, move, archive, a swipe) act at once and show the one Toast with Undo for 5 s;
+- Reversible actions (done, snooze, move, archive) act at once and show the one Toast with Undo for 5 s;
   only the latest action can be undone. They never ask first.
 - Only actions that cannot be undone (delete for good, send, discard a draft) ask with Confirm: the title states the
   consequence and the button repeats the verb ("Delete"); focus starts on that button and Esc cancels.
-- One Toast at a time, at the bottom above the tab bar; a new one replaces the old.
+- One Toast at a time, at the bottom; a new one replaces the old.
 
 ```do
 example: undo-snack

@@ -99,10 +99,13 @@ first. The Codex feed and the sidebar views load when the browser is idle, so op
 fallback hold. The build does not merge small chunks: merging pulled code into unrelated views.
 
 Web UI logic is unit tested under `bun test`; there are no click-flow tests. What needs a real
-browser, layout, clipping and overlap at 1280x800 and 390x844 in light and dark, is the Playwright suite in `web/e2e/`:
+browser, layout, clipping and overlap at 1280x800 in light and dark, is the Playwright suite in `web/e2e/`:
 `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API server and the hub) and Vite on
-:5199 proxying `/api` to it, then runs headless system Chrome on one page per viewport. Nothing reaches :7777 or the hub.
-`E2E_PORT` and `STUB_PORT` move the ports.
+:5199 proxying `/api` to it, then runs two projects: `desktop` (headless system Chrome, every e2e file) and `webkit`
+(Playwright WebKit, standing in for the Tauri window's WKWebView, only `design.e2e.ts`). `design.e2e.ts` lists the design screens;
+`e2e/shots.ts` writes each in light and dark to `web/e2e/shots/<engine>/<name>-<scheme>.png` (gitignored) for viewing
+beside Source control. One engine at a time: `bunx playwright test --project desktop`. Nothing reaches :7777 or the
+hub. `E2E_PORT` and `STUB_PORT` move the ports.
 
 Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlobal`, `stubEnv`, `waitFor`,
 `advanceTimersByTimeAsync`) are in `testing.ts`. `vi.mock` is not hoisted: mock first, then `await import` the module
@@ -111,7 +114,7 @@ that settles `p`: Bun blocks on it.
 
 The native Android client in `android/` speaks the same protocol; see [Phone and other Macs](macs.md#native-android-app).
 Its design tokens come from `android/tokens.css`, a frozen copy of the web tokens from 5 Dec 2026: web token changes no
-longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that file.
+longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that file. Never edit it to follow the web.
 
 ## Code shape
 
@@ -129,7 +132,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 - UI comes from the design system ([design-system.md](design-system.md)): web features import components only from
   `web/src/ui` (`ui/index.ts`; `ui/index.test.ts` fails on a deep import), Android features from `nativeapp/ui/`.
   Keyboard and focus behaviour lives once in `web/src/ui/a11y/` (`useRovingFocus`, `useTypeahead`, `useDismiss`,
-  `useReturnFocus`, `useAnchor`, `useFieldIds`), used by Menu, Dialog, Popover, Tabs, RadioGroup, Sheet and QuickPick.
+  `useReturnFocus`, `useAnchor`, `useFieldIds`), used by RowList, Menu, Dialog, Popover, Tabs, RadioGroup and QuickPick.
   `web/src/ui/enforce.test.ts` and Android `ui/EnforceTest.kt` fail on raw controls, inline styles, `title=`, ARIA roles,
   raw CSS values, material3 imports and raw dp/sp outside `ui/`; their baselines are empty.
 - Styles: `styles/index.css` holds only what the first screen needs; a feature's CSS is imported by the views that use it. The build keeps only the codicon rules for icon names that appear as string literals in `web/src` (`web/codicons.ts`), so name an icon as a literal, never from a template; a test fails otherwise.
