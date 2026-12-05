@@ -1,4 +1,4 @@
-import { Button } from '../../ui';
+import { Button, Pressable } from '../../ui';
 import { Story } from '../parts';
 
 const sizes = ['sm', 'md', 'lg'] as const;
@@ -17,6 +17,7 @@ export default function ButtonDemo() {
           <Button size={size} variant="quiet">quiet</Button>
         </Story>
       ))}
+      <Story label="Pressable"><Pressable>Row title as text</Pressable><Pressable link>Meeting name as a link</Pressable></Story>
       <Story label="focused"><div className="ds-focus ds-cases">{variants.map((variant) => <Button key={variant} variant={variant}>{variant}</Button>)}</div></Story>
     </>
   );

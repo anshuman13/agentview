@@ -5,7 +5,7 @@ import { rowKey, type ItemRow } from '../data/sync';
 import { live } from '../data/wiki/wiki';
 import { openMeeting, showSnack } from '../view';
 import { Fold } from '../Fold';
-import { Button, Row } from '../../ui';
+import { Button, Pressable, Row } from '../../ui';
 import { dayLabel } from './days';
 import { taskTitle } from './taskMeta';
 import { unassignedGroups, type UnassignedGroup } from '../../../../shared/unassigned';
@@ -73,7 +73,7 @@ export function UnassignedSection({ rows, dropped = [], now = Date.now() }: { ro
     return (
       <div key={g.meeting ?? 'none'} className="ov-unassigned">
         <div className="ov-unassigned-head">
-          {m ? <button className="ov-unassigned-title" onClick={() => openMeeting(m)}>{meetingTitle(g)}</button> : <span className="ov-unassigned-title">No meeting</span>}
+          {m ? <Pressable className="ov-unassigned-title" onClick={() => openMeeting(m)}>{meetingTitle(g)}</Pressable> : <span className="ov-unassigned-title">No meeting</span>}
           {g.at != null && <span className="ov-unassigned-day">{dayLabel(g.at, now)}</span>}
           <Button variant="plain" size="sm" onClick={() => notMineAll(store, rs)}>Not mine for all</Button>
         </div>

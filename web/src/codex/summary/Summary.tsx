@@ -3,7 +3,7 @@ import { useAssistantStore, useAssistantData } from '../data';
 import { errorText } from '../data/tasks/engine';
 import { Markdown } from '../../chat/Chat';
 import { Icon } from '../../ui/Icon';
-import { AskRow, Button, Chip, EmptyState, Panel, Row, Section } from '../../ui';
+import { AskRow, Button, Chip, EmptyState, Panel, Pressable, Row, Section, Select, Tooltip } from '../../ui';
 import { ago, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useScrolledHeader } from '../gestures/usePullRefresh';
@@ -85,18 +85,18 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
             </div>
             <Panel padding="sm" className="sm-filter">
               <label><span>Date</span>
-                <select value={range} onChange={(e) => setRange(e.target.value as DateRange)}>
+                <Select bare value={range} onChange={(e) => setRange(e.target.value as DateRange)}>
                   <option value="today">Today</option><option value="week">This week</option><option value="last">Last week</option><option value="month">This month</option>
-                </select>
+                </Select>
               </label>
               <label><span>Status</span>
-                <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
+                <Select bare value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
                   <option value="all">All</option><option value="done">Completed</option><option value="open">Not completed</option>
-                </select>
+                </Select>
               </label>
             </Panel>
           </div>
-          {asks > 0 && <button className="as-section review as-toggle" onClick={() => setView({ list: 'tasks' })}>{asks} from Slack to review <Icon name="arrow-right" small /></button>}
+          {asks > 0 && <Pressable className="as-section review as-toggle" onClick={() => setView({ list: 'tasks' })}>{asks} from Slack to review <Icon name="arrow-right" small /></Pressable>}
           {brief?.text && (
             <section className="sm-brief">
               <div className="wk-meta"><span>Sonnet summary</span><span>{dayLabel(brief.from_at ?? 0, true)} {clock(brief.from_at ?? 0)} to {clock(brief.to_at ?? 0)}</span></div>
@@ -110,7 +110,7 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
               <div className="ui-group">
                 {(openKinds.includes(g.kind) ? g.chats : g.chats.slice(0, FIRST)).map((c) => {
                   const summary = c.summary ?? '';
-                  const row = { title: <span title={summary}>{c.name || UNTITLED}</span>, meta: `${c.last_at ? `${ago(c.last_at)} ago · ` : ''}${summary.split('\n')[0]}` };
+                  const row = { title: summary ? <Tooltip text={summary}><span>{c.name || UNTITLED}</span></Tooltip> : <span>{c.name || UNTITLED}</span>, meta: `${c.last_at ? `${ago(c.last_at)} ago · ` : ''}${summary.split('\n')[0]}` };
                   const url = safeHref(c.url);
                   return url ? <Row key={c.profile + c.id} {...row} href={url} /> : <Row key={c.profile + c.id} {...row} plain />;
                 })}

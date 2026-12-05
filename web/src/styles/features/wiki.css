@@ -212,5 +212,5 @@
 
 
 :is(.assistant, .wk):has(> .hs-layer) { position: relative; }
-.hs-layer { position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised); background: var(--bg); }
+.hs-layer { position: absolute; top: var(--top); left: 0; right: 0; bottom: 0; z-index: var(--z-raised); background: var(--bg); }
 .sr-panel { display: contents; }

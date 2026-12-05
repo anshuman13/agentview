@@ -3,7 +3,7 @@ import { useAssistantStore } from '../data';
 import type { ItemRow } from '../data/sync';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button } from '../../ui';
+import { Button, cssVars, Pressable } from '../../ui';
 import { showSnack } from '../view';
 import { pinText } from '../../../../shared/util';
 
@@ -46,7 +46,7 @@ export function PinnableSummary({ m }: { m: Meeting }) {
     <>
       <p ref={ref} className="mt-summary">{m.summary}</p>
       {sel && (
-        <Button variant="primary" size="sm" icon="pin" className="mt-pin-btn" style={{ left: Math.min(Math.max(sel.x, 40), window.innerWidth - 40), top: sel.y + 8 }}
+        <Button variant="primary" size="sm" icon="pin" className="mt-pin-btn" style={cssVars({ '--x': `${Math.min(Math.max(sel.x, 40), window.innerWidth - 40)}px`, '--y': `${sel.y + 8}px` })}
           onMouseDown={(e) => e.preventDefault()} onClick={() => void pin()}>Pin</Button>
       )}
     </>
@@ -67,7 +67,7 @@ export function PinList({ pins, onOpen }: { pins: ItemRow[]; onOpen?: (r: ItemRo
           <li key={r.profile + r.id} className="wk-claim">
             <span className="wk-claim-text">{pinText(r)}</span>
             <span className="wk-claim-foot">
-              {onOpen && where && r.meeting_id && <button className="mt-person" onClick={() => onOpen(r)}>{where}</button>}
+              {onOpen && where && r.meeting_id && <Pressable className="mt-person" onClick={() => onOpen(r)}>{where}</Pressable>}
               <Button variant="plain" size="sm" icon="close" title="Remove this pin" onClick={() => unpin(r)}>Unpin</Button>
             </span>
           </li>

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { haptic } from '../../ui/haptic';
 import { isDragging } from './drag';
+import { cssVars } from '../../ui';
 
 const SWIPE = 80;
 // A left swipe past this share of the row deletes instead of snoozing.
@@ -31,8 +32,8 @@ export function Swipe({ onRight, onLeft, rightLabel = 'Done', rightIcon = 'check
     <div className={`as-swipe${dx > 0 ? ' right' : dx < 0 ? (deleting ? ' left delete' : ' left') : ''}`}>
       <div className="as-swipe-bg"><span><Icon name={rightIcon} /> {rightLabel}</span>{deleting ? <span>Delete <Icon name="trash" /></span> : <span>{leftLabel} <Icon name={leftIcon} /></span>}</div>
       <div
-        className="as-swipe-row"
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: moving.current ? 'none' : undefined }}
+        className={`as-swipe-row${dx ? ' dragged' : ''}${moving.current ? ' moving' : ''}`}
+        style={dx ? cssVars({ '--dx': `${dx}px` }) : undefined}
         onPointerDown={(e) => { if (e.pointerType !== 'mouse') { from.current = { x: e.clientX, y: e.clientY }; width.current = e.currentTarget.offsetWidth || 1; } }}
         onPointerMove={(e) => {
           if (!from.current) return;

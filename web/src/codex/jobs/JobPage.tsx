@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Job } from '../data/wiki/wiki';
-import { Button, IconButton, Row, Section, useReturnFocus } from '../../ui';
+import { Button, IconButton, Row, Section, Switch, TextField, useReturnFocus } from '../../ui';
 import { useOnUnmount } from '../../ui/util';
 import { setView, useEscapeBack } from '../view';
 import { useMinute } from '../tasks/split';
 import { nextRun } from '../../../../shared/schedule';
 import { jobEdits, runsOf, tasksOf, useJobs } from './schedule';
 import { useAssistantTable } from '../data';
-import { Switch } from './Switch';
 import { RunsRow, RunsSheet } from './RunsSheet';
 import { JobAccount, JobActions, JobProvider, JobRepo, JobTasks, JobTools, JobWhen, repoName } from './JobParts';
 import { jobAccount, jobProvider, pickedAccount } from '../../../../shared/jobRuns';
@@ -56,12 +55,12 @@ export function JobPage({ j }: { j: Job }) {
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
-          <input ref={nameInput} className="wk-title jb-name" value={name} placeholder="Job name" aria-label="Job name" onChange={(e) => setName(e.target.value)} onBlur={save} />
+          <TextField bare ref={nameInput} className="wk-title jb-name" value={name} placeholder="Job name" aria-label="Job name" onChange={(e) => setName(e.target.value)} onBlur={save} />
           <Section label={j.profile === 'work' ? 'Work account' : 'Personal account'} action={<JobActions j={j} prompt={prompt} nameInput={nameInput} back={back} />} />
           <JobWhen j={j} custom={custom} setCustom={setCustom} customOk={customOk} saveCustom={saveCustom} />
           <section className="mt-sec">
             <h2>Prompt</h2>
-            <textarea className="jb-prompt" rows={4} value={prompt} placeholder={EXAMPLE} aria-label="Prompt" onChange={(e) => setPrompt(e.target.value)} onBlur={save} />
+            <TextField bare multiline className="jb-prompt" rows={4} value={prompt} placeholder={EXAMPLE} aria-label="Prompt" onChange={(e) => setPrompt(e.target.value)} onBlur={save} />
             <div className="muted small">{j.repo ? `Runs in a new worktree of ${repoName(j.repo)} on the hub's Mac${jobProvider(j) !== 'claude' ? ` on ${providerLabel(jobProvider(j))}` : picked ? ` on ${ACCOUNT_LABEL[picked]}` : ''}. Nothing is pushed until you approve it.` : `Runs on ${ACCOUNT_LABEL[jobAccount(j)]}${picked ? '' : ', the profile\'s account'}. It reads, adds tasks to Codex, can push you a notification, and sends you its reply.`}</div>
           </section>
           <JobRepo j={j} />
@@ -69,7 +68,7 @@ export function JobPage({ j }: { j: Job }) {
           {(!j.repo || jobProvider(j) === 'claude') && <JobAccount j={j} />}
           {!j.repo && <JobTools j={j} />}
           <div className="as-group" key={j.id}>
-            {!j.repo && <Row plain title="Only push when it found something" meta="A reply starting with NOTHING NEW is kept in the runs but not pushed" trailing={<Switch on={!!j.quiet} label="Only push when it found something" onChange={(on) => void store.editRow('jobs', j, { quiet: on ? 1 : 0 })} />} />}
+            {!j.repo && <Row plain title="Only push when it found something" meta="A reply starting with NOTHING NEW is kept in the runs but not pushed" trailing={<Switch checked={!!j.quiet} aria-label="Only push when it found something" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; void store.editRow('jobs', j, { quiet: on ? 1 : 0 }); }} />} />}
             <RunsRow latest={list[0]} onOpen={() => setRunsOpen(true)} />
           </div>
           <JobTasks tasks={tasks} id={j.id} />

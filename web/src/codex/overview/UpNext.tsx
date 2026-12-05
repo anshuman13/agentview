@@ -4,7 +4,7 @@ import type { Meeting } from '../data/wiki/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
-import { AskRow, Badge, Button, MenuItem, MoreMenu, Row, Section, sectionCount } from '../../ui';
+import { AskRow, Badge, Button, MenuItem, MoreMenu, Pressable, Row, Section, sectionCount } from '../../ui';
 import { haptic } from '../../ui/haptic';
 import { safeHref } from '../../ui/util';
 import { openMeeting, openMeetingNotes, openTask, showSnack } from '../view';
@@ -49,11 +49,11 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
       )} />
   );
   const taskRow = task && (undated ? (
-    <Row plain key="task" className="ov-task" leading={<Check row={task} />} title={<button type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</button>}
+    <Row plain key="task" className="ov-task" leading={<Check row={task} />} title={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>}
       meta={['No date', origin].filter(Boolean).join(' · ')}
       trailing={<Button size="sm" variant="tinted" onClick={() => doToday(act, task, now)}>Do today</Button>} />
   ) : (
-    <Row plain key="task" className="ov-task" title={<button type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</button>}
+    <Row plain key="task" className="ov-task" title={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>}
       meta={due != null ? clock(due) : undefined}
       trailing={<Button size="sm" variant="tinted" onClick={() => { haptic('success'); act.done(task); }}>Done</Button>} />
   ));

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useAssistantData, useCodex } from './data';
 import { GROUP_CAP, openedHits, searchAll, transcriptHits, type Group, type Hit, type Opened, type OpenedKind } from './data/ask/search';
-import { Button, Chip, EmptyState, Row, Section, ShowAll, ShowToggle } from '../ui';
+import { Button, Chip, EmptyState, Row, Section, ShowAll, ShowToggle, TextField } from '../ui';
 import { Icon } from '../ui/Icon';
 import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
 import { changeRecent, loadRecent, watchRecent } from './data/ask/recent';
@@ -76,9 +76,9 @@ export function SearchResults({ groups, scope, all, query, setQuery, onScope, on
   const total = (k: SearchScope) => (k === 'all' ? groups.reduce((n, g) => n + g.group.total, 0) : (groups.find((g) => g.key === k)?.group.total ?? 0));
   return (
     <>
-      <div className="sr-scopes" role="tablist" aria-label="Search scope">
+      <div className="sr-scopes" role="group" aria-label="Search scope">
         {SEARCH_SCOPES.filter((s) => s.key === 'all' || total(s.key) > 0).map((s) => (
-          <Chip key={s.key} role="tab" aria-selected={scope === s.key} on={scope === s.key} onClick={() => onScope(s.key)}>
+          <Chip key={s.key} aria-pressed={scope === s.key} on={scope === s.key} onClick={() => onScope(s.key)}>
             {s.label}<span className="sr-n">{total(s.key)}</span>
           </Chip>
         ))}
@@ -208,7 +208,7 @@ export function Search({ onMenu }: { onMenu: () => void }) {
       <CodexHead title="Search" onMenu={onMenu} />
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page">
-          <input ref={field} autoFocus type="search" enterKeyHint="search" value={query} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" onChange={(e) => setQuery(e.target.value)} />
+          <TextField bare ref={field} autoFocus type="search" enterKeyHint="search" value={query} placeholder="Search tasks, meetings, transcripts, wiki and jobs" aria-label="Search" onChange={(e) => setQuery(e.target.value)} />
           <SearchPanel query={query} setQuery={setQuery} field={field} />
         </div>
       </div>

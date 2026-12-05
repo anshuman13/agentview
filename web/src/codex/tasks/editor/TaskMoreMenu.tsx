@@ -8,7 +8,7 @@ import { useAssistant } from '../../data';
 import { atTime } from '../../data/tasks/engine';
 import type { ItemRow, Profile } from '../../data/sync';
 import { Icon } from '../../../ui/Icon';
-import { Chip, IconButton, Menu, MenuItem } from '../../../ui';
+import { Chip, IconButton, Menu, MenuItem, Select } from '../../../ui';
 import { safeHref } from '../../../ui/util';
 import { copyText, FILTER_LABEL, setView, showSnack } from '../../view';
 import { useActions } from '../../useActions';
@@ -108,9 +108,9 @@ export function TaskMoreMenu({ row, draft, suggested, addEstimate, then, onAsk }
           {logging && <div className="as-tt-menu-chips">{[15, 30, 60].map((n) => <Chip key={n} size="sm" title={`Add ${minutesText(n)} spent`} onClick={() => logTime(n)}>+{minutesText(n)}</Chip>)}</div>}
           {at != null && row.status === 'open' && (
             <label className="ui-menu-item as-tt-menu-row"><Icon name="bell" small />
-              <select value={String(row.remind ?? null)} aria-label="Reminder" onChange={(e) => act.edit(row, { remind: e.target.value === 'null' ? null : Number(e.target.value) })}>
+              <Select bare value={String(row.remind ?? null)} aria-label="Reminder" onChange={(e) => act.edit(row, { remind: e.target.value === 'null' ? null : Number(e.target.value) })}>
                 {REMINDS.map(([v, l]) => <option key={l} value={String(v)}>Reminder: {l}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           <div className="ui-menu-item as-tt-menu-row"><Icon name="target" small /><GoalPick row={row} onPick={(goal) => act.edit(row, { goal })} /></div>

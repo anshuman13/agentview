@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { atTime } from '../../data/tasks/engine';
 import type { ItemRow } from '../../data/sync';
 import { Icon } from '../../../ui/Icon';
-import { Chip, chipClass, IconButton, Menu, MenuItem } from '../../../ui';
+import { Chip, chipClass, IconButton, Menu, MenuItem, Pressable } from '../../../ui';
 import { haptic } from '../../../ui/haptic';
 import { useActions } from '../../useActions';
 import { clock, PickDue } from '../time';
@@ -50,7 +50,7 @@ export function TaskChips({ row, title, text, putText, addEstimate }: Props) {
   };
   const closeAdd = () => { setAdderOpen(false); setAdder(null); };
   const pickPriority = (p: number) => { haptic('tap'); act.edit(row, { priority: p || null }); };
-  const priorityItems = (done: () => void) => PRIORITIES.map(([p, l]) => <button key={p} role="menuitemradio" aria-checked={(row.priority ?? 0) === p} className="ui-menu-item as-flag-item" onClick={() => { done(); pickPriority(p); }}><Flag priority={p} /><span>{l} priority</span></button>);
+  const priorityItems = (done: () => void) => PRIORITIES.map(([p, l]) => <Pressable key={p} role="menuitemradio" aria-checked={(row.priority ?? 0) === p} className="ui-menu-item as-flag-item" onClick={() => { done(); pickPriority(p); }}><Flag priority={p} /><span>{l} priority</span></Pressable>);
   const repeatItems = (done: () => void) => (
     <>
       {([['never', 'Never'], ['daily', 'Daily'], ['weekdays', 'Weekdays'], ['weekly', `Weekly${at != null ? ` on ${new Date(at).toLocaleDateString(undefined, { weekday: 'long' })}` : ''}`], ['monthly', `Monthly${at != null ? ` on the ${new Date(at).getDate()}` : ''}`]] as const).map(([c, l]) => <MenuItem key={c} role="menuitemradio" aria-checked={cadence === c} onClick={() => { done(); repeat(c); }}>{l}</MenuItem>)}

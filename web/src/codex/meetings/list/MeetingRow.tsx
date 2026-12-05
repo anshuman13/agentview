@@ -2,7 +2,7 @@ import { memo, type CSSProperties } from 'react';
 import { nameHueVar } from '../../../../../shared/nameHue';
 import { type Meeting } from '../../data/wiki/wiki';
 import { meetingBadge, meetingMeta, meetingRowSearch } from '../../data/meetings/meetings';
-import { Badge, MenuItem, Row } from '../../../ui';
+import { Badge, MenuItem, Row, Tooltip } from '../../../ui';
 import { Hl, safeHref } from '../../../ui/util';
 import { openMeeting, openMeetingAt, openMeetingNotes } from '../../view';
 import { ProfileDot } from '../../ProfileDot';
@@ -14,10 +14,10 @@ export function Avatars({ people, max = 3 }: { people: string[]; max?: number })
   if (!people.length) return null;
   const more = people.length - max;
   return (
-    <span className="mt-avatars" title={people.join(', ')}>
+    <Tooltip text={people.join(', ')}><span className="mt-avatars">
       {people.slice(0, more > 0 ? max : people.length).map((p) => <span key={p} style={{ '--h': nameHueVar(p) } as CSSProperties}>{initials(p)}</span>)}
       {more > 0 && <span className="more">+{more}</span>}
-    </span>
+    </span></Tooltip>
   );
 }
 
@@ -33,7 +33,7 @@ export const MeetingRow = memo(function MeetingRow({ m, now, said, query = '', n
       tabIndex={0}
       className={(m.ends_at ?? m.starts_at!) <= now ? 'past' : undefined}
       title={<><ProfileDot profile={m.profile} />{titleHits.length ? <Hl text={m.title ?? ''} hits={titleHits} /> : meetingTitle(m)}</>}
-      meta={said ? <span className="mt-said" title="From the transcript">{saidHits.length ? <Hl text={said} hits={saidHits} /> : said}</span> : meetingMeta(m, now, noDay)}
+      meta={said ? <Tooltip text="From the transcript"><span className="mt-said">{saidHits.length ? <Hl text={said} hits={saidHits} /> : said}</span></Tooltip> : meetingMeta(m, now, noDay)}
       state={badge ? <Badge status="running" label={badge} /> : null}
       menu={(
         <>

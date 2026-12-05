@@ -48,12 +48,13 @@ type NativeText = Omit<ComponentPropsWithRef<'input'>, 'size' | 'onChange' | 're
 
 // A labelled text input, or a textarea with multiline. Placeholder is the hint for short fields; error marks it
 // invalid and says why under it.
-export function TextField({ label, hint, error, invalid, size = 'md', multiline, rows = 3, onChange, ref, id, className, disabled, readOnly, ...rest }: Common & {
+export function TextField({ label, hint, error, invalid, size = 'md', multiline, rows = 3, bare, onChange, ref, id, className, disabled, readOnly, ...rest }: Common & {
   size?: FieldSize;
   multiline?: boolean;
+  bare?: boolean;
   rows?: number;
   onChange?: (e: ChangeEvent<TextFieldElement>) => void;
-  ref?: Ref<TextFieldElement>;
+  ref?: Ref<HTMLInputElement> | Ref<HTMLTextAreaElement>;
 } & NativeText) {
   const f = useField({ id, hint, error, invalid });
   const control = {
@@ -61,8 +62,13 @@ export function TextField({ label, hint, error, invalid, size = 'md', multiline,
     className: cx('ui-control', 'ui-textfield', `ui-size-${size}`, multiline && 'ui-textfield-multi'),
     'aria-invalid': f.bad || undefined,
     'aria-describedby': f.describedBy,
-    disabled, readOnly, onChange, ref,
+    disabled, readOnly, onChange, ref: ref as Ref<TextFieldElement>,
   };
+  // bare: the control alone, for composers and inline editors whose container draws the field; className styles it.
+  if (bare) {
+    const own = { ...control, className: cx('ui-control-bare', className) };
+    return multiline ? <textarea {...(rest as ComponentPropsWithRef<'textarea'>)} {...own} rows={rows} /> : <input {...rest} {...own} />;
+  }
   return (
     <FieldFrame label={label} hint={hint} error={error} controlId={f.controlId} labelId={f.labelId} hintId={f.hintId} errorId={f.errorId} disabled={disabled} className={className}>
       {multiline
@@ -76,17 +82,20 @@ export type SelectOption = { value: string; label: ReactNode; disabled?: boolean
 type NativeSelect = Omit<ComponentPropsWithRef<'select'>, 'size'>;
 
 // A native select (best on phones) with the field look and a chevron; options or <option> children.
-export function Select({ label, hint, error, invalid, size = 'md', options, id, className, disabled, children, ...rest }: Common & {
+export function Select({ label, hint, error, invalid, size = 'md', options, bare, id, className, disabled, children, ...rest }: Common & {
   size?: FieldSize;
   options?: SelectOption[];
+  bare?: boolean;
 } & NativeSelect) {
   const f = useField({ id, hint, error, invalid });
+  const opts = <>{options?.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}{children}</>;
+  // bare: the native select alone, styled by className (a chip or an inline filter).
+  if (bare) return <select {...rest} id={f.controlId} className={cx('ui-control-bare', className)} disabled={disabled} aria-invalid={f.bad || undefined} aria-describedby={f.describedBy}>{opts}</select>;
   return (
     <FieldFrame label={label} hint={hint} error={error} controlId={f.controlId} labelId={f.labelId} hintId={f.hintId} errorId={f.errorId} disabled={disabled} className={className}>
       <span className={cx('ui-select', `ui-size-${size}`)}>
         <select {...rest} id={f.controlId} className="ui-control" disabled={disabled} aria-invalid={f.bad || undefined} aria-describedby={f.describedBy}>
-          {options?.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
-          {children}
+          {opts}
         </select>
         <Icon name="chevron-down" small />
       </span>

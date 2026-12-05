@@ -6,7 +6,7 @@ import { errorText, reviewedSince } from '../data/tasks/engine';
 import { isSaid, type ItemRow } from '../data/sync';
 import { tagList } from '../tasks/AddSheet';
 import { SectionHead } from '../Fold';
-import { AskRow, Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator } from '../../ui';
+import { AskRow, Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, TextField } from '../../ui';
 import { haptic } from '../../ui/haptic';
 import { ago } from '../../ui/util';
 import { ymd } from '../data/dates';
@@ -224,7 +224,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
             <span className="ov-mail-line"><b>To</b>{replyTo(row)}</span>
             <span className="ov-mail-line"><b>Re</b>{taskTitle(row)}</span>
             {has && editing
-              ? <textarea className="ov-ask-edit" autoFocus rows={3} value={text} aria-label="Reply draft" onChange={(e) => setText(e.target.value)} onBlur={keep} />
+              ? <TextField bare multiline className="ov-ask-edit" autoFocus rows={3} value={text} aria-label="Reply draft" onChange={(e) => setText(e.target.value)} onBlur={keep} />
               : <span className="ov-ask-draft clamp">{row.draft}</span>}
             {has && (
               <span className="ov-mail-foot" onClick={(e) => e.stopPropagation()}>

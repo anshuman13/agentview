@@ -1,5 +1,6 @@
 import { useReducer, type FocusEvent, type RefObject } from 'react';
 import { Icon } from '../ui/Icon';
+import { cssVars, TextField } from '../ui';
 import { SearchPanel } from './Search';
 import '../styles/features/wiki.css';
 
@@ -30,7 +31,7 @@ export function HeadSearch(p: Props) {
   return (
     <label className="wk-search desktop-only">
       <Icon name="search" small />
-      <input ref={p.field} type="search" enterKeyHint="search" value={p.state.query} placeholder="Search" aria-label="Search everything" onFocus={() => p.send({ type: 'focus' })} onBlur={blur(p)} onChange={(e) => p.send({ type: 'type', query: e.target.value })} />
+      <TextField bare ref={p.field} type="search" enterKeyHint="search" value={p.state.query} placeholder="Search" aria-label="Search everything" onFocus={() => p.send({ type: 'focus' })} onBlur={blur(p)} onChange={(e) => p.send({ type: 'type', query: e.target.value })} />
     </label>
   );
 }
@@ -41,7 +42,7 @@ export function HeadLayer({ top, ...p }: Props & { top: number }) {
     p.field.current?.blur();
   };
   return (
-    <div className="hs-layer wk narrow" ref={p.layer} style={{ top }} onMouseDown={(e) => e.preventDefault()} onBlur={blur(p)}>
+    <div className="hs-layer wk narrow" ref={p.layer} style={cssVars({ '--top': `${top}px` })} onMouseDown={(e) => e.preventDefault()} onBlur={blur(p)}>
       <div className="wk-scroll">
         <div className="mt-page">
           <SearchPanel query={p.state.query} setQuery={(query) => p.send({ type: 'type', query })} field={p.field} onEscape={() => close('escape')} onPick={() => close('pick')} />

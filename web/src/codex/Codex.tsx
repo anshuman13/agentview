@@ -16,7 +16,7 @@ import { useHubLifecycle } from './useHubLifecycle';
 import { rowKey, type ItemRow } from './data/sync';
 import type { BulkKind } from './useActions';
 import { Icon } from '../ui/Icon';
-import { IconButton, Skeleton } from '../ui';
+import { cssVars, IconButton, Pressable, Skeleton, Tooltip } from '../ui';
 import { haptic } from '../ui/haptic';
 import { openSearch, searchRun, setTasksLayout, setView, tasksLayout, takeSearchQuery, showSnack, useSpotBack, useView } from './view';
 import { Composer, prepText } from './AskBar';
@@ -169,11 +169,11 @@ export function Assistant() {
             picked={picked} drag={drag} act={act} rows={rows} section={section} openRow={openRow} start={start} onRest={showRest}
             olderToggle={{ open: olderOpen, onToggle: () => setOlderOpen((v) => !v) }} doneToggle={{ open: doneOpen, onToggle: () => setDoneOpen((v) => !v) }} />
         )}
-        {list === 'tasks' && query == null && !drag && !picked && <button className="as-fab" aria-label="Add task" title="Add task" onClick={() => setAdding(true)} onContextMenu={(e) => { e.preventDefault(); setAdding(Date.now()); }}><Icon name="add" /></button>}
+        {list === 'tasks' && query == null && !drag && !picked && <Tooltip text="Add task"><Pressable className="as-fab" aria-label="Add task" onClick={() => setAdding(true)} onContextMenu={(e) => { e.preventDefault(); setAdding(Date.now()); }}><Icon name="add" /></Pressable></Tooltip>}
       </div>
       {list === 'tasks' && <SpotBack scroller={scroller} />}
 
-      {drag && <div className="as-ghost" style={{ transform: `translate(${drag.x}px, ${drag.y}px)` }}>{drag.title || UNTITLED}</div>}
+      {drag && <div className="as-ghost" style={cssVars({ '--x': `${drag.x}px`, '--y': `${drag.y}px` })}>{drag.title || UNTITLED}</div>}
       {picked ? <BulkBar count={picked.size} enabled={chosen.length > 0} bulk={bulk} cancel={() => setPicked(null)} /> : <Composer items={snap.items} next={s.next} filter={filter} />}
       {adding !== false && <AddSheet filter={filter} voice={typeof adding === 'number' ? adding : undefined} onClose={() => setAdding(false)} />}
       {drawerSheet}

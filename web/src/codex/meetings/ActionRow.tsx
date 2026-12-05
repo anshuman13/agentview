@@ -12,7 +12,7 @@ import { PickTime, when } from '../tasks/time';
 import { taskTitle } from '../tasks/taskMeta';
 import { snoozeText, snoozes } from '../AskBar';
 import { Icon } from '../../ui/Icon';
-import { Badge, Button, IconButton, Menu, MenuItem, MenuSeparator, Row } from '../../ui';
+import { Badge, Button, cssVars, IconButton, Menu, MenuItem, MenuSeparator, Row } from '../../ui';
 import { haptic } from '../../ui/haptic';
 import { copyText, openTask, showSnack } from '../view';
 import { Swipe } from '../gestures/Swipe';
@@ -45,7 +45,7 @@ export function dismissAll(store: AssistantStore, rows: ItemRow[]) {
 const Pop = ({ anchor, children }: { anchor: RefObject<HTMLElement | null>; children: ReactNode }) => {
   const r = anchor.current!.getBoundingClientRect();
   const up = r.bottom + 320 > window.innerHeight && r.top > window.innerHeight - r.bottom;
-  return createPortal(<div className={up ? 'mt-pop up' : 'mt-pop'} style={{ top: up ? r.top : r.bottom, right: window.innerWidth - r.right }}>{children}</div>, document.body);
+  return createPortal(<div className={up ? 'mt-pop up' : 'mt-pop'} style={cssVars({ '--top': `${up ? r.top : r.bottom}px`, '--right': `${window.innerWidth - r.right}px` })}>{children}</div>, document.body);
 };
 
 type Close = (f: () => void) => () => void;

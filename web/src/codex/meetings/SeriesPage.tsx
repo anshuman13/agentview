@@ -6,7 +6,7 @@ import { cadenceOf, meetingState, nextInSeries, parseSeriesKey, seriesMeetings, 
 import { NOTES_TEMPLATES, notesTemplateChips, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
 import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
-import { Button, EmptyState, IconButton, Menu, MenuItem, Row, Section } from '../../ui';
+import { Button, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, Section } from '../../ui';
 import { plural, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useMinute } from '../tasks/split';
@@ -77,7 +77,7 @@ export function SeriesPage({ series }: { series: string }) {
                 {open.length ? <div className="mt-tasks"><Capped items={open} render={({ m, r }) => (
                   <div key={r.profile + r.id}>
                     <ActionRow row={r} meeting={m} />
-                    <button className="mt-person mt-series-from" onClick={() => openMeeting(m)}>{day(m)}</button>
+                    <Pressable className="mt-person mt-series-from" onClick={() => openMeeting(m)}>{day(m)}</Pressable>
                   </div>
                 )} /></div> : <EmptyState size="sm" icon="check" title="Nothing open" />}
               </section>

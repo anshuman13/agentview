@@ -4,7 +4,7 @@
 }
 .ui-panel.pd { border: 1px solid var(--border); box-shadow: none; }
 .pd:focus { outline: none; }
-.pd:focus-within { box-shadow: 0 0 0 1px var(--border-strong); }
+.pd:focus-within { outline: 1px solid var(--border-strong); outline-offset: 0; }
 
 .pd-head { display: flex; align-items: center; gap: var(--sp-4); min-width: 0; margin-inline: calc(-1 * var(--sp-8)); padding: 0 var(--sp-8) var(--sp-6); border-bottom: 1px solid var(--border); }
 .pd-head:last-child { padding-bottom: 0; border-bottom: 0; }
@@ -19,9 +19,9 @@
   margin: 0; min-width: 0; overflow: auto;
   background: var(--sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
 }
-.pd-code, .pd-diff, .pd-preview { max-height: 240px; padding: var(--sp-4) var(--sp-5); white-space: pre-wrap; word-break: break-word; font: calc(var(--code-fs) - 1px)/var(--line-sm) var(--mono); }
+.pd-code, .pd-diff, .pd-preview { max-height: calc(6 * var(--sp-20)); padding: var(--sp-4) var(--sp-5); white-space: pre-wrap; word-break: break-word; font: calc(var(--code-fs) - 1px)/var(--line-sm) var(--mono); }
 .pd-diff { padding: var(--sp-2) 0; }
-.pd-diff > div { padding: 0 var(--sp-5); min-height: 18px; }
+.pd-diff > div { padding: 0 var(--sp-5); min-height: var(--size-xs); }
 .pd-diff .add { background: color-mix(in srgb, var(--diff-add) var(--tint), transparent); }
 .pd-diff .del { background: color-mix(in srgb, var(--diff-del) var(--tint), transparent); }
 .pd-diff .pd-cut { color: var(--fg-muted); }
@@ -49,20 +49,19 @@ button.pd-option {
 .pd-option.on .pd-mark { color: var(--fg); }
 .pd-dot { flex: none; width: var(--icon-sm); height: var(--icon-sm); margin-top: var(--sp-1); border: 1px solid var(--fg-muted); border-radius: var(--radius-round); }
 @media (hover: hover) { .pd-option:hover .pd-dot { border-color: var(--fg); } }
-.pd-option.on .pd-dot { border-color: var(--fg); background: var(--fg); box-shadow: inset 0 0 0 3px var(--surface); }
-@media (hover: hover) { .pd-option.on:hover .pd-dot { box-shadow: inset 0 0 0 3px var(--hover); } }
+.pd-option.on .pd-dot { padding: calc(var(--sp-1) + 1px); border-color: var(--fg); background: var(--fg); background-clip: content-box; }
 .pd-opt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .pd-opt-desc { font-size: var(--fs-sm); color: var(--fg-muted); }
 .pd-para-text { cursor: pointer; border-radius: var(--radius-sm); }
 .pd-para-text:hover { background: var(--hover); }
-.pd-note { margin: var(--sp-2) 0 var(--sp-3) var(--sp-4); padding-left: var(--sp-4); border-left: 2px solid var(--accent); font-size: var(--fs-sm); color: var(--fg-muted); white-space: pre-wrap; }
-.pd-preview { margin-top: var(--sp-2); max-height: 160px; }
-.pd-option kbd { margin-top: 3px; }
+.pd-note { margin: var(--sp-2) 0 var(--sp-3) var(--sp-4); padding-left: var(--sp-4); border-left: var(--sp-1) solid var(--accent); font-size: var(--fs-sm); color: var(--fg-muted); white-space: pre-wrap; }
+.pd-preview { margin-top: var(--sp-2); max-height: calc(4 * var(--sp-20)); }
+.pd-option kbd { margin-top: calc(var(--sp-1) + 1px); }
 .pd-pick { flex: none; align-self: center; padding: var(--sp-1) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-pill); font-size: var(--fs-sm); color: var(--fg); }
 .pd-option.on .pd-pick { background: var(--fg); border-color: var(--fg); color: var(--surface); }
 .pd-other .pd-opt-label { color: var(--fg-muted); }
 .pd-other-input {
-  display: block; width: calc(100% - 16px); height: var(--size-2xl); margin: var(--sp-2) var(--sp-4) 0;
+  display: block; width: calc(100% - var(--sp-8)); height: var(--size-2xl); margin: var(--sp-2) var(--sp-4) 0;
   background: var(--sunken); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
 }
 
@@ -82,7 +81,7 @@ button.pd-option {
 .rv-hunk .pd-actions { justify-content: flex-end; }
 
 .ask-hover {
-  position: fixed; z-index: var(--z-popover); width: 380px; max-width: calc(100vw - 16px); overflow: auto;
+  position: fixed; z-index: var(--z-popover); width: calc(var(--column-w) - var(--sp-20)); max-width: calc(100vw - var(--sp-8)); overflow: auto;
   display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-md);
 }

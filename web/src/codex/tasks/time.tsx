@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DateSheet } from './AddSheet';
 import { Icon } from '../../ui/Icon';
-import { Menu, MenuItem } from '../../ui';
+import { Menu, MenuItem, Pressable, Select, TextField, Tooltip } from '../../ui';
 import { dayLabel, pad, ymd } from '../data/dates';
 import { clock, meetingTitle } from '../../../../shared/util';
 import type { Meeting } from '../data/wiki/wiki';
@@ -80,13 +80,13 @@ export function PickTime({ className, value, onPick, label = 'Pick time', title 
   };
   return (
     <span className="as-pick" onClick={(e) => e.stopPropagation()}>
-      <button className={className} title={title} tabIndex={-1}><Icon name="calendar" small /> {label}</button>
-      <select value="" title={title} aria-label={title ?? 'Pick time'} onChange={(e) => choose(e.target.value)}>
+      <Pressable className={className} tabIndex={-1}><Icon name="calendar" small /> {label}</Pressable>
+      <Tooltip text={title ?? 'Pick time'} describe={false}><Select bare value="" aria-label={title ?? 'Pick time'} onChange={(e) => choose(e.target.value)}>
         <option value="" disabled>{title ?? 'Pick time'}</option>
         {slots().map((s) => <option key={s.label} value={s.at}>{s.label}</option>)}
         <option value="day">Pick a day…</option>
-      </select>
-      <input ref={input} type="date" tabIndex={-1} aria-hidden />
+      </Select></Tooltip>
+      <TextField bare ref={input} type="date" tabIndex={-1} aria-hidden />
     </span>
   );
 }
@@ -118,14 +118,14 @@ export function PickDue({ className, value, onPick, remind, onRemind, skipAt, on
   };
   return (
     <span className={`as-pick ${className ?? ''}`}>
-      <button ref={chip} type="button" aria-haspopup={skipAt != null ? 'menu' : undefined} aria-expanded={skipAt != null ? menu : undefined} onClick={skipAt != null ? () => setMenu(!menu) : open}>{children}</button>
+      <Pressable ref={chip} type="button" aria-haspopup={skipAt != null ? 'menu' : undefined} aria-expanded={skipAt != null ? menu : undefined} onClick={skipAt != null ? () => setMenu(!menu) : open}>{children}</Pressable>
       {menu && skipAt != null && (
         <Menu trigger={chip} onClose={() => setMenu(false)}>
           <MenuItem onClick={() => { setMenu(false); onSkip?.(); }}>Skip this one · {when(skipAt, Date.now(), true)}</MenuItem>
           <MenuItem onClick={() => { setMenu(false); open(); }}>Pick date and time…</MenuItem>
         </Menu>
       )}
-      <input ref={input} type="datetime-local" tabIndex={-1} aria-hidden />
+      <TextField bare ref={input} type="datetime-local" tabIndex={-1} aria-hidden />
       {sheet && <DateSheet value={{ at: value, cadence: 'never', remind }} reminder={!!onRemind} onDone={(p) => { if (p.at !== value) onPick(p.at); if (onRemind && (p.remind ?? null) !== (remind ?? null)) onRemind(p.remind ?? null); }} onClose={() => setSheet(false)} />}
     </span>
   );

@@ -79,3 +79,9 @@ button.destructive { background: color-mix(in srgb, var(--err) var(--tint), tran
   .icon-btn:is(.icon-btn-sm, .icon-btn-md)::after, .chip.chip-btn:not(select)::after { content: ''; position: absolute; inset: min(0px, calc((100% - var(--touch)) / 2)); }
   select.chip.chip-btn { min-height: var(--touch); }
 }
+
+/* Pressable (ui/Button.tsx): a button with no chrome, for clickable text, titles and tiles laid out by the feature. */
+.ui-pressable { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.ui-pressable:disabled { cursor: default; }
+.ui-pressable-link { color: var(--accent-text); }
+@media (hover: hover) { .ui-pressable-link:hover { text-decoration: underline; } }

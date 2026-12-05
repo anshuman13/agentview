@@ -112,3 +112,16 @@ describe('FieldFrame', () => {
     expect(html(<FieldFrame hint="h" error="e" errorId="x" />)).toBe('<div class="ui-field ui-field-invalid"><p class="ui-field-error" id="x">e</p></div>');
   });
 });
+
+describe('bare controls', () => {
+  it('render the control alone with the feature class', () => {
+    const t = html(<TextField bare className="note" aria-label="Note" />);
+    expect(t.startsWith('<input')).toBe(true);
+    expect(t).toContain('class="ui-control-bare note"');
+    expect(html(<TextField bare multiline rows={2} className="n" />)).toMatch(/^<textarea[^>]*class="ui-control-bare n"[^>]*rows="2"/);
+    expect(html(<TextField bare invalid />)).toContain('aria-invalid="true"');
+    const s = html(<Select bare className="chip" aria-label="Goal" options={[{ value: 'a', label: 'A' }]} />);
+    expect(s).toMatch(/^<select[^>]*class="ui-control-bare chip"/);
+    expect(s).toContain('<option value="a">A</option>');
+  });
+});

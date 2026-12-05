@@ -130,166 +130,6 @@
   "chat/transcript/UserRow.tsx": {
     "title-attr": 2
   },
-  "codex/AskBar.tsx": {
-    "raw-button": 1,
-    "raw-input": 1,
-    "title-attr": 1
-  },
-  "codex/AssistantSections.tsx": {
-    "raw-button": 1,
-    "title-attr": 1
-  },
-  "codex/Codex.tsx": {
-    "inline-style": 1,
-    "raw-button": 1,
-    "title-attr": 1
-  },
-  "codex/focus.tsx": {
-    "inline-style": 2
-  },
-  "codex/gestures/Swipe.tsx": {
-    "inline-style": 1
-  },
-  "codex/HeadSearch.tsx": {
-    "inline-style": 1,
-    "raw-input": 1
-  },
-  "codex/jobs/AutopilotPage.tsx": {
-    "raw-input": 3
-  },
-  "codex/jobs/JobPage.tsx": {
-    "raw-input": 2
-  },
-  "codex/jobs/JobParts.tsx": {
-    "raw-input": 4
-  },
-  "codex/jobs/Switch.tsx": {
-    "raw-button": 1
-  },
-  "codex/meetings/ActionRow.tsx": {
-    "inline-style": 1
-  },
-  "codex/meetings/Decisions.tsx": {
-    "raw-input": 1
-  },
-  "codex/meetings/list/MeetingRow.tsx": {
-    "title-attr": 2
-  },
-  "codex/meetings/list/Topics.tsx": {
-    "raw-button": 1,
-    "raw-input": 1,
-    "title-attr": 2
-  },
-  "codex/meetings/Load.tsx": {
-    "inline-style": 1
-  },
-  "codex/meetings/MeetingList.tsx": {
-    "raw-input": 1
-  },
-  "codex/meetings/MeetingNotes.tsx": {
-    "raw-input": 1
-  },
-  "codex/meetings/MeetingPageParts.tsx": {
-    "raw-button": 2,
-    "raw-input": 1
-  },
-  "codex/meetings/OpenQuestions.tsx": {
-    "raw-button": 1
-  },
-  "codex/meetings/Pins.tsx": {
-    "inline-style": 1,
-    "raw-button": 1
-  },
-  "codex/meetings/Raise.tsx": {
-    "raw-button": 2,
-    "raw-input": 1,
-    "title-attr": 1
-  },
-  "codex/meetings/SeriesPage.tsx": {
-    "raw-button": 1
-  },
-  "codex/meetings/Transcript.tsx": {
-    "inline-style": 1,
-    "raw-input": 1,
-    "title-attr": 2
-  },
-  "codex/nav.tsx": {
-    "raw-button": 4,
-    "title-attr": 2
-  },
-  "codex/overview/MorningCard.tsx": {
-    "raw-button": 1
-  },
-  "codex/overview/ReplyQueue.tsx": {
-    "raw-input": 1
-  },
-  "codex/overview/UpNext.tsx": {
-    "raw-button": 2
-  },
-  "codex/ProfileDot.tsx": {
-    "title-attr": 1
-  },
-  "codex/Search.tsx": {
-    "aria-role": 1,
-    "raw-input": 1
-  },
-  "codex/summary/Summary.tsx": {
-    "raw-button": 1,
-    "raw-input": 2,
-    "title-attr": 1
-  },
-  "codex/tasks/AddSheet.tsx": {
-    "raw-button": 8,
-    "raw-input": 5
-  },
-  "codex/tasks/editor/TagInput.tsx": {
-    "raw-input": 1
-  },
-  "codex/tasks/editor/TaskChecks.tsx": {
-    "raw-input": 1
-  },
-  "codex/tasks/editor/TaskChips.tsx": {
-    "raw-button": 1
-  },
-  "codex/tasks/editor/TaskEditor.tsx": {
-    "raw-input": 2
-  },
-  "codex/tasks/editor/TaskMoreMenu.tsx": {
-    "raw-input": 1
-  },
-  "codex/tasks/Goals.tsx": {
-    "raw-input": 3
-  },
-  "codex/tasks/GoalsPage.tsx": {
-    "raw-input": 1
-  },
-  "codex/tasks/TagPage.tsx": {
-    "raw-button": 1
-  },
-  "codex/tasks/TaskCheck.tsx": {
-    "raw-button": 1,
-    "title-attr": 1
-  },
-  "codex/tasks/TaskDraft.tsx": {
-    "raw-input": 1
-  },
-  "codex/tasks/TaskSearch.tsx": {
-    "raw-input": 1
-  },
-  "codex/tasks/time.tsx": {
-    "raw-button": 2,
-    "raw-input": 3,
-    "title-attr": 2
-  },
-  "codex/tasks/UnassignedGroup.tsx": {
-    "raw-button": 1
-  },
-  "codex/tasks/WeekBoard.tsx": {
-    "raw-button": 3
-  },
-  "codex/tasks/WeekStrip.tsx": {
-    "raw-button": 1
-  },
   "codex/wiki/AskBar.tsx": {
     "raw-button": 1,
     "raw-input": 1,
@@ -451,15 +291,6 @@
     "inline-style": 1,
     "raw-input": 1
   },
-  "styles/features/assistant.css": {
-    "css-duration": 9,
-    "css-px": 84,
-    "css-radius": 2,
-    "css-shadow": 1
-  },
-  "styles/features/brief.css": {
-    "css-px": 9
-  },
   "styles/features/browser.css": {
     "css-px": 7
   },
@@ -503,29 +334,14 @@
   "styles/features/github.css": {
     "css-px": 3
   },
-  "styles/features/jobs.css": {
-    "css-px": 3
-  },
   "styles/features/mcp.css": {
     "css-px": 55
-  },
-  "styles/features/meetings.css": {
-    "css-px": 27,
-    "css-radius": 1
-  },
-  "styles/features/overview.css": {
-    "css-px": 4,
-    "css-radius": 2
   },
   "styles/features/page.css": {
     "css-px": 4
   },
   "styles/features/palette.css": {
     "css-px": 9
-  },
-  "styles/features/pending.css": {
-    "css-px": 10,
-    "css-shadow": 3
   },
   "styles/features/terminal.css": {
     "css-px": 1

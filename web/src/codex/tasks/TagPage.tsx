@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useAssistant } from '../data';
 import { tagTasks } from '../data/tasks/tagTasks';
 import { rowKey } from '../data/sync';
-import { EmptyState, IconButton, Section, sectionCount } from '../../ui';
+import { EmptyState, IconButton, Pressable, Section, sectionCount } from '../../ui';
 import { setView, useEscapeBack } from '../view';
 import { TaskRow } from './Task';
 
@@ -15,7 +15,7 @@ export function TagPage({ tag }: { tag: string }) {
     <div className="assistant tasks">
       <div className="tasks-head">
         <IconButton icon="arrow-left" label="Back" onClick={back} />
-        <Section label={<button className="as-crumb" onClick={back}>Tasks</button>} />
+        <Section label={<Pressable className="as-crumb" onClick={back}>Tasks</Pressable>} />
       </div>
       <div className="as-scroll">
         <Section label={`#${tag}`} count={sectionCount(rows.length)} />

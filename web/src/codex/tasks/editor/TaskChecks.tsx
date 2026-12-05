@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { Icon } from '../../../ui/Icon';
-import { Button } from '../../../ui';
+import { Button, TextField } from '../../../ui';
 import { haptic } from '../../../ui/haptic';
 import { useDrag } from '../../gestures/drag';
 import { addCheck, checkItems, moveCheck, toggleCheck } from './taskChecklist';
@@ -69,7 +69,7 @@ export function TaskChecks({ text, putText, scroller }: Props) {
         </Fragment>
       ))}
       {drag && over === checks.length - 1 && gap}
-      {adding && <input ref={subRef} className="as-sub-input" autoFocus aria-label="New subtask" placeholder="Subtask" enterKeyHint="done" onKeyDown={subInputKey} onBlur={() => { addSub(); setAdding(false); }} />}
+      {adding && <TextField bare ref={subRef} className="as-sub-input" autoFocus aria-label="New subtask" placeholder="Subtask" enterKeyHint="done" onKeyDown={subInputKey} onBlur={() => { addSub(); setAdding(false); }} />}
       <Button variant="quiet" size="sm" icon="add" className="as-tt-add" onMouseDown={(e) => e.preventDefault()} onClick={() => setAdding(true)}>Add subtask</Button>
     </div>
   );

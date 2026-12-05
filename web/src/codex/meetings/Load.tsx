@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Badge, EmptyState, Row, Section } from '../../ui';
+import { Badge, cssVars, EmptyState, Row, Section } from '../../ui';
 import { useAssistantTable } from '../data';
 import { hoursText, meetingLoad } from '../data/load';
 import { dayLabel } from '../data/dates';
@@ -22,7 +22,7 @@ export function Load({ meetings, now }: { meetings: Meeting[]; now: number }) {
           const label = dayLabel(w.start, true).replace(',', '');
           return (
             <Row key={w.start} plain title={label}
-              meta={<span className="mt-load-track"><i role="img" aria-label={`${label}: ${hoursText(w.hours)} in meetings`} style={{ width: `${(w.hours / max) * 100}%` }} /></span>}
+              meta={<span className="mt-load-track"><i role="img" aria-label={`${label}: ${hoursText(w.hours)} in meetings`} style={cssVars({ '--fill': `${(w.hours / max) * 100}%` })} /></span>}
               trailing={<span className="mt-load-num">{hoursText(w.hours)}</span>} />
           );
         })}

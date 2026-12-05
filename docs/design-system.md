@@ -179,6 +179,7 @@ danger; sizes sm 28px and md 34px (`--radius` 8px, Claude desktop buttons, 26 No
 Gray and plain lay a neutral `--fg` layer at `--state-hover-control` (11% light, 8% dark: Claude #E5E5E5 / #3F3F3F) on hover and press; filled, tinted and danger keep their own colour at `--state-hover`. Pressed equals hover, with no scale. Android `Button` uses `Tokens.radius` for sm and md.
 On coarse pointers sm and md keep their look but get a 44px hit area (an `::after` layer).
 Old names still work: primary is filled, secondary (default) is gray, quiet is plain.
+`<Pressable link>` is the chromeless button for clickable text, row titles and tiles: it resets the native look (no padding, border or fill, inherited font and colour) and keeps the focus ring; `link` gives `--accent-text` and an underline on hover. The feature lays it out; it never draws its own button chrome.
 
 | Variant | Label | `--fill` |
 | --- | --- | --- |
@@ -287,7 +288,9 @@ trailing IconButton sm (a text Button sm plain is allowed too). 44px hit area at
 by step (`gap="6"` is `--sp-6`), never a pixel number; children stretch. Space separates groups: `gap="12"` between
 sections, `gap="6"` inside one. Features use it instead of `display: flex; flex-direction: column` rules. Android:
 `Stack` in `ui/Layout.kt` with the `Gap` enum (`Gap.S6` reads `Tokens.sp6`). Status: built; the guide examples and page
-templates use it.
+templates use it. Runtime values (a drag position, a fill percentage, a measured offset) reach CSS only through
+`style={cssVars({ '--x': value })}` (`ui/Layout.tsx`): custom properties the feature CSS reads with `var()`, never a
+literal style object, colour or spacing.
 
 ### Inline
 `<Inline gap wrap justify align>` (`ui/Layout.tsx`): a centred row with an `--sp-*` gap (`gap="4"` between buttons and
@@ -320,13 +323,13 @@ the shared anatomy: label (label type, `--fg-muted`) above, `--sp-2` gaps, one h
 an `error` in `--err` that replaces the hint, sets `aria-invalid` and an `--err` border, and is read through
 `aria-describedby` (`useFieldIds`). Read-only drops the fill for a `--border` hairline. The placeholder is the hint
 for short fields; a hint line only when the label is not enough, and an error always says what to do. Android:
-`TextField(value, onValueChange, label, hint, error, size = FieldSize.Md)` in `ui/Fields.kt` (border `err` when invalid). Status: built; features
+`bare` renders the control alone (no frame or label, className on the control) for composers and inline editors whose container draws the field. `TextField(value, onValueChange, label, hint, error, size = FieldSize.Md)` in `ui/Fields.kt` (border `err` when invalid). Status: built; features
 move to it in the migration tasks.
 
 ### Select
 `<Select label hint error size options>` (`ui/Forms.tsx`): a native `<select>` (the phone shows its own picker) with
 the field fill, `appearance: none` and a `chevron-down` codicon in `--fg-muted`. For one pick from 6 or more values;
-2 to 5 short ones are Chips, 2 to 7 with hints a RadioGroup. Android: `Select(value, options, onSelect, label)` opens
+2 to 5 short ones are Chips, 2 to 7 with hints a RadioGroup. `bare` renders the native select alone, styled by className (a chip-style picker or an inline filter). Android: `Select(value, options, onSelect, label)` opens
 a `Menu` under a field-look trigger. Status: built.
 
 ### Checkbox

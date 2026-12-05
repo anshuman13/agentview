@@ -11,7 +11,7 @@ import { GoalField, useAddGoal } from './Goals';
 import { useMinute } from './split';
 import { dueText } from './taskMeta';
 import { taskTitle } from './taskMeta';
-import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, Skeleton } from '../../ui';
+import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, Skeleton, TextField } from '../../ui';
 import { AddSheet } from './AddSheet';
 import { goalTitle } from '../../../../shared/util';
 
@@ -39,7 +39,7 @@ function GoalGroup({ goal, items, showProfile, now, reopen, move, rename, remove
     if (save && title && title !== goal.title) void rename(goal, title);
   };
   const edit = (
-    <input ref={input} className="gl-input" defaultValue={goal.title ?? ''} maxLength={120} aria-label="Goal" autoFocus onFocus={(e) => e.currentTarget.select()}
+    <TextField bare ref={input} className="gl-input" defaultValue={goal.title ?? ''} maxLength={120} aria-label="Goal" autoFocus onFocus={(e) => e.currentTarget.select()}
       onBlur={() => finish(true)} onKeyDown={(e) => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') { e.stopPropagation(); finish(false); } }} />
   );
   const label = editing ? edit : <>{goalTitle(goal)}{showProfile && ` · ${goal.profile === 'work' ? 'Work' : 'Personal'}`}</>;

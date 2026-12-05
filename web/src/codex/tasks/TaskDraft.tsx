@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, Row, Section, ShowAll } from '../../ui';
+import { Button, Row, Section, ShowAll, TextField } from '../../ui';
 import { reveal } from '../../ui/util';
 import { clearHistory } from '../replyHistory';
 import { showSnack } from '../view';
@@ -56,7 +56,7 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
     <div className="as-draft">
       <Section label={mine ? <><Icon name="person" small /> Needs your decision · holding note</> : 'Reply draft'} />
       {editing
-        ? <textarea className="as-draft-text" autoFocus rows={3} value={text} aria-label="Reply draft" onChange={(e) => setText(e.target.value)} onFocus={reveal} onBlur={keep} />
+        ? <TextField bare multiline className="as-draft-text" autoFocus rows={3} value={text} aria-label="Reply draft" onChange={(e) => setText(e.target.value)} onFocus={reveal} onBlur={keep} />
         : <div className="as-draft-text">{row.draft}</div>}
       {error && <div className="as-draft-err">Not sent: {error}</div>}
       <div className="as-draft-bar">

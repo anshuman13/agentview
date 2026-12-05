@@ -3,7 +3,7 @@ import { live, type Brief } from '../data/wiki/wiki';
 import { openTask, type Filter } from '../view';
 import { liveMorning, morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
 import { clock } from '../../../../shared/util';
-import { IconButton, Section } from '../../ui';
+import { IconButton, Pressable, Section } from '../../ui';
 import { useAssistantData } from '../data';
 import { save, stored } from '../../ui/util';
 
@@ -51,7 +51,7 @@ export function MorningCard({ briefs, filter, now }: { briefs: Brief[]; filter: 
               return list.length > 0 && (
                 <li key={s}><b>{MORNING_LABELS[s]}:</b>{' '}
                   {list.map((c, i) => (
-                    <span key={c.item}>{i > 0 && ', '}<button type="button" className="ov-morning-link" onClick={() => openTask({ profile: b.profile, id: c.item })}>{c.title}</button>{c.meta && ` (${c.meta})`}</span>
+                    <span key={c.item}>{i > 0 && ', '}<Pressable link className="ov-morning-link" onClick={() => openTask({ profile: b.profile, id: c.item })}>{c.title}</Pressable>{c.meta && ` (${c.meta})`}</span>
                   ))}
                 </li>
               );

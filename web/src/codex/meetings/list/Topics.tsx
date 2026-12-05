@@ -3,7 +3,7 @@ import { queryWords, rowMatcher, type Fact, type Meeting } from '../../data/wiki
 import { openQuestions, topicTimeline, type Question } from '../../data/meetings/meetings';
 import { when } from '../../tasks/time';
 import { Icon } from '../../../ui/Icon';
-import { IconButton, Row } from '../../../ui';
+import { IconButton, Pressable, Row, TextField, Tooltip } from '../../../ui';
 import { openMeeting, setView } from '../../view';
 import { OpenQuestions } from '../OpenQuestions';
 
@@ -13,12 +13,12 @@ export function TopicBar({ topics, active, fresh, onToggle, onAdd, onRemove }: {
     <div className="mt-topics">
       {topics.map((t) => (
         <span key={t} className="mt-topic">
-          <button className={`chip pill${active.includes(t) ? '' : ' outline'}`} aria-pressed={active.includes(t)} title="Show only meetings on this topic" onClick={() => onToggle(t)}>{t}{fresh[t] > 0 && <span className="mt-topic-new" title={`${fresh[t]} new since your last visit`}>{fresh[t]}</span>}</button>
+          <Tooltip text={fresh[t] > 0 ? `Show only meetings on this topic · ${fresh[t]} new since your last visit` : 'Show only meetings on this topic'}><Pressable className={`chip pill${active.includes(t) ? '' : ' outline'}`} aria-pressed={active.includes(t)} onClick={() => onToggle(t)}>{t}{fresh[t] > 0 && <span className="mt-topic-new">{fresh[t]}</span>}</Pressable></Tooltip>
           <IconButton icon="close" small label={`Stop tracking ${t}`} onClick={() => onRemove(t)} />
         </span>
       ))}
       <form onSubmit={(e) => { e.preventDefault(); onAdd(text.trim().toLowerCase()); setText(''); }}>
-        <input value={text} placeholder="Track a topic" aria-label="Track a topic" onChange={(e) => setText(e.target.value)} />
+        <TextField bare value={text} placeholder="Track a topic" aria-label="Track a topic" onChange={(e) => setText(e.target.value)} />
       </form>
     </div>
   );

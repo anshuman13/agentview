@@ -4,7 +4,7 @@ import { GOAL, MAX_GOALS, goalsOf } from '../data/tasks/goals';
 import { weekStart } from '../data/dates';
 import type { ItemRow, Profile } from '../data/sync';
 import { attempt, openWeekGoals, showSnack, useView } from '../view';
-import { Button, Chip, chipClass, IconButton, Section } from '../../ui';
+import { Button, Chip, chipClass, IconButton, Section, Select, TextField } from '../../ui';
 import { goalTitle } from '../../../../shared/util';
 
 function GoalInput({ row }: { row: ItemRow }) {
@@ -18,7 +18,7 @@ function GoalInput({ row }: { row: ItemRow }) {
   };
   return (
     <div className="gl-row" role="listitem">
-      <input ref={input} className="gl-input" value={text} aria-label="Goal" onChange={(e) => setText(e.target.value)} onBlur={() => { if (text.trim()) save(); else setText(row.title ?? ''); }}
+      <TextField bare ref={input} className="gl-input" value={text} aria-label="Goal" onChange={(e) => setText(e.target.value)} onBlur={() => { if (text.trim()) save(); else setText(row.title ?? ''); }}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') setText(row.title ?? ''); }} />
       <IconButton icon="close" label={`Remove ${goalTitle(row)}`} title="Remove goal" size="sm" small onClick={() => { void store.update(row, { deleted: 1 }); showSnack('Goal deleted', () => void store.update(row, { deleted: 0 })); }} />
     </div>
@@ -57,7 +57,7 @@ export function GoalField({ goals, profile, pick, text, setText, add }: ReturnTy
           <Chip tone="personal" on={profile === 'personal'} onClick={() => pick('personal')}>Personal</Chip>
         </div>
       )}
-      <input className="gl-input" value={text} placeholder="Add a goal for this week" aria-label="New goal" enterKeyHint="done" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); else if (e.key === 'Escape') setText(''); }} />
+      <TextField bare className="gl-input" value={text} placeholder="Add a goal for this week" aria-label="New goal" enterKeyHint="done" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); else if (e.key === 'Escape') setText(''); }} />
     </>
   );
 }
@@ -82,9 +82,9 @@ export function GoalPick({ row, onPick }: { row: ItemRow; onPick: (goal: string 
   if (!goals.length && !linked) return null;
   const options = linked && !goals.includes(linked) ? [linked, ...goals] : goals;
   return (
-    <select className={chipClass({ quiet: !linked })} value={linked?.id ?? ''} aria-label="Goal" onChange={(e) => onPick(e.target.value || null)}>
+    <Select bare className={chipClass({ quiet: !linked })} value={linked?.id ?? ''} aria-label="Goal" onChange={(e) => onPick(e.target.value || null)}>
       <option value="">No goal</option>
       {options.map((g) => <option key={g.id} value={g.id}>{goalTitle(g)}</option>)}
-    </select>
+    </Select>
   );
 }

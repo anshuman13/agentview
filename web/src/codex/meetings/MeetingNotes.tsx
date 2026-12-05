@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore } from '../data';
 import type { Meeting } from '../data/wiki/wiki';
 import { fitHeight } from '../../ui/util';
-import { Chip } from '../../ui';
+import { Chip, TextField } from '../../ui';
 import { NOTES_TEMPLATES, notesTemplateCaret, notesTemplateChips, notesTemplateText, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
 import { caretLine, RelatedStrip } from '../Related';
 
@@ -63,7 +63,7 @@ export function MeetingNotes({ m, templates }: { m: Meeting; templates?: boolean
   };
   return (
     <>
-      <textarea ref={area} className="mt-notes" value={text} rows={2} aria-label="Your notes" placeholder="Write your notes. They stay yours; the summary is written separately."
+      <TextField bare multiline ref={area} className="mt-notes" value={text} rows={2} aria-label="Your notes" placeholder="Write your notes. They stay yours; the summary is written separately."
         onChange={(e) => change(e.target)} onBlur={() => { const typed = pending.current !== null; flush(); if (!typed) setText(row.current.notes ?? ''); }} />
       {templates && !text && (
         <div className="mt-templates">

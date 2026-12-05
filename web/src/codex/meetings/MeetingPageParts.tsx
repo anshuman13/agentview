@@ -5,7 +5,7 @@ import { parseWhen, stripWhen } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
 import { displayName, meetingState } from '../data/meetings/meetings';
 import { when } from '../tasks/time';
-import { Button, Chip, IconButton, Menu, MenuItem, MenuSeparator } from '../../ui';
+import { Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, Pressable, TextField } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { safeHref } from '../../ui/util';
 import { Voice, useDictation } from '../../chat/composer/Voice';
@@ -42,7 +42,7 @@ export function AddAction({ m }: { m: Meeting }) {
   return (
     <form className="mt-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
       <Icon name="add" small />
-      <input value={text} placeholder="Add an action, like “send the slides friday”" aria-label="Add an action" onChange={(e) => setText(e.target.value)} />
+      <TextField bare value={text} placeholder="Add an action, like “send the slides friday”" aria-label="Add an action" onChange={(e) => setText(e.target.value)} />
       <Voice onText={dictate} />
     </form>
   );
@@ -78,7 +78,7 @@ export function Notes({ m, editing, setEditing }: { m: Meeting; editing: boolean
   const box = useRef<HTMLDivElement>(null);
   useEffect(clearNotesFocus, []);
   useEffect(() => { if (editing) box.current?.querySelector('textarea')?.focus(); }, [editing]);
-  if (!m.notes && !editing) return <button className="mt-pending mt-add-notes" onClick={() => setEditing(true)}><Icon name="add" small /> Add notes</button>;
+  if (!m.notes && !editing) return <Pressable className="mt-pending mt-add-notes" onClick={() => setEditing(true)}><Icon name="add" small /> Add notes</Pressable>;
   return (
     <div ref={box} onBlur={(e) => { if (e.target instanceof HTMLTextAreaElement && !e.target.value) setEditing(false); }}>
       <MeetingNotes key={rowKey(m)} m={m} templates={fresh} />
@@ -152,7 +152,7 @@ export function MeetingMore({ m, all, state, prior, family, people, decisions, o
         {transcript?.text && <TalkTime text={transcript.text} actions={all.filter((r) => r.status !== 'dismissed').length} decisions={decisions.length} />}
         <Series m={m} prior={prior} />
         {family.length >= 2 && <div className="mt-chips"><Chip title="Open the whole series" onClick={() => openSeries(m)}>{family[0].title} · {family.length}</Chip></div>}
-        {people.length > 0 && <div className="mt-people"><span>{people.slice(0, 3).map((p, i) => <span key={p}>{i > 0 && ', '}<button className="mt-person" onClick={() => setView({ person: p })}>{displayName(p)}</button></span>)}{people.length > 3 ? ` and ${people.length - 3} more` : ''}</span></div>}
+        {people.length > 0 && <div className="mt-people"><span>{people.slice(0, 3).map((p, i) => <span key={p}>{i > 0 && ', '}<Pressable className="mt-person" onClick={() => setView({ person: p })}>{displayName(p)}</Pressable></span>)}{people.length > 3 ? ` and ${people.length - 3} more` : ''}</span></div>}
       </Fold>
 
       <Fold id="meeting-unassigned" remember={false} title="Unassigned" count={count.unassigned}>

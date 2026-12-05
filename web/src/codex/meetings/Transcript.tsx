@@ -5,7 +5,7 @@ import { SUMMARY_TEMPLATES, rememberTemplate, summaryInstructions, templateFor, 
 import { talkTime } from '../data/meetings/talkTime';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, EmptyState, Loading, Section } from '../../ui';
+import { Button, cssVars, EmptyState, Loading, Section, Select, Tooltip } from '../../ui';
 import { SearchedOutput } from '../../ui/SearchedOutput';
 import { markSegments, matchLabel, plural } from '../../ui/util';
 import { queryWords } from '../data/ask/match';
@@ -47,7 +47,7 @@ export function TalkTime({ text, actions, decisions }: { text: string; actions: 
     <section className="mt-sec">
       <h2>Talk time<span className="mt-of">{plural(actions, 'action')} · {plural(decisions, 'decision')}</span></h2>
       <div className="mt-talk" role="img" aria-label={parts.map((p) => `${p.name} ${pct(p.share)}`).join(', ')}>
-        {parts.map((p, i) => <span key={p.name} className={`mt-talk-${i}`} style={{ width: pct(p.share) }} title={`${p.name} ${pct(p.share)}`} />)}
+        {parts.map((p, i) => <Tooltip key={p.name} text={`${p.name} ${pct(p.share)}`}><span className={`mt-talk-${i}`} style={cssVars({ '--share': pct(p.share) })} /></Tooltip>)}
       </div>
       <div className="mt-talk-keys">
         {parts.map((p, i) => <span key={p.name}><i className={`mt-talk-${i}`} />{p.name} {pct(p.share)}</span>)}
@@ -83,10 +83,10 @@ export function SummaryFormat({ m, series }: { m: Meeting; series: Meeting[] }) 
   }, 'Summary failed');
   const suggested = templateFor(m, series);
   return (
-    <select className="mt-sync" value="" disabled={busy} aria-label="Summary format" title="Summary format" onChange={(e) => void choose(e.target.value as SummaryTemplate)}>
+    <Tooltip text="Summary format" describe={false}><Select bare className="mt-sync" value="" disabled={busy} aria-label="Summary format" onChange={(e) => void choose(e.target.value as SummaryTemplate)}>
       <option value="" disabled>{busy ? 'Rewriting' : 'Summary format'}</option>
       {(Object.keys(SUMMARY_TEMPLATES) as SummaryTemplate[]).map((k) => <option key={k} value={k}>{SUMMARY_TEMPLATES[k].label}{k === suggested ? ' (suggested)' : ''}</option>)}
-    </select>
+    </Select></Tooltip>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { EmptyState, IconButton, Row } from '../../ui';
+import { EmptyState, IconButton, Row, Select } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { decisionsMarkdown } from '../data/meetings/meetingMarkdown';
 import { decisionLog, type Meeting } from '../data/wiki/wiki';
@@ -20,10 +20,10 @@ export function Decisions({ meetings }: { meetings: Meeting[] }) {
     <div className="mt-log">
       {(people.length > 0 || rows.length > 0) && (
         <div className="mt-log-bar">
-          {people.length > 0 && <select value={who} aria-label="Filter by person" onChange={(e) => setPerson(e.target.value)}>
+          {people.length > 0 && <Select bare value={who} aria-label="Filter by person" onChange={(e) => setPerson(e.target.value)}>
             <option value="">Everyone</option>
             {people.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>}
+          </Select>}
           {rows.length > 0 && <IconButton icon="copy" label="Copy as Markdown" onClick={copy} />}
         </div>
       )}

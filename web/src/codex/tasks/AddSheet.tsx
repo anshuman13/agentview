@@ -7,7 +7,7 @@ import { cadenceLine, withRule, type Cadence } from '../data/tasks/recur';
 import { pad } from '../data/dates';
 import type { Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Chip, chipClass, IconButton, Menu, Sheet } from '../../ui';
+import { Chip, chipClass, IconButton, Menu, Pressable, Select, Sheet, TextField } from '../../ui';
 import { haptic } from '../../ui/haptic';
 import { readFlag } from '../../ui/util';
 import { goalTitle } from '../../../../shared/util';
@@ -61,7 +61,7 @@ export function DateSheet({ value, cadence, reminder, onDone, onClose }: { value
         <IconButton icon="check" label="Done" className="as-date-ok" onClick={() => done()} />
       </div>
       <div className="as-date-quick">
-        {quickDays(now).map((q) => <button key={q.label} onClick={() => done(q.day, q.time ?? time)}><Icon name={q.icon} /><span>{q.label}</span></button>)}
+        {quickDays(now).map((q) => <Pressable key={q.label} onClick={() => done(q.day, q.time ?? time)}><Icon name={q.icon} /><span>{q.label}</span></Pressable>)}
       </div>
       <div className="as-date-month">
         <span>{m.toLocaleDateString([], { month: 'long', year: m.getFullYear() === now.getFullYear() ? undefined : 'numeric' })}</span>
@@ -71,7 +71,7 @@ export function DateSheet({ value, cadence, reminder, onDone, onClose }: { value
       <div className="as-date-grid" role="grid">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="as-date-dow">{d}</span>)}
         {cells.map((t, i) => t == null ? <span key={i} /> : (
-          <button key={i} className={`${t === day ? 'on' : ''}${t === today ? ' today' : ''}${t < today ? ' past' : ''}`} aria-pressed={t === day} aria-label={new Date(t).toDateString()} onClick={() => { haptic('tap'); setDay(t); }}>{new Date(t).getDate()}</button>
+          <Pressable key={i} className={`${t === day ? 'on' : ''}${t === today ? ' today' : ''}${t < today ? ' past' : ''}`} aria-pressed={t === day} aria-label={new Date(t).toDateString()} onClick={() => { haptic('tap'); setDay(t); }}>{new Date(t).getDate()}</Pressable>
         ))}
       </div>
       <div className="as-date-rows">
@@ -79,24 +79,24 @@ export function DateSheet({ value, cadence, reminder, onDone, onClose }: { value
           <Icon name="clock" /><span>Time</span>
           <em>{time ?? 'None'}</em>
           {time ? <IconButton icon="close" small label="Clear time" onClick={(e) => { e.preventDefault(); setTime(null); }} /> : <Icon name="chevron-right" small />}
-          <input ref={timeInput} type="time" value={time ?? ''} onChange={(e) => setTime(e.target.value || null)} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* opens on focus */ } }} />
+          <TextField bare ref={timeInput} type="time" value={time ?? ''} onChange={(e) => setTime(e.target.value || null)} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* opens on focus */ } }} />
         </label>
         {reminder && (
           <label className="as-date-row">
             <Icon name="bell" /><span>Reminder</span>
             <em>{remindLabel(remind)}</em><Icon name="chevron-right" small />
-            <select value={String(remind)} aria-label="Reminder" onChange={(e) => setRemind(e.target.value === 'null' ? null : Number(e.target.value))}>
+            <Select bare value={String(remind)} aria-label="Reminder" onChange={(e) => setRemind(e.target.value === 'null' ? null : Number(e.target.value))}>
               {REMINDS.map(([v, l]) => <option key={l} value={String(v)}>{l}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         {cadence && (
           <label className="as-date-row">
             <Icon name="sync" /><span>Repeat</span>
             <em>{repeatLabel(repeat)}</em><Icon name="chevron-right" small />
-            <select value={repeat} aria-label="Repeat" onChange={(e) => setRepeat(e.target.value as Cadence)}>
+            <Select bare value={repeat} aria-label="Repeat" onChange={(e) => setRepeat(e.target.value as Cadence)}>
               {REPEATS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
-            </select>
+            </Select>
           </label>
         )}
       </div>
@@ -142,9 +142,9 @@ export function AddSheet({ filter, voice, goal, onClose }: { filter: Filter; voi
   return (
     <>
       <Sheet label="New task" onClose={onClose} className="as-quick" active={!dating} noSwipe>
-        <input ref={field} autoFocus className="as-quick-title" value={title} placeholder="What would you like to do?" aria-label="New task" enterKeyHint="send"
+        <TextField bare ref={field} autoFocus className="as-quick-title" value={title} placeholder="What would you like to do?" aria-label="New task" enterKeyHint="send"
           onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void add(); }} />
-        <input className="as-quick-notes" value={notes} placeholder="Description" aria-label="Description" onChange={(e) => setNotes(e.target.value)} />
+        <TextField bare className="as-quick-notes" value={notes} placeholder="Description" aria-label="Description" onChange={(e) => setNotes(e.target.value)} />
         {(chips.length > 0 || typedDue != null) && (
           <div className="as-quick-parsed">
             {typedDue != null && <span className={chipClass({ on: true })}><Icon name="calendar" small />{cap(when(typedDue))}</span>}
@@ -153,26 +153,26 @@ export function AddSheet({ filter, voice, goal, onClose }: { filter: Filter; voi
         )}
         {linked && <div className="as-quick-goal"><Chip on icon="target" title="Remove the goal" onClick={() => setGoalId(undefined)}>Goal: {goalTitle(linked)} <Icon name="close" small /></Chip></div>}
         <div className="as-quick-bar">
-          <button className={`as-quick-tool${pick ? ' on' : ''}`} aria-label="Date" onMouseDown={(e) => e.preventDefault()} onClick={() => setDating(true)}>
+          <Pressable className={`as-quick-tool${pick ? ' on' : ''}`} aria-label="Date" onMouseDown={(e) => e.preventDefault()} onClick={() => setDating(true)}>
             <Icon name="calendar" />{pick && <span>{pick.at == null ? 'Today' : cap(when(pick.at))}</span>}{pick && pick.cadence !== 'never' && <Icon name="sync" small />}{pick?.remind != null && <Icon name={pick.remind < 0 ? 'bell-slash' : 'bell'} small />}
-          </button>
+          </Pressable>
           <span className="as-quick-flagwrap">
-            <button ref={flagBtn} className={`as-quick-tool${priority ? ' on' : ''}`} aria-label="Priority" aria-haspopup="menu" aria-expanded={flagging} onMouseDown={(e) => e.preventDefault()} onClick={() => setFlagging(!flagging)}><Flag priority={priority} /></button>
+            <Pressable ref={flagBtn} className={`as-quick-tool${priority ? ' on' : ''}`} aria-label="Priority" aria-haspopup="menu" aria-expanded={flagging} onMouseDown={(e) => e.preventDefault()} onClick={() => setFlagging(!flagging)}><Flag priority={priority} /></Pressable>
             {flagging && (
               <Menu trigger={flagBtn} className="as-tt-menu" onClose={() => setFlagging(false)}>
-                {PRIORITIES.map(([p, l]) => <button key={p} role="menuitemradio" aria-checked={p === priority} className="ui-menu-item as-flag-item" onClick={() => { setPriority(p); setFlagging(false); haptic('tap'); field.current?.focus(); }}><Flag priority={p} /><span>{l} priority</span></button>)}
+                {PRIORITIES.map(([p, l]) => <Pressable key={p} role="menuitemradio" aria-checked={p === priority} className="ui-menu-item as-flag-item" onClick={() => { setPriority(p); setFlagging(false); haptic('tap'); field.current?.focus(); }}><Flag priority={p} /><span>{l} priority</span></Pressable>)}
               </Menu>
             )}
           </span>
-          <button className="as-quick-tool" aria-label="Tag" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTitle((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}#`); field.current?.focus(); }}><Icon name="tag" /></button>
+          <Pressable className="as-quick-tool" aria-label="Tag" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTitle((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}#`); field.current?.focus(); }}><Icon name="tag" /></Pressable>
           {filter === 'all' && !linked && (
-            <button className="as-quick-tool" aria-label={`List: ${FILTER_LABEL[profile]}`} onMouseDown={(e) => e.preventDefault()} onClick={() => setPicked(profile === 'work' ? 'personal' : 'work')}>
+            <Pressable className="as-quick-tool" aria-label={`List: ${FILTER_LABEL[profile]}`} onMouseDown={(e) => e.preventDefault()} onClick={() => setPicked(profile === 'work' ? 'personal' : 'work')}>
               <ProfileDot profile={profile} /><span>{FILTER_LABEL[profile]}</span>
-            </button>
+            </Pressable>
           )}
           <span className="spacer" />
           <span className="as-quick-voice"><Voice onText={dictate} autoStart={voice} /></span>
-          <button className="as-quick-send" aria-label="Add task" disabled={!typed} onMouseDown={(e) => e.preventDefault()} onClick={() => void add()}><Icon name="send" /></button>
+          <Pressable className="as-quick-send" aria-label="Add task" disabled={!typed} onMouseDown={(e) => e.preventDefault()} onClick={() => void add()}><Icon name="send" /></Pressable>
         </div>
       </Sheet>
       {dating && <DateSheet value={pick ?? { at: null, cadence: 'never' }} cadence reminder onDone={setPick} onClose={() => { setDating(false); field.current?.focus(); }} />}

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import { useTaskDraft } from './draft';
 import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
-import { Button, IconButton, Row, Section } from '../../../ui';
+import { Button, IconButton, Row, Section, TextField } from '../../../ui';
 import { fitHeight, keepEndInView, reveal } from '../../../ui/util';
 import { useActions } from '../../useActions';
 import { Back } from '../../../app/touch/back';
@@ -72,7 +72,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
           <TaskChips row={row} title={title} text={text} putText={putText} addEstimate={addEstimate} />
           <div className="as-tt-body">
             <div className="as-edit-top">
-              <textarea
+              <TextField bare multiline
                 ref={titleRef}
                 className="as-edit-title"
                 rows={1}
@@ -87,7 +87,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
               />
             </div>
             {closed && <div className="as-tt-fine"><span>{closed.text}</span>{closed.url && <a href={closed.url} target="_blank" rel="noreferrer">Evidence</a>}</div>}
-            {showArea && <textarea ref={textRef} className="as-edit-text" rows={1} value={text} placeholder="Description" aria-label="Description" onChange={(e) => { setText(e.target.value); setTyped(caretLine(e.target)); }} onFocus={(e) => { setEditing(true); reveal(e); }} onBlur={() => { setEditing(false); save(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur(); } }} />}
+            {showArea && <TextField bare multiline ref={textRef} className="as-edit-text" rows={1} value={text} placeholder="Description" aria-label="Description" onChange={(e) => { setText(e.target.value); setTyped(caretLine(e.target)); }} onFocus={(e) => { setEditing(true); reveal(e); }} onBlur={() => { setEditing(false); save(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur(); } }} />}
             {!showArea && view && (
               <div
                 ref={notes}

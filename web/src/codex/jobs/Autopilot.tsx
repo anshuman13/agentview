@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotState } from '../data/store';
-import { Row } from '../../ui';
-import { Switch } from './Switch';
+import { Row, Switch } from '../../ui';
 import { replyQueue } from '../overview/ReplyQueue';
 import { setView } from '../view';
 import { modeLine } from './autopilotRows';
@@ -32,7 +31,7 @@ export function Autopilot() {
       <div className="ui-group" ref={group}>
         <Row plain role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}
           title="Reply for me in Slack" meta={error || (state ? modeLine(state, waiting) : 'Loading…')}
-          trailing={c && <Switch on={c.enabled} label="Reply for me in Slack" onChange={(on) => void load(store.autopilot({ enabled: on }))} />} />
+          trailing={c && <Switch checked={c.enabled} aria-label="Reply for me in Slack" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; void load(store.autopilot({ enabled: on })); }} />} />
       </div>
     </section>
   );

@@ -9,6 +9,7 @@ import { TaskRow } from './Task';
 import { clock } from './time';
 import { Icon } from '../../ui/Icon';
 import { meetingTitle, shownTitle } from '../../../../shared/util';
+import { Pressable } from '../../ui';
 
 type Meeting = { id: string; profile: string; title?: string | null; starts_at?: number | null };
 
@@ -52,9 +53,9 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
               {c.meetings.map((k) => {
                 const m = byKey.get(k) as Meeting;
                 return (
-                  <button key={k} className="tk-col-meeting" onClick={() => openMeeting(m)}>
+                  <Pressable key={k} className="tk-col-meeting" onClick={() => openMeeting(m)}>
                     <span className="tk-col-clock">{clock(m.starts_at!)}</span> {meetingTitle(m)}
-                  </button>
+                  </Pressable>
                 );
               })}
               {c.tasks.map((k) => {
@@ -69,9 +70,9 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
       </div>
       {(later > 0 || nodate > 0) && (
         <p className="tk-board-rest">
-          {later > 0 && <button onClick={() => onRest('later')}>{later} later</button>}
+          {later > 0 && <Pressable onClick={() => onRest('later')}>{later} later</Pressable>}
           {later > 0 && nodate > 0 && ' · '}
-          {nodate > 0 && <button onClick={() => onRest('nodate')}>{nodate} without a date</button>}
+          {nodate > 0 && <Pressable onClick={() => onRest('nodate')}>{nodate} without a date</Pressable>}
         </p>
       )}
     </div>

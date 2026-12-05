@@ -9,7 +9,7 @@ import { withRule } from './data/tasks/recur';
 import { captureTask } from './tasks/captureTask';
 import type { ItemRow, Profile } from './data/sync';
 import { Icon } from '../ui/Icon';
-import { Chip, chipClass } from '../ui';
+import { Chip, chipClass, Pressable, TextField, Tooltip } from '../ui';
 import { touch } from '../app/touch/touch';
 import { Voice, useDictation } from '../chat/composer/Voice';
 import { readFlag, reveal } from '../ui/util';
@@ -147,7 +147,9 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
       <div className="cp-card as-card">
         <div className="as-input">
           {w && pick == null && <div className="as-mirror" aria-hidden>{marked(text, w.spans)}</div>}
-          <textarea
+          <TextField
+            bare
+            multiline
             ref={area}
             rows={1}
             value={text}
@@ -162,9 +164,9 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
         <div className="cp-foot">
           <span className="cp-spacer" />
           <Voice onText={dictate} autoStart={voice} />
-          <button className="cp-send" onPointerDown={(e) => e.preventDefault()} title={m === 'ask' ? 'Ask Claude in a new chat' : 'Save'} aria-label="Send" disabled={!typed} onClick={() => void submit()}>
+          <Tooltip text={m === 'ask' ? 'Ask Claude in a new chat' : 'Save'}><Pressable className="cp-send" onPointerDown={(e) => e.preventDefault()} aria-label="Send" disabled={!typed} onClick={() => void submit()}>
             <Icon name="arrow-up" />
-          </button>
+          </Pressable></Tooltip>
         </div>
       </div>
     </div>

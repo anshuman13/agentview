@@ -6,7 +6,7 @@ import { meetingTitle, shownTitle } from '../../../../shared/util';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow, Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton } from '../../ui';
+import { Button, IconButton, Pressable, TextField, Tooltip } from '../../ui';
 import { when } from '../tasks/time';
 import { openMeeting, showSnack } from '../view';
 import '../../styles/features/wiki.css';
@@ -43,7 +43,7 @@ export function RaiseWith({ text, profile, people, className }: { text: string; 
   const store = useAssistantStore();
   const [open, setOpen] = useState(false);
   if (!people.length || !text.trim()) return null;
-  if (!open && className) return <button className={className} title="Raise next time" onClick={() => setOpen(true)}><Icon name="comment" small /> Raise</button>;
+  if (!open && className) return <Tooltip text="Raise next time"><Pressable className={className} onClick={() => setOpen(true)}><Icon name="comment" small /> Raise</Pressable></Tooltip>;
   if (!open) return <Button variant="plain" size="sm" icon="comment" title="Raise next time" onClick={() => setOpen(true)}>Raise</Button>;
   return (
     <span className="mt-raise">
@@ -67,7 +67,7 @@ export function AddPoint({ person, profile }: { person: string; profile: Profile
   return (
     <form className="mt-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
       <Icon name="comment" small />
-      <input value={text} placeholder={`Raise with ${firstName(person)}`} aria-label={`Raise with ${firstName(person)}`} onChange={(e) => setText(e.target.value)} />
+      <TextField bare value={text} placeholder={`Raise with ${firstName(person)}`} aria-label={`Raise with ${firstName(person)}`} onChange={(e) => setText(e.target.value)} />
     </form>
   );
 }
@@ -87,7 +87,7 @@ export function PointList({ points, person = true, meeting = true }: { points: I
           <li key={r.profile + r.id} className="wk-claim">
             <span className="wk-claim-text">{person && <b>{firstName(r.people ?? '')}: </b>}{shownTitle(r)}</span>
             <span className="wk-claim-foot">
-              {m && <button className="mt-person" onClick={() => openMeeting(m)}>{meetingTitle(m)} · {when(m.starts_at!, Date.now(), true)}</button>}
+              {m && <Pressable className="mt-person" onClick={() => openMeeting(m)}>{meetingTitle(m)} · {when(m.starts_at!, Date.now(), true)}</Pressable>}
               <Button variant="plain" size="sm" icon="check" aria-label={`Raised ${shownTitle(r)}`} onClick={(e) => { e.stopPropagation(); tick(r); }}>Raised</Button>
             </span>
           </li>

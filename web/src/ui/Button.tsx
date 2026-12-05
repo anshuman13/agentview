@@ -28,6 +28,12 @@ export function Button({ variant, size, icon, className, type = 'button', href, 
   return <button type={type} className={cls} {...rest}>{body}</button>;
 }
 
+// A button with no chrome of its own: text, a row title or a tile that is clickable. It resets the native look and
+// keeps the focus ring; the feature lays it out. link gives it the link colour and an underline on hover.
+export function Pressable({ link, className, type = 'button', children, ...rest }: ComponentPropsWithRef<'button'> & { link?: boolean }) {
+  return <button type={type} className={cx('ui-pressable', link && 'ui-pressable-link', className)} {...rest}>{children}</button>;
+}
+
 export function ShowToggle({ open, count, onClick }: { open?: boolean; count?: number; onClick: () => void }) {
   return <Button variant="quiet" size="sm" className="show-toggle" onClick={onClick}>{open ? 'Show less' : count ? `Show more (${count})` : 'Show more'}</Button>;
 }

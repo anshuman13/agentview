@@ -12,7 +12,7 @@ import { UnassignedSection } from './tasks/UnassignedGroup';
 import { allClearText } from './tasks/time';
 import { Review } from './Overview';
 import { Icon } from '../ui/Icon';
-import { Button, EmptyState, Section, sectionCount, Skeleton } from '../ui';
+import { Button, EmptyState, Pressable, Section, sectionCount, Skeleton, Tooltip } from '../ui';
 import { syncedAt } from '../../../shared/syncText';
 
 export function SyncBanners({ gate, store, calError, retryCalendar, now }: { gate: ReturnType<typeof useSyncGate>; store: AssistantStore; calError: string; retryCalendar: () => Promise<unknown>; now: number }) {
@@ -20,8 +20,8 @@ export function SyncBanners({ gate, store, calError, retryCalendar, now }: { gat
   return (
     <>
       {gate.reconnecting && <div className="as-error muted"><Icon name="sync" small /> Reconnecting to the hub…{synced}</div>}
-      {gate.error && !gate.reconnecting && <button className="as-error" onClick={() => store.syncNow()}><Icon name="warning" small /> Sync failed: {gate.error}. Your changes are kept on this device.{synced}</button>}
-      {calError && <div className="as-error"><Icon name="warning" small /> Calendar not updated <span title={calError} aria-label={calError}><Icon name="info" small /></span> · <Button variant="plain" size="sm" onClick={() => void retryCalendar()}>Retry</Button></div>}
+      {gate.error && !gate.reconnecting && <Pressable className="as-error" onClick={() => store.syncNow()}><Icon name="warning" small /> Sync failed: {gate.error}. Your changes are kept on this device.{synced}</Pressable>}
+      {calError && <div className="as-error"><Icon name="warning" small /> Calendar not updated <Tooltip text={calError}><span aria-label={calError}><Icon name="info" small /></span></Tooltip> · <Button variant="plain" size="sm" onClick={() => void retryCalendar()}>Retry</Button></div>}
     </>
   );
 }

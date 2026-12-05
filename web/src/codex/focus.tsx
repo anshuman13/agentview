@@ -5,7 +5,7 @@ import { estimateMin, focusTitle, minutesText } from './data/tasks/plan';
 import { appendSession } from './data/tasks/timeLog';
 import { apiUrl, fetchJson } from '../app/api';
 import { Icon } from '../ui/Icon';
-import { Button } from '../ui';
+import { Button, cssVars } from '../ui';
 import { save, stored } from '../ui/util';
 import { showSnack } from './view';
 import { shownTitle, UNTITLED } from '../../../shared/util';
@@ -107,7 +107,7 @@ export function FocusBar() {
     const left = f.end - now;
     return (
       <div className={`as-focus ${f.profile}`} role="region" aria-label="Focus timer">
-        <div className="as-focus-fill" style={{ width: `${Math.min(100, (ms / (LENGTH * 60_000)) * 100)}%` }} />
+        <div className="as-focus-fill" style={cssVars({ '--fill': `${Math.min(100, (ms / (LENGTH * 60_000)) * 100)}%` })} />
         <Icon name="watch" small />
         <span className="as-focus-title">{focusTitle(title).slice(7) || UNTITLED}</span>
         {left > 0
@@ -120,7 +120,7 @@ export function FocusBar() {
   const over = est != null && ms > est * 60_000;
   return (
     <div className={`as-focus ${f.profile}${over ? ' over' : ''}`} role="region" aria-label="Focus timer">
-      {est != null && <div className="as-focus-fill" style={{ width: `${pct}%` }} />}
+      {est != null && <div className="as-focus-fill" style={cssVars({ '--fill': `${pct}%` })} />}
       <Icon name="watch" small />
       <span className="as-focus-title">{focusTitle(title).slice(7) || UNTITLED}</span>
       <span className="as-focus-time" role="timer">{elapsed(ms)}{est != null && <span className="muted"> / {minutesText(est)}</span>}</span>

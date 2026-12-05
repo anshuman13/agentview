@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, Chip, EmptyState, Section } from '../../ui';
+import { Button, Chip, EmptyState, Section, TextField } from '../../ui';
 import { ShowMore } from '../../ui/useWindow';
 import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
@@ -48,7 +48,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
         search={(
           <label className="wk-search">
             <Icon name="search" small />
-            <input enterKeyHint="search" value={query} placeholder="Search" aria-label="Search meetings" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
+            <TextField bare enterKeyHint="search" value={query} placeholder="Search" aria-label="Search meetings" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
           </label>
         )}
         menu={<ListMenu mode={mode} setMode={setMode} chips={chips} toggleChip={toggleChip} trackTopic={trackTopic} />} />

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
 import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
 import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
-import { Button, Chip, EmptyState, IconButton, Row, Section, sectionCount } from '../../ui';
+import { Button, Chip, EmptyState, IconButton, Row, Section, sectionCount, TextField } from '../../ui';
 import { useAssistantData } from '../data';
 import { changeRecent, clearQueries, loadRecent, watchRecent } from '../data/ask/recent';
 import { isTask } from '../data/ask/search';
@@ -31,7 +31,7 @@ export function SearchBar({ query, setQuery }: { query: string; setQuery: (q: st
   return (
     <div className="as-search">
       <Icon name="search" />
-      <input autoFocus value={query} placeholder="Search tasks" aria-label="Search tasks" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery(null)} />
+      <TextField bare autoFocus value={query} placeholder="Search tasks" aria-label="Search tasks" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery(null)} />
       <IconButton icon="close" label="Close search" onClick={() => setQuery(null)} />
     </div>
   );

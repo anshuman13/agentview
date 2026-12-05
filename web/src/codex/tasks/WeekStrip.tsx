@@ -3,6 +3,7 @@ import type { Drag } from '../gestures/drag';
 import { Icon } from '../../ui/Icon';
 import type { Day } from './TaskGroup';
 import type { WeekCell } from '../../../../shared/taskDays';
+import { Pressable } from '../../ui';
 
 export const STRIP = 'strip:';
 
@@ -29,7 +30,7 @@ export function WeekStrip({ cells, days, drag, scroller }: Props) {
       {cells.map((c, i) => {
         const t = cellText(c, i);
         return (
-          <button key={c.day} className={`tk-strip-cell${drag?.over?.section === STRIP + c.day ? ' over' : ''}`} data-drop={STRIP + c.day} onClick={() => go(c.day)}>
+          <Pressable key={c.day} className={`tk-strip-cell${drag?.over?.section === STRIP + c.day ? ' over' : ''}`} data-drop={STRIP + c.day} onClick={() => go(c.day)}>
             <span className="tk-strip-day">{t.weekday}</span>
             <span className="tk-strip-date">{t.date}</span>
             <span className="tk-strip-counts">
@@ -37,7 +38,7 @@ export function WeekStrip({ cells, days, drag, scroller }: Props) {
               {c.tasks > 0 && c.meetings > 0 && ' · '}
               {c.meetings > 0 && <span aria-label={`${c.meetings} meetings`}><Icon name="calendar" small />{c.meetings}</span>}
             </span>
-          </button>
+          </Pressable>
         );
       })}
     </div>

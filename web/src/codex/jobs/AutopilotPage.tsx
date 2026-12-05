@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotConfig, AutopilotReply, AutopilotState } from '../data/store';
-import { Badge, type BadgeSpec, Button, Chip, IconButton, Row, Section, Sheet, ShowAll, useReturnFocus } from '../../ui';
+import { Badge, type BadgeSpec, Button, Chip, IconButton, Row, Section, Sheet, ShowAll, Switch, TextField, useReturnFocus } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { openTask, setView, useEscapeBack } from '../view';
 import { focusRowOnReturn } from './Autopilot';
 import { activityValue, awayValue, coversValue, day, modelValue, neverValue, spendLine, when } from './autopilotRows';
-import { Switch } from './Switch';
 
 const SEEN: Record<string, BadgeSpec> = { held: { status: 'waiting', label: 'Held', reason: 'Waiting for you' }, sent: { status: 'sent' }, dry: { status: 'skipped', reason: 'Would have sent' }, error: { status: 'failed' }, skipped: { status: 'skipped' } };
 
@@ -56,11 +55,11 @@ function SettingRows({ state, onOpen, onToggle }: { state: AutopilotState; onOpe
     <div className="ui-group">
       {setting('covers', 'Covers', coversValue(state))}
       {setting('activity', 'Activity', activityValue(state))}
-      <Row plain title="Auto send (beta)" meta={auto ? 'Sends replies itself while away' : 'Off: every draft waits for you'} trailing={<Switch on={auto} label="Auto send (beta)" onChange={(on) => onToggle('auto_send', on)} />} />
+      <Row plain title="Auto send (beta)" meta={auto ? 'Sends replies itself while away' : 'Off: every draft waits for you'} trailing={<Switch checked={auto} aria-label="Auto send (beta)" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; onToggle('auto_send', on); }} />} />
       {auto && setting('away', 'Away', awayValue(state))}
       {auto && setting('never', 'Never answers', neverValue(state))}
       {auto && setting('model', 'Model', modelValue(state))}
-      {auto && <Row plain title="Dry run" trailing={<Switch on={state.config.dry_run} label="Dry run" onChange={(on) => onToggle('dry_run', on)} />} />}
+      {auto && <Row plain title="Dry run" trailing={<Switch checked={state.config.dry_run} aria-label="Dry run" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; onToggle('dry_run', on); }} />} />}
     </div>
   );
 }
@@ -92,7 +91,7 @@ export function AutopilotPage() {
     void save({ channels: on ? state.covered.filter((n) => n !== name) : [...state.covered, name] });
   };
   const field = (key: keyof typeof form, label: string, placeholder: string) => (
-    <input aria-label={label} placeholder={placeholder} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} onBlur={saveForm} />
+    <TextField bare aria-label={label} placeholder={placeholder} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} onBlur={saveForm} />
   );
   return (
     <div className="wk narrow">
@@ -122,9 +121,9 @@ export function AutopilotPage() {
           <Section label="Away" />
           <div className="jb-fields">
             <div className="jb-when">
-              <input type="date" aria-label="Away from" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} onBlur={saveForm} />
+              <TextField bare type="date" aria-label="Away from" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} onBlur={saveForm} />
               <span>to</span>
-              <input type="date" aria-label="Away to" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} onBlur={saveForm} />
+              <TextField bare type="date" aria-label="Away to" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} onBlur={saveForm} />
             </div>
             {field('backup', 'Backup', 'Who covers while you are away')}
             {field('note', 'Away note', 'Extra line for the holding note')}

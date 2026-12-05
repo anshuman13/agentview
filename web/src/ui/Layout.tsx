@@ -1,5 +1,9 @@
-import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, CSSProperties, ElementType, ReactNode } from 'react';
 import { cx } from './util';
+
+// Runtime values (a drag position, a fill percentage, a measured offset) reach CSS only as custom properties: the
+// feature CSS reads var(--x) and keeps every look in tokens. Never pass colours, sizes or spacing this way.
+export const cssVars = (vars: Record<`--${string}`, string | number>) => vars as CSSProperties;
 
 // Space steps: the --sp-* names, never pixel numbers.
 export type Gap = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '10' | '12' | '16' | '20' | '24';

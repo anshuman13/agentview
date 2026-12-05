@@ -3,6 +3,7 @@ import { useAssistantStore, useAssistantData, useCodex, useSyncStatus } from './
 import { reviewCount } from './data/wiki/wiki';
 import { atTime } from './data/tasks/engine';
 import { Icon } from '../ui/Icon';
+import { Pressable, Tooltip } from '../ui';
 import { areaVar } from '../../../shared/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, openSearch, setView, useView, type Filter, type List } from './view';
@@ -75,8 +76,8 @@ function ScanLines({ scans, show }: { scans: ScanHealth[]; show: boolean }) {
     const label = scanNowLabel(h, busy === h.scan);
     return (
       <div key={h.scan} className={`as-nav-scan${bad ? ' bad' : ''}`}>
-        <span title={text} className={open === h.scan ? 'open' : ''} onClick={() => setOpen(open === h.scan ? null : h.scan)}>{text}</span>
-        {label && <button className="as-scan-now" disabled={busy !== null} onClick={() => scan(h.scan as ScanNowName)}>{label}</button>}
+        <Tooltip text={text}><span className={open === h.scan ? 'open' : ''} onClick={() => setOpen(open === h.scan ? null : h.scan)}>{text}</span></Tooltip>
+        {label && <Pressable className="as-scan-now" disabled={busy !== null} onClick={() => scan(h.scan as ScanNowName)}>{label}</Pressable>}
       </div>
     );
   });
@@ -108,17 +109,17 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
       {LISTS.filter((l) => !l.hidden).map((l) => (
         <Fragment key={l.id}>
           {l.id === 'goals' && <div className="as-nav-label">Planning</div>}
-          <button className={list === l.id ? 'active' : ''} aria-current={list === l.id ? 'page' : undefined} onClick={() => { if (l.id === 'search') openSearch(''); else setView({ list: l.id, open: null, anchor: null, person: null, tag: null }); onPick?.(); }}>
+          <Pressable className={list === l.id ? 'active' : ''} aria-current={list === l.id ? 'page' : undefined} onClick={() => { if (l.id === 'search') openSearch(''); else setView({ list: l.id, open: null, anchor: null, person: null, tag: null }); onPick?.(); }}>
             <Icon name={l.icon} color={areaVar(l.id) ?? undefined} /><span>{l.label}</span>{count[l.id] > 0 && <span className="as-count">{count[l.id]}</span>}
-          </button>
+          </Pressable>
         </Fragment>
       ))}
       <div className="as-nav-foot">
         <div className="as-nav-label">Show</div>
         <div className="as-seg" role="radiogroup" aria-label="Show work, personal or both">
-          {FILTERS.map((f) => <button key={f} role="radio" aria-checked={filter === f} className={filter === f ? 'on' : ''} onClick={() => setView({ filter: f })}>{FILTER_LABEL[f]}</button>)}
+          {FILTERS.map((f) => <Pressable key={f} role="radio" aria-checked={filter === f} className={filter === f ? 'on' : ''} onClick={() => setView({ filter: f })}>{FILTER_LABEL[f]}</Pressable>)}
         </div>
-        <button className={`as-nav-sync ${dot}`} title="Sync now and show each scan" onClick={() => { setScans(true); void store.syncNow(); }}><span className="as-dot" aria-hidden /><span>{status}</span></button>
+        <Tooltip text="Sync now and show each scan"><Pressable className={`as-nav-sync ${dot}`} onClick={() => { setScans(true); void store.syncNow(); }}><span className="as-dot" aria-hidden /><span>{status}</span></Pressable></Tooltip>
         {paused && <div className="as-nav-paused">{paused}</div>}
         <ScanLines scans={sync.scans} show={scans || !!paused} />
       </div>

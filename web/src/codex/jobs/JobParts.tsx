@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react';
 import type { Job } from '../data/wiki/wiki';
-import { Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, sectionCount } from '../../ui';
+import { Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, sectionCount, Select, TextField } from '../../ui';
 import { nextRun } from '../../../../shared/schedule';
 import { DAYS, DAY_NAMES, KINDS, type Kind, at, canRunNow, jobState, parseSchedule, removeJob, rowNote, runNow, scheduleOf, useJobs } from './schedule';
 import { useShownMcp } from '../../ops/mcpShown';
@@ -66,16 +66,16 @@ export function JobWhen({ j, custom, setCustom, customOk, saveCustom }: WhenProp
     <section className="mt-sec">
       <h2>When</h2>
       <div className="jb-when">
-        <select value={sched.kind} aria-label="How often" onChange={(e) => setSchedule({ kind: e.target.value as Kind })}>
+        <Select bare value={sched.kind} aria-label="How often" onChange={(e) => setSchedule({ kind: e.target.value as Kind })}>
           {KINDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-        </select>
+        </Select>
         {sched.kind === 'weekly' && (
-          <select value={sched.day} aria-label="Day" onChange={(e) => setSchedule({ day: e.target.value })}>
+          <Select bare value={sched.day} aria-label="Day" onChange={(e) => setSchedule({ day: e.target.value })}>
             {[1, 2, 3, 4, 5, 6, 0].map((i) => <option key={i} value={DAYS[i]}>{DAY_NAMES[i].slice(0, -1)}</option>)}
-          </select>
+          </Select>
         )}
-        {sched.kind === 'custom' && <input className="jb-custom" value={custom} aria-label="Custom schedule" aria-invalid={!customOk} placeholder="*/15 0-8 * * 1-5" onChange={(e) => setCustom(e.target.value)} onBlur={saveCustom} onKeyDown={(e) => e.key === 'Enter' && saveCustom()} />}
-        {sched.kind !== 'hourly' && sched.kind !== 'custom' && <input type="time" value={sched.time} aria-label="Time" onChange={(e) => e.target.value && setSchedule({ time: e.target.value })} />}
+        {sched.kind === 'custom' && <TextField bare className="jb-custom" value={custom} aria-label="Custom schedule" invalid={!customOk} placeholder="*/15 0-8 * * 1-5" onChange={(e) => setCustom(e.target.value)} onBlur={saveCustom} onKeyDown={(e) => e.key === 'Enter' && saveCustom()} />}
+        {sched.kind !== 'hourly' && sched.kind !== 'custom' && <TextField bare type="time" value={sched.time} aria-label="Time" onChange={(e) => e.target.value && setSchedule({ time: e.target.value })} />}
       </div>
       {note && <div className="muted small">{note}</div>}
       {sched.kind === 'custom' && <div className="muted small">{customOk ? `Next ${at(nextRun(custom, Date.now())!)}. ` : 'This never runs. '}Use "once 2026-11-02 09:00" for one run, or a cron line: minute, hour, day, month, weekday.</div>}

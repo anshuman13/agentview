@@ -3,6 +3,7 @@ import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
 import { haptic } from '../../ui/haptic';
 import { useActions } from '../useActions';
+import { Pressable, Tooltip } from '../../ui';
 
 export function Check({ row, onDone }: { row: ItemRow; onDone?: () => void }) {
   const act = useActions();
@@ -21,8 +22,8 @@ export function Check({ row, onDone }: { row: ItemRow; onDone?: () => void }) {
   };
   const label = row.status === 'dismissed' ? 'Restore' : isDone ? 'Not done' : 'Done';
   return (
-    <button className={`as-check${checked || isDone ? ' on' : ''}`} title={label} aria-label={label} onClick={tick}>
+    <Tooltip text={label} describe={false}><Pressable className={`as-check${checked || isDone ? ' on' : ''}`} aria-label={label} onClick={tick}>
       <Icon name={checked || isDone ? 'pass-filled' : 'circle-large-outline'} />
-    </button>
+    </Pressable></Tooltip>
   );
 }

@@ -16,19 +16,19 @@ for (const scheme of ['light', 'dark'] as const) {
     if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Search', exact: true }).first().click();
     await page.getByRole('searchbox', { name: 'Search' }).fill('ship');
-    const tasks = page.getByRole('tab', { name: /^Tasks/ });
+    const tasks = page.getByRole('group', { name: 'Search scope' }).getByRole('button', { name: /^Tasks/ });
     await expect(tasks).toContainText('12');
-    await expect(page.getByRole('tab', { name: /^Jobs/ })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Search scope' }).getByRole('button', { name: /^Jobs/ })).toHaveCount(0);
     await expect(page.locator('.sr-hits .ui-row')).toHaveCount(5);
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`search-all-${scheme}.png`) });
     await page.getByRole('button', { name: 'Show all 12' }).click();
-    await expect(tasks).toHaveAttribute('aria-selected', 'true');
+    await expect(tasks).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.sr-hits .ui-row')).toHaveCount(12);
     await page.screenshot({ path: info.outputPath(`search-tasks-${scheme}.png`) });
     await page.getByRole('searchbox', { name: 'Search' }).fill('');
     await page.getByRole('searchbox', { name: 'Search' }).fill('ship');
-    await expect(page.getByRole('tab', { name: /^All/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('group', { name: 'Search scope' }).getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
   });
 }
 
@@ -41,7 +41,7 @@ for (const scheme of ['light', 'dark'] as const) {
     if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Search', exact: true }).first().click();
     await page.getByRole('searchbox', { name: 'Search' }).fill('vet');
-    const tasks = page.getByRole('tab', { name: /^Tasks/ });
+    const tasks = page.getByRole('group', { name: 'Search scope' }).getByRole('button', { name: /^Tasks/ });
     await expect(tasks).toContainText('3');
     const open = page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'Open' });
     await open.click();
@@ -150,7 +150,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await field.click();
     await expect(page.locator('.hs-layer .task-chips')).toBeVisible();
     await field.fill('ship');
-    await expect(page.locator('.hs-layer').getByRole('tab', { name: /^Tasks/ })).toContainText('12');
+    await expect(page.locator('.hs-layer').getByRole('group', { name: 'Search scope' }).getByRole('button', { name: /^Tasks/ })).toContainText('12');
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath(`head-search-${scheme}.png`) });
     await field.press('Escape');
@@ -174,7 +174,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const field = page.getByRole('searchbox', { name: 'Search everything' });
     await field.fill('vet');
     const layer = page.locator('.hs-layer');
-    await expect(layer.getByRole('tab', { name: /^All/ })).toContainText('3');
+    await expect(layer.getByRole('group', { name: 'Search scope' }).getByRole('button', { name: /^All/ })).toContainText('3');
     await expect(layer.locator('.sr-hits .ui-row')).toHaveCount(3);
     await expect(layer.locator('.task-chips')).toBeVisible();
     await page.waitForTimeout(300);

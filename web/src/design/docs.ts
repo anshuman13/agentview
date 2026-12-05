@@ -46,7 +46,7 @@ const FIELD = [
 
 export const COMPONENTS: ComponentDoc[] = [
   {
-    name: 'Button', slug: 'button', exports: ['Button', 'ShowAll', 'ShowToggle'],
+    name: 'Button', slug: 'button', exports: ['Button', 'ShowAll', 'ShowToggle', 'Pressable'],
     summary: 'iOS button styles: one filled primary action per screen, gray by default. With href it renders a link with the same look.',
     props: [
       p('variant', "'filled' | 'tinted' | 'gray' | 'plain' | 'danger'", 'Style; primary, secondary and quiet are the old names', 'gray'),
@@ -373,10 +373,11 @@ export const COMPONENTS: ComponentDoc[] = [
       p('size', "'sm' | 'md' | 'lg'", '28, 36 or 44px high (--control-*); 44px and 16px text on touch', "'md'"),
       p('multiline', 'boolean', 'Renders a textarea'),
       p('rows', 'number', 'Textarea height in lines', '3'),
+      p('bare', 'boolean', 'The control alone, without label or frame, for composers and inline editors whose container draws the field'),
       p('onChange', '(e: ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => void', 'Native change event from the input or textarea'),
-      p('ref', 'Ref<HTMLInputElement & HTMLTextAreaElement>', 'The input or textarea'),
+      p('ref', 'Ref<HTMLInputElement> | Ref<HTMLTextAreaElement>', 'The input, or the textarea with multiline'),
     ],
-    keys: keysOf<TextFieldProps, NativeInput>()('label', 'hint', 'error', 'invalid', 'size', 'multiline', 'rows', 'onChange', 'ref'),
+    keys: keysOf<TextFieldProps, NativeInput>()('label', 'hint', 'error', 'invalid', 'size', 'multiline', 'rows', 'bare', 'onChange', 'ref'),
     variants: ['sm', 'md', 'lg', 'with hint', 'invalid', 'disabled', 'read-only', 'multiline', 'no label'],
     do: 'A short label and, only when needed, one hint line: "Name", "As on the invoice"',
     dont: 'A sentence of help text under every field, or red colour without words saying what is wrong',
@@ -388,8 +389,9 @@ export const COMPONENTS: ComponentDoc[] = [
       ...FIELD,
       p('size', "'sm' | 'md' | 'lg'", 'Height from --control-*', "'md'"),
       p('options', 'SelectOption[]', '{ value, label, disabled } list; <option> children work too'),
+      p('bare', 'boolean', 'The native select alone, styled by className (a chip-style picker or an inline filter)'),
     ],
-    keys: keysOf<SelectProps, NativeSelect>()('label', 'hint', 'error', 'invalid', 'size', 'options'),
+    keys: keysOf<SelectProps, NativeSelect>()('label', 'hint', 'error', 'invalid', 'size', 'options', 'bare'),
     variants: ['sm', 'md', 'lg', 'with hint', 'invalid', 'disabled'],
     do: 'A Select for "Repeat" with Never, Every day, Every week, Every month',
     dont: 'A Select for two or three choices that fit on screen (Chips or a RadioGroup)',
