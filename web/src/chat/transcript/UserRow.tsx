@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cancelUnsent, queuedFor, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, ShowToggle, Tooltip } from '../../ui';
+import { DlButton, DlIconButton, ShowToggle, Tooltip } from '../../ui';
 import { readBox, saveBox } from './boxOpen';
 import { insertText, sendNow } from '../chatActions';
 import { imageUrl } from '../chatApi';
@@ -57,7 +57,7 @@ export function UnsentRows() {
   const outbox = useStore((s) => s.outbox);
   const chat = useStore((s) => s.session.id);
   return <>{queuedFor(outbox, chat).map((q) => (
-    <div key={q.id} className="tr-user unsent"><UserText id={q.id} text={q.text} /><span className="tr-stop"><Icon name="clock" small />Waiting to send<Button variant="plain" size="sm" onClick={() => cancelUnsent(q.id)}>Cancel</Button></span></div>
+    <div key={q.id} className="tr-user unsent"><UserText id={q.id} text={q.text} /><span className="tr-stop"><Icon name="clock" small />Waiting to send<DlButton variant="ghost" small onClick={() => cancelUnsent(q.id)}>Cancel</DlButton></span></div>
   ))}</>;
 }
 
@@ -67,8 +67,8 @@ export function UserRow({ it, label, readOnly }: { it: Extract<Item, { kind: 'us
       {it.voice && <Tooltip text="Spoken"><span className="tr-mic" aria-label="Spoken"><Icon name="mic" small /></span></Tooltip>}
       <UserText id={it.id} text={it.text} />
       {it.stopping && <span className="tr-stop"><Icon name="loading" small spin />{`Stopping ${label} to send this`}</span>}
-      {it.queued && <span className="tr-stop"><Icon name="clock" small />{`Waiting for ${label}'s next step`}<Button variant="plain" size="sm" className="tl-send-now" title={`Stop ${label}'s current step and send this now`} onClick={() => sendNow(it.id)}>Send now</Button></span>}
-      {!it.stopping && !it.queued && !readOnly && <span className="tr-acts">{it.at > 0 && <Tooltip text={new Date(it.at).toLocaleString()}><span className="tr-sent">{sentAt(it.at, Date.now())}</span></Tooltip>}<IconButton icon="reply" label="Use again" onClick={() => insertText(it.text)} /></span>}
+      {it.queued && <span className="tr-stop"><Icon name="clock" small />{`Waiting for ${label}'s next step`}<DlButton variant="ghost" small className="tl-send-now" aria-description={`Stop ${label}'s current step and send this now`} onClick={() => sendNow(it.id)}>Send now</DlButton></span>}
+      {!it.stopping && !it.queued && !readOnly && <span className="tr-acts">{it.at > 0 && <Tooltip text={new Date(it.at).toLocaleString()}><span className="tr-sent">{sentAt(it.at, Date.now())}</span></Tooltip>}<DlIconButton icon="reply" label="Use again" onClick={() => insertText(it.text)} /></span>}
     </div>
   );
 }

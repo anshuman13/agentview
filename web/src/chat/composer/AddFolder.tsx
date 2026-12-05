@@ -1,5 +1,5 @@
 import { send, useStore } from '../../app/store';
-import { Chip, QuickPick } from '../../ui';
+import { DlButton, QuickPick, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { dirChoices, useWorkspace } from '../../sessions/folders';
 
@@ -19,8 +19,8 @@ export function FolderChips() {
   const dirs = useStore((s) => s.session.dirs) ?? [];
   const running = useStore((s) => s.session.running);
   return dirs.map((d) => (
-    <Chip key={d} size="sm" className="cp-dir" title={`${d}\nAlso open to the agent. Click to remove`} disabled={running} onClick={() => send({ type: 'set_dirs', dirs: dirs.filter((x) => x !== d) })}>
+    <Tooltip key={d} text={`${d}\nAlso open to the agent. Click to remove`}><DlButton variant="ghost" small className="cp-dir" disabled={running} onClick={() => send({ type: 'set_dirs', dirs: dirs.filter((x) => x !== d) })}>
       <Icon name="folder" small /><span>{baseName(d)}</span><Icon name="close" small />
-    </Chip>
+    </DlButton></Tooltip>
   ));
 }

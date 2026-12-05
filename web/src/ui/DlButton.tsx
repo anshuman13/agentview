@@ -1,8 +1,9 @@
-import { useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { Menu } from './Menu';
 import { Tooltip } from './Tooltip';
-import { cx } from './util';
+import { toast } from './Toast';
+import { copyText, cx } from './util';
 
 type Native = Omit<ComponentPropsWithRef<'button'>, 'children'>;
 
@@ -37,6 +38,27 @@ export function DlIconButton({ icon, label, toolbar, on, spin, className, type =
         <Icon name={icon} spin={spin} />
       </button>
     </Tooltip>
+  );
+}
+
+export const COPIED_MS = 1200;
+
+// A DlIconButton that copies `text` and then shows a check labelled "Copied" for COPIED_MS, announced to screen
+// readers; no toast unless the copy fails.
+export function CopyButton({ text, label = 'Copy', ...rest }: Omit<Native, 'onClick'> & { text: string | (() => string); label?: string; toolbar?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = () => copyText(typeof text === 'function' ? text() : text).then(() => {
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
+  }, () => toast('Copy failed'));
+  return (
+    <>
+      <DlIconButton {...rest} icon={copied ? 'check' : 'copy'} label={copied ? 'Copied' : label} onClick={() => void copy()} />
+      <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>
+    </>
   );
 }
 

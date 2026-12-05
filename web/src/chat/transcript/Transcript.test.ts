@@ -203,9 +203,11 @@ describe('exploreRuns', () => {
 });
 
 describe('collapsible boxes', () => {
-  it('draw one header button with aria-expanded for an Explored group', () => {
+  it('draw one 22px header row, a button with aria-expanded, for an Explored group', () => {
     const explored = renderToStaticMarkup(createElement(Explored, { id: 's1', run: [], cwd }));
-    expect(explored.match(/<button/g)).toHaveLength(1);
+    expect(explored.match(/role="button"/g)).toHaveLength(1);
+    expect(explored).toContain('class="lr lr-tree"');
+    expect(explored).not.toContain('<button');
     expect(explored).toContain('aria-expanded="false"');
   });
 });

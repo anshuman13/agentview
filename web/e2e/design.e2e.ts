@@ -85,6 +85,20 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.goto('/?chat=c1');
     await expect(page.locator('.brief .tr .tr-user').filter({ hasText: 'Now run the tests' })).toBeVisible();
   },
+  'chat-hover': async (page) => {
+    await screens.chat(page);
+    await page.locator('.tr-buildbar .lr').filter({ hasText: 'Polish the sidebar build rows' }).hover();
+  },
+  'chat-tools': async (page) => {
+    await screens.chat(page);
+    const fold = page.locator('.brief .tr [id="turn-work:u1"] .tr-tools');
+    await fold.scrollIntoViewIfNeeded();
+    await fold.click();
+    const work = page.locator('.page-work').filter({ hasText: 'What Claude did' }).last();
+    await work.locator('.tr-step').filter({ hasText: 'login.test.ts' }).first().locator('.tr-text').click();
+    await expect(work.locator('.tr-detail pre').first()).toBeVisible();
+    await page.mouse.move(640, 790);
+  },
   'settings-models': async (page) => {
     await page.route('**/api/openrouter', (r) => r.fulfill({ json: { hasKey: true, maskedKey: 'sk-...4f2a', default: 'sonnet', models: { opus: 'anthropic/claude-opus', sonnet: 'anthropic/claude-sonnet', haiku: 'anthropic/claude-haiku', fable: '' } } }));
     await page.goto('/?page=settings');
@@ -215,4 +229,26 @@ test('the Show control moves and picks with the arrow keys', async ({ page }) =>
   await expect(show.locator('[tabindex="0"]')).toHaveCount(1);
   await page.keyboard.press('End');
   await expect(show.getByRole('radio', { name: 'Personal' })).toHaveAttribute('aria-checked', 'true');
+});
+
+// The chat has no cards: the pane, tasks, tool output and composer carry no card border or shadow; build bar rows are
+// 28px and run the full width of the chat; folds are 22px rows.
+test('the chat has no cards and flat rows', async ({ page }) => {
+  await screens['chat-tools'](page);
+  const style = (sel: string) => page.locator(sel).first().evaluate((n) => {
+    const s = getComputedStyle(n);
+    return { border: s.borderTopWidth, radius: s.borderTopLeftRadius, shadow: s.boxShadow };
+  });
+  expect(await style('.brief')).toEqual({ border: '0px', radius: '0px', shadow: 'none' });
+  expect((await style('.tr-tasks')).border).toBe('0px');
+  expect((await style('.cp-card')).shadow).toBe('none');
+  expect((await style('.page-work .tr-detail pre')).border).toBe('0px');
+  const brief = (await page.locator('.brief').boundingBox())!;
+  for (const row of await page.locator('.tr-buildbar .lr').all()) {
+    const b = (await row.boundingBox())!;
+    expect(b.height).toBe(28);
+    expect(Math.abs(b.width - brief.width)).toBeLessThanOrEqual(1);
+  }
+  const fold = (await page.locator('.page-work .tr-box > .lr').first().boundingBox())!;
+  expect(fold.height).toBe(22);
 });

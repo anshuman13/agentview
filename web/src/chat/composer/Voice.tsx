@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { IconButton } from '../../ui';
+import { DlIconButton } from '../../ui';
 import { MIN_MS, voiceEnded, voiceResumes } from './voiceLogic';
 
 type Result = { isFinal: boolean; 0: { transcript: string } };
@@ -103,13 +103,12 @@ export function Voice({ onText, onSubmit, onListen, autoStart }: { onText: (text
 
   return (
     <>
-    <IconButton
+    <DlIconButton
+      toolbar
       className={`voice${onSubmit ? ' cp-talk' : ''}${error ? ' error' : ''}`}
       icon={onSubmit ? (listening ? 'debug-stop' : 'unmute') : listening ? 'mic-filled' : 'mic'}
-      label={onSubmit ? 'Talk' : 'Dictate'}
+      label={error || (listening ? 'Stop and send' : onSubmit ? 'Talk (click, or hold to talk)' : 'Dictate (click, or hold to talk)')}
       on={listening}
-      title={error || (listening ? 'Stop and send' : onSubmit ? 'Talk (click, or hold to talk)' : 'Dictate (click, or hold to talk)')}
-      aria-pressed={listening}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         if (rec.current) { stop(); pressed.current = 0; return; }

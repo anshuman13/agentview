@@ -22,7 +22,7 @@ import { providerLabel } from '../../../../shared/providers';
 import { composerPlaceholder } from '../../../../shared/composerText';
 import { QUICK_REPLIES, quickReplies } from '../../../../shared/quickReplies';
 import type { ChatEvent } from '../../../../shared/protocol';
-import { Chip, Listbox, TextField } from '../../ui';
+import { DlButton, Listbox, TextField } from '../../ui';
 import { withElements, type PickedElement } from '../../../../shared/elementPick';
 import { withComments, type LineComment } from '../../../../shared/lineComment';
 
@@ -121,7 +121,7 @@ export const Composer = memo(function Composer() {
       <BackgroundShells />
       {asked && !running && !waiting && !typed && (
         <div className="cp-quick" role="group" aria-label="Quick replies">
-          {asked.split('\n').map((t) => <Chip key={t} size="sm" icon={QUICK_REPLIES.includes(t) ? undefined : 'reply'} onClick={() => reply(t)}>{t}</Chip>)}
+          {asked.split('\n').map((t) => <DlButton key={t} small icon={QUICK_REPLIES.includes(t) ? undefined : 'reply'} onClick={() => reply(t)}>{t}</DlButton>)}
         </div>
       )}
       <div

@@ -12,6 +12,7 @@
 .ds-focus :is(.lr, .sh-head, .ib) { outline: var(--focus-ring); outline-offset: -1px; }
 .ds-focus .bt { outline: var(--focus-ring); outline-offset: var(--space-2); }
 .ds-list { width: var(--sidebar-w); max-width: 100%; background: var(--surf-sidebar); }
+.ds-loadbar { position: relative; height: calc(2 * var(--space-24)); border: 1px solid var(--border); }
 .ds-list.ds-narrow { width: calc(var(--sidebar-w) * 2 / 3); }
 .ds-site { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); overflow: hidden; }
 .ds-nav { overflow: auto; padding: var(--sp-8) var(--sp-4); border-right: 1px solid var(--border); }

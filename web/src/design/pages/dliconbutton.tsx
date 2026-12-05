@@ -1,4 +1,4 @@
-import { DlIconButton, Inline, ListRow } from '../../ui';
+import { CopyButton, DlIconButton, Inline, ListRow } from '../../ui';
 import { Story } from '../parts';
 
 export default function DlIconButtonDemo() {
@@ -9,6 +9,7 @@ export default function DlIconButtonDemo() {
       <Story label="on"><DlIconButton icon="filter" label="Filter" on /></Story>
       <Story label="disabled"><DlIconButton icon="add" label="Stage Changes" disabled /></Story>
       <Story label="in a row"><div className="ds-list"><ListRow icon="file" label="login.ts" description="src" trailing="M" actions={<DlIconButton icon="add" label="Stage Changes" />} /></div></Story>
+      <Story label="copy"><CopyButton text="bun test" label="Copy command" /></Story>
       <Story label="focused"><div className="ds-focus ds-cases"><DlIconButton icon="refresh" label="Refresh" /></div></Story>
     </>
   );

@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { Token } from './transcript/md';
-import { copyText } from '../codex/view';
+import { copyText as copyToClipboard } from '../ui/util';
+import { COPIED_MS } from '../ui/DlButton';
 import { getState, notice, setUi } from '../app/store';
 import { runInTerminal } from './chatApi';
 import { fileLinkUi } from './fileLink';
@@ -35,7 +36,10 @@ function onCopy(e: MouseEvent<HTMLDivElement>) {
   if (!btn) return;
   const code = btn.closest('.md-code')?.querySelector('code')?.textContent ?? '';
   if (btn.dataset.run !== undefined) return void runInTerminal(code.trim()).catch(() => notice('Terminal unavailable'));
-  copyText(code, 'Code copied');
+  void copyToClipboard(code).then(() => {
+    btn.textContent = 'Copied';
+    setTimeout(() => (btn.textContent = 'Copy'), COPIED_MS);
+  }, () => notice('Copy failed'));
 }
 
 function enhance(el: HTMLElement) {

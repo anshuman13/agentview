@@ -22,7 +22,9 @@ export function Panel({ title, action, padding = 'md', className, children, ...r
   );
 }
 
-export function EmptyState({ icon, area, title, hint, action, size = 'md' }: {
+// look="line" is the design language's empty state: one 13px muted line and at most one action (icon and hint unused).
+export function EmptyState({ icon, area, title, hint, action, size = 'md', look }: {
+  look?: 'line';
   icon?: string;
   area?: string;
   title: ReactNode;
@@ -30,6 +32,7 @@ export function EmptyState({ icon, area, title, hint, action, size = 'md' }: {
   action?: ReactNode;
   size?: 'sm' | 'md';
 }) {
+  if (look === 'line') return <div className="ui-empty-line">{title}{action}</div>;
   const hue = area ? areaVar(area) : null;
   return (
     <div className={cx('ui-empty', `ui-empty-${size}`)}>

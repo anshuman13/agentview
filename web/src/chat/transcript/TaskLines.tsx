@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, Chip, Pressable, Tooltip } from '../../ui';
+import { DlButton, Pressable, Tooltip } from '../../ui';
 import { MemoryPick } from '../cards/Memory';
 import { proposalState, usedClaimState, type Claim, type FoldRow, type Proposal } from './workFold';
 import { shownWork, toggleWork } from '../chatActions';
@@ -35,9 +35,9 @@ export const Tasks = memo(function Tasks({ row: { id, hidden, steps: all, now, t
     <div id={`turn-work:${id}`} className="tr-steps">
       <div className="tr-steps-head">
         {steps.length > 0 && <span>{done < steps.length ? `Tasks · ${done} of ${steps.length}` : plural(steps.length, 'task')}</span>}
-        {claims.length > 0 && <Chip size="sm" on={reading} className="tr-claims-chip" aria-expanded={reading} onClick={() => setReading((v) => !v)}>{`Used ${plural(claims.length, 'claim')}`}</Chip>}
-        {proposed.length > 0 && <Chip size="sm" on={proposing} className="tr-claims-chip" aria-expanded={proposing} onClick={() => setProposing((v) => !v)}>{`Proposed ${plural(proposed.length, 'claim')}`}</Chip>}
-        {remembered.length > 0 && <Chip size="sm" className="tr-claims-chip" onClick={() => setMemory(true)}>{`Remembered ${plural(remembered.length, 'memory', 'memories')}`}</Chip>}
+        {claims.length > 0 && <DlButton variant={reading ? 'secondary' : 'ghost'} small className="tr-claims-chip" aria-expanded={reading} onClick={() => setReading((v) => !v)}>{`Used ${plural(claims.length, 'claim')}`}</DlButton>}
+        {proposed.length > 0 && <DlButton variant={proposing ? 'secondary' : 'ghost'} small className="tr-claims-chip" aria-expanded={proposing} onClick={() => setProposing((v) => !v)}>{`Proposed ${plural(proposed.length, 'claim')}`}</DlButton>}
+        {remembered.length > 0 && <DlButton variant="ghost" small className="tr-claims-chip" onClick={() => setMemory(true)}>{`Remembered ${plural(remembered.length, 'memory', 'memories')}`}</DlButton>}
         {tools > 0 && <Tooltip text={open ? "Close this turn's tool calls" : "Open this turn's tool calls in a tab"}><Pressable className={`tr-tools${open ? ' on' : ''}`} aria-pressed={open} onClick={() => toggleWork(id)}>{doing ? <>{spin}<span className="tr-doing">{doing}</span></> : `Used ${plural(tools, 'tool')}`}<Icon name="chevron-right" small /></Pressable></Tooltip>}
         {tools > 0 && <EditMarks count={work} />}
       </div>
@@ -85,7 +85,7 @@ function ProposedClaims({ proposed }: { proposed: Proposal[] }) {
   return (
     <>
       <ul className="tr-claims">{proposed.map((p, i) => <li key={p.id}>{p.text} <span className="tr-claim-where">({states[i]})</span></li>)}</ul>
-      {states.includes('Waiting') && <Button variant="plain" size="sm" className="tr-review" onClick={() => { setView({ list: 'wiki', open: 'review', anchor: null, person: null }); command('assistant'); }}>Review</Button>}
+      {states.includes('Waiting') && <DlButton variant="ghost" small className="tr-review" onClick={() => { setView({ list: 'wiki', open: 'review', anchor: null, person: null }); command('assistant'); }}>Review</DlButton>}
     </>
   );
 }

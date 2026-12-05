@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SpawnedBuild } from '../../../../shared/protocol';
 import { useStore } from '../../app/store';
-import { Button, Row, Tooltip } from '../../ui';
-import { Icon } from '../../ui/Icon';
+import { DlButton, ListRow } from '../../ui';
 import { showChat } from '../../sessions/openChat';
 import { fetchSpawnedBuilds } from '../chatApi';
 import { buildCard } from './buildCardLogic';
@@ -27,15 +26,12 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
   }, [sessionId, tick, active]);
 
   const open = card.open;
-  const meta = [card.tasks, card.round].filter(Boolean).join(' · ');
+  const go = open ? () => showChat('chat' in open ? { chatId: open.chat } : { sessionId: open.session }) : undefined;
+  const meta = [card.status, card.tasks, card.round].filter(Boolean).join(' · ');
   return (
-    <div className="ui-group tr-act">
-      <Row plain leading={<Icon name="tools" />} title={card.title ? `Build: ${card.title}` : 'Build'} lines={1}
-        trailing={open && <Button variant="plain" size="sm" onClick={() => showChat('chat' in open ? { chatId: open.chat } : { sessionId: open.session })}>Open</Button>} />
-      <div className="tr-alarm-body">
-        <div className="tr-alarm-label">{card.status}</div>
-        {meta && <Tooltip text={meta}><div className="tr-alarm-status">{meta}</div></Tooltip>}
-      </div>
+    <div className="tr-build tr-act">
+      <ListRow role={go ? 'button' : 'group'} tabIndex={go ? 0 : -1} aria-selected={undefined} icon="tools" label={card.title ? `Build: ${card.title}` : 'Build'} description={meta}
+        trailing={go && <DlButton variant="ghost" small tabIndex={-1} onClick={(e) => { e.stopPropagation(); go(); }}>Open</DlButton>} onClick={go} />
     </div>
   );
 }

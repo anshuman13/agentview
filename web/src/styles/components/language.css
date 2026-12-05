@@ -150,3 +150,13 @@
 .tf > .tf-input, .tf > .tf-input:focus-visible { flex: 1; min-width: 4ch; height: 100%; padding: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--fg); font: inherit; }
 .tf-input::placeholder { color: var(--fg-muted); }
 .tf-input::-webkit-search-cancel-button { display: none; }
+
+/* EmptyState look="line": one muted 13px line and at most one action. */
+.ui-empty-line { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) 0; color: var(--fg-muted); font-family: var(--font-ui); font-size: var(--text-body); line-height: 20px; }
+
+/* LoadingBar: 2px along the top of its panel, shown after 150ms. */
+.ui-loadbar { position: absolute; top: 0; left: 0; right: 0; z-index: 1; height: 2px; overflow: hidden; pointer-events: none; opacity: 0; animation: ui-loadbar-show 0s 150ms forwards; }
+.ui-loadbar > span { position: absolute; top: 0; bottom: 0; width: 20%; background: var(--accent-fill); animation: ui-loadbar-run 1.5s linear infinite; }
+@keyframes ui-loadbar-show { to { opacity: 1; } }
+@keyframes ui-loadbar-run { from { left: -20%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .ui-loadbar > span { left: 0; width: 100%; opacity: 0.5; animation: none; } }

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useStore } from '../../app/store';
 import { interrupt } from '../chatActions';
-import { Chip, IconButton, Pressable, TextField, Tooltip } from '../../ui';
+import { DlButton, DlIconButton, Pressable, TextField, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { plural } from '../../ui/util';
 import { useChatSettings, type Pick } from '../ChatSettings';
@@ -22,9 +22,9 @@ function ModeChip({ setPick }: { setPick: (p: Pick) => void }) {
   const { modeInfo } = useChatSettings();
   const modeText = useModeText();
   return (
-    <Chip className="cp-mode" title={`${modeInfo.detail} (Shift+Tab to switch mode, ${keyText('⇧⌘M')} to choose)`} onClick={(e) => setPick({ kind: 'menu', at: e.currentTarget.getBoundingClientRect() })}>
+    <Tooltip text={`${modeInfo.detail} (Shift+Tab to switch mode, ${keyText('⇧⌘M')} to choose)`}><DlButton variant="ghost" small className="cp-mode" onClick={(e) => setPick({ kind: 'menu', at: e.currentTarget.getBoundingClientRect() })}>
       <Icon name={modeInfo.icon} small /><span>{modeText}</span><Icon name="chevron-down" small />
-    </Chip>
+    </DlButton></Tooltip>
   );
 }
 
@@ -33,7 +33,7 @@ function AttachButton({ attach }: { attach: (list: File[]) => Promise<void> }) {
   return (
     <>
       <TextField bare ref={picker} type="file" multiple hidden onChange={(e) => { void attach([...(e.target.files ?? [])]); e.target.value = ''; }} />
-      <IconButton className="attach" icon="file-add" label="Add files" title="Add files for the agent to look at (or paste or drop them)" small onClick={() => picker.current?.click()} />
+      <DlIconButton toolbar className="attach" icon="file-add" label="Add files (or paste or drop them)" onClick={() => picker.current?.click()} />
     </>
   );
 }

@@ -1,16 +1,19 @@
 .brief {
-  --brief-bg: var(--raised);
-  flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--sp-5);
-  margin: var(--sp-6); padding: var(--sp-6); border: 1px solid var(--border); border-radius: var(--radius); background: var(--brief-bg);
+  --brief-bg: var(--surf-bg);
+  flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+  background: var(--brief-bg); font-family: var(--font-ui);
 }
-.brief-input { flex: none; display: flex; flex-direction: column; gap: var(--sp-3); }
+/* No card: the chat fills its pane; header lines run full width with var(--space-16) insets. */
+.brief-status > :is(.timeline-head, .tl-from, .tl-line, .tl-build) { padding-inline: var(--space-16); }
+.brief-status > .timeline-head { padding-top: var(--space-8); }
+.brief-input { flex: none; display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8) var(--space-16) var(--space-12); }
 .brief-status { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
-.brief-cards { flex: none; max-height: 50%; overflow: auto; }
+.brief-cards { flex: none; max-height: 50%; overflow: auto; padding: var(--space-8) var(--space-16) 0; }
 .brief-row { flex: 1 1 auto; min-height: 0; display: flex; }
 .brief-row > .brief { min-width: 0; }
 .brief-rail {
   flex: none; width: calc(7.5 * var(--sp-20)); min-height: 0; overflow: auto; display: flex; flex-direction: column;
-  margin: var(--sp-6) var(--sp-6) var(--sp-6) 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised);
+  border-left: 1px solid var(--border); background: var(--surf-sidebar); font-family: var(--font-ui);
 }
 .rail-h { flex: none; display: flex; align-items: center; gap: var(--sp-2); min-height: var(--size-lg); padding: var(--sp-6) var(--sp-6) 0 var(--sp-8); }
 .rail-title { flex: 1; min-width: 0; font-size: var(--fs-md); font-weight: 600; color: var(--fg-strong); }
@@ -34,29 +37,29 @@ button.rail-s { cursor: pointer; }
 /* The popover hangs from the status line, which spans the chat column, so it opens rightward and never leaves the column. */
 .tl-line .ui-menu.tl-pop { top: calc(100% - var(--sp-2)); left: 0; right: auto; width: min(var(--column-w), 100%); min-width: 0; }
 .tl-line .tl-state { max-width: 100%; padding: 0; }
-.tl-agents { flex: none; display: inline-flex; align-items: center; gap: var(--sp-1); padding: 0; border: 0; background: none; font: inherit; font-size: var(--type-subheadline-size); color: var(--fg-muted); cursor: pointer; }
+.tl-agents { flex: none; display: inline-flex; align-items: center; gap: var(--sp-1); padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-small); color: var(--fg-muted); cursor: default; }
 
 .timeline-head {
   position: sticky; top: 0; z-index: var(--z-raised); background: var(--brief-bg); flex: none;
   display: flex; align-items: center; gap: var(--sp-3); min-height: var(--size-lg); padding-bottom: var(--sp-2);
-  font-size: var(--fs-xs); color: var(--fg-muted);
+  font-size: var(--text-small); color: var(--fg-muted);
 }
 .timeline-head .title { font-weight: 600; text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--fg); }
 .timeline-head > .spacer { display: none; }
 .tl-name { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: var(--sp-3); }
-.tl-name b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-lg); font-weight: 500; color: var(--fg-strong); }
+.tl-name b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-title); font-weight: 600; color: var(--fg-strong); }
 .tl-name b.editable { -webkit-touch-callout: none; }
 .tl-name .chat-rename { flex: 1 1 0; min-width: 0; height: var(--size-sm); }
-.tl-from { flex: none; align-self: flex-start; margin-bottom: var(--sp-2); font: inherit; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0; border: 0; background: none; font-size: var(--fs-xs); color: var(--fg-muted); cursor: pointer; }
+.tl-from { flex: none; align-self: flex-start; margin-bottom: var(--sp-2); font: inherit; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0; border: 0; background: none; font-size: var(--text-small); color: var(--fg-muted); cursor: default; }
 .tl-from:hover { color: var(--fg); text-decoration: underline; }
 /* The task line closes the header block: opaque, with the status line's border moved under it, so the transcript starts below it. */
 .tl-line:has(+ .tl-build) { padding-bottom: var(--sp-1); margin-bottom: 0; border-bottom: 0; }
-.tl-build { flex: none; padding-bottom: var(--sp-3); margin-bottom: var(--sp-2); border-bottom: 1px solid var(--border); background: var(--brief-bg); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--fg-muted); }
+.tl-build { flex: none; padding-bottom: var(--sp-3); margin-bottom: var(--sp-2); border-bottom: 1px solid var(--border); background: var(--brief-bg); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-small); color: var(--fg-muted); }
 .tl-pr { color: inherit; display: inline-flex; align-items: center; gap: var(--sp-2); text-decoration: none; vertical-align: bottom; }
 a.tl-pr:hover { color: var(--fg); text-decoration: underline; }
-.tl-name small { flex: 0 0 auto; max-width: 40%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-sm); color: var(--fg-muted); }
-.tl-state { flex: 0 1 auto; min-width: 0; max-width: 45%; display: inline-flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2); border: 0; border-radius: var(--radius); background: transparent; font: inherit; font-size: var(--type-subheadline-size); color: var(--fg-muted); white-space: nowrap; cursor: pointer; }
-.tl-state:hover { background: var(--hover); color: var(--fg); }
+.tl-name small { flex: 0 0 auto; max-width: 40%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-small); color: var(--fg-muted); }
+.tl-state { flex: 0 1 auto; min-width: 0; max-width: 45%; display: inline-flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-control); background: transparent; font: inherit; font-size: var(--text-small); color: var(--fg-muted); white-space: nowrap; cursor: default; }
+.tl-state:hover { background: var(--list-hover); color: var(--fg); }
 .tl-state .count { flex: none; font-variant-numeric: tabular-nums; }
 .tl-more:has(> .tl-state) { min-width: 0; flex: 0 1 auto; max-width: 45%; }
 .tl-more > .tl-state { max-width: 100%; }
@@ -68,7 +71,7 @@ a.tl-pr:hover { color: var(--fg); text-decoration: underline; }
 .tl-state:is(.running, .stopping) .codicon { color: var(--accent-text); }
 .tl-state.waiting { color: var(--warn); }
 .tl-more { position: relative; flex: none; display: inline-flex; }
-.timeline-head .icon-btn { width: var(--control-sm); height: var(--control-sm); border-radius: var(--radius); }
+.timeline-head .icon-btn { width: var(--h-tree); height: var(--h-tree); border-radius: var(--r-control); }
 
 .tl-now .mark { position: relative; flex: none; width: var(--size-xs); height: var(--size-xs); display: flex; align-items: center; justify-content: center; color: var(--fg-muted); }
 

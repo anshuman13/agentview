@@ -1,7 +1,7 @@
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { send, setAtLatest, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, EmptyState, IconButton, Loading, Pressable, Tooltip } from '../../ui';
+import { CopyButton, DlButton, DlIconButton, EmptyState, LoadingBar, Pressable, Tooltip } from '../../ui';
 import { Markdown } from '../Chat';
 import { BlockedCard } from '../cards/Pending';
 import { ReviewCard } from '../cards/ReviewCard';
@@ -19,7 +19,7 @@ import { ALARM_TOOL, BUILD_TOOL, OPEN_TOOL, createTranscriptBuilder, exploreRuns
 import { pressable, useTick } from '../../ui/util';
 import { turnMeter } from '../../sessions/agents';
 import { useCan } from '../useCan';
-import { copyReply, forkReply, resume, retry } from '../chatActions';
+import { forkReply, resume, retry } from '../chatActions';
 import { failedLine } from '../composer/composerLogic';
 import { billing, providerLabel } from '../../../../shared/providers';
 import { isSketchPath } from '../../../../shared/sketches';
@@ -56,7 +56,7 @@ function Working() {
 
 function EndLine({ text, label, onPress }: { text: string; label: string; onPress: () => void }) {
   const [sent, setSent] = useState(false);
-  return <div className="tr-failed"><span className="tr-failed-text">{text}</span>{!sent && <Button size="sm" onClick={() => { setSent(true); onPress(); }}>{label}</Button>}</div>;
+  return <div className="tr-failed"><span className="tr-failed-text">{text}</span>{!sent && <DlButton small onClick={() => { setSent(true); onPress(); }}>{label}</DlButton>}</div>;
 }
 
 // The finished top-level reply a node lies in.
@@ -144,12 +144,13 @@ function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill
 
   return (
     <div className="tr-host">
+    {items.length === 0 && !loaded && <LoadingBar label="Loading the chat" />}
     <BuildBar sessionId={sessionId} events={events} />
     {finding && <FindBar key={begun.n} events={events} earlier={earlier} start={begun.request} go={goToHit} onClose={() => setFinding(false)} />}
     <div ref={box} className="tr" onScroll={onScroll}>
       <div ref={rows} className="tr-rows">
       <SubChatRows sessionId={sessionId} cwd={cwd} find={subFind} unstick={() => { scroll.stick.current = false; }} />
-      {items.length === 0 && (loaded ? <EmptyState size="sm" icon="comment-discussion" title="No messages yet" hint="Your prompts, the agent's steps and replies show up here" /> : <Loading text="Loading the chat…" />)}
+      {items.length === 0 && loaded && <EmptyState look="line" title="No messages yet" />}
       {!staging && (start > 0 || earlier > 0) && <div className="tr-more" {...pressable(() => showEarlier())}>{loading ? <><Icon name="loading" small spin /> Loading earlier…</> : `Show earlier (${hiddenCount(earlier, list.length, shown)} hidden)`}</div>}
       {list.slice(from).map((r, i) => {
         const id = r.kind === 'item' ? r.it.id : `work:${r.id}`;
@@ -183,7 +184,7 @@ function RowImpl({ it, cwd, settled, card, answer, fork, rewind, readOnly, fresh
     case 'user':
       return <UserRow it={it} label={label} readOnly={readOnly} />;
     case 'assistant':
-      return <div id={`turn-${it.id}`} className={`tr-assistant ${it.streaming ? 'streaming' : ''}`}><Markdown text={it.text} id={it.streaming ? undefined : it.id} fade={it.streaming} fresh={fresh} />{!it.streaming && (answer || rewind) && <div className="tr-acts">{answer && <IconButton icon="copy" label="Copy" onClick={() => copyReply(it.text.trim())} />}{fork && <IconButton icon="repo-forked" label="Fork from here" title="Starts a new chat from this point. This one stays as it is." onClick={() => forkReply(it.id)} />}{rewind && <RewindLink rewind={rewind} />}</div>}</div>;
+      return <div id={`turn-${it.id}`} className={`tr-assistant ${it.streaming ? 'streaming' : ''}`}><Markdown text={it.text} id={it.streaming ? undefined : it.id} fade={it.streaming} fresh={fresh} />{!it.streaming && (answer || rewind) && <div className="tr-acts">{answer && <CopyButton text={it.text.trim()} label="Copy reply" />}{fork && <DlIconButton icon="repo-forked" label="Fork from here" onClick={() => forkReply(it.id)} />}{rewind && <RewindLink rewind={rewind} />}</div>}</div>;
     case 'system':
       if (it.from) return <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: it.from! })}>{it.text}</Pressable>;
       return <div className={`tr-system${it.error ? ' err' : ''}`}>{it.text}</div>;

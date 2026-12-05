@@ -10,8 +10,7 @@ import { Diff } from '../cards/Pending';
 import { editPairs } from '../../../../shared/edits';
 import { shellTokens } from '../../../../shared/shellTokens';
 import { LinkAction, TranscriptBox } from './Box';
-import { Badge, IconButton, Tooltip } from '../../ui';
-import { copyText } from '../../codex/view';
+import { Badge, CopyButton, Tooltip } from '../../ui';
 import { agentSummary } from '../../sessions/agents';
 import { denied, duration, exploreLabel, firstLine, foldOpen, relPath, stepLabel, stepTone, type Item, type StepItem, type ToolResult, type ToolUse } from './steps';
 import { clickOnKey, plural } from '../../ui/util';
@@ -61,7 +60,7 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
       {result && (
         <div className="tr-out">
           <pre className={result.isError && !denied(result) ? 'err' : ''}>{use.name === 'Read' && !result.isError && result.text ? <ReadOut path={path} text={result.text} /> : result.text ? <Output text={result.text} /> : '(no output)'}</pre>
-          {result.text && <IconButton icon="copy" label="Copy output" size="sm" className="tr-out-copy" onClick={() => copyText(result.text, 'Output copied')} />}
+          {result.text && <CopyButton text={result.text} label="Copy output" className="tr-out-copy" />}
         </div>
       )}
     </div>
