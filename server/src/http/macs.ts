@@ -56,3 +56,6 @@ export async function otherMacs(port: string, from: string): Promise<{ macs: Mac
   const macs = found.map(({ ips, ...m }) => ({ ...m, self: ips.includes(from) }));
   return { macs, problem: status ? netbirdProblem(status) : 'NetBird is not running on this Mac.' };
 }
+
+// The other Macs on NetBird that run AgentView.
+export const peerMacs = (port: string) => findMacs(port).then((found) => found.map((m) => m.url));

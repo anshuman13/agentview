@@ -20,7 +20,7 @@ import { startBackupPull } from './integrations/backupPull.js';
 import { startSelfUpdate } from './integrations/selfUpdate.js';
 import { startFinanceSync } from './integrations/financeSync.js';
 import { startSampler } from './usage/sampler.js';
-import { thisMac } from './http/macs.js';
+import { peerMacs, thisMac } from './http/macs.js';
 import type { AttentionItem, ClientMessage, ServerMessage } from '../../shared/protocol.js';
 import type { HostLine } from './socket.js';
 import { Ring, frame } from './http/stream.js';
@@ -149,7 +149,7 @@ function attentionSources(extra: string[] = []) {
 const fixChat = (item: AttentionItem) => host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, fresh: true });
 startAttention(attentionSources, fixChat);
 startBackupPull();
-startSelfUpdate(() => restart(false, false));
+startSelfUpdate(() => restart(false, false), () => peerMacs(String(PORT)));
 startFinanceSync();
 startSampler();
 const busySessions = () => new Set([...live.chats.values()].filter((c) => (c.running || c.pending > 0) && c.sessionId).map((c) => c.sessionId!));

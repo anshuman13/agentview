@@ -20,6 +20,7 @@ import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
 import { otherMacs } from './macs.js';
+import { selfUpdate } from '../integrations/selfUpdate.js';
 import { hideableIds } from '../../../shared/featureUse.js';
 import { ACCOUNT_LABEL, type Account, type BuildCardState, type ChatRun, type SavedSession, type SpawnedBuild } from '../../../shared/protocol.js';
 import { APPROVE } from '../../../shared/build.js';
@@ -297,6 +298,11 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       if (minutes !== undefined && (!Number.isInteger(minutes) || minutes < 1 || minutes > 120)) return failed(400, 'timeout must be a whole number of minutes from 1 to 120');
       const now = q.has('force') || q.has('now');
       return d.restart(now, now || q.has('full'), minutes && minutes * 60_000);
+    }),
+    // Sent by the main Mac after a push; the update runs in the background.
+    'POST /api/update': entry(() => {
+      void selfUpdate(() => d.restart(false, false));
+      return { ok: true };
     }),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
