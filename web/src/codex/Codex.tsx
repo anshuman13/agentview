@@ -6,9 +6,8 @@ import { ask, askText } from './data/ask/ask';
 import { reviewedSince } from './data/tasks/engine';
 import { queued } from './overview/ReplyQueue';
 import { greeting } from './tasks/days';
-import { dropOnDay, dropRow as dropRowTo, moveOverdue } from './tasks/rowMoves';
+import { dropOnDay, dropRow as dropRowTo } from './tasks/rowMoves';
 import { STRIP, WeekStrip } from './tasks/WeekStrip';
-import { WeekBoard } from './tasks/WeekBoard';
 import { weekStrip } from '../../../shared/taskDays';
 import { atTime } from './data/tasks/engine';
 import { dayLabel } from './tasks/days';
@@ -17,19 +16,16 @@ import { useHubLifecycle } from './useHubLifecycle';
 import { rowKey, type ItemRow } from './data/sync';
 import type { BulkKind } from './useActions';
 import { Icon } from '../ui/Icon';
-import { EmptyState } from '../ui/Panel';
-import { Button, IconButton } from '../ui/Button';
-import { Section, sectionCount } from '../ui/Section';
+import { IconButton } from '../ui/Button';
 import { haptic } from '../ui/haptic';
 import { openSearch, searchRun, setTasksLayout, setView, tasksLayout, takeSearchQuery, showSnack, useSpotBack, useView } from './view';
-import { allClearText } from './tasks/time';
 import { Composer, prepText } from './AskBar';
 import { AddSheet } from './tasks/AddSheet';
 import { TagPage } from './tasks/TagPage';
 import { useActions } from './tasks/Task';
 import { DayGroup, TaskList, type Day } from './tasks/TaskGroup';
-import { UnassignedSection } from './tasks/UnassignedGroup';
-import { Overview, Review } from './Overview';
+import { Overview } from './Overview';
+import { SyncBanners, TaskSections } from './AssistantSections';
 import { useSplit } from './tasks/split';
 import { dayGroups } from './tasks/dayGroups';
 import { DoneBadge, todayDone } from './overview/TodayList';
@@ -48,7 +44,6 @@ import { useNarrow } from '../app/shell/useNarrow';
 import '../styles/features/assistant.css';
 import '../styles/features/overview.css';
 import { UNTITLED } from '../../../shared/util';
-import { syncedAt } from '../../../shared/syncText';
 
 const TaskEditor = prefetch(() => import('./tasks/editor/TaskEditor').then((m) => m.TaskEditor));
 const Wiki = prefetch(() => import('./wiki/Wiki').then((m) => m.Wiki));
@@ -155,16 +150,13 @@ export function Assistant() {
     setTasksLayout('list');
     requestAnimationFrame(() => scroller.current?.querySelector(`#tasks-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
-  const synced = <span className="as-synced">{syncedAt(gate.last, now)}</span>;
   return (
     <div className={`assistant${list === 'tasks' ? ' tasks' : ''}${board ? ' board' : ''}`} ref={root}>
       <CodexHead title={heading} area={list} greeting={list === 'today'} onMenu={() => setDrawer('open')}
         search={list === 'tasks' && query != null && <SearchBar query={query} setQuery={setQuery} />}
         action={list === 'tasks' && query == null && !picked && <IconButton className="desktop-only" icon="add" label="Add task" onClick={() => setAdding(true)} />}
         menu={list === 'tasks' && query == null && !picked && <TasksMenu onSearch={() => setQuery('')} onSelect={() => setPicked(new Set())} />} />
-      {gate.reconnecting && <div className="as-error muted"><Icon name="sync" small /> Reconnecting to the hub…{synced}</div>}
-      {gate.error && !gate.reconnecting && <button className="as-error" onClick={() => store.syncNow()}><Icon name="warning" small /> Sync failed: {gate.error}. Your changes are kept on this device.{synced}</button>}
-      {calError && <div className="as-error"><Icon name="warning" small /> Calendar not updated <span title={calError} aria-label={calError}><Icon name="info" small /></span> · <Button variant="plain" size="sm" onClick={() => void retryCalendar()}>Retry</Button></div>}
+      <SyncBanners gate={gate} store={store} calError={calError} retryCalendar={retryCalendar} now={now} />
 
       {list === 'tasks' && query == null && !picked && !board && <WeekStrip cells={cells} days={days} drag={drag} scroller={scroller} />}
       <div className="as-ptr" ref={ptr} aria-hidden><Icon name="refresh" /></div>
@@ -174,34 +166,9 @@ export function Assistant() {
         {list === 'tasks' && query != null && <RecentQueries query={query} picking={!!picked} onQuery={setQuery} />}
         {list === 'tasks' && query?.trim() && <SearchResults query={query} rows={(rs, key, droppable, mark) => rows(rs, key, droppable, mark, (r) => (picked || rememberFound(query, r), openRow(r)))} />}
         {list === 'tasks' && !query?.trim() && (
-          <>
-            {board && <WeekBoard tasks={[...s.overdue, ...s.today, ...s.later]} meetings={s.meetings} now={now} drag={drag} onOpen={openRow} start={start} onRest={showRest} />}
-            {!board && s.overdue.length > 0 && (
-              <section>
-                <Section label="Overdue" count={sectionCount(s.overdue.length)} action={!picked && <Button variant="quiet" size="sm" onClick={() => moveOverdue(act, s.overdue, startOfDay)}>Move all to today</Button>} />
-                {rows(s.overdue, 'overdue', false)}
-              </section>
-            )}
-            {!board && section(days[0])}
-            <Review rows={fresh} />
-            {older.length > 0 && (
-              <section>
-                <Section label="Older to review" count={sectionCount(older.length)} open={olderOpen} onToggle={() => setOlderOpen((v) => !v)} />
-                {olderOpen && <Review rows={older} />}
-              </section>
-            )}
-            {!board && days.slice(1).map(section)}
-            {loading ? <Skeleton /> : empty && (
-              <EmptyState size="md" icon="pass" title={allClearText(s.meetings, now)} />
-            )}
-            <UnassignedSection rows={s.unassigned} dropped={s.dropped} now={now} />
-            {s.doneToday.length > 0 && (
-              <section>
-                <Section label="Done" count={s.doneToday.length} open={doneOpen} onToggle={() => setDoneOpen((v) => !v)} action={doneOpen && <Button variant="quiet" size="sm" onClick={() => act.bulk(s.doneToday, 'clear')}>Clear</Button>} />
-                {doneOpen && rows(s.doneToday)}
-              </section>
-            )}
-          </>
+          <TaskSections s={s} days={days} startOfDay={startOfDay} now={now} board={board} loading={loading} empty={empty} fresh={fresh} older={older}
+            picked={picked} drag={drag} act={act} rows={rows} section={section} openRow={openRow} start={start} onRest={showRest}
+            olderToggle={{ open: olderOpen, onToggle: () => setOlderOpen((v) => !v) }} doneToggle={{ open: doneOpen, onToggle: () => setDoneOpen((v) => !v) }} />
         )}
         {list === 'tasks' && query == null && !drag && !picked && <button className="as-fab" aria-label="Add task" title="Add task" onClick={() => setAdding(true)} onContextMenu={(e) => { e.preventDefault(); setAdding(Date.now()); }}><Icon name="add" /></button>}
       </div>
