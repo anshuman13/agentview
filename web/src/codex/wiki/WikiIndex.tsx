@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Pressable, Row, Section, sectionCount, Sheet, TextField, toast, Tooltip } from '../../ui';
+import { Button, Dialog, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Pressable, Row, Section, sectionCount, TextField, toast, Tooltip } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { CardRow } from '../overview/CardRow';
 import { setView, useFocusBack, useSpotBack, useView } from '../view';
@@ -12,8 +12,7 @@ import { Feed } from './Feed';
 import { Notes } from './Notes';
 import { PageTile } from './PageTile';
 import { NeedsLook, ToReview } from './Review';
-import { usePullSync } from '../gestures/pullSync';
-import { useScrolledHeader } from '../gestures/usePullRefresh';
+import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
 import { MEMORY, shortDate } from './shared';
 import { ago, Hl, plural } from '../../ui/util';
@@ -155,7 +154,7 @@ function Results({ pages, facts, stats, query }: { pages: Page[]; facts: Fact[];
 }
 
 export function WikiIndex({ onMenu }: { onMenu: () => void }) {
-  const pull = usePullSync();
+  const pull = { ref: useRef<HTMLDivElement>(null) };
   useScrolledHeader(pull.ref, true);
   useSpotBack(pull.ref, 'wiki');
   const { pages, facts } = useCodex();
@@ -198,7 +197,6 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
             )}
           </>
         )} />
-      {pull.indicator}
       <div className="wk-scroll" ref={pull.ref}>
         <div className="wk-index">
           <div className="wk-main">
@@ -225,12 +223,12 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
         </div>
       </div>
       {sheet && (
-        <Sheet label={sheet} onClose={() => setSheet(null)}>
+        <Dialog bare title={sheet} onClose={() => setSheet(null)}>
           {sheet === 'Feed' && <Feed pages={pages} facts={facts} />}
           {sheet === 'Notes' && <Notes query="" />}
           {sheet === 'Ask' && <AskBar placeholder="Ask the wiki" onAsk={(q) => { const ok = ask(wikiAskText(q, pages, facts), 'work'); if (ok) setSheet(null); return ok; }} />}
           {sheet === 'Archived pages' && <Archived pages={archived} />}
-        </Sheet>
+        </Dialog>
       )}
     </div>
   );

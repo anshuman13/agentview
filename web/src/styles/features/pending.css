@@ -28,7 +28,7 @@
 .pd-plan { max-height: 50vh; max-height: 50dvh; padding: var(--sp-5) var(--sp-6); }
 .pd-path { font: var(--fs-sm)/var(--line-sm) var(--mono); color: var(--fg); word-break: break-all; }
 a.pd-path { text-decoration: underline; text-decoration-color: var(--fg-faint); }
-@media (hover: hover) { a.pd-path:hover { text-decoration-color: currentColor; } }
+a.pd-path:hover { text-decoration-color: currentColor; }
 
 .pd-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-2) var(--sp-6); font-size: var(--fs-sm); }
 .pd-key { font-family: var(--mono); color: var(--fg-muted); }
@@ -44,11 +44,11 @@ button.pd-option {
   display: flex; align-items: flex-start; gap: var(--sp-5); width: 100%; padding: var(--sp-3) var(--sp-4); text-align: left;
   border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--fg); line-height: var(--line-sm);
 }
-@media (hover: hover) { button.pd-option:hover { background: var(--hover); } }
+button.pd-option:hover { background: var(--hover); }
 .pd-mark { flex: none; font-family: var(--mono); color: var(--fg-muted); }
 .pd-option.on .pd-mark { color: var(--fg); }
 .pd-dot { flex: none; width: var(--icon-sm); height: var(--icon-sm); margin-top: var(--sp-1); border: 1px solid var(--fg-muted); border-radius: var(--radius-round); }
-@media (hover: hover) { .pd-option:hover .pd-dot { border-color: var(--fg); } }
+.pd-option:hover .pd-dot { border-color: var(--fg); }
 .pd-option.on .pd-dot { padding: calc(var(--sp-1) + 1px); border-color: var(--fg); background: var(--fg); background-clip: content-box; }
 .pd-opt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .pd-opt-desc { font-size: var(--fs-sm); color: var(--fg-muted); }
@@ -65,16 +65,6 @@ button.pd-option {
   background: var(--sunken); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
 }
 
-@media (max-width: 900px) {
-  .pd-title { white-space: normal; }
-  .pd kbd { display: none; }
-  .pd-actions { flex-direction: column; align-items: stretch; }
-  .pd-nav { flex-direction: column-reverse; }
-  .pd-actions .btn { width: 100%; }
-  .pd-actions .btn.btn-sm { height: var(--touch); }
-  button.pd-option { min-height: var(--touch); padding: var(--sp-5) var(--sp-4); }
-  .pd-other-input { min-height: var(--touch); font-size: var(--fs-2xl); }
-}
 
 .review-card .pd-count { display: flex; align-items: center; gap: var(--sp-3); }
 .rv-file, .rv-hunk { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }

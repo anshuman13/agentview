@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
-import { Back } from '../app/touch/back';
 
 import { ask } from '../codex/data/ask/ask';
 import { loadErrorText } from '../../../shared/loadError';
@@ -333,7 +332,6 @@ export function Finance({ shown }: { shown: boolean }) {
   if (symbol) return (
     <>
       <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
-        <Back close={() => setSymbol(null)} />
         <DetailScreen key={symbol} symbol={symbol} data={data} mine={mine} market={market.data} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} onWatched={() => void market.reload()} />
       </div></div></div>
       {sheet}

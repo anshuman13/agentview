@@ -95,10 +95,10 @@ export function Shortcuts() {
   }, [open, query]);
 
   if (!open) return null;
-  return <Sheet query={query} setQuery={setQuery} close={() => setOpen(false)} />;
+  return <ShortcutsOverlay query={query} setQuery={setQuery} close={() => setOpen(false)} />;
 }
 
-function Sheet({ query, setQuery, close }: { query: string; setQuery: (q: string) => void; close: () => void }) {
+function ShortcutsOverlay({ query, setQuery, close }: { query: string; setQuery: (q: string) => void; close: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
   useReturnFocus();
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);

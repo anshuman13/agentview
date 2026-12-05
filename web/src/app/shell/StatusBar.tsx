@@ -20,7 +20,7 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
   const state = headerState({ pending: live?.pending ?? 0, failed: live?.failed, stalled: live?.stalled, running, status, agentList: live?.agentList, run: live?.run });
   const notifying = useNotify();
   return (
-    <footer className="statusbar desktop-only">
+    <footer className="statusbar">
       <Tooltip text={`${cwd}\nStart a chat in another repo (${keyText('⌘O')})`}><Pressable className="item project clickable" aria-keyshortcuts={ariaKeys('⌘O')} onClick={() => setUi({ repoPicker: true })}><Icon name="folder" small /> {project}</Pressable></Tooltip>
       <span className={`item ${state.tone === 'running' ? 'busy' : 'idle'}`}>
         <Icon name={ICON[state.tone]} small spin={state.tone === 'running'} /> {state.text}

@@ -15,11 +15,10 @@ function sizes(body: string) {
   return { vars, px }
 }
 
-it('keeps the coarse-pointer font ladder monotonic', () => {
+it('keeps the font ladder monotonic', () => {
   const root = css.match(/:root\s*\{([\s\S]*?)\n\}/)![1]
-  const coarse = css.match(/@media \(pointer: coarse\)\s*\{\s*:root\s*\{([^}]*)\}/)![1]
-  const { px } = sizes(root + coarse)
+  const { px } = sizes(root)
   const values = ladder.map(step => px(`fs-${step}`))
-  expect(values.slice(0, 7)).toEqual([11, 12, 12, 14, 15, 16, 16])
+  expect(values.slice(0, 7)).toEqual([10, 11, 12, 13, 14, 15, 16])
   values.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(values[i]))
 })

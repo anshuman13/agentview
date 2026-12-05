@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
-import { touch } from '../app/touch/touch';
 import { wsUrl } from '../app/api';
 import { backoff, closeKind } from './termReconnect';
 import { onTermSettings, termSettings } from './termSettings';
@@ -110,7 +109,7 @@ export function Pane({ id, on, focus, clears, inputs, onGone }: { id: string; on
   }, [id]);
 
   useEffect(() => {
-    if (!focus || touch()) return;
+    if (!focus) return;
     const xt = term.current;
     if (xt?.element && host.current?.offsetHeight) xt.focus();
     else want.current = true;

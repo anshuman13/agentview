@@ -5,10 +5,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 test.describe.configure({ mode: 'serial' });
 
 let page: Page;
-let phone = false;
 
 test.beforeAll(async ({ browser }, info) => {
-  phone = info.project.name === 'phone';
   page = await browser.newPage({ ...info.project.use, permissions: ['clipboard-read', 'clipboard-write'] });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/?chat=c3');
@@ -60,10 +58,8 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(b.x).toBeGreaterThanOrEqual(col.x);
       expect(b.x + b.width).toBeLessThanOrEqual(col.x + col.width + 1);
     }
-    // The wide chain scrolls inside its own box on the phone, and fits or scrolls there on desktop.
+    // The wide chain fits or scrolls inside its own box.
     const box = wide().locator('.md-dia-svg');
-    const [sw, cw] = await box.evaluate((n) => [n.scrollWidth, n.clientWidth]);
-    if (phone) expect(sw).toBeGreaterThan(cw);
     expect(await box.evaluate((n) => getComputedStyle(n).overflowX)).toBe('auto');
   });
 }
@@ -109,8 +105,7 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(await noSideScroll()).toBe(true);
     const src = (await ed.locator('.dia-ed-src').boundingBox())!;
     const view = (await ed.locator('.dia-ed-view').boundingBox())!;
-    if (phone) expect(src.y + src.height).toBeLessThanOrEqual(view.y + 1);
-    else expect(src.x + src.width).toBeLessThanOrEqual(view.x + 1);
+    expect(src.x + src.width).toBeLessThanOrEqual(view.x + 1);
     const send = ed.getByRole('button', { name: 'Send to chat' });
     await expect(send).toBeDisabled();
     await page.keyboard.press('Escape');

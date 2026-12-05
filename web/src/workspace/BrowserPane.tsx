@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
 import { Button, EmptyState, IconButton, Menu, MenuItem, Row, Select, TextField, Tooltip } from '../ui';
 import { useLoad, type Load } from '../ui/useLoad';
-import { ago, readFlag, saveFlag } from '../ui/util';
+import { ago } from '../ui/util';
 import { fetchDevServers, type DevServer } from './fileApi';
 import { useChromeSocket, type ChromeState, type Tab } from './useChromeSocket';
 import { useFrameInput } from './useFrameInput';
@@ -50,9 +50,9 @@ function DevServerList({ load, open }: { load: Load<DevServer[]>; open: (url: st
   );
 }
 
-type BarProps = { picking: boolean; setPicking: (v: boolean) => void; marking: boolean; setMarking: (v: boolean) => void; send: Send; tabs: Tab[]; tab: Tab | undefined; pinned: string | null; phone: boolean; setPhone: (v: boolean) => void; focusKeyboard: () => void; goFull: () => void };
+type BarProps = { picking: boolean; setPicking: (v: boolean) => void; marking: boolean; setMarking: (v: boolean) => void; send: Send; tabs: Tab[]; tab: Tab | undefined; pinned: string | null };
 
-function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab, pinned, phone, setPhone, focusKeyboard, goFull }: BarProps) {
+function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab, pinned }: BarProps) {
   const [url, setUrl] = useState('');
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -65,7 +65,7 @@ function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab,
   return (
     <div className="pane-bar browser-bar">
       <IconButton icon="arrow-left" label="Back" onClick={() => send({ t: 'back' })} />
-      <IconButton icon="arrow-right" label="Forward" className="desktop-only" onClick={() => send({ t: 'forward' })} />
+      <IconButton icon="arrow-right" label="Forward" onClick={() => send({ t: 'forward' })} />
       <IconButton icon="refresh" label="Reload" onClick={() => send({ t: 'reload' })} />
       <TextField bare
         className="url"
@@ -88,17 +88,6 @@ function BrowserBar({ picking, setPicking, marking, setMarking, send, tabs, tab,
       <IconButton icon="inspect" label="Pick an element" on={picking} aria-pressed={picking} title={picking ? 'Click an element to add it to the prompt. Esc ends picking' : 'Pick an element on the page and add it to the prompt'} onClick={() => setPicking(!picking)} />
       <IconButton icon="edit" label="Mark up" on={marking} aria-pressed={marking} title={marking ? 'Close markup. Esc also closes it' : 'Draw on the page and add it to the chat'} onClick={() => setMarking(!marking)} />
       {tab && <IconButton icon="close" label="Close tab" title="Close this tab in Chrome" onClick={() => send({ t: 'close', id: tab.id })} />}
-      <IconButton
-        icon="device-mobile"
-        label="Phone layout"
-        className="phone-only"
-        on={phone}
-        title={phone ? 'Phone layout is on. Chrome on the Mac shows the page at phone size' : 'Show the page at phone size. Chrome on the Mac shrinks while this is on'}
-        aria-pressed={phone}
-        onClick={() => setPhone(!phone)}
-      />
-      <IconButton icon="keyboard" label="Keyboard" className="phone-only" onClick={focusKeyboard} />
-      <IconButton icon="screen-full" label="Full screen" className="phone-only" onClick={goFull} />
     </div>
   );
 }
@@ -107,9 +96,7 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
   const img = useRef<HTMLImageElement>(null);
   const kbd = useRef<HTMLTextAreaElement>(null);
   const host = useRef<HTMLDivElement>(null);
-  const [full, setFull] = useState(false);
-  const [phone, setPhone] = useState(() => readFlag('browser-phone', false));
-  const { send, vp, state, tabs, current, pinned, hasFrame } = useChromeSocket({ img, kbd, host }, phone, onEmpty);
+  const { send, vp, state, tabs, current, pinned, hasFrame } = useChromeSocket({ img, kbd, host }, onEmpty);
   const input = useFrameInput(send, img, kbd, vp);
   const [picking, setPickingNow] = useState(false);
   const [marking, setMarkingNow] = useState(false);
@@ -140,11 +127,6 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
       }
     : { onPointerDown: input.onDown, onPointerMove: input.onMove, onPointerUp: input.onUp, onPointerCancel: input.onCancel };
 
-  useEffect(() => {
-    document.body.classList.toggle('browser-full', full);
-    return () => document.body.classList.remove('browser-full');
-  }, [full]);
-
   if (state.state !== 'on') return <Connect state={state} onSetup={() => send({ t: 'setup' })} />;
 
   return (
@@ -158,13 +140,8 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
         tabs={tabs}
         tab={tabs.find((t) => t.id === current)}
         pinned={pinned}
-        phone={phone}
-        setPhone={(v) => { setPhone(v); saveFlag('browser-phone', v); }}
-        focusKeyboard={() => kbd.current?.focus()}
-        goFull={() => setFull(true)}
       />
       <div className="frame-host" ref={host}>
-        {full && <IconButton icon="screen-normal" label="Exit full screen" className="browser-exit" onClick={() => setFull(false)} />}
         <img
           ref={img}
           className={`chrome-frame${picking ? ' picking' : ''}`}

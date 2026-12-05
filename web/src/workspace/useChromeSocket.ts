@@ -8,7 +8,7 @@ export type ChromeState = { state: 'off' | 'connecting' | 'on'; reason: string; 
 type Refs = { img: RefObject<HTMLImageElement | null>; kbd: RefObject<HTMLTextAreaElement | null>; host: RefObject<HTMLDivElement | null> };
 
 // The socket to the Chrome the server drives: connection state, the tab list, and the frames drawn into img.
-export function useChromeSocket({ img, kbd, host }: Refs, phone: boolean, onEmpty?: () => void) {
+export function useChromeSocket({ img, kbd, host }: Refs, onEmpty?: () => void) {
   const ws = useRef<WebSocket | null>(null);
   const vp = useRef({ w: 0, h: 0 });
   const [state, setState] = useState<ChromeState>({ state: 'connecting', reason: '' });
@@ -19,8 +19,6 @@ export function useChromeSocket({ img, kbd, host }: Refs, phone: boolean, onEmpt
   const hadTabs = useRef(false);
   const emptied = useRef(onEmpty);
   emptied.current = onEmpty;
-  const phoneNow = useRef(phone);
-  phoneNow.current = phone;
 
   const send = (m: object) => ws.current?.readyState === WebSocket.OPEN && ws.current.send(JSON.stringify(m));
   const sendSize = () => {
@@ -28,7 +26,7 @@ export function useChromeSocket({ img, kbd, host }: Refs, phone: boolean, onEmpt
     if (!el) return;
     const r = el.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    send({ t: 'size', w: Math.round(r.width * dpr), h: Math.round(r.height * dpr), cssW: Math.round(r.width), cssH: Math.round(r.height), dpr, mobile: phoneNow.current && r.width < 700 });
+    send({ t: 'size', w: Math.round(r.width * dpr), h: Math.round(r.height * dpr), cssW: Math.round(r.width), cssH: Math.round(r.height), dpr });
   };
 
   const onMessage = (m: { t: string; [k: string]: any }) => {
@@ -107,7 +105,7 @@ export function useChromeSocket({ img, kbd, host }: Refs, phone: boolean, onEmpt
     const ro = new ResizeObserver(sendSize);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [state.state, phone]);
+  }, [state.state]);
 
   return { send, vp, state, tabs, current, pinned, hasFrame };
 }

@@ -5,7 +5,6 @@ import type { ItemRow } from '../data/sync';
 const realUi = await import('../../ui');
 const snacks: string[] = [];
 vi.mock('../../ui', () => ({ ...realUi, toast: (t: string) => { snacks.push(t); } }));
-vi.mock('../../ui/haptic', () => ({ haptic: () => {} }));
 const { CLOSED, askKey, confirmOps, needRow } = await import('./NeedsYouSheet');
 type Confirm = typeof CLOSED;
 

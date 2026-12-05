@@ -3,7 +3,7 @@ import type { HeadingProps, InlineProps, LinkProps, StackProps, TextProps } from
 import type { CheckboxProps, RadioGroupProps, SelectProps, SwitchProps, TextFieldProps } from '../ui';
 import type { DialogProps, PopoverProps, ToastProps, TooltipProps } from '../ui';
 import type { AvatarProps, ProgressProps, SpinnerProps, TableProps, TabsProps } from '../ui';
-import type { AskRowProps, BadgeProps, ButtonProps, CardProps, ChipProps, ConfirmProps, EmptyStateProps, IconButtonProps, MenuProps, PanelProps, QuickPickProps, RowProps, SectionProps, SheetProps, SkeletonProps } from '../ui';
+import type { AskRowProps, BadgeProps, ButtonProps, CardProps, ChipProps, ConfirmProps, EmptyStateProps, IconButtonProps, MenuProps, PanelProps, QuickPickProps, RowProps, SectionProps, SkeletonProps } from '../ui';
 
 export type PropDoc = { name: string; type: string; default?: string; description: string };
 
@@ -50,7 +50,7 @@ export const COMPONENTS: ComponentDoc[] = [
     summary: 'iOS button styles: one filled primary action per screen, gray by default. With href it renders a link with the same look.',
     props: [
       p('variant', "'filled' | 'tinted' | 'gray' | 'plain' | 'danger'", 'Style; primary, secondary and quiet are the old names', 'gray'),
-      p('size', "'sm' | 'md' | 'lg'", '28, 34 or 50px high; 44px hit area on touch', 'md'),
+      p('size', "'sm' | 'md' | 'lg'", '28, 34 or 50px high', 'md'),
       p('icon', 'string', 'Codicon or line icon before the label'),
       p('href', 'string', 'Renders an <a> with the same classes'),
       p('target', 'string', 'Link target, with href'),
@@ -68,7 +68,7 @@ export const COMPONENTS: ComponentDoc[] = [
     props: [
       p('icon', 'string', 'Codicon or line icon name'),
       p('label', 'string', 'Accessible name, shown as the tooltip'),
-      p('size', "'sm' | 'md'", '28 or 36px; 44px on touch', 'md'),
+      p('size', "'sm' | 'md'", '28 or 36px', 'md'),
       p('on', 'boolean', 'Toggled on: accent text'),
       p('small', 'boolean', 'Smaller glyph'),
       p('spin', 'boolean', 'Spins the glyph (refresh, loading)'),
@@ -113,7 +113,7 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     name: 'Menu', slug: 'menu', exports: ['Menu', 'MenuItem', 'MenuSeparator', 'MoreMenu'],
-    summary: 'A popover of actions under its trigger; a bottom sheet at phone width. Arrow keys, Home, End, typeahead, Esc.',
+    summary: 'A popover of actions under its trigger. Arrow keys, Home, End, typeahead, Esc.',
     props: [
       p('trigger', 'RefObject<HTMLElement | null>', 'The button it opens under and refocuses on close'),
       p('onClose', '() => void', 'Called on Esc, outside press or a pick'),
@@ -121,27 +121,9 @@ export const COMPONENTS: ComponentDoc[] = [
       p('children', 'ReactNode', 'MenuItem and MenuSeparator'),
     ],
     keys: keysOf<MenuProps>()('trigger', 'onClose', 'className', 'children'),
-    variants: ['items', 'with icon', 'link', 'separator', 'danger', 'phone sheet', 'focused'],
+    variants: ['items', 'with icon', 'link', 'separator', 'danger', 'focused'],
     do: 'Icons on every item or on none; the danger item last',
     dont: 'Icons on some items only, or a list of choices with icons',
-  },
-  {
-    name: 'Sheet', slug: 'sheet', exports: ['Sheet'],
-    summary: 'The bottom sheet: scrim, drag handle, Back and Esc, role="dialog" with its label.',
-    props: [
-      p('label', 'string', 'Accessible name of the dialog'),
-      p('onClose', '() => void', 'Called by scrim, drag, Esc and Back'),
-      p('onBack', '() => void', 'Esc and Back call this instead, for a sub-view'),
-      p('className', 'string', 'Appended to as-sheet'),
-      p('overlayClassName', 'string', 'Replaces as-sheet-overlay'),
-      p('active', 'boolean', 'False while another sheet sits on top', 'true'),
-      p('noSwipe', 'boolean', 'Sets data-no-swipe'),
-      p('children', 'ReactNode', 'Body after the handle'),
-    ],
-    keys: keysOf<SheetProps>()('label', 'onClose', 'onBack', 'className', 'overlayClassName', 'active', 'noSwipe', 'children'),
-    variants: ['open', 'closes on Escape, Back or backdrop'],
-    do: 'Mount the Sheet only while open: {open && <Sheet>}',
-    dont: 'Copy the overlay, handle and dialog markup into a feature',
   },
   {
     name: 'Row', slug: 'row', exports: ['Row'],
@@ -158,9 +140,8 @@ export const COMPONENTS: ComponentDoc[] = [
       p('href', 'string', 'Renders a link row'),
       p('plain', 'boolean', 'A div that holds its own controls'),
       p('action', 'ReactNode', 'One IconButton sm beside the row'),
-      p('onLongPress', '() => void', 'Replaces the long press that opens menu'),
     ],
-    keys: keysOf<RowProps, Omit<ComponentPropsWithoutRef<'button'>, 'title' | 'children'>>()('leading', 'title', 'meta', 'below', 'state', 'trailing', 'menu', 'lines', 'href', 'plain', 'action', 'onLongPress'),
+    keys: keysOf<RowProps, Omit<ComponentPropsWithoutRef<'button'>, 'title' | 'children'>>()('leading', 'title', 'meta', 'below', 'state', 'trailing', 'menu', 'lines', 'href', 'plain', 'action'),
     variants: ['button', 'link', 'plain', 'action', 'leading', 'state', 'menu', 'two lines', 'focused'],
     do: 'Title and its value as meta: "Away" under "Status"',
     dont: 'A sentence in the meta line, or two state badges in one row',
@@ -370,7 +351,7 @@ export const COMPONENTS: ComponentDoc[] = [
     summary: 'A labelled text input, or a textarea with multiline. FieldFrame is the shared anatomy (label, control, hint, error) that Select and RadioGroup use too.',
     props: [
       ...FIELD,
-      p('size', "'sm' | 'md' | 'lg'", '28, 36 or 44px high (--control-*); 44px and 16px text on touch', "'md'"),
+      p('size', "'sm' | 'md' | 'lg'", '28, 36 or 44px high (--control-*)', "'md'"),
       p('multiline', 'boolean', 'Renders a textarea'),
       p('rows', 'number', 'Textarea height in lines', '3'),
       p('bare', 'boolean', 'The control alone, without label or frame, for composers and inline editors whose container draws the field'),
@@ -445,15 +426,16 @@ export const COMPONENTS: ComponentDoc[] = [
       p('size', "'sm' | 'md' | 'lg'", 'Width: field, column or page width', "'md'"),
       p('alert', 'boolean', 'role="alertdialog", for a question that needs an answer'),
       p('modal', 'boolean', 'False renders it open in the page flow (docs, previews)', 'true'),
+      p('bare', 'boolean', 'No title, detail or actions: the children fill the box, which takes className; title labels it'),
       p('actions', 'ReactNode | (close) => ReactNode', 'Buttons at the end, the primary last'),
       p('children', 'ReactNode | (close) => ReactNode', 'Content under the detail'),
       p('onClose', '() => void', 'Called after it closes'),
       p('className', 'string', 'Class on the dialog element'),
     ],
-    keys: keysOf<DialogProps>()('title', 'detail', 'icon', 'tone', 'size', 'alert', 'modal', 'actions', 'children', 'onClose', 'className'),
-    variants: ['sm', 'md', 'alert with icon', 'with a field', 'open'],
+    keys: keysOf<DialogProps>()('title', 'detail', 'icon', 'tone', 'size', 'alert', 'modal', 'bare', 'actions', 'children', 'onClose', 'className'),
+    variants: ['sm', 'md', 'alert with icon', 'bare', 'with a field', 'open'],
     do: 'A Dialog for a short form that must be finished before going on, with one primary action named by its verb',
-    dont: 'A Dialog for something that fits in the page or a Sheet, or one with three primary buttons',
+    dont: 'A Dialog for something that fits in the page or a Popover, or one with three primary buttons',
   },
   {
     name: 'Popover', slug: 'popover', exports: ['Popover'],
@@ -513,7 +495,7 @@ export const COMPONENTS: ComponentDoc[] = [
       p('onChange', '(id: string) => void', 'Called with the tab picked by press or arrow key'),
       p('label', 'string', 'Names the tablist'),
       p('variant', "'line' | 'bar'", 'Underline, or the editor strip', "'line'"),
-      p('size', "'sm' | 'md'", 'Tab height (line): 28 or 35, 44 on touch', "'md'"),
+      p('size', "'sm' | 'md'", 'Tab height (line): 28 or 35', "'md'"),
       p('id', 'string', 'Base for tab and panel ids; pass the same to TabPanel', 'useId()'),
       p('trailing', 'ReactNode', 'Tools after the tabs'),
       p('className', 'string', 'Class on the wrapper'),

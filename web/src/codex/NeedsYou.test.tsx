@@ -22,7 +22,6 @@ vi.mock('./data', () => ({
   useCodex: () => ({ facts: [] }),
 }));
 vi.mock('./useActions', () => ({ useActions: () => ({}) }));
-vi.mock('../ui/haptic', () => ({ haptic: () => {} }));
 vi.mock('../ui', () => ({ ...ui, toast: (text: string, o?: { undo?: () => void }) => (o ? mocks.snack(text, o.undo) : mocks.snack(text)) }));
 vi.mock('../ui/Row', () => ({ Row: ({ title, menu }: { title: string; menu?: React.ReactNode }) => <div>{title}{menu}</div> }));
 vi.mock('./meetings/ActionRow', () => ({ ActionRow: ({ row, extraItems }: { row: ItemRow; extraItems?: (c: (f: () => void) => () => void) => React.ReactNode }) => <div>{row.title}{extraItems?.((f) => f)}</div> }));

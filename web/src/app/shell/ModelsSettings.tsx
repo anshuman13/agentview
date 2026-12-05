@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Chip, IconButton, Row, Section, Sheet, TextField } from '../../ui';
+import { Button, Chip, Dialog, IconButton, Row, Section, TextField } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import type { Provider } from '../../../../shared/protocol';
 import { MODEL_SLOTS, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/openrouter';
 import { appSettings, loadAppSettings } from '../appSettings';
 import { notice } from '../store';
 import { fetchOpenRouter, saveDefaultProvider, saveOpenRouter } from './modelsApi';
-import { useNarrow } from './useNarrow';
 
 const NAME: Record<ModelSlot, string> = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable' };
 
 export function ModelsSettings() {
-  const narrow = useNarrow();
   const [view, setView] = useState<OpenRouterView | null>(null);
   const [key, setKey] = useState('');
   const [models, setModels] = useState<OpenRouterModels>({});
@@ -60,7 +58,7 @@ export function ModelsSettings() {
         </div>
       } />
       <div className="st-actions">
-        {!narrow && <Button size="sm" onClick={close}>Cancel</Button>}
+        <Button size="sm" onClick={close}>Cancel</Button>
         <Button size="sm" variant="filled" disabled={busy} onClick={save}>Save</Button>
       </div>
     </>
@@ -69,8 +67,8 @@ export function ModelsSettings() {
     <>
       <Section label="Models" action={<IconButton icon="info" label="About models" size="sm" onClick={() => setInfo(true)} />} />
       <div className="ui-group">
-        <Row title="OpenRouter" meta={value} aria-expanded={open} trailing={<Icon name={open && !narrow ? 'chevron-down' : 'chevron-right'} small />} onClick={() => (open ? close() : setOpen(true))} />
-        {open && !narrow && form}
+        <Row title="OpenRouter" meta={value} aria-expanded={open} trailing={<Icon name={open ? 'chevron-down' : 'chevron-right'} small />} onClick={() => (open ? close() : setOpen(true))} />
+        {open && form}
         {codex && <Row plain title="Codex" meta={codex.enabled ? 'Logged in' : codex.note} />}
         {enabled.length > 1 ? (
           <Row plain title="New chats" trailing={
@@ -80,20 +78,14 @@ export function ModelsSettings() {
           } />
         ) : enabled[0] && <Row plain title="New chats" meta={enabled[0].label} />}
       </div>
-      {open && narrow && (
-        <Sheet label="OpenRouter" onClose={close}>
-          <Section label="OpenRouter" />
-          <div className="ui-group">{form}</div>
-        </Sheet>
-      )}
       {info && (
-        <Sheet label="Models" onClose={() => setInfo(false)} className="as-dialog">
+        <Dialog bare title="Models" onClose={() => setInfo(false)}>
           <Section label="Models" />
           <div className="ui-group">
             <Row plain lines={2} title="OpenRouter runs chats on OpenRouter models. The key stays on this Mac." />
             <Row plain lines={2} title="Each slot is the OpenRouter model a chat gets when it asks for that Claude model. An empty slot uses the default one." />
           </div>
-        </Sheet>
+        </Dialog>
       )}
     </>
   );

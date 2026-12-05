@@ -11,17 +11,6 @@ const Pane = lazy(() => import('./TermPane').then((m) => ({ default: m.Pane })))
 type Tab = { id: string; name: string };
 type Props = { chat: string; project?: string; open: boolean; onToggle: () => void };
 
-const KEYS: [label: string, seq: string, icon?: string][] = [
-  ['Esc', '\x1b'],
-  ['Tab', '\t'],
-  ['^C', '\x03'],
-  ['^D', '\x04'],
-  ['Up', '\x1b[A', 'arrow-up'],
-  ['Down', '\x1b[B', 'arrow-down'],
-  ['Left', '\x1b[D', 'arrow-left'],
-  ['Right', '\x1b[C', 'arrow-right'],
-];
-
 type BarProps = { tabs: Tab[]; active: string; pick: (id: string) => void; close: (id: string) => Promise<void>; add: () => Promise<void>; clear: () => void; max: boolean; toggleMax: () => void };
 
 function TermBar({ tabs, active, pick, close, add, clear, max, toggleMax }: BarProps) {
@@ -63,19 +52,6 @@ function TermMenu() {
         </Menu>
       )}
     </span>
-  );
-}
-
-function TermKeys({ send }: { send: (seq: string) => void }) {
-  return (
-    <div className="term-keys mobile-only">
-      {KEYS.map(([label, seq, icon]) => (
-        <Tooltip key={label} text={label}><Pressable onPointerDown={(e) => e.preventDefault()} onClick={() => send(seq)}>
-          {icon ? <Icon name={icon} small /> : label}
-        </Pressable></Tooltip>
-      ))}
-      <Pressable onPointerDown={(e) => e.preventDefault()} onClick={() => (navigator.clipboard?.readText() ?? Promise.reject()).then((t) => t && send(t)).catch(() => notice('Could not read the clipboard'))}>Paste</Pressable>
-    </div>
   );
 }
 
@@ -182,7 +158,6 @@ export function Terminal({ chat, project, open, onToggle }: Props) {
               ))}
             </Suspense>
           </div>
-          <TermKeys send={(seq) => inputs.current.get(active)?.(seq)} />
         </div>
       )}
     </>

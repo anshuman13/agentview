@@ -42,7 +42,7 @@
 /* Switch: the jobs switch look, a pill track with a round thumb; accent when on. */
 .ui-choice-switch .ui-choice-input {
   appearance: none; position: relative;
-  width: var(--touch-sm); height: var(--size-sm); border-radius: var(--radius-pill);
+  width: var(--control-md); height: var(--size-sm); border-radius: var(--radius-pill);
   background: var(--border-strong); transition: background var(--dur) var(--ease);
 }
 .ui-choice-switch .ui-choice-input::before {
@@ -51,7 +51,7 @@
   border-radius: var(--radius-round); background: var(--fg-strong); transition: transform var(--dur) var(--ease);
 }
 .ui-choice-switch .ui-choice-input:checked { background: var(--accent); }
-.ui-choice-switch .ui-choice-input:checked::before { background: var(--on-accent); transform: translateX(calc(var(--touch-sm) - var(--size-sm))); }
+.ui-choice-switch .ui-choice-input:checked::before { background: var(--on-accent); transform: translateX(calc(var(--control-md) - var(--size-sm))); }
 .ui-choice-switch.ui-size-sm .ui-choice-input { width: calc(var(--size-2xs) * 2); height: var(--size-2xs); }
 .ui-choice-switch.ui-size-sm .ui-choice-input::before { width: calc(var(--size-2xs) - 2 * var(--sp-1)); height: calc(var(--size-2xs) - 2 * var(--sp-1)); }
 .ui-choice-switch.ui-size-sm .ui-choice-input:checked::before { transform: translateX(var(--size-2xs)); }
@@ -61,10 +61,6 @@
 .ui-radiogroup { display: flex; flex-direction: column; gap: var(--sp-3); }
 .ui-radiogroup-inline { flex-direction: row; flex-wrap: wrap; gap: var(--sp-4) var(--sp-8); }
 
-@media (pointer: coarse) {
-  .ui-control, .ui-textfield.ui-size-sm, .ui-textfield.ui-size-md, .ui-select .ui-control { min-height: var(--touch); font-size: var(--type-input-size); }
-  .ui-choice-row { min-height: var(--touch); }
-}
 @media (prefers-reduced-motion: reduce) {
   .ui-choice-switch .ui-choice-input, .ui-choice-switch .ui-choice-input::before { transition: none; }
 }

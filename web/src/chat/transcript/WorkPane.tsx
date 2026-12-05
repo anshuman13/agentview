@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../../app/store';
-import { PhoneHeader } from '../../app/shell/PhoneHeader';
 import { EmptyState } from '../../ui';
 import { plural } from '../../ui/util';
 import { createTranscriptBuilder, firstLine } from './steps';
@@ -23,8 +22,7 @@ export function WorkPane({ turn, onBack }: { turn: string; onBack: () => void })
   const [word, cls] = last && waiting ? ['Needs input', 'input'] : last && running ? ['Working', 'working'] : ['Done', 'review'];
   return (
     <div className="page page-work">
-      <PhoneHeader title={title} sub={<span className={`ov-word ${cls}`}>{word}</span>} onBack={onBack} />
-      <div className="work-head desktop-only"><b>{title}</b><span className={`ov-word ${cls}`}>{word}</span><span>{plural(hidden.length, 'step')}</span></div>
+      <div className="work-head"><b>{title}</b><span className={`ov-word ${cls}`}>{word}</span><span>{plural(hidden.length, 'step')}</span></div>
       <div className="work-label">{word === 'Done' ? 'What Claude did' : 'What Claude is doing'}</div>
       <div className="tr">
         <div className="tr-rows">

@@ -3,7 +3,6 @@ import { setUi, useStore } from '../app/store';
 import { listFiles } from './fileApi';
 import { useOpened } from './opened';
 import { FileIcon } from './FileIcon';
-import { touch } from '../app/touch/touch';
 import { Listbox, Overlay, TextField, useReturnFocus } from '../ui';
 import { Hl, listKeys } from '../ui/util';
 import { fileCache as cache } from '../chat/composer/composerLogic';
@@ -34,7 +33,7 @@ export function FileSwitcher() {
         if (live) setFiles(f);
       })
       .catch(() => {});
-    if (!touch()) setTimeout(() => input.current?.focus(), 0);
+    setTimeout(() => input.current?.focus(), 0);
     return () => void (live = false);
   }, [open, cwd]);
 

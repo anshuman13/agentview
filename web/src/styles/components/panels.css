@@ -8,7 +8,7 @@
 .switcher input:focus, .switcher input:focus-visible { outline: none; box-shadow: none; border-color: var(--border); }
 .switcher ul { list-style: none; margin: 0; padding: 0 0 var(--sp-2); overflow: auto; }
 .switcher li { padding: var(--sp-1) var(--sp-6); height: var(--size-row); display: flex; gap: var(--sp-4); align-items: center; cursor: pointer; font-size: var(--fs-md); }
-@media (hover: hover) { .switcher li:hover { background: var(--hover); } }
+.switcher li:hover { background: var(--hover); }
 .switcher li.active { background: var(--selected); color: var(--fg); }
 .switcher li > span:first-child { white-space: nowrap; flex: none; }
 .switcher li .mono { font-family: inherit; font-size: var(--fs-md); }
@@ -19,7 +19,7 @@
 .overlay.anchored .switcher { position: fixed; width: min(400px, calc(100vw - 16px)); }
 .overlay.anchored .switcher ul { padding: var(--sp-2); }
 .overlay.anchored .switcher li { height: 32px; padding: 0 var(--sp-6); gap: var(--sp-5); border-radius: var(--radius); font-size: var(--type-body-size); }
-@media (hover: hover) { .overlay.anchored .switcher li:hover { background: var(--selected); } }
+.overlay.anchored .switcher li:hover { background: var(--selected); }
 .overlay.anchored .switcher .check { flex: none; display: flex; }
 .overlay.anchored .switcher .check .icon { color: var(--accent); }
 .overlay.anchored .switcher li .detail { margin-left: auto; text-align: right; color: var(--fg-muted); }
@@ -32,12 +32,6 @@
 .rewind-total .del { color: var(--diff-del); }
 
 
-@media (max-width: 900px) {
-  .switcher input { height: var(--touch); font-size: var(--fs-2xl); }
-  .switcher li, .overlay.anchored .switcher li { height: var(--touch); }
-  .switcher li .detail { font-size: var(--fs-sm); }
-  .overlay.anchored .switcher li > span:first-child { min-width: 0; }
-}
 
 /* Design system Panel and EmptyState (web/src/ui/Panel.tsx). */
 .ui-panel { background: var(--group-card); border: var(--hairline); border-radius: var(--radius-lg); }
@@ -58,10 +52,9 @@
 .ui-empty-title { max-width: 360px; font-size: var(--fs-lg); line-height: var(--lh-snug); }
 .ui-empty-hint { max-width: 320px; font-size: var(--fs-md); line-height: var(--type-subheadline-line); color: var(--fg-faint); }
 .ui-empty > :is(.btn, button):last-child { margin-top: var(--sp-4); }
-@media (pointer: coarse) { .ui-empty-hint { font-size: var(--type-subheadline-size); } }
 /* also the Settings transcript view switch */
 .rewind-restore, .view-seg { display: flex; gap: 2px; margin-top: var(--sp-4); padding: 2px; border-radius: var(--radius-sm); background: var(--sunken); }
 .rewind-restore button, .view-seg button { flex: 1; min-height: var(--size-xl); padding: 0 var(--sp-2); border-radius: calc(var(--radius-sm) - 2px); color: var(--fg-muted); font-size: var(--fs-sm); }
 .rewind-restore button.on, .view-seg button.on { background: var(--selected); color: var(--fg); }
-@media (hover: hover) { .rewind-restore button:not(.on):hover, .view-seg button:not(.on):hover { background: color-mix(in srgb, currentColor var(--state-hover), transparent); } }
+.rewind-restore button:not(.on):hover, .view-seg button:not(.on):hover { background: color-mix(in srgb, currentColor var(--state-hover), transparent); }
 .view-seg { margin-top: 0; }

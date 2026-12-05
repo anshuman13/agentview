@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client';
 import '@vscode/codicons/dist/codicon.css?used';
 import '../styles/index.css';
 import { Guard } from './shell/Guard';
-import { touch } from './touch/touch';
 import { openExternal } from './shell/macApi';
 import './deepLinks';
 import '../ui/codeFont';
@@ -14,7 +13,6 @@ import { watchStill } from './stillLoops';
 
 const App = lazy(() => import('./shell/App').then((m) => ({ default: m.App })));
 
-if (touch()) window.addEventListener('focusout', () => window.scrollTo(0, 0));
 
 watchStill();
 

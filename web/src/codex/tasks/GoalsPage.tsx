@@ -5,7 +5,7 @@ import { weekStart } from '../data/dates';
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
 import { attempt, openTask, useView } from '../view';
-import { useScrolledHeader } from '../gestures/usePullRefresh';
+import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
 import { GoalField, useAddGoal } from './Goals';
 import { useMinute } from './split';

@@ -4,7 +4,6 @@ import { expect, test } from '@playwright/test';
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`Codex area tiles in ${scheme}`, async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the list nav is a drawer on the phone');
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
     await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
@@ -32,7 +31,6 @@ test('chat and ops pages have no area tile', async ({ page }) => {
 });
 
 test('Travel and Finance page heroes show their area tile', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the page hero is hidden on the phone');
   for (const id of ['travel', 'finance']) {
     await page.goto(`/?page=${id}`);
     const tile = page.locator(`.page-${id} .page-hero .codex-tile`);
@@ -42,7 +40,6 @@ test('Travel and Finance page heroes show their area tile', async ({ page }, inf
 });
 
 test('Lists nav tints area icons only', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the list nav is a drawer on the phone');
   await page.goto('/?view=assistant');
   const color = (name: string) => page.getByRole('button', { name, exact: true }).first().locator('.icon').evaluate((n) => getComputedStyle(n).color);
   const fg = await page.getByRole('button', { name: 'Search', exact: true }).first().evaluate((n) => getComputedStyle(n).color);
@@ -65,7 +62,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: meetings } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Meetings', exact: true }).first().click();
     await page.getByRole('textbox', { name: 'Search meetings' }).fill('rollout');
     const rows = page.locator('.mt-page-list .as-group > *');
@@ -94,7 +90,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: [...meetings, overdueAction] } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Meetings', exact: true }).first().click();
     await page.locator('.mt-page-list .as-group > *').filter({ hasText: 'Rollout review' }).first().click();
     const action = page.locator('.mt-act').filter({ hasText: 'Send the rollout plan' });
@@ -120,7 +115,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: wiki } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Wiki', exact: true }).first().click();
     await page.getByRole('textbox', { name: 'Search the wiki' }).fill('rollout');
     const cards = page.locator('.wk-cards .wk-card');
@@ -162,7 +156,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: stripChanges } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: /^Tasks( \d+)?$/ }).first().click();
     const cells = page.locator('.tk-strip-cell');
     await expect(cells).toHaveCount(7);
@@ -191,7 +184,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
     const openTasks = async () => {
-      if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
       await page.getByRole('button', { name: /^Tasks( \d+)?$/ }).first().click();
     };
     await openTasks();

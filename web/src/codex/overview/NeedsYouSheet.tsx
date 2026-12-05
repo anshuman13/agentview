@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import type { ItemRow } from '../data/sync';
-import { AskRow, Button, IconButton, Row, Section, sectionCount, Sheet, toast } from '../../ui';
+import { AskRow, Button, Dialog, IconButton, Row, Section, sectionCount, toast } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { Fold } from '../Fold';
 import { CAP } from '../data/tasks/needsYou';
@@ -11,7 +11,6 @@ import { replyTo } from '../../../../shared/util';
 import { clearHistory } from '../replyHistory';
 import type { SentReply } from '../data/store';
 import { followUpText } from '../data/meetings/meetingMarkdown';
-import { haptic } from '../../ui/haptic';
 import { copyText, openTask } from '../view';
 import { ago } from '../../ui/util';
 import { reviewedSince } from '../data/tasks/engine';
@@ -44,12 +43,12 @@ export function NeedsYouSheet({ needs, queue, ignored, now, onClose, onAsk }: { 
     requestAnimationFrame(() => document.getElementById('reply-queue')?.scrollIntoView({ block: 'start' }));
   };
   return (
-    <Sheet label="Needs you" onClose={onClose} className="as-dialog">
+    <Dialog bare title="Needs you" onClose={onClose}>
       <Section label="Needs you" count={sectionCount(needs.rows.length + queue.length)} />
       <NeedsYou n={needs} now={now} onShowOld={showOld} />
       <ReplyQueue rows={filtered ? old : queue} filtered={filtered} onClear={() => setOnlyStale(false)} onAsk={onAsk} />
       {!filtered && <IgnoredToday list={ignored} />}
-    </Sheet>
+    </Dialog>
   );
 }
 
@@ -57,7 +56,7 @@ export function NeedsYouSheet({ needs, queue, ignored, now, onClose, onAsk }: { 
 export function needButton(x: Need, n: Pick<ReturnType<typeof useNeedsYou>, 'runAgain' | 'dismissChat'>) {
   const act = needAction(x.kind);
   const button = (label: string, run: () => void, disabled = false) => <Button variant="plain" size="sm" disabled={disabled} onClick={run}>{label}</Button>;
-  if (act === 'runAgain' && x.kind === 'failedJob') return button('Run again', () => { haptic('tap'); n.runAgain(x.job); }, !x.canRun);
+  if (act === 'runAgain' && x.kind === 'failedJob') return button('Run again', () => { n.runAgain(x.job); }, !x.canRun);
   if (act === 'followUp' && x.kind === 'justEnded') return button('Copy follow-up', () => copyText(followUpText(x.meeting, x.actions), 'Follow-up copied'));
   if (act === 'dismiss' && x.kind === 'dm') return button('Dismiss', () => n.dismissChat(x.chat));
   return undefined;
@@ -80,7 +79,6 @@ export function confirmOps(set: (c: Confirm) => void, send: Send) {
       try {
         const r = await send(row.id, false, (row.draft ?? '').trim());
         if (r.status === 'sent' || r.status === 'dry') clearHistory(row.people);
-        haptic('success');
         toast(sentText(r.status));
         set(CLOSED);
       } catch (err) {
@@ -124,6 +122,6 @@ export function needRow(key: string, needs: ReturnType<typeof useNeedsYou>, queu
   const open = c.key === key;
   const send = ops && askAction(r) === 'send';
   const row = <Row key={key} lines={1} title={taskTitle(r)} meta={`${replyTo(r)} · ${ago(reviewedSince(r))}`} onClick={() => openTask(r)}
-    action={send && !open ? <Button variant="plain" size="sm" onClick={() => { haptic('tap'); ops.open(key); }}>Send</Button> : undefined} />;
+    action={send && !open ? <Button variant="plain" size="sm" onClick={() => { ops.open(key); }}>Send</Button> : undefined} />;
   return open && send ? <Fragment key={key}>{row}<AskConfirm row={r} c={c} ops={ops} /></Fragment> : row;
 }

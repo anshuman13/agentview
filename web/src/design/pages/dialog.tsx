@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Dialog, Inline, TextField } from '../../ui';
+import { Button, Dialog, Inline, Row, Section, TextField } from '../../ui';
 import { Story } from '../parts';
 
 export default function DialogDemo() {
@@ -14,6 +14,12 @@ export default function DialogDemo() {
       ))}
       <Story label="alert with icon">
         <Dialog modal={false} alert icon="warning" tone="warn" title="Delete this list?" detail="Its 4 tasks move to Inbox" onClose={() => {}} actions={<><Button>Cancel</Button><Button variant="danger">Delete</Button></>} />
+      </Story>
+      <Story label="bare">
+        <Dialog modal={false} bare title="Runs" onClose={() => {}}>
+          <Section label="Runs" />
+          <Row plain title="Morning digest" meta="Ran 2h ago" />
+        </Dialog>
       </Story>
       <Story label="with a field">
         <Dialog modal={false} icon="edit" title="Rename list" onClose={() => {}} actions={<><Button>Cancel</Button><Button variant="filled">Rename</Button></>}>

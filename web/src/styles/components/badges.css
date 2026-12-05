@@ -4,7 +4,7 @@
   font-size: var(--fs-2xs); line-height: var(--size-2xs); font-weight: 600; text-transform: none;
 }
 .badge.quiet { background: var(--hover); color: var(--fg-muted); }
-.badge.waiting, .tabbar .badge, .activitybar [data-view='chats'] .badge { background: var(--warn); color: var(--bg); }
+.badge.waiting, .activitybar [data-view='chats'] .badge { background: var(--warn); color: var(--bg); }
 .badge:is(.sent, .done) { background: var(--ok); color: var(--bg); }
 .badge:is(.failed, .late) { background: var(--err); color: var(--bg); }
 .badge.skipped { background: var(--hover); color: var(--fg-muted); }
@@ -25,7 +25,7 @@
 .chip.st-ok { --h: var(--ok); }
 .chip.st-run { --h: var(--accent-text); }
 button.chip, a.chip-btn { cursor: pointer; }
-@media (hover: hover) { button.chip:hover, a.chip-btn:hover { color: var(--fg); background: var(--hover); } }
+button.chip:hover, a.chip-btn:hover { color: var(--fg); background: var(--hover); }
 
 /* Design system Chip: an interactive .chip, quiet by default, .on when selected, .late when overdue. */
 .chip.chip-btn {
@@ -42,8 +42,7 @@ button.chip, a.chip-btn { cursor: pointer; }
 .chip.chip-btn.chip-quiet { color: var(--fg-faint); border: 1px dashed var(--border-strong); }
 .chip.chip-btn.chip-quiet.late { color: var(--err); }
 select.chip.chip-btn { max-width: 14rem; text-overflow: ellipsis; }
-@media (hover: hover) { .chip.chip-btn:hover { color: var(--fg); } .chip.chip-btn.late:hover { color: var(--err); } }
-@media (pointer: coarse) { .chip.chip-btn { min-height: var(--touch-sm); } }
+.chip.chip-btn:hover { color: var(--fg); } .chip.chip-btn.late:hover { color: var(--err); }
 
 /* Hue text on a --tint wash of the same hue; callers set --h. */
 .tint, .chip:is(.st-err, .st-warn, .st-ok, .st-run), .wk-tile, .tv-state.now { color: var(--h); background: color-mix(in srgb, var(--h) var(--tint), transparent); }

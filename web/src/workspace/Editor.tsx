@@ -6,7 +6,6 @@ import { syntaxHighlighting } from '@codemirror/language';
 import { MergeView, unifiedMergeView } from '@codemirror/merge';
 import { classHighlighter } from '@lezer/highlight';
 import { showChat } from '../ui/util';
-import { touch } from '../app/touch/touch';
 import { isDark, useThemeName } from '../app/theme';
 import { cssVars, Button, Confirm, type ConfirmRequest, Menu, MenuItem } from '../ui';
 import { linesQuote } from '../../../shared/linesQuote';
@@ -110,7 +109,7 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
     if (!diff) return;
     e.preventDefault();
     release();
-    if (!touch()) openLine(e.clientX, e.clientY);
+    openLine(e.clientX, e.clientY);
   };
 
   useEffect(() => {

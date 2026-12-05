@@ -26,7 +26,7 @@ vi.mock('react', () => ({
   useSyncExternalStore: (subscribe: never, get: () => unknown) => react.useSyncExternalStore(subscribe, get, get),
 }));
 vi.mock('../../codex/data', () => ({ ...data, useAssistantStore: () => store, useAssistantTable: () => [] }));
-vi.mock('../../ui/Sheet', () => ({ Sheet: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock('../../ui/Dialog', () => ({ Dialog: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('../../ui/Row',() => ({ Row: (p: ComponentProps<typeof RealRow>) => { rows.push(p); return <RealRow {...p} />; } }));
 vi.mock('../../ui/Button', () => ({ ...buttonModule, Button: (p: ComponentProps<typeof RealButton>) => { buttons.push(p); return <RealButton {...p} />; } }));
 vi.mock('../chatApi', () => ({ ...chatApi, removeMemory: async (path: string) => { removed.push(path); return { raw: '', lines: [] }; } }));

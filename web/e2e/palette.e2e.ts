@@ -32,7 +32,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(palette.getByText('when the rollout fits', { exact: false })).toBeVisible();
     await expect(palette.getByText('pause the rollout', { exact: false })).toBeVisible();
     await expect(palette.locator('.palette-item .palette-group')).toHaveCount(1);
-    if (info.project.name === 'phone') await expect(palette.locator('.palette-item .palette-group')).toBeHidden();
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath(`palette-all-${scheme}.png`) });
     const tabs = palette.getByRole('group', { name: 'Type' });
@@ -59,7 +58,6 @@ test('A palette open with a query lands in the Search start state', async ({ pag
   await palette.locator('.palette-item').filter({ hasText: 'Write the rollout plan' }).first().click();
   await expect(palette).toBeHidden();
   await page.goto('/?view=assistant');
-  if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
   await page.getByRole('button', { name: 'Search', exact: true }).first().click();
   await expect(page.getByText('Recent searches')).toBeVisible();
   await expect(page.getByRole('button', { name: 'payments api', exact: true })).toBeVisible();

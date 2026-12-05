@@ -10,7 +10,8 @@ const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-
 // A modal on native <dialog>.showModal(): the top layer makes the page inert and traps focus; Esc and a press on the
 // scrim close it after the exit motion, then onClose runs and focus returns to the opener. `modal={false}` renders it
 // in the page flow (docs and previews). `actions` and `children` may take `close` to leave the same way.
-export function Dialog({ title, detail, icon, tone = 'neutral', size = 'md', alert, modal = true, actions, children, onClose, className }: {
+// `bare` drops the title, detail and actions: the children fill the box, which takes `className`; the title becomes its label.
+export function Dialog({ title, detail, icon, tone = 'neutral', size = 'md', alert, modal = true, bare, actions, children, onClose, className }: {
   title: string;
   detail?: ReactNode;
   icon?: string;
@@ -18,6 +19,7 @@ export function Dialog({ title, detail, icon, tone = 'neutral', size = 'md', ale
   size?: 'sm' | 'md' | 'lg';
   alert?: boolean;
   modal?: boolean;
+  bare?: boolean;
   actions?: Slot;
   children?: Slot;
   onClose: () => void;
@@ -44,9 +46,10 @@ export function Dialog({ title, detail, icon, tone = 'neutral', size = 'md', ale
       open={modal ? undefined : true}
       role={alert ? 'alertdialog' : undefined}
       aria-modal={modal || undefined}
-      aria-labelledby={`${id}-title`}
+      aria-label={bare ? title : undefined}
+      aria-labelledby={bare ? undefined : `${id}-title`}
       aria-describedby={detail ? `${id}-detail` : undefined}
-      className={cx('ui-dialog-host', !modal && 'ui-dialog-static', leaving && 'leaving', className)}
+      className={cx('ui-dialog-host', !modal && 'ui-dialog-static', leaving && 'leaving', !bare && className)}
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return;
         e.preventDefault();
@@ -57,6 +60,7 @@ export function Dialog({ title, detail, icon, tone = 'neutral', size = 'md', ale
       onClick={(e) => e.target === e.currentTarget && close()}
       onAnimationEnd={(e) => leaving && e.target === e.currentTarget && done.current()}
     >
+      {bare ? <div className={cx('ui-dialog', 'ui-dialog-bare', className)}>{fill(children, close)}</div> : (
       <div className={cx('ui-dialog', `ui-dialog-${size}`, !icon && 'ui-dialog-plain')}>
         {icon && <span className={cx('ui-dialog-icon', `ui-dialog-${tone}`)}><Icon name={icon} /></span>}
         <div className="ui-dialog-body">
@@ -66,6 +70,7 @@ export function Dialog({ title, detail, icon, tone = 'neutral', size = 'md', ale
         </div>
         {actions && <div className="ui-dialog-actions">{fill(actions, close)}</div>}
       </div>
+      )}
     </dialog>
   );
 }

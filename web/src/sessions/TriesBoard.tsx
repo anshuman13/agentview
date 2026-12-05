@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { send, useStore } from '../app/store';
-import { Badge, Button, Confirm, type ConfirmRequest, cssVars, Panel, Section, sectionCount, Sheet, TextField } from '../ui';
+import { Badge, Button, Confirm, type ConfirmRequest, cssVars, Dialog, Panel, Section, sectionCount, TextField } from '../ui';
 import { money } from '../ui/util';
 import { billing } from '../../../shared/providers';
 import type { ChatRun, LiveChat } from '../../../shared/protocol';
@@ -55,7 +55,7 @@ export function TriesBoard({ runId, onClose }: { runId: string; onClose: () => v
     setText('');
   };
   return (
-    <Sheet label="Tries" onClose={onClose}>
+    <Dialog bare title="Tries" onClose={onClose}>
       <Section label={run.title} count={sectionCount(run.tries.length)} />
       <TriesColumns run={run} live={live} onOpen={openTry} onKeep={keep} />
       {open > 0 && (
@@ -65,6 +65,6 @@ export function TriesBoard({ runId, onClose }: { runId: string; onClose: () => v
         </div>
       )}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
-    </Sheet>
+    </Dialog>
   );
 }

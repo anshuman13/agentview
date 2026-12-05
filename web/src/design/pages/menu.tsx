@@ -29,7 +29,7 @@ function MoreStory() {
 export default function MenuDemo() {
   return (
     <>
-      <Story label="trigger, sheet on phone width"><MenuStory /></Story>
+      <Story label="trigger"><MenuStory /></Story>
       <Story label="MoreMenu"><MoreStory /></Story>
       <Story label="focused"><div className="ds-focus"><MenuItem>Focused item</MenuItem></div></Story>
     </>

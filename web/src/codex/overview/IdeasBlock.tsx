@@ -5,7 +5,6 @@ import { ideaTitle, pickIdeas } from '../../../../shared/ideas';
 import { shownTitle } from '../../../../shared/util';
 import { Icon } from '../../ui/Icon';
 import { MenuItem, Section } from '../../ui';
-import { haptic } from '../../ui/haptic';
 import { save, storedStrings } from '../../ui/util';
 import { when } from '../tasks/time';
 import { CardRow } from './CardRow';
@@ -31,7 +30,7 @@ export function IdeasBlock({ tasks, now, onAsk }: { tasks: ItemRow[]; now: numbe
         {ideas.map(({ r, title, due, key }) => (
           <CardRow key={key} leading={<Icon name="lightbulb" />} title={ideaTitle(title)}
             meta={due == null ? 'No due date' : due < now ? `Overdue · was due ${when(due, now)}` : `Due ${when(due, now)}`}
-            onOpen={() => onAsk(r)} button={{ label: 'Start', run: () => { haptic('tap'); onAsk(r); } }}
+            onOpen={() => onAsk(r)} button={{ label: 'Start', run: () => { onAsk(r); } }}
             menu={<MenuItem icon="close" onClick={() => hide(key)}>Not now</MenuItem>} />
         ))}
       </div>

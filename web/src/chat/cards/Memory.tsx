@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { appendRule } from '../../../../shared/steering';
 import { setUi, useStore } from '../../app/store';
-import { Badge, Button, Confirm, type ConfirmRequest, EmptyState, LABEL_ON, MenuItem, Row, Section, sectionCount, Sheet, Skeleton, TextField, toast } from '../../ui';
+import { Badge, Button, Confirm, type ConfirmRequest, Dialog, EmptyState, LABEL_ON, MenuItem, Row, Section, sectionCount, Skeleton, TextField, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { command } from '../../ui/util';
 import { setView } from '../../codex/view';
@@ -142,7 +142,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
       else setAsk({ title: 'Discard the edit?', detail: `Your changes to ${open.name} are not saved.`, action: 'Discard', run: async () => toList() });
     };
     return (
-      <Sheet label={open.name} onClose={onClose} onBack={back} className="gl-sheet">
+      <Dialog key="file" bare title={open.name} onClose={onClose}>
         <Section label={open.name} action={<Button size="sm" variant="plain" onClick={back}>Back</Button>} />
         <div className="bd-doc muted">
           <div>{memoryWhere(open, cwd)}</div>
@@ -157,12 +157,12 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
           </>
         )}
         {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
-      </Sheet>
+      </Dialog>
     );
   }
   const retry = () => { setError(''); reload(); };
   return (
-    <Sheet label="Memory" onClose={onClose} className="gl-sheet">
+    <Dialog key="list" bare title="Memory" onClose={onClose}>
       <Section label="Memory" />
       {files === null && !error && <Skeleton rows={3} />}
       {error && !files?.length && <EmptyState size="sm" title="Could not load memory" hint={error} action={<Button size="sm" onClick={retry}>Retry</Button>} />}
@@ -170,7 +170,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
       {files?.map((f) => <Row key={f.path} title={f.name} meta={[f.description, memoryWhere(f, cwd)].filter(Boolean).join(' · ')} state={markBadge(markOf(f))} trailing={<>{f.at ? since(f.at, now) : null}<Icon name="chevron-right" small /></>} onClick={() => setOpen(f)} />)}
       {files && <AddRule file={file} onSaved={reload} />}
       <GivenClaims facts={facts} cwd={cwd} onClose={onClose} />
-    </Sheet>
+    </Dialog>
   );
 }
 

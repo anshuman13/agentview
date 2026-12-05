@@ -45,24 +45,6 @@ The phone behaviours below are summarised in [Phone](../features.md#phone).
   action) and one IconButton sm "more" opening a Menu with the rest (Edit, Skip, History, Open thread).
   Destructive items go last in the Menu. A row never shows Edit as a button; editing happens on the page or
   inline after a tap on the text.
-- Every Row, Section action and Chip has a 44px touch target at max-width 480px and on coarse pointers (`--touch`). Rows are 48px on desktop and at least 44px on touch; IconButtons and Chips keep their painted size and get a hit-area layer.
-- Swipe actions: a Row swipe that completes, snoozes, moves or deletes shows the one snack with Undo for 5 s (`toast(text, { undo })`, never a bare write); only the latest swipe can be undone. A swipe action added to a Row ships with its Undo.
-- Long press menu: phone widths only (max-width 480px), touch only. Holding a row 500ms with under 10px of movement
-  gives a haptic tap and opens the row's More menu as the bottom sheet; the click after release is swallowed. Only rows
-  that have a More menu take it, and the kebab stays as the visible action. Exception: a chat row's long press renames the chat in place and does not open the menu.
-- Haptics: `haptic('tap')` on a swipe action, a drag pick-up and a touch drop on a section, a long press and a pull refresh; `haptic('success')` on completing a task. In the phone app they go through the Tauri haptics plugin (tap is light impact, success is success notification) and fall back to `navigator.vibrate`; on the web and on desktop they do nothing where vibrate is missing. Reopening, kebab and button taps give none.
-- Pull to refresh: phone widths only (max-width 900px), at the top of the scroll container, on Overview, Tasks and
-  Meetings (Wiki and Jobs share the hook). The indicator is the floating `.as-ptr` spinner chip, not a Row. A pull
-  starts after 10px of downward, mostly vertical movement and refreshes at 64px of finger travel; shorter settles
-  back. No refresh on desktop.
-- Edge swipe back: phone widths only (max-width 900px). A right swipe from within 20px of the left edge, at least 70px
-  and mostly horizontal, closes the topmost open page or sheet like the Back button. It does nothing on a list, inside
-  a Row swipe or on desktop. Off in the Android app (Tauri, Android 10 or later) where system gesture navigation handles
-  the left edge.
-- Keyboard inset: touch input at phone widths only (max-width 900px). `useKeyboardInset` writes the covered height of the
-  visual viewport to `--kb-inset` on the root once it is at least 100px, so URL bar changes are ignored. The New task
-  and date sheets pad their overlay by it and sit on top of the keyboard; the task page pads `.wk-scroll` and scrolls
-  the focused title, notes or Reply draft field into view. Unset on desktop and with the keyboard closed.
 - Secondary content (history, a reason, earlier replies) is behind the Menu or on the page, not a per-row Fold.
 - Batch actions ("Send all", "Copy list") go in the Section header as its one action, not as a band above
   the rows. Two batch actions become a Menu on the header.

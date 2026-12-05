@@ -6,7 +6,6 @@ import { Button, Row, Section, ShowAll, TextField, toast } from '../../ui';
 import { reveal } from '../../ui/util';
 import { clearHistory } from '../replyHistory';
 
-import { haptic } from '../../ui/haptic';
 import { LINK_LIMIT, linkDomain, linkPath, linksIn, linkTitle } from '../data/ask/links';
 import { tagList } from './AddSheet';
 
@@ -30,7 +29,6 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
     try {
       const r = await store.sendReply(row.id, changed, text.trim());
       if (r.status === 'sent' || r.status === 'dry') clearHistory(row.people);
-      haptic('success');
       toast(r.status === 'answered' ? 'Not sent: someone already answered in the thread' : r.status === 'changed' ? 'Not sent: the thread changed since the draft' : 'Reply sent');
     } catch (err) {
       setError((err as Error).message);
@@ -44,7 +42,6 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
     setError('');
     try {
       await store.skipAsk(row.id);
-      haptic('tap');
       toast('Skipped, no reply sent');
     } catch (err) {
       setError((err as Error).message);

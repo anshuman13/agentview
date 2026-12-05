@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Job, Run } from '../data/wiki/wiki';
 import { ask, runAsk } from '../data/ask/ask';
-import { Badge, Button, Row, Section, sectionCount, Sheet } from '../../ui';
+import { Badge, Button, Dialog, Row, Section, sectionCount } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Markdown } from '../../chat/Chat';
 import { SearchedOutput } from '../../ui/SearchedOutput';
@@ -49,11 +49,11 @@ export function RunsSheet({ job, runs, query, setQuery, onClose }: { job: Job; r
   const shown = runs.slice(0, 10);
   const askAbout = (r: Run) => { if (ask(runAsk(jobName(job), r.started_at ?? 0, r.output!), job.profile)) onClose(); };
   return (
-    <Sheet label="Runs" onClose={onClose} className="gl-sheet">
+    <Dialog bare title="Runs" onClose={onClose}>
       <Section label="Runs" count={sectionCount(shown.length)} />
       <div className="as-group">
         {shown.map((r, i) => <RunRow key={r.id} r={r} latest={i === 0} query={query} setQuery={setQuery} onAsk={() => askAbout(r)} />)}
       </div>
-    </Sheet>
+    </Dialog>
   );
 }

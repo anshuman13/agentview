@@ -1,22 +1,17 @@
 import { memo, useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useStore } from '../../app/store';
-import { Icon } from '../../ui/Icon';
-import { touch } from '../../app/touch/touch';
-import { useNarrow } from '../../app/shell/useNarrow';
-import { recognizer, useDictation, Voice } from './Voice';
-import { AddMenu } from './AddMenu';
+import { recognizer, useDictation } from './Voice';
 import { PopItems } from './ComposerPop';
 import { Announcer } from '../Announcer';
 import { ChatSettings, useChatSettings, type Pick } from '../ChatSettings';
 import { ghostFor, joinMarks, splitMarks } from './composerLogic';
 import { AttachmentsBar } from './AttachmentsBar';
-import { ComposerFoot, SendButton } from './ComposerFoot';
+import { ComposerFoot } from './ComposerFoot';
 import { ComposerStats } from './ComposerStats';
 import { SharedConfirm, useSharedIntake } from './SharedText';
 import { BackgroundShells } from './BackgroundShells';
 import { useAutocomplete } from './useAutocomplete';
 import { useAutoHeight } from './useAutoHeight';
-import { useBarHidden } from './useBarHidden';
 import { useCan } from '../useCan';
 import { useComposerEvents } from './useComposerEvents';
 import { useComposerKeys } from './useComposerKeys';
@@ -27,13 +22,13 @@ import { providerLabel } from '../../../../shared/providers';
 import { composerPlaceholder } from '../../../../shared/composerText';
 import { QUICK_REPLIES, quickReplies } from '../../../../shared/quickReplies';
 import type { ChatEvent } from '../../../../shared/protocol';
-import { Chip, Listbox, Pressable, TextField, Tooltip } from '../../ui';
+import { Chip, Listbox, TextField } from '../../ui';
 import { withElements, type PickedElement } from '../../../../shared/elementPick';
 import { withComments, type LineComment } from '../../../../shared/lineComment';
 
-function placeholderFor(label: string, running: boolean, waiting: boolean, compacting: boolean, narrow: boolean) {
+function placeholderFor(label: string, running: boolean, waiting: boolean, compacting: boolean) {
   const state = waiting ? 'waiting' : compacting ? 'compacting' : running ? 'running' : 'idle';
-  return composerPlaceholder(label, state, narrow ? 'narrow' : touch() ? 'touch' : 'desktop', recognizer() !== undefined);
+  return composerPlaceholder(label, state, 'desktop', recognizer() !== undefined);
 }
 
 // Quick replies worked out once per events list, not on every store update.
@@ -53,7 +48,6 @@ export const Composer = memo(function Composer() {
   const asked = useStore((s) => repliesKey(s.events));
   const { mode, modes } = useChatSettings();
   const [pick, setPick] = useState<Pick | null>(null);
-  const narrow = useNarrow();
   const [caret, setCaret] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const canEffort = useCan('effort');
@@ -96,8 +90,7 @@ export const Composer = memo(function Composer() {
 
   const ghost = !ac.open && !ac.shell && ac.at === text.length ? ghostFor(text, h.history) : '';
   const typed = full.trim().length > 0 || elements.length > 0 || comments.length > 0;
-  const multi = useAutoHeight(ta, mirror, wantCaret, setCaret, [text, ghost]);
-  useBarHidden(ta, typed);
+  useAutoHeight(ta, mirror, wantCaret, setCaret, [text, ghost]);
 
   const apply = (next: string, c?: number) => {
     const s = splitMarks(next);
@@ -114,10 +107,6 @@ export const Composer = memo(function Composer() {
     sentHistory: h.sentHistory, setSentHistory: h.setSentHistory, clearHistoryStep: () => h.setHist(null),
   });
 
-  const [talked, setTalked] = useState(0);
-  const [talking, setTalking] = useState(false);
-  const [dictating, setDictating] = useState(false);
-  useEffect(() => { if (talked) submit(false, true); }, [talked]);
   const [quick, setQuick] = useState(0);
   useEffect(() => { if (quick) submit(); }, [quick]);
   const reply = (t: string) => { applyFull(t); setQuick((n) => n + 1); };
@@ -137,15 +126,13 @@ export const Composer = memo(function Composer() {
       )}
       <div
         ref={ac.card}
-        className={`cp-card${ac.shell ? ' shell' : ''}${narrow ? ' pill' : ''}${narrow && multi ? ' multi' : ''}`}
+        className={`cp-card${ac.shell ? ' shell' : ''}`}
         onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
         onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); void attach([...e.dataTransfer.files]); } }}
       >
         <AttachmentsBar marks={marks} remove={(i) => setMarks((l) => l.filter((_, j) => j !== i))} elements={elements} drop={(i) => setElements((l) => l.filter((_, j) => j !== i))} comments={comments} dropComment={(i) => setComments((l) => l.filter((_, j) => j !== i))} />
-        <div className={narrow ? 'cp-row' : undefined}>
-        {narrow && <AddMenu uploading={uploading} setPick={setPick} attach={attach} />}
         <div className="cp-text">
-          <div ref={mirror} className="cp-mirror" aria-hidden><span className="cp-typed">{text}</span><span className="cp-ghost">{ghost}</span>{ghost && !touch() && <kbd className="cp-key">Tab</kbd>}</div>
+          <div ref={mirror} className="cp-mirror" aria-hidden><span className="cp-typed">{text}</span><span className="cp-ghost">{ghost}</span>{ghost && <kbd className="cp-key">Tab</kbd>}</div>
           <TextField
             bare
             multiline
@@ -156,28 +143,15 @@ export const Composer = memo(function Composer() {
             aria-autocomplete="list"
             aria-controls={ac.open ? popId : undefined}
             aria-activedescendant={ac.open ? `${popId}-${ac.sel}` : undefined}
-            placeholder={placeholderFor(label, running, waiting, compacting, narrow)}
+            placeholder={placeholderFor(label, running, waiting, compacting)}
             spellCheck={!ac.shell}
             onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onKeyDown={onKeyDown}
-            enterKeyHint={touch() ? 'enter' : undefined}
             onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); void attach([...e.clipboardData.files]); } }}
           />
         </div>
-        {narrow && (
-          <>
-            {(!typed || dictating) && <Voice onText={dictate} onListen={setDictating} />}
-            {!talking && (typed || running || !recognizer()) ? <SendButton typed={typed} shell={ac.shell} submit={submit} /> : <Voice onText={dictate} onSubmit={() => setTalked((n) => n + 1)} onListen={setTalking} />}
-          </>
-        )}
-        </div>
-        {ghost && touch() && (
-          <Tooltip text="Use this suggestion"><Pressable className="cp-suggest" onPointerDown={(e) => e.preventDefault()} onClick={() => apply(text + ghost)}>
-            <Icon name="arrow-right" small /><span>{text.length > 12 && '…'}{text.slice(-12)}<b>{ghost}</b></span>
-          </Pressable></Tooltip>
-        )}
-        {!narrow && <ComposerFoot uploading={uploading} typed={typed} shell={ac.shell} setPick={setPick} attach={attach} dictate={dictate} submit={submit} />}
+        <ComposerFoot uploading={uploading} typed={typed} shell={ac.shell} setPick={setPick} attach={attach} dictate={dictate} submit={submit} />
       </div>
       <ComposerStats hint={ac.shell ? 'Runs in the terminal' : ''} />
       {ac.open && (

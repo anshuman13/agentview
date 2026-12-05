@@ -3,7 +3,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { isDark, useThemeName } from '../../app/theme';
-import { Button, Sheet } from '../../ui';
+import { Button, Dialog } from '../../ui';
 import { DiagramSvg, useDiagram } from './Diagram';
 import { useDiagramEditor } from './useDiagramEditor';
 
@@ -41,7 +41,7 @@ function Preview({ src }: { src: string }) {
 export function DiagramEditor({ src, onClose }: { src: string; onClose: () => void }) {
   const ed = useDiagramEditor(src, onClose);
   return (
-    <Sheet label="Edit diagram" onClose={onClose} className="as-dialog dia-ed" noSwipe>
+    <Dialog bare title="Edit diagram" onClose={onClose} className="dia-ed">
       <div className="dia-ed-panes">
         <SourceField initial={ed.text} onChange={ed.setText} />
         <Preview src={ed.preview} />
@@ -50,6 +50,6 @@ export function DiagramEditor({ src, onClose }: { src: string; onClose: () => vo
         <Button variant="plain" onClick={onClose}>Cancel</Button>
         <Button variant="filled" disabled={!ed.canSend} onClick={ed.send}>Send to chat</Button>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }

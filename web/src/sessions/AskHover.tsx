@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { LiveChat } from '../../../shared/protocol';
-import { touch } from '../app/touch/touch';
 import { CardChat } from '../chat/cards/cardChat';
 import { PendingCard } from '../chat/cards/Pending';
 import { cssVars } from '../ui';
@@ -22,7 +21,7 @@ export function AskHover({ c, children }: { c: LiveChat; children: ReactNode }) 
   const keep = () => clearTimeout(timer.current);
   useEffect(() => { if (!c.request) setTop(null); }, [c.request]);
   useEffect(() => () => clearTimeout(timer.current), []);
-  if (!c.request || touch()) return children;
+  if (!c.request) return children;
   return (
     <div
       onMouseEnter={(e) => show(e.currentTarget, 400)}

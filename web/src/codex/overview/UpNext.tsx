@@ -5,7 +5,6 @@ import { countdown, isSolo, meetingBadge, meetingMeta } from '../data/meetings/m
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
 import { AskRow, Badge, Button, MenuItem, MoreMenu, Pressable, Row, Section, sectionCount, toast } from '../../ui';
-import { haptic } from '../../ui/haptic';
 import { safeHref } from '../../ui/util';
 import { openMeeting, openMeetingNotes, openTask } from '../view';
 import { UNROLL, useActions } from '../useActions';
@@ -55,7 +54,7 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
   ) : (
     <Row plain key="task" className="ov-task" title={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>}
       meta={due != null ? clock(due) : undefined}
-      trailing={<Button size="sm" variant="tinted" onClick={() => { haptic('success'); act.done(task); }}>Done</Button>} />
+      trailing={<Button size="sm" variant="tinted" onClick={() => { act.done(task); }}>Done</Button>} />
   ));
   return (
     <section>

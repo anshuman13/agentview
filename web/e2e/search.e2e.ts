@@ -13,7 +13,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: Array.from({ length: 12 }, (_, i) => task(i, i < 6 ? 'open' : i < 9 ? 'note' : 'done')) } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Search', exact: true }).first().click();
     await page.getByRole('searchbox', { name: 'Search' }).fill('ship');
     const tasks = page.getByRole('group', { name: 'Search scope' }).getByRole('button', { name: /^Tasks/ });
@@ -38,7 +37,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: [task(0, 'open'), vet(0), vet(1), vet(2)] } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Search', exact: true }).first().click();
     await page.getByRole('searchbox', { name: 'Search' }).fill('vet');
     const tasks = page.getByRole('group', { name: 'Search scope' }).getByRole('button', { name: /^Tasks/ });
@@ -59,7 +57,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.addInitScript(() => localStorage.setItem('codex:search:recent', JSON.stringify({ queries: ['ship is:open', 'release @lena', 'rollout plan'], opened: ['task:work:t0', 'task:work:gone', 'task:work:t1', 'task:work:t2'] })));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: 'Search', exact: true }).first().click();
     await expect(page.getByText('Recent searches')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button')).toHaveCount(8);
@@ -76,7 +73,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: Array.from({ length: 6 }, (_, i) => task(i, i < 4 ? 'open' : i < 5 ? 'note' : 'done')) } }));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: /^Tasks/ }).first().click();
     await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
     await page.getByRole('menuitem', { name: 'Search tasks' }).click();
@@ -98,7 +94,6 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.addInitScript(() => localStorage.setItem('codex:search:recent', JSON.stringify({ queries: ['ship is:open', 'release @lena', 'rollout plan'], opened: [] })));
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/?view=assistant');
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
     await page.getByRole('button', { name: /^Tasks/ }).first().click();
     await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
     await page.getByRole('menuitem', { name: 'Search tasks' }).click();
@@ -123,7 +118,6 @@ test('Titleless task reads its first text line in Search and the palette', async
   const titleless = { ...task(0, 'open'), id: 'tn', fields: { title: '', text: '\nShip the store rollout checklist\nAsk Lena first', status: 'open', at: null } };
   await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 20, changes: [titleless, task(1, 'open')] } }));
   await page.goto('/?view=assistant');
-  if (info.project.name === 'phone') await page.getByRole('button', { name: 'Lists' }).first().click();
   await page.getByRole('button', { name: 'Search', exact: true }).first().click();
   await page.getByRole('searchbox', { name: 'Search' }).fill('checklist');
   await expect(page.locator('.sr-hits .ui-row')).toHaveCount(1);

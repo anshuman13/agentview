@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { dayNumber, featureRows, type Feature, type FeatureKind, type UsedFeature, type UseDays } from '../../../../shared/featureUse';
 import { ymd } from '../../../../shared/util';
-import { Button, Chip, EmptyState, Loading, MenuItem, Row, Section, Sheet, ShowAll, toast } from '../../ui';
+import { Button, Chip, Dialog, EmptyState, Loading, MenuItem, Row, Section, ShowAll, toast } from '../../ui';
 import { useLoad } from '../../ui/useLoad';
 import { appSettings } from '../appSettings';
 import { fetchFeatureUse, saveHiddenFeatures } from '../featureUseApi';
@@ -51,7 +51,7 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
   const shown = (r: Feature) => !hidden.includes(r.id);
   const hiddenRows = rows ? [...rows.used, ...rows.never].filter((f) => !shown(f)) : [];
   return (
-    <Sheet label="Feature use" onClose={onClose} className="as-dialog">
+    <Dialog bare title="Feature use" onClose={onClose}>
       {on && (
         <div className="ui-group">
           <div className="ui-fields">
@@ -68,6 +68,6 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
           {hiddenRows.length > 0 && <FeatureSection label="Hidden" rows={hiddenRows} meta={(f) => ('last' in f ? usedMeta(f as UsedFeature) : KIND[f.kind])} menu={menu} />}
         </>
       )}
-    </Sheet>
+    </Dialog>
   );
 }

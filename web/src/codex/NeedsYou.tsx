@@ -9,12 +9,10 @@ import { canRunNow, runNow } from './jobs/schedule';
 import { failedJobs } from '../../../shared/jobRuns';
 import { CAP, endedMeetings, groupNeeds, rankNeeds, untracked } from './data/tasks/needsYou';
 import { needsYou } from './summary/needsYou';
-import { Swipe } from './gestures/Swipe';
 import { ago, firstLine, plural, safeHref } from '../ui/util';
 import { AskRow, MenuItem, Section, sectionCount, toast } from '../ui';
 import { CardRow } from './overview/CardRow';
 import { replyQueue, staleAsks, STALE_DAYS } from './overview/ReplyQueue';
-import { haptic } from '../ui/haptic';
 import { copyText, openMeeting, setView, useView } from './view';
 import type { useSplit } from './tasks/split';
 import { dismissedKeys, withDismissal } from '../../../shared/dismissed';
@@ -78,7 +76,6 @@ export function useNeedsYou(s: ReturnType<typeof useSplit>, now: number) {
   const capture = (key: string, title: string, profile: Chat['profile'], type: 'task' | 'note', fill: (r: ItemRow) => Promise<unknown> | undefined, hide: () => void, unhide: () => void) => {
     if (pending.current.has(key)) return;
     pending.current.add(key);
-    haptic('tap');
     void store.capture(title, type, profile)
       .then(async (r) => { await fill(r); return r; })
       .then((r) => {
@@ -133,15 +130,14 @@ export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsY
       case 'failedJob': {
         const { job, run } = x;
         return <CardRow key={x.keys[0]} title={`${jobName(job)} failed`} meta={[firstLine(run.output), ago(run.finished_at!, ' ago')].filter(Boolean).join(' · ')} onOpen={() => setView({ list: 'jobs', open: rowKey(job) })}
-          action={{ icon: 'play', label: 'Run again', disabled: !x.canRun, run: () => { haptic('tap'); n.runAgain(job); } }} />;
+          action={{ icon: 'play', label: 'Run again', disabled: !x.canRun, run: () => { n.runAgain(job); } }} />;
       }
       case 'staleAsks': return <CardRow key="stale-asks" title={`${plural(x.count, 'ask')} older than ${STALE_DAYS} days`} meta={`oldest ${ago(x.oldest)}`} onOpen={onShowOld} />;
       case 'wiki': return <CardRow key="wiki-claims" title={`${x.count} wiki ${x.count === 1 ? 'claim waits' : 'claims wait'} for you`} meta="Review all" onOpen={openReview} action={{ icon: 'check', label: 'Review', run: openReview }} />;
       case 'dm': {
         const c = x.chat;
         return (
-          <Swipe key={c.profile + c.id} onLeft={() => n.dismissChat(c)} leftLabel="Dismiss" leftIcon="close">
-            <CardRow title={chatName(c)} meta={`DM · ${c.last_at ? `${ago(c.last_at, ' ago')} · ` : ''}${c.summary ?? ''}`} onOpen={() => { if (c.name?.trim()) setView({ person: c.name.trim() }); }}
+          <CardRow key={c.profile + c.id} title={chatName(c)} meta={`DM · ${c.last_at ? `${ago(c.last_at, ' ago')} · ` : ''}${c.summary ?? ''}`} onOpen={() => { if (c.name?.trim()) setView({ person: c.name.trim() }); }}
               menu={(
                 <>
                   <MenuItem icon="add" onClick={() => n.chatTask(c)}>Make task</MenuItem>
@@ -150,13 +146,11 @@ export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsY
                   <MenuItem icon="close" onClick={() => n.dismissChat(c)}>Dismiss</MenuItem>
                 </>
               )} />
-          </Swipe>
         );
       }
       case 'slack':
         return (
-          <Swipe key={x.keys[0]} onLeft={() => n.dismissBullet(x.brief, x.x)} leftLabel="Dismiss" leftIcon="close">
-            <CardRow title={x.x.title} meta={`Slack${x.x.why ? ` · ${x.x.why}` : ''}`} onOpen={() => setView({ list: 'summary', open: null })}
+          <CardRow key={x.keys[0]} title={x.x.title} meta={`Slack${x.x.why ? ` · ${x.x.why}` : ''}`} onOpen={() => setView({ list: 'summary', open: null })}
               menu={(
                 <>
                   <MenuItem icon="add" onClick={() => n.bulletTask(x.brief, x.x)}>Make task</MenuItem>
@@ -165,7 +159,6 @@ export function NeedsYou({ n, now, onShowOld }: { n: ReturnType<typeof useNeedsY
                   <MenuItem icon="close" onClick={() => n.dismissBullet(x.brief, x.x)}>Dismiss</MenuItem>
                 </>
               )} />
-          </Swipe>
         );
     }
   };

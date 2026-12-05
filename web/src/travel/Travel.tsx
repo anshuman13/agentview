@@ -3,8 +3,6 @@ import { flushSync } from 'react-dom';
 
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Back } from '../app/touch/back';
-import { useNarrow } from '../app/shell/useNarrow';
 import { Button, Card, CardGrid, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, Pressable, Row, Section, sectionCount, ShowAll, Skeleton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { ask } from '../codex/data/ask/ask';
@@ -45,16 +43,11 @@ function CaptureTile({ icon, label, onClick }: { icon: string; label: string; on
   return <Pressable type="button" className="tv-tile" onClick={onClick}><span className="tint tv-tile-icon"><Icon name={icon} /></span>{label}</Pressable>;
 }
 
-function CaptureRow({ cap, narrow }: { cap: Capture; narrow: boolean }) {
+function CaptureRow({ cap }: { cap: Capture }) {
   return (
     <div className="tv-add">
       <CaptureTile icon="device-camera" label="Take photo" onClick={cap.takePhoto} />
-      {narrow ? (
-        <>
-          <CaptureTile icon="file-media" label="Photo" onClick={cap.addPhotos} />
-          <CaptureTile icon="file" label="PDF / file" onClick={cap.addFiles} />
-        </>
-      ) : <CaptureTile icon="add" label="Add files" onClick={cap.addFiles} />}
+      <CaptureTile icon="add" label="Add files" onClick={cap.addFiles} />
     </div>
   );
 }
@@ -74,16 +67,15 @@ function TripCard({ trip, receipts, day, zoomed, onOpen, onDrop }: { trip: Trip;
   );
 }
 
-function TripList({ trips, receipts, filing, cap, narrow, zoomed, archivedOpen, onArchived, onOpen, onDrop, onNew, find }: { trips: Trip[]; receipts: Receipt[]; filing: number; cap: Capture; narrow: boolean; zoomed: string | null; archivedOpen: boolean; onArchived: () => void; onOpen: (id: string) => void; onDrop: (files: File[], tripId: string) => void; onNew: () => void; find: ReactNode }) {
+function TripList({ trips, receipts, filing, cap, zoomed, archivedOpen, onArchived, onOpen, onDrop, onNew, find }: { trips: Trip[]; receipts: Receipt[]; filing: number; cap: Capture; zoomed: string | null; archivedOpen: boolean; onArchived: () => void; onOpen: (id: string) => void; onDrop: (files: File[], tripId: string) => void; onNew: () => void; find: ReactNode }) {
   const [all, setAll] = useState(false);
   const day = today();
   const { active, archived } = splitTrips(trips, day);
   const rows = all ? active : active.slice(0, FOLD);
   const row = (t: Trip) => <TripCard key={t.id} trip={t} receipts={receipts.filter((r) => r.tripId === t.id)} day={day} zoomed={t.id === zoomed} onOpen={() => onOpen(t.id)} onDrop={(files) => onDrop(files, t.id)} />;
-  const capture = !narrow && <><Button size="sm" icon="device-camera" onClick={cap.takePhoto}>Take photo</Button><Button size="sm" icon="add" onClick={cap.addFiles}>Add files</Button></>;
+  const capture = <><Button size="sm" icon="device-camera" onClick={cap.takePhoto}>Take photo</Button><Button size="sm" icon="add" onClick={cap.addFiles}>Add files</Button></>;
   return (
     <div className="tv-trip">
-      {narrow && <CaptureRow cap={cap} narrow />}
       {cap.inputs}
       {filing > 0 && <div className="ui-group"><Row plain leading={<span className="tv-thumb tv-file"><Icon name="loading" spin /></span>} title={`Adding ${plural(filing, 'receipt')}…`} /></div>}
       <section>
@@ -177,7 +169,6 @@ function Checklist({ trip }: { trip: Trip }) {
 }
 
 function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receipts: Receipt[]; home: string; onBack: () => void; reload: () => Promise<void> }) {
-  const narrow = useNarrow();
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const [homing, setHoming] = useState(false);
@@ -215,8 +206,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
     <div className={cx('tv-trip', drop.over && 'tv-drop')} {...drop.props}>
       {drop.over && <DropHint />}
       <div className="tv-head">
-        <Back close={onBack} />
-        {!narrow && <IconButton icon="arrow-left" label="Back" onClick={onBack} />}
+        <IconButton icon="arrow-left" label="Back" onClick={onBack} />
         <div className="tv-title">
           <h2 tabIndex={-1}>{trip.name}</h2>
           {tripDates(trip) && (
@@ -241,7 +231,7 @@ function TripView({ trip, receipts, home, onBack, reload }: { trip: Trip; receip
         </span>
       </div>
 
-      <CaptureRow cap={cap} narrow={narrow} />
+      <CaptureRow cap={cap} />
       {cap.inputs}
 
       <Itinerary trip={trip} onAdd={() => setItem('new')} onOpen={setItem} />
@@ -282,7 +272,6 @@ export function Travel({ shown }: { shown: boolean }) {
   const [finding, setFinding] = useState(false);
   const [filing, setFiling] = useState(0);
   const [held, setHeld] = useState<File[]>([]);
-  const narrow = useNarrow();
   const trips = useRef<Trip[]>([]);
   trips.current = data?.trips ?? [];
   const fileFiles = (picked: File[], tripId: string) => {
@@ -346,7 +335,7 @@ export function Travel({ shown }: { shown: boolean }) {
   };
   const list = data?.trips.length ? (
     <div className="tv-list" hidden={!!trip}>
-      <TripList trips={data.trips} receipts={data.receipts} filing={filing} cap={cap} narrow={narrow} zoomed={zoomed} archivedOpen={archivedOpen} onArchived={() => setArchivedOpen(!archivedOpen)} onOpen={openTrip} onDrop={fileFiles} onNew={() => setAdding(true)} find={find} />
+      <TripList trips={data.trips} receipts={data.receipts} filing={filing} cap={cap} zoomed={zoomed} archivedOpen={archivedOpen} onArchived={() => setArchivedOpen(!archivedOpen)} onOpen={openTrip} onDrop={fileFiles} onNew={() => setAdding(true)} find={find} />
     </div>
   ) : null;
   const body = list ? (
@@ -358,7 +347,7 @@ export function Travel({ shown }: { shown: boolean }) {
     <div className="tv-empty">
       {cap.inputs}
       <EmptyState icon="briefcase" area="travel" title="No trips yet. Add one, or start with a receipt" action={<span className="tv-empty-actions">{find}<Button size="sm" icon="add" onClick={() => setAdding(true)}>New trip</Button></span>} />
-      <CaptureRow cap={cap} narrow={narrow} />
+      <CaptureRow cap={cap} />
     </div>
   ) : error ? (
     <EmptyState size="sm" icon="briefcase" title="Could not load trips" hint={error} action={<Button size="sm" onClick={() => void reload()}>Retry</Button>} />

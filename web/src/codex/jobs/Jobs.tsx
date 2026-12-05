@@ -5,8 +5,7 @@ import { rowKey } from '../data/sync';
 import type { Job, Run } from '../data/wiki/wiki';
 import { Badge, Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row } from '../../ui';
 import { setView, useView } from '../view';
-import { usePullSync } from '../gestures/pullSync';
-import { useScrolledHeader } from '../gestures/usePullRefresh';
+import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
 import { useMinute } from '../tasks/split';
 import '../../styles/features/wiki.css';
@@ -32,7 +31,6 @@ function JobRow({ j, runs, paused, now, store, enable }: { j: Job; runs: Run[]; 
         meta={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')}
         trailing={state && <Badge {...state} />}
         onClick={() => setView({ open: rowKey(j) })}
-        onLongPress={() => setOpen(true)}
       />
       <span className="jb-more">
         <IconButton ref={more} size="sm" icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
@@ -51,7 +49,7 @@ function JobRow({ j, runs, paused, now, store, enable }: { j: Job; runs: Run[]; 
 }
 
 function JobsList({ onMenu }: { onMenu: () => void }) {
-  const pull = usePullSync();
+  const pull = { ref: useRef<HTMLDivElement>(null) };
   useScrolledHeader(pull.ref, true);
   useMinute();
   const { jobs, runs, paused, store, filter, enable } = useJobs();
@@ -64,7 +62,6 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
   return (
     <div className="wk narrow">
       <CodexHead title="Jobs" area="jobs" onMenu={onMenu} action={<IconButton icon="add" label="New job" onClick={() => add()} />} />
-      {pull.indicator}
       <div className="wk-scroll" ref={pull.ref}>
         <div className="mt-page">
           <Autopilot />

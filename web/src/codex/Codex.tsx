@@ -17,7 +17,6 @@ import { rowKey, type ItemRow } from './data/sync';
 import type { BulkKind } from './useActions';
 import { Icon } from '../ui/Icon';
 import { cssVars, IconButton, Pressable, Skeleton, Tooltip } from '../ui';
-import { haptic } from '../ui/haptic';
 import { openSearch, searchRun, setTasksLayout, setView, tasksLayout, takeSearchQuery, useSpotBack, useView } from './view';
 import { Composer, prepText } from './AskBar';
 import { AddSheet } from './tasks/AddSheet';
@@ -37,9 +36,8 @@ import { ListsDrawer, LockedCodex } from './CodexChrome';
 import { LISTS } from './nav';
 import { assistantPage } from './codexLogic';
 import { useDrag, type Drop } from './gestures/drag';
-import { usePullRefresh, useScrolledHeader } from './gestures/usePullRefresh';
+import { useScrolledHeader } from './scrolledHeader';
 import { prefetch } from '../app/lazy';
-import { useNarrow } from '../app/shell/useNarrow';
 import '../styles/features/assistant.css';
 import '../styles/features/overview.css';
 import { UNTITLED } from '../../../shared/util';
@@ -62,12 +60,11 @@ function SpotBack({ scroller }: { scroller: React.RefObject<HTMLElement | null> 
 export function Assistant() {
   const { store, snap } = useAssistant();
   const { list, filter, open, tag } = useView();
-  const isNarrow = useNarrow();
   const layout = tasksLayout.use();
   // Desktop has no Search page: a stored or picked Search list opens the header field on Overview.
   useLayoutEffect(() => {
-    if (list === 'search' && !isNarrow) openSearch(takeSearchQuery());
-  }, [list, isNarrow]);
+    if (list === 'search') openSearch(takeSearchQuery());
+  }, [list]);
   const s = useSplit();
   const root = useRef<HTMLDivElement>(null);
   const [drawer, setDrawer] = useState<false | 'open' | 'leaving'>(false);
@@ -80,11 +77,9 @@ export function Assistant() {
   const act = useActions();
   const { drag, start } = useDrag<ItemRow>((row, d) => dropRow(row, d), scroller, 'row', (row) => {
     if (!pickable(row)) return;
-    haptic('tap');
     setPicked(new Set([row.profile + row.id]));
   });
   const view = list === 'today' || list === 'tasks';
-  const ptr = usePullRefresh(scroller, () => store.syncNow(), view);
   useScrolledHeader(scroller, view);
 
   const ready = snap.phase === 'ready';
@@ -153,12 +148,11 @@ export function Assistant() {
     <div className={`assistant${list === 'tasks' ? ' tasks' : ''}${board ? ' board' : ''}`} ref={root}>
       <CodexHead title={heading} area={list} greeting={list === 'today'} onMenu={() => setDrawer('open')}
         search={list === 'tasks' && query != null && <SearchBar query={query} setQuery={setQuery} />}
-        action={list === 'tasks' && query == null && !picked && <IconButton className="desktop-only" icon="add" label="Add task" onClick={() => setAdding(true)} />}
+        action={list === 'tasks' && query == null && !picked && <IconButton icon="add" label="Add task" onClick={() => setAdding(true)} />}
         menu={list === 'tasks' && query == null && !picked && <TasksMenu onSearch={() => setQuery('')} onSelect={() => setPicked(new Set())} />} />
       <SyncBanners gate={gate} store={store} calError={calError} retryCalendar={retryCalendar} now={now} />
 
       {list === 'tasks' && query == null && !picked && !board && <WeekStrip cells={cells} days={days} drag={drag} scroller={scroller} />}
-      <div className="as-ptr" ref={ptr} aria-hidden><Icon name="refresh" /></div>
       <div className={`as-scroll${list === 'today' ? ' ov-page' : ''}${drag ? ' dragging' : ''}`} ref={scroller}>
         {list === 'today' && <Overview s={s} dueToday={[...dueToday, ...nodate]} onAsk={askAbout} onPrep={() => ask(askText(prepText(s.next!), s.next!.profile, snap.items, undefined, codexMeetings(snap.meetings)), s.next!.profile)} />}
         {list === 'tasks' && query != null && <TaskChips query={query} onChange={setQuery} />}

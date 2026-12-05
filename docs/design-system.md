@@ -215,9 +215,6 @@ components/menus.css). Arrow keys, Home and End move, typing a letter focuses th
 outside closes. At max-width 480px the Menu is a bottom sheet portaled to the body (`--scrim` backdrop that closes it, 44px items, top radius `--radius-sheet`, `--safe-bottom` padding); the popover stays above 480px. Status: built; every menu uses it. cp-pop stays (it is a listbox), and `.as-menu` is the Lists button at the start of a Codex header (phone width only), not a menu.
 Icons in menus follow [Iconography](design/iconography.md#menus).
 
-### Sheet
-`<Sheet label onClose onBack? className? overlayClassName? active? noSwipe?>` (web/src/ui/Sheet.tsx) is the bottom sheet. It provides the overlay (`--scrim`: 60% black dark, 50% light, the same as dialogs and Claude's dialog scrim since 26 Nov 2026; backdrop click closes with the slide-out), the drag handle, the Back entry, Escape and the `role="dialog"` card with `aria-label={label}`; children follow the handle. `className` is appended to `as-sheet`; `overlayClassName` replaces `as-sheet-overlay` (the More sheet uses `more-sheet-overlay mobile-only`). Mount it only while open (`{open && <Sheet>}`). Escape and Back close only the topmost active Sheet, one per press; with `onBack` (a sub-view such as a Memory file) they call it instead, while the scrim and drag still close. A sheet that stays mounted under another passes `active={false}` so it registers neither (quick add under the date sheet). `noSwipe` sets `data-no-swipe`. New sheets use Sheet instead of copying the overlay, handle and dialog markup.
-
 ### Row
 Height `--row-h` 40px (`--touch` on coarse pointers), padding `--list-pad`. Leading check or
 icon, title in body type up to 2 lines, meta in label type `--meta-fg`, trailing
@@ -356,13 +353,14 @@ option can carry a hint line. One pick from 2 to 7 options shown at once; `inlin
 `RadioGroup(value, options, onSelect, label)` with a `selectableGroup` and `Role.RadioButton` rows. Status: built.
 
 ### Dialog
-`<Dialog title detail icon tone size alert modal actions onClose>` (`ui/Dialog.tsx`): a modal on native
+`<Dialog title detail icon tone size alert modal bare actions onClose>` (`ui/Dialog.tsx`): a modal on native
 `<dialog>.showModal()`, so the top layer makes the page inert and traps focus. Raised surface, `--radius-sheet`,
 `--elev-3`, the scrim behind; sizes sm, md and lg take `--field-w`, `--column-w` and `--page-w`. Title (labels it),
 one detail line (describes it), optional content, then actions at the end with the primary last. Esc and a press on
 the scrim close it after the `--dur-dialog` exit (none under reduced motion), then `onClose` runs and focus returns to
 the opener (`useReturnFocus`). `actions` and `children` may be `(close) => ReactNode`. `alert` sets
-`role="alertdialog"`; `modal={false}` shows it in the page for docs. For a question before a change that cannot be
+`role="alertdialog"`; `modal={false}` shows it in the page for docs. `bare` drops the title, detail and actions: the
+children fill one scrolling box that takes `className` (what the old bottom sheets became). For a question before a change that cannot be
 undone use Confirm. Android: `Dialog(title, onDismiss, detail, actions, content)` over AlertDialog with the same
 raised card. Status: built.
 

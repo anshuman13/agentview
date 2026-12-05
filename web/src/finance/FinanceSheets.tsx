@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Button, IconButton, Sheet, TextField, toast } from '../ui';
+import { Button, Dialog, IconButton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useFileDrop } from '../ui/useFileDrop';
 import { cx } from '../ui/util';
@@ -42,7 +42,7 @@ export function UploadSheet({ files, onClose, onUploaded }: { files?: File[]; on
   }, []);
   const drop = useFileDrop((f) => void upload(f), { ...STATEMENT_DROP, enabled: !busy });
   return (
-    <Sheet label="Upload statement" onClose={onClose} className="ui-motion">
+    <Dialog bare title="Upload statement" onClose={onClose}>
       <h2 className="fn-sheet-title">Upload statement</h2>
       <div className={cx('fn-upload', drop.over && 'fn-drop')} {...drop.props}>
         <p className="fn-note">An IB activity statement CSV adds history older than the daily sync returns: dividends, fees and old trades. Rows already saved are skipped.</p>
@@ -63,7 +63,7 @@ export function UploadSheet({ files, onClose, onUploaded }: { files?: File[]; on
       <div className="fn-actions">
         <Button size="sm" variant="filled" onClick={onClose}>{results.length && !busy ? 'Done' : 'Close'}</Button>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }
 
@@ -85,7 +85,7 @@ export function PersonalSheet({ edit, data, onClose, onSaved }: { edit: Personal
   const setValue = (key: string, value: string) => setForm((f) => ({ ...f, values: { ...f.values, [key]: value } }));
   const setLine = (i: number, line: Partial<Line>) => setForm((f) => ({ ...f, lines: f.lines.map((l, j) => (j === i ? { ...l, ...line } : l)) }));
   return (
-    <Sheet label={title} onClose={onClose} className="ui-motion">
+    <Dialog bare title={title} onClose={onClose}>
       <h2 className="fn-sheet-title">{title}</h2>
       <form className="fn-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         {editFields(edit).map((f) => (
@@ -119,6 +119,6 @@ export function PersonalSheet({ edit, data, onClose, onSaved }: { edit: Personal
           <Button size="sm" variant="filled" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
         </div>
       </form>
-    </Sheet>
+    </Dialog>
   );
 }

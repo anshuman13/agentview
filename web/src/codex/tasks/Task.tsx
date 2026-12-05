@@ -4,8 +4,6 @@ import { Badge, Row } from '../../ui';
 import { Hl } from '../../ui/util';
 import { searchMarks } from '../../../../shared/taskSearch';
 import { useActions } from '../useActions';
-import { when } from './time';
-import { Swipe } from '../gestures/Swipe';
 import { rowKey } from './taskKeys';
 import { Check } from './TaskCheck';
 import { closedMeta, taskMetaParts, taskRowState, todayTaskText, useMeetingTitles } from './taskMeta';
@@ -16,7 +14,6 @@ export { UNROLL, useActions } from '../useActions';
 export { searchMarks };
 
 // A touch hold on a row starts selection (see the drag gesture), so the row's long press does not open its menu.
-const noHold = () => undefined;
 
 // today: the row sits in Overview Today, with todayTaskText's title and meta, an Overdue badge when late, and a hold that opens its menu.
 // inDay: the row sits under its day header, so it shows only an exact clock time.
@@ -25,7 +22,7 @@ const noHold = () => undefined;
 export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected, mark, today, stacked }: { row: ItemRow; onOpen: () => void; onGrab?: (e: React.PointerEvent) => void; lifted?: boolean; inDay?: boolean; picking?: boolean; selected?: boolean; mark?: string; today?: { late: boolean; risk?: string }; stacked?: boolean }) {
   const act = useActions();
   const now = Date.now();
-  const { isDone, isNote, pickable, late, due, dueClass, overdue, badge: badgeKind, later, swipe } = taskRowState(row, now, { inDay, today, picking });
+  const { isDone, isNote, pickable, late, due, dueClass, overdue, badge: badgeKind } = taskRowState(row, now, { inDay, today, picking });
   const parts = taskMetaParts(row, useMeetingTitles());
   const { extra, preview, origin } = parts;
   const badge = badgeKind === 'late' ? <Badge status="late" label="Overdue" /> : badgeKind === 'review' ? <Badge status="waiting" label="To review" /> : null;
@@ -48,7 +45,7 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
     </>
   ) : preview;
   const body = (
-    <Row plain className={`tk-row ${row.profile}${isDone ? ' checked' : ''}${lifted ? ' lifted' : ''}${selected ? ' selected' : ''}`} data-row={row.profile + row.id} onPointerDown={picking ? undefined : onGrab} onLongPress={today ? undefined : noHold} onClick={picking && !pickable ? undefined : onOpen} role="button" aria-pressed={picking && pickable ? !!selected : undefined} tabIndex={0} onKeyDown={(e) => e.target === e.currentTarget && (picking ? (pickable && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen())) : rowKey(e, row, onOpen, act))}
+    <Row plain className={`tk-row ${row.profile}${isDone ? ' checked' : ''}${lifted ? ' lifted' : ''}${selected ? ' selected' : ''}`} data-row={row.profile + row.id} onPointerDown={picking ? undefined : onGrab} onClick={picking && !pickable ? undefined : onOpen} role="button" aria-pressed={picking && pickable ? !!selected : undefined} tabIndex={0} onKeyDown={(e) => e.target === e.currentTarget && (picking ? (pickable && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen())) : rowKey(e, row, onOpen, act))}
       leading={picking && !isNote ? <span className={`as-check${isDone ? ' on' : selected ? ' picked' : ''}`}><Icon name={selected || isDone ? 'pass-filled' : 'circle-large-outline'} /></span> : <Check row={row} />}
       title={text ? text.title : marks ? <Hl text={shownTitle(row)} hits={marks.title} /> : shownTitle(row)}
       meta={meta}
@@ -57,7 +54,5 @@ export function TaskRow({ row, onOpen, onGrab, lifted, inDay, picking, selected,
       menu={!picking && <TaskMenuItems row={row} late={late > 0} onOpen={onOpen} />}
     />
   );
-  if (swipe === 'pick') return <Swipe>{body}</Swipe>;
-  if (swipe === 'delete') return <Swipe onDelete={() => act.remove(row)}>{body}</Swipe>;
-  return <Swipe onRight={() => act.done(row)} onLeft={() => act.snooze(row, later)} leftLabel={when(later, now)} onDelete={() => act.remove(row)}>{body}</Swipe>;
+  return body;
 }

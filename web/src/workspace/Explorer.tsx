@@ -1,11 +1,8 @@
 import { lazy, Suspense, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { setUi, useStore } from '../app/store';
 import { findHere, useWorkspace } from '../sessions/folders';
 import { Icon } from '../ui/Icon';
 import { cssVars, IconButton, Menu, MenuItem, Row as UiRow, SearchBox, Section, Tooltip } from '../ui';
-import { useSlot } from '../ui/util';
-import { touch } from '../app/touch/touch';
 import { ariaKeys, keyText } from '../app/shell/keys';
 import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
@@ -15,14 +12,14 @@ import { FileSearch, searching } from './FileSearch';
 
 const FolderPicker = lazy(() => import('../sessions/FolderPicker').then((m) => ({ default: m.FolderPicker })));
 
-export function Explorer({ phone }: { phone?: boolean }) {
+export function Explorer() {
   const cwd = useStore((s) => s.session.cwd);
-  return <ExplorerView key={cwd} cwd={cwd} phone={phone} />;
+  return <ExplorerView key={cwd} cwd={cwd} />;
 }
 
-type MenuProps = { showHidden: boolean; setShowHidden: (v: boolean) => void; refresh: () => void; collapseAll: () => void; closeFile?: () => void };
+type MenuProps = { showHidden: boolean; setShowHidden: (v: boolean) => void; refresh: () => void; collapseAll: () => void };
 
-function FilesMenu({ showHidden, setShowHidden, refresh, collapseAll, closeFile }: MenuProps) {
+function FilesMenu({ showHidden, setShowHidden, refresh, collapseAll }: MenuProps) {
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   return (
@@ -30,11 +27,10 @@ function FilesMenu({ showHidden, setShowHidden, refresh, collapseAll, closeFile 
       <IconButton ref={more} icon="kebab-vertical" label="More" size="sm" small aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={more} onClose={() => setMenu(false)}>
-          <MenuItem icon="search" aria-keyshortcuts={ariaKeys('⌘P')} onClick={() => { setMenu(false); setUi({ switcherOpen: true }); }}>Go to File{!touch() && <span className="ex-kbd">{keyText('⌘P')}</span>}</MenuItem>
+          <MenuItem icon="search" aria-keyshortcuts={ariaKeys('⌘P')} onClick={() => { setMenu(false); setUi({ switcherOpen: true }); }}>Go to File<span className="ex-kbd">{keyText('⌘P')}</span></MenuItem>
           <MenuItem icon={showHidden ? 'eye' : 'eye-closed'} onClick={() => { setMenu(false); setShowHidden(!showHidden); }}>{showHidden ? 'Hide ignored files' : 'Show ignored files'}</MenuItem>
           <MenuItem icon="refresh" onClick={() => { setMenu(false); refresh(); }}>Refresh Explorer</MenuItem>
           <MenuItem icon="collapse-all" onClick={() => { setMenu(false); collapseAll(); }}>Collapse Folders</MenuItem>
-          {closeFile && <MenuItem icon="close" onClick={() => { setMenu(false); closeFile(); }}>Close file</MenuItem>}
         </Menu>
       )}
     </>
@@ -67,13 +63,12 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onMenu }: T
       title={<Tooltip text={r.path}><span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span></Tooltip>}
       trailing={changed && <span className="ex-m">M</span>}
       onClick={onClick}
-      onLongPress={() => onMenu({ x: 0, y: 0 })}
       onContextMenu={(e) => { e.preventDefault(); onMenu({ x: e.clientX, y: e.clientY }); }}
     />
   );
 }
 
-function ExplorerView({ cwd, phone }: { cwd: string; phone?: boolean }) {
+function ExplorerView({ cwd }: { cwd: string }) {
   const openFile = useStore((s) => s.ui.openFile);
   const recent = useStore((s) => s.recentFiles);
   const [picking, setPicking] = useState(false);
@@ -82,13 +77,12 @@ function ExplorerView({ cwd, phone }: { cwd: string; phone?: boolean }) {
   const here = findHere(useWorkspace(cwd).folders, cwd);
   const treeId = useId();
   const t = useFileTree(cwd, openFile, recent);
-  const slot = useSlot('page-files-action');
-  const menu = <FilesMenu showHidden={t.showHidden} setShowHidden={t.setShowHidden} refresh={() => t.refresh()} collapseAll={t.collapseAll} closeFile={phone && openFile ? () => setUi({ openFile: null }) : undefined} />;
+  const menu = <FilesMenu showHidden={t.showHidden} setShowHidden={t.setShowHidden} refresh={() => t.refresh()} collapseAll={t.collapseAll} />;
 
   return (
     <div className="explorer ex">
       <OpenEditors />
-      {phone ? slot && createPortal(menu, slot) : <Section label="Files" action={menu} />}
+      <Section label="Files" action={menu} />
       <UiRow
         className="ex-folder"
         leading={<Icon name={here.tree ? 'git-branch' : 'repo'} small />}

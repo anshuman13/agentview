@@ -249,7 +249,6 @@ export const CHAT_MENU_KEYS: Partial<Record<ReturnType<typeof chatMenuItems>[num
 export const chatWindowUrl = (id: string) => `/?chat=${encodeURIComponent(id)}&alone=1`;
 export const openChatWindow = (id: string) => window.open(chatWindowUrl(id), `chat-${id}`, 'popup,width=760,height=900');
 
-export const chatSwipe = (pinned: boolean, live?: LiveChat) => ({ right: pinned ? 'unpin' : 'pin', left: live && (live.running || live.pending) ? null : 'archive' }) as const;
 
 export async function restoreChat(id: string) {
   const r = await fetch(apiUrl(`/api/sessions/restore?id=${encodeURIComponent(id)}`), { method: 'POST' }).catch(() => null);

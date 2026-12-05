@@ -4,9 +4,7 @@ import { Icon } from '../ui/Icon';
 import { shownFeature } from '../../../shared/featureUse';
 import { Deploy, Finance, Loading, McpPage, Settings, Sketches, Travel, Usage } from './lazy';
 import { appSettings } from './appSettings';
-import { PhoneHeader } from './shell/PhoneHeader';
 import { slotRef } from '../ui/util';
-import { mcpPageCounts } from './shell/counts';
 
 export type Page = 'deploy' | 'mcp' | 'sketches' | 'travel' | 'finance' | 'usage' | 'settings';
 
@@ -26,17 +24,12 @@ export const usePages = () => visiblePages(appSettings.use((s) => s.deploy), app
 export const isPage = (v: string): v is Page => PAGES.some((p) => p.id === v);
 export const pageOf = (id: Page) => PAGES.find((p) => p.id === id)!;
 
-const WITH_ACTION: Page[] = ['deploy', 'mcp'];
-
-export function PageView({ page, shown, project, back }: { page: Page; shown: boolean; project: string; back?: () => void }) {
+export function PageView({ page, shown }: { page: Page; shown: boolean }) {
   const p = pageOf(page);
   const hue = areaVar(page);
-  const mcp = mcpPageCounts.use();
-  const sub = page === 'mcp' ? (mcp?.total ? `${mcp.connected} connected of ${mcp.total}` : undefined) : page === 'deploy' ? project : undefined;
   return (
     <div className={`editor ${shown ? 'shown' : ''}`}>
       <div className={`page page-${page}`}>
-        {back && <PhoneHeader title={p.title} sub={sub} slot={WITH_ACTION.includes(page) ? `page-${page}-action` : undefined} onBack={back} />}
         <header className="page-hero">
           <h1>{hue && <span className="tint codex-tile" style={{ '--h': hue } as CSSProperties} aria-hidden><Icon name={p.icon} /></span>}{p.title}</h1>
           <div id={`page-${page}-extra`} ref={slotRef(`page-${page}-extra`)} className="page-extra" />

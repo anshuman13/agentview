@@ -29,7 +29,7 @@ const blur = ({ send, field, layer }: Omit<Props, 'state'>) => (e: FocusEvent) =
 // The desktop header's search field; its results show in HeadLayer under the header.
 export function HeadSearch(p: Props) {
   return (
-    <label className="wk-search desktop-only">
+    <label className="wk-search">
       <Icon name="search" small />
       <TextField bare ref={p.field} type="search" enterKeyHint="search" value={p.state.query} placeholder="Search" aria-label="Search everything" onFocus={() => p.send({ type: 'focus' })} onBlur={blur(p)} onChange={(e) => p.send({ type: 'type', query: e.target.value })} />
     </label>

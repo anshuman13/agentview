@@ -6,7 +6,6 @@ import { proposalSource } from '../../../../shared/proposalSource';
 import { Icon } from '../../ui/Icon';
 import { Button, Chip, EmptyState, IconButton, Menu, MenuItem, Row, Section, sectionCount } from '../../ui';
 import { setView, useEscapeBack } from '../view';
-import { Swipe } from '../gestures/Swipe';
 import { ClaimTextForm } from './Claim';
 import { Replaces, useReview } from './Review';
 import { useClaimEdits } from './useClaimEdits';
@@ -21,7 +20,6 @@ function ReviewRow({ fact, old, similar, picked, toggle }: { fact: Fact; old?: F
   const meta = [proposalSource(fact)?.label, fact.why].filter(Boolean).join(' · ');
   return (
     <li className="wk-item">
-      <Swipe onRight={() => review.approve([fact])} onLeft={() => review.reject([fact])} rightLabel="Approve" leftLabel="Reject" leftIcon="close">
         <Row plain lines={2} className={picked ? 'selected' : undefined} role="button" tabIndex={0} aria-pressed={picked} onClick={editing ? undefined : toggle}
           onKeyDown={(e) => { if (!editing && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } }}
           leading={<span className={`as-check${picked ? ' picked' : ''}`}><Icon name={picked ? 'pass-filled' : 'circle-large-outline'} /></span>}
@@ -38,7 +36,6 @@ function ReviewRow({ fact, old, similar, picked, toggle }: { fact: Fact; old?: F
             </>
           )}
         />
-      </Swipe>
       {old && <Replaces old={old} />}
       {similar && <Replaces old={similar} similar />}
     </li>

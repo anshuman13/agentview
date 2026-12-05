@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// The Page templates guide renders list, detail, settings and sheet from the real components; each is captured at desktop and phone width.
+// The Page templates guide renders list, detail, settings and sheet from the real components; each is captured in both themes.
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`Page templates in ${scheme}`, async ({ page }, info) => {

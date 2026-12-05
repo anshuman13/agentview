@@ -4,9 +4,7 @@ import { setUi, useStore } from '../app/store';
 
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { useNarrow } from '../app/shell/useNarrow';
 import { useThemeName } from '../app/theme';
-import { Back } from '../app/touch/back';
 import { cssVars, Button, Card, CardGrid, Chip, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, SearchBox, Section, ShowAll, Skeleton, toast } from '../ui';
 import { ago, showChat, zoom } from '../ui/util';
 import { SKETCH_SEARCH_MIN, sketchDoc, sketchMatches, sketchOpenable, sketchRename, sketchTitle, type SketchTheme } from '../../../shared/sketches';
@@ -157,12 +155,10 @@ function SketchView({ file, device, theme, onDevice, onTheme, onBack }: { file: 
   const { html, problem, reload } = useSketch(file.path);
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
-  const narrow = useNarrow();
   return (
     <div className="sk-view">
       <div className="bd-head sk-head">
-        <Back close={onBack} />
-        {!narrow && <IconButton icon="arrow-left" label="Back" onClick={onBack} />}
+        <IconButton icon="arrow-left" label="Back" onClick={onBack} />
         <h2 className="bd-title" tabIndex={-1}>{sketchTitle(file.name)}</h2>
         <span className="sk-pick">
           {(['desktop', 'phone'] as const).map((d) => <Chip key={d} size="sm" on={device === d} onClick={() => onDevice(d)}>{d === 'desktop' ? 'Desktop' : 'Phone'}</Chip>)}
@@ -195,7 +191,7 @@ export function Sketches({ shown }: { shown: boolean }) {
   const { data, error, reload } = useSketches(shown);
   const [open, setOpen] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState<string | null>(null);
-  const [device, setDevice] = useState<Device>(useNarrow() ? 'phone' : 'desktop');
+  const [device, setDevice] = useState<Device>('desktop');
   const [theme, setTheme] = useState<SketchTheme>(useThemeName());
   const chat = useStore((s) => s.session.id);
   const want = useStore((s) => s.ui.sketch);

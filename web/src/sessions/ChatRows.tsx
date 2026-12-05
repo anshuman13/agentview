@@ -8,9 +8,8 @@ import { providerMark, shortModel } from '../../../shared/providers';
 import { save } from '../ui/util';
 import { RenameInput } from './RenameInput';
 import { ChatPr } from '../ops/pulls';
-import { archiveChat, buildsState, ownIds, CHAT_MENU_KEYS, chatMenuItems, nestChat, sectionChat, savedChats, chatSwipe, chatLine, chatBranch, chatState, closeChat, openChatWindow, renameChat, repoName, removeRequest, restoreChat, rootLookup, rowsById, since, type ChatSession, type ChatState, type Folder } from './folders';
+import { archiveChat, buildsState, ownIds, CHAT_MENU_KEYS, chatMenuItems, nestChat, sectionChat, savedChats, chatLine, chatBranch, chatState, closeChat, openChatWindow, renameChat, repoName, removeRequest, restoreChat, rootLookup, rowsById, since, type ChatSession, type ChatState, type Folder } from './folders';
 import { askLine } from './runLogic';
-import { Swipe } from '../codex/gestures/Swipe';
 import { copyText } from '../codex/view';
 import { isMuted, setMuted } from '../app/runtime/mute';
 import { draftKey, draftLine, readDraft } from '../chat/composer/composerLogic';
@@ -140,12 +139,7 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
     send({ type: 'view', id: live!.id });
     send({ type: 'steer', text: 'continue' }, live!.id);
   };
-  const swipe = chatSwipe(!!pinned, live);
   const saved: SavedSession = { sessionId: sessionId!, title, cwd, gitBranch: null, lastModified };
-  const swipePin = async () => {
-    const on = swipe.right === 'pin';
-    if (await onPin!(on)) toast(on ? 'Pinned' : 'Unpinned', { undo: () => void onPin!(!on) });
-  };
   const row = (
     <div className={`chat-row ${unread ? 'unread' : ''}`}>
       <Row
@@ -159,7 +153,6 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
         state={run && !run.needsYou ? <RunTag run={run} /> : muted ? <Tooltip text="Muted"><span className="chat-muted"><Icon name="bell-slash" small /></span></Tooltip> : null}
         onClick={onOpen}
         onDoubleClick={sessionId ? (e) => { if ((e.target as HTMLElement).closest('.ui-row-title')) setRenaming(true); } : undefined}
-        onLongPress={sessionId ? () => setRenaming(true) : undefined}
         menu={chatMenuItems({ failed: state === 'failed' && !!live, stalled: !!live?.stalled, canPin: !!sessionId && !!onPin, beside: !!onBeside, ownWindow: !!live && !embedded && !tauriInvoke(), closable: !!onClose, unread: !!sessionId && !shown && !selected, nested: !!nestedIn, inSection: !!section }).map((key) => {
           switch (key) {
             case 'resume': return <MenuItem key={key} icon="play" onClick={resume}>Resume</MenuItem>;
@@ -173,8 +166,8 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
             case 'unnest': return <MenuItem key={key} icon="debug-step-out" onClick={() => void nestChat(sessionId!, '')}>Un-nest</MenuItem>;
             case 'section': return <MenuItem key={key} icon="list-tree" onClick={() => setSectioning(true)}>Move to section…</MenuItem>;
             case 'unsection': return <MenuItem key={key} icon="close" onClick={() => void sectionChat(sessionId!, '')}>Remove from section</MenuItem>;
-            case 'beside': return <MenuItem key={key} icon="split-horizontal" className="desktop-only" onClick={onBeside!}>Open beside</MenuItem>;
-            case 'window': return <MenuItem key={key} icon="multiple-windows" className="desktop-only" onClick={() => openChatWindow(live!.id)}>Open in new window</MenuItem>;
+            case 'beside': return <MenuItem key={key} icon="split-horizontal" onClick={onBeside!}>Open beside</MenuItem>;
+            case 'window': return <MenuItem key={key} icon="multiple-windows" onClick={() => openChatWindow(live!.id)}>Open in new window</MenuItem>;
             case 'close': return <MenuItem key={key} icon="close" onClick={onClose!}>Close chat</MenuItem>;
             case 'separator': return <MenuSeparator key={key} />;
             case 'archive': return <MenuItem key={key} shortcut={CHAT_MENU_KEYS[key]} icon="archive" danger disabled={!sessionId} onClick={() => actions.archive(saved, !!pinned, onPin)}>Archive</MenuItem>;
@@ -184,22 +177,7 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
     </div>
   );
   const picked = !sessionId ? null : nesting ? <NestPick id={sessionId} onClose={() => setNesting(false)} /> : sectioning ? <SectionPick id={sessionId} onClose={() => setSectioning(false)} /> : null;
-  if (!sessionId || !onPin) return <>{row}{picked}</>;
-  return (
-    <>
-      <Swipe
-        rightLabel={swipe.right === 'pin' ? 'Pin' : 'Unpin'}
-        rightIcon={swipe.right === 'pin' ? 'pin' : 'pinned'}
-        onRight={swipePin}
-        leftLabel="Archive"
-        leftIcon="archive"
-        onLeft={swipe.left ? () => actions.archiveNow(saved, !!pinned, onPin) : undefined}
-      >
-        {row}
-      </Swipe>
-      {picked}
-    </>
-  );
+  return <>{row}{picked}</>;
 }
 
 export const metaLine = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');

@@ -1,11 +1,10 @@
 import { useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { IconButton } from './Button';
 import { Menu } from './Menu';
-import { useLongPress } from './longPress';
 import { cx } from './util';
 
 
-export function Row({ leading, title, meta, below, state, trailing, menu, lines = 2, href, plain, action, className, onLongPress, ...rest }: Omit<ComponentPropsWithoutRef<'button'>, 'title' | 'children'> & {
+export function Row({ leading, title, meta, below, state, trailing, menu, lines = 2, href, plain, action, className, ...rest }: Omit<ComponentPropsWithoutRef<'button'>, 'title' | 'children'> & {
   leading?: ReactNode;
   title: ReactNode;
   meta?: ReactNode;
@@ -13,20 +12,10 @@ export function Row({ leading, title, meta, below, state, trailing, menu, lines 
   state?: ReactNode;
   trailing?: ReactNode;
   lines?: 1 | 2;
-  onLongPress?: () => void;
 } & ({ href?: undefined; plain?: boolean; action?: ReactNode; menu?: ReactNode } | { href?: string; plain?: boolean; action?: ReactNode; menu?: never })) {
   const [open, setOpen] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
-  const press = useLongPress(onLongPress ?? (menu ? () => setOpen(true) : undefined));
   const cls = cx('ui-row', !!leading && 'has-lead', className);
-  const handlers = (!href && press) ? {
-    ref: (el: HTMLElement | null) => el?.setAttribute('data-long-press', ''),
-    onPointerDown: (e: React.PointerEvent<HTMLElement>) => { rest.onPointerDown?.(e as never); press.down(e); },
-    onPointerMove: (e: React.PointerEvent<HTMLElement>) => { rest.onPointerMove?.(e as never); press.move(e); },
-    onPointerUp: (e: React.PointerEvent<HTMLElement>) => { rest.onPointerUp?.(e as never); press.up(e); },
-    onPointerCancel: (e: React.PointerEvent<HTMLElement>) => { rest.onPointerCancel?.(e as never); press.cancel(); },
-    onContextMenu: (e: React.MouseEvent<HTMLElement>) => { rest.onContextMenu?.(e as never); press.menu(e.nativeEvent); },
-  } : undefined;
   const body = (
     <>
       {leading && <span className="ui-row-lead">{leading}</span>}
@@ -44,8 +33,8 @@ export function Row({ leading, title, meta, below, state, trailing, menu, lines 
     return action ? <div className="ui-row-wrap">{link}{action}</div> : link;
   }
   const button = plain
-    ? <div className={cls} {...(rest as ComponentPropsWithoutRef<'div'>)} {...handlers}>{body}</div>
-    : <button type="button" className={cls} {...rest} {...handlers}>{body}</button>;
+    ? <div className={cls} {...(rest as ComponentPropsWithoutRef<'div'>)}>{body}</div>
+    : <button type="button" className={cls} {...rest}>{body}</button>;
   const kebab = menu && (
     <>
       <IconButton ref={more} icon="kebab-vertical" label="More" size="sm" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />

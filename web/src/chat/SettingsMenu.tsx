@@ -1,12 +1,10 @@
 import { useStore } from '../app/store';
-import { QuickPick, Section, Sheet } from '../ui';
-import { useNarrow } from '../app/shell/useNarrow';
+import { QuickPick } from '../ui';
 import { keyText } from '../app/shell/keys';
 import { ACCOUNT_LABEL } from '../../../shared/protocol';
 import { copyResumeCommand, sideChat } from './chatActions';
 import { useChatSettings, type Pick } from './ChatSettings';
 import { useCan } from './useCan';
-import { SheetRows } from './SettingsPickers';
 
 type Props = { pick: Pick; setPick: (p: Pick | null) => void; close: () => void };
 
@@ -24,7 +22,6 @@ export function SettingsMenu({ pick, setPick, close }: Props) {
     if (v === 'terminal') return act(() => copyResumeCommand(resumeCommand!));
     setPick({ kind: v as Pick['kind'], at: pick.at });
   };
-  const narrow = useNarrow();
   const picker = (value: string, label: string, detail: string, disabled = false) => ({ value, label, detail, picker: true, disabled });
   const action = (value: string, label: string, detail: string) => ({ value, label, detail, picker: false });
   const groups = [
@@ -41,19 +38,6 @@ export function SettingsMenu({ pick, setPick, close }: Props) {
       picker('memory', 'Memory', 'Instruction and memory files'),
     ]],
   ] as const;
-  if (narrow) {
-    return (
-      <Sheet label="Chat settings" onClose={close}>
-        <Section label="Chat settings" />
-        {groups.map(([label, rows]) => (
-          <div key={label}>
-            <Section label={label} />
-            <SheetRows items={rows} onPick={onPick} />
-          </div>
-        ))}
-      </Sheet>
-    );
-  }
   return (
     <QuickPick
       anchor={pick.at}

@@ -1,6 +1,5 @@
 import { Fragment } from 'react';
 import { send, useStore } from '../app/store';
-import { Back } from '../app/touch/back';
 import { Button, Chip, EmptyState, Pressable, Section, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
 import { AgentRow, STATUS_ICON } from './AgentRow';
@@ -11,7 +10,6 @@ import { agentCounts, agentsOf, elapsed, openAgent, reportText, tokens, type Age
 import { plural, useTick } from '../ui/util';
 import { useCan } from '../chat/useCan';
 import type { AgentStatus } from '../../../shared/protocol';
-import { narrow } from '../app/shell/useNarrow';
 
 const useAgents = () => useStore((s) => agentsOf(s.events));
 
@@ -60,7 +58,6 @@ export function AgentsPane({ selected, onSelect, stack }: { selected: string | n
 
   return (
     <div className={`ag ${stack ? 'stack' : ''} ${selected && current?.id === selected ? 'picked' : ''}`}>
-      {selected && current?.id === selected && !stack && narrow() && <Back close={() => onSelect(null)} />}
       <div className="ag-side">
         {groups.map(([name, rows]) => (
           <Fragment key={name ?? ''}>
@@ -75,19 +72,18 @@ export function AgentsPane({ selected, onSelect, stack }: { selected: string | n
           </>
         )}
       </div>
-      {current && <AgentDetail key={current.id} a={current} cwd={cwd} now={now} stack={stack} onBack={() => onSelect(null)} />}
+      {current && <AgentDetail key={current.id} a={current} cwd={cwd} now={now} stack={stack} />}
     </div>
   );
 }
 
-function AgentDetail({ a, cwd, now, stack, onBack }: { a: Agent; cwd: string; now: number; stack?: boolean; onBack: () => void }) {
+function AgentDetail({ a, cwd, now, stack }: { a: Agent; cwd: string; now: number; stack?: boolean }) {
   const running = a.status === 'running';
   const canStop = useCan('stopTask');
   const usage = a.info?.usage;
   const meta = [a.type, a.model, took(a, now), usage && tokens(usage.tokens), usage && plural(usage.toolUses, 'tool use'), a.info?.background && 'background'].filter(Boolean);
   return (
     <div className="ag-detail">
-      {!stack && <Pressable className="ag-back mobile-only" onClick={onBack}><Icon name="arrow-left" small /> Agents</Pressable>}
       <Section
         label={<><span className={`ag-mark ${a.status}`}><Icon name={STATUS_ICON[a.status]} small spin={running} /></span> <Tooltip text={a.description}><span>{a.description}</span></Tooltip></>}
         action={running && !a.group && canStop && <Button size="sm" icon="debug-stop" title="Stop this agent" onClick={() => send({ type: 'stop_task', toolUseId: a.id })}>Stop</Button>}

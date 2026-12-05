@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { notice } from '../app/store';
 import { track } from '../app/featureUse';
-import { AskRow, Badge, Button, Confirm, type ConfirmRequest, IconButton, Menu, MenuItem, Row, Section, Sheet, ShowAll, Skeleton, TextField } from '../ui';
+import { AskRow, Badge, Button, Confirm, type ConfirmRequest, Dialog, IconButton, Menu, MenuItem, Row, Section, ShowAll, Skeleton, TextField } from '../ui';
 import { Counts, Files, splitDiff } from '../ui/DiffFiles';
 import { ago } from '../ui/util';
 import type { ChatRun } from '../../../shared/protocol';
@@ -16,7 +16,7 @@ function ReviseSheet({ onSend, onClose }: { onSend: (text: string) => Promise<un
   const [failed, setFailed] = useState(false);
   const send = () => void onSend(note.trim()).then(onClose, () => setFailed(true));
   return (
-    <Sheet label="Revise" onClose={onClose} className="gl-sheet">
+    <Dialog bare title="Revise" onClose={onClose}>
       <Section label="Revise" />
       <div className="ui-group">
         <div className="ui-fields">
@@ -27,7 +27,7 @@ function ReviseSheet({ onSend, onClose }: { onSend: (text: string) => Promise<un
       <div className="gl-actions">
         <Button size="sm" variant="filled" disabled={!note.trim()} onClick={send}>Send</Button>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }
 
@@ -88,7 +88,7 @@ export function ReviewCard({ run }: { run: ChatRun }) {
     <>
       <Section label={run.title} />
       <div className="ui-group">
-        <Row title={last?.line || run.title} meta={meta} state={<Badge status="waiting" label="Needs you" />} onLongPress={() => setMenu(true)} />
+        <Row title={last?.line || run.title} meta={meta} state={<Badge status="waiting" label="Needs you" />} />
         {failed ? <Row plain title="Could not load the diff" trailing={<Button size="sm" onClick={() => setTries(tries + 1)}>Retry</Button>} /> : diff ? <ReviewFiles diff={diff} all={all} onAll={() => setAll(true)} /> : <Skeleton rows={3} />}
         <AskRow
           title="Commit, push and open a PR"

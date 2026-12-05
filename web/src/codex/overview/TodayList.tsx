@@ -6,7 +6,6 @@ import { atRisk, minutesText, type Span } from '../data/tasks/plan';
 import type { ItemRow } from '../data/sync';
 import { Badge, Button, Row, Section } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { haptic } from '../../ui/haptic';
 import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
@@ -71,7 +70,7 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText,
   const folded = fold?.kind === 'fold' ? fold.keys.map((k) => byKey.get(k)!) : undefined;
   const header = (doneText || folded) && (
     <>
-      {folded && <Button variant="quiet" size="sm" onClick={() => { haptic('success'); act.moveToToday(folded, now); }}>Move {folded.length} overdue to today</Button>}
+      {folded && <Button variant="quiet" size="sm" onClick={() => { act.moveToToday(folded, now); }}>Move {folded.length} overdue to today</Button>}
       {doneText && <span className="badge quiet">{doneText}</span>}
     </>
   );

@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Button, Chip, Sheet, TextField, toast } from '../ui';
+import { Button, Chip, Dialog, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { CATEGORIES, PLAN_KINDS, tripState, type PlanItem, type Receipt, type Trip } from '../../../shared/travel';
 import { deleteReceipt, receiptUrl, saveHome, saveTrip, updateReceipt } from './travelApi';
@@ -21,7 +21,7 @@ export function TripSheet({ trip, onClose, onSaved }: { trip?: Trip; onClose: ()
     saveTrip({ id: trip?.id, name, from, to: to || from }).then(onSaved, (e) => { toast(loadError(e)); setBusy(false); });
   };
   return (
-    <Sheet label={trip ? 'Edit trip' : 'New trip'} onClose={onClose} className="ui-motion">
+    <Dialog bare title={trip ? 'Edit trip' : 'New trip'} onClose={onClose}>
       <h2 className="tv-sheet-title">{trip ? 'Edit trip' : 'New trip'}</h2>
       <div className="ui-fields">
         <TextField bare autoFocus aria-label="Trip name" placeholder="Trip, such as Stockholm offsite" value={name} enterKeyHint="done" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
@@ -32,7 +32,7 @@ export function TripSheet({ trip, onClose, onSaved }: { trip?: Trip; onClose: ()
         <Button size="sm" onClick={onClose}>Cancel</Button>
         <Button size="sm" variant="filled" disabled={busy || !name.trim()} onClick={save}>Save</Button>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }
 
@@ -45,7 +45,7 @@ export function HomeSheet({ home, onClose, onSaved }: { home: string; onClose: (
     saveHome(value).then(() => { toast('Home address saved'); onSaved(); }, (e) => { toast(loadError(e)); setBusy(false); });
   };
   return (
-    <Sheet label="Home address" onClose={onClose} className="ui-motion">
+    <Dialog bare title="Home address" onClose={onClose}>
       <h2 className="tv-sheet-title">Home address</h2>
       <div className="ui-fields">
         <TextField bare autoFocus aria-label="Home address" placeholder="Street, city" value={value} enterKeyHint="done" onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
@@ -54,7 +54,7 @@ export function HomeSheet({ home, onClose, onSaved }: { home: string; onClose: (
         <Button size="sm" onClick={onClose}>Cancel</Button>
         <Button size="sm" variant="filled" disabled={busy} onClick={save}>Save</Button>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }
 
@@ -76,7 +76,7 @@ export function PlanItemSheet({ trip, item, today, onClose, onSaved }: { trip: T
   const save = () => write(item ? plan.map((p) => (p.id === item.id ? { ...p, ...f } : p)) : [...plan, f], onClose);
   const remove = () => write(plan.filter((p) => p.id !== item?.id), () => { toast('Item deleted'); onClose(); });
   return (
-    <Sheet label={item ? 'Edit item' : 'Add item'} onClose={onClose} className="ui-motion">
+    <Dialog bare title={item ? 'Edit item' : 'Add item'} onClose={onClose}>
       <h2 className="tv-sheet-title">{item ? 'Edit item' : 'Add item'}</h2>
       <div className="ui-fields">
         <div className="tv-chips" role="group" aria-label="Kind">
@@ -93,7 +93,7 @@ export function PlanItemSheet({ trip, item, today, onClose, onSaved }: { trip: T
         {item ? <Button size="sm" variant="danger" icon="trash" disabled={busy} onClick={remove}>Delete</Button> : <Button size="sm" onClick={onClose}>Cancel</Button>}
         <Button size="sm" variant="filled" disabled={busy || !f.title.trim() || !f.day} onClick={save}>Save</Button>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }
 
@@ -108,7 +108,7 @@ export function ReceiptSheet({ receipt: r, onClose, onSaved }: { receipt: Receip
   };
   const remove = () => deleteReceipt(r.id).then(() => { toast('Receipt deleted'); onClose(); void onSaved(); }, (e) => toast(loadError(e)));
   return (
-    <Sheet label="Receipt" onClose={onClose} className="tv-receipt ui-motion">
+    <Dialog bare title="Receipt" onClose={onClose} className="tv-receipt">
       <h2 className="tv-sheet-title">{r.read === 'pending' ? 'Claude is reading this receipt…' : r.merchant || r.name}</h2>
       <a className="tv-preview" href={receiptUrl(r.id)} target="_blank" rel="noreferrer">
         {isImage(r) ? <img src={receiptUrl(r.id)} alt={r.name} /> : <span className="tv-preview-file"><span className="tint tv-tile-icon" aria-hidden><Icon name="file" /></span>Open {r.name}</span>}
@@ -129,6 +129,6 @@ export function ReceiptSheet({ receipt: r, onClose, onSaved }: { receipt: Receip
         <Button size="sm" variant="danger" icon="trash" onClick={() => void remove()}>Delete</Button>
         <Button size="sm" variant="filled" disabled={busy} onClick={save}>Save</Button>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }

@@ -3,7 +3,7 @@ import type { Opened } from '../../../shared/world';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 
-import { Button, Row, Section, Sheet, TextField, toast } from '../ui';
+import { Button, Dialog, Row, Section, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { addWatch, searchMarket, type SearchHit } from './marketApi';
 import { fetchOpened, openInstrument } from './worldApi';
@@ -27,7 +27,7 @@ function HitSearch({ title, label, onClose, hit, children }: {
     searchMarket(q).then(setHits, (e) => { setHits(null); setError(loadError(e)); }).finally(() => setSearching(false));
   };
   return (
-    <Sheet label={title} onClose={onClose} className="ui-motion">
+    <Dialog bare title={title} onClose={onClose}>
       <h2 className="fn-sheet-title">{title}</h2>
       <form className="fn-search" onSubmit={(e) => { e.preventDefault(); search(); }}>
         <label className="page-search">
@@ -45,7 +45,7 @@ function HitSearch({ title, label, onClose, hit, children }: {
       <div className="fn-actions">
         <Button size="sm" onClick={onClose}>Close</Button>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }
 

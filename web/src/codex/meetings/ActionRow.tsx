@@ -13,9 +13,7 @@ import { taskTitle } from '../tasks/taskMeta';
 import { snoozeText, snoozes } from '../AskBar';
 import { Icon } from '../../ui/Icon';
 import { Badge, Button, cssVars, IconButton, Menu, MenuItem, MenuSeparator, Row, toast } from '../../ui';
-import { haptic } from '../../ui/haptic';
 import { copyText, openTask } from '../view';
-import { Swipe } from '../gestures/Swipe';
 import { actionMenu } from '../../../../shared/actionMenu';
 import { safeHref } from '../../ui/util';
 import { UNROLL, useActions } from '../useActions';
@@ -141,7 +139,7 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
   const at = atTime(row.at);
   const accept = () => change(acceptPatch(row), 'Added to Today');
   const dismiss = () => change({ status: 'dismissed' }, meeting ? 'Moved to Not mine' : 'Dismissed');
-  const check = () => { haptic(done ? 'tap' : 'success'); change(done ? reopenPatch(row.tags) : { status: 'done' }, done ? 'Moved back to Today' : 'Done'); };
+  const check = () => { change(done ? reopenPatch(row.tags) : { status: 'done' }, done ? 'Moved back to Today' : 'Done'); };
   const cur = row.assignee || null;
   const pickWho = (who: string | null) => {
     setMenu(null);
@@ -172,7 +170,5 @@ export function ActionRow({ row, meeting, meta: metaText, noBadge, extraItems }:
       </>}
     />
   );
-  if (status === 'suggested') return <Swipe onLeft={dismiss} leftLabel="Not mine" leftIcon="close">{el}</Swipe>;
-  if (status !== 'open') return el;
-  return <Swipe onRight={check} onLeft={dismiss} leftLabel="Dismiss" leftIcon="close">{el}</Swipe>;
+  return el;
 }

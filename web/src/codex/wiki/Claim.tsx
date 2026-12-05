@@ -3,7 +3,6 @@ import { contestOf, sourcesOf, type Fact } from '../data/wiki/wiki';
 import type { Mentions } from '../data/meetings/mentions';
 import { Button, IconButton, Row, TextField } from '../../ui';
 import { ago } from '../../ui/util';
-import { Swipe } from '../gestures/Swipe';
 import { SourceChip } from './Chips';
 import { ClaimMenu } from './ClaimMenu';
 import { useClaimEdits } from './useClaimEdits';
@@ -63,8 +62,7 @@ export const Claim = memo(function Claim({ fact, old, page, flash, mentions, sta
   };
   return (
     <li className={`wk-item${flash ? ' flash' : ''}`} id={`claim-${fact.id}`}>
-      <Swipe onRight={proposed ? () => review.approve([fact]) : undefined} onLeft={proposed ? () => review.reject([fact]) : undefined} rightLabel="Approve" leftLabel="Reject" leftIcon="close">
-        <Row plain lines={2} onLongPress={items.length ? () => setMenu(true) : undefined}
+        <Row plain lines={2}
           title={editing ? (
             <ClaimTextForm draft={draft} setDraft={setDraft} onSave={save} onCancel={() => setEditing(false)} rows={2} />
           ) : fact.text}
@@ -77,7 +75,6 @@ export const Claim = memo(function Claim({ fact, old, page, flash, mentions, sta
             </>
           )}
           trailing={buttons.map((b) => button[b])} />
-      </Swipe>
       {contesting && (
         <div className="wk-contest-form">
           <TextField bare multiline autoFocus rows={2} value={note} aria-label="Why this claim is wrong" placeholder="What is wrong or out of date? Link a source if you have one." onChange={(e) => setNote(e.target.value)}

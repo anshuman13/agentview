@@ -38,8 +38,6 @@
   widths) stays local to its feature file.
 */
 :root {
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --list-pad: var(--sp-8);
   --md-gap: var(--sp-7);
   --md-item-gap: var(--sp-2);
@@ -129,13 +127,9 @@
   --size-xl: 28px;
   --size-2xl: 32px;
   --size-bar: 35px;
-  --touch-sm: 36px;
-  --touch-md: 40px;
-  --touch: 44px;
   --control-sm: 28px;
   --control-md: 36px;
   --control-lg: 44px;
-  --tabbar-h: 56px;
   --activitybar-w: 48px;
   --sidebar-w: 300px;
   --page-w: 760px;
@@ -145,7 +139,6 @@
   --avatar-md: 28px;
   --avatar-lg: 40px;
   --toast-offset: 170px;
-  --toast-offset-phone: 140px;
 
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.03);
   --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.35);
@@ -405,22 +398,4 @@
   --focus-ring: 1px solid var(--focus);
   --focus-offset: 1px;
   --focus-offset-inset: -2px;
-}
-
-/* Touch: Apple's sizes one step down (Body 16, Subheadline 14 for meta, Footnote 12); the --fs ladder only grows; inputs stay at 16px to stop iOS zoom. */
-@media (pointer: coarse) {
-  :root {
-    --fs-headline: 16px; --fs-body: 16px; --fs-callout: 15px; --fs-subheadline: 14px; --fs-footnote: 12px; --fs-caption: 12px;
-    --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 12px; --fs-md: 14px; --fs-lg: 15px; --fs-xl: 16px; --fs-2xl: 16px;
-    --type-headline-size: var(--fs-headline);
-    --type-body-size: var(--fs-body);
-    --type-callout-size: var(--fs-callout);
-    --type-subheadline-size: var(--fs-subheadline);
-    --type-footnote-size: var(--fs-footnote);
-    --type-caption-size: var(--fs-caption);
-    --type-label-size: var(--fs-footnote);
-    --type-reading-size: 16px;
-    --type-reading-line: 24px;
-  }
-  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea, select { font-size: 16px !important; }
 }

@@ -11,21 +11,19 @@ type Props = {
   work: boolean;
   showWork: () => void;
   closeWork: () => void;
-  mobileExplorer: boolean;
   chatOpen: boolean;
   showFile: () => void;
   showPage: (p: Page) => void;
-  showExplorer: () => void;
   closeBrowser: () => void;
   closePage: () => void;
   toggleChat: () => void;
 };
 
-export function EditorTabs({ showing, page, work, showWork, closeWork, mobileExplorer, chatOpen, showFile, showPage, showExplorer, closeBrowser, closePage, toggleChat }: Props) {
+export function EditorTabs({ showing, page, work, showWork, closeWork, chatOpen, showFile, showPage, closeBrowser, closePage, toggleChat }: Props) {
   const openFile = useStore((s) => s.ui.openFile);
   const pendingCount = useStore((s) => s.pending.length);
   const fileName = openFile ? openFile.split('/').pop() : null;
-  const items: TabItem[] = [{ id: 'explorer', label: null, title: 'Explorer', icon: <Icon name="files" small />, className: 'ui-tab-icon mobile-only' }];
+  const items: TabItem[] = [];
   if (openFile || showing === 'file') {
     items.push({
       id: 'file', label: fileName ?? 'File', title: openFile ?? `Files (${keyText('⌘E')} to switch)`,
@@ -37,8 +35,7 @@ export function EditorTabs({ showing, page, work, showWork, closeWork, mobileExp
   if (work) items.push({ id: 'work', label: 'Tool calls', title: "This turn's tool calls", icon: <Icon name="list-tree" small />, onClose: closeWork, closeLabel: 'Close tool calls' });
   if (page) items.push({ id: page, label: pageOf(page).title, title: pageOf(page).title, icon: <Icon name={pageOf(page).icon} small />, className: `ptab ptab-${page}`, onClose: closePage });
   const pick = (id: string) => {
-    if (id === 'explorer') showExplorer();
-    else if (id === 'file') showFile();
+    if (id === 'file') showFile();
     else if (id === 'work') showWork();
     else if (id === page) showPage(page);
   };
@@ -47,10 +44,10 @@ export function EditorTabs({ showing, page, work, showWork, closeWork, mobileExp
       variant="bar"
       label="Editor"
       items={items}
-      value={mobileExplorer ? 'explorer' : showing}
+      value={showing}
       onChange={pick}
       trailing={
-        <Tooltip text={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`}><Pressable className="ui-tabs-tool desktop-only" aria-keyshortcuts={ariaKeys('⌥⌘B')} onClick={toggleChat}>
+        <Tooltip text={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`}><Pressable className="ui-tabs-tool" aria-keyshortcuts={ariaKeys('⌥⌘B')} onClick={toggleChat}>
           <Icon name={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'} small />
           {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
         </Pressable></Tooltip>

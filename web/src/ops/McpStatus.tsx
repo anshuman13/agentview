@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { flushSync } from 'react-dom';
 import { getState, useStore } from '../app/store';
 import { cssVars, Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Pressable, SearchBox } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useCan } from '../chat/useCan';
-import { ago, save, stored, useSlot, useTick } from '../ui/util';
+import { ago, save, stored, useTick } from '../ui/util';
 import { accountGroup, filterCounts, groupKey, hideKey, mcpCalls, mcpList, mcpMatches, rowKey, noMatchText, SHOWS, slug, statusCounts, validFilter, whereLabel, type Group, type McpFilter, type Row } from './mcpHelpers';
 import { mcpRows } from './mcpRows';
 import { mcpPageCounts } from '../app/shell/counts';
@@ -95,7 +95,6 @@ export function McpPage() {
   const filter = validFilter(saved, counts);
   const list = useMemo(() => mcpList(searched, filter, hidden), [searched, filter.show, filter.where, groups]);
   const narrowed = query.trim() !== '' || filter.show !== 'all' || filter.where !== 'all';
-  const action = useSlot('page-mcp-action');
   const close = () => {
     const key = sel;
     flushSync(() => setSel(null));
@@ -107,7 +106,6 @@ export function McpPage() {
   return (
     <div className="mcp-page">
       <div className="mcp-main wk"><div className="wk-scroll"><div className="mt-page">
-        {action && createPortal(<IconButton icon="refresh" label="Check" size="sm" spin={busy} disabled={busy} onClick={() => load(true)} />, action)}
         {current ? (
           <Detail row={current} usage={usageOf(current)} group={groupOf(current)} onGroup={(to) => setGroup(groupKey(current), to)} hidden={hidden(current)} onHide={() => setGroup(hideKey({ name: groupKey(current) }), hidden(current) ? 'shown' : 'hidden')} onClose={close} onToggle={toggle} />
         ) : <>

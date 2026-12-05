@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { DateSheet } from './AddSheet';
 import { Icon } from '../../ui/Icon';
 import { Menu, MenuItem, Pressable, Select, TextField, Tooltip } from '../../ui';
 import { dayLabel, pad, ymd } from '../data/dates';
@@ -107,11 +106,9 @@ export function PickDue({ className, value, onPick, remind, onRemind, skipAt, on
     el.addEventListener('change', change);
     return () => el.removeEventListener('change', change);
   }, []);
-  const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
   const chip = useRef<HTMLButtonElement>(null);
   const open = () => {
-    if (matchMedia('(pointer: coarse)').matches) return setSheet(true);
     const el = input.current!;
     el.value = value == null ? '' : localDateTime(value);
     try { el.showPicker(); } catch { el.focus(); el.click(); }
@@ -126,7 +123,6 @@ export function PickDue({ className, value, onPick, remind, onRemind, skipAt, on
         </Menu>
       )}
       <TextField bare ref={input} type="datetime-local" tabIndex={-1} aria-hidden />
-      {sheet && <DateSheet value={{ at: value, cadence: 'never', remind }} reminder={!!onRemind} onDone={(p) => { if (p.at !== value) onPick(p.at); if (onRemind && (p.remind ?? null) !== (remind ?? null)) onRemind(p.remind ?? null); }} onClose={() => setSheet(false)} />}
     </span>
   );
 }

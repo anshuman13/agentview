@@ -4,6 +4,3 @@
 .deploy-log.bad { border-left: var(--sp-1) solid var(--err); }
 .deploy-log pre { margin: 0; padding: var(--sp-3) var(--sp-4); max-height: calc(6 * var(--sp-20)); overflow: auto; white-space: pre-wrap; word-break: break-word; }
 
-@media (max-width: 900px) {
-  .deploy-log pre { max-height: 40vh; max-height: 40dvh; }
-}

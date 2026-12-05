@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { blankQueries, queryTitle, RecentQueries, rememberFound, SearchEverything, slashSearch, TaskChips } from './TaskSearch';
-import { searchRun, takeSearchQuery } from '../view';
+import { blankQueries, queryTitle, RecentQueries, rememberFound, slashSearch, TaskChips } from './TaskSearch';
 import { clearQueries, loadRecent, RECENT } from '../data/ask/recent';
 import type { ItemRow } from '../data/sync';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
@@ -31,16 +30,6 @@ describe('Tasks / search', () => {
     expect(query).toBe('invoice due:today');
     expect(chip(query, 'Due today').props.on).toBe(true);
     expect(renderToStaticMarkup(<TaskChips query={query} onChange={() => {}} />)).toContain('aria-pressed="true"');
-  });
-
-  it('hands the query to the Search page on the phone', () => {
-    stubGlobal('document', { documentElement: { dataset: {} } });
-    stubGlobal('innerWidth', 390);
-    const run = searchRun();
-    (SearchEverything({ query: ' invoice ' }) as ReactElement<{ onClick: () => void }>).props.onClick();
-    expect(searchRun()).toBe(run + 1);
-    expect(takeSearchQuery()).toBe('invoice');
-    unstubAllGlobals();
   });
 });
 

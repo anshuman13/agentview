@@ -10,7 +10,7 @@ import { cx, Hl } from '../ui/util';
 import { meetingWhen, when } from './tasks/time';
 import { queryTitle, TaskChips } from './tasks/TaskSearch';
 import { openMeeting, openMeetingAt, openTask, setView, takeSearchQuery, useView } from './view';
-import { useScrolledHeader } from './gestures/usePullRefresh';
+import { useScrolledHeader } from './scrolledHeader';
 import { CodexHead } from './CodexHead';
 import { useTranscriptHits } from './meetings/list/useTranscriptHits';
 import '../styles/features/wiki.css';

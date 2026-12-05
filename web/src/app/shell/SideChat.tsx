@@ -32,7 +32,7 @@ export function SideChat({ beside }: { beside: string }) {
   const chat = useStore((s) => s.live.find((c) => c.id === s.ui.beside));
   const { folders } = useWorkspace(beside);
   return (
-    <section className="main pane center beside desktop-only">
+    <section className="main pane center beside">
       <div className="beside-head">
         <Icon name="comment-discussion" small />
         {chat ? <Tooltip text={`${chat.title}\n${chat.cwd}`} describe={false}><span className="name">{`${chatPlace(folders, chat.cwd)} · ${chat.title}`}</span></Tooltip> : <span className="name">Chat</span>}

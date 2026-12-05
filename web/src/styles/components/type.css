@@ -15,4 +15,4 @@
 .ui-truncate { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ui-link { color: var(--link); text-decoration: none; }
 .ui-link-quiet { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 0.2em; }
-@media (hover: hover) { .ui-link:hover { text-decoration: underline; } .ui-link-quiet:hover { text-decoration-color: currentColor; } }
+.ui-link:hover { text-decoration: underline; } .ui-link-quiet:hover { text-decoration-color: currentColor; }

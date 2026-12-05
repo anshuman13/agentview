@@ -4,7 +4,6 @@ import { allowBlocked, answerPermission, setMode, steer } from '../chatActions';
 import { Button, IconButton, Menu, MenuItem, Panel, ShowToggle, TextField, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { pressable, useOnUnmount } from '../../ui/util';
-import { touch } from '../../app/touch/touch';
 import { Markdown } from '../Chat';
 import { str } from '../transcript/steps';
 import { Shell } from '../transcript/StepRows';
@@ -24,7 +23,7 @@ export function Pending() {
   const list = useRef<HTMLDivElement>(null);
   const count = useRef(pending.length);
   // A card that is answered leaves; focus moves to the next card, or to the composer after the last.
-  const lost = () => !touch() && (!document.activeElement || document.activeElement === document.body);
+  const lost = () => (!document.activeElement || document.activeElement === document.body);
   useEffect(() => {
     if (pending.length < count.current && lost()) list.current?.querySelector<HTMLElement>('.pd')?.focus();
     count.current = pending.length;

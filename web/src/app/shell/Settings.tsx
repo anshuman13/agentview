@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Confirm, type ConfirmRequest, IconButton, Pressable, Row, Section, Sheet, Tooltip } from '../../ui';
+import { Confirm, type ConfirmRequest, Dialog, IconButton, Pressable, Row, Section, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { tauriInvoke } from '../runtime/tauri';
 import { appSettings } from '../appSettings';
@@ -52,12 +52,12 @@ function PrivacySettings() {
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {sheet === 'use' && <FeatureUseSheet onClose={() => setSheet(null)} />}
       {sheet === 'info' && (
-        <Sheet label="Feature analytics" onClose={() => setSheet(null)} className="as-dialog">
+        <Dialog bare title="Feature analytics" onClose={() => setSheet(null)}>
           <Section label="Feature analytics" />
           <div className="ui-group">
             <Row plain lines={2} title="Counts per feature per day, kept on this Mac for 90 days, never sent anywhere." />
           </div>
-        </Sheet>
+        </Dialog>
       )}
     </>
   );
@@ -66,7 +66,7 @@ function PrivacySettings() {
 function ActivityBarSettings() {
   const hidden = hiddenViews.use();
   return (
-    <div className="desktop-only">
+    <div>
       <Section label="Activity bar" />
       <div className="ui-group">
         {VIEWS.filter((v) => canHideView(v.id)).map((v) => <Row key={v.id} title={v.title} meta={hidden.includes(v.id) ? 'Hidden' : 'Shown'} onClick={() => toggleHiddenView(v.id)} />)}
@@ -114,7 +114,7 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
       <Section label="About" />
       <div className="ui-group">
         <Row plain title="App version" meta={versionText()} />
-        {showDesign && <Row title="Design" meta="Primitives and states, at desktop and phone width" trailing={<Icon name="chevron-right" small />} onClick={() => location.assign('/design')} />}
+        {showDesign && <Row title="Design" meta="Primitives and states" trailing={<Icon name="chevron-right" small />} onClick={() => location.assign('/design')} />}
       </div>
       <Section label="Appearance" />
       <div className="ui-group">

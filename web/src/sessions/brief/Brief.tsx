@@ -5,11 +5,10 @@ import { Composer } from '../../chat/Chat';
 import { Transcript } from '../../chat/transcript/Transcript';
 import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
-import { Pressable, Sheet, Tooltip } from '../../ui';
+import { Pressable, Tooltip } from '../../ui';
 import { agentBack, agentsOf } from '../agents';
 import { agentChipCount, buildHead } from '../runLogic';
 import { useChatRun } from '../useChatRun';
-import { useNarrow } from '../../app/shell/useNarrow';
 import { plural, useTick } from '../../ui/util';
 import { useWorkspace } from '../folders';
 import { showChat } from '../openChat';
@@ -36,18 +35,16 @@ export function Brief() {
   const { turns, next, lastTool } = useMemo(() => build(events), [build, events]);
   const uncommitted = (useGit().status?.files.length ?? 0) > 0;
   const [agentSel, setAgentSel] = useState<string | null>(null);
-  const [showAgents, setShowAgents] = useState(false);
   const doneSteps = useMemo(() => doneStepsOf(turns), [turns]);
-  const phone = useNarrow();
   const run = useChatRun(sessionId);
   const agentCount = agentChipCount(agentsOf(events).length, live?.agentList?.length ?? 0);
-  // The agents and the run's controls live beside the chat on desktop and in a sheet the status line opens on the phone.
+  // The agents and the run's controls live beside the chat.
   const side = agentCount > 0 || Boolean(run);
   // The rail starts closed in every chat and opens only from an agent, tool calls or the agents button in the status line.
   const [railClosed, setRailClosed] = useState(true);
-  // An open agent replaces the list in the rail and the sheet; Back returns to it.
+  // An open agent replaces the list in the rail; Back returns to it.
   const agentsBack = agentBack(agentsOf(events), agentSel, () => setAgentSel(null));
-  const rail = side && <BriefRail phone={phone} agentCount={agentCount} selected={agentSel} onSelect={setAgentSel} onClose={() => setRailClosed(true)} onBack={agentsBack} />;
+  const rail = side && <BriefRail agentCount={agentCount} selected={agentSel} onSelect={setAgentSel} onClose={() => setRailClosed(true)} onBack={agentsBack} />;
 
   useTick(30000);
 
@@ -55,13 +52,12 @@ export function Brief() {
     const open = (e: Event) => {
       const id = (e as CustomEvent<unknown>).detail;
       setAgentSel(typeof id === 'string' ? id : null);
-      setShowAgents(true);
       setRailClosed(false);
     };
     window.addEventListener('open-agent', open);
     return () => window.removeEventListener('open-agent', open);
   }, []);
-  useEffect(() => { setShowAgents(false); setAgentSel(null); setRailClosed(true); }, [sessionId]);
+  useEffect(() => { setAgentSel(null); setRailClosed(true); }, [sessionId]);
   const title = briefTitle(live?.title, turns);
   const head = run && buildHead(run);
 
@@ -69,11 +65,11 @@ export function Brief() {
     <div className="brief-row">
     <div className="brief">
       <div className="brief-status">
-        <BriefHead key={sessionId} title={title} cwd={cwd} live={live} savedId={savedId} phone={phone} running={running} hasChanges={briefHasChanges(uncommitted, turns)} />
+        <BriefHead key={sessionId} title={title} cwd={cwd} live={live} savedId={savedId} running={running} hasChanges={briefHasChanges(uncommitted, turns)} />
         {from && <Pressable className="tl-from" onClick={() => showChat({ sessionId: from.sessionId })}>{from.text}</Pressable>}
         <div className="tl-line">
           <HeadState state={briefState(waiting, stopping, running)} status={status} chat={live} pending={pending.length} lastReply={lastReplyOf(turns)} lastTool={lastTool} done={doneSteps} next={next} cwd={cwd ?? ''} />
-          {side && (phone || railClosed) && <Pressable className="tl-agents" onClick={() => { if (phone) { setShowAgents(true); setAgentSel(null); } else setRailClosed(false); }}>{agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}<Icon name="chevron-right" small /></Pressable>}
+          {side && railClosed && <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>{agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}<Icon name="chevron-right" small /></Pressable>}
         </div>
         {head && <Tooltip text={buildHead(run, true) ?? head}><div className="tl-build">{head}</div></Tooltip>}
         <Transcript />
@@ -83,8 +79,7 @@ export function Brief() {
         <Composer />
       </div>
     </div>
-    {!phone && side && !railClosed && <aside className="brief-rail">{rail}</aside>}
-    {phone && side && showAgents && <Sheet label="Agents" className="brief-sheet" onClose={() => { setShowAgents(false); setAgentSel(null); }} onBack={agentsBack}>{rail}</Sheet>}
+    {side && !railClosed && <aside className="brief-rail">{rail}</aside>}
     </div>
   );
 }

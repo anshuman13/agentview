@@ -3,7 +3,6 @@ import { atTime } from '../../data/tasks/engine';
 import type { ItemRow } from '../../data/sync';
 import { Icon } from '../../../ui/Icon';
 import { Chip, chipClass, IconButton, Menu, MenuItem, Pressable } from '../../../ui';
-import { haptic } from '../../../ui/haptic';
 import { useActions } from '../../useActions';
 import { clock, PickDue } from '../time';
 import { estimateMin, minutesText } from '../../data/tasks/plan';
@@ -49,7 +48,7 @@ export function TaskChips({ row, title, text, putText, addEstimate }: Props) {
     if (moved) putText(moved);
   };
   const closeAdd = () => { setAdderOpen(false); setAdder(null); };
-  const pickPriority = (p: number) => { haptic('tap'); act.edit(row, { priority: p || null }); };
+  const pickPriority = (p: number) => { act.edit(row, { priority: p || null }); };
   const priorityItems = (done: () => void) => PRIORITIES.map(([p, l]) => <Pressable key={p} role="menuitemradio" aria-checked={(row.priority ?? 0) === p} className="ui-menu-item as-flag-item" onClick={() => { done(); pickPriority(p); }}><Flag priority={p} /><span>{l} priority</span></Pressable>);
   const repeatItems = (done: () => void) => (
     <>

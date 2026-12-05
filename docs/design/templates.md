@@ -2,7 +2,7 @@
 
 Four shapes cover every page. A new page picks one and says which in its spec; web and Android follow the same
 templates (see [Layout and grid](layout.md) for widths and the spacing rhythm). The live templates below are built
-from the real components and captured by the e2e at desktop and phone width.
+from the real components and captured by the e2e in both themes.
 
 ## List page
 - Header: the page title and at most one action (New). Line Tabs under it when the list has two to five views

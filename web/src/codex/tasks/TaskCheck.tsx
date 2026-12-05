@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { haptic } from '../../ui/haptic';
 import { useActions } from '../useActions';
 import { Pressable, Tooltip } from '../../ui';
 
@@ -16,7 +15,6 @@ export function Check({ row, onDone }: { row: ItemRow; onDone?: () => void }) {
     if (row.status === 'dismissed') return act.restore(row);
     if (isDone) return act.reopen(row);
     if (checked) return;
-    haptic('success');
     setChecked(true);
     setTimeout(() => { act.done(row); onDone?.(); }, 260);
   };

@@ -1,7 +1,6 @@
 import { Fragment, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { Icon } from '../../../ui/Icon';
 import { Button, TextField } from '../../../ui';
-import { haptic } from '../../../ui/haptic';
 import { useDrag } from '../../gestures/drag';
 import { addCheck, checkItems, moveCheck, toggleCheck } from './taskChecklist';
 
@@ -28,7 +27,7 @@ export function TaskChecks({ text, putText, scroller }: Props) {
   const over = drag?.over?.section === 'checks' ? drag.over.index : -1;
   const gap = <div key="gap" className="as-check-gap" />;
   // Ticking a checklist line flips its box in the notes and saves at once.
-  const toggle = (n: number) => { putText(toggleCheck(text, n)); haptic('tap'); };
+  const toggle = (n: number) => { putText(toggleCheck(text, n)); };
   const subKey = (e: KeyboardEvent, i: number) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(i); }
     else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {

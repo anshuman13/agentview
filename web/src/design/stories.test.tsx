@@ -39,7 +39,7 @@ describe('design site', () => {
   });
 
   it('has a page for every component the ui index exports', () => {
-    expect(componentExports).toEqual(expect.arrayContaining(['Button', 'Row', 'Menu', 'Sheet']));
+    expect(componentExports).toEqual(expect.arrayContaining(['Button', 'Row', 'Menu', 'Dialog']));
     for (const name of componentExports) {
       const page = COMPONENTS.find((c) => c.exports.includes(name));
       expect(page, `${name} has no page: add it to exports in web/src/design/docs.ts`).toBeDefined();

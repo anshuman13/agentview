@@ -6,7 +6,7 @@ import { Icon } from '../../ui/Icon';
 import { AskRow, Button, Chip, EmptyState, Panel, Pressable, Row, Section, Select, toast, Tooltip } from '../../ui';
 import { ago, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
-import { useScrolledHeader } from '../gestures/usePullRefresh';
+import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
 import { dayLabel } from '../data/dates';
 import { copyText, openTask, setView, useView } from '../view';

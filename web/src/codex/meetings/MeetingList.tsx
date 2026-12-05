@@ -8,7 +8,7 @@ import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
 import { Load } from './Load';
 import { Week } from './Week';
-import { usePullRefresh, useScrolledHeader } from '../gestures/usePullRefresh';
+import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
 import { useMinute } from '../tasks/split';
 import { ComingDays } from './list/ComingDays';
@@ -24,7 +24,6 @@ import '../../styles/features/meetings.css';
 export function MeetingsList({ onMenu }: { onMenu: () => void }) {
   const { meetings, facts, store } = useCodex();
   const pullRef = useRef<HTMLDivElement>(null);
-  const ptr = usePullRefresh(pullRef, () => Promise.all([store.syncNow(), store.syncCalendar()]), true);
   useSpotBack(pullRef, 'meetings');
   useScrolledHeader(pullRef, true);
   const { filter } = useView();
@@ -52,7 +51,6 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
           </label>
         )}
         menu={<ListMenu mode={mode} setMode={setMode} chips={chips} toggleChip={toggleChip} trackTopic={trackTopic} />} />
-      <div className="as-ptr" ref={ptr} aria-hidden><Icon name="refresh" /></div>
       <div className="wk-scroll" ref={pullRef}>
         {mode === 'log' ? <Decisions meetings={mine} /> : mode === 'load' ? <Load meetings={mine} now={now} /> : mode === 'week' ? <Week meetings={mine} facts={myFacts} now={now} /> : <div className="mt-page mt-page-list">
           {chips.length > 0 && (

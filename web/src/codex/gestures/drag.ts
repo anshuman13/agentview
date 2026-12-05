@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { haptic } from '../../ui/haptic';
 
 export type Drop = { section: string; index: number };
 export type Drag<T> = { item: T; key: string; title: string; x: number; y: number; over: Drop | null };
@@ -68,7 +67,6 @@ class DragGesture<T> {
 
   private begin = () => {
     this.on = active = true;
-    if (this.touch) haptic('tap');
     this.show();
     this.frame = requestAnimationFrame(this.scroll);
   };
@@ -106,7 +104,6 @@ class DragGesture<T> {
     this.h.setDrag(null);
     if (this.touch && !this.moved && this.h.hold.current) this.h.hold.current(this.item);
     else if (over) {
-      if (this.touch) haptic('tap');
       this.h.drop.current(this.item, over);
     }
   };

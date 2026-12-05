@@ -5,7 +5,7 @@ import { ChangesBadge } from '../../workspace/gitStatus';
 import { GitHubBadge } from '../../ops/pulls';
 import { useCounts } from './counts';
 import { usePages, type Page } from '../pages';
-import type { View } from './TabBar';
+import type { View } from './workbenchLogic';
 import { ariaKeys, keyText } from './keys';
 import { canHideView, hiddenViews, shownViews, toggleHiddenView } from './hiddenViews';
 
@@ -26,7 +26,7 @@ export function ActivityBar({ showing, sidebar, view, browserShown, showView, op
   const hidden = hiddenViews.use();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   return (
-    <aside className="activitybar desktop-only" onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
+    <aside className="activitybar" onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
       <Tooltip text={`${sidebar ? 'Hide' : 'Show'} the sidebar (${keyText('⌘B')})`} describe={false}><Pressable className="side-toggle" aria-label={`${sidebar ? 'Hide' : 'Show'} the sidebar`} aria-keyshortcuts={ariaKeys('⌘B')} aria-pressed={sidebar} onClick={toggleSidebar}>
         <Icon name={sidebar ? 'layout-sidebar-left' : 'layout-sidebar-left-off'} />
       </Pressable></Tooltip>

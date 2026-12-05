@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { send, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
 import { EmptyState, IconButton, Row, Section } from '../ui';
 import { CheckIcon, StateChip, load, setViewOpen, useList } from './pulls';
 import type { PullRequest } from '../../../shared/protocol';
-import { ago, pressable, useSlot } from '../ui/util';
+import { ago, pressable } from '../ui/util';
 import { setupFor } from './githubLogic';
 import { PullDetail } from './PullDetail';
 import '../styles/features/wiki.css';
@@ -53,11 +52,10 @@ function Problem({ error }: { error: string }) {
 function PrList({ onOpen }: { onOpen: (n: number) => void }) {
   const cwd = useStore((s) => s.session.cwd);
   const { prs, error, loading } = useList();
-  const slot = useSlot('page-github-action');
   const refresh = <IconButton icon="refresh" label="Refresh" size="sm" spin={loading} disabled={loading} onClick={() => load(cwd, true)} />;
   return (
     <div className="wk"><div className="wk-scroll"><div className="mt-page">
-      {slot ? createPortal(refresh, slot) : <Section label="Pull requests" count={loading && !prs.length ? undefined : prs.length} action={refresh} />}
+      <Section label="Pull requests" count={loading && !prs.length ? undefined : prs.length} action={refresh} />
       {error ? (
         <Problem error={error} />
       ) : !prs.length ? (

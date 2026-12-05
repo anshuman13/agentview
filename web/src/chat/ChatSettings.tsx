@@ -30,14 +30,13 @@ export function ChatSettings({ pick, setPick }: { pick: Pick | null; setPick: (p
   const cwd = useStore((s) => s.session.cwd);
   if (!pick) return null;
   const close = () => setPick(null);
-  const back = () => setPick({ kind: 'menu', at: pick.at });
   switch (pick.kind) {
     case 'menu': return <SettingsMenu pick={pick} setPick={setPick} close={close} />;
     case 'memory': return <MemoryPick cwd={cwd} onClose={close} />;
-    case 'model': return <ModelPick pick={pick} close={close} back={back} />;
-    case 'effort': return <EffortPick pick={pick} close={close} back={back} />;
-    case 'account': return <AccountPick pick={pick} close={close} back={back} />;
-    case 'mode': return <ModePick pick={pick} close={close} back={back} />;
+    case 'model': return <ModelPick pick={pick} close={close} />;
+    case 'effort': return <EffortPick pick={pick} close={close} />;
+    case 'account': return <AccountPick pick={pick} close={close} />;
+    case 'mode': return <ModePick pick={pick} close={close} />;
     default: return null;
   }
 }

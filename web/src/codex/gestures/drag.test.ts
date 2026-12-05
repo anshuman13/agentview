@@ -2,9 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 
 vi.mock('react', () => ({ useRef: (v: unknown) => ({ current: v }), useState: (v: unknown) => [v, () => {}] }));
-vi.mock('../../ui/haptic', () => ({ haptic: vi.fn() }));
 
-const { haptic } = await import('../../ui/haptic');
 const { useDrag } = await import('./drag');
 
 type Handler = (ev: unknown) => void;
@@ -13,7 +11,6 @@ let target: unknown;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  (haptic as ReturnType<typeof vi.fn>).mockClear();
   handlers = {};
   target = { closest: () => ({ dataset: { drop: 'today' }, querySelectorAll: () => [] }) };
   stubGlobal('window', {
@@ -37,42 +34,19 @@ function press(pointerType: string, onHold?: () => void) {
   return onDrop;
 }
 
-describe('useDrag haptic', () => {
-  it('taps at pick-up and again on a touch drop', () => {
-    const onDrop = press('touch');
-    vi.advanceTimersByTime(400);
-    expect(haptic).toHaveBeenCalledTimes(1);
-    handlers.touchmove({ touches: [{ clientX: 0, clientY: 40 }], cancelable: false });
-    handlers.touchend({});
-    expect(onDrop).toHaveBeenCalledTimes(1);
-    expect(haptic).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not tap on release over nothing', () => {
-    const onDrop = press('touch');
-    vi.advanceTimersByTime(400);
-    target = { closest: () => null };
-    handlers.touchmove({ touches: [{ clientX: 0, clientY: 40 }], cancelable: false });
-    handlers.touchend({});
-    expect(onDrop).not.toHaveBeenCalled();
-    expect(haptic).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not tap for a hold released without moving', () => {
-    const onHold = vi.fn();
-    const onDrop = press('touch', onHold);
-    vi.advanceTimersByTime(400);
-    handlers.touchend({});
-    expect(onHold).toHaveBeenCalledTimes(1);
-    expect(onDrop).not.toHaveBeenCalled();
-    expect(haptic).toHaveBeenCalledTimes(1);
-  });
-
-  it('never taps for a mouse drag', () => {
+describe('useDrag', () => {
+  it('drops a mouse drag on the target under the pointer', () => {
     const onDrop = press('mouse');
     handlers.pointermove({ clientX: 0, clientY: 40, cancelable: false });
     handlers.pointerup({});
     expect(onDrop).toHaveBeenCalledTimes(1);
-    expect(haptic).not.toHaveBeenCalled();
+  });
+
+  it('does not drop over nothing', () => {
+    const onDrop = press('mouse');
+    target = { closest: () => null };
+    handlers.pointermove({ clientX: 0, clientY: 40, cancelable: false });
+    handlers.pointerup({});
+    expect(onDrop).not.toHaveBeenCalled();
   });
 });

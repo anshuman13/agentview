@@ -51,10 +51,3 @@
   background: var(--sunken); border: 1px solid var(--border); border-radius: var(--radius-sm);
 }
 
-@media (max-width: 900px) {
-  .gh-bar { min-height: var(--touch); }
-  .gh-bar .icon-btn { width: var(--touch-sm); height: var(--touch-sm); }
-  .gh-text { font-size: var(--fs-2xl); line-height: var(--line-lg); }
-  .gh-merge select { height: var(--touch); font-size: var(--fs-md); }
-  .gh-diff { max-height: 50vh; max-height: 50dvh; }
-}

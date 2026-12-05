@@ -1,23 +1,11 @@
-import { Children, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ComponentPropsWithoutRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+import { Children, useEffect, useRef, type ComponentPropsWithoutRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react';
 import { Icon } from './Icon';
 import { IconButton } from './Button';
 import { cx } from './util';
-import { leaveCopy } from './sheetLeave';
 export { letterItem, typeAhead } from './a11y';
 import { isTypeKey, letterItem, typeAhead, useDismiss, useRovingFocus, useTypeahead } from './a11y';
 
 const FOCUSABLE = 'button:not(:disabled), a[href], select:not(:disabled)';
-export const PHONE ='(max-width: 480px)';
-
-const subscribePhone = (cb: () => void) => {
-  const mq = matchMedia(PHONE);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-};
-const usePhone = () => useSyncExternalStore(subscribePhone, () => matchMedia(PHONE).matches, () => false);
-
-const menuClass = (phone: boolean, className?: string) => cx('ui-menu', phone && 'sheet', className);
 
 export function Menu({ trigger, onClose, className, children }: {
   trigger: RefObject<HTMLElement | null>;
@@ -25,12 +13,9 @@ export function Menu({ trigger, onClose, className, children }: {
   className?: string;
   children?: ReactNode;
 }) {
-  const phone = usePhone();
   const box = useRef<HTMLDivElement>(null);
-  const backdrop = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => () => { if (backdrop.current) leaveCopy([backdrop.current, box.current]); }, []);
   const typed = useTypeahead();
-  useDismiss({ box, trigger, onClose, backdrop: 'ui-menu-backdrop' });
+  useDismiss({ box, trigger, onClose });
   useEffect(() => { box.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus(); }, []);
   const rove = useRovingFocus(box, FOCUSABLE);
   const type = (e: KeyboardEvent) => {
@@ -56,13 +41,11 @@ export function Menu({ trigger, onClose, className, children }: {
     setTimeout(() => { if (item.isConnected) item.focus(); });
   };
   if (Children.toArray(children).length === 0) return null;
-  const menu = (
-    <div ref={box} role="menu" className={menuClass(phone, className)} onKeyDown={move} onClickCapture={pick}>
+  return (
+    <div ref={box} role="menu" className={cx('ui-menu', className)} onKeyDown={move} onClickCapture={pick}>
       {children}
     </div>
   );
-  if (!phone) return menu;
-  return createPortal(<><div ref={backdrop} className="ui-menu-backdrop" />{menu}</>, document.body);
 }
 
 type Item = {

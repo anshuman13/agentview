@@ -7,7 +7,6 @@ import { isSaid, type ItemRow } from '../data/sync';
 import { tagList } from '../tasks/AddSheet';
 import { SectionHead } from '../Fold';
 import { AskRow, Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, TextField, toast } from '../../ui';
-import { haptic } from '../../ui/haptic';
 import { ago } from '../../ui/util';
 import { ymd } from '../data/dates';
 import { nextNine, SNOOZES } from '../data/tasks/when';
@@ -158,7 +157,6 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
         clearHistory(row.people);
         if (history) loadLines();
       }
-      haptic('success');
       toast(sentText(r.status));
     } catch (err) {
       setError((err as Error).message);
@@ -177,8 +175,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
         await store.skipAsk(row.id);
         toast('Skipped, no reply sent');
       }
-      haptic('tap');
-    } catch (err) {
+      } catch (err) {
       toast((err as Error).message);
     } finally {
       setBusy(false);
@@ -228,7 +225,7 @@ function Ask({ row, onAsk }: { row: ItemRow; onAsk: (r: ItemRow) => void }) {
               : <span className="ov-ask-draft clamp">{row.draft}</span>}
             {has && (
               <span className="ov-mail-foot" onClick={(e) => e.stopPropagation()}>
-                <Button size="sm" disabled={busy} onClick={() => { haptic('tap'); act.snoozeAsk(row, snoozeOptions(Date.now(), row.profile)[0].at); }}>Not now</Button>
+                <Button size="sm" disabled={busy} onClick={() => { act.snoozeAsk(row, snoozeOptions(Date.now(), row.profile)[0].at); }}>Not now</Button>
                 <Button size="sm" variant="primary" icon={busy ? 'loading' : error ? 'refresh' : primary === 'Approve' ? 'check' : 'send'} disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={() => void send()}>{error ? 'Retry' : primary}</Button>
               </span>
             )}
@@ -266,8 +263,7 @@ export function ReplyQueue({ rows, filtered = false, onClear, onAsk }: { rows: I
       }
     }
     setSending(false);
-    if (sent) haptic('success');
-    toast(sent === faq.length ? `Sent ${sent} FAQ answers` : `Sent ${sent} of ${faq.length} FAQ answers`);
+    if (sent) toast(sent === faq.length ? `Sent ${sent} FAQ answers` : `Sent ${sent} of ${faq.length} FAQ answers`);
   };
   // Dismissing keeps the drafts and sends nothing; one Undo restores each row that went through unless its status changed since.
   const dismissAll = async () => {

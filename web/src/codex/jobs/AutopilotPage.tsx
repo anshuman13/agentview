@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotConfig, AutopilotReply, AutopilotState } from '../data/store';
-import { Badge, type BadgeSpec, Button, Chip, IconButton, Row, Section, Sheet, ShowAll, Switch, TextField, useReturnFocus } from '../../ui';
+import { Badge, type BadgeSpec, Button, Chip, Dialog, IconButton, Row, Section, ShowAll, Switch, TextField, useReturnFocus } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { openTask, setView, useEscapeBack } from '../view';
 import { focusRowOnReturn } from './Autopilot';
@@ -29,7 +29,7 @@ function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () 
   const replies = all ? state.replies : state.replies.slice(0, 5);
   const spend = spendLine(state);
   return (
-    <Sheet label="Activity" onClose={onClose}>
+    <Dialog bare title="Activity" onClose={onClose}>
       {replies.length > 0 && (
         <>
           <Section label="Seen" count={state.replies.length} />
@@ -43,7 +43,7 @@ function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () 
         </>
       )}
       {spend && <Row plain className="jb-wrap" title="Spend" meta={spend} />}
-    </Sheet>
+    </Dialog>
   );
 }
 
@@ -108,16 +108,16 @@ export function AutopilotPage() {
         </div>
       </div>
       {state && c && sheet === 'info' && (
-        <Sheet label="How it works" onClose={close}>
+        <Dialog bare title="How it works" onClose={close}>
           <Row plain className="jb-wrap" title="How it works"
             meta={c.auto_send && c.away.from && c.away.to
               ? <><span>{`From ${day(c.away.from)} to ${day(c.away.to)} it answers simple questions itself when the thread or your wiki has the answer, and sends one holding note${c.away.backup ? `, naming ${c.away.backup}` : ''}.`}</span><br /><span>Urgent asks and people on the never-answer list always come to you.</span></>
               : <><span>Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.</span><br /><span>Nothing goes out on its own.</span></>} />
           <div className="jb-fields"><Button onClick={() => setView({ list: 'today', open: null, person: null })}>Open the Reply queue</Button></div>
-        </Sheet>
+        </Dialog>
       )}
       {state && c && sheet === 'away' && (
-        <Sheet label="Away" onClose={close}>
+        <Dialog bare title="Away" onClose={close}>
           <Section label="Away" />
           <div className="jb-fields">
             <div className="jb-when">
@@ -128,33 +128,33 @@ export function AutopilotPage() {
             {field('backup', 'Backup', 'Who covers while you are away')}
             {field('note', 'Away note', 'Extra line for the holding note')}
           </div>
-        </Sheet>
+        </Dialog>
       )}
       {state && c && sheet === 'covers' && (
-        <Sheet label="Covers" onClose={close}>
+        <Dialog bare title="Covers" onClose={close}>
           <Section label="Covers" />
           <div className="jb-fields" role="group" aria-label="Covers">
             <Chip on={c.dms} aria-pressed={c.dms} onClick={() => void save({ dms: !c.dms })}>DMs</Chip>
             {state.watched.map((n) => <Chip key={n} on={state.covered.includes(n)} aria-pressed={state.covered.includes(n)} onClick={() => toggleChannel(n)}>#{n}</Chip>)}
           </div>
-        </Sheet>
+        </Dialog>
       )}
       {state && c && sheet === 'never' && (
-        <Sheet label="Never answers" onClose={close}>
+        <Dialog bare title="Never answers" onClose={close}>
           <Section label="Never answers" />
           <div className="jb-fields">
             {field('manager', 'Manager', 'Your manager, name or Slack user id')}
             {field('escalate', 'Never answer', 'Names or Slack user ids, comma separated')}
           </div>
-        </Sheet>
+        </Dialog>
       )}
       {state && c && sheet === 'model' && (
-        <Sheet label="Model" onClose={close}>
+        <Dialog bare title="Model" onClose={close}>
           <Section label="Model" />
           <div className="jb-fields" role="group" aria-label="Draft model">
             {(['sonnet', 'opus'] as const).map((m) => <Chip key={m} on={c.model === m} aria-pressed={c.model === m} onClick={() => { if (c.model !== m) void save({ model: m }); }}>{m === 'opus' ? 'Opus' : 'Sonnet'}</Chip>)}
           </div>
-        </Sheet>
+        </Dialog>
       )}
       {state && sheet === 'activity' && <ActivitySheet state={state} onClose={close} />}
     </div>

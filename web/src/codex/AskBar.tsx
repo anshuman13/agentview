@@ -10,7 +10,6 @@ import { captureTask } from './tasks/captureTask';
 import type { ItemRow, Profile } from './data/sync';
 import { Icon } from '../ui/Icon';
 import { Chip, chipClass, Pressable, TextField, Tooltip } from '../ui';
-import { touch } from '../app/touch/touch';
 import { Voice, useDictation } from '../chat/composer/Voice';
 import { readFlag, reveal } from '../ui/util';
 import { FILTER_LABEL, type Filter } from './view';
@@ -158,7 +157,7 @@ export function Composer({ items, next, filter }: { items: ItemRow[]; next?: Mee
             onFocus={(e) => { setFocused(true); reveal(e); }}
             onBlur={() => setFocused(false)}
             onChange={(e) => { setText(e.target.value); if (!e.target.value.trim()) { setAsking(false); setNoWhen(false); setPick(null); } }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && (!touch() || e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(); } }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }}
           />
         </div>
         <div className="cp-foot">

@@ -4,9 +4,8 @@ import { ACCOUNT_LABEL } from '../../../../shared/protocol';
 import { billing, providerLabel } from '../../../../shared/providers';
 import { Icon } from '../../ui/Icon';
 import { command, spendLines, weekPace } from '../../ui/util';
-import { OFFLINE_DELAY_MS, offlineBanner, type OfflineState } from '../runtime/offlineBanner';
 import { mcpDot, useCounts } from './counts';
-import { Badge, Pressable, Tooltip } from '../../ui';
+import { Pressable, Tooltip } from '../../ui';
 import { restartText } from './restartBanner';
 
 export function Restarting() {
@@ -24,27 +23,6 @@ export function Restarting() {
         if (busy && !confirm(`Restart now? This stops ${agents ? `${agents} background agent${agents > 1 ? 's' : ''} and ` : ''}any running turn.`)) return;
         send({ type: 'restart', now: true });
       }}>Restart now</a>
-    </div>
-  );
-}
-
-export function Offline() {
-  const connected = useStore((s) => s.ui.connected);
-  const restarting = useStore((s) => s.ui.restarting);
-  const [state, setState] = useState<OfflineState>('hidden');
-  useEffect(() => {
-    if (connected) {
-      setState((s) => offlineBanner(s, 'up'));
-      return;
-    }
-    setState((s) => offlineBanner(s, 'down'));
-    const t = setTimeout(() => setState((s) => offlineBanner(s, 'elapsed')), OFFLINE_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [connected]);
-  if (connected || state !== 'shown') return null;
-  return (
-    <div className="offline-badge mobile-only">
-      <span role="status"><Badge status="waiting" reason={restarting ? 'Restarting' : 'Offline and reconnecting'} /></span>
     </div>
   );
 }

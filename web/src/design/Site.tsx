@@ -10,7 +10,7 @@ import { DEMOS } from './pages';
 import { TokenPage } from './pages/tokens';
 import { ComponentPage } from './parts';
 import { TOKEN_GROUPS, type TokenGroup } from './tokens';
-import { designPath, designSearch, designSlug, pageLink, parseDesignQuery, type Width } from './url';
+import { designPath, designSearch, designSlug, pageLink, parseDesignQuery } from './url';
 import '../styles/features/design.css';
 
 type NavGroup = { label: string; pages: { slug: string; name: string; summary: string }[] };
@@ -30,7 +30,7 @@ function Overview({ go }: { go: (slug: string) => (e: MouseEvent) => void }) {
   return (
     <article className="ds-article" data-page="overview">
       <h1 className="ds-title">Design system</h1>
-      <p className="ds-summary">Guidelines, tokens and components of AgentView, live in both themes and at desktop and phone width</p>
+      <p className="ds-summary">Guidelines, tokens and components of AgentView, live in both themes</p>
       {NAV.map((g) => (
         <section key={g.label} className="ds-overview-group">
           <h2 className="ds-nav-label">{g.label}</h2>
@@ -47,7 +47,6 @@ export function DesignPage({ path }: { path?: string } = {}) {
   const query = parseDesignQuery(location.search);
   const [theme, toggle] = useTheme();
   const themeName = useThemeName();
-  const [width, setWidth] = useState<Width>(query.width);
   const [slug, setSlug] = useState(() => designSlug(path ?? location.pathname ?? '/design'));
   useEffect(() => { if (query.theme) applyTheme(query.theme); }, []);
   useEffect(() => {
@@ -63,16 +62,11 @@ export function DesignPage({ path }: { path?: string } = {}) {
     setSlug(to);
     document.querySelector('.ds-main')?.scrollTo(0, 0);
   };
-  const phone = width === 'phone';
-  const pick = (w: Width) => {
-    setWidth(w);
-    replaceUrl(designSearch(location.search, { width: w }));
-  };
   const toggleTheme = () => {
     toggle();
     replaceUrl(designSearch(location.search, { theme: document.documentElement.dataset.theme as typeof theme }));
   };
-  const copyLink = () => copyText(pageLink(location.origin, location.search, page, themeName, width), 'Link copied');
+  const copyLink = () => copyText(pageLink(location.origin, location.search, page, themeName), 'Link copied');
   const doc = docBySlug(page);
   const Demo = DEMOS[page];
   const guide = guideBySlug(page);
@@ -92,11 +86,9 @@ export function DesignPage({ path }: { path?: string } = {}) {
       <div className="ds-main">
         <div className="ds-toolbar">
           <Chip on={theme === 'light'} onClick={toggleTheme}>{THEME_NAMES[theme]}</Chip>
-          <Chip on={!phone} onClick={() => pick('desktop')}>Desktop</Chip>
-          <Chip on={phone} onClick={() => pick('phone')}>Phone</Chip>
           <IconButton icon="link" label="Copy link to this page" size="sm" onClick={copyLink} />
         </div>
-        {phone ? <iframe key={`${theme}${page}`} className="ds-phone" aria-label="Phone width" src={`${designPath(page)}?bare&theme=${theme}`} /> : <Guard retry key={page}>{body}</Guard>}
+        <Guard retry key={page}>{body}</Guard>
       </div>
       <Toaster />
     </div>

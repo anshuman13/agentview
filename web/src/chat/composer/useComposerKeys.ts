@@ -1,6 +1,5 @@
 import type { KeyboardEvent } from 'react';
 import { send } from '../../app/store';
-import { touch } from '../../app/touch/touch';
 import { accept, nextMode } from './composerLogic';
 import type { useAutocomplete } from './useAutocomplete';
 import type { usePromptHistory } from './usePromptHistory';
@@ -42,7 +41,7 @@ export function useComposerKeys({ text, full, mode, modes, ghost, ac, h, apply, 
     if (ghost && (e.key === 'Tab' || e.key === 'ArrowRight') && el.selectionStart === text.length) { e.preventDefault(); apply(text + ghost); return; }
     if (e.key === 'ArrowUp' && (text === '' || onEntry) && !text.slice(0, el.selectionStart).includes('\n')) { e.preventDefault(); h.step(1, full, applyFull); return; }
     if (e.key === 'ArrowDown' && onEntry && !text.slice(el.selectionEnd).includes('\n')) { e.preventDefault(); h.step(-1, full, applyFull); return; }
-    if (e.key === 'Enter' && !e.shiftKey && (!touch() || e.metaKey || e.ctrlKey)) { e.preventDefault(); submit(e.metaKey || e.ctrlKey); }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(e.metaKey || e.ctrlKey); }
   };
 
   return { choose, onKeyDown };

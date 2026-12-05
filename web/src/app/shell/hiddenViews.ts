@@ -1,6 +1,6 @@
 import { createStore } from '../../ui/createStore';
 import { save, storedStrings } from '../../ui/util';
-import type { View } from './TabBar';
+import type { View } from './workbenchLogic';
 
 const KEY = 'agentview.hiddenViews';
 const FIXED: View[] = ['assistant', 'chats'];

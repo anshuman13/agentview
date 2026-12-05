@@ -1,43 +1,8 @@
 [
   {
-    "id": "tab:codex",
-    "side": "web",
-    "reason": "Android tracks it as a template in app/Shell.kt"
-  },
-  {
-    "id": "tab:chat",
-    "side": "web",
-    "reason": "Android tracks it as a template in app/Shell.kt"
-  },
-  {
-    "id": "tab:sessions",
-    "side": "web",
-    "reason": "Android tracks it as a template in app/Shell.kt"
-  },
-  {
-    "id": "more:files",
-    "side": "web",
-    "reason": "Android tracks it as a template in app/Shell.kt"
-  },
-  {
-    "id": "more:browser",
-    "side": "web",
-    "reason": "Android tracks it as a template in app/Shell.kt"
-  },
-  {
-    "id": "more:terminal",
-    "side": "web",
-    "reason": "Android tracks it as a template in app/Shell.kt"
-  },
-  {
-    "id": "more:changes",
-    "side": "web",
-    "reason": "Android tracks it as a template in app/Shell.kt"
-  },
-  {
-    "id": "more:github",
-    "side": "web",
-    "reason": "Android tracks it as a template in app/Shell.kt"
+    "id": "sheet:more",
+    "side": "android",
+    "reason": "The web app is desktop only and has no More sheet"
   },
   {
     "id": "palette:open",

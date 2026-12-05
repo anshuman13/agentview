@@ -1,6 +1,4 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
-import { Back } from '../app/touch/back';
-import { touch } from '../app/touch/touch';
 import { Icon } from './Icon';
 import { anchorPosition, rovingNext, useReturnFocus } from './a11y';
 
@@ -21,7 +19,7 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   useReturnFocus();
-  useEffect(() => { if (!touch()) input.current?.focus(); }, []);
+  useEffect(() => { input.current?.focus(); }, []);
   const results = [...items.filter((i) => (i.label + ' ' + (i.detail ?? '')).toLowerCase().includes(q.toLowerCase())), ...(extra?.(q.trim()) ?? [])];
 
   return (
@@ -70,7 +68,6 @@ export function Overlay({ label, className, anchored, position, onClose, childre
 }) {
   return (
     <div className={`overlay ${anchored ? 'anchored' : ''}`} onClick={onClose}>
-      <Back close={onClose} />
       <div className={className} role="dialog" aria-modal="true" aria-label={label} style={position} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>

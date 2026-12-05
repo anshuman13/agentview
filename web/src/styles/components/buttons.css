@@ -8,19 +8,19 @@ button {
   font: inherit;
   line-height: var(--line-sm);
 }
-@media (hover: hover) { button:hover { background: var(--selected); } }
+button:hover { background: var(--selected); }
 button.primary { background: var(--accent-fill); color: var(--on-accent); }
-@media (hover: hover) { button.primary:hover { background: color-mix(in oklch, var(--accent) 85%, var(--fg-strong)); } }
+button.primary:hover { background: color-mix(in oklch, var(--accent) 85%, var(--fg-strong)); }
 button.primary:disabled { opacity: 0.5; cursor: default; }
 button.active { color: var(--fg); }
 button.destructive { background: color-mix(in srgb, var(--err) var(--tint), transparent); color: color-mix(in srgb, var(--err) 65%, var(--fg)); }
-@media (hover: hover) { button.destructive:hover { background: color-mix(in srgb, var(--err) calc(var(--tint) * 1.5), transparent); } }
+button.destructive:hover { background: color-mix(in srgb, var(--err) calc(var(--tint) * 1.5), transparent); }
 
 .icon-btn {
   width: var(--size-md); height: var(--size-md); padding: 0; flex: none; border: 0; border-radius: var(--radius);
   position: relative; background: transparent; color: var(--fg-muted); display: inline-flex; align-items: center; justify-content: center;
 }
-@media (hover: hover) { .icon-btn:hover:not(:disabled) { color: var(--fg); } }
+.icon-btn:hover:not(:disabled) { color: var(--fg); }
 .icon-btn:disabled { opacity: 0.4; cursor: default; }
 
 .btn {
@@ -29,12 +29,9 @@ button.destructive { background: color-mix(in srgb, var(--err) var(--tint), tran
   color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--radius);
 }
 .btn { background: transparent; }
-@media (hover: hover) { .btn:hover { background: transparent; } }
-@media (hover: hover) { .btn:hover:not(:disabled) { background: var(--hover); } }
+.btn:hover { background: transparent; }
+.btn:hover:not(:disabled) { background: var(--hover); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-@media (max-width: 900px) {
-  .btn { height: var(--touch); padding: 0 var(--sp-6); font-size: var(--fs-md); }
-}
 
 /* Design system (docs/design-system.md): Button stacks variant and size classes on .btn; IconButton on .icon-btn. iOS styles: filled, tinted, gray, plain. */
 .btn.btn-sm, .btn.btn-md, .btn.btn-lg { position: relative; border: 0; border-radius: var(--radius); font-weight: 500; }
@@ -62,7 +59,7 @@ button.destructive { background: color-mix(in srgb, var(--err) var(--tint), tran
 :is(.btn.btn-filled, .btn.btn-tinted, .btn.btn-gray, .btn.btn-plain, .btn.btn-danger, .icon-btn, .chip.chip-btn):is(:hover, :focus-visible, :active):not(:disabled) {
   background: linear-gradient(color-mix(in srgb, var(--layer, currentColor) var(--state), transparent) 0 0), var(--fill);
 }
-@media (hover: hover) { :is(.btn, .icon-btn, .chip-btn):hover:not(:disabled) { --state: var(--layer-hover, var(--state-hover)); } }
+:is(.btn, .icon-btn, .chip-btn):hover:not(:disabled) { --state: var(--layer-hover, var(--state-hover)); }
 :is(.btn, .icon-btn, .chip-btn):focus-visible:not(:disabled) { --state: var(--state-focus); }
 :is(.btn, .icon-btn, .chip-btn):active:not(:disabled) { --state: var(--layer-hover, var(--state-press)); }
 .icon-btn { cursor: pointer; text-decoration: none; }
@@ -70,18 +67,9 @@ button.destructive { background: color-mix(in srgb, var(--err) var(--tint), tran
 .icon-btn.icon-btn-md { width: var(--control-md); height: var(--control-md); border-radius: var(--radius); }
 .icon-btn.on { color: var(--accent-text); }
 :is(.btn, .icon-btn, .chip-btn):focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
-@media (pointer: coarse) {
-  .btn:is(.btn-sm, .btn-md)::after { content: ''; position: absolute; inset: min(0px, calc((100% - var(--touch)) / 2)) 0; }
-  .icon-btn:is(.icon-btn-sm, .icon-btn-md) { width: var(--touch); height: var(--touch); }
-}
-@media (max-width: 480px) {
-  .btn:is(.btn-sm, .btn-md)::after { content: ''; position: absolute; inset: min(0px, calc((100% - var(--touch)) / 2)) 0; }
-  .icon-btn:is(.icon-btn-sm, .icon-btn-md)::after, .chip.chip-btn:not(select)::after { content: ''; position: absolute; inset: min(0px, calc((100% - var(--touch)) / 2)); }
-  select.chip.chip-btn { min-height: var(--touch); }
-}
 
 /* Pressable (ui/Button.tsx): a button with no chrome, for clickable text, titles and tiles laid out by the feature. */
 button:where(.ui-pressable) { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .ui-pressable:disabled { cursor: default; }
 .ui-pressable-link { color: var(--accent-text); }
-@media (hover: hover) { .ui-pressable-link:hover { text-decoration: underline; } }
+.ui-pressable-link:hover { text-decoration: underline; }

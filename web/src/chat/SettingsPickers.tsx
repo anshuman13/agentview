@@ -1,9 +1,7 @@
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { useStore } from '../app/store';
 import { setAccount, setEffort, setMode, setModel } from './chatActions';
-import { QuickPick, Row, Section, Sheet } from '../ui';
-import { Icon } from '../ui/Icon';
-import { useNarrow } from '../app/shell/useNarrow';
+import { QuickPick } from '../ui';
 import { ACCOUNT_LABEL, ACCOUNT_NOTE, EFFORT_NOTE } from '../../../shared/protocol';
 import { modelRow, modeSteps, newestModels } from '../../../shared/providers';
 import { effortChoices } from './capabilitiesLogic';
@@ -12,29 +10,9 @@ import { rememberModel } from '../app/newChat';
 
 const OLDER = '\0older';
 
-type Props = { pick: Pick; close: () => void; back: () => void };
+type Props = { pick: Pick; close: () => void };
 
-export function SheetRows({ items, current, onPick }: { items: readonly (ComponentProps<typeof QuickPick>['items'][number] & { picker?: boolean })[]; current?: string | null; onPick: (value: string) => void }) {
-  return (
-    <div className="ui-group">
-      {items.map((i) => <Row key={i.value} title={i.label} meta={i.detail} trailing={i.value === current ? <Icon name="check" small /> : i.picker && <Icon name="chevron-right" small />} disabled={i.disabled} onClick={() => onPick(i.value)} />)}
-    </div>
-  );
-}
-
-export function ChoicePick({ back, ...props }: ComponentProps<typeof QuickPick> & { back: () => void }) {
-  const narrow = useNarrow();
-  if (!narrow) return <QuickPick {...props} />;
-  return (
-    <Sheet label={props.title} onClose={back}>
-      <Section label={props.title} />
-      {props.note && <p className="muted small pick-note">{props.note}</p>}
-      <SheetRows items={props.items} current={props.current} onPick={props.onPick} />
-    </Sheet>
-  );
-}
-
-export function ModelPick({ pick, close, back }: Props) {
+export function ModelPick({ pick, close }: Props) {
   const { model, models } = useChatSettings();
   const provider = useStore((s) => s.session.provider);
   const [all, setAll] = useState(false);
@@ -42,8 +20,7 @@ export function ModelPick({ pick, close, back }: Props) {
   const newest = newestModels(models, row);
   const more = all ? 0 : models.length - newest.length;
   return (
-    <ChoicePick
-      back={back}
+    <QuickPick
       anchor={pick.at}
       title="Select model"
       current={row}
@@ -62,11 +39,10 @@ export function ModelPick({ pick, close, back }: Props) {
   );
 }
 
-export function EffortPick({ pick, close, back }: Props) {
+export function EffortPick({ pick, close }: Props) {
   const { effort, model, models } = useChatSettings();
   return (
-    <ChoicePick
-      back={back}
+    <QuickPick
       anchor={pick.at}
       title="Select effort"
       note={EFFORT_NOTE}
@@ -78,12 +54,11 @@ export function EffortPick({ pick, close, back }: Props) {
   );
 }
 
-export function AccountPick({ pick, close, back }: Props) {
+export function AccountPick({ pick, close }: Props) {
   const account = useStore((s) => s.session.account) ?? 'main';
   const accounts = useStore((s) => s.session.accounts) ?? [];
   return (
-    <ChoicePick
-      back={back}
+    <QuickPick
       anchor={pick.at}
       title="Select Claude account"
       current={account}
@@ -94,11 +69,10 @@ export function AccountPick({ pick, close, back }: Props) {
   );
 }
 
-export function ModePick({ pick, close, back }: Props) {
+export function ModePick({ pick, close }: Props) {
   const { mode, review, menu } = useChatSettings();
   return (
-    <ChoicePick
-      back={back}
+    <QuickPick
       anchor={pick.at}
       title="Permission mode"
       current={menu.checked}

@@ -33,7 +33,7 @@ describe('ui index', () => {
   const names = exported();
 
   it('exports the primitives and their Props types', () => {
-    for (const n of ['Button', 'IconButton', 'Chip', 'Row', 'Section', 'Sheet', 'Menu', 'Badge', 'Card', 'Panel', 'Skeleton', 'AskRow', 'Confirm', 'QuickPick', 'useRovingFocus']) expect(names).toContain(n);
+    for (const n of ['Button', 'IconButton', 'Chip', 'Row', 'Section', 'Menu', 'Badge', 'Card', 'Panel', 'Skeleton', 'AskRow', 'Confirm', 'QuickPick', 'useRovingFocus']) expect(names).toContain(n);
     const index = readFileSync(join(uiDir, 'index.ts'), 'utf8');
     for (const m of index.matchAll(/^import \{([^}]*)\} from '\.\/[A-Z]/gm)) for (const n of m[1].split(',').map((s) => s.trim())) expect(index, `${n}Props`).toContain(`export type ${n}Props =`);
   });

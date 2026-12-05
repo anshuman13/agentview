@@ -1,14 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { createStore } from '../ui/createStore';
 import { track } from '../app/featureUse';
-import { useBack } from '../app/touch/back';
 import { rowKey, type Profile } from './data/sync';
 import { errorText } from './data/tasks/engine';
 import { seriesKey, seriesTitleOf } from './data/meetings/meetings';
 import type { Meeting } from './data/wiki/wiki';
-import { clearScroll, saveScroll, takeScroll } from './scrollStore';
-import { PHONE, toast } from '../ui';
-import { narrow } from '../app/shell/useNarrow';
+import { clearScroll, takeScroll } from './scrollStore';
+import { toast } from '../ui';
 import { copyText as copyToClipboard } from '../ui/util';
 
 export type List = 'today' | 'tasks' | 'summary' | 'meetings' | 'jobs' | 'wiki' | 'goals' | 'search';
@@ -35,15 +33,6 @@ function saveSpot(list: List) {
   const scroller = at?.closest<HTMLElement>('.wk-scroll, .as-scroll');
   if (!at || !scroller) return;
   spot = { list, scroll: scroller.scrollTop, index: [...scroller.querySelectorAll(FOCUSABLE)].indexOf(at), text: at.textContent ?? '' };
-}
-
-const LIST_SCROLLER: Partial<Record<List, string>> = { tasks: '.as-scroll', meetings: '.wk-scroll' };
-
-function saveListScroll(list: List) {
-  const selector = LIST_SCROLLER[list];
-  if (!selector || !matchMedia(PHONE).matches) return;
-  const scroller = document.querySelector(selector);
-  if (scroller) saveScroll(`${list}:${view.filter}`, scroller.scrollTop);
 }
 
 export function useSpotBack(scroller: RefObject<HTMLElement | null>, list: List) {
@@ -76,7 +65,6 @@ export const setView = (patch: Partial<View>) => {
   }
   else if (!depth(view) && depth(next)) {
     saveSpot(view.list);
-    saveListScroll(view.list);
   }
   document.documentElement.dataset.nav = depth(next) > depth(view) ? 'push' : depth(next) < depth(view) ? 'pop' : 'switch';
   view = next;
@@ -110,14 +98,8 @@ export function showHeadSearch() {
   return () => void heads--;
 }
 export function openSearch(query: string) {
-  if (!narrow()) {
-    headQuery.set({ query });
-    if (!heads) setView({ list: 'today', open: null, person: null, series: null, tag: null });
-    return;
-  }
-  searchQuery = query;
-  searchSeq++;
-  setView({ list: 'search', open: null, person: null, series: null, tag: null });
+  headQuery.set({ query });
+  if (!heads) setView({ list: 'today', open: null, person: null, series: null, tag: null });
 }
 export const searchRun = () => searchSeq;
 export function takeSearchQuery() {
@@ -168,9 +150,8 @@ export function setTasksLayout(l: TasksLayout) {
 export const snackParked = (rows: unknown[]) => toast(rows.length === 1 ? '1 change not synced, edit it to retry' : `${rows.length} changes not synced, edit them to retry`);
 export const copyText = (text: string, done: string) => void copyToClipboard(text).then(() => toast(done), () => toast('Copy failed'));
 
-// Escape (unless a field has focus, or inField is set) and the phone back button go back from a wiki page or meeting.
+// Escape (unless a field has focus, or inField is set) goes back from a wiki page or meeting.
 export function useEscapeBack(back: () => void, { inField = false } = {}) {
-  useBack(back);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;

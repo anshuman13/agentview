@@ -3,7 +3,7 @@ import { useAssistantTable, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from '../data/wiki/wiki';
 import { mentionsOf, type Mentions } from '../data/meetings/mentions';
-import { Button, Confirm, type ConfirmRequest, EmptyState, IconButton, Sheet } from '../../ui';
+import { Button, Confirm, type ConfirmRequest, Dialog, EmptyState, IconButton } from '../../ui';
 import { ShowMore, capGroups, useWindow } from '../../ui/useWindow';
 import { useEscapeBack, useView, wikiBack } from '../view';
 import { AskBar } from './AskBar';
@@ -90,9 +90,9 @@ export function WikiPage({ id }: { id: string }) {
       </div>
       {confirm && <Confirm {...confirm} onClose={() => setConfirm(null)} />}
       {asking && page && (
-        <Sheet label="Ask" onClose={() => { setAsking(false); moreBtn.current?.focus(); }}>
+        <Dialog bare title="Ask" onClose={() => { setAsking(false); moreBtn.current?.focus(); }}>
           <AskBar placeholder={`Ask about ${pageTitle(page)}`} onAsk={(q) => { const ok = ask(wikiAskText(q, pages, facts, id), page.profile); if (ok) setAsking(false); return ok; }} />
-        </Sheet>
+        </Dialog>
       )}
     </div>
   );

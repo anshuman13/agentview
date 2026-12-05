@@ -17,7 +17,6 @@
 .ag-label { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--fg-muted); margin-bottom: var(--sp-3); }
 .ag-steps-list { font-size: var(--fs-md); line-height: var(--lh-relaxed); }
 .ag-steps-list > :is(.tr-assistant, .tr-box) { margin: var(--sp-3) 0; }
-.ag-back { display: none; align-self: flex-start; align-items: center; gap: var(--sp-3); padding: 0; border: 0; background: none; color: var(--link); font-size: var(--fs-sm); cursor: pointer; }
 
 .ag.stack { margin: 0 calc(-1 * var(--sp-6)); }
 .ag.stack .ag-side { width: 100%; border-right: 0; background: none; }
@@ -25,11 +24,4 @@
 .ag.stack.picked .ag-side { display: none; }
 .ag.stack.picked .ag-detail { display: flex; }
 
-@media (max-width: 900px) {
-  .ag-side { width: 100%; border-right: 0; }
-  .ag-detail { display: none; padding: var(--sp-4) var(--sp-8) var(--sp-12); }
-  .ag.picked .ag-side { display: none; }
-  .ag.picked .ag-detail { display: flex; }
-  .ag-back { display: inline-flex; min-height: var(--touch-md); padding: 0 var(--sp-2); font-size: var(--fs-lg); }
-}
 

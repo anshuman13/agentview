@@ -70,8 +70,7 @@ export function TemplateSettings() {
 export function TemplateSheet() {
   return (
     <Template name="sheet">
-      <div className="as-sheet ds-static-sheet">
-        <div className="sheet-handle" />
+      <div className="ui-dialog ui-dialog-bare ds-static-sheet">
         <Inline gap="4"><IconButton icon="arrow-left" label="Back" size="sm" /><Heading>Snooze</Heading></Inline>
         <Panel padding="sm"><Row title="Later today" meta="16:00" onClick={noop} /><Row title="Tomorrow" meta="Wed 09:00" onClick={noop} /><Row title="Next week" meta="Mon 09:00" onClick={noop} /></Panel>
         <Button variant="filled">Pick a date</Button>
@@ -134,8 +133,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
     </Panel>
   ),
   'sheet-many-actions': () => (
-    <div className="as-sheet ds-static-sheet">
-      <div className="sheet-handle" />
+    <div className="ui-dialog ui-dialog-bare ds-static-sheet">
       <Heading>Snooze</Heading>
       <Inline gap="4" wrap><Button variant="filled">Later today</Button><Button variant="filled">Tomorrow</Button><Button variant="filled">Next week</Button><Button variant="filled">Pick a date</Button></Inline>
     </div>

@@ -5,4 +5,3 @@
 .jb-search .icon-btn { width: 24px; height: 24px; }
 .jb-output mark, .mt-transcript mark { border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-fill) 35%, transparent); color: inherit; }
 .jb-output mark.cur, .mt-transcript mark.cur { background: var(--accent-fill); color: var(--fg-strong); }
-@media (max-width: 600px) { .jb-search { flex: 1 1 100%; } }

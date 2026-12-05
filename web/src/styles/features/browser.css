@@ -11,18 +11,6 @@
 .chrome-frame { max-width: 100%; max-height: 100%; touch-action: none; user-select: none; cursor: default; }
 .chrome-kbd { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; font-size: var(--fs-2xl); }
 
-@media (max-width: 900px) {
-  .browser-bar { height: var(--touch); }
-  .browser-bar .tab-pick { max-width: calc(2.75 * var(--sp-20)); }
-  .browser-bar .icon-btn, .browser-bar select { height: var(--size-2xl); min-width: var(--size-2xl); }
-  .browser-bar input.url { height: var(--size-2xl); font-size: var(--fs-2xl); }
-  body.browser-full :is(.tabbar, .browser-bar, .editor-group > .ui-tabs) { display: none !important; }
-  body.browser-full .body { height: 100%; }
-  .browser-exit {
-    position: absolute; bottom: calc(var(--sp-6) + var(--safe-bottom)); right: var(--sp-6); z-index: var(--z-float);
-    width: var(--touch-sm); height: var(--touch-sm); border-radius: var(--radius-pill); background: var(--scrim-strong); color: var(--white);
-  }
-}
 .chrome-frame.picking { cursor: crosshair; }
 .markup-layer { position: absolute; z-index: var(--z-base); touch-action: none; cursor: crosshair; }
 .markup-layer.tool-text { cursor: text; }
@@ -31,7 +19,7 @@
   background: transparent; border: 1px dashed currentColor; border-radius: var(--radius-sm);
 }
 .markup-bar {
-  position: absolute; bottom: calc(var(--sp-6) + var(--safe-bottom)); left: 50%; transform: translateX(-50%); z-index: var(--z-float);
+  position: absolute; bottom: var(--sp-6); left: 50%; transform: translateX(-50%); z-index: var(--z-float);
   display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3);
   background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-md);
 }

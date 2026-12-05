@@ -13,7 +13,6 @@ import Panel from './panel';
 import QuickPick from './quickpick';
 import Row from './row';
 import Section from './section';
-import Sheet from './sheet';
 import Skeleton from './skeleton';
 import Stack from './stack';
 import Inline from './inline';
@@ -42,7 +41,6 @@ export const DEMOS: Record<string, ComponentType> = {
   chip: Chip,
   field: Field,
   menu: Menu,
-  sheet: Sheet,
   row: Row,
   askrow: AskRow,
   panel: Panel,

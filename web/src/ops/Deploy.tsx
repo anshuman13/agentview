@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useStore } from '../app/store';
 import { fetchDeployJob, fetchDeployStatus, rollbackDeploy, runDeploy } from './opsApi';
 import { Icon } from '../ui/Icon';
 import { Badge, Button, Confirm, type ConfirmRequest, EmptyState, IconButton, Menu, MenuItem, Row, Section } from '../ui';
 import type { DeployEnv, DeployJob, DeployStatus } from '../../../shared/protocol';
-import { ago, usePoll, useSlot } from '../ui/util';
+import { ago, usePoll } from '../ui/util';
 import '../styles/features/deploy.css';
 import { SetupButton } from './SetupButton';
 import { createStore } from '../ui/createStore';
@@ -101,7 +100,6 @@ export function Deploy() {
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const job = useJob(cwd);
   const root = useRef<HTMLDivElement>(null);
-  const slot = useSlot('page-deploy-action');
 
   const seq = useRef(0);
   const load = () => {
@@ -154,8 +152,7 @@ export function Deploy() {
   return (
     <div className="wk" ref={root}><div className="wk-scroll"><div className="mt-page">
       <section>
-      {slot && createPortal(refresh, slot)}
-      {(s || !slot) && <Section label={s?.app ?? 'Deploy'} action={
+      {<Section label={s?.app ?? 'Deploy'} action={
         <>
           {s && s.apps.length > 1 && (
             <span className="as-wrap-more">
@@ -167,7 +164,7 @@ export function Deploy() {
               )}
             </span>
           )}
-          {!slot && refresh}
+          {refresh}
         </>
       } />}
       {error && (error.includes('no deploy app')

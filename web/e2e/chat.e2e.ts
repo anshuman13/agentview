@@ -6,10 +6,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 test.describe.configure({ mode: 'serial' });
 
 let page: Page;
-let phone = false;
 
 test.beforeAll(async ({ browser }, info) => {
-  phone = info.project.name === 'phone';
   page = await browser.newPage(info.project.use);
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/?chat=c1');
@@ -144,16 +142,12 @@ test('tool calls open beside the chat or as their own screen', async () => {
   await expect(work).toBeVisible();
   await inViewport(work.locator('.tr-box').filter({ hasText: 'login.ts' }));
   expect(await noSideScroll()).toBe(true);
-  if (phone) {
-    await work.getByRole('button', { name: 'Back' }).click();
-  } else {
-    // They open in the editor area left of the chat, which keeps a readable width.
-    const chat = (await page.locator('.brief').boundingBox())!;
-    expect(chat.width).toBeGreaterThanOrEqual(400);
-    const box = (await work.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(chat.x + 1);
-    await page.getByRole('button', { name: 'Close tool calls', exact: true }).click();
-  }
+  // They open in the editor area left of the chat, which keeps a readable width.
+  const chat = (await page.locator('.brief').boundingBox())!;
+  expect(chat.width).toBeGreaterThanOrEqual(400);
+  const box = (await work.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(chat.x + 1);
+  await page.getByRole('button', { name: 'Close tool calls', exact: true }).click();
   await expect(work).toBeHidden();
 });
 
@@ -183,22 +177,12 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(open.own).toBe(open.syn);
     await step.locator('.tr-text').click();
     await expect(step.locator('.tr-detail')).toBeHidden();
-    if (phone) await work.getByRole('button', { name: 'Back' }).click();
-    else await page.getByRole('button', { name: 'Close tool calls', exact: true }).click();
+    await page.getByRole('button', { name: 'Close tool calls', exact: true }).click();
     await expect(work).toBeHidden();
-    await page.waitForFunction(() => !history.state?.av);
   });
 }
 
 test('top-left button toggles the sidebar', async () => {
-  if (phone) {
-    const chats = page.getByRole('button', { name: 'Chats', exact: true });
-    await inViewport(chats);
-    expect((await chats.boundingBox())!.x).toBeLessThan(60);
-    await chats.click();
-    await expect(page.locator('.ui-row-title').filter({ hasText: 'Build: e2e suite' })).toBeVisible();
-    return;
-  }
   const toggle = page.getByRole('button', { name: 'Hide the sidebar' });
   const b = (await toggle.boundingBox())!;
   expect(b.x).toBeLessThan(60);
@@ -215,7 +199,7 @@ test('top-left button toggles the sidebar', async () => {
 test('session list rows stay one line each with the chat branch only', async () => {
   const rows = page.locator('.chats .chat-row');
   await expect(rows.filter({ hasText: 'Detached checkout' })).toBeVisible();
-  // On the phone the list slides in after the Chats tap; measure once it has stopped.
+  // Measure once any list animation has stopped.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
   const list = (await page.locator('.chats').boundingBox())!;
   for (const row of await rows.all()) {
@@ -240,7 +224,6 @@ test('session list rows stay one line each with the chat branch only', async () 
 });
 
 test('the activity bar menu lists each view on one line inside the menu', async () => {
-  if (phone) return;
   await page.getByRole('button', { name: 'Explorer', exact: true }).click({ button: 'right' });
   const menu = page.getByRole('menu');
   await inViewport(menu);
@@ -258,12 +241,7 @@ test('the activity bar menu lists each view on one line inside the menu', async 
 test('Changes menus open beside their button without scrolling the page', async ({ browser }, info) => {
   const p = await browser.newPage(info.project.use);
   await p.goto('/?chat=c1');
-  if (phone) {
-    await p.getByRole('button', { name: 'More', exact: true }).last().click();
-    await p.getByRole('button', { name: /Source control/ }).first().click();
-  } else {
-    await p.getByRole('button', { name: 'Source control', exact: true }).click();
-  }
+  await p.getByRole('button', { name: 'Source control', exact: true }).click();
   const row = p.locator('.scm-row').filter({ hasText: 'login.ts' }).first();
   await expect(row).toBeVisible();
   const vw = p.viewportSize()!;
@@ -276,7 +254,7 @@ test('Changes menus open beside their button without scrolling the page', async 
     expect(m.x).toBeGreaterThanOrEqual(0);
     expect(m.x + m.width).toBeLessThanOrEqual(vw.width);
     expect(m.y + m.height).toBeLessThanOrEqual(vw.height);
-    if (!phone) expect(Math.abs(m.y - (t.y + t.height))).toBeLessThanOrEqual(8);
+    expect(Math.abs(m.y - (t.y + t.height))).toBeLessThanOrEqual(8);
     expect(await p.evaluate(() => [scrollY, document.documentElement.scrollTop, document.body.scrollTop])).toEqual([0, 0, 0]);
     await p.keyboard.press('Escape');
     await expect(menu).toBeHidden();
@@ -288,11 +266,28 @@ test('Changes menus open beside their button without scrolling the page', async 
   const opts = p.getByRole('button', { name: 'Diff options' });
   await opts.click();
   await near(opts);
-  // Touch rows keep their own actions and More; Open file and Mark as viewed are in More.
-  if (phone) await expect(row.getByRole('button', { name: 'Open File' })).toBeHidden();
   const commits = (await p.locator('.scm-commits').boundingBox())!;
   const files = (await p.locator('.scm-commits + .gh-group').boundingBox())!;
   expect(Math.abs(commits.x - files.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(commits.width - files.width)).toBeLessThanOrEqual(1);
+  await p.close();
+});
+
+test('the layout fits a 700px window and folds the sidebar below it', async ({ browser }, info) => {
+  const p = await browser.newPage(info.project.use);
+  await p.goto('/?chat=c1');
+  const sidebar = p.locator('.sidebar');
+  const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth);
+  await expect(sidebar).toBeVisible();
+  for (const width of [700, 690, 1280]) {
+    await p.setViewportSize({ width, height: 800 });
+    if (width < 700) await expect(sidebar).toBeHidden();
+    else await expect(sidebar).toBeVisible();
+    await expect(p.locator('.activitybar')).toBeVisible();
+    await expect(p.locator('.brief')).toBeVisible();
+    expect(await fits()).toBe(true);
+    const brief = (await p.locator('.brief').boundingBox())!;
+    expect(brief.x + brief.width).toBeLessThanOrEqual(width + 1);
+  }
   await p.close();
 });
