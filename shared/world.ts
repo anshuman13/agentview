@@ -409,41 +409,59 @@ function usdRate(quotes: Record<string, WorldQuote>, currency: string): number |
 
 const NONE: Changes = { day: null, m1: null, ytd: null, y1: null, y5: null, y10: null };
 
+const empty = () => ({ last: null, dayAbs: null, changes: NONE, day: null, stale: false, at: null, spark: { closes: [], up: null }, cap: null });
+
+function resolvedOf(e: WorldEntry, world: WorldState): Resolved | undefined {
+  return world.resolved[e.key] ?? (e.conid ? { status: 'ok', conid: e.conid, exchange: e.quote } as Resolved : undefined);
+}
+
+function rowBase(e: WorldEntry, proxy: WorldEntry | undefined) {
+  return {
+    key: e.key, name: e.name, symbol: e.symbol, kind: e.kind, country: e.country, currency: proxy?.currency ?? e.currency,
+    via: proxy ? `via ${proxy.symbol} (ETF)` : null, label: e.symbol === 'COIL' && e.secType === 'FUT' ? ROLLED_LABEL : null,
+  };
+}
+
+function dayPctOf(q: WorldQuote | undefined): number | null {
+  const prior = q?.priorClose ?? (q?.last != null && q.change != null ? q.last - q.change : null);
+  return q?.change != null && prior ? round((q.change / prior) * 100, 2) : null;
+}
+
+// Market cap in USD; GBP prices on LSE are in pence. None for a proxied entry or one without shares or an FX rate.
+function marketCap(e: WorldEntry, raw: number | null, quotes: Record<string, WorldQuote>, proxied: boolean): number | null {
+  const rate = usdRate(quotes, e.currency);
+  const pence = e.currency === 'GBP' && e.exchange === 'LSE' ? 100 : 1;
+  return e.shares && raw != null && rate != null && !proxied ? Math.round((e.shares * raw * rate) / pence) : null;
+}
+
 // One row: an unavailable entry has no numbers; an index without its own data shows its proxy ETF, labelled. The quote's
 // day is in the region's zone, and a quote older than the region's last synced day is marked stale (shown with its date).
 // Without a quote the newest stored close stands in, stale with its day.
 export function worldRow(e: WorldEntry, world: WorldState, closes: Record<string, Bar[]>, now: number): WorldRow {
   const region = REGION_BY_ID.get(e.region)!;
   const today = zoneTime(now, region.zone).day;
-  const r = world.resolved[e.key] ?? (e.conid ? { status: 'ok', conid: e.conid, exchange: e.quote } as Resolved : undefined);
+  const r = resolvedOf(e, world);
   const proxy = r?.status === 'ok' && r.via ? BY_KEY.get(r.via) : undefined;
-  const base = {
-    key: e.key, name: e.name, symbol: e.symbol, kind: e.kind, country: e.country, currency: proxy?.currency ?? e.currency,
-    via: proxy ? `via ${proxy.symbol} (ETF)` : null, label: e.symbol === 'COIL' && e.secType === 'FUT' ? ROLLED_LABEL : null,
-  };
-  const empty = { last: null, dayAbs: null, changes: NONE, day: null, stale: false, at: null, spark: { closes: [], up: null }, cap: null };
-  if (!r) return { ...base, status: 'pending', reason: null, ...empty };
-  if (r.status === 'unavailable') return { ...base, status: 'unavailable', reason: r.reason, ...empty };
+  const base = rowBase(e, proxy);
+  if (!r) return { ...base, status: 'pending', reason: null, ...empty() };
+  if (r.status === 'unavailable') return { ...base, status: 'unavailable', reason: r.reason, ...empty() };
   const key = proxy?.key ?? e.key;
   const scale = e.scale ?? 1;
+  const bars = closes[key] ?? [];
   const q = world.quotes[key];
-  const prior = q?.priorClose ?? (q?.last != null && q.change != null ? q.last - q.change : null);
-  const dayPct = q?.change != null && prior ? round((q.change / prior) * 100, 2) : null;
-  const top = q ? undefined : (closes[key] ?? []).filter((b) => b.day <= today).at(-1);
+  const top = q ? undefined : bars.filter((b) => b.day <= today).at(-1);
   const raw = q?.last ?? top?.close ?? null;
   const day = q ? zoneTime(q.at, region.zone).day : top?.day ?? null;
   const synced = world.regions[e.region]?.synced;
-  const spark = sparkline(closes[key] ?? [], today);
-  const pence = e.currency === 'GBP' && e.exchange === 'LSE' ? 100 : 1;
-  const rate = usdRate(world.quotes, e.currency);
+  const spark = sparkline(bars, today);
   return {
     ...base, status: 'ok', reason: null,
     last: raw != null ? round(raw * scale, 6) : null,
     dayAbs: q?.change != null ? round(q.change * scale, 6) : null,
-    changes: changes(closes[key] ?? [], q ? { last: q.last, dayPct, day } : null, today),
+    changes: changes(bars, q ? { last: q.last, dayPct: dayPctOf(q), day } : null, today),
     day, stale: !!top || !!(day && synced && day < synced), at: q?.at ?? null,
     spark: { ...spark, closes: spark.closes.map((c) => round(c * scale, 6)) },
-    cap: e.shares && raw != null && rate != null && !proxy ? Math.round((e.shares * raw * rate) / pence) : null,
+    cap: marketCap(e, raw, world.quotes, !!proxy),
   };
 }
 
