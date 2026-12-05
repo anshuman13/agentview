@@ -5,6 +5,7 @@ import { savedChat } from '../agent/allChats.js';
 import { isProvider, provider, providerOf, providerOptions, rememberProvider, transcriptPath } from '../agent/registry.js';
 import { removeChat } from '../agent/claude/pins.js';
 import { AgentSession } from '../session/session.js';
+import { phoneAlarm } from './phoneAlarm.js';
 import { READY, firstSentence } from '../session/runs.js';
 import { latestOf, linkSubChat, rootOf } from '../session/subChats.js';
 import { linkSpawned } from '../session/spawned.js';
@@ -86,6 +87,7 @@ export async function createChat(cwd: string, resume?: string, title = '', fork 
   if (job) runs.update(job.id, { chatId: chat.id });
   chat.onJobTurn = (id, failed) => void reviewJob(chat, id, failed);
   chat.startBuild = buildChat;
+  chat.phoneAlarm = phoneAlarm;
   await chat.loadHistory();
   await chat.hooks.load();
   chat.onMessage((m) => onChatMessage(chat, m));

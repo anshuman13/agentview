@@ -22,7 +22,6 @@ import { RunLinks } from './runLinks.js';
 import { BuildLoop } from './build.js';
 import { SESSION_COMMANDS, sessionCommands, withSessionCommands } from './commands.js';
 import { Runs } from './runs.js';
-import { phoneAlarm } from '../host/phoneAlarm.js';
 import { SessionSettings } from './settings.js';
 import { Stopper } from './stopper.js';
 import { Turn } from './turn.js';
@@ -159,7 +158,7 @@ export class AgentSession implements AgentHost {
     this.pushEvent({ id: randomUUID(), kind: 'status', text, at, ...(done && { done }), ...(next && { next }) });
   }
 
-  phoneAlarm = phoneAlarm;
+  phoneAlarm: AgentHost['phoneAlarm'] = async () => 'No phone connected: tell the user to open AgentView on the phone';
 
   openFile(file: string, line?: number) {
     this.emit({ type: 'open_file', path: file, ...(line && { line }) });
