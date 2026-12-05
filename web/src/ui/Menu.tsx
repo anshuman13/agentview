@@ -1,6 +1,7 @@
 import { Children, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ComponentPropsWithoutRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { IconButton } from './Button';
 import { cx } from './util';
 import { leaveCopy } from './sheetLeave';
 
@@ -146,3 +147,22 @@ export function MenuItem({ icon, spin, danger, href, shortcut, className, childr
 }
 
 export const MenuSeparator = () => <div role="separator" className="ui-menu-sep" />;
+
+// The small "More" icon button that toggles a Menu of children under it. button lets the caller keep the ref to refocus it.
+export function MoreMenu({ open, setOpen, icon = 'kebab-horizontal', className, button, children }: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  icon?: string;
+  className?: string;
+  button?: RefObject<HTMLButtonElement | null>;
+  children?: ReactNode;
+}) {
+  const own = useRef<HTMLButtonElement>(null);
+  const ref = button ?? own;
+  return (
+    <span className={className}>
+      <IconButton ref={ref} size="sm" icon={icon} label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      {open && <Menu trigger={ref} onClose={() => setOpen(false)}>{children}</Menu>}
+    </span>
+  );
+}

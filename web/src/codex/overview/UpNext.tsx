@@ -1,12 +1,12 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import type { UpNextRow } from '../../../../shared/overview';
 import type { Meeting } from '../data/wiki/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
 import { Badge } from '../../ui/Badge';
-import { Button, IconButton } from '../../ui/Button';
-import { Menu, MenuItem } from '../../ui/Menu';
+import { Button } from '../../ui/Button';
+import { MenuItem, MoreMenu } from '../../ui/Menu';
 import { Row } from '../../ui/Row';
 import { Section, sectionCount } from '../../ui/Section';
 import { AskRow } from '../../ui/AskRow';
@@ -34,7 +34,6 @@ export function doToday(act: Pick<ReturnType<typeof useActions>, 'edit'>, task: 
 export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint, now, onPrep }: { rows: UpNextRow[]; count: number; need: (key: string) => ReactNode; onMore: () => void; meeting?: Meeting; task?: ItemRow; undated?: boolean; hint?: string; now: number; onPrep: () => void }) {
   const act = useActions();
   const [menu, setMenu] = useState(false);
-  const more = useRef<HTMLButtonElement>(null);
   const calendar = meeting?.id.startsWith('cal:') ? safeHref(meeting.calendar_url) : undefined;
   const due = task && atTime(task.at);
   const titles = useMeetingTitles();
@@ -46,16 +45,11 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
       trailing={(
         <span className="ov-actions" onClick={stop}>
           {meetingBadge(meeting, now) && <Badge status="running" label="Live" />}
-          <span className="ov-more">
-            <IconButton ref={more} size="sm" icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
-            {menu && (
-              <Menu trigger={more} onClose={() => setMenu(false)}>
-                {!isSolo(meeting) && <MenuItem icon="sparkle" onClick={() => { setMenu(false); onPrep(); }}>Prep</MenuItem>}
-                {calendar && <MenuItem icon="calendar" href={calendar} onClick={() => setMenu(false)}>Open calendar</MenuItem>}
-                <MenuItem icon="edit" onClick={() => { setMenu(false); openMeetingNotes(meeting); }}>Notes</MenuItem>
-              </Menu>
-            )}
-          </span>
+          <MoreMenu className="ov-more" open={menu} setOpen={setMenu}>
+            {!isSolo(meeting) && <MenuItem icon="sparkle" onClick={() => { setMenu(false); onPrep(); }}>Prep</MenuItem>}
+            {calendar && <MenuItem icon="calendar" href={calendar} onClick={() => setMenu(false)}>Open calendar</MenuItem>}
+            <MenuItem icon="edit" onClick={() => { setMenu(false); openMeetingNotes(meeting); }}>Notes</MenuItem>
+          </MoreMenu>
         </span>
       )} />
   );
