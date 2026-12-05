@@ -30,7 +30,7 @@ export function Restarting() {
 export function McpItem() {
   const { mcp } = useCounts();
   return (
-    <Tooltip text="MCP servers"><Pressable className="item clickable" onClick={() => command('page:mcp')}>
+    <Tooltip text="MCP servers"><Pressable className="item" onClick={() => command('page:mcp')}>
       <span className={`dot ${mcpDot(mcp)}`} /> MCP {mcp.total ? `${mcp.connected}/${mcp.total}` : ''}
     </Pressable></Tooltip>
   );
@@ -40,7 +40,7 @@ export function RunsItem() {
   const { running, waiting } = useCounts();
   if (!running && !waiting) return null;
   return (
-    <Tooltip text="Loops and goals"><Pressable className="item clickable" onClick={() => command('view:chats')}>
+    <Tooltip text="Loops and goals"><Pressable className="item" onClick={() => command('view:chats')}>
       <Icon name="sync" small /> {running} running{waiting > 0 && <span className="warn"> · {waiting} need you</span>}
     </Pressable></Tooltip>
   );
@@ -79,7 +79,7 @@ export function UsageItem() {
   const usage = useUsage();
   if (!usage) return null;
   return (
-    <Tooltip text={usage.title}><Pressable className={`item clickable${usage.warn ? ' warn' : ''}`} onClick={usage.onClick}>
+    <Tooltip text={usage.title}><Pressable className={`item${usage.warn ? ' warn' : ''}`} onClick={usage.onClick}>
       <Icon name="pulse" small />
       {usage.label}
     </Pressable></Tooltip>

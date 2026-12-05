@@ -4,7 +4,7 @@ import { Button, IconButton } from './Button';
 import { Confirm } from './Confirm';
 import { Dialog } from './Dialog';
 import { anchorName, Popover } from './Popover';
-import { hideToast, Toast, toast, TOAST_MS, useToast } from './Toast';
+import { hideToast, holdToast, Toast, toast, TOAST_MS, useToast } from './Toast';
 import { showsTooltip, Tooltip } from './Tooltip';
 
 const html = renderToStaticMarkup;
@@ -146,6 +146,22 @@ describe('toast()', () => {
     toast('two', { tone: 'err', ms: 2000 });
     expect(now()).toMatchObject({ text: 'two', tone: 'err' });
     vi.advanceTimersByTime(2000);
+    expect(now()).toBeNull();
+  });
+
+  it('stops while hovered, focused or in the background and resumes with the time left', () => {
+    toast('held');
+    vi.advanceTimersByTime(1000);
+    holdToast('hover', true);
+    holdToast('window', true);
+    vi.advanceTimersByTime(20000);
+    holdToast('hover', false);
+    vi.advanceTimersByTime(20000);
+    expect(now()).not.toBeNull();
+    holdToast('window', false);
+    vi.advanceTimersByTime(TOAST_MS - 1001);
+    expect(now()).not.toBeNull();
+    vi.advanceTimersByTime(1);
     expect(now()).toBeNull();
   });
 });

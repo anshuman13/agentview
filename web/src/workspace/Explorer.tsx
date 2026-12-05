@@ -2,7 +2,7 @@ import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { findHere, useWorkspace } from '../sessions/folders';
 import { Icon } from '../ui/Icon';
-import { cssVars, IconButton, Menu, MenuItem, Row as UiRow, SearchBox, Section, Tooltip } from '../ui';
+import { cssVars, IconButton, ListRow, Menu, MenuItem, Row as UiRow, SearchBox, SectionHeader, Tooltip } from '../ui';
 import { ariaKeys, keyText } from '../app/shell/keys';
 import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
@@ -82,12 +82,14 @@ function ExplorerView({ cwd }: { cwd: string }) {
   return (
     <div className="explorer ex">
       <OpenEditors />
-      <Section label="Files" action={menu} />
-      <UiRow
+      <SectionHeader label="Files" actions={menu} />
+      <ListRow
+        size="nav"
         className="ex-folder"
-        leading={<Icon name={here.tree ? 'git-branch' : 'repo'} small />}
-        title={<Tooltip text={`${cwd}\nSwitch worktree or chat`}><span>{here.folder?.name ?? (cwd ? cwd.split('/').pop() : 'Files')}</span></Tooltip>}
-        meta={here.label}
+        icon={here.tree ? 'git-branch' : 'repo'}
+        label={here.folder?.name ?? (cwd ? cwd.split('/').pop() : 'Files')}
+        tip={`${cwd}\nSwitch worktree or chat`}
+        description={here.label}
         trailing={<Icon name="chevron-down" small />}
         onClick={() => setPicking(true)}
       />

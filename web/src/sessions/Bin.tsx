@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { deleteRequest } from './sessionApi';
 import { notice } from '../app/store';
-import { Icon } from '../ui/Icon';
-import { Button, type ConfirmRequest, IconButton, Tooltip } from '../ui';
+import { Button, type ConfirmRequest, DlIconButton, ListRow, SectionHeader } from '../ui';
 import { chatMatches } from '../../../shared/chatSearch';
 import { queryWords } from '../../../shared/match';
 import type { BinnedSession } from '../../../shared/protocol';
-import { pressable } from '../ui/util';
 import { binLeft, deleteChat, get, repoName, restoreChat, type Folder } from './folders';
 import { metaLine } from './ChatRows';
 
@@ -52,15 +50,8 @@ export function Bin({ folders, filter, ask, onRestore }: { folders: Folder[]; fi
   );
   return (
     <div className="bin">
-      <div className="row project" {...pressable(() => setOpen((v) => !v))}>
-        <span className="twistie"><Icon name={open ? 'chevron-down' : 'chevron-right'} small /></span>
-        <Icon name="trash" small />
-        <span className="name">Bin</span>
-        <span className="meta"><span className="count">{list.length}</span></span>
-        <span className="acts">
-          <IconButton icon="trash" small label="Empty bin" onClick={(e) => { e.stopPropagation(); empty(); }} />
-        </span>
-      </div>
+      <SectionHeader label="Bin" open={open} onToggle={() => setOpen((v) => !v)} count={list.length}
+        actions={<DlIconButton icon="trash" label="Empty bin" onClick={empty} />} />
       {rows}
     </div>
   );
@@ -68,13 +59,10 @@ export function Bin({ folders, filter, ask, onRestore }: { folders: Folder[]; fi
 
 export function BinRow({ b, folders, onRestore, onDelete }: { b: BinnedSession; folders: Folder[]; onRestore: () => void; onDelete: () => void }) {
   return (
-    <Tooltip text={`${b.title}\n${b.cwd}\nDeleted for good after 7 days`}><div className="row session recent">
-      <span className="name">{b.title || 'Untitled'}</span>
-      <span className="when">{metaLine(repoName(folders, b.cwd), binLeft(b.deletedAt))}</span>
-      <span className="acts">
-        <IconButton icon="discard" small label="Restore chat" onClick={onRestore} />
-        <IconButton icon="close" small label="Delete for good" onClick={onDelete} />
-      </span>
-    </div></Tooltip>
+    <ListRow size="nav" icon="trash" label={b.title || 'Untitled'} tip={`${b.title}\n${b.cwd}\nDeleted for good after 7 days`} description={metaLine(repoName(folders, b.cwd), binLeft(b.deletedAt))}
+      actions={<>
+        <DlIconButton icon="discard" label="Restore chat" onClick={onRestore} />
+        <DlIconButton icon="close" label="Delete for good" onClick={onDelete} />
+      </>} />
   );
 }

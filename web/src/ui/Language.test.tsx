@@ -36,6 +36,12 @@ describe('ListRow', () => {
     expect(s).not.toContain('src/short');
   });
 
+  it('adds a More button for a menu, in the actions slot', () => {
+    const s = html(<ListRow label="a" trailing="M" menu={<span>Rename</span>} />);
+    expect(s).toMatch(/<span class="lr-acts"><button[^>]*aria-label="More"[^>]*aria-haspopup="menu" aria-expanded="false"/);
+    expect(s).not.toContain('Rename');
+  });
+
   it('sits in a RowList tree with a label', () => {
     expect(html(<RowList label="Files"><ListRow label="a" /></RowList>)).toMatch(/^<div role="tree" aria-label="Files" class="lr-list">/);
   });

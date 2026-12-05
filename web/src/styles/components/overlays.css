@@ -5,33 +5,32 @@
 .ui-dialog-host {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
   padding: var(--sp-8); border: 0; background: transparent; color: inherit;
-  display: grid; place-items: center; animation: dialog-fade var(--dur-dialog) var(--motion-ease-in);
+  display: grid; place-items: center; animation: dialog-fade var(--t-open) var(--curve);
 }
 .ui-dialog-host:not([open]) { display: none; }
-.ui-dialog-host::backdrop { background: var(--scrim); animation: dialog-fade var(--dur-dialog) var(--motion-ease-in); }
-.ui-dialog-host.leaving { pointer-events: none; animation: dialog-fade-out var(--dur-dialog) var(--motion-ease-out) forwards; }
-.ui-dialog-host.leaving::backdrop { animation: dialog-fade-out var(--dur-dialog) var(--motion-ease-out) forwards; }
+.ui-dialog-host::backdrop { background: var(--scrim); animation: dialog-fade var(--t-open) var(--curve); }
+.ui-dialog-host.leaving { pointer-events: none; animation: dialog-fade-out var(--t-quick) var(--curve) forwards; }
+.ui-dialog-host.leaving::backdrop { animation: dialog-fade-out var(--t-quick) var(--curve) forwards; }
 .ui-dialog-static { position: static; width: auto; height: auto; padding: 0; animation: none; display: block; }
 .ui-dialog {
-  width: min(var(--column-w), 100%); background: var(--raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sheet);
-  box-shadow: var(--elev-3); padding: var(--sp-8) var(--sp-8) var(--sp-6); display: grid;
-  grid-template-columns: auto 1fr; gap: var(--sp-2) var(--sp-6); animation: dialog-in var(--dur-dialog) var(--motion-ease-in);
+  width: min(var(--column-w), 100%); background: var(--surf-overlay); border: 1px solid var(--border); border-radius: var(--r-dialog);
+  box-shadow: var(--shadow-lg); padding: var(--sp-8) var(--sp-8) var(--sp-6); display: grid;
+  grid-template-columns: auto 1fr; gap: var(--sp-2) var(--sp-6); animation: dialog-in var(--t-open) var(--curve);
 }
 .ui-dialog-plain { grid-template-columns: 1fr; }
 .ui-dialog-sm { width: min(var(--field-w), 100%); }
 .ui-dialog-lg { width: min(var(--page-w), 100%); }
 .ui-dialog-static .ui-dialog { animation: none; box-shadow: var(--elev-2); }
-:root[data-theme='light'] .ui-dialog { border-color: transparent; }
-.ui-dialog-host.leaving .ui-dialog { animation: dialog-out var(--dur-dialog) var(--motion-ease-out) forwards; }
+.ui-dialog-host.leaving .ui-dialog { animation: dialog-out var(--t-quick) var(--curve) forwards; }
 /* A bare dialog: the children fill one scrolling column box. */
-.ui-dialog-bare { display: flex; flex-direction: column; gap: 0; width: min(calc(15 * var(--sp-20)), 100%); max-height: 80vh; overflow-y: auto; padding: var(--sp-8); background: var(--group-card); }
+.ui-dialog-bare { display: flex; flex-direction: column; gap: 0; width: min(calc(15 * var(--sp-20)), 100%); max-height: 80vh; overflow-y: auto; padding: var(--sp-8); background: var(--surf-overlay); }
 .ui-dialog-bare > * { flex-shrink: 0; }
 .ui-dialog-bare input { border: 0; background: transparent; color: var(--fg); font: inherit; box-shadow: none; padding: 0; }
 .ui-dialog-bare input:focus { outline: none; box-shadow: none; }
 @keyframes dialog-fade { from { opacity: 0; } }
 @keyframes dialog-fade-out { to { opacity: 0; } }
-@keyframes dialog-out { to { transform: scale(.99); } }
-@keyframes dialog-in { from { transform: scale(.99); } }
+@keyframes dialog-out { to { transform: scale(.98); } }
+@keyframes dialog-in { from { transform: scale(.98); } }
 .ui-dialog-icon .codicon { font-size: var(--fs-6xl); }
 .ui-dialog-warn .codicon { color: var(--warn); }
 .ui-dialog-neutral .codicon { color: var(--accent-text); }
@@ -46,15 +45,17 @@
 /* Popover: top layer; anchored below or above its trigger, flipping when there is no room. */
 .ui-popover {
   position: fixed; inset: auto; margin: 0; max-width: calc(100vw - var(--sp-8)); max-height: min(70vh, var(--page-w));
-  overflow: auto; padding: var(--sp-6); border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--raised); color: var(--fg); box-shadow: var(--elev-3); z-index: var(--z-popover);
+  overflow: auto; padding: var(--sp-6); border: 1px solid var(--border); border-radius: var(--r-menu);
+  background: var(--surf-overlay); color: var(--fg); box-shadow: var(--shadow-md); z-index: var(--z-popover);
   position-try-fallbacks: flip-block, flip-inline;
 }
-.ui-popover:popover-open { animation: dialog-fade var(--dur) var(--motion-ease-in); }
-.ui-popover-bottom-start { position-area: bottom span-right; margin-top: var(--sp-3); }
-.ui-popover-bottom-end { position-area: bottom span-left; margin-top: var(--sp-3); }
-.ui-popover-top-start { position-area: top span-right; margin-bottom: var(--sp-3); }
-.ui-popover-top-end { position-area: top span-left; margin-bottom: var(--sp-3); }
+/* Popovers fade and move 4px away from their anchor in 150ms. */
+.ui-popover:popover-open { animation: pop-in var(--t-open) var(--curve); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(var(--pop-from, -4px)); } }
+.ui-popover-bottom-start { position-area: bottom span-right; margin-top: var(--space-4); }
+.ui-popover-bottom-end { position-area: bottom span-left; margin-top: var(--space-4); }
+.ui-popover-top-start { position-area: top span-right; margin-bottom: var(--space-4); --pop-from: 4px; }
+.ui-popover-top-end { position-area: top span-left; margin-bottom: var(--space-4); --pop-from: 4px; }
 .ui-popover-inline { position: static; display: block; margin: 0; box-shadow: var(--elev-2); }
 
 /* Tooltip: one caption line on the inverse surface, no arrow. */
@@ -66,22 +67,24 @@
 .ui-tooltip:popover-open { animation: dialog-fade var(--t-quick) linear; }
 .ui-tooltip.instant:popover-open { animation: none; }
 
-/* Toast: the snack look; the region holds placement so a new toast replaces the last in place. */
+/* Toast: on the overlay surface; the region holds placement so a new toast replaces the last in place. */
 .ui-toast-region {
   position: fixed; left: 50%; bottom: var(--toast-offset); transform: translateX(-50%); z-index: calc(var(--z-sheet) + 1);
   width: max-content; max-width: calc(100% - var(--sp-16)); pointer-events: none;
 }
 .ui-toast-inline { position: static; transform: none; max-width: 100%; }
 .ui-toast {
-  display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-5) var(--sp-5) var(--sp-5) var(--sp-8);
-  border-radius: var(--radius); background: var(--fg); color: var(--bg); font-size: var(--fs-md); box-shadow: var(--shadow-md);
-  pointer-events: auto; animation: ui-toast-up var(--dur) var(--ease);
+  display: flex; align-items: center; gap: var(--space-12); min-height: 36px; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12);
+  border: 1px solid var(--border); border-radius: var(--r-menu); background: var(--surf-overlay); color: var(--fg); box-shadow: var(--shadow-md);
+  font-family: var(--font-ui); font-size: var(--text-body); pointer-events: auto; animation: ui-toast-up var(--t-open) var(--curve);
 }
-.ui-toast .codicon { margin-right: calc(var(--sp-4) * -1); }
 .ui-toast-text { min-width: 0; overflow-wrap: anywhere; }
-.ui-toast .btn { color: var(--accent-text); font-weight: 600; filter: brightness(0.8); }
+.ui-toast .btn { color: var(--accent-text); font-weight: 600; }
+.ui-toast-ok > .codicon { color: var(--ok); }
+.ui-toast-err > .codicon { color: var(--err); }
+.ui-toast .codicon { margin-right: calc(var(--space-6) * -1); }
 .ui-toast-inline .ui-toast { animation: none; }
-@keyframes ui-toast-up { from { opacity: 0; transform: translateY(var(--sp-4)); } }
+@keyframes ui-toast-up { from { opacity: 0; transform: translateY(var(--space-4)); } }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-dialog-host, .ui-dialog-host::backdrop, .ui-dialog, .ui-popover:popover-open, .ui-tooltip:popover-open, .ui-toast { animation: none; }

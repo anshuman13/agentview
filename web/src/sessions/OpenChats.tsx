@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { embedded, markSeen, markUnread, notice, send, setUi, useStore } from '../app/store';
-import { Confirm, type ConfirmRequest, EmptyState, IconButton, toast } from '../ui';
+import { Confirm, type ConfirmRequest, DlIconButton, EmptyState, RowList, SectionHeader, toast } from '../ui';
 import type { LiveChat } from '../../../shared/protocol';
 import { plural, save, stored } from '../ui/util';
 import { Bin } from './Bin';
@@ -173,21 +173,22 @@ export function OpenChats() {
     <div className="sessions chats">
       <div className="sessions-bar">
         <FilterInput value={filter} set={setFilter} />
-        {done.length > 0 && <IconButton icon="check-all" label="Mark all read" onClick={markAllRead} />}
-        <IconButton icon="add" label="New session in a repo" onClick={() => setNewIn({})} />
+        {done.length > 0 && <DlIconButton toolbar icon="check-all" label="Mark all read" onClick={markAllRead} />}
+        <DlIconButton toolbar icon="add" label="New session in a repo" onClick={() => setNewIn({})} />
       </div>
+      <RowList label="Sessions" className="sessions-list">
       <NeedsYou n={shownWaiting.length} filter={filter}>
         {shownWaiting.map((c) => row(c, repoName(folders, c.cwd)))}
       </NeedsYou>
       {pinnedRows.length > 0 && (
         <div className="tree needs">
-          <div className="group">Pinned</div>
+          <SectionHeader label="Pinned" count={pinnedRows.length} />
           {pinnedRows.map((p) => (p.c ? row(p.c, p.repo) : savedRow(p.s!, p.repo)))}
         </div>
       )}
       {sectionRows.map((g) => (
         <div key={`section:${g.name}`} className="tree needs">
-          <div className="group">{g.name}<span className="count">{g.count}</span></div>
+          <SectionHeader label={g.name} count={g.count} />
           {g.rows.map((r) => (r.c ? row(r.c, r.repo) : savedRow(r.s, r.repo)))}
         </div>
       ))}
@@ -199,6 +200,7 @@ export function OpenChats() {
         <MessageHits hits={hits} filter={filter} titleOf={(id) => savedById.get(id)?.title} onOpen={openHit} />
         <Bin folders={folders} filter={filter} ask={setAsk} onRestore={(b) => setChats((l) => [{ sessionId: b.sessionId, title: b.title, cwd: b.cwd, gitBranch: null, lastModified: b.lastModified }, ...l])} />
       </div>
+      </RowList>
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {newIn && <NewChatSheet repo={newIn.repo} onClose={() => setNewIn(null)} />}
     </div>

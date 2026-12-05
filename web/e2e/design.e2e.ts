@@ -42,6 +42,25 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.locator('.sidebar').getByText('Fix the login bug').first()).toBeVisible();
     await expect(page.locator('.sidebar').getByText('e2e suite').first()).toBeVisible();
   },
+  'sidebar-hover': async (page) => {
+    await screens.sidebar(page);
+    await page.locator('.chat-row').filter({ hasText: 'Fix the login bug' }).first().hover();
+  },
+  'sidebar-menu': async (page) => {
+    await screens.sidebar(page);
+    await page.locator('.chat-row').filter({ hasText: 'Detached checkout' }).first().click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible();
+  },
+  explorer: async (page) => {
+    await page.goto('/');
+    await page.locator('.activitybar [data-view="explorer"]').click();
+    await expect(page.getByRole('tree', { name: 'Files' })).toBeVisible();
+  },
+  github: async (page) => {
+    await page.goto('/');
+    await page.locator('.activitybar [data-view="github"]').click();
+    await expect(page.locator('.sidebar').getByText('Test PR').first()).toBeVisible();
+  },
   home: async (page) => {
     await codexList(page, 'today');
     await expect(page.locator('.as-editor')).toBeVisible();
@@ -118,4 +137,37 @@ test('list rows move with arrows, Home, End and type-ahead', async ({ page }) =>
   await page.keyboard.type('add');
   await expect(tree.locator('.lr').filter({ hasText: 'Add a test' })).toBeFocused();
   await expect(tree.locator('.lr[tabindex="0"]')).toHaveCount(1);
+});
+
+// Sidebar build rows: the state, the More button and "Writing spec" stay in their places at every sidebar width, and
+// the title is cut only after the description is gone.
+test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page }) => {
+  await screens.sidebar(page);
+  const spec = page.locator('.chat-build').filter({ hasText: 'Polish the sidebar build rows' });
+  const running = page.locator('.chat-build').filter({ hasText: 'e2e suite' });
+  await expect(spec).toBeVisible();
+  let ends: number[] | null = null;
+  for (const w of [240, 300, 400]) {
+    await page.evaluate((w) => document.querySelector<HTMLElement>('.workbench')!.style.setProperty('--sidebar-w', `${w}px`), w);
+    await expect.poll(() => page.locator('.sidebar').evaluate((n) => Math.round(n.getBoundingClientRect().width))).toBe(w);
+    const side = (await page.locator('.sidebar').boundingBox())!;
+    await expect(spec.locator('.lr-desc')).toContainText('Writing spec');
+    await expect(spec.locator('.lr-trail .chat-run')).toHaveCount(0);
+    const at: number[] = [];
+    const rest = (await running.locator('.lr-rest').boundingBox())!;
+    at.push(side.x + side.width - (rest.x + rest.width));
+    for (const r of [running, spec]) {
+      await r.hover();
+      const more = (await r.getByRole('button', { name: 'More' }).boundingBox())!;
+      at.push(side.x + side.width - (more.x + more.width));
+    }
+    await page.mouse.move(640, 790);
+    if (ends) at.forEach((x, i) => expect(Math.abs(x - ends![i]), `slot ${i} at ${w}px`).toBeLessThanOrEqual(1));
+    ends ??= at;
+    const cut = await spec.evaluate((n) => {
+      const label = n.querySelector<HTMLElement>('.lr-label')!;
+      return { label: label.scrollWidth > label.clientWidth + 1, desc: (() => { const d = n.querySelector<HTMLElement>('.lr-desc')!; return d.clientWidth - parseFloat(getComputedStyle(d).paddingLeft); })() };
+    });
+    if (cut.label) expect(cut.desc, `description at ${w}px`).toBeLessThanOrEqual(1);
+  }
 });

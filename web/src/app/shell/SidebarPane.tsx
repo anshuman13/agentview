@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { AssistantNav, Changes, Explorer, GitHub, OpenChats, Sessions } from '../lazy';
 import { Guard } from './Guard';
+import { SectionHeader } from '../../ui';
 import { VIEWS } from './ActivityBar';
 import type { View } from './workbenchLogic';
 
@@ -13,7 +14,7 @@ function SidebarBody({ view }: { view: View }) {
 export function SidebarPane({ view }: { view: View }) {
   return (
     <section className="sidebar pane side">
-      {view !== 'changes' && <div className="sidebar-title">{VIEWS.find((v) => v.id === view)!.title}</div>}
+      {view !== 'changes' && <SectionHeader className="sidebar-title" label={VIEWS.find((v) => v.id === view)!.title} />}
       <SidebarBody view={view} />
     </section>
   );

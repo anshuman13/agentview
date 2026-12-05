@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { send, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { EmptyState, IconButton, Row, Section } from '../ui';
+import { DlIconButton, EmptyState, ListRow, RowList, SectionHeader } from '../ui';
 import { CheckIcon, StateChip, load, setViewOpen, useList } from './pulls';
 import type { PullRequest } from '../../../shared/protocol';
-import { ago, pressable } from '../ui/util';
+import { ago } from '../ui/util';
 import { setupFor } from './githubLogic';
 import { PullDetail } from './PullDetail';
 import '../styles/features/wiki.css';
@@ -14,19 +14,15 @@ import '../styles/features/github.css';
 function PrRow({ pr, onOpen }: { pr: PullRequest; onOpen: () => void }) {
   const chat = useStore((s) => s.live.find((c) => c.pr === pr.number));
   return (
-    <Row
-      plain
+    <ListRow
+      size="nav"
       data-pr={pr.number}
-      {...pressable(onOpen)}
-      leading={<CheckIcon state={pr.checks} />}
-      title={pr.title}
-      meta={`#${pr.number} · ${pr.author} · ${pr.branch}${pr.autoMerge ? ' · Auto-merge' : ''} · ${ago(pr.updatedAt)}`}
-      trailing={
-        <>
-          {chat && <IconButton icon="comment" label="Open chat" size="sm" title={`Open the chat that created this pull request: ${chat.title}`} onClick={(e) => { e.stopPropagation(); send({ type: 'view', id: chat.id }); }} />}
-          {pr.draft ? <span className="chip outline pill sm">Draft</span> : <StateChip state={pr.review} />}
-        </>
-      }
+      onClick={onOpen}
+      icon={<CheckIcon state={pr.checks} />}
+      label={pr.title}
+      description={`#${pr.number} · ${pr.author} · ${pr.branch}${pr.autoMerge ? ' · Auto-merge' : ''} · ${ago(pr.updatedAt)}`}
+      trailing={pr.draft ? <span className="gh-draft">Draft</span> : <StateChip state={pr.review} />}
+      actions={chat && <DlIconButton icon="comment" label={`Open the chat that created this pull request: ${chat.title}`} onClick={() => send({ type: 'view', id: chat.id })} />}
     />
   );
 }
@@ -35,8 +31,8 @@ function PrGroup({ title, empty, prs, onOpen }: { title: string; empty: string; 
   const [open, setOpen] = useState(true);
   return (
     <section>
-      <Section label={title} count={prs.length} open={open} onToggle={() => setOpen(!open)} />
-      {open && <div className="as-group">{prs.length ? prs.map((p) => <PrRow key={p.number} pr={p} onOpen={() => onOpen(p)} />) : <EmptyState size="sm" title={empty} />}</div>}
+      <SectionHeader label={title} count={prs.length} open={open} onToggle={() => setOpen(!open)} />
+      {open && (prs.length ? prs.map((p) => <PrRow key={p.number} pr={p} onOpen={() => onOpen(p)} />) : <p className="gh-empty">{empty}</p>)}
     </section>
   );
 }
@@ -52,10 +48,10 @@ function Problem({ error }: { error: string }) {
 function PrList({ onOpen }: { onOpen: (n: number) => void }) {
   const cwd = useStore((s) => s.session.cwd);
   const { prs, error, loading } = useList();
-  const refresh = <IconButton icon="refresh" label="Refresh" size="sm" spin={loading} disabled={loading} onClick={() => load(cwd, true)} />;
+  const refresh = <DlIconButton icon="refresh" label="Refresh" spin={loading} disabled={loading} onClick={() => load(cwd, true)} />;
   return (
-    <div className="wk"><div className="wk-scroll"><div className="mt-page">
-      <Section label="Pull requests" count={loading && !prs.length ? undefined : prs.length} action={refresh} />
+    <RowList label="Pull requests" className="gh-scroll">
+      <SectionHeader label="Pull requests" count={loading && !prs.length ? undefined : prs.length} actions={refresh} />
       {error ? (
         <Problem error={error} />
       ) : !prs.length ? (
@@ -67,7 +63,7 @@ function PrList({ onOpen }: { onOpen: (n: number) => void }) {
           <PrGroup title="All open" empty="No open pull requests" prs={prs} onOpen={(p) => onOpen(p.number)} />
         </>
       )}
-    </div></div></div>
+    </RowList>
   );
 }
 

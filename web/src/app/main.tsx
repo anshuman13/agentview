@@ -10,11 +10,13 @@ import '../ui/codeFont';
 import { connect } from './store';
 import { DesignPage } from './lazy';
 import { watchStill } from './stillLoops';
+import { watchChrome } from './runtime/chrome';
 
 const App = lazy(() => import('./shell/App').then((m) => ({ default: m.App })));
 
 
 watchStill();
+watchChrome();
 
 // A rebuild replaces the hashed chunks; a page from the previous build reloads instead of failing to open a pane.
 window.addEventListener('vite:preloadError', () => location.reload());

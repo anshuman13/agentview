@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { setOpened, useOpened } from './opened';
-import { EmptyState, IconButton, Row as UiRow, Section, Tooltip } from '../ui';
-import { pressable, save, stored } from '../ui/util';
+import { DlIconButton, EmptyState, ListRow, RowList, SectionHeader } from '../ui';
+import { save, stored } from '../ui/util';
 import { FileIcon } from './FileIcon';
 import { parentOf } from './useFileTree';
 
@@ -22,40 +22,40 @@ export function OpenEditors() {
 
   return (
     <>
-      <Section
+      <SectionHeader
         label="Open editors"
         count={opened.length || undefined}
         open={editorsOpen}
         onToggle={() => setEditorsOpen(!editorsOpen)}
-        action={opened.length > 0 && <IconButton icon="close-all" label="Close All Editors" size="sm" small onClick={() => { setOpened([]); setUi({ openFile: null, follow: false }); }} />}
+        actions={opened.length > 0 && <DlIconButton icon="close-all" label="Close All Editors" onClick={() => { setOpened([]); setUi({ openFile: null, follow: false }); }} />}
       />
       {editorsOpen && (
-        <div className="ex-editors">
+        <RowList label="Open editors" className="ex-editors">
           {opened.length === 0 && <EmptyState size="sm" title="No open files" hint="Files you open or the agent edits show here" />}
           {opened.map((f) => {
             const name = f.split('/').pop();
             return (
-              <UiRow
+              <ListRow
                 key={f}
-                plain
-                aria-current={f === openFile || undefined}
+                selected={f === openFile}
                 data-path={f}
-                leading={<FileIcon name={f} />}
-                title={<Tooltip text={f}><span className={`ex-name${recent.includes(f) ? ' changed' : ''}`}>{name}</span></Tooltip>}
-                meta={parentOf(f)}
-                trailing={
-                  <IconButton icon="close" label={`Close ${name}`} title="Close" size="sm" small onClick={(e) => {
-                    e.stopPropagation();
-                    const row = e.currentTarget.closest('.ui-row');
+                className={recent.includes(f) ? 'changed' : undefined}
+                icon={<FileIcon name={f} />}
+                label={name ?? f}
+                tip={f}
+                description={parentOf(f)}
+                actions={
+                  <DlIconButton icon="close" label={`Close ${name}`} onClick={(e) => {
+                    const row = e.currentTarget.closest('.lr');
                     ((row?.nextElementSibling ?? row?.previousElementSibling) as HTMLElement | null | undefined)?.focus();
                     close(f);
                   }} />
                 }
-                {...pressable(() => setUi({ openFile: f, follow: false }))}
+                onClick={() => setUi({ openFile: f, follow: false })}
               />
             );
           })}
-        </div>
+        </RowList>
       )}
     </>
   );

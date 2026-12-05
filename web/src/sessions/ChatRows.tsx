@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { embedded, markUnread, notice, rootOf, send, useStore } from '../app/store';
 import { tauriInvoke } from '../app/runtime/tauri';
 import { Icon } from '../ui/Icon';
-import { type ConfirmRequest, MenuItem, MenuSeparator, QuickPick, Row, toast, Tooltip } from '../ui';
+import { type ConfirmRequest, ListRow, MenuItem, MenuSeparator, QuickPick, toast, Tooltip } from '../ui';
 import { type ChatRun, type LiveChat, type SavedSession } from '../../../shared/protocol';
 import { providerMark, shortModel } from '../../../shared/providers';
 import { save } from '../ui/util';
@@ -84,10 +84,8 @@ function SectionPick({ id, onClose }: { id: string; onClose: () => void }) {
 export function NestedRows({ chats }: { chats?: ChatSession[] }) {
   if (!chats?.length) return null;
   return <>{chats.map((c) => (
-    <div key={c.sessionId} className="chat-row chat-build">
-      <Row lines={1} data-chat-row title={c.title} meta={since(c.lastModified)} leading={<Icon name="indent" small />} onClick={() => send({ type: 'open_session', sessionId: c.sessionId })}
-        menu={<MenuItem icon="debug-step-out" onClick={() => void nestChat(c.sessionId, '')}>Un-nest</MenuItem>} />
-    </div>
+    <ListRow key={c.sessionId} size="nav" indent={2} className="chat-row chat-build" data-chat-row icon="indent" label={c.title || 'Untitled'} description={since(c.lastModified)} onClick={() => send({ type: 'open_session', sessionId: c.sessionId })}
+      menu={<MenuItem icon="debug-step-out" onClick={() => void nestChat(c.sessionId, '')}>Un-nest</MenuItem>} />
   ))}</>;
 }
 
@@ -115,11 +113,12 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
     const t = setTimeout(() => setRetrying(false), 3000);
     return () => clearTimeout(t);
   }, [retrying, state]);
+  // j and k step like the arrow keys (RowList handles those).
   const rowKey = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const step = e.key === 'j' || e.key === 'ArrowDown' ? 1 : e.key === 'k' || e.key === 'ArrowUp' ? -1 : 0;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target !== e.currentTarget) return;
+    const step = e.key === 'j' ? 1 : e.key === 'k' ? -1 : 0;
     if (!step) return;
-    if (e.key.startsWith('Arrow')) e.preventDefault();
+    e.preventDefault();
     const rows = [...document.querySelectorAll<HTMLElement>('.chats [data-chat-row]')];
     rows[rows.indexOf(e.currentTarget) + step]?.focus();
   };
@@ -128,7 +127,7 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
       setRenaming(false);
       actions.rename(sessionId!, t);
     };
-    return <div className="chat-row"><Row plain title={<RenameInput value={title} onSave={save} onCancel={() => setRenaming(false)} />} /></div>;
+    return <ListRow size="nav" className="chat-row" icon={<StateDot state={shown} />} label={<RenameInput value={title} onSave={save} onCancel={() => setRenaming(false)} />} />;
   }
   const retry = () => {
     setRetrying(true);
@@ -141,18 +140,19 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
   };
   const saved: SavedSession = { sessionId: sessionId!, title, cwd, gitBranch: null, lastModified };
   const row = (
-    <div className={`chat-row ${unread ? 'unread' : ''}`}>
-      <Row
-        lines={1}
+    <ListRow
+        size="nav"
+        className={`chat-row ${unread ? 'unread' : ''}`}
         data-chat-row
         onKeyDown={rowKey}
-        title={opening ? `Opening… ${title}` : title}
-        meta={meta}
-        aria-current={selected || undefined}
-        leading={<StateDot state={shown} />}
-        state={run && !run.needsYou ? <RunTag run={run} /> : muted ? <Tooltip text="Muted"><span className="chat-muted"><Icon name="bell-slash" small /></span></Tooltip> : null}
+        label={opening ? `Opening… ${title}` : title}
+        tip={title}
+        description={meta}
+        selected={selected}
+        icon={<StateDot state={shown} />}
+        trailing={run && !run.needsYou ? <RunTag run={run} /> : muted ? <Tooltip text="Muted"><span className="chat-muted"><Icon name="bell-slash" small /></span></Tooltip> : null}
         onClick={onOpen}
-        onDoubleClick={sessionId ? (e) => { if ((e.target as HTMLElement).closest('.ui-row-title')) setRenaming(true); } : undefined}
+        onDoubleClick={sessionId ? (e) => { if ((e.target as HTMLElement).closest('.lr-label')) setRenaming(true); } : undefined}
         menu={chatMenuItems({ failed: state === 'failed' && !!live, stalled: !!live?.stalled, canPin: !!sessionId && !!onPin, beside: !!onBeside, ownWindow: !!live && !embedded && !tauriInvoke(), closable: !!onClose, unread: !!sessionId && !shown && !selected, nested: !!nestedIn, inSection: !!section }).map((key) => {
           switch (key) {
             case 'resume': return <MenuItem key={key} icon="play" onClick={resume}>Resume</MenuItem>;
@@ -174,7 +174,6 @@ function ChatRow({ sessionId, title, cwd, lastModified, live, opening, meta, sta
           }
         })}
       />
-    </div>
   );
   const picked = !sessionId ? null : nesting ? <NestPick id={sessionId} onClose={() => setNesting(false)} /> : sectioning ? <SectionPick id={sessionId} onClose={() => setSectioning(false)} /> : null;
   return <>{row}{picked}</>;

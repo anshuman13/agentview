@@ -196,6 +196,7 @@
   --curve: cubic-bezier(0.2, 0, 0, 1);
   --t-quick: 100ms;
   --t-open: 150ms;
+  --t-hover-delay: 300ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -285,6 +286,10 @@
   --list-selected: #343434;
   --list-focus-selected: #112d50;
   --overlay-hover: #333333;
+  --selection: #264f78;
+  --selection-inactive: #264f7880;
+  --scroll-thumb: #79797966;
+  --scroll-thumb-hover: #646464b3;
 }
 
 /* Light: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, diff-add and syntax from Claude Code, 27 Nov. Status and kind hues are darkened where they also colour text. */
@@ -369,6 +374,10 @@
   --list-selected: #e5e5e5;
   --list-focus-selected: #d9e6fa;
   --overlay-hover: #f0f0f0;
+  --selection: #add6ff;
+  --selection-inactive: #add6ff80;
+  --scroll-thumb: #64646466;
+  --scroll-thumb-hover: #646464b3;
 }
 
 /* One accent everywhere; colour beyond it marks status (ok, warn, err) and agents. */

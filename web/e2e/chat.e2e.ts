@@ -38,7 +38,7 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(await noSideScroll()).toBe(true);
     await inViewport(page.locator('.brief .timeline-head'));
     await inViewport(page.locator('.brief-input'));
-    await inViewport(page.locator('.tr-buildbar-row'));
+    for (const row of await page.locator('.tr-buildbar-row').all()) await inViewport(row);
     // The transcript ends above the composer.
     const rows = (await tr().boundingBox())!;
     const input = (await page.locator('.brief-input').boundingBox())!;
@@ -204,18 +204,18 @@ test('session list rows stay one line each with the chat branch only', async () 
   const list = (await page.locator('.chats').boundingBox())!;
   for (const row of await rows.all()) {
     if (!(await row.isVisible())) continue;
-    const title = row.locator('.ui-row-title');
+    const title = row.locator('.lr-label');
     const h = await title.evaluate((n) => [n.getBoundingClientRect().height, parseFloat(getComputedStyle(n).lineHeight)]);
     expect(h[0]).toBeLessThanOrEqual(h[1] + 1);
     const b = (await row.boundingBox())!;
     expect(b.x + b.width).toBeLessThanOrEqual(list.x + list.width + 1);
   }
   // A build row under a chat keeps its state in the chat's column and its title no smaller than its meta.
-  const state = async (row: Locator) => { const b = (await row.locator('.ui-row-state').first().boundingBox())!; return b.x + b.width; };
+  const state = async (row: Locator) => { const b = (await row.locator('.lr-trail').first().boundingBox())!; return b.x + b.width; };
   const parent = rows.filter({ hasText: 'Fix the login bug' }).first();
   const child = page.locator('.chats .chat-build').filter({ hasText: 'e2e suite' }).first();
   expect(Math.abs((await state(parent)) - (await state(child)))).toBeLessThanOrEqual(1);
-  const sizes = await child.evaluate((n) => ['.ui-row-title', '.ui-row-meta'].map((s) => parseFloat(getComputedStyle(n.querySelector(s)!).fontSize)));
+  const sizes = await child.evaluate((n) => ['.lr-label', '.lr-desc'].map((s) => parseFloat(getComputedStyle(n.querySelector(s)!).fontSize)));
   expect(sizes[0]).toBeGreaterThanOrEqual(sizes[1]);
   await expect(page.locator('.chats')).not.toContainText('worktree-agent');
   await expect(page.locator('.chats')).not.toContainText('HEAD');

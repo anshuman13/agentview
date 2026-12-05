@@ -2,10 +2,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { matcher, queryWords } from '../codex/data/ask/match';
 import { notice, send, useStore } from '../app/store';
 import { attentionPost } from './sessionApi';
-import { Icon } from '../ui/Icon';
-import { IconButton, Tooltip } from '../ui';
+import { DlIconButton, ListRow, SectionHeader } from '../ui';
 import { ATTENTION_LABEL, type AttentionItem } from '../../../shared/protocol';
-import { ago, pressable } from '../ui/util';
+import { ago } from '../ui/util';
 import { PullState, usePullRequests } from '../ops/pulls';
 
 const PR_KINDS = new Set<AttentionItem['kind']>(['review', 'ci', 'changes', 'ready', 'stale']);
@@ -38,28 +37,18 @@ export function NeedsYou({ n, filter, children }: { n: number; filter: string; c
   };
   return (
     <div className="tree needs">
-      <div className="group">Needs you <span className="badge waiting">{n + items.length}</span></div>
+      <SectionHeader className="needs-head" label="Needs you" count={n + items.length} />
       {children}
       {items.map((it) => (
-        <Tooltip key={it.id} text={`${ATTENTION_LABEL[it.kind]}\n${it.title}\n${it.url}`}><div key={it.id} className={`row session live two ${busy === it.id ? 'removing' : ''}`} {...pressable(() => { const id = it.chatId ?? it.fixing; id ? send({ type: 'view', id }) : window.open(it.url, '_blank'); })}>
-          <span className={`state ${it.kind}`}><Icon name={ATTENTION_ICON[it.kind]} small /></span>
-          <span className="lines">
-            <span className="l1">
-              <span className="repo">{it.repo}</span>
-              <span className="name">{it.number ? `#${it.number} ` : ''}{it.title}</span>
-              <span className="when">{ago(it.since)}</span>
-            </span>
-            <span className="l2">
-              <span className="sub">{ATTENTION_LABEL[it.kind]}</span>
-              {pullOf(it) && <PullState pr={pullOf(it)!} />}
-              {it.fixing && <span className="sub fixing">Fixing in {live.find((c) => c.id === it.fixing)?.title ?? 'a chat'}</span>}
-            </span>
-          </span>
-          <span className="acts">
-            <IconButton icon="sparkle" label="Ask the agent to handle this" size="sm" onClick={(e) => { e.stopPropagation(); void ask(it); }} />
-            <IconButton icon="close" label="Dismiss until it changes" size="sm" onClick={(e) => { e.stopPropagation(); attentionPost('/api/attention/dismiss', it.id).catch(() => notice('Could not dismiss. It stays in Needs you.')); }} />
-          </span>
-        </div></Tooltip>
+        <ListRow key={it.id} size="nav" className={`attention ${it.kind} ${busy === it.id ? 'removing' : ''}`} tip={`${ATTENTION_LABEL[it.kind]}\n${it.title}\n${it.url}`}
+          icon={ATTENTION_ICON[it.kind]} label={`${it.number ? `#${it.number} ` : ''}${it.title}`}
+          description={<>{it.repo} · {it.fixing ? <span className="fixing">Fixing in {live.find((c) => c.id === it.fixing)?.title ?? 'a chat'}</span> : ATTENTION_LABEL[it.kind]}</>}
+          trailing={pullOf(it) ? <PullState pr={pullOf(it)!} /> : ago(it.since)}
+          actions={<>
+            <DlIconButton icon="sparkle" label="Ask the agent to handle this" onClick={() => void ask(it)} />
+            <DlIconButton icon="close" label="Dismiss until it changes" onClick={() => attentionPost('/api/attention/dismiss', it.id).catch(() => notice('Could not dismiss. It stays in Needs you.'))} />
+          </>}
+          onClick={() => { const id = it.chatId ?? it.fixing; id ? send({ type: 'view', id }) : window.open(it.url, '_blank'); }} />
       ))}
     </div>
   );

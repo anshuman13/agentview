@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../app/store';
-import { Icon } from '../ui/Icon';
-import { IconButton, Row, ShowAll, Tooltip } from '../ui';
-import { ago, markSegments, pressable } from '../ui/util';
+import { DlIconButton, ListRow, SectionHeader, Tooltip } from '../ui';
+import { ago, markSegments } from '../ui/util';
 import { queryWords } from '../codex/data/ask/match';
 import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './folders';
 import { metaLine } from './ChatRows';
@@ -29,18 +28,12 @@ type GroupProps = {
 export function RepoGroupView({ g, open, full, filter, seen, row, savedRow, onToggle, onFull, onNew }: GroupProps) {
   return (
     <div>
-      <Tooltip text={g.key}><div className="row project" {...pressable(onToggle)}>
-        <span className="twistie"><Icon name={open ? 'chevron-down' : 'chevron-right'} small /></span>
-        <span className="name">{g.name}</span>
-        <span className="meta"><GroupGlance g={g} seen={seen} /></span>
-        <span className="acts">
-          <IconButton icon="add" label={`New chat in ${g.name}`} size="sm" small onClick={(e) => { e.stopPropagation(); onNew(); }} />
-        </span>
-      </div></Tooltip>
+      <SectionHeader className="repo-head" label={g.name} open={open} onToggle={onToggle} meta={<GroupGlance g={g} seen={seen} />}
+        actions={<DlIconButton icon="add" label={`New chat in ${g.name}`} onClick={onNew} />} />
       {open && g.open.filter((c) => !c.pending).map((c) => row(c))}
       {open && (full || filter ? g.recent : g.recent.slice(0, RECENT)).map((s) => savedRow(s))}
       {open && !filter && g.recent.length > RECENT && (
-        <ShowAll count={g.recent.length} open={full} className="more" onClick={onFull} />
+        <ListRow size="nav" className="show-more" icon="blank" label={full ? 'Show less' : `Show all ${g.recent.length}`} onClick={onFull} />
       )}
     </div>
   );
@@ -62,9 +55,9 @@ export function MessageHits({ hits, filter, titleOf, onOpen }: { hits: ChatHit[]
   if (!hits.length) return null;
   return (
     <>
-      <div className="group">Messages</div>
+      <SectionHeader label="Messages" count={hits.length} />
       {hits.map((h) => (
-        <Row key={h.session} title={markSegments(h.text, queryWords(filter)).map((x, i) => (x.hit ? <b key={i}>{x.text}</b> : x.text))} lines={2} meta={messageMeta({ ...h, title: titleOf(h.session) || h.title })} className="chat-hit" onClick={() => onOpen(h)} />
+        <ListRow key={h.session} size="nav" className="chat-hit" icon="comment" label={markSegments(h.text, queryWords(filter)).map((x, i) => (x.hit ? <b key={i}>{x.text}</b> : x.text))} tip={h.text} description={messageMeta({ ...h, title: titleOf(h.session) || h.title })} onClick={() => onOpen(h)} />
       ))}
     </>
   );

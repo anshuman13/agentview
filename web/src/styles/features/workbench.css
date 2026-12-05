@@ -2,35 +2,32 @@
 .body { flex: 1; min-height: 0; display: flex; }
 .titlebar {
   height: var(--size-bar); flex: none; display: flex; align-items: center; justify-content: center; padding-left: calc(var(--sp-20) + var(--sp-20)); padding-right: calc(var(--sp-20) + var(--sp-20));
-  background: var(--surface); border-bottom: 1px solid var(--border); user-select: none; -webkit-user-select: none; cursor: default;
+  background: var(--surf-sidebar); border-bottom: 1px solid var(--border); user-select: none; -webkit-user-select: none; cursor: default;
 }
-.titlebar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--fg-muted); }
+.titlebar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-size: var(--text-small); color: var(--fg-muted); }
 .app-update { flex: none; display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-3) var(--sp-6); border-bottom: 1px solid var(--border); background: var(--raised); font-size: var(--fs-md); }
 .app-update span { flex: 1; min-width: 0; }
 .app-update a { color: var(--link); font-weight: 600; text-decoration: none; padding: var(--sp-3) var(--sp-2); }
 
+/* Activity bar: square 48x40 items, 24px icons; the active view has a 2px bar on its left edge. */
 .activitybar {
-  width: var(--activitybar-w); background: var(--surface); border-right: 1px solid var(--border);
-  display: flex; flex-direction: column; align-items: center; padding: var(--sp-2) 0;
+  width: var(--activitybar-w); flex: none; background: var(--surf-sidebar); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: stretch; overflow: hidden;
 }
 .activitybar > button {
-  width: var(--sp-20); height: var(--sp-20); margin: var(--sp-1) 0; background: transparent; color: var(--fg); padding: 0; border: 0; border-radius: var(--radius-lg);
-  display: flex; align-items: center; justify-content: center; position: relative;
+  flex: none; width: 100%; height: calc(var(--space-16) + var(--space-24)); padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg-muted);
+  display: flex; align-items: center; justify-content: center; position: relative; cursor: default;
 }
-.activitybar > button.active { background: var(--raised); color: var(--fg-strong); }
-.activitybar > button:hover { background: var(--raised); color: var(--fg-strong); }
-.activitybar > button .codicon.icon { font-size: var(--icon-lg); }
-.activitybar > button .badge { position: absolute; right: var(--sp-4); bottom: var(--sp-4); }
-.activitybar .divider { width: var(--sp-12); height: 1px; margin: var(--sp-2) auto; background: var(--border-strong); flex: none; }
+.activitybar > button:hover, .activitybar > button.active { color: var(--fg); }
+.activitybar > button.active::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: var(--space-2); background: var(--fg); }
+.activitybar > button:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
+.activitybar > button .codicon.icon { font-size: var(--space-24); }
+.activitybar > button .badge { position: absolute; right: var(--space-6); bottom: var(--space-4); }
+.activitybar .divider { flex: none; width: var(--space-24); height: 1px; margin: var(--space-4) auto; background: var(--border); }
 
-.sidebar { width: var(--sidebar-w); flex: none; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+.sidebar { width: var(--sidebar-w); flex: none; background: var(--surf-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; font-family: var(--font-ui); font-size: var(--text-body); }
 .workbench[data-sidebar='false'] :is(.sidebar, .side-sash) { display: none; }
-.sidebar :is(.ui-row, .tree .row) { width: auto; margin-inline: var(--sp-4); border-radius: var(--radius); }
-.sidebar .chat-row .ui-row { margin-inline: 0; }
-.sidebar-title {
-  height: var(--size-bar); flex: none; display: flex; align-items: center; padding: 0 var(--sp-10);
-  font-size: var(--type-section-size); font-weight: var(--type-section-weight); color: var(--fg-muted);
-}
+.sidebar-title.sh { flex: none; height: var(--h-header); }
 .status-text { font-size: var(--fs-md); color: var(--fg); margin-bottom: var(--sp-2); }
 
 .editor-group { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
@@ -38,8 +35,10 @@
 .editor.shown { display: flex; flex-direction: column; }
 
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
-.sash { width: var(--sp-2); margin: 0 calc(-1 * var(--sp-1)); flex: none; cursor: ew-resize; position: relative; z-index: var(--z-raised); }
-.sash:hover { background: var(--accent); }
+/* Sashes: a 4px hit area over the border; the highlight shows after 300ms of hover, at once while dragging. */
+.sash { width: var(--space-4); margin: 0 calc(-1 * var(--space-2)); flex: none; cursor: ew-resize; position: relative; z-index: var(--z-raised); transition: background-color var(--t-open) var(--curve); }
+.sash:hover { background: var(--focus); transition-delay: var(--t-hover-delay); }
+body.resizing .sash:hover { background: var(--focus); transition-delay: 0ms; }
 .beside-head { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: var(--size-bar); padding: 0 var(--sp-3) 0 var(--sp-6); border-bottom: 1px solid var(--border); font-size: var(--fs-sm); color: var(--fg-muted); }
 .beside-head .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
 .beside-frame { flex: 1; width: 100%; border: 0; background: var(--bg); }
@@ -53,16 +52,16 @@ body.resizing .chrome-frame, body.resizing-v .chrome-frame { pointer-events: non
 .workbench[data-editor='false'] .main { flex: 1; width: auto; border-left: 0; }
 .workbench[data-editor='false'] .main.beside { border-left: 1px solid var(--border); }
 
+/* Status bar: 22px, 12px text; items are flat buttons with the list hover colour. */
 .statusbar {
-  height: var(--size-row); flex: none; background: var(--surface); border-top: 1px solid var(--border);
-  display: flex; align-items: center; font-size: var(--fs-sm); color: var(--fg-muted); padding: 0 var(--sp-3);
+  height: var(--h-tree); flex: none; background: var(--surf-sidebar); border-top: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 var(--space-4); font-family: var(--font-ui); font-size: var(--text-small); color: var(--fg-muted);
 }
-.statusbar .item { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3); height: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
-.statusbar button.item { background: none; border: 0; border-radius: 0; color: inherit; }
-.statusbar .item:hover { background: var(--hover); color: var(--fg); }
-.statusbar .item.clickable { cursor: pointer; }
-.statusbar .item.project { color: var(--fg); font-weight: 500; padding: 0 var(--sp-4); }
-.statusbar .item.project .codicon { color: var(--claude); }
+.statusbar .item { display: flex; align-items: center; gap: var(--space-4); height: 100%; max-width: 40vw; padding: 0 var(--space-6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.statusbar button.item { border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+.statusbar button.item:hover { background: var(--list-hover); color: var(--fg); }
+.statusbar button.item:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
+.statusbar .item.project { color: var(--fg); }
 .statusbar .item.busy { color: var(--fg); }
 .statusbar .item.busy .codicon { color: var(--accent-text); }
 .statusbar .item.idle .codicon { color: var(--ok); }

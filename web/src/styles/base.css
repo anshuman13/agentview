@@ -6,12 +6,21 @@ body {
   font: var(--fs-md)/var(--lh) var(--font);
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
-* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::selection { background: var(--selection); }
+:root[data-inactive] ::selection { background: var(--selection-inactive); }
+/* Scrollbar thumbs show only while the scroller is hovered or scrolling (app/runtime/chrome.ts); the gutter keeps its
+   width, so rows never reach under it. */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:is(:hover, .scrolling) { scrollbar-color: var(--scroll-thumb) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--border-strong); border: 3px solid transparent; border-radius: var(--radius-sm); background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background: var(--fg-faint); border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb { background: transparent; border: 3px solid transparent; border-radius: 5px; background-clip: padding-box; }
+:is(:hover, .scrolling)::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); }
+::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+/* Chrome text is not selectable; content (panes, editors, fields) is. */
+.workbench { user-select: none; -webkit-user-select: none; }
+.workbench :is(.editor, .main, input, textarea, [contenteditable='true']) { user-select: text; -webkit-user-select: text; }
+.workbench :is(.editor, .main) :is(button, [role='tab'], [role='menu'], .lr, .sh) { user-select: none; -webkit-user-select: none; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 pre { margin: 0; font-family: var(--mono); font-size: calc(var(--code-fs) - 1px); }
 pre.wrap { white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: var(--fs-md); }

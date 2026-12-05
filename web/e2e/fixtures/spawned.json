@@ -1,1 +1,2 @@
-[{ "chatId": "c2", "sessionId": "s2", "title": "e2e suite", "state": "running", "done": 2, "total": 5, "round": "round 3" }]
+[{ "chatId": "c2", "sessionId": "s2", "title": "e2e suite", "state": "running", "done": 2, "total": 5, "round": "round 3" },
+ { "sessionId": "s8", "title": "Polish the sidebar build rows", "state": "spec", "done": 0, "total": 0, "round": "" }]

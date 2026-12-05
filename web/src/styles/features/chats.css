@@ -102,26 +102,30 @@
 
 
 
-.chat-row > .ui-row-wrap:last-child::after { display: block; }
-.sessions .chat-row > .ui-row-wrap { margin: 0 var(--sp-4); }
-.sessions .chat-row .ui-row { border-radius: var(--radius); }
-.sessions .chat-row > .ui-row-wrap::after { display: none; }
-.chat-row .ui-row-state:empty { display: none; }
-.chat-row .ui-row-meta, .chat-hit .ui-row-meta { -webkit-line-clamp: 1; }
-.chat-row.unread .ui-row-title { font-weight: var(--type-headline-weight); color: var(--fg-strong); }
+/* Sessions list: one scroller of SectionHeaders over 28px ListRows (state dot, title, dimmed meta, trailing slot). */
+.sessions.chats .sessions-bar { gap: var(--space-2); padding: 0 var(--space-8) var(--space-6) var(--space-8); }
+.sessions.chats .sessions-bar input { height: var(--h-control); font-size: var(--text-body); }
+.sessions-list { flex: 1; min-height: 0; overflow-y: auto; outline: none; }
+.sessions-list :is(.tree, .needs) { flex: none; max-height: none; overflow: visible; margin: 0; padding: 0; border: 0; }
+.sessions-list .bin { margin: 0; padding: 0; border: 0; }
+.sessions-list .bin .btn.more { margin: var(--space-4) var(--space-8); }
+.lr.show-more .lr-label { color: var(--fg-muted); }
+.chat-row.unread .lr-label { font-weight: 600; color: var(--fg-strong); }
 .chat-row .chat-add { color: var(--diff-add); }
 .chat-row .chat-del { color: var(--diff-del); }
 .chat-row .chat-draft { color: var(--err); }
-.chat-row .chat-muted { color: var(--meta-fg); }
-.chat-row .chat-pr { color: inherit; display: inline-flex; align-items: center; gap: var(--sp-2); text-decoration: none; }
-.chat-rename { width: 100%; min-width: 0; }
-.chat-row .ui-row-wrap { padding-right: 0; }
-.chat-row .ui-row-wrap > .icon-btn { position: absolute; right: var(--list-pad); top: 50%; translate: 0 -50%; opacity: 0; }
-.chat-row .ui-row:not([aria-current='true']):hover { --state: 0%; }
-/* The More button takes the place of the state, or fades the end of the text: nothing in the row moves on hover. */
-.chat-row .ui-row-wrap:is(:hover, :focus-within, :has(> .icon-btn[aria-expanded='true'])):has(> .icon-btn) > .ui-row > .ui-row-state { visibility: hidden; }
-.chat-row .ui-row-wrap:is(:hover, :focus-within, :has(> .icon-btn[aria-expanded='true'])):has(> .icon-btn) > .ui-row:not(:has(> .ui-row-state:not(:empty))) > .ui-row-body { mask-image: linear-gradient(to left, transparent var(--size-lg), var(--bg) calc(var(--size-lg) + var(--sp-8))); }
-.chat-row .ui-row-wrap:is(:hover, :focus-within) > .icon-btn, .chat-row .ui-row-wrap > .icon-btn[aria-expanded='true'] { opacity: 1; }
+.chat-row .chat-muted { display: inline-flex; color: var(--fg-muted); }
+.chat-row .chat-pr { color: inherit; display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; }
+.chat-row .chat-rename { width: 100%; min-width: 0; height: var(--h-tree); }
+.chat-row .lr-label:has(.chat-rename) { flex: 1; }
+.chat-hit b { font-weight: 600; color: var(--fg-strong); }
+.lr.attention .lr-icon { color: var(--fg-muted); }
+.lr.attention:is(.ci, .deploy) .lr-icon { color: var(--err); }
+.lr.attention:is(.changes, .review) .lr-icon { color: var(--warn); }
+.lr.attention.ready .lr-icon { color: var(--ok); }
+.lr.attention .fixing { color: var(--accent-text); }
+.lr.removing { color: var(--fg-muted); pointer-events: none; }
+.repo-head .badge { margin: 0; }
 
 .chat-run { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-xs); color: var(--meta-fg); white-space: nowrap; }
 .chat-run.warn { color: var(--warn); }
@@ -143,8 +147,4 @@
 .bd-title { flex: 1; margin: 0; min-width: 0; font-size: var(--type-headline-size); font-weight: var(--type-headline-weight); line-height: var(--type-headline-line); overflow-wrap: anywhere; }
 .bd-doc { padding: var(--sp-4) var(--list-pad); overflow-wrap: anywhere; }
 .gl-note.err { color: var(--err); }
-.chat-build { display: flex; }
-.chat-build > .ui-row-wrap { flex: 1; min-width: 0; }
-.chat-build .ui-row { flex: 1; min-width: 0; min-height: var(--sp-20); padding-left: calc(var(--list-pad) + var(--lead-w) + var(--sp-6)); }
-.chat-build .ui-row-title { font-size: var(--type-meta-size); }
-/* A chat and the build rows under it read as one group: one hairline under the last child, states in one column beside the More button. */
+

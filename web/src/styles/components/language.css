@@ -109,3 +109,4 @@
 }
 .ui-textfield-dl.ui-textfield-dl:focus-visible { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
 .ui-textfield-dl::placeholder { color: var(--fg-muted); }
+.lr-point { position: fixed; width: 0; height: 0; pointer-events: none; }

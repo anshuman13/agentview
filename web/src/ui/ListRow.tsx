@@ -1,5 +1,7 @@
-import { useLayoutEffect, useRef, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { Menu } from './Menu';
+import { DlIconButton } from './DlButton';
 import { Tooltip } from './Tooltip';
 import { isTypeKey, typeAhead, useRovingFocus, useTypeahead } from './a11y';
 import { cx } from './util';
@@ -10,8 +12,9 @@ const ROW = '.lr';
 // dimmed description on the same line, and a fixed trailing slot: `trailing` (a badge, status or count) at rest,
 // `actions` in the same place on hover or keyboard focus, over the row colour so the label never reflows. The
 // description truncates before the label. The whole row, actions included, is one hover and click target; Enter and
-// Space click it. Put rows in a RowList for arrow keys, Home/End and type-ahead.
-export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, description, trailing, actions, selected, tip, onClick, className, ...rest }: {
+// Space click it. `menu` (MenuItems) adds a More button to the actions and opens the same menu on right-click, at the
+// pointer; picking an item closes it. Put rows in a RowList for arrow keys, Home/End and type-ahead.
+export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, description, trailing, actions, menu, selected, tip, onClick, className, ...rest }: {
   size?: 'tree' | 'nav';
   indent?: number;
   expanded?: boolean;
@@ -20,6 +23,7 @@ export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, desc
   description?: ReactNode;
   trailing?: ReactNode;
   actions?: ReactNode;
+  menu?: ReactNode;
   selected?: boolean;
   tip?: string;
   onClick?: (e: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) => void;
@@ -29,8 +33,14 @@ export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, desc
     if (e.defaultPrevented || e.target !== e.currentTarget) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(e); }
   };
+  const self = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const point = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState<false | 'button' | { x: number; y: number }>(false);
+  const acts = menu ? <>{actions}<DlIconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={!!open} onClick={() => setOpen(open ? false : 'button')} /></> : actions;
   return (
     <div
+      ref={self}
       role="treeitem"
       tabIndex={-1}
       aria-selected={selected ?? false}
@@ -40,15 +50,22 @@ export function ListRow({ size = 'tree', indent = 0, expanded, icon, label, desc
       style={{ ...rest.style, '--lr-indent': indent } as CSSProperties}
       onClick={onClick}
       onKeyDown={key}
+      onContextMenu={menu ? (e) => { e.preventDefault(); e.currentTarget.focus(); setOpen({ x: e.clientX + 2, y: e.clientY }); } : rest.onContextMenu}
     >
       {expanded !== undefined && <Icon name={expanded ? 'chevron-down' : 'chevron-right'} small />}
       {icon !== undefined && <span className="lr-icon">{typeof icon === 'string' ? <Icon name={icon} /> : icon}</span>}
       <Tooltip text={tip ?? (typeof label === 'string' ? label : undefined)} whenTruncated describe={false}><span className="lr-label">{label}</span></Tooltip>
       {description != null && description !== false && <span className="lr-desc">{description}</span>}
-      {(trailing != null || actions != null) && (
+      {(trailing != null || acts != null) && (
         <span className="lr-trail">
           {trailing != null && <span className="lr-rest">{trailing}</span>}
-          {actions != null && <span className="lr-acts" onClick={(e) => e.stopPropagation()}>{actions}</span>}
+          {acts != null && <span className="lr-acts" onClick={(e) => e.stopPropagation()}>{acts}</span>}
+        </span>
+      )}
+      {open && (
+        <span className="lr-menu" onClick={(e) => { e.stopPropagation(); if ((e.target as Element).closest('[role=menuitem]')) setOpen(false); }} onDoubleClick={(e) => e.stopPropagation()} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+          {typeof open === 'object' && <span ref={point} className="lr-point" style={{ left: open.x, top: open.y }} />}
+          <Menu look="dl" trigger={typeof open === 'object' ? self : more} anchor={typeof open === 'object' ? point : undefined} onClose={() => setOpen(false)}>{menu}</Menu>
         </span>
       )}
     </div>

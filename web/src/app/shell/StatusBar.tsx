@@ -21,7 +21,7 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
   const notifying = useNotify();
   return (
     <footer className="statusbar">
-      <Tooltip text={`${cwd}\nStart a chat in another repo (${keyText('⌘O')})`}><Pressable className="item project clickable" aria-keyshortcuts={ariaKeys('⌘O')} onClick={() => setUi({ repoPicker: true })}><Icon name="folder" small /> {project}</Pressable></Tooltip>
+      <Tooltip text={`${cwd}\nStart a chat in another repo (${keyText('⌘O')})`}><Pressable className="item project" aria-keyshortcuts={ariaKeys('⌘O')} onClick={() => setUi({ repoPicker: true })}><Icon name="folder" small /> {project}</Pressable></Tooltip>
       <span className={`item ${state.tone === 'running' ? 'busy' : 'idle'}`}>
         <Icon name={ICON[state.tone]} small spin={state.tone === 'running'} /> {state.text}
       </span>
@@ -32,14 +32,14 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
       <CacheItem />
       {canNotify && (
         <Tooltip text={notifying ? 'Notifying you when the agent finishes or needs you. Click to turn off' : 'Notify me when the agent finishes or needs you'} describe={false}>
-          <Pressable className="item clickable" aria-label={notifying ? 'Notifying you when the agent finishes or needs you. Click to turn off' : 'Notify me when the agent finishes or needs you'} onClick={toggleNotify}>
+          <Pressable className="item" aria-label={notifying ? 'Notifying you when the agent finishes or needs you. Click to turn off' : 'Notify me when the agent finishes or needs you'} onClick={toggleNotify}>
             <Icon name={notifying ? 'bell' : 'bell-slash'} small />
           </Pressable>
         </Tooltip>
       )}
-      <Tooltip text={`Theme: ${THEME_NAMES[theme]}. Click to switch`} describe={false}><Pressable className="item clickable" aria-label={`Theme: ${THEME_NAMES[theme]}. Click to switch`} onClick={toggleTheme}><Icon name="color-mode" small /></Pressable></Tooltip>
-      <Tooltip text="Open on phone" describe={false}><Pressable className="item clickable" aria-label="Open on phone" onClick={onPhone}><Icon name="device-mobile" small /></Pressable></Tooltip>
-      <Tooltip text="Switch to another Mac"><Pressable className="item clickable" onClick={onMacs}><Icon name="vm" small /> {macName}</Pressable></Tooltip>
+      <Tooltip text={`Theme: ${THEME_NAMES[theme]}. Click to switch`} describe={false}><Pressable className="item" aria-label={`Theme: ${THEME_NAMES[theme]}. Click to switch`} onClick={toggleTheme}><Icon name="color-mode" small /></Pressable></Tooltip>
+      <Tooltip text="Open on phone" describe={false}><Pressable className="item" aria-label="Open on phone" onClick={onPhone}><Icon name="device-mobile" small /></Pressable></Tooltip>
+      <Tooltip text="Switch to another Mac"><Pressable className="item" onClick={onMacs}><Icon name="vm" small /> {macName}</Pressable></Tooltip>
       {!connected && <span className="item error"><Icon name="plug" small /> Disconnected</span>}
     </footer>
   );
