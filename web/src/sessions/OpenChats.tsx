@@ -1,29 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { embedded, markSeen, markUnread, notice, send, setUi, useStore } from '../app/store';
 import { showSnack } from '../codex/view';
-import { Icon } from '../ui/Icon';
-import { IconButton, ShowAll } from '../ui/Button';
+import { IconButton } from '../ui/Button';
 import { EmptyState } from '../ui/Panel';
-import { Row } from '../ui/Row';
 import { Confirm, type ConfirmRequest } from '../ui/Confirm';
 import type { LiveChat } from '../../../shared/protocol';
-import { ago, markSegments, plural, pressable, save, stored } from '../ui/util';
-import { queryWords } from '../codex/data/ask/match';
+import { plural, save, stored } from '../ui/util';
 import { Bin } from './Bin';
 import { chatOrder, nextUnread, stepChat } from './chatNav';
-import { byUrgency, chatFinder, chatState, doneChats, findHere, flip, folderBadge, groupByRepo, groupGlance, rootLookup, rowsById, holdOrder, newChatGroups, orderGroups, waitingChats, repoName, usePins, useWorkspace, type ChatSession, type Folder, type HeldOrder, type RepoGroup } from './folders';
+import { byUrgency, findHere, flip, groupByRepo, rootLookup, rowsById, holdOrder, newChatGroups, orderGroups, waitingChats, repoName, usePins, useWorkspace, type ChatSession, type Folder, type HeldOrder, type RepoGroup } from './folders';
 import { FilterInput } from './FilterInput';
-import { LiveRow, SavedRow, chatActions, metaLine } from './ChatRows';
+import { LiveRow, SavedRow, chatActions } from './ChatRows';
+import { MessageHits, RepoGroupView, useMessageSearch, type ChatHit } from './OpenChatsParts';
+import { listedDone, pinnedRows as pinnedRowsOf, sectionRows as sectionRowsOf, unreadOrder } from './openChatsLogic';
 import { nestedRows, withoutNested } from '../../../shared/nest';
 import { sectionGroups } from '../../../shared/sections';
-import { searchMessages } from './sessionApi';
-import { searchHitRows } from '../../../shared/subChats';
 import { NeedsYou } from './NeedsYou';
 import { NewChatSheet } from './NewChatSheet';
 import { requestFind, takeFind } from '../chat/transcript/FindBar';
 import { MAC } from '../app/shell/keys';
 
-const RECENT = 5;
 const KEY = 'agentview.chats.collapsed';
 const PEEK_MS = 8000;
 
@@ -128,23 +124,8 @@ export function OpenChats() {
   snapshot.current = holdOrder(snapshot.current, allGroups, chats.length > 0, shown);
   const held = snapshot.current;
   const groups = useMemo(() => orderGroups(groupByRepo(live, chats, folders, filter, pinSet, held.chats), held.groups), [live, chats, folders, filter, pinSet, held]);
-  const pinnedRows = useMemo(() => {
-    const find = chatFinder(filter, chats);
-    return [...pinned].flatMap((id) => {
-      const c = [...live].sort(byUrgency).find((x) => root(x.sessionId) === id);
-      const s = c ? undefined : chats.find((x) => x.sessionId === id);
-      const item = c ? { c, title: c.title, repo: repoName(folders, c.cwd) } : s ? { s, title: s.title, repo: repoName(folders, s.cwd) } : null;
-      return item && (!find.active || find.match(item.title, id, item.repo)) ? [item] : [];
-    });
-  }, [live, chats, folders, filter, pinned, root]);
-  const sectionRows = useMemo(() => {
-    const find = chatFinder(filter, chats);
-    return sections.map((g) => ({ name: g.name, count: g.chats.length, rows: g.chats.flatMap((s) => {
-      const c = [...live].sort(byUrgency).find((x) => root(x.sessionId) === s.sessionId);
-      const repo = repoName(folders, s.cwd);
-      return !find.active || find.match(s.title, s.sessionId, repo) ? [{ c, s, repo }] : [];
-    }) })).filter((g) => g.rows.length);
-  }, [sections, live, chats, folders, filter, root]);
+  const pinnedRows = useMemo(() => pinnedRowsOf(pinned, { live, chats, folders, filter, root }), [live, chats, folders, filter, pinned, root]);
+  const sectionRows = useMemo(() => sectionRowsOf(sections, { live, chats, folders, filter, root }), [sections, live, chats, folders, filter, root]);
   const waiting = live.filter((c) => c.pending).sort(byUrgency);
   const shownWaiting = useMemo(() => waitingChats(live, chats, folders, filter), [live, chats, folders, filter]);
   const order = useMemo(() => {
@@ -152,21 +133,12 @@ export function OpenChats() {
     return chatOrder(waiting, top, orderGroups(groupByRepo(live, chats, folders, '', pinSet, held.chats), held.groups));
   }, [live, chats, folders, root, pinSet, held]);
   const seen = useStore((s) => s.seen);
-  const done = useMemo(() => doneChats(
-    [...groups.flatMap((g) => g.open), ...pinnedRows.flatMap((p) => (p.c ? [p.c] : [])), ...sectionRows.flatMap((g) => g.rows.flatMap((r) => (r.c ? [r.c] : [])))],
-    [...groups.flatMap((g) => g.recent), ...pinnedRows.flatMap((p) => (p.s ? [p.s] : [])), ...sectionRows.flatMap((g) => g.rows.flatMap((r) => (r.c ? [] : [r.s])))],
-    seen,
-    savedById,
-  ), [groups, pinnedRows, sectionRows, seen, savedById]);
+  const done = useMemo(() => listedDone(groups, pinnedRows, sectionRows, seen, savedById), [groups, pinnedRows, sectionRows, seen, savedById]);
   const markAllRead = () => {
     done.forEach(markSeen);
     showSnack(`Marked ${plural(done.length, 'chat')} as read`, () => done.forEach(markUnread));
   };
-  const unread = useMemo(() => order.filter((id) => {
-    const c = live.find((x) => x.id === id);
-    const state = c && chatState({ live: c, saved: c.sessionId ? savedById.get(c.sessionId) : undefined }, seen);
-    return state === 'done' || state === 'needs';
-  }), [order, live, savedById, seen]);
+  const unread = useMemo(() => unreadOrder(order, live, savedById, seen), [order, live, savedById, seen]);
   useChatKeys(order, viewing, unread);
   const { peeking, unpeek } = usePeekedGroups(live, folders, collapsed);
   const isOpen = (g: RepoGroup) => Boolean(filter) || peeking.has(g.key) || !(collapsed[g.key] ?? !g.open.length);
@@ -224,27 +196,10 @@ export function OpenChats() {
       ))}
       <div className="tree">
         {groups.map((g) => (
-          <div key={g.key}>
-            <div className="row project" title={g.key} {...pressable(() => toggle(g))}>
-              <span className="twistie"><Icon name={isOpen(g) ? 'chevron-down' : 'chevron-right'} small /></span>
-              <span className="name">{g.name}</span>
-              <span className="meta"><GroupGlance g={g} seen={seen} /></span>
-              <span className="acts">
-                <IconButton icon="add" label={`New chat in ${g.name}`} size="sm" small onClick={(e) => { e.stopPropagation(); setNewIn({ repo: g.key }); }} />
-              </span>
-            </div>
-            {isOpen(g) && g.open.filter((c) => !c.pending).map((c) => row(c))}
-            {isOpen(g) && (full.has(g.key) || filter ? g.recent : g.recent.slice(0, RECENT)).map((s) => savedRow(s))}
-            {isOpen(g) && !filter && g.recent.length > RECENT && (
-              <ShowAll count={g.recent.length} open={full.has(g.key)} className="more" onClick={() => flip(setFull, g.key)} />
-            )}
-          </div>
+          <RepoGroupView key={g.key} g={g} open={isOpen(g)} full={full.has(g.key)} filter={filter} seen={seen} row={row} savedRow={savedRow} onToggle={() => toggle(g)} onFull={() => flip(setFull, g.key)} onNew={() => setNewIn({ repo: g.key })} />
         ))}
         {!groups.length && !hits.length && <EmptyState size="sm" icon={filter ? 'search' : 'comment-discussion'} title={filter ? 'No repo or chat matches' : 'No chats yet'} hint={filter ? undefined : 'Chats you start show here'} />}
-        {hits.length > 0 && <div className="group">Messages</div>}
-        {hits.map((h) => (
-          <Row key={h.session} title={markSegments(h.text, queryWords(filter)).map((x, i) => (x.hit ? <b key={i}>{x.text}</b> : x.text))} lines={2} meta={messageMeta({ ...h, title: savedById.get(h.session)?.title || h.title })} className="chat-hit" onClick={() => openHit(h)} />
-        ))}
+        <MessageHits hits={hits} filter={filter} titleOf={(id) => savedById.get(id)?.title} onOpen={openHit} />
         <Bin folders={folders} filter={filter} ask={setAsk} onRestore={(b) => setChats((l) => [{ sessionId: b.sessionId, title: b.title, cwd: b.cwd, gitBranch: null, lastModified: b.lastModified }, ...l])} />
       </div>
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
@@ -252,28 +207,3 @@ export function OpenChats() {
     </div>
   );
 }
-
-function GroupGlance({ g, seen }: { g: RepoGroup; seen: Record<string, number> }) {
-  const live = useStore((s) => s.live);
-  const badge = folderBadge(groupGlance(g, seen, live));
-  return badge && <span className="badge new" title={badge.label} aria-label={badge.label}>{badge.count}</span>;
-}
-
-type MessageHit = { sessionId: string; parentId?: string; role: 'user' | 'assistant'; text: string; at: string; title: string };
-type ChatHit = ReturnType<typeof searchHitRows<MessageHit>>[number];
-
-export const messageMeta = (h: Pick<MessageHit, 'title' | 'role' | 'at'>) => metaLine(h.title || 'Untitled', h.role === 'user' ? 'You' : 'Agent', h.at ? ago(h.at) : undefined);
-
-// Prompts and replies of every chat matching the sidebar search, from 3 characters.
-function useMessageSearch(filter: string) {
-  const [hits, setHits] = useState<ChatHit[]>([]);
-  useEffect(() => {
-    const q = filter.trim();
-    if (q.length < 3) { setHits([]); return; }
-    let live = true;
-    const t = setTimeout(() => searchMessages(q).then((l) => live && setHits(Array.isArray(l) ? searchHitRows<MessageHit>(l) : []), () => live && setHits([])), 300);
-    return () => { live = false; clearTimeout(t); };
-  }, [filter]);
-  return hits;
-}
-
