@@ -7,13 +7,12 @@ import { cx } from '../ui/util';
 import { BarChart, LineChart, ShareBars, chartColor } from './charts';
 import type { MarketPage } from './marketApi';
 import { useStock } from './useMarket';
+import { ymd } from '../../../shared/util';
 
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const signedNok = (n: number) => `${n > 0 ? '+' : ''}${nok(n)}`;
 const tone = (n: number | null) => cx('fn-num', n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
 const pctText = (n: number | null) => (n === null ? '-' : `${n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })}%`);
-
-export const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 type View = 'value' | 'vs';
 const VIEW_LABEL: Record<View, string> = { value: 'Value', vs: 'vs SPY QQQ' };
@@ -53,7 +52,7 @@ function VsIndexes({ data, range, today }: { data: FinanceData; range: SeriesRan
 export function ValueChart({ data, now }: { data: FinanceData; now: number }) {
   const [range, setRange] = useState<SeriesRange>('1Y');
   const [view, setView] = useState<View>('value');
-  const today = localDay(now);
+  const today = ymd(now);
   const pts = valueSeries(data.snapshots, range, today);
   const change = pts.length > 1 ? pts[pts.length - 1].valueNok - pts[0].valueNok : 0;
   const chips = (
@@ -101,7 +100,7 @@ export function Portfolio({ data, market, now, onUpload }: { data: FinanceData; 
   const [range, setRange] = useState<SeriesRange>('1Y');
   const rows = holdingRows(data);
   const gains = gainBars(data);
-  const dd = drawdown(valueSeries(data.snapshots, range, localDay(now)));
+  const dd = drawdown(valueSeries(data.snapshots, range, ymd(now)));
   const realised = realisedGain(data.txns);
   const gap = rows.map((r) => tradeGap(data, r.symbol)).find((d) => d !== null);
   const tax = taxEstimate(rows);

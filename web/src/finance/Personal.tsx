@@ -5,7 +5,8 @@ import { EmptyState } from '../ui/Panel';
 import { Section } from '../ui/Section';
 import { Skeleton } from '../ui/Skeleton';
 import { LineChart, PairBars, chartColor } from './charts';
-import { localDay, Stat } from './Portfolio';
+import { Stat } from './Portfolio';
+import { ymd } from '../../../shared/util';
 import { PersonalSheet } from './FinanceSheets';
 import type { PersonalPage } from './personalApi';
 import type { PersonalEdit } from './personalForm';
@@ -179,7 +180,7 @@ function Pension({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
 function NetWorth({ data, investments, now }: { data: PersonalData; investments: number | null; now: number }) {
   const [range, setRange] = useState<WorthRange>('1Y');
   const w = netWorth(data, investments);
-  const pts = worthSeries(data.snapshots, range, localDay(now));
+  const pts = worthSeries(data.snapshots, range, ymd(now));
   const ranges = <span className="fn-ranges">{WORTH_RANGES.map((r) => <Chip key={r} size="sm" on={r === range} aria-pressed={r === range} onClick={() => setRange(r)}>{r}</Chip>)}</span>;
   return (
     <div>

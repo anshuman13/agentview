@@ -8,8 +8,7 @@ import { cx } from '../ui/util';
 import { Sparkline } from './charts';
 import { removeWatch, type MarketPage } from './marketApi';
 import { AddSymbolSheet } from './SearchSheet';
-import { localDay } from './Portfolio';
-import { errText } from '../../../shared/util';
+import { errText, ymd } from '../../../shared/util';
 
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
@@ -26,7 +25,7 @@ const HEAD: Record<WatchSort, string> = { symbol: 'Symbol', price: 'Price', day:
 function WatchTable({ market, rows, mine, sort, onSort, onRemove, onOpen }: {
   market: MarketPage; rows: WatchRow[]; mine: boolean; sort?: WatchSort; onSort?: (s: WatchSort) => void; onRemove?: (r: WatchRow) => void; onOpen: (symbol: string) => void;
 }) {
-  const today = localDay(Date.now());
+  const today = ymd(Date.now());
   const head = (s: WatchSort) => (
     <th key={s} className={cx(s !== 'symbol' && 'num')} aria-sort={sort === s ? (s === 'symbol' ? 'ascending' : 'descending') : undefined}>
       {onSort ? <button type="button" className="fn-sort" onClick={() => onSort(s)}>{HEAD[s]}</button> : HEAD[s]}

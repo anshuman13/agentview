@@ -8,7 +8,8 @@ import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { VixTerm } from './Market';
 import type { MarketPage } from './marketApi';
-import { localDay, Stat } from './Portfolio';
+import { Stat } from './Portfolio';
+import { ymd } from '../../../shared/util';
 import { StockScreen, usePriceScale } from './Stock';
 import { useInstrument } from './useWorld';
 import type { InstrumentPage } from './worldApi';
@@ -50,7 +51,7 @@ function InstrumentScreen({ page, market, onBack }: { page: InstrumentPage; mark
   const n = instrumentNumbers(page, Date.now());
   const rate = r?.kind === 'rate';
   const value = (v: number) => (rate ? `${v.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` : num(v));
-  const series = priceSeries(n.bars, range, localDay(Date.now()));
+  const series = priceSeries(n.bars, range, ymd(Date.now()));
   const range52 = n.high52 !== null && n.low52 !== null ? `${value(n.low52)} - ${value(n.high52)}` : '-';
   return (
     <div className="fn-stock">

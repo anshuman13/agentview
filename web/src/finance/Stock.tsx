@@ -11,9 +11,9 @@ import { addWatch, refreshOptions } from './marketApi';
 import { showSnack } from '../codex/view';
 import { loadErrorText } from '../../../shared/loadError';
 import { weeklyPoints } from '../../../shared/world';
-import { localDay, Stat, TradeGapNote } from './Portfolio';
+import { Stat, TradeGapNote } from './Portfolio';
 import { useStock } from './useMarket';
-import { errText } from '../../../shared/util';
+import { errText, ymd } from '../../../shared/util';
 
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
@@ -135,7 +135,7 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload, onWatched }:
       (err) => showSnack(`Could not add ${e.symbol}: ${loadErrorText(err instanceof Error ? err.message : String(err))}`),
     ).finally(() => setWatching(false));
   };
-  const today = localDay(Date.now());
+  const today = ymd(Date.now());
   const held = mine ? holdingRows(data) : [];
   const top = (
     <span className="fn-head-top fn-watch-top">
