@@ -254,92 +254,122 @@ function insightSummary(r: Obj): string {
   return parts.length ? parts.join('\n').trim() : typeof r.title === 'string' ? r.title : '';
 }
 
-// Reads quotes, gauges, daily closes, earnings and options from the connector's tool results; conids maps contract id
-// to symbol. Hv and iv become percent like the day and year changes; an invalid iv is missing.
-export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>, now = Date.now()): ParsedCalls {
-  const quotes: Record<string, Quote> = {};
-  const bars: Record<string, Bar[]> = {};
-  const snaps = new Map<number, Obj>();
-  const chains: { symbol: string; expiry: string; rows: ChainRow[] }[] = [];
-  const searched = new Set<string>();
-  const rows: Record<string, Obj[]> = {};
-  const insights: Record<string, Obj> = {};
-  let sectors: Sectors | undefined;
-  for (const c of calls) {
-    const res = c.error ? null : json(c.result);
-    const input = (c.input ?? {}) as Obj;
-    if (!res) continue;
-    const tool = c.name.slice(c.name.lastIndexOf('__') + 2);
-    if (tool === 'get_price_snapshot') {
-      const entries: [unknown, Obj][] = Array.isArray(input.contract_id_exs)
-        ? Object.entries(res).map(([key, s]) => [Number(key.split('@')[0]), s as Obj])
-        : [[input.contract_id, res]];
-      for (const [conid, s] of entries) {
-        if (!s || typeof s !== 'object') continue;
-        snaps.set(Number(conid), s);
-        const symbol = conids[Number(conid)];
-        if (symbol) addQuote(quotes, snapQuote(symbol, s, now));
-      }
-    } else if (tool === 'get_price_history') {
-      const symbol = conids[Number(input.contract_id)];
-      if (!symbol || !Array.isArray(res.time) || !Array.isArray(res.close)) continue;
-      const fresh: Bar[] = [];
-      res.time.forEach((t: unknown, i: number) => {
-        const close = num(res.close[i]);
-        if (typeof t === 'string' && close != null) fresh.push({ day: new Date(t).toISOString().slice(0, 10), close });
-      });
-      bars[symbol] = mergeBars(bars[symbol] ?? [], fresh);
-    } else if (tool === 'get_option_data') {
-      const id = typeof input.expiration_id === 'string' ? input.expiration_id : '';
-      const symbol = conids[Number(id.split('@')[0])];
-      const date = id.split('/')[3] ?? '';
-      if (symbol && /^\d{8}$/.test(date) && Array.isArray(res.contracts)) chains.push({ symbol, expiry: dashDate(date), rows: res.contracts });
-    } else if (tool === 'search_earnings_insights') {
-      for (const id of Array.isArray(input.contract_ids) ? input.contract_ids : []) if (conids[Number(id)]) searched.add(conids[Number(id)]);
-      for (const r of Array.isArray(res.insights) ? res.insights : []) {
-        const symbol = conids[Number(r?.contract_id)];
-        if (symbol) (rows[symbol] ??= []).push(r);
-      }
-    } else if (tool === 'get_earnings_insight') {
-      const symbol = conids[Number(res.contract_id)];
-      if (symbol && (!insights[symbol] || insightRank(res) > insightRank(insights[symbol]))) insights[symbol] = res;
-    } else if (tool === 'get_pa_allocation') {
-      const items = res.allocations?.SECTOR?.long_positions?.items;
-      if (!Array.isArray(items)) continue;
-      const rows = items.map((i: Obj) => ({ name: typeof i?.name === 'string' ? i.name : '', weight: num(i?.weight) }))
-        .filter((r): r is SectorRow => !!r.name && r.weight != null && r.weight > 0);
-      sectors = { items: rows, at: now };
-    }
+type Collected = {
+  quotes: Record<string, Quote>; bars: Record<string, Bar[]>; snaps: Map<number, Obj>; chains: { symbol: string; expiry: string; rows: ChainRow[] }[];
+  searched: Set<string>; rows: Record<string, Obj[]>; insights: Record<string, Obj>; sectors?: Sectors;
+};
+type ToolParser = (acc: Collected, res: Obj, input: Obj, conids: Record<number, string>, now: number) => void;
+
+const parseSnapshot: ToolParser = (acc, res, input, conids, now) => {
+  const entries: [unknown, Obj][] = Array.isArray(input.contract_id_exs)
+    ? Object.entries(res).map(([key, s]) => [Number(key.split('@')[0]), s as Obj])
+    : [[input.contract_id, res]];
+  for (const [conid, s] of entries) {
+    if (!s || typeof s !== 'object') continue;
+    acc.snaps.set(Number(conid), s);
+    const symbol = conids[Number(conid)];
+    if (symbol) addQuote(acc.quotes, snapQuote(symbol, s, now));
   }
+};
+
+const parseHistory: ToolParser = (acc, res, input, conids) => {
+  const symbol = conids[Number(input.contract_id)];
+  if (!symbol || !Array.isArray(res.time) || !Array.isArray(res.close)) return;
+  const fresh: Bar[] = [];
+  res.time.forEach((t: unknown, i: number) => {
+    const close = num(res.close[i]);
+    if (typeof t === 'string' && close != null) fresh.push({ day: new Date(t).toISOString().slice(0, 10), close });
+  });
+  acc.bars[symbol] = mergeBars(acc.bars[symbol] ?? [], fresh);
+};
+
+const parseChain: ToolParser = (acc, res, input, conids) => {
+  const id = typeof input.expiration_id === 'string' ? input.expiration_id : '';
+  const symbol = conids[Number(id.split('@')[0])];
+  const date = id.split('/')[3] ?? '';
+  if (symbol && /^\d{8}$/.test(date) && Array.isArray(res.contracts)) acc.chains.push({ symbol, expiry: dashDate(date), rows: res.contracts });
+};
+
+const parseInsightSearch: ToolParser = (acc, res, input, conids) => {
+  for (const id of Array.isArray(input.contract_ids) ? input.contract_ids : []) if (conids[Number(id)]) acc.searched.add(conids[Number(id)]);
+  for (const r of Array.isArray(res.insights) ? res.insights : []) {
+    const symbol = conids[Number(r?.contract_id)];
+    if (symbol) (acc.rows[symbol] ??= []).push(r);
+  }
+};
+
+const parseInsight: ToolParser = (acc, res, _input, conids) => {
+  const symbol = conids[Number(res.contract_id)];
+  if (symbol && (!acc.insights[symbol] || insightRank(res) > insightRank(acc.insights[symbol]))) acc.insights[symbol] = res;
+};
+
+const parseAllocation: ToolParser = (acc, res, _input, _conids, now) => {
+  const items = res.allocations?.SECTOR?.long_positions?.items;
+  if (!Array.isArray(items)) return;
+  const rows = items.map((i: Obj) => ({ name: typeof i?.name === 'string' ? i.name : '', weight: num(i?.weight) }))
+    .filter((r): r is SectorRow => !!r.name && r.weight != null && r.weight > 0);
+  acc.sectors = { items: rows, at: now };
+};
+
+const TOOL_PARSERS = new Map<string, ToolParser>(Object.entries({
+  get_price_snapshot: parseSnapshot, get_price_history: parseHistory, get_option_data: parseChain,
+  search_earnings_insights: parseInsightSearch, get_earnings_insight: parseInsight, get_pa_allocation: parseAllocation,
+}));
+
+function earningsOf(acc: Collected, now: number): Record<string, Earnings> {
   const today = new Date(now).toISOString().slice(0, 10);
   const earnings: Record<string, Earnings> = {};
-  for (const symbol of new Set([...searched, ...Object.keys(rows), ...Object.keys(insights)])) {
-    const list = rows[symbol] ?? [];
+  for (const symbol of new Set([...acc.searched, ...Object.keys(acc.rows), ...Object.keys(acc.insights)])) {
+    const list = acc.rows[symbol] ?? [];
     const next = list.filter((r) => r.type === 'preview' && (dayOf(r.reporting_date) ?? '') >= today).map((r) => dayOf(r.reporting_date)!).sort()[0] ?? null;
-    const latest = [insights[symbol], ...list].filter(Boolean).sort((a, b) => insightRank(b).localeCompare(insightRank(a)))[0];
+    const latest = [acc.insights[symbol], ...list].filter(Boolean).sort((a, b) => insightRank(b).localeCompare(insightRank(a)))[0];
     earnings[symbol] = {
       symbol, nextDate: next, kind: latest?.type === 'recap' || latest?.type === 'preview' ? latest.type : null,
       summary: latest ? insightSummary(latest) : '', at: latest ? dayOf(latest.reporting_date) : null, checkedAt: now,
     };
   }
+  return earnings;
+}
+
+function optionsOf(acc: Collected, now: number): Record<string, OptionSnap> {
   const options: Record<string, OptionSnap> = {};
-  for (const { symbol, expiry, rows: chain } of chains) {
-    const priced = chain.filter((r) => snaps.has(Number(r.call_contract_id)) || snaps.has(Number(r.put_contract_id)));
-    const row = pickStrike(priced, quotes[symbol]?.last ?? null);
+  for (const { symbol, expiry, rows: chain } of acc.chains) {
+    const priced = chain.filter((r) => acc.snaps.has(Number(r.call_contract_id)) || acc.snaps.has(Number(r.put_contract_id)));
+    const row = pickStrike(priced, acc.quotes[symbol]?.last ?? null);
     if (!row) continue;
     const strike = Number(row.strike);
     options[symbol] = {
       symbol, expiry, strike, at: now,
-      call: optionSide('call', strike, snaps.get(Number(row.call_contract_id))), put: optionSide('put', strike, snaps.get(Number(row.put_contract_id))),
+      call: optionSide('call', strike, acc.snaps.get(Number(row.call_contract_id))), put: optionSide('put', strike, acc.snaps.get(Number(row.put_contract_id))),
     };
   }
+  return options;
+}
+
+// Moves the gauge symbols out of quotes.
+function takeGauges(quotes: Record<string, Quote>): Record<string, Gauge> {
   const gauges: Record<string, Gauge> = {};
   for (const [symbol, q] of Object.entries(quotes)) {
     if (!GAUGES.has(symbol)) continue;
     gauges[symbol] = { symbol, last: q.last, dayAbs: q.dayAbs, at: q.at };
     delete quotes[symbol];
   }
-  return { quotes, gauges, bars, earnings, options, ...(sectors ? { sectors } : {}) };
+  return gauges;
+}
+
+// Reads quotes, gauges, daily closes, earnings and options from the connector's tool results; conids maps contract id
+// to symbol. Hv and iv become percent like the day and year changes; an invalid iv is missing.
+export function parseToolCalls(calls: ToolCall[], conids: Record<number, string>, now = Date.now()): ParsedCalls {
+  const acc: Collected = { quotes: {}, bars: {}, snaps: new Map(), chains: [], searched: new Set(), rows: {}, insights: {} };
+  for (const c of calls) {
+    const res = c.error ? null : json(c.result);
+    if (!res) continue;
+    TOOL_PARSERS.get(c.name.slice(c.name.lastIndexOf('__') + 2))?.(acc, res, (c.input ?? {}) as Obj, conids, now);
+  }
+  const earnings = earningsOf(acc, now);
+  const options = optionsOf(acc, now);
+  const gauges = takeGauges(acc.quotes);
+  return { quotes: acc.quotes, gauges, bars: acc.bars, earnings, options, ...(acc.sectors ? { sectors: acc.sectors } : {}) };
 }
 
 const HISTORY_PERIODS: [number, string][] = [[7, 'ONE_WEEK'], [14, 'TWO_WEEKS'], [30, 'ONE_MONTH'], [91, 'THREE_MONTHS'], [182, 'SIX_MONTHS'], [365, 'ONE_YEAR']];
