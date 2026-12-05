@@ -14,7 +14,7 @@ const doc = readFileSync(fileURLToPath(new URL('../../../../docs/design-system.m
 
 describe('design guidelines', () => {
   it('has every docs/design guide in the Guidelines nav and linked from docs/design-system.md', () => {
-    expect(files).toEqual(expect.arrayContaining(['principles', 'voice', 'layout', 'hierarchy', 'colour-usage', 'iconography', 'motion-usage', 'accessibility']));
+    expect(files).toEqual(expect.arrayContaining(['principles', 'voice', 'layout', 'hierarchy', 'colour-usage', 'iconography', 'motion-usage', 'accessibility', 'patterns', 'templates']));
     const nav = NAV.find((g) => g.label === 'Guidelines')!.pages.map((p) => p.slug);
     expect([...nav].sort()).toEqual(files);
     for (const slug of files) expect(doc, `docs/design-system.md does not link design/${slug}.md`).toContain(`(design/${slug}.md)`);
@@ -48,4 +48,15 @@ describe('design guidelines', () => {
       }
     });
   }
+});
+
+describe('page templates', () => {
+  it('renders the four templates from real components on the templates guide', async () => {
+    const { TEMPLATES } = await import('./examples');
+    const html = renderToStaticMarkup(<DesignPage path="/design/templates" />);
+    for (const name of Object.keys(TEMPLATES)) expect(html, name).toContain(`data-template="${name}"`);
+    expect(Object.keys(TEMPLATES)).toEqual(['list', 'detail', 'settings', 'sheet']);
+    expect(html).toContain('class="ui-row');
+    expect(html).not.toContain('role="dialog"');
+  });
 });

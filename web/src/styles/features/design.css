@@ -67,3 +67,11 @@
 .ds-bad-sizes small { font-size: var(--type-caption-size); }
 .ds-bad-muted .ui-row-title { color: var(--fg-muted); }
 .ds-bad-faint :is(.ui-row-title, .ui-row-meta) { color: var(--border-strong); }
+.ds-template { display: flex; flex-direction: column; gap: var(--sp-6); width: 100%; padding: var(--sp-8) var(--list-pad); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); }
+.ds-template-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.ds-template-head:has(> .icon-btn:first-child) { justify-content: flex-start; }
+.ds-template-title { margin: 0; font-size: var(--type-title-size); font-weight: var(--type-title-weight); line-height: var(--type-title-line); }
+.ds-template-meta { margin: 0; color: var(--fg-muted); }
+.ds-template-chevron { color: var(--fg-muted); }
+.ds-static-sheet { gap: var(--sp-6); max-height: none; border-radius: var(--radius-sheet); }
+.ds-static-snack { position: static; transform: none; animation: none; }

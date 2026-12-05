@@ -19,6 +19,8 @@ The guidance lives once, in `docs/design/`, and renders on `/design/<slug>`:
 - [Iconography](design/iconography.md): codicons and line icons, sizes, the action-to-icon table
 - [Motion](design/motion-usage.md): durations, easing, what moves, reduced motion
 - [Accessibility](design/accessibility.md): contrast, focus, targets, labels and ARIA
+- [Content patterns](design/patterns.md): empty states, errors, loading, confirmations and undo
+- [Page templates](design/templates.md): list, detail, settings and sheet pages
 
 
 ## Foundations
@@ -388,7 +390,7 @@ Interaction:
 
 ## Phone (native Android)
 
-Rules for the native app in `android/`. TokenGen applies `NATIVE_OVERRIDES`, `NATIVE_COLORS`, `NATIVE_SIZES` and `NATIVE_TYPE` after reading `tokens.css`, so Material wins over the web touch tokens there and `Tokens.kt` stays generated.
+Rules for the native app in `android/`. Screens follow the same [Page templates](design/templates.md) (list, detail, settings, sheet) and [Content patterns](design/patterns.md) as the web. TokenGen applies `NATIVE_OVERRIDES`, `NATIVE_COLORS`, `NATIVE_SIZES` and `NATIVE_TYPE` after reading `tokens.css`, so Material wins over the web touch tokens there and `Tokens.kt` stays generated.
 
 ### Foundations
 - **Spacing** is on the 4dp grid: sp2 4, sp4 8, sp6 12, sp8 16, sp12 24, sp16 32. sp1, sp3, sp5 and sp7 exist only so old call sites compile; new code does not use them. The screen margin is 16dp (`listPad`) on both sides and groups sit 24dp apart.

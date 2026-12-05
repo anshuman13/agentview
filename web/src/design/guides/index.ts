@@ -6,6 +6,8 @@ import colourUsage from '../../../../docs/design/colour-usage.md?raw';
 import iconography from '../../../../docs/design/iconography.md?raw';
 import motionUsage from '../../../../docs/design/motion-usage.md?raw';
 import accessibility from '../../../../docs/design/accessibility.md?raw';
+import patterns from '../../../../docs/design/patterns.md?raw';
+import templates from '../../../../docs/design/templates.md?raw';
 
 // The Guidelines section of /design: one page per docs/design/<slug>.md, in nav order.
 export type Guide = { slug: string; name: string; summary: string; source: string };
@@ -19,6 +21,8 @@ export const GUIDES: Guide[] = [
   { slug: 'iconography', name: 'Iconography', summary: 'Codicons and line icons, sizes and the action-to-icon table', source: iconography },
   { slug: 'motion-usage', name: 'Motion', summary: 'Durations, easing, what moves and reduced motion', source: motionUsage },
   { slug: 'accessibility', name: 'Accessibility', summary: 'Contrast, focus, targets, labels and ARIA', source: accessibility },
+  { slug: 'patterns', name: 'Content patterns', summary: 'Empty states, errors, loading, confirmations and undo', source: patterns },
+  { slug: 'templates', name: 'Page templates', summary: 'List, detail, settings and sheet pages', source: templates },
 ];
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);

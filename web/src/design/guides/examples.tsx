@@ -1,5 +1,5 @@
-import type { ComponentType } from 'react';
-import { Badge, Button, Chip, IconButton, Loading, MenuItem, MenuSeparator, Panel, Row, Section, ShowAll } from '../../ui';
+import { useState, type ComponentType, type ReactNode } from 'react';
+import { Badge, Button, Chip, EmptyState, IconButton, Loading, MenuItem, MenuSeparator, Panel, Row, SearchBox, Section, ShowAll, Skeleton } from '../../ui';
 
 // Live examples for the ```do and ```dont blocks of docs/design/*.md, by the id after "example:".
 // Don't examples break one rule each and use ds-bad-* classes in design.css for the broken part.
@@ -15,6 +15,64 @@ const Menu = ({ icons }: { icons: 'all' | 'some' }) => (
 );
 
 const ROWS = ['Prep the planning meeting', 'Reply to Kari', 'Book the Bergen trip', 'Review the spec', 'Pay the electricity bill', 'Renew the passport', 'Call the dentist', 'Water the plants'];
+
+const noop = () => {};
+const chevron = <span className="ds-template-chevron" aria-hidden="true">›</span>;
+
+// Page templates (docs/design/templates.md), built from the real components; the e2e captures each [data-template].
+function Template({ name, children }: { name: string; children: ReactNode }) {
+  return <div className="ds-template" data-template={name}>{children}</div>;
+}
+
+export function TemplateList() {
+  const [query, setQuery] = useState('');
+  return (
+    <Template name="list">
+      <div className="ds-template-head"><h2 className="ds-template-title">Tasks</h2><Button size="sm" icon="add">New</Button></div>
+      <SearchBox value={query} onChange={setQuery} label="Search tasks" />
+      <div><Section label="Today" count={ROWS.length} /><Panel padding="sm">{ROWS.slice(0, 5).map((t) => <Row key={t} title={t} meta="Today" onClick={noop} />)}<ShowAll count={ROWS.length} onClick={noop} /></Panel></div>
+      <div><Section label="Tomorrow" count={2} /><Panel padding="sm"><Row title="Send the release notes" meta="09:00" onClick={noop} /><Row title="Sort travel receipts" meta="Wed" onClick={noop} /></Panel></div>
+    </Template>
+  );
+}
+
+export function TemplateDetail() {
+  return (
+    <Template name="detail">
+      <div className="ds-template-head"><h2 className="ds-template-title">Planning meeting</h2><IconButton icon="kebab-vertical" label="More" size="sm" /></div>
+      <p className="ds-template-meta">Tue 10:00 · Room 4 · 6 people</p>
+      <div><Button variant="filled">Prep</Button></div>
+      <div><Section label="Agenda" count={3} /><Panel padding="sm"><Row title="Q1 budget" meta="Kari" /><Row title="Offsite venue" meta="Ola" /><Row title="Hiring plan" meta="You" /></Panel></div>
+      <div><Section label="Actions" count={1} /><Panel padding="sm"><Row title="Share the outline of the two sessions" meta="Due Fri" state={<Badge status="waiting" />} onClick={noop} /></Panel></div>
+      <Panel padding="sm"><Row title="Past meetings" meta="12 in this series" trailing={chevron} onClick={noop} /></Panel>
+    </Template>
+  );
+}
+
+export function TemplateSettings() {
+  return (
+    <Template name="settings">
+      <h2 className="ds-template-title">Settings</h2>
+      <div><Section label="Codex" /><Panel padding="sm"><Row title="Autopilot" meta="Away" trailing={chevron} onClick={noop} /><Row title="Notifications" meta="DMs and 3 channels" trailing={chevron} onClick={noop} /><Row title="Working hours" meta="08:00 to 16:00" trailing={chevron} onClick={noop} /></Panel></div>
+      <div><Section label="Appearance" /><Panel padding="sm"><Row title="Theme" meta="System" trailing={chevron} onClick={noop} /><Row title="Text size" meta="Default" trailing={chevron} onClick={noop} /></Panel></div>
+    </Template>
+  );
+}
+
+export function TemplateSheet() {
+  return (
+    <Template name="sheet">
+      <div className="as-sheet ds-static-sheet">
+        <div className="sheet-handle" />
+        <div className="ds-template-head"><IconButton icon="arrow-left" label="Back" size="sm" /><h2 className="ds-template-title">Snooze</h2></div>
+        <Panel padding="sm"><Row title="Later today" meta="16:00" onClick={noop} /><Row title="Tomorrow" meta="Wed 09:00" onClick={noop} /><Row title="Next week" meta="Mon 09:00" onClick={noop} /></Panel>
+        <Button variant="filled">Pick a date</Button>
+      </div>
+    </Template>
+  );
+}
+
+export const TEMPLATES = { list: TemplateList, detail: TemplateDetail, settings: TemplateSettings, sheet: TemplateSheet };
 
 export const EXAMPLES: Record<string, ComponentType> = {
   'calm-row': () => <Panel padding="sm"><Row title="Autopilot" meta="Away" /></Panel>,
@@ -50,4 +108,31 @@ export const EXAMPLES: Record<string, ComponentType> = {
   'spinner-alone': () => <IconButton icon="loading" label="" spin />,
   'contrast-text': () => <Panel padding="sm"><Row title="Weekly digest" meta="Sent · 09:00" /></Panel>,
   'contrast-faint': () => <Panel padding="sm"><Row className="ds-bad-faint" title="Weekly digest" meta="Sent · 09:00" /></Panel>,
+  'empty-one-line': () => <Panel><EmptyState size="sm" icon="checklist" title="No tasks today" action={<Button size="sm" variant="filled">New task</Button>} /></Panel>,
+  'empty-prose': () => <Panel><EmptyState size="sm" icon="checklist" title="You don't have any tasks yet." hint="Tasks are created from meetings, Slack and chats. Once the hub finds something for you, it shows up here and you can snooze, move or complete it." action={<div className="ds-cases"><Button size="sm" variant="filled">New task</Button><Button size="sm" variant="filled">Learn more</Button></div>} /></Panel>,
+  'skeleton-rows': () => <Panel padding="sm"><Skeleton rows={3} /></Panel>,
+  'undo-snack': () => <div className="as-snack ds-static-snack"><span>Task done</span><Button size="sm" variant="plain">Undo</Button></div>,
+  'confirm-reversible': () => (
+    <Panel title="Mark this task as done?">
+      <p className="ds-template-meta">You can reopen it later from the Done list.</p>
+      <div className="ds-cases"><Button>Cancel</Button><Button variant="filled">OK</Button></div>
+    </Panel>
+  ),
+  'template-list': TemplateList,
+  'template-detail': TemplateDetail,
+  'template-settings': TemplateSettings,
+  'template-sheet': TemplateSheet,
+  'settings-prose': () => (
+    <Panel title="Autopilot">
+      <p className="ds-template-meta">Autopilot answers Slack messages for you while you are away. It reads each message, decides whether it can answer, and drafts a reply in your voice.</p>
+      <div className="ds-cases"><Chip on>Away</Chip><Chip>Always</Chip><Chip>Off</Chip></div>
+    </Panel>
+  ),
+  'sheet-many-actions': () => (
+    <div className="as-sheet ds-static-sheet">
+      <div className="sheet-handle" />
+      <h2 className="ds-template-title">Snooze</h2>
+      <div className="ds-cases"><Button variant="filled">Later today</Button><Button variant="filled">Tomorrow</Button><Button variant="filled">Next week</Button><Button variant="filled">Pick a date</Button></div>
+    </div>
+  ),
 };
