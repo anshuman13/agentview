@@ -39,6 +39,7 @@ import { TasksMenu } from './tasks/TasksMenu';
 import { pickable, useTaskSelection } from './tasks/useTaskSelection';
 import { ListsDrawer, LockedCodex } from './CodexChrome';
 import { LISTS } from './nav';
+import { assistantPage } from './codexLogic';
 import { useDrag, type Drop } from './gestures/drag';
 import { usePullRefresh, useScrolledHeader } from './gestures/usePullRefresh';
 import { Skeleton } from '../ui/Skeleton';
@@ -95,37 +96,36 @@ export function Assistant() {
   const ready = snap.phase === 'ready';
   const { calError, retryCalendar } = useHubLifecycle(store, ready, root);
 
-  // An item moved to the other profile keeps its id, so the open task follows it.
-  const current = list === 'tasks' && open ? snap.items.find((r) => rowKey(r) === open && !r.deleted) ?? snap.items.find((r) => r.id === open.slice(open.indexOf(':') + 1) && !r.deleted) : undefined;
+  const page = assistantPage(ready, list, open, tag, snap.items);
   const close = useCallback(() => setView({ open: null }), []);
   const askAbout = (r: ItemRow) => ask(askText('Help me with this item.', r.profile, snap.items, r, codexMeetings(snap.meetings)), r.profile);
   const gate = useSyncGate();
   const loading = gate.loading && !snap.items.length;
   const heading = list === 'today' ? `${greeting()}, ${new Date().toLocaleDateString([], { weekday: 'short', day: 'numeric' })}` : LISTS.find((l) => l.id === list)!.label;
 
-  if (!ready) return <LockedCodex root={root} snap={snap} store={store} />;
+  if (page.kind === 'locked') return <LockedCodex root={root} snap={snap} store={store} />;
 
   const leaveDrawer = () => setDrawer((d) => (d === 'open' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'leaving' : d && d !== 'open' ? d : false));
   const drawerSheet = drawer && <ListsDrawer leaving={drawer === 'leaving'} leave={leaveDrawer} close={() => setDrawer(false)} />;
 
-  if (current) {
+  if (page.kind === 'editor') {
     return (
       <div className="assistant wide" ref={root}>
         <Suspense fallback={<Skeleton />}>
-          <TaskEditor key={rowKey(current)} row={current} onClose={close} onAsk={askAbout} />
+          <TaskEditor key={rowKey(page.row)} row={page.row} onClose={close} onAsk={askAbout} />
         </Suspense>
         {drawerSheet}
       </div>
     );
   }
 
-  if (list === 'tasks' && tag) return <TagPage tag={tag} />;
+  if (page.kind === 'tag') return <TagPage tag={page.tag} />;
 
-  if (list !== 'today' && list !== 'tasks') {
-    const Page = { wiki: Wiki, meetings: Meetings, jobs: Jobs, summary: Summary, goals: GoalsPage, search: Search }[list];
+  if (page.kind === 'page') {
+    const Page = { wiki: Wiki, meetings: Meetings, jobs: Jobs, summary: Summary, goals: GoalsPage, search: Search }[page.list];
     return (
       <div className="assistant wide" ref={root}>
-        <Suspense fallback={<Skeleton />}><Page key={list === 'search' ? searchRun() : list} onMenu={() => setDrawer('open')} /></Suspense>
+        <Suspense fallback={<Skeleton />}><Page key={page.list === 'search' ? searchRun() : page.list} onMenu={() => setDrawer('open')} /></Suspense>
         {drawerSheet}
       </div>
     );
