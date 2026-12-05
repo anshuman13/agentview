@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { EDIT_TOOLS } from '../steps.js';
 import { createSdkMcpServer, tool, type CanUseTool, type HookCallback, type McpServerConfig, type Options, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
@@ -23,12 +24,19 @@ const ownChrome = (unattended?: Unattended): Record<string, McpServerConfig> =>
 // A build task gets the six coding tools, the repo's CLAUDE.md and set_status, so each fresh task starts near 10k tokens.
 const LEAN_TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep'];
 const LEAN_STATUS = 'Report progress with mcp__agentview__set_status: text is one short sentence on what you are doing now, done is one plain sentence on what changed once a task is finished.';
-const repoInstructions = (cwd: string) => {
+const readOr = (file: string) => {
   try {
-    return readFileSync(path.join(cwd, 'CLAUDE.md'), 'utf8');
+    return readFileSync(file, 'utf8');
   } catch {
     return '';
   }
+};
+
+// The CLAUDE.md files Claude Code would load for cwd: the user's, then each folder from the home folder down to cwd.
+export const repoInstructions = (cwd: string, home = os.homedir()) => {
+  const dirs = [path.resolve(cwd)];
+  for (let d = path.dirname(dirs[0]); d.startsWith(home + path.sep); d = path.dirname(d)) dirs.unshift(d);
+  return [path.join(home, '.claude'), ...dirs].map((d) => readOr(path.join(d, 'CLAUDE.md'))).filter(Boolean).join('\n\n');
 };
 
 function agentviewServer(o: { cwd: string; chat: () => string | null; host: ToolCtx['host']; openrouter?: OpenRouterSettings | null; unattended?: Unattended; lean?: boolean }) {

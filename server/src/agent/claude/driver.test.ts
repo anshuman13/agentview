@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { AgentSession } from '../../session/session.js';
 import type { CanUseTool, HookCallback } from '@anthropic-ai/claude-agent-sdk';
 import { claudeSession } from './testSession.js';
-import { agentOptions } from './options.js';
+import { agentOptions, repoInstructions } from './options.js';
 import { unattendedRules, type Unattended } from '../unattended.js';
 import { workflowAgents } from './history.js';
 import { JsonlTail } from './tail.js';
@@ -214,3 +214,18 @@ describe('agentOptions lean', () => {
     expect(o.settingSources).toEqual(['user', 'project', 'local']);
   });
 });
+
+describe('repoInstructions', () => {
+  it('joins the user CLAUDE.md and each folder from home down to the repo', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const home = mkdtempSync(path.join(tmpdir(), 'home-'));
+    mkdirSync(path.join(home, '.claude'));
+    mkdirSync(path.join(home, 'ws/repo'), { recursive: true });
+    writeFileSync(path.join(home, '.claude/CLAUDE.md'), 'user');
+    writeFileSync(path.join(home, 'ws/CLAUDE.md'), 'workspace');
+    writeFileSync(path.join(home, 'ws/repo/CLAUDE.md'), 'repo');
+    expect(repoInstructions(path.join(home, 'ws/repo'), home)).toBe('user\n\nworkspace\n\nrepo');
+  });
+});
+
