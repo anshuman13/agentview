@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
-import java.time.Instant
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -78,30 +77,16 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.plural
 
-private val PRIORITIES = listOf(0 to "None", 1 to "Low", 2 to "Medium", 3 to "High")
-
-private fun dueLabel(at: Long?, now: Long): String {
-    if (at == null) return "No due"
-    val time = if (hourOf(at) != 0 || minuteOf(at) != 0) " ${clock(at)}" else ""
-    return when (daysFrom(at, now)) { 0L -> "Today$time"; 1L -> "Tomorrow$time"; else -> dayHeading(at, now) + time }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+// The task sheet: title and notes are edited locally and saved on close (editorPatch); the field sections are in EditorFields.kt.
 @Composable
 fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, raiseWith: List<String>, from: Row?, onMeeting: (Row) -> Unit, onRaise: (String, String) -> Unit, onAsk: (Row) -> Unit, onChat: ((String?) -> String) -> Unit, onOpenChat: (String) -> Unit, onDismiss: () -> Unit) {
     var title by remember(row.key) { mutableStateOf(row.title ?: "") }
     var text by remember(row.key) { mutableStateOf(row.text ?: "") }
     var pickDue by remember { mutableStateOf(false) }
-    var tag by remember { mutableStateOf("") }
-    var tidying by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val clip = LocalClipboardManager.current
     val uri = LocalUriHandler.current
-    val latest by androidx.compose.runtime.rememberUpdatedState(row)
+    val latest by rememberUpdatedState(row)
     val commit = {
-        val patch = mutableMapOf<String, Any?>()
-        if (title.trim().isNotEmpty() && title.trim() != (latest.title ?: "")) patch["title"] = title.trim()
-        if (text != (latest.text ?: "")) patch["text"] = text.trim().ifEmpty { null }
+        val patch = editorPatch(latest, title, text)
         if (patch.isNotEmpty()) actions.edit(latest, patch)
     }
     Sheet(onDismiss = { commit(); onDismiss() }, title = "Task", action = { IconBtn("close", "Close", { commit(); onDismiss() }) }) {
@@ -113,137 +98,21 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
             TextField(text, { text = it }, placeholder = "Notes", minLines = 3)
             NoteLinks(hub, text)
             Checklist(text, !hub.readOnly && (row.status == "open" || row.status == "done")) { text = it }
-            val related = remember(items, meetings, row.key, row.title, row.text, row.people, now / 60_000) { relatedToTask(items, meetings, row, now) }
-            if (related.isNotEmpty()) Column {
-                SectionHeader("Related", "${related.size}")
-                Group {
-                    related.forEachIndexed { i, r ->
-                        if (i > 0) Hairline()
-                        if (r.table == "meetings") ListRow(relatedTitle(r), r.startsAt?.let(::dayLabel), leading = { AvIcon("record") }, onClick = { commit(); onDismiss(); onMeeting(r) })
-                        else ListRow(relatedSlackTitle(r), "Slack", leading = { AvIcon("comment-discussion") }, onClick = safeHref(r.sourceUrl)?.let { h -> { uri.openUri(h) } })
-                    }
-                }
-            }
-            FieldLabel("Due")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                val late = (row.at ?: Long.MAX_VALUE) < now && row.status == "open"
-                Chip(dueLabel(row.at, now) + (if (row.at != null && row.remind != null) " · ${remindLabel(row.remind)}" else ""), { pickDue = true }, icon = if (late) "warning" else "calendar", on = row.at != null, late = late, quiet = row.at == null)
-                if (row.at != null) Chip("Clear", { actions.due(row, null) })
-                val skipAt = if (row.status == "open" && row.at != null && !hub.readOnly) skipTarget(row, now) else null
-                if (skipAt != null) Chip("Skip · ${whenText(skipAt, now, true)}", { actions.change(row, mapOf("at" to skipAt) + unrollFor(skipAt, now), "Skipped · next ${whenText(skipAt, now)}") })
-            }
-            FieldLabel("Snooze")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                val free = remember(meetings, row.profile, now / 60_000) { freeTimes(meetings, row.profile, now) }
-                free.forEach { (label, at) -> Chip("$label · ${whenText(at, now)}", { actions.snooze(row, at) }) }
-                SNOOZES.forEach { s ->
-                    val at = s.at(now, row.profile)
-                    Chip("${s.label} · ${whenText(at, now)}", { actions.snooze(row, at) })
-                }
-            }
-            FieldLabel("Priority")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                PRIORITIES.forEach { (p, label) -> Chip(label, { actions.edit(row, mapOf("priority" to p)) }, on = row.priority == p) }
-            }
+            RelatedSection(items, meetings, row, now) { r -> commit(); onDismiss(); onMeeting(r) }
+            DueField(row, now, hub.readOnly, actions) { pickDue = true }
+            SnoozeField(row, meetings, now, actions)
+            PriorityField(row, actions)
             if (row.status == "open") {
-                FieldLabel("Repeat")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    val cadence = cadenceOf(text, row.at, now)
-                    val at = row.at?.let { Instant.ofEpochMilli(it).atZone(codexZone) }
-                    listOf(
-                        "never" to "Never", "daily" to "Daily", "weekdays" to "Weekdays",
-                        "weekly" to "Weekly" + (at?.let { " on ${WEEKDAYS[it.dayOfWeek.value % 7].replaceFirstChar { c -> c.uppercase() }}" } ?: ""),
-                        "monthly" to "Monthly" + (at?.let { " on the ${it.dayOfMonth}" } ?: ""),
-                    ).forEach { (c, label) ->
-                        Chip(label, { if (c != cadence) text = withRule(text, if (c == "never") null else cadenceLine(c, row.at, now)) }, on = c == cadence)
-                    }
-                    if (cadence == "custom") Chip("Custom", null, on = true)
-                }
-                if (estimateMinutes(title) == null) {
-                    FieldLabel("Estimate")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                        val suggested = remember(title, items, row.profile) { suggestEstimate(title, items.filter { !it.deleted && it.profile == row.profile }) }
-                        if (suggested != null) Chip("~${minutesText(suggested)} suggested", { title = "${title.trim()} ~${minutesText(suggested)}" }, on = true)
-                        listOf(15L, 30L, 60L, 120L).forEach { n -> Chip(minutesText(n), if (title.isBlank()) null else ({ title = "${title.trim()} ~${minutesText(n)}" })) }
-                    }
-                }
+                RepeatField(row, text, now) { text = it }
+                if (estimateMinutes(title) == null) EstimateField(row, title, items) { title = it }
             }
-            FieldLabel("Tags")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                val tags = tagList(row.tags)
-                tags.forEach { t ->
-                    Chip("#$t", { actions.edit(row, mapOf("tags" to tags.filter { it != t }.joinToString(" ").ifEmpty { null })) }, trailingIcon = "close", trailingLabel = "Remove #$t")
-                }
-            }
-            fun addTag() {
-                val t = tag.trim().trimStart('#').lowercase().replace(Regex("[^\\p{L}\\d_-]"), "")
-                tag = ""
-                if (t.isNotEmpty()) actions.edit(row, mapOf("tags" to (tagList(row.tags) + t).distinct().joinToString(" ")))
-            }
-            TextField(tag, { tag = it }, placeholder = "Add a tag", singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { addTag() }))
-            val goals = remember(items, row.profile, now) { goalsOf(items, now, row.profile) }
-            val linked = row.goal?.let { g -> items.firstOrNull { it.profile == row.profile && it.id == g && !it.deleted } }
-            if (goals.isNotEmpty() || linked != null) {
-                FieldLabel("Goal")
-                var open by remember { mutableStateOf(false) }
-                Column {
-                    Chip(linked?.let { goalTitle(it) } ?: "No goal", { open = true }, on = linked != null, quiet = linked == null, trailingIcon = "chevron-down")
-                    Menu(open, { open = false }) {
-                        MenuItem("No goal", "close", { open = false; actions.edit(row, mapOf("goal" to null)) })
-                        (if (linked != null && linked !in goals) listOf(linked) + goals else goals).forEach { g ->
-                            MenuItem(goalTitle(g), "target", { open = false; actions.edit(row, mapOf("goal" to g.id)) })
-                        }
-                    }
-                }
-            }
-            if (row.status == "open" || row.status == "done") {
-                val spent = row.long("spent") ?: 0L
-                FieldLabel(if (spent > 0) "Time spent · ${minutesText(spent)}" else "Time spent")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    listOf(15L, 30L, 60L).forEach { n -> Chip("+${minutesText(n)}", { actions.logTime(row, n) }) }
-                }
-            }
+            TagsField(row, actions)
+            GoalField(row, items, now, actions)
+            if (row.status == "open" || row.status == "done") TimeSpentField(row, actions)
             TimeLogSection(row, actions, hub.readOnly)
             HistorySection(row, now)
-            if (raiseWith.isNotEmpty()) {
-                FieldLabel("Raise next time")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    raiseWith.forEach { p -> Chip("Raise with ${firstName(p)}", { onRaise(p, title) }) }
-                }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                if (row.status == "done") Button("Not done", { actions.reopen(row) })
-                else if (row.status == "dismissed") Button("Restore", { actions.restore(row) }, icon = "discard")
-                else if (row.status == "open") Button("Done", { commit(); actions.done(row); onDismiss() }, variant = ButtonVariant.Filled)
-                if (row.status != "done" && row.status != "dismissed" && maybeDone(row.tags, row.text) != null) Button("Not done", { actions.notDone(latest, text); text = notDonePatch(null, text)["text"] as String }, icon = "discard")
-                if (row.status == "note") Button("Make task", { commit(); actions.toTask(row); onDismiss() }, icon = "add")
-                Button("Move to ${profileLabel(if (row.profile == WORK) PERSONAL else WORK)}", { actions.move(row, if (row.profile == WORK) PERSONAL else WORK) })
-                if (from != null) Button("Open meeting", { commit(); onDismiss(); onMeeting(from) }, icon = "record")
-                val chat = chatSessionOf(row.sourceUrl)
-                if (chat != null) sourceLink(row).let { s -> Button(s.label, { commit(); onOpenChat(chat) }, icon = s.icon) }
-                else safeHref(row.sourceUrl)?.let { href -> sourceLink(row).let { s -> Button(s.label, { uri.openUri(href) }, icon = s.icon) } }
-                Button("Ask Claude", { commit(); onAsk(latest); onDismiss() })
-                if (row.status == "open" && !hub.readOnly) Button(if (tidying) "Tidying…" else "Tidy", {
-                    tidying = true
-                    scope.launch {
-                        try {
-                            val p = hub.parseTask(listOf(title, text).filter { it.isNotBlank() }.joinToString("\n"), row.profile)
-                            title = p.title
-                            text = p.details ?: ""
-                            if (p.at != null && latest.at == null) actions.edit(latest, mapOf("at" to p.at))
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            actions.say("Not tidied: ${e.message}")
-                        } finally {
-                            tidying = false
-                        }
-                    }
-                }, variant = ButtonVariant.Plain, icon = "wand", enabled = !tidying)
-                Button("Start a chat…", { commit(); onChat { repo -> taskChatPrompt(row.id, row.status, title, text, row.sourceUrl, repo != null && segmentOf(repo) == row.profile) }; onDismiss() })
-                row.draft?.takeIf { it.isNotBlank() }?.let { d -> Button("Copy draft", { clip.setText(AnnotatedString(d)); actions.say("Draft copied") }, icon = "copy") }
-                Button("Delete", { actions.delete(row); onDismiss() }, variant = ButtonVariant.Danger)
-            }
+            if (raiseWith.isNotEmpty()) RaiseField(raiseWith) { p -> onRaise(p, title) }
+            EditorButtons(hub, row, { latest }, title, text, from, actions, commit, { title = it }, { text = it }, onMeeting, onAsk, onChat, onOpenChat, onDismiss)
         }
     }
     if (pickDue) DateSheet(DuePick(row.at, remind = row.remind), now, cadence = false, reminder = true, { p ->
@@ -255,6 +124,50 @@ fun EditorSheet(hub: Hub, row: Row, items: List<Row>, meetings: List<Row>, now: 
         }
         if (p != null && p.remind != row.remind) actions.edit(row, mapOf("remind" to p.remind))
     }, { pickDue = false })
+}
+
+// The editor's buttons by status; Tidy rewrites the sheet's title and notes from the hub's parse.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EditorButtons(hub: Hub, row: Row, latest: () -> Row, title: String, text: String, from: Row?, actions: TaskActions, commit: () -> Unit, onTitle: (String) -> Unit, onText: (String) -> Unit, onMeeting: (Row) -> Unit, onAsk: (Row) -> Unit, onChat: ((String?) -> String) -> Unit, onOpenChat: (String) -> Unit, onDismiss: () -> Unit) {
+    var tidying by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val clip = LocalClipboardManager.current
+    val uri = LocalUriHandler.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        if (row.status == "done") Button("Not done", { actions.reopen(row) })
+        else if (row.status == "dismissed") Button("Restore", { actions.restore(row) }, icon = "discard")
+        else if (row.status == "open") Button("Done", { commit(); actions.done(row); onDismiss() }, variant = ButtonVariant.Filled)
+        if (canMarkNotDone(row)) Button("Not done", { actions.notDone(latest(), text); onText(notDonePatch(null, text)["text"] as String) }, icon = "discard")
+        if (row.status == "note") Button("Make task", { commit(); actions.toTask(row); onDismiss() }, icon = "add")
+        val other = otherProfile(row.profile)
+        Button("Move to ${profileLabel(other)}", { actions.move(row, other) })
+        if (from != null) Button("Open meeting", { commit(); onDismiss(); onMeeting(from) }, icon = "record")
+        val chat = chatSessionOf(row.sourceUrl)
+        if (chat != null) sourceLink(row).let { s -> Button(s.label, { commit(); onOpenChat(chat) }, icon = s.icon) }
+        else safeHref(row.sourceUrl)?.let { href -> sourceLink(row).let { s -> Button(s.label, { uri.openUri(href) }, icon = s.icon) } }
+        Button("Ask Claude", { commit(); onAsk(latest()); onDismiss() })
+        if (row.status == "open" && !hub.readOnly) Button(if (tidying) "Tidying…" else "Tidy", {
+            tidying = true
+            scope.launch {
+                try {
+                    val p = hub.parseTask(tidyInput(title, text), row.profile)
+                    onTitle(p.title)
+                    onText(p.details ?: "")
+                    if (p.at != null && latest().at == null) actions.edit(latest(), mapOf("at" to p.at))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    actions.say("Not tidied: ${e.message}")
+                } finally {
+                    tidying = false
+                }
+            }
+        }, variant = ButtonVariant.Plain, icon = "wand", enabled = !tidying)
+        Button("Start a chat…", { commit(); onChat { repo -> taskChatPrompt(row.id, row.status, title, text, row.sourceUrl, repo != null && segmentOf(repo) == row.profile) }; onDismiss() })
+        row.draft?.takeIf { it.isNotBlank() }?.let { d -> Button("Copy draft", { clip.setText(AnnotatedString(d)); actions.say("Draft copied") }, icon = "copy") }
+        Button("Delete", { actions.delete(row); onDismiss() }, variant = ButtonVariant.Danger)
+    }
 }
 
 // The http(s) links in the notes as typed (web Links in TaskDraft.tsx): the page title, else the domain; a tap opens the browser.
