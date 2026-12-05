@@ -15,6 +15,11 @@ import Row from './row';
 import Section from './section';
 import Sheet from './sheet';
 import Skeleton from './skeleton';
+import Stack from './stack';
+import Inline from './inline';
+import Text from './text';
+import Heading from './heading';
+import Link from './link';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -34,4 +39,9 @@ export const DEMOS: Record<string, ComponentType> = {
   section: Section,
   confirm: Confirm,
   quickpick: QuickPick,
+  stack: Stack,
+  inline: Inline,
+  text: Text,
+  heading: Heading,
+  link: Link,
 };

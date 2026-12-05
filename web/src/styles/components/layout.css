@@ -1,0 +1,27 @@
+/* Stack and Inline (ui/Layout.tsx): flex with --sp-* gaps. */
+.ui-stack { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ui-inline { display: flex; align-items: center; min-width: 0; }
+.ui-wrap { flex-wrap: wrap; }
+.ui-stack.ui-align-start { align-items: flex-start; }
+.ui-stack.ui-align-center { align-items: center; }
+.ui-stack.ui-align-end { align-items: flex-end; }
+.ui-inline.ui-align-start { align-items: flex-start; }
+.ui-inline.ui-align-baseline { align-items: baseline; }
+.ui-inline.ui-align-stretch { align-items: stretch; }
+.ui-justify-between { justify-content: space-between; }
+.ui-justify-end { justify-content: flex-end; }
+.ui-justify-center { justify-content: center; }
+.ui-gap-0 { gap: 0; }
+.ui-gap-1 { gap: var(--sp-1); }
+.ui-gap-2 { gap: var(--sp-2); }
+.ui-gap-3 { gap: var(--sp-3); }
+.ui-gap-4 { gap: var(--sp-4); }
+.ui-gap-5 { gap: var(--sp-5); }
+.ui-gap-6 { gap: var(--sp-6); }
+.ui-gap-7 { gap: var(--sp-7); }
+.ui-gap-8 { gap: var(--sp-8); }
+.ui-gap-10 { gap: var(--sp-10); }
+.ui-gap-12 { gap: var(--sp-12); }
+.ui-gap-16 { gap: var(--sp-16); }
+.ui-gap-20 { gap: var(--sp-20); }
+.ui-gap-24 { gap: var(--sp-24); }

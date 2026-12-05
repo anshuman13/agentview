@@ -12,6 +12,8 @@ import { Row } from './Row';
 import { Section } from './Section';
 import { Sheet } from './Sheet';
 import { Loading, Skeleton } from './Skeleton';
+import { Inline, Stack } from './Layout';
+import { Heading, Link, Text } from './Text';
 
 export { AskRow } from './AskRow';
 export { Badge, LABEL_ON, type BadgeSpec } from './Badge';
@@ -25,6 +27,8 @@ export { Row } from './Row';
 export { Section, sectionCount } from './Section';
 export { Sheet, sheetOpen } from './Sheet';
 export { Loading, Skeleton } from './Skeleton';
+export { GAPS, Inline, Stack, type Gap } from './Layout';
+export { Heading, Link, Text, type HeadingRole, type TextRole, type TextTone } from './Text';
 export * from './a11y';
 
 export type AskRowProps = ComponentProps<typeof AskRow>;
@@ -49,3 +53,8 @@ export type SectionProps = ComponentProps<typeof Section>;
 export type SheetProps = ComponentProps<typeof Sheet>;
 export type LoadingProps = ComponentProps<typeof Loading>;
 export type SkeletonProps = ComponentProps<typeof Skeleton>;
+export type StackProps = ComponentProps<typeof Stack>;
+export type InlineProps = ComponentProps<typeof Inline>;
+export type TextProps = ComponentProps<typeof Text>;
+export type HeadingProps = ComponentProps<typeof Heading>;
+export type LinkProps = ComponentProps<typeof Link>;

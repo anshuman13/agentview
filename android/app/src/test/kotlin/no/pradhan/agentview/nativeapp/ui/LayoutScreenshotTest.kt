@@ -1,0 +1,56 @@
+package no.pradhan.agentview.nativeapp.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+// Stack, Inline, Text, Heading and Link in every role and tone; images in src/test/screenshots.
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
+class LayoutScreenshotTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun layoutAndType() {
+        var theme by mutableStateOf("light")
+        rule.setContent {
+            AgentViewTheme(theme) {
+                Stack(Modifier.fillMaxSize().background(av.bg).padding(Tokens.listPad), gap = Gap.S12) {
+                    Stack(gap = Gap.S2) {
+                        Heading("Today", role = HeadingRole.LargeTitle)
+                        Heading("Planning meeting")
+                        Heading("Agenda", role = HeadingRole.Headline)
+                        Heading("Tomorrow", role = HeadingRole.Section)
+                    }
+                    Stack(gap = Gap.S2) {
+                        TextRole.entries.forEach { Text("${it.name}: planning meeting at 10:00", role = it) }
+                        Text("Room 4", tone = TextTone.Muted)
+                        Text("Failed to send", tone = TextTone.Danger)
+                        Text("Sent", tone = TextTone.Ok)
+                        Text("Share the outline of the two planning sessions with the team before Friday", truncate = true)
+                    }
+                    Inline(Modifier.fillMaxWidth(), justify = Justify.Between) { Heading("Tasks"); Link("Open the spec", onClick = {}) }
+                    Inline(gap = Gap.S4, wrap = true) { listOf("Today", "Week", "Month", "All", "Done", "Later", "Someday").forEach { Text(it, role = TextRole.Label) } }
+                }
+            }
+        }
+        for (t in listOf("light", "dark")) {
+            theme = t
+            rule.waitForIdle()
+            captureScreenRoboImage("src/test/screenshots/layout_type_$t.png")
+        }
+    }
+}

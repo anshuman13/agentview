@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from 'react';
+import type { HeadingProps, InlineProps, LinkProps, StackProps, TextProps } from '../ui';
 import type { AskRowProps, BadgeProps, ButtonProps, CardProps, ChipProps, ConfirmProps, EmptyStateProps, IconButtonProps, MenuProps, PanelProps, QuickPickProps, RowProps, SectionProps, SheetProps, SkeletonProps } from '../ui';
 
 export type PropDoc = { name: string; type: string; default?: string; description: string };
@@ -24,6 +25,11 @@ export const keysOf = <P, N = object>() => <const K extends readonly Own<P, N>[]
 
 // rel and title are HTML attributes too; a prop the component documents itself is left out of Native.
 type NativeButton = Omit<ComponentPropsWithRef<'button'>, 'children' | 'rel'>;
+type NativeDiv = ComponentPropsWithoutRef<'div'>;
+type NativeP = Omit<ComponentPropsWithoutRef<'p'>, 'role'>;
+type NativeH = Omit<ComponentPropsWithoutRef<'h2'>, 'role'>;
+type NativeA = Omit<ComponentPropsWithoutRef<'a'>, 'href'>;
+const GAP = "'0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '10' | '12' | '16' | '20' | '24'";
 const p = (name: string, type: string, description: string, def?: string): PropDoc => ({ name, type, description, ...(def && { default: def }) });
 
 export const COMPONENTS: ComponentDoc[] = [
@@ -279,6 +285,73 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['list', 'current', 'disabled item'],
     do: 'A QuickPick for a long list such as models or repos',
     dont: 'A QuickPick for 2 to 5 values (those are Chips)',
+  },
+  {
+    name: 'Stack', slug: 'stack', exports: ['Stack'],
+    summary: 'A vertical stack with a --sp-* gap: groups on a page, fields in a form. Replaces flex-column feature CSS.',
+    props: [
+      p('gap', GAP, 'Space step between children (the --sp-* name)', "'6'"),
+      p('align', "'stretch' | 'start' | 'center' | 'end'", 'Cross-axis alignment', "'stretch'"),
+      p('as', "'div' | 'section' | 'ul' | 'ol' | 'header' | 'footer' | 'main' | 'nav' | 'form'", 'Element', "'div'"),
+    ],
+    keys: keysOf<StackProps, NativeDiv>()('gap', 'align', 'as'),
+    variants: ['gap 2', 'gap 6', 'gap 12', 'align start', 'align center', 'as section'],
+    do: 'Space between groups from one step: gap="12" between sections, gap="6" inside',
+    dont: 'A margin on each child, or a box around each group to separate it',
+  },
+  {
+    name: 'Inline', slug: 'inline', exports: ['Inline'],
+    summary: 'A horizontal run with a --sp-* gap, centred on the cross axis: a header with its action, a row of buttons or chips.',
+    props: [
+      p('gap', GAP, 'Space step between children', "'4'"),
+      p('wrap', 'boolean', 'Wraps onto more lines'),
+      p('justify', "'start' | 'between' | 'end' | 'center'", 'Main-axis placement', "'start'"),
+      p('align', "'center' | 'start' | 'baseline' | 'stretch'", 'Cross-axis alignment', "'center'"),
+    ],
+    keys: keysOf<InlineProps, NativeDiv>()('gap', 'wrap', 'justify', 'align'),
+    variants: ['gap 4', 'gap 8', 'wrap', 'between', 'end', 'baseline'],
+    do: 'A title and its one action: <Inline justify="between">',
+    dont: 'Spaces or &nbsp; between buttons, or a custom flex rule per feature',
+  },
+  {
+    name: 'Text', slug: 'text', exports: ['Text'],
+    summary: 'Running text in one type role and tone. Two sizes per screen: body for titles and text, meta for values.',
+    props: [
+      p('role', "'body' | 'meta' | 'caption' | 'label' | 'reading'", 'Type role; meta and caption are muted', "'body'"),
+      p('tone', "'default' | 'muted' | 'danger' | 'ok'", 'Text colour role', "'default'"),
+      p('as', "'p' | 'span' | 'div'", 'Element', "'p'"),
+      p('truncate', 'boolean', 'One line with an ellipsis'),
+    ],
+    keys: keysOf<TextProps, NativeP>()('role', 'tone', 'as', 'truncate'),
+    variants: ['body', 'meta', 'caption', 'label', 'reading', 'muted', 'danger', 'ok', 'truncate'],
+    do: 'The value as meta under its title: "Away" under "Autopilot"',
+    dont: 'A third and fourth size on one screen, or colour as the only sign of an error',
+  },
+  {
+    name: 'Heading', slug: 'heading', exports: ['Heading'],
+    summary: 'A page or group heading: level sets the element, role the look. Weight and space carry hierarchy, not size jumps.',
+    props: [
+      p('level', '1 | 2 | 3 | 4', 'h1 to h4', '2'),
+      p('role', "'large-title' | 'title' | 'headline' | 'section'", 'Type role; by default one per level (1 large-title, 2 title, 3 headline, 4 section)'),
+      p('truncate', 'boolean', 'One line with an ellipsis'),
+    ],
+    keys: keysOf<HeadingProps, NativeH>()('level', 'role', 'truncate'),
+    variants: ['large-title', 'title', 'headline', 'section', 'level 3 with title look', 'truncate'],
+    do: 'One title per page, then Section labels over groups',
+    dont: 'Bold body text standing in for a heading, or a heading on every row',
+  },
+  {
+    name: 'Link', slug: 'link', exports: ['Link'],
+    summary: 'An inline link in --link with the focus ring; underline on hover. external opens a new tab with noopener.',
+    props: [
+      p('href', 'string', 'Target'),
+      p('external', 'boolean', 'Opens a new tab (target _blank, rel noopener noreferrer)'),
+      p('quiet', 'boolean', 'Inherits the text colour with a faint underline, for links in meta lines'),
+    ],
+    keys: keysOf<LinkProps, NativeA>()('href', 'external', 'quiet'),
+    variants: ['default', 'quiet', 'external', 'in running text', 'focused'],
+    do: 'A link that names where it goes: "Open the spec"',
+    dont: '"Click here", or a Link for an action that changes something (that is a Button)',
   },
 ];
 

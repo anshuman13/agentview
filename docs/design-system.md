@@ -282,6 +282,36 @@ trailing IconButton sm (a text Button sm plain is allowed too). 44px hit area at
 `<Section label count action open onToggle>` (web/src/ui/Section.tsx, components/sections.css); with
 `onToggle` the header is a button with `aria-expanded`. At max-width 480px a header that heads a group in Tasks, Meetings or the Today block is sticky at the top of its scroll container, opaque `--bg`, `--z-raised`. Status: built; the Meetings day headers, the Codex page and tag page headers, the reply draft header, the Deploy log, the MCP detail pane, every Fold, the report card and next-meeting card heads and the Week goals card and the Settings page use it.
 
+### Stack
+`<Stack gap align as>` (`ui/Layout.tsx`, `components/layout.css`): a column with a gap from the `--sp-*` steps, named
+by step (`gap="6"` is `--sp-6`), never a pixel number; children stretch. Space separates groups: `gap="12"` between
+sections, `gap="6"` inside one. Features use it instead of `display: flex; flex-direction: column` rules. Android:
+`Stack` in `ui/Layout.kt` with the `Gap` enum (`Gap.S6` reads `Tokens.sp6`). Status: built; the guide examples and page
+templates use it.
+
+### Inline
+`<Inline gap wrap justify align>` (`ui/Layout.tsx`): a centred row with an `--sp-*` gap (`gap="4"` between buttons and
+chips), `wrap` for chip runs, `justify="between"` for a title and its one action. Android: `Inline` in `ui/Layout.kt`
+(a `FlowRow` when `wrap`). Status: built; the page templates use it.
+
+### Text
+`<Text role tone as truncate>` (`ui/Text.tsx`, `components/type.css`): running text in one type role (body, meta,
+caption, label, reading; meta and caption are `--fg-muted`) and tone (default, muted, danger, ok). Two sizes per
+screen: body for titles and text, meta for values. Danger and ok always pair with a word, never colour alone. Android:
+`Text(text, role = TextRole.Meta, tone = TextTone.Muted)` in `ui/Layout.kt`, reading `Type`. Status: built.
+
+### Heading
+`<Heading level role truncate>` (`ui/Text.tsx`): `level` sets h1 to h4, `role` the look; by default level 1 is
+large-title, 2 title, 3 headline and 4 the section label. One title per page, then Section labels; weight and space
+carry hierarchy. Android: `Heading(text, role = HeadingRole.Title)` with a heading semantics node. Status: built; the
+page templates use it.
+
+### Link
+`<Link href external quiet>` (`ui/Text.tsx`): an inline `<a>` in `--link`, no underline at rest, underline on hover,
+the focus ring. `external` opens a new tab with `rel="noopener noreferrer"`; `quiet` inherits the text colour with a
+`--border-strong` underline for links in meta lines. A Link goes somewhere; an action is a Button. Android: `Link(text,
+onClick)` in `av.link` with a 48dp touch target. Status: built.
+
 ## Patterns
 
 Rules for how content is laid out, on top of the components. A spec that touches Overview, a card or a
