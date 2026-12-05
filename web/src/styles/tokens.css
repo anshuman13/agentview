@@ -134,9 +134,18 @@
   --touch: 44px;
   --control-sm: 28px;
   --control-md: 36px;
+  --control-lg: 44px;
   --tabbar-h: 56px;
   --activitybar-w: 48px;
   --sidebar-w: 300px;
+  --page-w: 760px;
+  --column-w: 420px;
+  --field-w: 360px;
+  --avatar-sm: 20px;
+  --avatar-md: 28px;
+  --avatar-lg: 40px;
+  --toast-offset: 170px;
+  --toast-offset-phone: 140px;
 
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.03);
   --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.35);

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Back } from '../app/touch/back';
 import { touch } from '../app/touch/touch';
 import { Icon } from './Icon';
-import { listKeys, useReturnFocus } from './util';
+import { anchorPosition, rovingNext, useReturnFocus } from './a11y';
 
 type PickItem = { value: string; label: string; detail?: string; disabled?: boolean };
 
@@ -32,10 +32,7 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        style={anchor && {
-          left: Math.max(8, Math.min(anchor.left, window.innerWidth - 408)),
-          ...(anchor.top > window.innerHeight / 2 ? { bottom: window.innerHeight - anchor.top + 6, maxHeight: anchor.top - 14 } : { top: anchor.bottom + 6, maxHeight: window.innerHeight - anchor.bottom - 14 }),
-        }}
+        style={anchor && anchorPosition(anchor, { width: window.innerWidth, height: window.innerHeight })}
         onClick={(e) => e.stopPropagation()}
       >
         <input
@@ -46,7 +43,14 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
           aria-controls={id}
           aria-activedescendant={results[idx] ? `${id}-${idx}` : undefined}
           onChange={(e) => { setQ(e.target.value); setIdx(0); }}
-          onKeyDown={listKeys({ count: results.length, idx, setIdx, onEnter: () => results[idx] && !results[idx].disabled && onPick(results[idx].value), onEscape: onClose })}
+          onKeyDown={(e) => {
+            const next = ['ArrowDown', 'ArrowUp'].includes(e.key) ? rovingNext(e.key, idx, results.length, { wrap: false }) : -1;
+            if (e.key === 'Escape') onClose();
+            else if (next >= 0) setIdx(next);
+            else if (e.key === 'Enter' && !e.nativeEvent.isComposing) { if (results[idx] && !results[idx].disabled) onPick(results[idx].value); }
+            else return;
+            e.preventDefault();
+          }}
         />
         {note && <p className="muted small pick-note">{note}</p>}
         <ul id={id} role="listbox" aria-label={title}>

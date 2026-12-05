@@ -37,7 +37,7 @@ object TokenGen {
     private val NATIVE_OVERRIDES = mapOf(
         "sp-3" to "8px", "sp-5" to "12px", "sp-7" to "16px",
         "touch-sm" to "48px", "touch-md" to "48px", "touch" to "48px",
-        "control-sm" to "32px", "control-md" to "40px", "tabbar-h" to "64px",
+        "control-sm" to "32px", "control-md" to "40px", "control-lg" to "48px", "tabbar-h" to "64px",
         "icon-sm" to "18px", "icon" to "20px", "icon-md" to "24px", "icon-lg" to "24px",
     )
 
