@@ -66,6 +66,7 @@ export function agentOptions(o: {
   if (!o.lean || o.openrouter) return full;
   return {
     ...full,
+    env: { ...full.env, ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
     tools: LEAN_TOOLS,
     systemPrompt: { type: 'preset', preset: 'claude_code', append: [LEAN_STATUS, repoInstructions(o.cwd)].join('\n\n') },
     settingSources: [],
