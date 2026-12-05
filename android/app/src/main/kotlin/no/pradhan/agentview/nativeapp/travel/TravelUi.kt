@@ -5,14 +5,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,7 +53,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -102,6 +93,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.motionOff
+import no.pradhan.agentview.nativeapp.ui.pushTransition
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.tinted
@@ -196,15 +188,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
         }
     }
     // The trip pushes in from the right over the list and slides back out on back, like McpScreen.
-    AnimatedContent(shown, Modifier.fillMaxSize(), transitionSpec = {
-        val ease = if (targetState != null) Tokens.motionEaseIn else Tokens.motionEaseOut
-        val slide = tween<IntOffset>(Tokens.motionDuration, easing = ease)
-        val fade = tween<Float>(Tokens.motionDuration, easing = ease)
-        (if (still) EnterTransition.None togetherWith ExitTransition.None
-        else if (targetState != null) (slideInHorizontally(slide) { it } + fadeIn(fade)) togetherWith fadeOut(fade)
-        else fadeIn(fade) togetherWith (slideOutHorizontally(slide) { it } + fadeOut(fade)))
-            .apply { targetContentZIndex = if (targetState != null) 1f else -1f }
-    }, label = "trip") { key ->
+    AnimatedContent(shown, Modifier.fillMaxSize(), transitionSpec = { pushTransition(still) }, label = "trip") { key ->
     val trip = data?.trips?.firstOrNull { it.id == key }
     if (trip != null) TripView(hub, trip, data.receipts.filter { it.tripId == trip.id }, data.home, onBack = { open = null }, reload = reload)
     else Column(Modifier.fillMaxSize()) {

@@ -12,14 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.mcpIcon
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -43,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
@@ -103,6 +94,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.motionOff
+import no.pradhan.agentview.nativeapp.ui.pushTransition
 import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 import no.pradhan.agentview.nativeapp.workspace.Hint
 import no.pradhan.agentview.nativeapp.workspace.PageBody
@@ -176,15 +168,7 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
     val still = motionOff()
     val mcp = remember(shownRows) { mcpStatusCounts(shownRows) }
     val listState = rememberLazyListState()
-    AnimatedContent(shown, Modifier.fillMaxSize(), transitionSpec = {
-        val ease = if (targetState != null) Tokens.motionEaseIn else Tokens.motionEaseOut
-        val slide = tween<IntOffset>(Tokens.motionDuration, easing = ease)
-        val fade = tween<Float>(Tokens.motionDuration, easing = ease)
-        (if (still) EnterTransition.None togetherWith ExitTransition.None
-        else if (targetState != null) (slideInHorizontally(slide) { it } + fadeIn(fade)) togetherWith fadeOut(fade)
-        else fadeIn(fade) togetherWith (slideOutHorizontally(slide) { it } + fadeOut(fade)))
-            .apply { targetContentZIndex = if (targetState != null) 1f else -1f }
-    }, label = "mcp") { key ->
+    AnimatedContent(shown, Modifier.fillMaxSize(), transitionSpec = { pushTransition(still) }, label = "mcp") { key ->
     val current = rows.firstOrNull { mcpKey(it) == key }
     if (current != null) McpDetail(hub, current, calls[mcpSlug(current.name)], groups, ::setGroup, ::recheckConnectors, onBack = { sel = null })
     else Column(Modifier.fillMaxSize()) {

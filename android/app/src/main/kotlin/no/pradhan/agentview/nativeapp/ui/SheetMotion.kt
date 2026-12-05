@@ -3,14 +3,26 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import android.provider.Settings
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
 
 // Shared sheet motion (web .ui-motion): ModalBottomSheet takes its slide and scrim fade from the theme's MotionScheme,
 // which material3 1.4 keeps internal, hence the suppression. Animator scale 0 makes it instant.
@@ -60,4 +72,21 @@ private fun WithMotion(scheme: @Composable (app: MotionScheme) -> MotionScheme, 
     MaterialTheme(colors, scheme(app), shapes, type) {
         content { inner -> MaterialTheme(colors, app, shapes, type, inner) }
     }
+}
+
+// The push between a list and its detail for AnimatedContent over a nullable key: the detail (non-null target) slides in
+// from the right over the list and back out on back; `zoom` scales from 0.92 instead (web: the sk-zoom view
+// transition). The detail draws on top both ways; `still` (motionOff) makes it instant.
+internal fun <S> AnimatedContentTransitionScope<S?>.pushTransition(still: Boolean, zoom: Boolean = false): ContentTransform {
+    val opening = targetState != null
+    val ease = if (opening) Tokens.motionEaseIn else Tokens.motionEaseOut
+    val fade = tween<Float>(Tokens.motionDuration, easing = ease)
+    val slide = tween<IntOffset>(Tokens.motionDuration, easing = ease)
+    return when {
+        still -> EnterTransition.None togetherWith ExitTransition.None
+        zoom && opening -> (scaleIn(fade, 0.92f) + fadeIn(fade)) togetherWith ExitTransition.None
+        zoom -> EnterTransition.None togetherWith (scaleOut(fade, 0.92f) + fadeOut(fade))
+        opening -> (slideInHorizontally(slide) { it } + fadeIn(fade)) togetherWith fadeOut(fade)
+        else -> fadeIn(fade) togetherWith (slideOutHorizontally(slide) { it } + fadeOut(fade))
+    }.apply { targetContentZIndex = if (opening) 1f else -1f }
 }
