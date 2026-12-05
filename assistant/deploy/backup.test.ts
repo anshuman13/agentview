@@ -8,6 +8,7 @@ test('both state tarballs hold finance/', () => {
   try {
     mkdirSync(join(state, 'assistant'))
     Bun.spawnSync(['sqlite3', join(state, 'assistant', 'assistant.db'), 'create table t(x)'])
+    writeFileSync(join(state, 'assistant.db'), '')
     mkdirSync(join(state, 'finance', 'uploads'), { recursive: true })
     mkdirSync(join(state, 'finance', 'history'))
     writeFileSync(join(state, 'finance', 'market.json'), '{}')

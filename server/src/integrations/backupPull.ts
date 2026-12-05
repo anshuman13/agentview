@@ -6,7 +6,7 @@ import { errText } from '../../../shared/util.js';
 import { HUB } from './assistant.js';
 
 const DIR = path.join(os.homedir(), '.agentview/mini-backups');
-const KEEP_MS = 14 * 86_400_000;
+const KEEP_MS = 3 * 86_400_000;
 
 const localFiles = (): BackupFile[] =>
   readdirSync(DIR).filter((n) => BACKUP_NAME.test(n)).map((name) => {
@@ -14,7 +14,7 @@ const localFiles = (): BackupFile[] =>
     return { name, size: st.size, mtime: st.mtimeMs };
   });
 
-// Copies the hub Mac's new backups here and drops copies older than 14 days.
+// Copies the hub Mac's new backups here and drops copies older than 3 days.
 export async function pullBackups() {
   mkdirSync(DIR, { recursive: true });
   const r = await fetch(`${HUB}/backups`, { signal: AbortSignal.timeout(20_000) });

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Runs every 15 minutes: a snapshot of all AgentView data kept 24 hours,
-# and on the first run of each day the dated copies kept 14 days.
+# and on the first run of each day the dated copies kept 3 days.
 set -euo pipefail
 
 STATE_DIR="${STATE_DIR:-$HOME/.agentview}"
@@ -17,7 +17,8 @@ mkdir "$SNAP/databases"
 
 # Databases are copied consistently with VACUUM INTO, never as live files.
 sqlite3 "$ASSISTANT_DIR/assistant.db" "VACUUM INTO '$SNAP/databases/assistant.sqlite'"
-for db in "$STATE_DIR"/*.db(N); do
+# Empty .db files are skipped: they are not databases and would clash with the hub copy.
+for db in "$STATE_DIR"/*.db(N.L+0); do
   sqlite3 "$db" "VACUUM INTO '$SNAP/databases/${db:t:r}.sqlite'"
 done
 
@@ -44,4 +45,4 @@ if [ ! -f "$BACKUPS_DIR/state-$DAY.tgz" ]; then
   fi
   state_tar "$BACKUPS_DIR/state-$DAY.tgz"
 fi
-find "$BACKUPS_DIR" -maxdepth 1 \( -name 'assistant-*.db' -o -name 'travel-*.tgz' -o -name 'state-*.tgz' \) -mtime +14 -delete
+find "$BACKUPS_DIR" -maxdepth 1 \( -name 'assistant-*.db' -o -name 'travel-*.tgz' -o -name 'state-*.tgz' \) -mtime +2 -delete
