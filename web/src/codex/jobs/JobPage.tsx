@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Job } from '../data/wiki/wiki';
-import { Button, IconButton } from '../../ui/Button';
-import { Section } from '../../ui/Section';
-import { useOnUnmount, useReturnFocus } from '../../ui/util';
+import { Button, IconButton, Row, Section, useReturnFocus } from '../../ui';
+import { useOnUnmount } from '../../ui/util';
 import { setView, useEscapeBack } from '../view';
 import { useMinute } from '../tasks/split';
 import { nextRun } from '../../../../shared/schedule';
 import { jobEdits, runsOf, tasksOf, useJobs } from './schedule';
 import { useAssistantTable } from '../data';
-import { Row } from '../../ui/Row';
 import { Switch } from './Switch';
 import { RunsRow, RunsSheet } from './RunsSheet';
 import { JobAccount, JobActions, JobProvider, JobRepo, JobTasks, JobTools, JobWhen, repoName } from './JobParts';

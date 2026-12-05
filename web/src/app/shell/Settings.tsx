@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconButton } from '../../ui/Button';
-import { Confirm, type ConfirmRequest } from '../../ui/Confirm';
-import { Row } from '../../ui/Row';
-import { Section } from '../../ui/Section';
-import { Sheet } from '../../ui/Sheet';
+import { Confirm, type ConfirmRequest, IconButton, Row, Section, Sheet } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { tauriInvoke } from '../runtime/tauri';
 import { appSettings } from '../appSettings';

@@ -1,4 +1,4 @@
-import { Button } from '../../ui/Button';
+import { Button } from '../../ui';
 import type { BulkKind } from '../useActions';
 
 export function BulkBar({ count, enabled, bulk, cancel }: { count: number; enabled: boolean; bulk: (kind: BulkKind) => void; cancel: () => void }) {

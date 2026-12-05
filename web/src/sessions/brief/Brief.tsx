@@ -5,7 +5,7 @@ import { Composer } from '../../chat/Chat';
 import { Transcript } from '../../chat/transcript/Transcript';
 import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
-import { Sheet } from '../../ui/Sheet';
+import { Sheet } from '../../ui';
 import { agentBack, agentsOf } from '../agents';
 import { agentChipCount, buildHead } from '../runLogic';
 import { useChatRun } from '../useChatRun';

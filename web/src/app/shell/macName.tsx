@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconButton } from '../../ui/Button';
+import { IconButton } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { apiBase, macOrigin, shell } from '../api';
 import { connectInfo } from './macApi';

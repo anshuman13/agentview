@@ -20,8 +20,13 @@ export function designSearch(search: string, set: { theme?: Theme; width?: Width
   return s ? `?${s}` : '';
 }
 
-export function blockLink(origin: string, search: string, hash: string, theme: Theme, width: Width): string {
+// The page slug of /design/<slug>; '' for /design itself.
+export const designSlug = (pathname: string) => /^\/design\/([a-z0-9-]+)\/?$/.exec(pathname)?.[1] ?? '';
+
+export const designPath = (slug: string) => (slug ? `/design/${slug}` : '/design');
+
+export function pageLink(origin: string, search: string, slug: string, theme: Theme, width: Width): string {
   const q = new URLSearchParams(search);
   q.delete('bare');
-  return `${origin}/design${designSearch(`?${q}`, { theme, width })}#${hash}`;
+  return `${origin}${designPath(slug)}${designSearch(`?${q}`, { theme, width })}`;
 }

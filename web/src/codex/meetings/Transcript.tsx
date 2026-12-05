@@ -5,10 +5,7 @@ import { SUMMARY_TEMPLATES, rememberTemplate, summaryInstructions, templateFor, 
 import { talkTime } from '../data/meetings/talkTime';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button } from '../../ui/Button';
-import { EmptyState } from '../../ui/Panel';
-import { Section } from '../../ui/Section';
-import { Loading } from '../../ui/Skeleton';
+import { Button, EmptyState, Loading, Section } from '../../ui';
 import { SearchedOutput } from '../../ui/SearchedOutput';
 import { markSegments, matchLabel, plural } from '../../ui/util';
 import { queryWords } from '../data/ask/match';

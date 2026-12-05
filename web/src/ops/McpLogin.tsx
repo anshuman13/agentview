@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { send } from '../app/store';
-import { Button } from '../ui/Button';
+import { Button } from '../ui';
 import { command } from '../ui/util';
 import { openConnectors } from './mcpActions';
 import { addMcp, loginMcp } from './opsApi';

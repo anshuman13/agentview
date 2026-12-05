@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Menu } from '../../ui/Menu';
+import { Menu } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { headerState } from '../runLogic';
 import type { LiveChat } from '../../../../shared/protocol';

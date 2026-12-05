@@ -11,9 +11,7 @@ import { CAP, endedMeetings, groupNeeds, rankNeeds, untracked } from './data/tas
 import { needsYou } from './summary/needsYou';
 import { Swipe } from './gestures/Swipe';
 import { ago, firstLine, plural, safeHref } from '../ui/util';
-import { AskRow } from '../ui/AskRow';
-import { MenuItem } from '../ui/Menu';
-import { Section, sectionCount } from '../ui/Section';
+import { AskRow, MenuItem, Section, sectionCount } from '../ui';
 import { CardRow } from './overview/CardRow';
 import { replyQueue, staleAsks, STALE_DAYS } from './overview/ReplyQueue';
 import { haptic } from '../ui/haptic';

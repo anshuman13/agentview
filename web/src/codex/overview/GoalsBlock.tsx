@@ -4,7 +4,7 @@ import type { ItemRow } from '../data/sync';
 import { live, type Meeting } from '../data/wiki/wiki';
 import { openWeekGoals, type Filter } from '../view';
 import { Icon } from '../../ui/Icon';
-import { Row } from '../../ui/Row';
+import { Row } from '../../ui';
 import { goalTitle } from '../../../../shared/util';
 
 // This week's goals with their progress; At risk leads the meta when the open tasks need more than the free work minutes left.

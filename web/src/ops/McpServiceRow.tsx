@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
-import { IconButton } from '../ui/Button';
+import { IconButton, Menu, MenuItem } from '../ui';
 import { Icon } from '../ui/Icon';
-import { Menu, MenuItem } from '../ui/Menu';
 import { mcpIconUrl } from './opsApi';
 import { rowKey, shortName, sourceOf, stateOf, statusGroup, tagOf, typeOf, usageText, type Group, type Row, type Usage } from './mcpHelpers';
 

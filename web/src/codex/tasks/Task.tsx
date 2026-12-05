@@ -1,6 +1,6 @@
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Row } from '../../ui/Row';
+import { Badge, Row } from '../../ui';
 import { Hl } from '../../ui/util';
 import { searchMarks } from '../../../../shared/taskSearch';
 import { useActions } from '../useActions';
@@ -9,7 +9,6 @@ import { Swipe } from '../gestures/Swipe';
 import { rowKey } from './taskKeys';
 import { Check } from './TaskCheck';
 import { closedMeta, taskMetaParts, taskRowState, todayTaskText, useMeetingTitles } from './taskMeta';
-import { Badge } from '../../ui/Badge';
 import { shownTitle } from '../../../../shared/util';
 import { TaskMenuItems } from './TaskMenu';
 

@@ -2,9 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { embedded, markUnread, notice, rootOf, send, useStore } from '../app/store';
 import { tauriInvoke } from '../app/runtime/tauri';
 import { Icon } from '../ui/Icon';
-import { MenuItem, MenuSeparator } from '../ui/Menu';
-import { Row } from '../ui/Row';
-import { type ConfirmRequest } from '../ui/Confirm';
+import { type ConfirmRequest, MenuItem, MenuSeparator, QuickPick, Row } from '../ui';
 import { type ChatRun, type LiveChat, type SavedSession } from '../../../shared/protocol';
 import { providerMark, shortModel } from '../../../shared/providers';
 import { save } from '../ui/util';
@@ -20,7 +18,6 @@ import { clock } from '../../../shared/util';
 import { useChatRun } from './useChatRun';
 import { BuildRows } from './BuildRows';
 import { AskHover } from './AskHover';
-import { QuickPick } from '../ui/QuickPick';
 import { nestTargets } from '../../../shared/nest';
 import { sectionChoices } from '../../../shared/sections';
 

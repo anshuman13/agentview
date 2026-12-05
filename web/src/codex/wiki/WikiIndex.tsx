@@ -3,11 +3,7 @@ import { useAssistantStore, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { IconButton, Button } from '../../ui/Button';
-import { Row } from '../../ui/Row';
-import { EmptyState } from '../../ui/Panel';
-import { Menu, MenuItem, MenuSeparator } from '../../ui/Menu';
-import { Section, sectionCount } from '../../ui/Section';
+import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, sectionCount, Sheet } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { CardRow } from '../overview/CardRow';
 import { setView, showSnack, useFocusBack, useSpotBack, useView } from '../view';
@@ -23,7 +19,6 @@ import { MEMORY, shortDate } from './shared';
 import { ago, Hl, plural } from '../../ui/util';
 import { matchHits, parseQuery } from '../../../../shared/taskSearch';
 import { pageTitle } from '../../../../shared/util';
-import { Sheet } from '../../ui/Sheet';
 
 const SECTION_ORDER = ['Teams', 'Projects', 'People', 'Practices'];
 

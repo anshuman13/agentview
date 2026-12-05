@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { embedded } from '../store';
 import { Back } from '../touch/back';
-import { useReturnFocus } from '../../ui/util';
+import { useReturnFocus } from '../../ui';
 import { keyText, MAC } from './keys';
 import '../../styles/features/palette.css';
 

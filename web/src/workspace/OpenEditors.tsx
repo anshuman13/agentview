@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { setUi, useStore } from '../app/store';
 import { setOpened, useOpened } from './opened';
-import { IconButton } from '../ui/Button';
-import { EmptyState } from '../ui/Panel';
-import { Row as UiRow } from '../ui/Row';
-import { Section } from '../ui/Section';
+import { EmptyState, IconButton, Row as UiRow, Section } from '../ui';
 import { pressable, save, stored } from '../ui/util';
 import { FileIcon } from './FileIcon';
 import { parentOf } from './useFileTree';

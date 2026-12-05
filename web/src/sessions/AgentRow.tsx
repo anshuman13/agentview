@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../ui/Icon';
-import { Row } from '../ui/Row';
+import { Row } from '../ui';
 import type { AgentStatus } from '../../../shared/protocol';
 
 export const STATUS_ICON: Record<AgentStatus, string> = { running: 'loading', done: 'check', failed: 'error', stopped: 'debug-stop' };

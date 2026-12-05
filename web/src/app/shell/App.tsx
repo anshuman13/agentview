@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { embedded, useStore } from '../store';
-import { EmptyState } from '../../ui/Panel';
+import { EmptyState } from '../../ui';
 import { slideFrom } from '../touch/tabSwipe';
 import { useEdgeBack } from '../touch/edgeBack';
 import { useKeyboardInset } from '../touch/keyboardInset';

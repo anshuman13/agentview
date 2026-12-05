@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { IconButton } from '../ui/Button';
-import { Menu, MenuItem, MenuSeparator } from '../ui/Menu';
+import { IconButton, Menu, MenuItem, MenuSeparator } from '../ui';
 import { SCROLLBACKS, setTermSettings, termSettings } from './termSettings';
 import { closeTerm, createTerm, listTerms } from './termApi';
 import { notice } from '../app/store';

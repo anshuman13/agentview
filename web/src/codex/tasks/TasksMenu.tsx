@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
-import { IconButton } from '../../ui/Button';
-import { Menu, MenuItem } from '../../ui/Menu';
+import { IconButton, Menu, MenuItem } from '../../ui';
 import { setTasksLayout, tasksLayout } from '../view';
 
 export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSelect: () => void }) {

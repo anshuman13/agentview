@@ -1,11 +1,8 @@
 import { useState, type ComponentProps } from 'react';
 import { useStore } from '../app/store';
 import { setAccount, setEffort, setMode, setModel } from './chatActions';
-import { QuickPick } from '../ui/QuickPick';
+import { QuickPick, Row, Section, Sheet } from '../ui';
 import { Icon } from '../ui/Icon';
-import { Row } from '../ui/Row';
-import { Section } from '../ui/Section';
-import { Sheet } from '../ui/Sheet';
 import { useNarrow } from '../app/shell/useNarrow';
 import { ACCOUNT_LABEL, ACCOUNT_NOTE, EFFORT_NOTE } from '../../../shared/protocol';
 import { modelRow, modeSteps, newestModels } from '../../../shared/providers';

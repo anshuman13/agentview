@@ -43,6 +43,7 @@ if (import.meta.hot) {
   import.meta.hot.on('vite:ws:disconnect', () => log('vite ws lost'));
 }
 
-if (location.pathname !== '/design') connect();
+const isDesign = /^\/design(\/|$)/.test(location.pathname);
+if (!isDesign) connect();
 
-createRoot(document.getElementById('root')!).render(<Guard><Suspense fallback={null}>{location.pathname === '/design' ? <DesignPage /> : <App />}</Suspense></Guard>);
+createRoot(document.getElementById('root')!).render(<Guard><Suspense fallback={null}>{isDesign ? <DesignPage /> : <App />}</Suspense></Guard>);

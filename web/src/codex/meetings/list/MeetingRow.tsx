@@ -2,12 +2,10 @@ import { memo, type CSSProperties } from 'react';
 import { nameHueVar } from '../../../../../shared/nameHue';
 import { type Meeting } from '../../data/wiki/wiki';
 import { meetingBadge, meetingMeta, meetingRowSearch } from '../../data/meetings/meetings';
-import { MenuItem } from '../../../ui/Menu';
-import { Row } from '../../../ui/Row';
+import { Badge, MenuItem, Row } from '../../../ui';
 import { Hl, safeHref } from '../../../ui/util';
 import { openMeeting, openMeetingAt, openMeetingNotes } from '../../view';
 import { ProfileDot } from '../../ProfileDot';
-import { Badge } from '../../../ui/Badge';
 import { meetingTitle } from '../../../../../shared/util';
 
 const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();

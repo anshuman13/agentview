@@ -1,5 +1,5 @@
 import { ACCOUNT_LABEL, type Account, type ChatEvent, type Connector, type McpSchema, type McpServer } from '../../../shared/protocol';
-import type { BadgeSpec } from '../ui/Badge';
+import type { BadgeSpec } from '../ui';
 import { plural } from '../ui/util';
 
 export const STATUS: Record<string, [status: BadgeSpec['status'], reason: string]> = {

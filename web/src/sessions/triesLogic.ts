@@ -1,4 +1,4 @@
-import type { BadgeSpec } from '../ui/Badge';
+import type { BadgeSpec } from '../ui';
 import type { ChatRun, LiveChat, Try } from '../../../shared/protocol';
 import { dollars } from '../../../shared/prices';
 

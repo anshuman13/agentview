@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton } from '../../ui/Button';
+import { Button, IconButton } from '../../ui';
 import { stepMatch } from '../../ui/util';
 import { loadEarlier, rootOf } from '../../app/store';
 import { findInChat, findStart } from '../../../../shared/findInChat';

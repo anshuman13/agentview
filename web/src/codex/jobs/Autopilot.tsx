@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotState } from '../data/store';
-import { Row } from '../../ui/Row';
+import { Row } from '../../ui';
 import { Switch } from './Switch';
 import { replyQueue } from '../overview/ReplyQueue';
 import { setView } from '../view';

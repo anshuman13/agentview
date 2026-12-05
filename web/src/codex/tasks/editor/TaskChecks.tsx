@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { Icon } from '../../../ui/Icon';
-import { Button } from '../../../ui/Button';
+import { Button } from '../../../ui';
 import { haptic } from '../../../ui/haptic';
 import { useDrag } from '../../gestures/drag';
 import { addCheck, checkItems, moveCheck, toggleCheck } from './taskChecklist';

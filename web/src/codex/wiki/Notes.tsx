@@ -4,7 +4,7 @@ import type { ItemRow } from '../data/sync';
 import { errorText, splitTitle } from '../data/tasks/engine';
 import { queryWords, rowMatcher } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton } from '../../ui/Button';
+import { Button, IconButton } from '../../ui';
 import { ago } from '../../ui/util';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { showSnack, useFocusBack, useView } from '../view';

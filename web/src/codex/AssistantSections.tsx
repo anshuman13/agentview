@@ -12,10 +12,7 @@ import { UnassignedSection } from './tasks/UnassignedGroup';
 import { allClearText } from './tasks/time';
 import { Review } from './Overview';
 import { Icon } from '../ui/Icon';
-import { EmptyState } from '../ui/Panel';
-import { Button } from '../ui/Button';
-import { Section, sectionCount } from '../ui/Section';
-import { Skeleton } from '../ui/Skeleton';
+import { Button, EmptyState, Section, sectionCount, Skeleton } from '../ui';
 import { syncedAt } from '../../../shared/syncText';
 
 export function SyncBanners({ gate, store, calError, retryCalendar, now }: { gate: ReturnType<typeof useSyncGate>; store: AssistantStore; calError: string; retryCalendar: () => Promise<unknown>; now: number }) {

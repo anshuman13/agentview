@@ -6,7 +6,7 @@ import { KEY, PALETTE_TABS, entryKey, openedKey, selIndex, nextTab, tabEntries, 
 import { openItem, perform } from './paletteActions';
 import { clearQueries, rememberPicked } from '../../codex/data/ask/recent';
 import { PaletteEntries, type Entry } from './PaletteEntries';
-import { Chip } from '../../ui/Button';
+import { Chip } from '../../ui';
 import { useCommandRows, useItemRows, usePaletteOpen } from './usePalette';
 import '../../styles/features/palette.css';
 

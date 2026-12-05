@@ -1,9 +1,7 @@
 import type { RefObject } from 'react';
 import type { Fact, Page } from '../data/wiki/wiki';
 import { hasLiveClaims, wikiMarkdown } from '../data/wiki/wikiMarkdown';
-import { Button } from '../../ui/Button';
-import { MenuItem, MenuSeparator, MoreMenu } from '../../ui/Menu';
-import { Section } from '../../ui/Section';
+import { Button, MenuItem, MenuSeparator, MoreMenu, Section } from '../../ui';
 import { copyText, setView } from '../view';
 import { REVIEW } from './shared';
 import { pageTitle } from '../../../../shared/util';

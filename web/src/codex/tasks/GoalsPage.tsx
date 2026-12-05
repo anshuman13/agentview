@@ -11,13 +11,8 @@ import { GoalField, useAddGoal } from './Goals';
 import { useMinute } from './split';
 import { dueText } from './taskMeta';
 import { taskTitle } from './taskMeta';
-import { Button, IconButton } from '../../ui/Button';
+import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, Skeleton } from '../../ui';
 import { AddSheet } from './AddSheet';
-import { Menu, MenuItem, MenuSeparator } from '../../ui/Menu';
-import { EmptyState } from '../../ui/Panel';
-import { Row } from '../../ui/Row';
-import { Section } from '../../ui/Section';
-import { Skeleton } from '../../ui/Skeleton';
 import { goalTitle } from '../../../../shared/util';
 
 const BLOCK_TEXT = { full: `This week is full (${MAX_GOALS} goals)`, same: 'Already this week' };

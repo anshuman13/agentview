@@ -1,10 +1,8 @@
 import { Fragment } from 'react';
 import { send, useStore } from '../app/store';
 import { Back } from '../app/touch/back';
-import { Button, Chip } from '../ui/Button';
+import { Button, Chip, EmptyState, Section } from '../ui';
 import { Icon } from '../ui/Icon';
-import { EmptyState } from '../ui/Panel';
-import { Section } from '../ui/Section';
 import { AgentRow, STATUS_ICON } from './AgentRow';
 import { Markdown } from '../chat/Chat';
 import { Row } from '../chat/transcript/Transcript';

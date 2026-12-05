@@ -7,7 +7,7 @@ import { errorText } from './data/tasks/engine';
 import { seriesKey, seriesTitleOf } from './data/meetings/meetings';
 import type { Meeting } from './data/wiki/wiki';
 import { clearScroll, saveScroll, takeScroll } from './scrollStore';
-import { PHONE } from '../ui/Menu';
+import { PHONE } from '../ui';
 import { narrow } from '../app/shell/useNarrow';
 import { copyText as copyToClipboard } from '../ui/util';
 

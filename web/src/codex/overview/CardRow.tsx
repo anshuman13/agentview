@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, IconButton } from '../../ui/Button';
-import { Row } from '../../ui/Row';
-import { Badge, type BadgeSpec } from '../../ui/Badge';
+import { Badge, type BadgeSpec, Button, IconButton, Row } from '../../ui';
 
 // One overview row: the whole row opens the thing, the badge sits in the state slot (null keeps the slot empty, so rows line up), and one action plus the More menu sit after it.
 // A second click of a double tap on the button or action is ignored.

@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Button } from '../../ui/Button';
+import { Button, Row } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { Row } from '../../ui/Row';
 import { readBox, saveBox } from './boxOpen';
 
 export const LinkAction = ({ label, title, onClick }: { label: string; title?: string; onClick: () => void }) => <Button variant="plain" size="sm" className="tr-link" title={title} onClick={onClick}>{label}</Button>;

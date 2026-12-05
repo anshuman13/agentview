@@ -1,0 +1,51 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { useThemeName } from '../../app/theme';
+import { Section } from '../../ui';
+import { DoDont } from '../parts';
+import { TOKEN_GROUPS, liveValue, tokensIn, type TokenGroup } from '../tokens';
+
+const v = (name: string) => `var(${name})`;
+
+// A sample that shows what the token does; none where a value says it all.
+function sample(group: TokenGroup, name: string): ReactNode {
+  const style = ((): CSSProperties | null => {
+    if (group === 'colour') return /-(soft|fill|text)$|^--(bg|surface|raised|fg|border|accent|link|ok|warn|err|hue|c-|chart|heat|syn|diff|prio|work|personal|agent|claude|gain|loss|on-|focus$|field$|sunken|scrim|hover|selected|group-card|white|meta-fg|modified|hairline)/.test(name) ? { background: v(name) } : null;
+    if (group === 'type') return /-weight$/.test(name) ? { fontWeight: v(name) } : /^--(font|mono)/.test(name) ? { fontFamily: v(name) } : /^--(fs-|code-fs|row-title|row-meta)|-size$/.test(name) ? { fontSize: v(name) } : null;
+    if (group === 'spacing') return { width: v(name) };
+    if (group === 'radius') return { borderRadius: v(name) };
+    if (group === 'elevation') return /^--z-/.test(name) ? null : { boxShadow: v(name) };
+    return null;
+  })();
+  if (!style) return null;
+  if (group === 'type') return <span className="ds-type-sample" style={style}>Aa</span>;
+  return <span className={`ds-sample ds-sample-${group}`} style={style} />;
+}
+
+const GUIDE: Record<TokenGroup, [string, string]> = {
+  colour: ['The accent for interaction only: focus, selection, links, the one primary action', 'Colour as decoration, or a status colour without a word or icon'],
+  type: ['Two sizes per screen, body and meta, with weight for hierarchy', 'A literal font size in feature CSS'],
+  spacing: ['Space between groups from the --sp-* scale', 'A one-off margin such as 13px'],
+  radius: ['The radius of the component it is: --radius-sm for fields, --radius-lg for panels', 'A literal border-radius in feature CSS'],
+  elevation: ['Shadows only on sheets, menus and dialogs', 'A shadow on a panel or card, or a numeric z-index'],
+  motion: ['--motion-duration with the enter and exit easing', 'Motion as the only sign that something changed'],
+};
+
+export function TokenPage({ group }: { group: TokenGroup }) {
+  useThemeName();
+  const meta = TOKEN_GROUPS.find((g) => g.slug === group)!;
+  return (
+    <article className="ds-article" data-page={group}>
+      <h1 className="ds-title">{meta.name}</h1>
+      <p className="ds-summary">{meta.summary}</p>
+      <Section label="Tokens" count={tokensIn(group).length} />
+      <table className="ds-props ds-tokens">
+        <thead><tr><th>Token</th><th>Value</th><th>Sample</th></tr></thead>
+        <tbody>
+          {tokensIn(group).map((name) => <tr key={name}><td><code>{name}</code></td><td><code>{liveValue(name)}</code></td><td>{sample(group, name)}</td></tr>)}
+        </tbody>
+      </table>
+      <Section label="Do and don't" />
+      <DoDont good={GUIDE[group][0]} bad={GUIDE[group][1]} />
+    </article>
+  );
+}

@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { isNumericColumn, parseCsv, sniffDelimiter, sortRows } from './csv';
-import { EmptyState } from '../ui/Panel';
+import { EmptyState } from '../ui';
 
 const SHOWN = 1000;
 

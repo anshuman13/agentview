@@ -1,5 +1,5 @@
 import { STRESS_NOTE, vixTerm } from '../../../shared/market';
-import { Section } from '../ui/Section';
+import { Section } from '../ui';
 import { cx } from '../ui/util';
 import { CurveChart, chartColor } from './charts';
 import type { MarketPage } from './marketApi';

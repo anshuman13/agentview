@@ -4,62 +4,90 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import './storyMocks';
 
-const { DesignPage } = await import('./Stories');
+const { DesignPage } = await import('./Site');
+const { COMPONENTS } = await import('./docs');
+const { DEMOS } = await import('./pages');
+const { TOKEN_GROUPS, parseTokens, tokensIn } = await import('./tokens');
+const ui = await import('../ui');
 
 const HEADING_NAMES: Record<string, string | null> = { 'Section header': 'Section', 'Grouped list': null };
-const EXTRA_PRIMITIVES = ['AskRow'];
 
+const doc = readFileSync(fileURLToPath(new URL('../../../docs/design-system.md', import.meta.url)), 'utf8');
 const docPrimitives = () => {
-  const doc = readFileSync(fileURLToPath(new URL('../../../docs/design-system.md', import.meta.url)), 'utf8');
   const components = doc.split(/^## Components$/m)[1]?.split(/^## /m)[0] ?? '';
   const names = [...components.matchAll(/^### (.+)$/gm)].map((m) => {
     const heading = m[1].replace(/\s*\(.*\)$/, '').trim();
     return heading in HEADING_NAMES ? HEADING_NAMES[heading] : heading.split(' ')[0];
   });
-  return [...new Set([...names.filter((n): n is string => !!n), ...EXTRA_PRIMITIVES])];
+  return [...new Set(names.filter((n): n is string => !!n))];
 };
 
-const anchors = (html: string) => [...html.matchAll(/<div id="([^"]*)" class="ds-block-anchor">/g)].map((m) => m[1]);
-
-const blockOf = (html: string, id: string) => {
-  const open = `<div id="${id}" class="ds-block-anchor">`;
-  const start = html.indexOf(open);
-  if (start < 0) return '';
-  const next = html.indexOf('" class="ds-block-anchor">', start + open.length);
-  return html.slice(start, next < 0 ? undefined : next);
-};
-
-const renderIn = (theme: string) => {
+const render = (slug: string, theme = 'dark') => {
   document.documentElement.dataset.theme = theme;
-  return renderToStaticMarkup(<DesignPage />);
+  return renderToStaticMarkup(<DesignPage path={`/design/${slug}`} />);
 };
 
-describe('design page stories', () => {
-  const primitives = docPrimitives();
+const componentExports = Object.entries(ui).filter(([name, v]) => typeof v === 'function' && /^[A-Z]/.test(name)).map(([name]) => name);
 
-  it('reads the primitives from the design doc', () => {
-    expect(primitives.length).toBeGreaterThan(0);
-    expect(primitives).toEqual(expect.arrayContaining(['Button', 'Row', 'AskRow', 'Section']));
+describe('design site', () => {
+  it('shows the overview for /design and unknown slugs, linking every page', () => {
+    for (const slug of ['', 'nope']) {
+      const html = render(slug);
+      expect(html).toContain('data-page="overview"');
+      for (const p of [...TOKEN_GROUPS, ...COMPONENTS]) expect(html).toContain(`href="/design/${p.slug}"`);
+    }
+  });
+
+  it('has a page for every component the ui index exports', () => {
+    expect(componentExports).toEqual(expect.arrayContaining(['Button', 'Row', 'Menu', 'Sheet']));
+    for (const name of componentExports) {
+      const page = COMPONENTS.find((c) => c.exports.includes(name));
+      expect(page, `${name} has no page: add it to exports in web/src/design/docs.ts`).toBeDefined();
+      expect(DEMOS[page!.slug], `${page!.slug} has no demo in design/pages`).toBeDefined();
+    }
+    for (const c of COMPONENTS) for (const name of c.exports) expect(componentExports, `${c.slug} covers ${name}, which ui/index.ts does not export`).toContain(name);
+  });
+
+  it('documents exactly the own props of each component', () => {
+    for (const c of COMPONENTS) if (c.keys) expect(c.props.map((p) => p.name).sort(), c.name).toEqual([...c.keys].sort());
   });
 
   for (const theme of ['light', 'dark']) {
-    it(`has a Block with a story for every primitive in the ${theme} theme`, () => {
-      const html = renderIn(theme);
-      expect(html).not.toContain('hit an error');
-      for (const name of primitives) {
-        const block = blockOf(html, name.toLowerCase());
-        const hint = `${name} has no story: add a Block to web/src/design/Stories.tsx`;
-        expect(block, hint).not.toBe('');
-        expect(block, hint).toContain(`<span class="ui-section-label">${name}</span>`);
-        expect(block, `${name} Block holds no story`).toMatch(/<div class="ds-block"><[a-z]/);
+    it(`renders each component page with a demo, props table and Do / Don't in the ${theme} theme`, () => {
+      for (const c of COMPONENTS) {
+        const html = render(c.slug, theme);
+        expect(html, c.slug).not.toContain('hit an error');
+        expect(html, c.slug).toContain(`data-page="${c.slug}"`);
+        expect(html, `${c.slug} demo is empty`).toMatch(/<div class="ds-block"><[a-z]/);
+        const table = html.split('<table class="ds-props">')[1]?.split('</table>')[0] ?? '';
+        expect(table, `${c.slug} has no props table`).not.toBe('');
+        for (const p of c.props) expect(table, `${c.slug} prop ${p.name}`).toContain(`<code>${p.name}</code>`);
+        expect(html, c.slug).toContain('class="ds-do"');
+        expect(html, c.slug).toContain('class="ds-dont"');
       }
     });
   }
 
-  it('has a doc entry for every Block, the same Blocks in both themes', () => {
-    const light = anchors(renderIn('light'));
-    expect(anchors(renderIn('dark'))).toEqual(light);
-    const expected = primitives.map((n) => n.toLowerCase());
-    for (const id of light) expect(expected, `Block ${id} has no entry in docs/design-system.md`).toContain(id);
+  it('has a page for every primitive in docs/design-system.md and a section for every page', () => {
+    const primitives = docPrimitives();
+    expect(primitives).toEqual(expect.arrayContaining(['Button', 'Row', 'AskRow', 'Section']));
+    for (const name of primitives) expect(COMPONENTS.some((c) => c.name === name || c.exports.includes(name)), `${name} in docs/design-system.md has no page`).toBe(true);
+    for (const c of COMPONENTS) expect(primitives, `${c.name} has no section under Components in docs/design-system.md`).toContain(c.name);
+  });
+
+  it('lists every grouped token on its token page', () => {
+    const all = parseTokens(readFileSync(fileURLToPath(new URL('../styles/tokens.css', import.meta.url)), 'utf8'));
+    expect(all).toEqual(expect.arrayContaining(['--sp-4', '--radius-lg', '--elev-3', '--dur', '--type-body-size', '--accent-text', '--control-lg', '--page-w']));
+    expect(TOKEN_GROUPS.flatMap((g) => tokensIn(g.slug)).sort()).toEqual([...all].sort());
+    for (const g of TOKEN_GROUPS) {
+      const html = render(g.slug);
+      expect(html, g.slug).toContain(`data-page="${g.slug}"`);
+      for (const name of tokensIn(g.slug)) expect(html, `${name} missing from /design/${g.slug}`).toContain(`<code>${name}</code>`);
+      expect(html, g.slug).toContain('class="ds-do"');
+    }
+  });
+
+  it('puts the layout tokens on the spacing page', () => {
+    for (const name of ['--control-sm', '--control-lg', '--page-w', '--column-w', '--field-w', '--avatar-md', '--toast-offset']) expect(tokensIn('spacing')).toContain(name);
   });
 });

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Menu, MenuItem } from '../../ui/Menu';
+import { Menu, MenuItem } from '../../ui';
 import { ChangesBadge } from '../../workspace/gitStatus';
 import { GitHubBadge } from '../../ops/pulls';
 import { useCounts } from './counts';

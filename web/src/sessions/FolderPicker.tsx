@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { notice, send, useStore } from '../app/store';
-import { Confirm, type ConfirmRequest } from '../ui/Confirm';
-import { QuickPick } from '../ui/QuickPick';
+import { Confirm, type ConfirmRequest, QuickPick } from '../ui';
 import type { LiveChat } from '../../../shared/protocol';
 import { findHere, useWorkspace, worktreeRequest } from './folders';
 import { newChat } from '../app/newChat';

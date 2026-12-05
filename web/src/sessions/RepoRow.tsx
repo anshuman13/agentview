@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Icon } from '../ui/Icon';
 import { nameHueVar } from '../../../shared/nameHue';
-import { IconButton, ShowAll } from '../ui/Button';
+import { IconButton, ShowAll } from '../ui';
 import { ago, pressable } from '../ui/util';
 import { providerMark } from '../../../shared/providers';
 import type { SavedSession, Worktree } from '../../../shared/protocol';

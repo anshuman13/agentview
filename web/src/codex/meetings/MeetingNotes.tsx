@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore } from '../data';
 import type { Meeting } from '../data/wiki/wiki';
 import { fitHeight } from '../../ui/util';
-import { Chip } from '../../ui/Button';
+import { Chip } from '../../ui';
 import { NOTES_TEMPLATES, notesTemplateCaret, notesTemplateChips, notesTemplateText, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
 import { caretLine, RelatedStrip } from '../Related';
 

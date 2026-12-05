@@ -2,9 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import { useTaskDraft } from './draft';
 import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
-import { Button, IconButton } from '../../../ui/Button';
-import { Row } from '../../../ui/Row';
-import { Section } from '../../../ui/Section';
+import { Button, IconButton, Row, Section } from '../../../ui';
 import { fitHeight, keepEndInView, reveal } from '../../../ui/util';
 import { useActions } from '../../useActions';
 import { Back } from '../../../app/touch/back';

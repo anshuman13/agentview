@@ -6,7 +6,7 @@ import { Icon } from '../../ui/Icon';
 import { command, spendLines, weekPace } from '../../ui/util';
 import { OFFLINE_DELAY_MS, offlineBanner, type OfflineState } from '../runtime/offlineBanner';
 import { mcpDot, useCounts } from './counts';
-import { Badge } from '../../ui/Badge';
+import { Badge } from '../../ui';
 import { restartText } from './restartBanner';
 
 export function Restarting() {

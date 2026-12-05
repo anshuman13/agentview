@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { save, stored } from '../ui/util';
-import { Section } from '../ui/Section';
-import { ShowAll } from '../ui/Button';
+import { Section, ShowAll } from '../ui';
 
 // The header line of an overview card: title, count and an optional control on the right.
 export function SectionHead({ title, count, action, className = '', id }: { title: string; count?: number; action?: ReactNode; className?: string; id?: string }) {

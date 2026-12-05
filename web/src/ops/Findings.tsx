@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { send, setFindings, setUi, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { Button, IconButton } from '../ui/Button';
-import { Menu, MenuItem } from '../ui/Menu';
-import { EmptyState } from '../ui/Panel';
-import { Row } from '../ui/Row';
-import { Section } from '../ui/Section';
+import { Button, EmptyState, IconButton, Menu, MenuItem, Row, Section } from '../ui';
 import { pressable } from '../ui/util';
 import { since } from '../sessions/folders';
 import type { Finding } from '../../../shared/protocol';

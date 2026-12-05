@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
-import { Button, IconButton } from '../ui/Button';
+import { Button, IconButton, Sheet } from '../ui';
 import { Icon } from '../ui/Icon';
-import { Sheet } from '../ui/Sheet';
 import { useFileDrop } from '../ui/useFileDrop';
 import { cx } from '../ui/util';
 import { showSnack } from '../codex/view';

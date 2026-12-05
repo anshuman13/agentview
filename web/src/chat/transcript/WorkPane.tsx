@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../../app/store';
 import { PhoneHeader } from '../../app/shell/PhoneHeader';
-import { EmptyState } from '../../ui/Panel';
+import { EmptyState } from '../../ui';
 import { plural } from '../../ui/util';
 import { createTranscriptBuilder, firstLine } from './steps';
 import { Row } from './Transcript';

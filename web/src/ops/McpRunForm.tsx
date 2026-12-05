@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { McpTool } from '../../../shared/protocol';
 import { Icon } from '../ui/Icon';
-import { Button } from '../ui/Button';
+import { Button } from '../ui';
 import { share } from './mcpActions';
 import { callMcp } from './opsApi';
 import { loadErrorText } from '../../../shared/loadError';

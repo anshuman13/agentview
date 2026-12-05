@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Row as UiRow } from '../../ui/Row';
+import { Row as UiRow } from '../../ui';
 import { Hl } from '../../ui/util';
 import { itemKey, type Command, type PaletteEntry, type PaletteItem } from './paletteLogic';
 import { queryTitle } from '../../codex/tasks/TaskSearch';

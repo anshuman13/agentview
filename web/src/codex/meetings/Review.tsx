@@ -1,11 +1,6 @@
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAssistantTable, useAssistantStore } from '../data';
-import { EmptyState } from '../../ui/Panel';
-import { IconButton, buttonClass } from '../../ui/Button';
-import { Menu, MenuItem } from '../../ui/Menu';
-import { Badge } from '../../ui/Badge';
-import { Row } from '../../ui/Row';
-import { Section } from '../../ui/Section';
+import { Badge, buttonClass, EmptyState, IconButton, Menu, MenuItem, Row, Section } from '../../ui';
 import { nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from '../data/tasks/review';
 import type { ItemRow } from '../data/sync';
 import type { Patch } from '../data/store';

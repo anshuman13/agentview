@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { IconButton } from '../ui/Button';
+import { IconButton } from '../ui';
 import { pressable } from '../ui/util';
 import { Code, Output } from '../ui/codeHighlight';
 import { cite } from './mcpActions';

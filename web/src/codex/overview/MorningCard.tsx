@@ -3,9 +3,8 @@ import { live, type Brief } from '../data/wiki/wiki';
 import { openTask, type Filter } from '../view';
 import { liveMorning, morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
 import { clock } from '../../../../shared/util';
-import { Section } from '../../ui/Section';
+import { IconButton, Section } from '../../ui';
 import { useAssistantData } from '../data';
-import { IconButton } from '../../ui/Button';
 import { save, stored } from '../../ui/util';
 
 const DISMISSED = 'codex:morning:dismissed';

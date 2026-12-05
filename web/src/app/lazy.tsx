@@ -46,4 +46,4 @@ export const Settings = lazy(() => import('./shell/Settings').then((m) => ({ def
 export const ConnectPopover = lazy(() => import('./shell/ConnectPopover').then((m) => ({ default: m.ConnectPopover })));
 export const MacsPopover = lazy(() => import('./shell/MacsPopover').then((m) => ({ default: m.MacsPopover })));
 export { Loading } from '../ui/Skeleton';
-export const DesignPage = lazy(() => import('../design/Stories').then((m) => ({ default: m.DesignPage })));
+export const DesignPage = lazy(() => import('../design/Site').then((m) => ({ default: m.DesignPage })));

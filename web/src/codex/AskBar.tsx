@@ -9,7 +9,7 @@ import { withRule } from './data/tasks/recur';
 import { captureTask } from './tasks/captureTask';
 import type { ItemRow, Profile } from './data/sync';
 import { Icon } from '../ui/Icon';
-import { Chip, chipClass } from '../ui/Button';
+import { Chip, chipClass } from '../ui';
 import { touch } from '../app/touch/touch';
 import { Voice, useDictation } from '../chat/composer/Voice';
 import { readFlag, reveal } from '../ui/util';

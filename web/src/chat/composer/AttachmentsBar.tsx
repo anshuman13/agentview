@@ -1,4 +1,4 @@
-import { Chip } from '../../ui/Button';
+import { Chip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { markChip } from './composerLogic';
 import { elementChip, type PickedElement } from '../../../../shared/elementPick';

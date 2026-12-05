@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { areaVar } from '../../../shared/area';
-import { IconButton } from '../ui/Button';
+import { IconButton } from '../ui';
 import { Icon } from '../ui/Icon';
 import { HeadLayer, HeadSearch, useHeadSearch } from './HeadSearch';
 import { LISTS } from './nav';

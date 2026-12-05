@@ -1,16 +1,12 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
 import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
 import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
-import { Button, Chip } from '../../ui/Button';
+import { Button, Chip, EmptyState, IconButton, Row, Section, sectionCount } from '../../ui';
 import { useAssistantData } from '../data';
 import { changeRecent, clearQueries, loadRecent, watchRecent } from '../data/ask/recent';
 import { isTask } from '../data/ask/search';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { IconButton } from '../../ui/Button';
-import { EmptyState } from '../../ui/Panel';
-import { Row } from '../../ui/Row';
-import { Section, sectionCount } from '../../ui/Section';
 import { openSearch, useView, type List } from '../view';
 import '../../styles/features/meetings.css';
 

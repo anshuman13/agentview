@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { shellRows, type ShellRow } from '../../../../shared/backgroundShells';
 import { useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton } from '../../ui/Button';
+import { Button, IconButton } from '../../ui';
 import { useTick } from '../../ui/util';
 import { clearShells, stopTask } from '../chatActions';
 import { Shell } from '../transcript/StepRows';

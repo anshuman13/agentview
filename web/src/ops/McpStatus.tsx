@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { getState, useStore } from '../app/store';
-import { Button, IconButton } from '../ui/Button';
-import { Menu, MenuItem, MenuSeparator } from '../ui/Menu';
+import { Button, EmptyState, IconButton, Menu, MenuItem, MenuSeparator, SearchBox } from '../ui';
 import { Icon } from '../ui/Icon';
-import { EmptyState, SearchBox } from '../ui/Panel';
 import { useCan } from '../chat/useCan';
 import { ago, save, stored, useSlot, useTick } from '../ui/util';
 import { accountGroup, filterCounts, groupKey, hideKey, mcpCalls, mcpList, mcpMatches, rowKey, noMatchText, SHOWS, slug, statusCounts, validFilter, whereLabel, type Group, type McpFilter, type Row } from './mcpHelpers';

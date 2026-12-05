@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useStore } from '../../app/store';
 import { interrupt } from '../chatActions';
-import { Chip, IconButton } from '../../ui/Button';
+import { Chip, IconButton } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { plural } from '../../ui/util';
 import { useChatSettings, type Pick } from '../ChatSettings';

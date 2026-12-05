@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { embedded, send, setUi, useStore } from '../store';
-import { IconButton } from '../../ui/Button';
+import { IconButton } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { chatPlace, useWorkspace } from '../../sessions/folders';
 

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { notice } from '../app/store';
-import { Menu, MenuItem } from '../ui/Menu';
+import { Menu, MenuItem } from '../ui';
 import { copyText } from '../ui/util';
 import { pathCopies } from './copyPathLogic';
 

@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, Chip } from '../../ui/Button';
+import { Button, Chip } from '../../ui';
 import { MemoryPick } from '../cards/Memory';
 import { proposalState, usedClaimState, type Claim, type FoldRow, type Proposal } from './workFold';
 import { shownWork, toggleWork } from '../chatActions';

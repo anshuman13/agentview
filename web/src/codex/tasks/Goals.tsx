@@ -4,8 +4,7 @@ import { GOAL, MAX_GOALS, goalsOf } from '../data/tasks/goals';
 import { weekStart } from '../data/dates';
 import type { ItemRow, Profile } from '../data/sync';
 import { attempt, openWeekGoals, showSnack, useView } from '../view';
-import { Section } from '../../ui/Section';
-import { Button, Chip, IconButton, chipClass } from '../../ui/Button';
+import { Button, Chip, chipClass, IconButton, Section } from '../../ui';
 import { goalTitle } from '../../../../shared/util';
 
 function GoalInput({ row }: { row: ItemRow }) {

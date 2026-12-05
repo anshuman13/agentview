@@ -3,8 +3,7 @@ import { queryWords, rowMatcher, type Fact, type Meeting } from '../../data/wiki
 import { openQuestions, topicTimeline, type Question } from '../../data/meetings/meetings';
 import { when } from '../../tasks/time';
 import { Icon } from '../../../ui/Icon';
-import { IconButton } from '../../../ui/Button';
-import { Row } from '../../../ui/Row';
+import { IconButton, Row } from '../../../ui';
 import { openMeeting, setView } from '../../view';
 import { OpenQuestions } from '../OpenQuestions';
 

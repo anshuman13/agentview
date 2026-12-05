@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { live, type Meeting } from '../../data/wiki/wiki';
 import { dayEnd, dayLabel, dayStart } from '../../data/dates';
-import { EmptyState } from '../../../ui/Panel';
-import { Section, sectionCount } from '../../../ui/Section';
+import { EmptyState, Section, sectionCount } from '../../../ui';
 import { MeetingRow } from './MeetingRow';
 import { uniqueEvents } from '../../../../../shared/sameEvent';
 

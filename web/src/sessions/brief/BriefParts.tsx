@@ -6,7 +6,7 @@ import { AgentsPane, Loading } from '../../app/lazy';
 import { Back } from '../../app/touch/back';
 import { newChat } from '../../app/newChat';
 import { askChat } from '../../chat/chatActions';
-import { IconButton } from '../../ui/Button';
+import { IconButton } from '../../ui';
 import { useLongPress } from '../../ui/longPress';
 import { command } from '../../ui/util';
 import { RenameInput } from '../RenameInput';

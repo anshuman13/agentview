@@ -1,8 +1,6 @@
 import { type Dispatch, type SetStateAction } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Button } from '../../ui/Button';
-import { Section, sectionCount } from '../../ui/Section';
-import type { ConfirmRequest } from '../../ui/Confirm';
+import { Button, type ConfirmRequest, Section, sectionCount } from '../../ui';
 import { plural } from '../../ui/util';
 import type { Fact, Page, pageClaims } from '../data/wiki/wiki';
 import { rowKey } from '../data/sync';

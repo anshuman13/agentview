@@ -1,11 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAssistantStore, useCodex } from '../data';
 import { approveAllChanges, approveChanges, proposals, rejectChanges, staleFacts, driftFacts, type Fact } from '../data/wiki/wiki';
-import { Button, ShowAll } from '../../ui/Button';
+import { Button, MenuItem, Row, Section, sectionCount, ShowAll } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { MenuItem } from '../../ui/Menu';
-import { Row } from '../../ui/Row';
-import { Section, sectionCount } from '../../ui/Section';
 import { plural } from '../../ui/util';
 import { Fold } from '../Fold';
 import { setView, showSnack } from '../view';

@@ -1,5 +1,5 @@
 import { Icon } from '../../ui/Icon';
-import { Row } from '../../ui/Row';
+import { Row } from '../../ui';
 import { alarmCard, type ToolResult, type ToolUse } from './steps';
 
 // An alarm the agent set on the phone: the time, its label and whether the phone took it.

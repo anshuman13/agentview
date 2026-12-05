@@ -1,7 +1,6 @@
 import { send, useStore } from '../../app/store';
-import { Chip } from '../../ui/Button';
+import { Chip, QuickPick } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { QuickPick } from '../../ui/QuickPick';
 import { dirChoices, useWorkspace } from '../../sessions/folders';
 
 const baseName = (p: string) => p.split('/').filter(Boolean).pop() ?? p;

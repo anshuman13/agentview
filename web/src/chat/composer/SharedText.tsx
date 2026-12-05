@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { notice } from '../../app/store';
-import { Confirm } from '../../ui/Confirm';
+import { Confirm } from '../../ui';
 import { assistantStore } from '../../codex/data';
 import { stampedNotes } from '../../codex/data/meetings/meetings';
 import { showSnack } from '../../codex/view';

@@ -1,6 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { ShowAll } from '../../ui/Button';
-import { Section } from '../../ui/Section';
+import { Section, ShowAll } from '../../ui';
 import { save, stored } from '../../ui/util';
 import { visibleRows, type DigestGroup } from './digest';
 

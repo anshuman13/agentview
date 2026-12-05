@@ -1,8 +1,7 @@
 import { Spans, useCodeLines } from '../../ui/codeHighlight';
 import { reviewChange } from '../chatActions';
-import { Button } from '../../ui/Button';
+import { Button, Panel } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { Panel } from '../../ui/Panel';
 import { plural } from '../../ui/util';
 import type { ChatEvent, ReviewFile, ReviewHunk } from '../../../../shared/protocol';
 

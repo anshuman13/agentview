@@ -2,10 +2,9 @@ import type { RefObject } from 'react';
 import type { AssistantStore, Snapshot } from './data/store';
 import { AssistantNav } from './nav';
 import { Icon } from '../ui/Icon';
-import { Button } from '../ui/Button';
+import { Button, sheetOpen, useReturnFocus } from '../ui';
 import { Back } from '../app/touch/back';
-import { sheetOpen } from '../ui/Sheet';
-import { useEscape, useReturnFocus } from '../ui/util';
+import { useEscape } from '../ui/util';
 
 export function LockedCodex({ root, snap, store }: { root: RefObject<HTMLDivElement | null>; snap: Pick<Snapshot, 'phase' | 'message'>; store: AssistantStore }) {
   return (

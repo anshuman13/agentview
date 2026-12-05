@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DateSheet } from './AddSheet';
 import { Icon } from '../../ui/Icon';
-import { Menu, MenuItem } from '../../ui/Menu';
+import { Menu, MenuItem } from '../../ui';
 import { dayLabel, pad, ymd } from '../data/dates';
 import { clock, meetingTitle } from '../../../../shared/util';
 import type { Meeting } from '../data/wiki/wiki';

@@ -1,5 +1,5 @@
 import { useStore } from '../app/store';
-import { Button } from '../ui/Button';
+import { Button } from '../ui';
 import { askChat } from '../chat/chatActions';
 import { providerLabel } from '../../../shared/providers';
 import { setupPrompt, type SetupKind } from '../../../shared/setupPrompt';

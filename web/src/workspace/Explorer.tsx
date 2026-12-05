@@ -3,11 +3,8 @@ import { createPortal } from 'react-dom';
 import { setUi, useStore } from '../app/store';
 import { findHere, useWorkspace } from '../sessions/folders';
 import { Icon } from '../ui/Icon';
-import { IconButton } from '../ui/Button';
-import { Menu, MenuItem } from '../ui/Menu';
-import { Row as UiRow } from '../ui/Row';
+import { IconButton, Menu, MenuItem, Row as UiRow, SearchBox, Section } from '../ui';
 import { useSlot } from '../ui/util';
-import { Section } from '../ui/Section';
 import { touch } from '../app/touch/touch';
 import { ariaKeys, keyText } from '../app/shell/keys';
 import { FileIcon } from './FileIcon';
@@ -15,7 +12,6 @@ import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
 import { useFileTree, type Row } from './useFileTree';
 import { FileSearch, searching } from './FileSearch';
-import { SearchBox } from '../ui/Panel';
 
 const FolderPicker = lazy(() => import('../sessions/FolderPicker').then((m) => ({ default: m.FolderPicker })));
 

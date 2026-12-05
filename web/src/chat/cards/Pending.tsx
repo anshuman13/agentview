@@ -1,10 +1,8 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useStore } from '../../app/store';
 import { allowBlocked, answerPermission, setMode, steer } from '../chatActions';
-import { Button, IconButton, ShowToggle } from '../../ui/Button';
-import { Menu, MenuItem } from '../../ui/Menu';
+import { Button, IconButton, Menu, MenuItem, Panel, ShowToggle } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { Panel } from '../../ui/Panel';
 import { pressable, useOnUnmount } from '../../ui/util';
 import { touch } from '../../app/touch/touch';
 import { Markdown } from '../Chat';

@@ -1,9 +1,8 @@
 import type { FinanceData } from '../../../shared/finance';
 import { priceSeries } from '../../../shared/market';
 import { detailPage, instrumentNumbers } from '../../../shared/world';
-import { Button, IconButton } from '../ui/Button';
+import { Button, IconButton, Section } from '../ui';
 import { Icon } from '../ui/Icon';
-import { Section } from '../ui/Section';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { pct } from './financeLogic';

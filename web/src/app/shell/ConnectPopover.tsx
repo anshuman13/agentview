@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconButton } from '../../ui/Button';
+import { IconButton } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import QRCode from 'qrcode';
 import { useEscape } from '../../ui/util';

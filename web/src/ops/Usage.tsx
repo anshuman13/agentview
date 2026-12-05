@@ -1,6 +1,5 @@
 import type { UsageAccount } from '../../../shared/protocol';
-import { EmptyState, Panel } from '../ui/Panel';
-import { Loading } from '../ui/Skeleton';
+import { EmptyState, Loading, Panel } from '../ui';
 import { useLoad } from '../ui/useLoad';
 import { dayBars, limitRows, seriesLines, TOKEN_KINDS, TOKEN_LABEL, tokens, tokenTotals, type Point } from './usageLogic';
 import { fetchUsage } from './usageApi';

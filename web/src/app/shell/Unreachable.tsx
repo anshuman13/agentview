@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiBase, bundled } from '../api';
-import { Button } from '../../ui/Button';
-import { EmptyState } from '../../ui/Panel';
+import { Button, EmptyState } from '../../ui';
 import { useMacName } from './macName';
 import { retryNow, useStore } from '../store';
 

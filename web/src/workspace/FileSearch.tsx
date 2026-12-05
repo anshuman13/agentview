@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { setUi } from '../app/store';
-import { Row } from '../ui/Row';
+import { Row } from '../ui';
 import { FileIcon } from './FileIcon';
 import { searchFiles, type SearchHit } from './fileApi';
 import { errText } from '../../../shared/util';

@@ -1,11 +1,6 @@
 import { useState } from 'react';
 import { send, useStore } from '../app/store';
-import { Badge } from '../ui/Badge';
-import { Panel } from '../ui/Panel';
-import { Button } from '../ui/Button';
-import { Confirm, type ConfirmRequest } from '../ui/Confirm';
-import { Section, sectionCount } from '../ui/Section';
-import { Sheet } from '../ui/Sheet';
+import { Badge, Button, Confirm, type ConfirmRequest, Panel, Section, sectionCount, Sheet } from '../ui';
 import { money } from '../ui/util';
 import { billing } from '../../../shared/providers';
 import type { ChatRun, LiveChat } from '../../../shared/protocol';

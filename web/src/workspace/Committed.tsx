@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { errText } from '../../../shared/util';
 import { fetchBranchDiff, fetchBranches, fetchCommitDiff, type BranchDiff, type DiffFiles } from './fileApi';
-import { Row } from '../ui/Row';
+import { IconButton, Menu, MenuItem, MenuSeparator, QuickPick, Row, Section as ListSection } from '../ui';
 import { Icon } from '../ui/Icon';
-import { IconButton } from '../ui/Button';
 import { Files, splitDiff } from '../ui/DiffFiles';
-import { Section as ListSection } from '../ui/Section';
-import { QuickPick } from '../ui/QuickPick';
-import { Menu, MenuItem, MenuSeparator } from '../ui/Menu';
 import { ago, save, stored } from '../ui/util';
 import { refresh } from './gitStatus';
 import { HIDE_WS_KEY, SCOPE_KEY, type DiffScope } from './diffView';

@@ -1,14 +1,10 @@
 import { useState } from 'react';
 import type { Job, Run } from '../data/wiki/wiki';
 import { ask, runAsk } from '../data/ask/ask';
-import { Badge } from '../../ui/Badge';
+import { Badge, Button, Row, Section, sectionCount, Sheet } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { Button } from '../../ui/Button';
 import { Markdown } from '../../chat/Chat';
-import { Row } from '../../ui/Row';
-import { Section, sectionCount } from '../../ui/Section';
 import { SearchedOutput } from '../../ui/SearchedOutput';
-import { Sheet } from '../../ui/Sheet';
 import { copyText } from '../view';
 import { at, runMeta } from './schedule';
 import { jobName } from '../../../../shared/util';

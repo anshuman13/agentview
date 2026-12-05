@@ -3,11 +3,8 @@ import type { Opened } from '../../../shared/world';
 import { loadErrorText } from '../../../shared/loadError';
 import { errText } from '../../../shared/util';
 import { showSnack } from '../codex/view';
-import { Button } from '../ui/Button';
+import { Button, Row, Section, Sheet } from '../ui';
 import { Icon } from '../ui/Icon';
-import { Row } from '../ui/Row';
-import { Section } from '../ui/Section';
-import { Sheet } from '../ui/Sheet';
 import { addWatch, searchMarket, type SearchHit } from './marketApi';
 import { fetchOpened, openInstrument } from './worldApi';
 

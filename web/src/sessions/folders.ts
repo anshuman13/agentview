@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiBase, apiUrl } from '../app/api';
 import { notice, rootOf, send, setRoots, useStore } from '../app/store';
-import type { ConfirmRequest } from '../ui/Confirm';
+import type { ConfirmRequest } from '../ui';
 import { BIN_MS, type ChatEvent, type LiveChat, type Repo, type RepoKind, type SavedSession, type Worktree } from '../../../shared/protocol';
 import { replyLine, sumEdits } from '../../../shared/edits';
 import { heldOrder, inside } from '../../../shared/util';

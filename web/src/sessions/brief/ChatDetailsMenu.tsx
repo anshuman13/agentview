@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
-import { IconButton } from '../../ui/Button';
-import { Menu, MenuItem } from '../../ui/Menu';
+import { IconButton, Menu, MenuItem } from '../../ui';
 import { forkChat, setOutputStyle } from '../../chat/chatActions';
 import { useStore } from '../../app/store';
 import { TRANSCRIPT_VIEWS } from '../../chat/transcript/steps';

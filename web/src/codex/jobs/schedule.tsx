@@ -5,7 +5,7 @@ import type { JobPreset } from '../data/tasks/presets';
 import { clock } from '../tasks/time';
 import { dayLabel, dayStart } from '../data/dates';
 import { showSnack, useView } from '../view';
-import { type BadgeSpec } from '../../ui/Badge';
+import type { BadgeSpec } from '../../ui';
 import { jobScan, queued, runMeta, runsOf } from '../../../../shared/jobRuns';
 import { jobName } from '../../../../shared/util';
 

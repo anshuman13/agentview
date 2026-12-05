@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
-import { IconButton } from '../../ui/Button';
+import { IconButton, Menu, MenuItem, MenuSeparator } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { Menu, MenuItem, MenuSeparator } from '../../ui/Menu';
 import { command, plural } from '../../ui/util';
 import { send, useStore } from '../../app/store';
 import { composerConnectors } from '../../../../shared/composerConnectors';

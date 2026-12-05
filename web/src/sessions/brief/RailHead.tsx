@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { send, useStore } from '../../app/store';
-import { IconButton } from '../../ui/Button';
-import { Row } from '../../ui/Row';
+import { IconButton, Row } from '../../ui';
 import { TriesBoard } from '../TriesBoard';
 import { ReviewCard } from '../ReviewCard';
 import { stopRun } from '../openChat';

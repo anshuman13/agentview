@@ -3,8 +3,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { isDark, useThemeName } from '../../app/theme';
-import { Sheet } from '../../ui/Sheet';
-import { Button } from '../../ui/Button';
+import { Button, Sheet } from '../../ui';
 import { DiagramSvg, useDiagram } from './Diagram';
 import { useDiagramEditor } from './useDiagramEditor';
 

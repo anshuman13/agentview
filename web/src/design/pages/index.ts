@@ -1,0 +1,37 @@
+import type { ComponentType } from 'react';
+import AskRow from './askrow';
+import Badge from './badge';
+import Button from './button';
+import Card from './card';
+import Chip from './chip';
+import Confirm from './confirm';
+import EmptyState from './emptystate';
+import Field from './field';
+import IconButton from './iconbutton';
+import Menu from './menu';
+import Panel from './panel';
+import QuickPick from './quickpick';
+import Row from './row';
+import Section from './section';
+import Sheet from './sheet';
+import Skeleton from './skeleton';
+
+// The live demo of each component page, by slug (docs.ts holds the rest of the page).
+export const DEMOS: Record<string, ComponentType> = {
+  button: Button,
+  iconbutton: IconButton,
+  chip: Chip,
+  field: Field,
+  menu: Menu,
+  sheet: Sheet,
+  row: Row,
+  askrow: AskRow,
+  panel: Panel,
+  card: Card,
+  badge: Badge,
+  emptystate: EmptyState,
+  skeleton: Skeleton,
+  section: Section,
+  confirm: Confirm,
+  quickpick: QuickPick,
+};

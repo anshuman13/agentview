@@ -1,7 +1,7 @@
 import { createFolder } from './sessionApi';
 import { notice, setUi, useStore } from '../app/store';
 import { appSettings } from '../app/appSettings';
-import { QuickPick } from '../ui/QuickPick';
+import { QuickPick } from '../ui';
 import { useWorkspace } from './folders';
 import { newChat } from '../app/newChat';
 

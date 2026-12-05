@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { chatOf, sourcesOf, type Fact } from '../data/wiki/wiki';
 import type { Mentions } from '../data/meetings/mentions';
 import { dayLabel } from '../data/dates';
-import { MenuItem, MenuSeparator, MoreMenu } from '../../ui/Menu';
+import { MenuItem, MenuSeparator, MoreMenu } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { openMeeting, openTask } from '../view';
 import { showChat } from '../../sessions/openChat';

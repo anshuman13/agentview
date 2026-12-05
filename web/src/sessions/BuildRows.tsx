@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SpawnedBuild } from '../../../shared/protocol';
 import { Icon } from '../ui/Icon';
-import { Row } from '../ui/Row';
+import { MenuItem, Row } from '../ui';
 import { fetchSpawnedBuilds } from '../chat/chatApi';
 import { buildRows } from '../chat/transcript/buildCardLogic';
 import { showChat } from './openChat';
-import { MenuItem } from '../ui/Menu';
 import { notice } from '../app/store';
 import { removeRequest } from './folders';
 import type { BuildsState } from './folders';

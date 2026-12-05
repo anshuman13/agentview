@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
-import { IconButton, ShowAll } from '../ui/Button';
-import { Row } from '../ui/Row';
+import { IconButton, Row, ShowAll } from '../ui';
 import { ago, markSegments, pressable } from '../ui/util';
 import { queryWords } from '../codex/data/ask/match';
 import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './folders';

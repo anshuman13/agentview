@@ -1,6 +1,6 @@
 import { atTime } from '../data/tasks/engine';
 import type { ItemRow, Profile } from '../data/sync';
-import { MenuItem } from '../../ui/Menu';
+import { MenuItem } from '../../ui';
 import { FILTER_LABEL } from '../view';
 import { useActions } from '../useActions';
 import { taskMenu } from '../../../../shared/actionMenu';

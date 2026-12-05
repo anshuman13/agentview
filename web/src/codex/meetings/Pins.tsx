@@ -3,7 +3,7 @@ import { useAssistantStore } from '../data';
 import type { ItemRow } from '../data/sync';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Button } from '../../ui/Button';
+import { Button } from '../../ui';
 import { showSnack } from '../view';
 import { pinText } from '../../../../shared/util';
 

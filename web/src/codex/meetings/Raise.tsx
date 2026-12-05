@@ -6,7 +6,7 @@ import { meetingTitle, shownTitle } from '../../../../shared/util';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow, Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton } from '../../ui/Button';
+import { Button, IconButton } from '../../ui';
 import { when } from '../tasks/time';
 import { openMeeting, showSnack } from '../view';
 import '../../styles/features/wiki.css';

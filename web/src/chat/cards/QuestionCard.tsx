@@ -1,7 +1,6 @@
 import { useContext, useRef, useState } from 'react';
 import { answerQuestion } from '../chatActions';
-import { Button } from '../../ui/Button';
-import { Panel } from '../../ui/Panel';
+import { Button, Panel } from '../../ui';
 import type { PendingQuestion } from '../../../../shared/protocol';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';

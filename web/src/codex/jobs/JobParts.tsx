@@ -1,16 +1,12 @@
 import { useRef, useState, type RefObject } from 'react';
 import type { Job } from '../data/wiki/wiki';
-import { Button, Chip, IconButton } from '../../ui/Button';
-import { Menu, MenuItem, MenuSeparator } from '../../ui/Menu';
+import { Badge, Button, Chip, IconButton, Menu, MenuItem, MenuSeparator, Row, Section, sectionCount } from '../../ui';
 import { nextRun } from '../../../../shared/schedule';
 import { DAYS, DAY_NAMES, KINDS, type Kind, at, canRunNow, jobState, parseSchedule, removeJob, rowNote, runNow, scheduleOf, useJobs } from './schedule';
-import { Badge } from '../../ui/Badge';
 import { useShownMcp } from '../../ops/mcpShown';
 import { scopeInfo, toggleConnector, toolId } from '../../ops/mcpHelpers';
 import { useAssistantStore } from '../data';
 import { useWorkspace } from '../../sessions/folders';
-import { Row } from '../../ui/Row';
-import { Section, sectionCount } from '../../ui/Section';
 import { ago } from '../../ui/util';
 import { madeAt, type ItemRow } from '../data/sync';
 import { Group } from '../meetings/PersonParts';

@@ -3,8 +3,7 @@ import { send, useStore } from '../../app/store';
 import { countChat } from '../../app/shell/counts';
 import { AGENT_GROUPS, agentGroup } from '../../../../shared/counts';
 import { chatLine } from '../../sessions/folders';
-import { Row } from '../../ui/Row';
-import { Section } from '../../ui/Section';
+import { Row, Section } from '../../ui';
 import { showChat } from '../../ui/util';
 
 // Live chats in Duet's groups: Needs input, Working and Ready for review, each row led by its colored status word.

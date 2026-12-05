@@ -3,7 +3,7 @@ import { matcher, queryWords } from '../codex/data/ask/match';
 import { notice, send, useStore } from '../app/store';
 import { attentionPost } from './sessionApi';
 import { Icon } from '../ui/Icon';
-import { IconButton } from '../ui/Button';
+import { IconButton } from '../ui';
 import { ATTENTION_LABEL, type AttentionItem } from '../../../shared/protocol';
 import { ago, pressable } from '../ui/util';
 import { PullState, usePullRequests } from '../ops/pulls';

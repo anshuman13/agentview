@@ -6,11 +6,7 @@ import { cadenceOf, meetingState, nextInSeries, parseSeriesKey, seriesMeetings, 
 import { NOTES_TEMPLATES, notesTemplateChips, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
 import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
-import { EmptyState } from '../../ui/Panel';
-import { Button, IconButton } from '../../ui/Button';
-import { Menu, MenuItem } from '../../ui/Menu';
-import { Row } from '../../ui/Row';
-import { Section } from '../../ui/Section';
+import { Button, EmptyState, IconButton, Menu, MenuItem, Row, Section } from '../../ui';
 import { plural, safeHref } from '../../ui/util';
 import { clock } from '../tasks/time';
 import { useMinute } from '../tasks/split';

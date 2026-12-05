@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { IconButton } from '../../ui/Button';
+import { IconButton } from '../../ui';
 import { MIN_MS, voiceEnded, voiceResumes } from './voiceLogic';
 
 type Result = { isFinal: boolean; 0: { transcript: string } };

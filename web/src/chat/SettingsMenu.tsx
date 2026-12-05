@@ -1,7 +1,5 @@
 import { useStore } from '../app/store';
-import { QuickPick } from '../ui/QuickPick';
-import { Section } from '../ui/Section';
-import { Sheet } from '../ui/Sheet';
+import { QuickPick, Section, Sheet } from '../ui';
 import { useNarrow } from '../app/shell/useNarrow';
 import { keyText } from '../app/shell/keys';
 import { ACCOUNT_LABEL } from '../../../shared/protocol';

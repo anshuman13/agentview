@@ -1,8 +1,7 @@
 import { useSyncStatus } from '../data';
 import { clock } from '../tasks/time';
 import { scanText } from '../nav';
-import { Button } from '../../ui/Button';
-import { Row } from '../../ui/Row';
+import { Button, Row } from '../../ui';
 import { openConnectors } from '../../ops/mcpActions';
 
 const ACCOUNT_OF: Record<string, string> = { 'calendar:work': 'alt', 'calendar:personal': 'main' };

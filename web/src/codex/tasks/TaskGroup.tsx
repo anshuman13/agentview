@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { ItemRow } from '../data/sync';
 import type { Drag } from '../gestures/drag';
-import { Section, sectionCount } from '../../ui/Section';
+import { Section, sectionCount } from '../../ui';
 import { TaskRow } from './Task';
 import { shownTitle } from '../../../../shared/util';
 

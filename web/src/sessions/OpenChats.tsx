@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { embedded, markSeen, markUnread, notice, send, setUi, useStore } from '../app/store';
 import { showSnack } from '../codex/view';
-import { IconButton } from '../ui/Button';
-import { EmptyState } from '../ui/Panel';
-import { Confirm, type ConfirmRequest } from '../ui/Confirm';
+import { Confirm, type ConfirmRequest, EmptyState, IconButton } from '../ui';
 import type { LiveChat } from '../../../shared/protocol';
 import { plural, save, stored } from '../ui/util';
 import { Bin } from './Bin';

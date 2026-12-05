@@ -1,13 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotConfig, AutopilotReply, AutopilotState } from '../data/store';
-import { Badge, type BadgeSpec } from '../../ui/Badge';
-import { Button, Chip, IconButton, ShowAll } from '../../ui/Button';
+import { Badge, type BadgeSpec, Button, Chip, IconButton, Row, Section, Sheet, ShowAll, useReturnFocus } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { Row } from '../../ui/Row';
-import { Section } from '../../ui/Section';
-import { useReturnFocus } from '../../ui/util';
-import { Sheet } from '../../ui/Sheet';
 import { openTask, setView, useEscapeBack } from '../view';
 import { focusRowOnReturn } from './Autopilot';
 import { activityValue, awayValue, coversValue, day, modelValue, neverValue, spendLine, when } from './autopilotRows';

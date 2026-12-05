@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Chip, IconButton } from '../../ui/Button';
+import { Button, Chip, IconButton, Row, Section, Sheet } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { Row } from '../../ui/Row';
-import { Section } from '../../ui/Section';
-import { Sheet } from '../../ui/Sheet';
 import type { Provider } from '../../../../shared/protocol';
 import { MODEL_SLOTS, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/openrouter';
 import { appSettings, loadAppSettings } from '../appSettings';

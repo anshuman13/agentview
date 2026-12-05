@@ -38,10 +38,13 @@ async function compressed(file: string, body: Buffer, mtime: number) {
 
 const bytes = (b: Buffer) => new Uint8Array(b.buffer as ArrayBuffer, b.byteOffset, b.length);
 
+// The build uses relative asset URLs (base './'), so /design/<slug> asks for /design/assets/...; those map to the root.
+export const webPath = (pathname: string) => (pathname === '/' ? 'index.html' : pathname.replace(/^\/design(?=\/(?:assets\/)?[^/]+\.[a-z0-9]+$)/i, ''));
+
 // Serves web/dist, or redirects to the dev server; null when there is no build.
 export async function serveWeb(req: Request, url: URL) {
   if (DEV_WEB) return new Response(null, { status: 302, headers: { location: `http://${new URL(`http://${req.headers.get('host') ?? 'localhost'}`).hostname}:${DEV_WEB}${url.pathname}${url.search}` } });
-  let file = path.join(WEB_DIST, url.pathname === '/' ? 'index.html' : url.pathname);
+  let file = path.join(WEB_DIST, webPath(url.pathname));
   let info = await stat(file).catch(() => null);
   if (!info?.isFile()) {
     file = path.join(WEB_DIST, 'index.html');

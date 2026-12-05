@@ -27,7 +27,7 @@ import { providerLabel } from '../../../../shared/providers';
 import { composerPlaceholder } from '../../../../shared/composerText';
 import { QUICK_REPLIES, quickReplies } from '../../../../shared/quickReplies';
 import type { ChatEvent } from '../../../../shared/protocol';
-import { Chip } from '../../ui/Button';
+import { Chip } from '../../ui';
 import { withElements, type PickedElement } from '../../../../shared/elementPick';
 import { withComments, type LineComment } from '../../../../shared/lineComment';
 

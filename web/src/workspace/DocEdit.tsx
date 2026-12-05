@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { sendToChat } from '../app/store';
 import { showSnack } from '../codex/view';
-import { Button } from '../ui/Button';
+import { Button } from '../ui';
 import { docAskPrompt } from '../../../shared/docEdit';
 import { useSelectionAt, type SelectionAt } from '../ui/useSelectionAt';
 

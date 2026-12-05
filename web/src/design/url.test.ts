@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { blockLink, designSearch, parseDesignQuery } from './url';
+import { designPath, designSearch, designSlug, pageLink, parseDesignQuery } from './url';
 
 describe('design url', () => {
   it('parses known values and ignores unknown ones', () => {
@@ -14,7 +14,17 @@ describe('design url', () => {
     expect(designSearch('?theme=dark', { theme: 'light' })).toBe('?theme=light');
   });
 
-  it('builds a block link without bare', () => {
-    expect(blockLink('http://h', '?bare&theme=dark', 'chip', 'light', 'phone')).toBe('http://h/design?theme=light&width=phone#chip');
+  it('reads the page slug from the path', () => {
+    expect(designSlug('/design')).toBe('');
+    expect(designSlug('/design/')).toBe('');
+    expect(designSlug('/design/chip')).toBe('chip');
+    expect(designSlug('/design/chip/')).toBe('chip');
+    expect(designSlug('/design/a/b')).toBe('');
+    expect(designPath('')).toBe('/design');
+    expect(designPath('row')).toBe('/design/row');
+  });
+
+  it('builds a page link without bare', () => {
+    expect(pageLink('http://h', '?bare&theme=dark', 'chip', 'light', 'phone')).toBe('http://h/design/chip?theme=light&width=phone');
   });
 });

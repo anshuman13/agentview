@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cancelUnsent, queuedFor, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, ShowToggle } from '../../ui/Button';
+import { Button, IconButton, ShowToggle } from '../../ui';
 import { readBox, saveBox } from './boxOpen';
 import { insertText, sendNow } from '../chatActions';
 import { imageUrl } from '../chatApi';

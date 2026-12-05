@@ -3,8 +3,7 @@ import { useCodex } from '../../data';
 import { rowKey } from '../../data/sync';
 import { MEETING_CHIPS, type MeetingChip } from '../../data/meetings/meetings';
 import { newNotes } from './newNotes';
-import { IconButton } from '../../../ui/Button';
-import { Menu, MenuItem, MenuSeparator } from '../../../ui/Menu';
+import { IconButton, Menu, MenuItem, MenuSeparator } from '../../../ui';
 import { setView, showSnack, useView } from '../../view';
 import { useSnackTask } from '../../tasks/useSnackTask';
 

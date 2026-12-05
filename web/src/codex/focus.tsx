@@ -5,7 +5,7 @@ import { estimateMin, focusTitle, minutesText } from './data/tasks/plan';
 import { appendSession } from './data/tasks/timeLog';
 import { apiUrl, fetchJson } from '../app/api';
 import { Icon } from '../ui/Icon';
-import { Button } from '../ui/Button';
+import { Button } from '../ui';
 import { save, stored } from '../ui/util';
 import { showSnack } from './view';
 import { shownTitle, UNTITLED } from '../../../shared/util';

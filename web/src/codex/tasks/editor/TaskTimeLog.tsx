@@ -1,6 +1,6 @@
 import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
-import { Button } from '../../../ui/Button';
+import { Button } from '../../../ui';
 import { showSnack } from '../../view';
 import { clock } from '../time';
 import { minutesText } from '../../data/tasks/plan';

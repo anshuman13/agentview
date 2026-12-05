@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react';
 import { send, useStore } from '../../app/store';
 import { compact } from '../chatActions';
 import { can } from '../capabilitiesLogic';
-import { Menu, MenuItem } from '../../ui/Menu';
+import { Menu, MenuItem } from '../../ui';
 import { contextPanel, type ContextRow } from './composerLogic';
 
 const tone = (r: ContextRow) => (r.tone !== null ? `var(--chart-${(r.tone % 6) + 1})` : r.kind === 'buffer' ? 'var(--fg-muted)' : 'var(--border)');

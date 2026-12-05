@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, netWorth, recentPayslips, WORTH_RANGES, worthSeries, type Payslip, type PersonalData, type WorthRange } from '../../../shared/personal';
-import { Button, Chip, IconButton } from '../ui/Button';
-import { EmptyState } from '../ui/Panel';
-import { Section } from '../ui/Section';
-import { Skeleton } from '../ui/Skeleton';
+import { Button, Chip, EmptyState, IconButton, Section, Skeleton } from '../ui';
 import { LineChart, PairBars, chartColor } from './charts';
 import { Stat } from './Portfolio';
 import { ymd } from '../../../shared/util';

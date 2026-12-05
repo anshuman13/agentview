@@ -4,7 +4,8 @@ import { listFiles } from './fileApi';
 import { useOpened } from './opened';
 import { FileIcon } from './FileIcon';
 import { touch } from '../app/touch/touch';
-import { Hl, listKeys, useReturnFocus } from '../ui/util';
+import { useReturnFocus } from '../ui';
+import { Hl, listKeys } from '../ui/util';
 import { fileCache as cache } from '../chat/composer/composerLogic';
 import '../styles/features/palette.css';
 

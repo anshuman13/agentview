@@ -1,9 +1,7 @@
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { send, setAtLatest, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton } from '../../ui/Button';
-import { EmptyState } from '../../ui/Panel';
-import { Loading } from '../../ui/Skeleton';
+import { Button, EmptyState, IconButton, Loading } from '../../ui';
 import { Markdown } from '../Chat';
 import { BlockedCard } from '../cards/Pending';
 import { ReviewCard } from '../cards/ReviewCard';

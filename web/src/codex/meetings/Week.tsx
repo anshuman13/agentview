@@ -1,9 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAssistantTable } from '../data';
-import { Button } from '../../ui/Button';
-import { EmptyState } from '../../ui/Panel';
-import { Row } from '../../ui/Row';
-import { Section as Head } from '../../ui/Section';
+import { Button, EmptyState, Row, Section as Head } from '../../ui';
 import { dayLabel } from '../data/dates';
 import { hoursText, weekReview } from '../data/load';
 import { unanswered, waitingByPerson } from '../data/tasks/review';

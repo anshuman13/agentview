@@ -2,7 +2,7 @@ import { syncErrorHint } from '../../../shared/finance';
 import { useState } from 'react';
 import { heatStep, movers, sectorRows, type SectorRange, type WorldRow, type WorldSection, type WorldView } from '../../../shared/world';
 import { Icon } from '../ui/Icon';
-import { Section } from '../ui/Section';
+import { Section } from '../ui';
 import { cx } from '../ui/util';
 import { HeatLegend, Sparkline, Treemap, type HeatTile } from './charts';
 import { pct } from './financeLogic';

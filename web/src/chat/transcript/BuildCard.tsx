@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { SpawnedBuild } from '../../../../shared/protocol';
 import { useStore } from '../../app/store';
-import { Button } from '../../ui/Button';
+import { Button, Row } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { Row } from '../../ui/Row';
 import { showChat } from '../../sessions/openChat';
 import { fetchSpawnedBuilds } from '../chatApi';
 import { buildCard } from './buildCardLogic';

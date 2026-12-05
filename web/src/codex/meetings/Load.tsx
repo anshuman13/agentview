@@ -1,14 +1,11 @@
 import { useMemo } from 'react';
-import { EmptyState } from '../../ui/Panel';
-import { Row } from '../../ui/Row';
-import { Section } from '../../ui/Section';
+import { Badge, EmptyState, Row, Section } from '../../ui';
 import { useAssistantTable } from '../data';
 import { hoursText, meetingLoad } from '../data/load';
 import { dayLabel } from '../data/dates';
 import { seriesAudit } from '../data/meetings/seriesAudit';
 import { openMeeting } from '../view';
 import type { Meeting } from '../data/wiki/wiki';
-import { Badge } from '../../ui/Badge';
 
 export function Load({ meetings, now }: { meetings: Meeting[]; now: number }) {
   const items = useAssistantTable('items');

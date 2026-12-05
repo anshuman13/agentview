@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { Button, IconButton } from '../ui/Button';
-import { Menu, MenuItem } from '../ui/Menu';
+import { Button, IconButton, Menu, MenuItem } from '../ui';
 import { showChat } from '../ui/util';
 import { MARK_COLOURS, markHex, markOps, type Mark, type MarkOp, type MarkTool } from '../../../shared/markup';
 

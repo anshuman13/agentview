@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconButton } from '../../ui/Button';
+import { IconButton } from '../../ui';
 import { slotRef } from '../../ui/util';
 import { goBack, useBack } from '../touch/back';
 import { useNarrow } from './useNarrow';
