@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Icon } from './Icon';
-import { useReturnFocus } from './util';
+import { Button } from './Button';
+import { Dialog } from './Dialog';
 
 export type ConfirmRequest = {
   title: string;
@@ -16,57 +16,52 @@ export type ConfirmRequest = {
   run: (value: string) => Promise<unknown>;
 };
 
-export function Confirm({ title, detail, body, warning, action, icon, cancel, neutral, input, extra, run, onClose: done }: ConfirmRequest & { onClose: () => void }) {
-  const [leaving, setLeaving] = useState(false);
-  const onClose = () => {
-    if (leaving) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
-    else setLeaving(true);
-  };
+// Asks before a change that cannot be undone: a Dialog with role="alertdialog", Cancel and one action named by its verb.
+export function Confirm({ title, detail, body, warning, action, icon, cancel, neutral, input, extra, run, onClose }: ConfirmRequest & { onClose: () => void }) {
   const ok = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(input?.value ?? '');
-  useReturnFocus();
   useEffect(() => (input ? field.current?.focus() : ok.current?.focus()), []);
-  const go = () => {
-    if (leaving || (input && !value.trim())) return;
+  const calm = Boolean(input || neutral);
+  const go = (close: () => void) => {
+    if (input && !value.trim()) return;
     void run(value.trim());
-    onClose();
+    close();
   };
-
   return (
-    <div
-      className={`overlay dialog-overlay ${leaving ? 'leaving' : ''}`}
-      onClick={onClose}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      onAnimationEnd={(e) => leaving && e.target === e.currentTarget && done()}
+    <Dialog
+      alert
+      title={title}
+      detail={detail}
+      icon={icon ?? 'warning'}
+      tone={calm ? 'neutral' : 'warn'}
+      onClose={onClose}
+      actions={(close) => (
+        <>
+          <Button onClick={close}>{cancel ?? 'Cancel'}</Button>
+          {extra && <Button onClick={() => { void extra.run(); close(); }}>{extra.label}</Button>}
+          <Button ref={ok} variant={calm ? 'filled' : 'danger'} disabled={Boolean(input && !value.trim())} onClick={() => go(close)}>{action}</Button>
+        </>
+      )}
     >
-      <div className="dialog" role="alertdialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <span className={`dialog-icon ${input || neutral ? 'neutral' : ''}`}><Icon name={icon ?? 'warning'} /></span>
-        <div className="dialog-body">
-          <div className="dialog-title">{title}</div>
-          <div className="dialog-detail">{detail}</div>
+      {(close) => (
+        <>
           {body}
           {input && (
             <input
               ref={field}
-              className="dialog-input"
+              className="ui-dialog-input"
               value={value}
               placeholder={input.placeholder}
               maxLength={input.maxLength}
               spellCheck={false}
               onChange={(e) => setValue(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && go()}
+              onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && go(close)}
             />
           )}
-          {warning && <div className="dialog-warning">{warning}</div>}
-        </div>
-        <div className="dialog-actions">
-          <button onClick={onClose}>{cancel ?? 'Cancel'}</button>
-          {extra && <button onClick={() => { if (leaving) return; void extra.run(); onClose(); }}>{extra.label}</button>}
-          <button ref={ok} className={input || neutral ? 'primary' : 'destructive'} disabled={Boolean(input && !value.trim())} onClick={go}>{action}</button>
-        </div>
-      </div>
-    </div>
+          {warning && <div className="ui-dialog-warning">{warning}</div>}
+        </>
+      )}
+    </Dialog>
   );
 }

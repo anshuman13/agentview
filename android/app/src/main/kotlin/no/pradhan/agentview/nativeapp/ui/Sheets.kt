@@ -29,6 +29,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -233,18 +240,92 @@ fun rememberShowSnack(state: SnackbarHostState): suspend (String, String?, Long)
     }
 }
 
-// Confirm and text dialogs (web Confirm): raised card, plain actions, the destructive one in red.
+// Dialog (web Dialog): raised card with radiusLg, headline title, a muted detail line, optional content and the actions
+// at the end, the primary last; a tap outside or Back dismisses. An optional icon sits above the title in its tone.
 @Composable
-fun ConfirmDialog(title: String, detail: String, action: String, onConfirm: () -> Unit, danger: Boolean = true, extra: (@Composable () -> Unit)? = null, onDismiss: () -> Unit) {
+fun Dialog(
+    title: String,
+    onDismiss: () -> Unit,
+    detail: String? = null,
+    icon: String? = null,
+    tone: DialogTone = DialogTone.Neutral,
+    actions: @Composable RowScope.() -> Unit,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = av.raised,
         shape = RoundedCornerShape(Tokens.radiusLg),
+        icon = icon?.let { { AvIcon(it, null, Tokens.iconLg, tint = tone.color(av)) } },
         title = { DisableSelection { Text(title, style = Type.headline, color = av.fg) } },
-        text = { DisableSelection { Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) { Text(detail, style = Type.body, color = av.fgMuted); extra?.invoke() } } },
-        confirmButton = { DisableSelection { Button(action, { onConfirm(); onDismiss() }, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Filled) } },
-        dismissButton = { DisableSelection { Button("Cancel", onDismiss, variant = ButtonVariant.Plain) } },
+        text = if (detail.isNullOrEmpty() && content == null) null else {
+            { DisableSelection { Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+                if (!detail.isNullOrEmpty()) Text(detail, style = Type.body, color = av.fgMuted)
+                content?.invoke(this)
+            } } }
+        },
+        confirmButton = { DisableSelection { Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), content = actions) } },
     )
+}
+
+enum class DialogTone { Neutral, Warn;
+    fun color(c: AvColors): Color = if (this == Warn) c.warn else c.accentText
+}
+
+// Confirm (web Confirm): a Dialog with Cancel and one action named by its verb, the destructive one in red.
+@Composable
+fun ConfirmDialog(title: String, detail: String, action: String, onConfirm: () -> Unit, danger: Boolean = true, extra: (@Composable () -> Unit)? = null, onDismiss: () -> Unit) {
+    Dialog(
+        title, onDismiss, detail = detail,
+        actions = {
+            Button("Cancel", onDismiss, variant = ButtonVariant.Plain)
+            Button(action, { onConfirm(); onDismiss() }, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Filled)
+        },
+        content = extra?.let { { it() } },
+    )
+}
+
+// Popover (web Popover): a non-modal raised card beside its anchor for a few settings that apply at once; a tap
+// outside or Back dismisses. Place it in a Box with its trigger, like Menu.
+@Composable
+fun Popover(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    DropdownMenu(
+        expanded, onDismiss,
+        modifier = Modifier.widthIn(min = Tokens.menuMin).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
+        shape = RoundedCornerShape(Tokens.radiusLg),
+        containerColor = av.raised,
+        tonalElevation = 0.dp,
+        shadowElevation = Tokens.elev3,
+    ) { Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) { content() } }
+}
+
+// Tooltip (web Tooltip): one caption line on the inverse surface, shown on long press (and hover with a mouse).
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Tooltip(text: String, content: @Composable () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip(containerColor = av.inverseSurface, contentColor = av.inverseOnSurface, shape = RoundedCornerShape(Tokens.radius)) { Text(text, style = Type.caption) } },
+        state = rememberTooltipState(),
+        content = content,
+    )
+}
+
+// Toast (web Toast): the app's toast host, over SnackHost; raise one with rememberShowSnack.
+@Composable
+fun Toast(state: SnackbarHostState, modifier: Modifier = Modifier) = SnackHost(state, modifier)
+
+// The toast's look without a host, for docs and screenshots.
+@Composable
+fun ToastCard(text: String, action: String? = null, onAction: () -> Unit = {}, modifier: Modifier = Modifier) {
+    Snackbar(
+        modifier = modifier,
+        action = action?.let { { Text(it, Modifier.clip(RoundedCornerShape(Tokens.radius)).clickable(onClick = onAction).heightIn(min = Tokens.touch).padding(horizontal = Tokens.sp4).wrapContentHeight(), style = Type.callout, color = av.inversePrimary) } },
+        shape = RoundedCornerShape(Tokens.radius),
+        containerColor = av.inverseSurface,
+        contentColor = av.inverseOnSurface,
+        actionContentColor = av.inversePrimary,
+    ) { Text(text, style = Type.body) }
 }
 
 @Composable

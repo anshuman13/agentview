@@ -68,7 +68,6 @@
 .ds-bad-faint :is(.ui-row-title, .ui-row-meta) { color: var(--border-strong); }
 .ds-template { width: 100%; padding: var(--sp-8) var(--list-pad); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); }
 .ds-static-sheet { gap: var(--sp-6); max-height: none; border-radius: var(--radius-sheet); }
-.ds-static-snack { position: static; transform: none; animation: none; }
 .ds-fill { width: 100%; }
 .ds-narrow { width: calc(var(--column-w) / 2); }
 .ds-field-w { width: min(100%, var(--field-w)); }

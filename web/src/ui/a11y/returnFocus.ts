@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 export function useReturnFocus(on = true) {
   const opener = useRef<HTMLElement | null>(null);
   if (!on) opener.current = null;
-  else if (!opener.current) opener.current = document.activeElement as HTMLElement | null;
+  else if (!opener.current && typeof document !== 'undefined') opener.current = document.activeElement as HTMLElement | null;
   useEffect(() => {
     if (!on) return;
     const back = opener.current;

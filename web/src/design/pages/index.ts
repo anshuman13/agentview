@@ -25,6 +25,10 @@ import Select from './select';
 import Checkbox from './checkbox';
 import Switch from './switch';
 import RadioGroup from './radiogroup';
+import Dialog from './dialog';
+import Popover from './popover';
+import Tooltip from './tooltip';
+import Toast from './toast';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -54,4 +58,8 @@ export const DEMOS: Record<string, ComponentType> = {
   checkbox: Checkbox,
   switch: Switch,
   radiogroup: RadioGroup,
+  dialog: Dialog,
+  popover: Popover,
+  tooltip: Tooltip,
+  toast: Toast,
 };

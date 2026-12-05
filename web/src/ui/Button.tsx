@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, MouseEventHandler, ReactNode } from 'react';
 import { Icon } from './Icon';
+import { Tooltip } from './Tooltip';
 import { cx } from './util';
 
 type Native = Omit<ComponentPropsWithRef<'button'>, 'children'>;
@@ -45,10 +46,14 @@ export function IconButton({ icon, label, size = 'md', on, small, spin, classNam
   href?: string;
 }) {
   const cls = cx('icon-btn', `icon-btn-${size}`, on && 'on', className);
-  const title = rest.title ?? label;
+  const { title, ...own } = rest;
+  const tip = title ?? label;
   const glyph = <Icon name={icon} small={small} spin={spin} />;
-  if (href) return <a className={cls} href={href} target="_blank" rel="noreferrer" title={title} aria-label={label}>{glyph}</a>;
-  return <button type={type} aria-label={label} title={title} className={cls} {...rest}>{glyph}</button>;
+  const el = href
+    ? <a className={cls} href={href} target="_blank" rel="noreferrer" aria-label={label}>{glyph}</a>
+    : <button type={type} aria-label={label} className={cls} {...own}>{glyph}</button>;
+  // The label shows as a Tooltip, described only when it says more than the aria-label.
+  return tip ? <Tooltip text={tip} describe={tip !== label}>{el}</Tooltip> : el;
 }
 
 export function Chip({ on, late, tone, quiet, size = 'md', icon, className, type = 'button', href, target, rel, children, ...rest }: Native & {

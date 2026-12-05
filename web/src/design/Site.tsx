@@ -1,9 +1,8 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Guard } from '../app/shell/Guard';
 import { THEME_NAMES, applyTheme, useTheme, useThemeName } from '../app/theme';
-import { SnackBar } from '../codex/tasks/SnackBar';
 import { copyText } from '../codex/view';
-import { Chip, IconButton } from '../ui';
+import { Chip, IconButton, Toaster } from '../ui';
 import { COMPONENTS, docBySlug } from './docs';
 import { GUIDES, guideBySlug } from './guides';
 import { GuidePage } from './guides/GuidePage';
@@ -78,7 +77,7 @@ export function DesignPage({ path }: { path?: string } = {}) {
   const Demo = DEMOS[page];
   const guide = guideBySlug(page);
   const body = guide ? <GuidePage guide={guide} /> : isToken(page) ? <TokenPage group={page} /> : doc && Demo ? <ComponentPage doc={doc} demo={<Demo />} /> : <Overview go={go} />;
-  if (query.bare) return <div className="ds-page ds-bare"><Guard retry>{body}</Guard><SnackBar /></div>;
+  if (query.bare) return <div className="ds-page ds-bare"><Guard retry>{body}</Guard><Toaster /></div>;
   return (
     <div className="ds-page ds-site">
       <nav className="ds-nav" aria-label="Design system">
@@ -99,7 +98,7 @@ export function DesignPage({ path }: { path?: string } = {}) {
         </div>
         {phone ? <iframe key={`${theme}${page}`} className="ds-phone" title="Phone width" src={`${designPath(page)}?bare&theme=${theme}`} /> : <Guard retry key={page}>{body}</Guard>}
       </div>
-      <SnackBar />
+      <Toaster />
     </div>
   );
 }

@@ -1,0 +1,90 @@
+/* Overlays (web/src/ui/Dialog.tsx, Popover.tsx, Tooltip.tsx, Toast.tsx): native <dialog>, the popover attribute and
+   CSS anchor positioning; role tokens only. */
+
+/* Dialog: the host fills the viewport in the top layer, the box sits centred; ::backdrop is the scrim. */
+.ui-dialog-host {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
+  padding: var(--sp-8); border: 0; background: transparent; color: inherit;
+  display: grid; place-items: center; animation: dialog-fade var(--dur-dialog) var(--motion-ease-in);
+}
+.ui-dialog-host:not([open]) { display: none; }
+.ui-dialog-host::backdrop { background: var(--scrim); animation: dialog-fade var(--dur-dialog) var(--motion-ease-in); }
+.ui-dialog-host.leaving { pointer-events: none; animation: dialog-fade-out var(--dur-dialog) var(--motion-ease-out) forwards; }
+.ui-dialog-host.leaving::backdrop { animation: dialog-fade-out var(--dur-dialog) var(--motion-ease-out) forwards; }
+.ui-dialog-static { position: static; width: auto; height: auto; padding: 0; animation: none; display: block; }
+.ui-dialog {
+  width: min(var(--column-w), 100%); background: var(--raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sheet);
+  box-shadow: var(--elev-3); padding: var(--sp-8) var(--sp-8) var(--sp-6); display: grid;
+  grid-template-columns: auto 1fr; gap: var(--sp-2) var(--sp-6); animation: dialog-in var(--dur-dialog) var(--motion-ease-in);
+}
+.ui-dialog-plain { grid-template-columns: 1fr; }
+.ui-dialog-sm { width: min(var(--field-w), 100%); }
+.ui-dialog-lg { width: min(var(--page-w), 100%); }
+.ui-dialog-static .ui-dialog { animation: none; box-shadow: var(--elev-2); }
+:root[data-theme='light'] .ui-dialog { border-color: transparent; }
+.ui-dialog-host.leaving .ui-dialog { animation: dialog-out var(--dur-dialog) var(--motion-ease-out) forwards; }
+@keyframes dialog-fade { from { opacity: 0; } }
+@keyframes dialog-fade-out { to { opacity: 0; } }
+@keyframes dialog-out { to { transform: scale(.99); } }
+@keyframes dialog-in { from { transform: scale(.99); } }
+.ui-dialog-icon .codicon { font-size: var(--fs-6xl); }
+.ui-dialog-warn .codicon { color: var(--warn); }
+.ui-dialog-neutral .codicon { color: var(--accent-text); }
+.ui-dialog-body { min-width: 0; }
+.ui-dialog-title { margin: 0 0 var(--sp-2); color: var(--fg); font-size: var(--fs-xl); font-weight: 500; line-height: var(--lh-tight); }
+.ui-dialog-detail { color: var(--fg-muted); overflow-wrap: anywhere; white-space: pre-line; }
+.ui-dialog-warning { color: var(--fg-muted); font-size: var(--fs-sm); margin-top: var(--sp-3); }
+.ui-dialog-input { width: 100%; height: var(--size-lg); margin-top: var(--sp-5); padding: 0 var(--sp-4); font-family: var(--mono); font-size: var(--fs-sm); }
+.ui-dialog-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-4); margin-top: var(--sp-8); }
+.ui-dialog-actions .btn { min-width: calc(var(--control-lg) + var(--sp-16)); }
+
+/* Popover: top layer; anchored below or above its trigger, flipping when there is no room. */
+.ui-popover {
+  position: fixed; inset: auto; margin: 0; max-width: calc(100vw - var(--sp-8)); max-height: min(70vh, var(--page-w));
+  overflow: auto; padding: var(--sp-6); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--raised); color: var(--fg); box-shadow: var(--elev-3); z-index: var(--z-popover);
+  position-try-fallbacks: flip-block, flip-inline;
+}
+.ui-popover:popover-open { animation: dialog-fade var(--dur) var(--motion-ease-in); }
+.ui-popover-bottom-start { position-area: bottom span-right; margin-top: var(--sp-3); }
+.ui-popover-bottom-end { position-area: bottom span-left; margin-top: var(--sp-3); }
+.ui-popover-top-start { position-area: top span-right; margin-bottom: var(--sp-3); }
+.ui-popover-top-end { position-area: top span-left; margin-bottom: var(--sp-3); }
+.ui-popover-inline { position: static; display: block; margin: 0; box-shadow: var(--elev-2); }
+
+/* Tooltip: one caption line on the inverse surface, no arrow. */
+.ui-tooltip {
+  position: fixed; inset: auto; margin: 0; max-width: calc(var(--field-w) - var(--sp-24)); padding: var(--sp-2) var(--sp-4);
+  border: 0; border-radius: var(--radius); background: var(--fg); color: var(--bg);
+  font-size: var(--type-caption-size); line-height: var(--type-caption-line); pointer-events: none;
+  position-try-fallbacks: flip-block;
+}
+.ui-tooltip:popover-open { animation: dialog-fade var(--dur-fast) var(--motion-ease-in); }
+.ui-tooltip-top { position-area: top; margin-bottom: var(--sp-2); }
+.ui-tooltip-bottom { position-area: bottom; margin-top: var(--sp-2); }
+
+/* Toast: the snack look; the region holds placement so a new toast replaces the last in place. */
+.ui-toast-region {
+  position: fixed; left: 50%; bottom: var(--toast-offset); transform: translateX(-50%); z-index: calc(var(--z-sheet) + 1);
+  width: max-content; max-width: calc(100% - var(--sp-16)); pointer-events: none;
+}
+.ui-toast-inline { position: static; transform: none; max-width: 100%; }
+.ui-toast {
+  display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-5) var(--sp-5) var(--sp-5) var(--sp-8);
+  border-radius: var(--radius); background: var(--fg); color: var(--bg); font-size: var(--fs-md); box-shadow: var(--shadow-md);
+  pointer-events: auto; animation: ui-toast-up var(--dur) var(--ease);
+}
+.ui-toast .codicon { margin-right: calc(var(--sp-4) * -1); }
+.ui-toast-text { min-width: 0; overflow-wrap: anywhere; }
+.ui-toast .btn { color: var(--accent-text); font-weight: 600; filter: brightness(0.8); }
+.ui-toast-inline .ui-toast { animation: none; }
+@keyframes ui-toast-up { from { opacity: 0; transform: translateY(var(--sp-4)); } }
+
+@media (max-width: 900px) {
+  .ui-dialog-actions .btn { min-height: var(--touch); }
+  .ui-dialog-input { height: var(--touch); font-size: var(--fs-2xl); }
+  .ui-toast-region:not(.ui-toast-inline) { bottom: calc(var(--toast-offset-phone) + var(--tabbar-h) + var(--safe-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-dialog-host, .ui-dialog-host::backdrop, .ui-dialog, .ui-popover:popover-open, .ui-tooltip:popover-open, .ui-toast { animation: none; }
+}

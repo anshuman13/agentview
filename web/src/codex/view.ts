@@ -7,7 +7,7 @@ import { errorText } from './data/tasks/engine';
 import { seriesKey, seriesTitleOf } from './data/meetings/meetings';
 import type { Meeting } from './data/wiki/wiki';
 import { clearScroll, saveScroll, takeScroll } from './scrollStore';
-import { PHONE } from '../ui';
+import { hideToast, PHONE, toast, useToast } from '../ui';
 import { narrow } from '../app/shell/useNarrow';
 import { copyText as copyToClipboard } from '../ui/util';
 
@@ -165,38 +165,17 @@ export function setTasksLayout(l: TasksLayout) {
   try { localStorage.setItem(LAYOUT_KEY, l); } catch { /* private mode */ }
 }
 
-// Snackbar with Undo, one at a time.
-const SNACK_MS = 5000;
-type Snack = { text: string; undo?: () => void; id: number };
-const snack = createStore<Snack | null>(null);
-let snackId = 0;
-let snackTimer: ReturnType<typeof setTimeout> | undefined;
-// A persistent status region so a screen reader hears each snack, even a repeat of the last one.
-let live: HTMLElement | null = null;
-function announce(text: string) {
-  if (typeof document === 'undefined') return;
-  if (!live) {
-    live = document.createElement('div');
-    live.className = 'sr-only';
-    live.setAttribute('role', 'status');
-    document.body.append(live);
-  }
-  const el = live;
-  el.textContent = '';
-  setTimeout(() => (el.textContent = text), 100);
-}
-export function showSnack(text: string, undo?: () => void, ms = SNACK_MS) {
-  snack.set({ text, undo, id: ++snackId });
-  announce(undo ? `${text}. Undo available` : text);
-  clearTimeout(snackTimer);
-  snackTimer = setTimeout(hideSnack, ms);
+// The snack is the ui Toast now; showSnack stays as its alias until the last web migration task.
+export function showSnack(text: string, undo?: () => void, ms?: number) {
+  toast(text, { undo, ms });
 }
 export const snackParked = (rows: unknown[]) => showSnack(rows.length === 1 ? '1 change not synced, edit it to retry' : `${rows.length} changes not synced, edit them to retry`);
-export const useSnack = () => snack.use();
+export const useSnack = () => {
+  const t = useToast();
+  return t && { text: t.text, id: t.id, undo: t.action?.run };
+};
 export const copyText = (text: string, done: string) => void copyToClipboard(text).then(() => showSnack(done), () => showSnack('Copy failed'));
-export function hideSnack() {
-  snack.set(null);
-}
+export const hideSnack = hideToast;
 
 // Escape (unless a field has focus, or inField is set) and the phone back button go back from a wiki page or meeting.
 export function useEscapeBack(back: () => void, { inField = false } = {}) {

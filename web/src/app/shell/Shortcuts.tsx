@@ -86,7 +86,7 @@ export function Shortcuts() {
         e.preventDefault();
         e.stopPropagation();
         setOpen(false);
-      } else if (!document.querySelector('.overlay, [role="dialog"]')) {
+      } else if (!document.querySelector('.overlay, dialog[open], [role="dialog"]')) {
         e.preventDefault();
         window.dispatchEvent(new Event('agentview:shortcuts'));
       }

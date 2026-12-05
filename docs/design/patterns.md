@@ -1,7 +1,7 @@
 # Content patterns
 
 How a screen says it is empty, failed, loading or about to change something. Wording follows
-[Voice and tone](voice.md); the components are EmptyState, Skeleton, Loading, Confirm and the snack (Toast).
+[Voice and tone](voice.md); the components are EmptyState, Skeleton, Loading, Confirm (a Dialog) and Toast.
 
 ## Empty states
 - An empty list or page shows one EmptyState: a grey icon, a sentence-case noun phrase with no period, at most one
@@ -20,7 +20,7 @@ example: empty-prose
 ## Errors
 - An error says what failed and what state things are in, in one line: "Could not save the note. Your text is
   still here." It sits where the thing failed (the row meta, the field hint, the page's EmptyState), not in a dialog.
-- A failed load offers one Retry action; a failed write keeps the user's input and offers Retry in the snack.
+- A failed load offers one Retry action; a failed write keeps the user's input and offers Retry in the Toast.
 - Never show raw codes, stack traces or "Something went wrong" alone.
 
 ```do
@@ -45,11 +45,11 @@ example: spinner-alone
 ```
 
 ## Confirmations and undo
-- Reversible actions (done, snooze, move, archive, a swipe) act at once and show the one snack with Undo for 5 s;
+- Reversible actions (done, snooze, move, archive, a swipe) act at once and show the one Toast with Undo for 5 s;
   only the latest action can be undone. They never ask first.
 - Only actions that cannot be undone (delete for good, send, discard a draft) ask with Confirm: the title states the
   consequence and the button repeats the verb ("Delete"); focus starts on that button and Esc cancels.
-- One snack at a time, at the bottom above the tab bar; a new one replaces the old.
+- One Toast at a time, at the bottom above the tab bar; a new one replaces the old.
 
 ```do
 example: undo-snack

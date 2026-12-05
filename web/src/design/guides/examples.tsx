@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { Badge, Button, Chip, EmptyState, Heading, IconButton, Inline, Loading, MenuItem, MenuSeparator, Panel, Row, SearchBox, Section, ShowAll, Skeleton, Stack, Text } from '../../ui';
+import { Badge, Button, Chip, Dialog, EmptyState, Heading, IconButton, Inline, Loading, MenuItem, MenuSeparator, Panel, Row, SearchBox, Section, ShowAll, Skeleton, Stack, Text, Toast } from '../../ui';
 
 // Live examples for the ```do and ```dont blocks of docs/design/*.md, by the id after "example:".
 // Don't examples break one rule each and use ds-bad-* classes in design.css for the broken part.
@@ -111,12 +111,9 @@ export const EXAMPLES: Record<string, ComponentType> = {
   'empty-one-line': () => <Panel><EmptyState size="sm" icon="checklist" title="No tasks today" action={<Button size="sm" variant="filled">New task</Button>} /></Panel>,
   'empty-prose': () => <Panel><EmptyState size="sm" icon="checklist" title="You don't have any tasks yet." hint="Tasks are created from meetings, Slack and chats. Once the hub finds something for you, it shows up here and you can snooze, move or complete it." action={<Inline gap="4" wrap><Button size="sm" variant="filled">New task</Button><Button size="sm" variant="filled">Learn more</Button></Inline>} /></Panel>,
   'skeleton-rows': () => <Panel padding="sm"><Skeleton rows={3} /></Panel>,
-  'undo-snack': () => <div className="as-snack ds-static-snack"><span>Task done</span><Button size="sm" variant="plain">Undo</Button></div>,
+  'undo-snack': () => <Toast inline text="Task done" action="Undo" />,
   'confirm-reversible': () => (
-    <Panel title="Mark this task as done?">
-      <Text tone="muted">You can reopen it later from the Done list.</Text>
-      <Inline gap="4" wrap><Button>Cancel</Button><Button variant="filled">OK</Button></Inline>
-    </Panel>
+    <Dialog modal={false} title="Mark this task as done?" detail="You can reopen it later from the Done list." onClose={() => {}} actions={<><Button>Cancel</Button><Button variant="filled">OK</Button></>} />
   ),
   'template-list': TemplateList,
   'template-detail': TemplateDetail,

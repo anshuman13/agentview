@@ -226,13 +226,13 @@ as buttons (hover instant, press equals hover, a current or selected row `--stat
 
 Testing: Row and Chip are tested by rendering to static markup and asserting the root element, classes and each branch (plain, href, action) in `web/src/ui/Row.test.ts`, `longPress.test.ts` (the press timer) and `Button.test.ts`. A new branch or class on one of them needs a case in its test. `web/src/app/pages.smoke.test.tsx` renders Overview, Tasks, Meetings and `/design` on an empty store; a new top-level page or list gets a case there. `web/src/design/stories.test.tsx` checks that every primitive in this section has a page in `/design`.
 
-Accessibility: a Row that opens something (button or link) takes its name from title and meta, so both must be real text. An IconButton always has `label` (it becomes `aria-label` and `title`). Menu items are `role="menuitem"` inside `role="menu"`.
+Accessibility: a Row that opens something (button or link) takes its name from title and meta, so both must be real text. An IconButton always has `label` (it becomes `aria-label` and shows as its Tooltip; no `title`). Menu items are `role="menuitem"` inside `role="menu"`.
 
 ### AskRow
 `<AskRow title meta actions>` (`ui/AskRow.tsx`): a Row with up to two actions at its end, one primary Button sm and an optional More IconButton; see Row.
 
 ### Confirm
-`<Confirm title detail action run onClose input? neutral? extra?>` (`ui/Confirm.tsx`), raised through `confirm()` in `codex/view`: icon, title, one detail line, an optional input, Cancel and one action named by its verb. Destructive by default, `neutral` for a primary action. `role="alertdialog"`, focus on the action (or the input), Esc and the scrim cancel.
+`<Confirm title detail action run onClose input? neutral? extra?>` (`ui/Confirm.tsx`), raised through `confirm()` in `codex/view`: a Dialog with `alert`, icon, title, one detail line, an optional input, Cancel and one action named by its verb. Destructive by default (Button danger), `neutral` for a primary action. Focus on the action (or the input), Esc and the scrim cancel. Android: `ConfirmDialog` over `Dialog`.
 
 ### QuickPick
 `<QuickPick title items current anchor onPick onClose extra?>` (`ui/QuickPick.tsx`): a filtered list under an anchor for long lists (models, repos). Type to filter, arrow keys move without wrapping, Enter picks, Esc closes and refocuses the trigger; a bottom sheet on touch. For 2 to 5 values use Chips.
@@ -347,6 +347,39 @@ that applies at once, never for a choice between two values. Android: `Switch(ch
 `name` inside a `role="radiogroup"` labelled by its label, so arrow keys move and pick without a roving hook. Each
 option can carry a hint line. One pick from 2 to 7 options shown at once; `inline` wraps them in a row. Android:
 `RadioGroup(value, options, onSelect, label)` with a `selectableGroup` and `Role.RadioButton` rows. Status: built.
+
+### Dialog
+`<Dialog title detail icon tone size alert modal actions onClose>` (`ui/Dialog.tsx`): a modal on native
+`<dialog>.showModal()`, so the top layer makes the page inert and traps focus. Raised surface, `--radius-sheet`,
+`--elev-3`, the scrim behind; sizes sm, md and lg take `--field-w`, `--column-w` and `--page-w`. Title (labels it),
+one detail line (describes it), optional content, then actions at the end with the primary last. Esc and a press on
+the scrim close it after the `--dur-dialog` exit (none under reduced motion), then `onClose` runs and focus returns to
+the opener (`useReturnFocus`). `actions` and `children` may be `(close) => ReactNode`. `alert` sets
+`role="alertdialog"`; `modal={false}` shows it in the page for docs. For a question before a change that cannot be
+undone use Confirm. Android: `Dialog(title, onDismiss, detail, actions, content)` over AlertDialog with the same
+raised card. Status: built.
+
+### Popover
+`<Popover trigger label placement width>` (`ui/Popover.tsx`): a non-modal box beside its trigger on the `popover`
+attribute (top layer, light dismiss with Esc and a press outside), placed with CSS anchor positioning
+(`position-area`, flipping when there is no room) and `useAnchor` where the browser lacks it; focus goes back to
+the trigger on close. `trigger` renders the button with `aria-expanded`, `aria-controls` and `aria-haspopup`.
+Raised, `--radius-lg`, `--elev-3`. For a few settings that apply at once; commands go in a Menu, forms with Save in a
+Dialog. Android: `Popover(expanded, onDismiss, content)` over the Menu card. Status: built.
+
+### Tooltip
+`<Tooltip text placement describe>` (`ui/Tooltip.tsx`): one caption line on the inverse surface after 500 ms of mouse
+hover or on keyboard focus (`:focus-visible`), never on touch; Esc hides it. The text is wired to the child through
+`aria-describedby` (`describe={false}` when the child's label already says it). IconButton shows its `label` through
+it, so feature code needs no `title=`. Never the only copy of needed information. Android: `Tooltip(text, content)`
+over the Material plain tooltip on long press. Status: built.
+
+### Toast
+`toast(text, { undo, action, tone, ms })` and `<Toaster>` (`ui/Toast.tsx`): one short message at the bottom
+(`--toast-offset`, above the tab bar on phones) after a change, with Undo when it can be taken back; a new one
+replaces the last and restarts the 5 s timer. The inverse surface with a plain action, an optional ok or err icon.
+The one `<Toaster>` in App keeps a polite `role="status"` region mounted so each message is announced. `showSnack`
+in `codex/view` is an alias until the last web migration task. Android: `Toast` over `SnackHost`. Status: built.
 
 ## Patterns
 

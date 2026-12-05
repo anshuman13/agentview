@@ -1,6 +1,7 @@
 import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from 'react';
 import type { HeadingProps, InlineProps, LinkProps, StackProps, TextProps } from '../ui';
 import type { CheckboxProps, RadioGroupProps, SelectProps, SwitchProps, TextFieldProps } from '../ui';
+import type { DialogProps, PopoverProps, ToastProps, TooltipProps } from '../ui';
 import type { AskRowProps, BadgeProps, ButtonProps, CardProps, ChipProps, ConfirmProps, EmptyStateProps, IconButtonProps, MenuProps, PanelProps, QuickPickProps, RowProps, SectionProps, SheetProps, SkeletonProps } from '../ui';
 
 export type PropDoc = { name: string; type: string; default?: string; description: string };
@@ -429,6 +430,76 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['sm', 'md', 'with option hint', 'inline', 'invalid', 'disabled'],
     do: 'A RadioGroup for Today, This week or All when each needs a hint line',
     dont: 'Radios for a single on/off (a Switch), or more than 7 options (a Select)',
+  },
+  {
+    name: 'Dialog', slug: 'dialog', exports: ['Dialog'],
+    summary: 'A modal on native <dialog>.showModal(): title, one detail line, optional content and actions at the end. Esc and the scrim close it after the exit motion and focus returns to the opener.',
+    props: [
+      p('title', 'string', 'The heading; labels the dialog'),
+      p('detail', 'ReactNode', 'One line under the title; describes the dialog'),
+      p('icon', 'string', 'A leading codicon'),
+      p('tone', "'neutral' | 'warn'", 'Icon colour: accent or warning', "'neutral'"),
+      p('size', "'sm' | 'md' | 'lg'", 'Width: field, column or page width', "'md'"),
+      p('alert', 'boolean', 'role="alertdialog", for a question that needs an answer'),
+      p('modal', 'boolean', 'False renders it open in the page flow (docs, previews)', 'true'),
+      p('actions', 'ReactNode | (close) => ReactNode', 'Buttons at the end, the primary last'),
+      p('children', 'ReactNode | (close) => ReactNode', 'Content under the detail'),
+      p('onClose', '() => void', 'Called after it closes'),
+      p('className', 'string', 'Class on the dialog element'),
+    ],
+    keys: keysOf<DialogProps>()('title', 'detail', 'icon', 'tone', 'size', 'alert', 'modal', 'actions', 'children', 'onClose', 'className'),
+    variants: ['sm', 'md', 'alert with icon', 'with a field', 'open'],
+    do: 'A Dialog for a short form that must be finished before going on, with one primary action named by its verb',
+    dont: 'A Dialog for something that fits in the page or a Sheet, or one with three primary buttons',
+  },
+  {
+    name: 'Popover', slug: 'popover', exports: ['Popover'],
+    summary: 'A non-modal box beside its trigger on the popover attribute: light dismiss, focus back on the trigger, placed with CSS anchor positioning (useAnchor when missing).',
+    props: [
+      p('trigger', '(props: PopoverTrigger) => ReactNode', 'Renders the button; spread the props on it'),
+      p('label', 'string', 'Names the box (aria-label)'),
+      p('placement', "'bottom-start' | 'bottom-end' | 'top-start' | 'top-end'", 'Side and alignment; flips when there is no room', "'bottom-start'"),
+      p('width', 'number', 'Width in px', '320'),
+      p('inline', 'boolean', 'Shows it open in the page (docs)'),
+      p('open', 'boolean', 'Open state (controlled)'),
+      p('onOpenChange', '(open: boolean) => void', 'Called when it opens or closes'),
+      p('children', 'ReactNode', 'The content'),
+      p('className', 'string', 'Class on the box'),
+    ],
+    keys: keysOf<PopoverProps>()('trigger', 'label', 'placement', 'width', 'inline', 'open', 'onOpenChange', 'children', 'className'),
+    variants: ['bottom-start', 'bottom-end', 'top-start', 'open (static)'],
+    do: 'A Popover for a few filters that apply at once, closed by a press outside',
+    dont: 'A Popover for a list of commands (a Menu) or a form with Save and Cancel (a Dialog)',
+  },
+  {
+    name: 'Tooltip', slug: 'tooltip', exports: ['Tooltip'],
+    summary: 'A short label after 500ms of mouse hover or on keyboard focus, never on touch; Esc hides it. Its text is wired to the child through aria-describedby. IconButton shows its label through it.',
+    props: [
+      p('text', 'string', 'One short line'),
+      p('placement', "'top' | 'bottom'", 'Side of the trigger; flips when there is no room', "'top'"),
+      p('describe', 'boolean', "Adds aria-describedby; off when the child's label already says it", 'true'),
+      p('children', 'ReactElement', 'The one trigger element'),
+    ],
+    keys: keysOf<TooltipProps>()('text', 'placement', 'describe', 'children'),
+    variants: ['IconButton label', 'top', 'bottom'],
+    do: 'A Tooltip naming an icon-only button: "Copy link"',
+    dont: 'A Tooltip holding the only copy of needed information, or a sentence of help text',
+  },
+  {
+    name: 'Toast', slug: 'toast', exports: ['Toast', 'Toaster'],
+    summary: 'One short message at the bottom after a change, with Undo when it can be taken back; raised with toast(text, { undo, action, tone }) and shown by the one Toaster in App inside a polite role="status" region.',
+    props: [
+      p('text', 'string', 'The message: what happened, in past tense'),
+      p('tone', "'default' | 'ok' | 'err'", 'Adds a check or error icon', "'default'"),
+      p('action', 'string', 'Action label, "Undo" for toast(text, { undo })'),
+      p('onAction', '() => void', 'Runs the action'),
+      p('inline', 'boolean', 'Shows it in the page flow (docs)'),
+      p('id', 'number', 'Restarts the entry motion for a new toast'),
+    ],
+    keys: keysOf<ToastProps>()('text', 'tone', 'action', 'onAction', 'inline', 'id'),
+    variants: ['live', 'with Undo', 'ok', 'err'],
+    do: '"Task done" with Undo after a change that can be reversed',
+    dont: 'A Toast for an error the user must act on, or a Confirm before a change Undo could take back',
   },
 ];
 
