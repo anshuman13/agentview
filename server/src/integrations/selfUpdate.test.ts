@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { needs, pullMain, type Run } from './selfUpdate';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { appStale, needsRestart, pullMain, type Run } from './selfUpdate';
 
 const git = (answers: Record<string, string>, calls: string[] = []): Run => async (cmd) => {
   const key = cmd.slice(1, 3).join(' ');
@@ -24,11 +27,22 @@ describe('pullMain', () => {
   });
 });
 
-describe('needs', () => {
-  it('restarts the server for server, web and shared changes and builds the app for UI changes', () => {
-    expect(needs(['docs/a.md', 'android/b.kt'])).toEqual({ server: false, app: false });
-    expect(needs(['server/src/x.ts'])).toEqual({ server: true, app: false });
-    expect(needs(['web/src/x.tsx'])).toEqual({ server: true, app: true });
-    expect(needs(['app/src-tauri/src/lib.rs'])).toEqual({ server: false, app: true });
+describe('needsRestart', () => {
+  it('restarts for server, web and shared changes only', () => {
+    expect(needsRestart(['docs/a.md', 'android/b.kt', 'app/src-tauri/src/lib.rs'])).toBe(false);
+    expect(needsRestart(['server/src/x.ts'])).toBe(true);
+    expect(needsRestart(['web/src/x.tsx'])).toBe(true);
+  });
+});
+
+describe('appStale', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'app-stamp-'));
+  const stamp = path.join(dir, 'sha');
+
+  it('is stale with no stamp, or when the UI changed since the stamped commit', async () => {
+    expect(await appStale(git({}), stamp)).toBe(true);
+    writeFileSync(stamp, 'abc\n');
+    expect(await appStale(git({ 'diff --name-only': 'web/src/x.tsx\n' }), stamp)).toBe(true);
+    expect(await appStale(git({ 'diff --name-only': '' }), stamp)).toBe(false);
   });
 });
