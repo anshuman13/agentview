@@ -1,8 +1,9 @@
 # Design system v2
 
 Tokens live in web/src/styles/tokens.css (scales first, then roles); primitive styles live in
-web/src/styles/components/*.css; React primitives live in web/src/ui (Button.tsx, Panel.tsx).
-Features compose these and keep only layout in their own CSS. Components read role tokens
+web/src/styles/components/*.css; React primitives live in web/src/ui and are imported only through its index
+(`ui/index.ts`); Android's live in `nativeapp/ui/`. Features compose these and keep only layout in their own CSS,
+and the enforcement tests (see Migration) keep it that way. Components read role tokens
 (`--type-*`, `--radius-*`, `--elev-*`, `--state-*`, colour roles), never raw scale values.
 
 Sources: Elastic EUI for panels, empty prompts, density and colour roles; Material 3 for state
@@ -614,15 +615,33 @@ Rules:
 ### Interaction
 - Every clickable has the default Material ripple (`indication = null` only on a scrim); IconBtn's is circular.
 - A row with a More menu shows the kebab, and long press opens the same menu with a long-press haptic. Long press is never the only route.
-- A swipe action (`SwipeToDismissBox`: start-to-end done or pin, end-to-start snooze or archive) also sits in the menu and shows a 5 s Undo snack.
+- A swipe action (`SwipeRow`: start-to-end done or pin, end-to-start snooze or archive) also sits in the menu and shows a 5 s Undo snack.
 - Menus over 5 items, forms and pickers open in `Sheet`.
 - Back is system predictive back (`enableOnBackInvokedCallback` is on). `BackHandler` is only for in-screen state; there is no in-app edge swipe and no swipe between tabs.
 - Hide on scroll and the FAB follow the navigation spec.
+
+### Structure
+Screen frames and gestures in `ui/Structure.kt`, so features never import material3 for them:
+- `AppScaffold(toast, bottomBar)` is the app frame with the Toast host; `NavRail(RailItem)` is the rail from 840dp; `BadgedIcon` puts a count on a nav icon.
+- `SwipeRow(onStart, onEnd, background(SwipeSide))` is the swipe action above (wiki, needs); `DragSwipeRow(onRelease(dx), background(side, dx))` is the free drag the Codex task row uses, which decides on release.
+- `SideDrawer`, `rememberSideDrawer` and `openWithMotion` are the Codex Lists drawer: a sheet at most `Tokens.sidebarW` wide, opened under `DrawerMotion`.
+- `PullToRefresh`, `Divider` (hairline `border`, only between rows of a group), `ContentColor` and `currentContentColor` complete it. Text styles go through `ui.Text` overrides and `SlotText`, never material3 `Text`.
 
 ### Worked example: Wiki page
 The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, title, meta line and summary are 8dp apart. Claim rows clamp to 3 lines and a tap expands the row in place. The index shows one ListRow "N claims to review" with a Chevron that opens Review claims. Older becomes a collapsible SectionHeader "Not used by Claude" (chevron, 48dp, no Show/Hide button and no hint sentence).
 
 ## Migration
+
+### Enforcement
+Two tests hold the line. Each has an only-shrinks baseline (file and rule counts) that is now empty, so any new violation fails.
+- Web, `web/src/ui/enforce.test.ts` (baseline `ui/enforce.baseline.json`, `{}`), outside `web/src/ui`: `raw-button` (`<button>`), `raw-input` (`<input>`, `<select>`, `<textarea>`), `inline-style` (a `style={{…}}` object literal; runtime values go through `cssVars`), `title-attr` (`title=` on an intrinsic element; use Tooltip), `aria-role` (a literal `dialog`, `tab`, `listbox` or `menu` role). In `styles/features/*.css`: `css-px` (px other than `1px`, outside `@media` conditions), `css-radius`, `css-shadow`, `css-colour` (hex, `rgb()`, `hsl()`, named colours), `css-duration` (literal times in `transition` and `animation`) and `css-z` (numeric `z-index`). `ENFORCE_SHRINK=1` lowers the baseline after a fix; a raised count or a new file fails.
+- Web, `web/src/ui/index.test.ts`: a file outside `ui/` that imports `ui/<File>` for a name the index exports fails.
+- Android, `nativeapp/ui/EnforceTest.kt` (baseline `android/app/src/test/resources/enforce-baseline.json`, `{}`), outside `ui/`: `material3-import`, `raw-dp` and `raw-sp` (numeric `.dp` / `.sp` other than `0` and `1`). Write sizes as `Tokens` values or multiples (`Tokens.sp2 * 21`).
+
+### Library migration (5 Dec 2026)
+Every web feature builds its UI from `ui/index.ts` and every Android feature from `ui/`: both baselines are `{}`, the shell snack is Toast, Confirm is a Dialog and icon-only buttons show their label as a Tooltip. Left open: `styles/features/*.css` is 2971 lines (`wc -l`), against a target of at most 1446 (half of 2892 before the work); the token swaps kept the rules, and only replacing layout and type rules with Stack, Inline and Text will shrink it. The main JS chunk grew 3.0 KB gzip (86787 to 89811 B, `vite build`, `gzip -9`), within the 15 KB budget.
+
+### Earlier migrations
 
 Done: Summary uses Panel (filter card), every empty list or report uses EmptyState (the old
 `.as-empty` and `.empty-state` styles are gone), and the menus use Menu. Chips are done: as-chip, cp-chip, mcp-chip and ag-chip use Chip, which takes `tone` (`work`, `personal`, `accent`) and `quiet` (dashed, faint). `mt-add` stays a form, since it is an input row, and uses Chip tokens (height, radius, accent-soft on focus).

@@ -60,7 +60,8 @@ test('the build task line shows the short title and ends above the transcript', 
 
 test('the header links the chat PR with its check state', async () => {
   const pr = page.locator('.brief .tl-pr');
-  await expect(pr).toHaveText('#6 · Draft');
+  await expect(pr).toContainText('#6 · Draft');
+  await expect(pr.locator('[role="tooltip"]')).toHaveText('Checks failed');
   await expect(pr).toHaveAttribute('href', 'https://github.com/o/r/pull/6');
   await expect(pr.locator('.gh-check.failure')).toBeVisible();
   await inViewport(pr);
