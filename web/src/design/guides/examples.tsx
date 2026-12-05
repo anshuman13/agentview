@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { Badge, Button, Chip, Dialog, EmptyState, Heading, IconButton, Inline, Loading, MenuItem, MenuSeparator, Panel, Row, SearchBox, Section, ShowAll, Skeleton, Stack, Text, Toast } from '../../ui';
+import { Badge, Button, Chip, Dialog, EmptyState, Heading, IconButton, Inline, Loading, MenuItem, MenuSeparator, Panel, Row, SearchBox, Section, ShowAll, Skeleton, Spinner, Stack, Tabs, TabPanel, Text, Toast } from '../../ui';
 
 // Live examples for the ```do and ```dont blocks of docs/design/*.md, by the id after "example:".
 // Don't examples break one rule each and use ds-bad-* classes in design.css for the broken part.
@@ -26,12 +26,20 @@ function Template({ name, children }: { name: string; children: ReactNode }) {
 
 export function TemplateList() {
   const [query, setQuery] = useState('');
+  const [tab, setTab] = useState('open');
   return (
     <Template name="list">
       <Inline justify="between"><Heading>Tasks</Heading><Button size="sm" icon="add">New</Button></Inline>
+      <Tabs id="template-list" label="Tasks" items={[{ id: 'open', label: 'Open' }, { id: 'done', label: 'Done' }]} value={tab} onChange={setTab} />
       <SearchBox value={query} onChange={setQuery} label="Search tasks" />
-      <div><Section label="Today" count={ROWS.length} /><Panel padding="sm">{ROWS.slice(0, 5).map((t) => <Row key={t} title={t} meta="Today" onClick={noop} />)}<ShowAll count={ROWS.length} onClick={noop} /></Panel></div>
-      <div><Section label="Tomorrow" count={2} /><Panel padding="sm"><Row title="Send the release notes" meta="09:00" onClick={noop} /><Row title="Sort travel receipts" meta="Wed" onClick={noop} /></Panel></div>
+      <TabPanel tabs="template-list" id={tab}>
+        {tab === 'open' ? (
+          <Stack gap="6">
+            <div><Section label="Today" count={ROWS.length} /><Panel padding="sm">{ROWS.slice(0, 5).map((t) => <Row key={t} title={t} meta="Today" onClick={noop} />)}<ShowAll count={ROWS.length} onClick={noop} /></Panel></div>
+            <div><Section label="Tomorrow" count={2} /><Panel padding="sm"><Row title="Send the release notes" meta="09:00" onClick={noop} /><Row title="Sort travel receipts" meta="Wed" onClick={noop} /></Panel></div>
+          </Stack>
+        ) : <Panel><EmptyState size="sm" icon="checklist" title="No done tasks yet" /></Panel>}
+      </TabPanel>
     </Template>
   );
 }
@@ -105,7 +113,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   'folded-list': () => <Panel padding="sm">{ROWS.slice(0, 5).map((t) => <Row key={t} title={t} meta="Today" />)}<ShowAll count={ROWS.length} onClick={() => {}} /></Panel>,
   'long-list': () => <Panel padding="sm">{ROWS.map((t) => <Row key={t} title={t} meta="Today" />)}</Panel>,
   'spinner-with-text': () => <Loading text="Loading tasks…" />,
-  'spinner-alone': () => <IconButton icon="loading" label="" spin />,
+  'spinner-alone': () => <Spinner />,
   'contrast-text': () => <Panel padding="sm"><Row title="Weekly digest" meta="Sent · 09:00" /></Panel>,
   'contrast-faint': () => <Panel padding="sm"><Row className="ds-bad-faint" title="Weekly digest" meta="Sent · 09:00" /></Panel>,
   'empty-one-line': () => <Panel><EmptyState size="sm" icon="checklist" title="No tasks today" action={<Button size="sm" variant="filled">New task</Button>} /></Panel>,

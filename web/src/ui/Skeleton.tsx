@@ -1,4 +1,4 @@
-import { Icon } from './Icon';
+import { Spinner } from './Data';
 
 export function Skeleton({ rows = 4 }: { rows?: number }) {
   return (
@@ -11,7 +11,7 @@ export function Skeleton({ rows = 4 }: { rows?: number }) {
 export function Loading({ text = 'Loading…' }: { text?: string }) {
   return (
     <div className="ui-loading" role="status" aria-busy="true">
-      <Icon name="loading" spin />
+      <Spinner />
       <span>{text}</span>
     </div>
   );

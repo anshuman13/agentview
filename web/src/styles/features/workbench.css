@@ -82,7 +82,7 @@ body.resizing .chrome-frame, body.resizing-v .chrome-frame { pointer-events: non
   .workbench[data-tab='chat'] .pane.center,
   .workbench[data-tab='repos'] .pane.side,
   .workbench:is([data-tab='code'], [data-tab='browser'], [data-tab='term'], [data-tab='agents'], [data-tab='assistant']) .pane.code { display: flex; }
-  .workbench:is([data-tab='agents'], [data-tab='assistant'], [data-tab='code']) .editor-group > .tabs { display: none; }
+  .workbench:is([data-tab='agents'], [data-tab='assistant'], [data-tab='code']) .editor-group > .ui-tabs { display: none; }
   .sidebar-title.headed { display: none; }
   .sidebar-title { height: auto; padding: var(--sp-6) var(--sp-8) var(--sp-4); font-family: var(--font-serif); font-size: var(--fs-4xl); font-weight: 400; line-height: var(--lh-tight); color: var(--fg); }
 
@@ -138,3 +138,4 @@ body.resizing .chrome-frame, body.resizing-v .chrome-frame { pointer-events: non
   }
   .more-project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+.ui-tab.browser > .codicon:first-child { color: var(--hue-blue); }

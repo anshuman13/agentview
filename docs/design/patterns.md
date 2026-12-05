@@ -1,7 +1,7 @@
 # Content patterns
 
 How a screen says it is empty, failed, loading or about to change something. Wording follows
-[Voice and tone](voice.md); the components are EmptyState, Skeleton, Loading, Confirm (a Dialog) and Toast.
+[Voice and tone](voice.md); the components are EmptyState, Skeleton, Loading, Spinner, Progress, Confirm (a Dialog) and Toast.
 
 ## Empty states
 - An empty list or page shows one EmptyState: a grey icon, a sentence-case noun phrase with no period, at most one
@@ -34,7 +34,8 @@ Error 500: fetch failed at /api/assistant/changes
 ## Loading
 - Lists show a Skeleton of the rows they wait for (4 by default); a whole page with no rows shape shows Loading with
   one line of text ("Loading tasks…"). Inline loading in a row meta ends in an ellipsis.
-- A spinner is never alone: it always has its line of text, and it is neutral grey, never the accent.
+- A Spinner is never alone: it always has its line of text (Loading, or a Spinner sm beside a row meta), and it is
+  neutral grey, never the accent. Work with a known end shows Progress with its count ("3 of 4").
 
 ```do
 example: skeleton-rows

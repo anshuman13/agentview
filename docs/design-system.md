@@ -381,6 +381,39 @@ replaces the last and restarts the 5 s timer. The inverse surface with a plain a
 The one `<Toaster>` in App keeps a polite `role="status"` region mounted so each message is announced. `showSnack`
 in `codex/view` is an alias until the last web migration task. Android: `Toast` over `SnackHost`. Status: built.
 
+### Tabs
+`<Tabs items value onChange label variant size id trailing>` and `<TabPanel tabs id>` (`ui/Data.tsx`,
+`components/data.css`): `role="tablist"` with one `role="tab"` per item carrying `aria-selected` and
+`aria-controls`; arrow keys, Home and End move and pick (`useRovingFocus`), and only the picked tab is in the tab
+order. `line` (default) is quiet `--fg-muted` labels over a hairline, the picked one `--fg` with a 2 px
+`--accent-fill` underline; `bar` is the editor strip (`--size-bar`, 44 on phones, cells split by hairlines, the
+picked one on `--raised`, close buttons). An item's `title` shows through Tooltip (and names an icon-only tab). Two
+to five short nouns for views of one place, never navigation between pages. Android: `Tabs(items, selected,
+onSelect)` over a scrollable row with the same underline. Status: built; the editor tab bar
+(`app/shell/EditorTabs.tsx`) uses `bar`.
+
+### Table
+`<Table columns rows rowKey label size onRow empty>` (`ui/Data.tsx`): dividers only (`--border` under each row,
+none after the last), the header semibold with no fill and sticky on `--bg`, as the Markdown table rules say; cells
+`--sp-4 --sp-6` (sm `--sp-2 --sp-4`), tabular figures, numbers `align: 'end'` and `width: 'fit'`. Wide tables scroll
+sideways in their wrapper. For numbers compared across rows; a list of things with one title each stays Rows.
+Android: `Table(columns, rows)` with weighted columns and hairlines. Status: built.
+
+### Avatar
+`<Avatar name src size>` (`ui/Data.tsx`): round, `--avatar-sm/md/lg` (20, 28, 40); the picture, else up to two
+initials in headline weight on a 22% tint of the name hue (`shared/nameHue`, `NameHue.kt` gives Android the same
+hue). `role="img"` named by `name`. Android: `Avatar(name, size)`. Status: built.
+
+### Progress
+`<Progress value max label size tone>` (`ui/Data.tsx`): a pill bar 2 px (sm) or 4 px (md) on `--hover`, filled
+`--accent-fill` (or `--ok`, `--fg-muted`); `role="progressbar"` with `aria-valuenow` when `value` is given, else an
+indeterminate segment sliding over `--pulse`. Show the count beside it ("3 of 4"). Android: `Progress(value)`. Status: built.
+
+### Spinner
+`<Spinner size label>`: the neutral `loading` codicon in `--fg-muted` (sm 14, md 16 px), decorative unless
+`label` makes it a `role="status"`; Loading puts one above its line. Both stand still under reduced motion
+(base.css). Android: `Spinner(size)`. Status: built.
+
 ## Patterns
 
 Rules for how content is laid out, on top of the components. A spec that touches Overview, a card or a

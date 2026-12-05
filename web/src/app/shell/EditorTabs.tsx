@@ -1,7 +1,7 @@
 import { setUi, useStore } from '../store';
 import { FileIcon } from '../../workspace/FileIcon';
 import { Icon } from '../../ui/Icon';
-import { pressable } from '../../ui/util';
+import { Tabs, type TabItem } from '../../ui';
 import { pageOf, type Page } from '../pages';
 import { ariaKeys, keyText } from './keys';
 
@@ -21,48 +21,40 @@ type Props = {
   toggleChat: () => void;
 };
 
-const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-
 export function EditorTabs({ showing, page, work, showWork, closeWork, mobileExplorer, chatOpen, showFile, showPage, showExplorer, closeBrowser, closePage, toggleChat }: Props) {
   const openFile = useStore((s) => s.ui.openFile);
   const pendingCount = useStore((s) => s.pending.length);
   const fileName = openFile ? openFile.split('/').pop() : null;
+  const items: TabItem[] = [{ id: 'explorer', label: null, title: 'Explorer', icon: <Icon name="files" small />, className: 'ui-tab-icon mobile-only' }];
+  if (openFile || showing === 'file') {
+    items.push({
+      id: 'file', label: fileName ?? 'File', title: openFile ?? `Files (${keyText('⌘E')} to switch)`,
+      icon: fileName ? <FileIcon name={fileName} /> : <Icon name="file" small />,
+      onClose: openFile ? () => setUi({ openFile: null }) : undefined, closeLabel: 'Close file',
+    });
+  }
+  if (showing === 'browser') items.push({ id: 'browser', label: 'Browser', title: `Browser (${keyText('⌘E')} to switch)`, icon: <Icon name="globe" small />, className: 'browser', onClose: closeBrowser, closeLabel: 'Close the browser' });
+  if (work) items.push({ id: 'work', label: 'Tool calls', title: "This turn's tool calls", icon: <Icon name="list-tree" small />, onClose: closeWork, closeLabel: 'Close tool calls' });
+  if (page) items.push({ id: page, label: pageOf(page).title, title: pageOf(page).title, icon: <Icon name={pageOf(page).icon} small />, className: `ptab ptab-${page}`, onClose: closePage });
+  const pick = (id: string) => {
+    if (id === 'explorer') showExplorer();
+    else if (id === 'file') showFile();
+    else if (id === 'work') showWork();
+    else if (id === page) showPage(page);
+  };
   return (
-    <div className="tabs">
-      <button className={`tab ex-tab mobile-only ${mobileExplorer ? 'active' : ''}`} title="Explorer" onClick={showExplorer}>
-        <Icon name="files" small />
-      </button>
-      {(openFile || showing === 'file') && <div className={`tab ${showing === 'file' && !mobileExplorer ? 'active' : ''}`} {...pressable(showFile)} title={openFile ?? `Files (${keyText('⌘E')} to switch)`}>
-        {fileName ? <FileIcon name={fileName} /> : <Icon name="file" small />} {fileName ?? 'File'}
-        {openFile && (
-          <button className="close" title="Close file" onClick={(e) => { e.stopPropagation(); setUi({ openFile: null }); }}>
-            <Icon name="close" small />
-          </button>
-        )}
-      </div>}
-      {showing === 'browser' && (
-        <div className="tab browser active" title={`Browser (${keyText('⌘E')} to switch)`}>
-          <Icon name="globe" small /> Browser
-          <button className="close" title="Close the browser" onClick={closeBrowser}><Icon name="close" small /></button>
-        </div>
-      )}
-      {work && (
-        <div className={`tab ${showing === 'work' ? 'active' : ''}`} {...pressable(showWork)} title="This turn's tool calls">
-          <Icon name="list-tree" small /> Tool calls
-          <button className="close" title="Close tool calls" aria-label="Close tool calls" onClick={(e) => { e.stopPropagation(); closeWork(); }}><Icon name="close" small /></button>
-        </div>
-      )}
-      {page && (
-        <div className={`tab ptab ptab-${page} ${showing === page ? 'active' : ''}`} ref={showing === page ? reveal : undefined} {...pressable(() => showPage(page))} title={pageOf(page).title}>
-          <Icon name={pageOf(page).icon} small /> {pageOf(page).title}
-          <button className="close" title="Close" onClick={(e) => { e.stopPropagation(); closePage(); }}><Icon name="close" small /></button>
-        </div>
-      )}
-      <span className="tabs-spacer desktop-only" />
-      <button className="tab-tool desktop-only" title={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`} aria-keyshortcuts={ariaKeys('⌥⌘B')} onClick={toggleChat}>
-        <Icon name={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'} small />
-        {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
-      </button>
-    </div>
+    <Tabs
+      variant="bar"
+      label="Editor"
+      items={items}
+      value={mobileExplorer ? 'explorer' : showing}
+      onChange={pick}
+      trailing={
+        <button className="ui-tabs-tool desktop-only" title={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`} aria-keyshortcuts={ariaKeys('⌥⌘B')} onClick={toggleChat}>
+          <Icon name={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'} small />
+          {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
+        </button>
+      }
+    />
   );
 }

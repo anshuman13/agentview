@@ -5,7 +5,8 @@ templates (see [Layout and grid](layout.md) for widths and the spacing rhythm). 
 from the real components and captured by the e2e at desktop and phone width.
 
 ## List page
-- Header: the page title and at most one action (New). A search field under it when the list can pass 20 rows.
+- Header: the page title and at most one action (New). Line Tabs under it when the list has two to five views
+  (Open, Done); a search field under them when the list can pass 20 rows.
 - Groups: a Section header with its count over a grouped list of Rows; 5 rows, then a "Show all N" quiet Button.
 - Empty: one EmptyState instead of the groups; empty groups are not rendered.
 

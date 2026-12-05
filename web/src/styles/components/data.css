@@ -1,0 +1,88 @@
+/* Data display: Tabs, Table, Avatar, Progress, Spinner (ui/Data.tsx). */
+
+/* Tabs. line: quiet labels over a hairline, the picked one in --fg with an accent underline. */
+.ui-tabs { flex: none; display: flex; align-items: stretch; min-width: 0; }
+.ui-tablist { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+.ui-tab {
+  cursor: pointer; flex: none; position: relative; display: flex; align-items: center; gap: var(--sp-3);
+  color: var(--fg-muted); font-size: var(--fs-md); white-space: nowrap; user-select: none;
+}
+.ui-tab:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+.ui-tab.on { color: var(--fg); }
+.ui-tab-close {
+  margin-left: var(--sp-2); padding: 0; background: none; border: 0; color: var(--fg-muted); width: var(--size-sm); height: var(--size-sm);
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-sm);
+}
+@media (hover: hover) { .ui-tab-close:hover { background: var(--hover); color: var(--fg); } }
+
+.ui-tabs-line { border-bottom: 1px solid var(--border); }
+.ui-tabs-line .ui-tablist { gap: var(--sp-8); }
+.ui-tabs-line .ui-tab { height: var(--size-bar); }
+.ui-tabs-line.ui-tabs-sm .ui-tab { height: var(--size-xl); font-size: var(--fs-sm); }
+.ui-tabs-line .ui-tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: var(--radius-pill); background: var(--accent-fill); }
+@media (hover: hover) { .ui-tabs-line .ui-tab:hover { color: var(--fg); } }
+@media (pointer: coarse) { .ui-tabs-line .ui-tab { height: var(--touch); } }
+
+/* bar: the editor strip, each tab a cell with a hairline after it; the picked one lifts onto --raised. */
+.ui-tabs-bar { height: var(--size-bar); background: var(--surface); border-bottom: 1px solid var(--border); }
+.ui-tabs-bar .ui-tab { height: var(--size-bar); padding: 0 var(--sp-6); border-right: 1px solid var(--border); }
+@media (hover: hover) { .ui-tabs-bar .ui-tab:hover { background: var(--hover); color: var(--fg); } }
+.ui-tabs-bar .ui-tab.on, .ui-tabs-bar .ui-tab.on:hover { background: var(--raised); color: var(--fg); border-bottom: 1px solid var(--raised); margin-bottom: -1px; }
+.ui-tabs-trailing { flex: none; display: flex; }
+.ui-tabs-tool {
+  position: relative; flex: none; width: var(--size-2xl); height: var(--size-bar); padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface); color: var(--fg-muted); border: 0; border-radius: 0;
+}
+@media (hover: hover) { .ui-tabs-tool:hover { color: var(--fg); background: var(--hover); } }
+.ui-tabs-tool .badge { position: absolute; top: var(--sp-2); right: var(--sp-1); }
+@media (max-width: 900px) {
+  .ui-tabs-bar, .ui-tabs-bar .ui-tab { height: var(--touch); }
+  .ui-tabs-bar .ui-tab-close { width: var(--touch-sm); height: var(--touch-sm); margin-left: 0; }
+  .ui-tabs-bar .ui-tab.ui-tab-icon { width: var(--touch); justify-content: center; padding: 0; }
+}
+
+/* Table: dividers only, header semibold with no fill and sticky, sideways scroll in the wrapper. */
+.ui-table-wrap { overflow-x: auto; max-width: 100%; }
+.ui-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.ui-table th {
+  position: sticky; top: 0; z-index: var(--z-raised); background: var(--bg);
+  font-weight: var(--type-headline-weight); color: var(--fg); text-align: start; white-space: nowrap;
+}
+.ui-table :is(th, td) { padding: var(--sp-4) var(--sp-6); border-bottom: 1px solid var(--border); vertical-align: top; }
+.ui-table :is(th, td):first-child { padding-left: 0; }
+.ui-table :is(th, td):last-child { padding-right: 0; }
+.ui-table tbody tr:last-child td { border-bottom: 0; }
+.ui-table-sm { font-size: var(--fs-sm); }
+.ui-table-sm :is(th, td) { padding: var(--sp-2) var(--sp-4); }
+.ui-table .ui-align-end { text-align: end; }
+.ui-table .ui-align-center { text-align: center; }
+.ui-table .ui-col-fit { width: 1%; white-space: nowrap; }
+.ui-table .ui-col-fill { width: auto; }
+.ui-table-press tbody tr { cursor: pointer; }
+@media (hover: hover) { .ui-table-press tbody tr:hover { background: var(--hover); } }
+.ui-table-empty { text-align: center; color: var(--fg-muted); }
+
+/* Avatar: a picture or initials on the person's name hue. */
+.ui-avatar {
+  flex: none; display: inline-grid; place-items: center; border-radius: var(--radius-pill); object-fit: cover;
+  background: color-mix(in srgb, var(--h, var(--fg-muted)) 22%, transparent); color: var(--h, var(--fg-muted));
+  font-weight: var(--type-headline-weight); line-height: 1; user-select: none;
+}
+.ui-avatar-sm { width: var(--avatar-sm); height: var(--avatar-sm); font-size: var(--fs-xs); }
+.ui-avatar-md { width: var(--avatar-md); height: var(--avatar-md); font-size: var(--fs-sm); }
+.ui-avatar-lg { width: var(--avatar-lg); height: var(--avatar-lg); font-size: var(--fs-lg); }
+
+/* Progress: a thin bar; indeterminate slides a segment over --pulse. */
+.ui-progress { position: relative; overflow: hidden; width: 100%; border-radius: var(--radius-pill); background: var(--hover); }
+.ui-progress-sm { height: var(--sp-1); }
+.ui-progress-md { height: var(--sp-2); }
+.ui-progress-bar { display: block; height: 100%; border-radius: inherit; background: var(--accent-fill); transition: inline-size var(--dur) ease-out; }
+.ui-progress-ok .ui-progress-bar { background: var(--ok); }
+.ui-progress-neutral .ui-progress-bar { background: var(--fg-muted); }
+.ui-progress-indeterminate .ui-progress-bar { width: 40%; animation: ui-progress-slide var(--pulse) ease-in-out infinite; }
+@keyframes ui-progress-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* Spinner: neutral, still under reduced motion (base.css stops animations). */
+.ui-spinner { display: inline-grid; place-items: center; color: var(--fg-muted); }
+.ui-spinner-sm > .codicon.icon { font-size: var(--icon-sm); }
+.ui-spinner-md > .codicon.icon { font-size: var(--icon); }

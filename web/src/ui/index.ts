@@ -19,6 +19,7 @@ import { Dialog } from './Dialog';
 import { Popover } from './Popover';
 import { Tooltip } from './Tooltip';
 import { Toast, Toaster } from './Toast';
+import { Avatar, Progress, Spinner, Table, TabPanel, Tabs } from './Data';
 
 export { AskRow } from './AskRow';
 export { Badge, LABEL_ON, type BadgeSpec } from './Badge';
@@ -39,6 +40,7 @@ export { Dialog } from './Dialog';
 export { Popover, type Placement, type PopoverTrigger } from './Popover';
 export { Tooltip, TOOLTIP_DELAY, showsTooltip } from './Tooltip';
 export { hideToast, Toast, TOAST_MS, toast, Toaster, useToast, type ToastItem, type ToastOptions, type ToastTone } from './Toast';
+export { Avatar, initials, Progress, Spinner, Table, tabId, TabPanel, tabPanelId, Tabs, type TabItem, type TableColumn } from './Data';
 export * from './a11y';
 
 export type AskRowProps = ComponentProps<typeof AskRow>;
@@ -80,3 +82,9 @@ export type PopoverProps = ComponentProps<typeof Popover>;
 export type TooltipProps = ComponentProps<typeof Tooltip>;
 export type ToastProps = ComponentProps<typeof Toast>;
 export type ToasterProps = ComponentProps<typeof Toaster>;
+export type TabsProps = ComponentProps<typeof Tabs>;
+export type TabPanelProps = ComponentProps<typeof TabPanel>;
+export type TableProps = ComponentProps<typeof Table>;
+export type AvatarProps = ComponentProps<typeof Avatar>;
+export type ProgressProps = ComponentProps<typeof Progress>;
+export type SpinnerProps = ComponentProps<typeof Spinner>;

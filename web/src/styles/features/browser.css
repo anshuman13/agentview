@@ -16,7 +16,7 @@
   .browser-bar .tab-pick { max-width: 110px; }
   .browser-bar .icon-btn, .browser-bar select { height: var(--size-2xl); min-width: var(--size-2xl); }
   .browser-bar input.url { height: var(--size-2xl); font-size: var(--fs-2xl); }
-  body.browser-full :is(.tabbar, .browser-bar, .editor-group > .tabs) { display: none !important; }
+  body.browser-full :is(.tabbar, .browser-bar, .editor-group > .ui-tabs) { display: none !important; }
   body.browser-full .body { height: 100%; }
   .browser-exit {
     position: absolute; bottom: calc(var(--sp-6) + var(--safe-bottom)); right: var(--sp-6); z-index: var(--z-float);

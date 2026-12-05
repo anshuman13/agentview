@@ -2,6 +2,7 @@ import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from 'react';
 import type { HeadingProps, InlineProps, LinkProps, StackProps, TextProps } from '../ui';
 import type { CheckboxProps, RadioGroupProps, SelectProps, SwitchProps, TextFieldProps } from '../ui';
 import type { DialogProps, PopoverProps, ToastProps, TooltipProps } from '../ui';
+import type { AvatarProps, ProgressProps, SpinnerProps, TableProps, TabsProps } from '../ui';
 import type { AskRowProps, BadgeProps, ButtonProps, CardProps, ChipProps, ConfirmProps, EmptyStateProps, IconButtonProps, MenuProps, PanelProps, QuickPickProps, RowProps, SectionProps, SheetProps, SkeletonProps } from '../ui';
 
 export type PropDoc = { name: string; type: string; default?: string; description: string };
@@ -500,6 +501,86 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['live', 'with Undo', 'ok', 'err'],
     do: '"Task done" with Undo after a change that can be reversed',
     dont: 'A Toast for an error the user must act on, or a Confirm before a change Undo could take back',
+  },
+  {
+    name: 'Tabs', slug: 'tabs', exports: ['Tabs', 'TabPanel'],
+    summary: 'A row of tabs switching views of one place: role="tablist", arrow keys, Home and End move and pick (useRovingFocus), one tab in the tab order. line is the quiet underline, bar the editor strip with close buttons. TabPanel takes the same id and is labelled by its tab.',
+    props: [
+      p('items', 'TabItem[]', 'id, label, icon, title (tooltip, or the name of an icon-only tab), onClose, closeLabel, className'),
+      p('value', 'string | null', 'The picked tab'),
+      p('onChange', '(id: string) => void', 'Called with the tab picked by press or arrow key'),
+      p('label', 'string', 'Names the tablist'),
+      p('variant', "'line' | 'bar'", 'Underline, or the editor strip', "'line'"),
+      p('size', "'sm' | 'md'", 'Tab height (line): 28 or 35, 44 on touch', "'md'"),
+      p('id', 'string', 'Base for tab and panel ids; pass the same to TabPanel', 'useId()'),
+      p('trailing', 'ReactNode', 'Tools after the tabs'),
+      p('className', 'string', 'Class on the wrapper'),
+    ],
+    keys: keysOf<TabsProps>()('items', 'value', 'onChange', 'label', 'variant', 'size', 'id', 'trailing', 'className'),
+    variants: ['line', 'line sm', 'bar with close', 'with panel'],
+    do: 'Two to five Tabs with short nouns ("Open", "Done") over views of the same list',
+    dont: 'Tabs as navigation between unrelated pages, or tabs that each run an action',
+  },
+  {
+    name: 'Table', slug: 'table', exports: ['Table'],
+    summary: 'Rows and columns for numbers and short facts compared across rows: dividers only, the header semibold with no fill and sticky, numbers in tabular figures aligned to the end, sideways scroll when wide.',
+    props: [
+      p('columns', 'TableColumn[]', 'key, header, align (start, end, center), width (fit, fill), render(row)'),
+      p('rows', 'R[]', 'The data'),
+      p('rowKey', '(row, i) => string', 'Stable key per row', 'index'),
+      p('label', 'string', 'Names the table (aria-label)'),
+      p('size', "'sm' | 'md'", 'Text and cell padding', "'md'"),
+      p('onRow', '(row) => void', 'Makes rows pressable'),
+      p('empty', 'ReactNode', 'Shown in one cell when there are no rows'),
+      p('className', 'string', 'Class on the scroll wrapper'),
+    ],
+    keys: keysOf<TableProps>()('columns', 'rows', 'rowKey', 'label', 'size', 'onRow', 'empty', 'className'),
+    variants: ['md', 'sm', 'pressable', 'empty'],
+    do: 'A Table for amounts per month, numbers aligned to the end',
+    dont: 'A Table for a list of things with one title each (use Rows), or zebra fills and boxed cells',
+  },
+  {
+    name: 'Avatar', slug: 'avatar', exports: ['Avatar'],
+    summary: "A person: their picture, else up to two initials on their name hue (shared/nameHue, the same hue on Android). Round, sizes from the --avatar-* tokens.",
+    props: [
+      p('name', 'string', 'Full name; the initials, hue and accessible name'),
+      p('src', 'string', 'Picture URL'),
+      p('size', "'sm' | 'md' | 'lg'", '20, 28 or 40 px', "'md'"),
+      p('className', 'string', 'Extra class'),
+    ],
+    keys: keysOf<AvatarProps>()('name', 'src', 'size', 'className'),
+    variants: ['sm', 'md', 'lg', 'picture'],
+    do: 'An Avatar sm before a name in a meeting row',
+    dont: 'An Avatar as decoration with no person behind it, or coloured rings for status',
+  },
+  {
+    name: 'Progress', slug: 'progress', exports: ['Progress'],
+    summary: 'A thin bar for work with a known end (role="progressbar" with aria-valuenow) or an indeterminate slide while the end is unknown.',
+    props: [
+      p('value', 'number', 'Done so far; leave out for indeterminate'),
+      p('max', 'number', 'The end', '100'),
+      p('label', 'string', 'Names the bar'),
+      p('size', "'sm' | 'md'", '2 or 4 px tall', "'md'"),
+      p('tone', "'accent' | 'ok' | 'neutral'", 'Bar colour', "'accent'"),
+      p('className', 'string', 'Extra class'),
+    ],
+    keys: keysOf<ProgressProps>()('value', 'max', 'label', 'size', 'tone', 'className'),
+    variants: ['determinate', 'sm', 'ok', 'neutral', 'indeterminate'],
+    do: 'A Progress bar for an upload with its count beside it: "3 of 4"',
+    dont: 'A Progress bar that sits at 99% or moves backwards, or one per row in a list',
+  },
+  {
+    name: 'Spinner', slug: 'spinner', exports: ['Spinner'],
+    summary: 'A neutral spinner (--fg-muted, never the accent) for a short wait; still under reduced motion. Loading puts one above a line of text; with a label it is a status of its own.',
+    props: [
+      p('size', "'sm' | 'md'", '14 or 16 px', "'md'"),
+      p('label', 'string', 'Announces it (role="status"); leave out when text beside it says it'),
+      p('className', 'string', 'Extra class'),
+    ],
+    keys: keysOf<SpinnerProps>()('size', 'label', 'className'),
+    variants: ['md', 'sm', 'Loading'],
+    do: 'A Spinner sm in a button or row meta while one thing loads',
+    dont: 'A Spinner for a whole list (use Skeleton), or a coloured one',
   },
 ];
 

@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
@@ -246,7 +245,7 @@ fun RowLabel(text: String, color: Color = av.fgMuted) = Text(text, style = Type.
 @Composable
 fun Loading(text: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Tokens.sp8, vertical = Tokens.sp24), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-        CircularProgressIndicator(Modifier.size(Tokens.iconMd), color = av.fgMuted, strokeWidth = Tokens.sp1)
+        Spinner()
         Text(text, style = Type.subheadline, color = av.fgMuted, textAlign = TextAlign.Center)
     }
 }

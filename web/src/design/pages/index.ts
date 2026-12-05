@@ -29,6 +29,11 @@ import Dialog from './dialog';
 import Popover from './popover';
 import Tooltip from './tooltip';
 import Toast from './toast';
+import Tabs from './tabs';
+import Table from './table';
+import Avatar from './avatar';
+import Progress from './progress';
+import Spinner from './spinner';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -62,4 +67,9 @@ export const DEMOS: Record<string, ComponentType> = {
   popover: Popover,
   tooltip: Tooltip,
   toast: Toast,
+  tabs: Tabs,
+  table: Table,
+  avatar: Avatar,
+  progress: Progress,
+  spinner: Spinner,
 };

@@ -4,7 +4,6 @@
 @import './components/buttons.css';
 @import './components/inputs.css';
 @import './components/badges.css';
-@import './components/tabs.css';
 @import './components/lists.css';
 @import './components/panels.css';
 @import './components/menus.css';
@@ -18,6 +17,7 @@
 @import './components/type.css';
 @import './components/forms.css';
 @import './components/overlays.css';
+@import './components/data.css';
 @import './features/workbench.css';
 @import './features/browser.css';
 @import './features/terminal.css';

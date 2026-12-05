@@ -188,7 +188,7 @@ button.ov-unassigned-title { padding: 0; border: 0; background: none; font: inhe
   .as-nav button { height: var(--touch); font-size: var(--fs-xl); }
 }
 
-.workbench[data-codex='true'] .editor-group > :is(.tabs, .panel) { display: none; }
+.workbench[data-codex='true'] .editor-group > :is(.ui-tabs, .panel) { display: none; }
 
 /* Overview */
 .gl-row { display: flex; align-items: center; gap: var(--sp-3); }
