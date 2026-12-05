@@ -3,21 +3,20 @@ import { deleteRequest } from './sessionApi';
 import { send, setUi, useStore } from '../app/store';
 import { appSettings } from '../app/appSettings';
 import { Icon } from '../ui/Icon';
-import { IconButton, ShowAll } from '../ui/Button';
+import { IconButton } from '../ui/Button';
 import { EmptyState } from '../ui/Panel';
 import { Confirm, type ConfirmRequest } from '../ui/Confirm';
 import type { LiveChat, SavedSession, Worktree } from '../../../shared/protocol';
 import { inside } from '../../../shared/util';
 import { pressable, save, stored } from '../ui/util';
-import { chatFinder, deleteChat, rootLookup, findHere, flip, groupByKind, invalidateWorkspace, repoName, segmentOf, usePins, useWorkspace, waitingChats, worktreeRequest, type Folder } from './folders';
+import { deleteChat, rootLookup, findHere, flip, groupByKind, invalidateWorkspace, repoName, segmentOf, usePins, useWorkspace, waitingChats, worktreeRequest, type Folder } from './folders';
 import { FilterInput } from './FilterInput';
-import { RepoRow, SessionRow, WorktreeRow } from './RepoRow';
+import { FolderRows } from './RepoRow';
+import { filterFolders, removeTreeAsk } from './sessionsLogic';
 import { WaitingRows } from './ChatRows';
 import { NeedsYou } from './NeedsYou';
 import { newChat } from '../app/newChat';
 import { ariaKeys, keyText } from '../app/shell/keys';
-
-const PAGE = 5;
 
 // The waiting chats as JSON, worked out once per live list rather than on every store update.
 let lastWaiting: { live: LiveChat[]; json: string } | null = null;
@@ -58,16 +57,7 @@ export function Sessions() {
   const here = findHere(folders, cwd).folder?.cwd;
   const waiting = useMemo(() => waitingChats(pending, chats, folders, filter), [pending, chats, folders, filter]);
 
-  const shown = useMemo(() => {
-    const find = chatFinder(filter, chats);
-    if (!find.active) return folders;
-    return folders.flatMap((d): Folder[] => {
-      if (find.match(d.name, undefined, d.repo?.branch)) return [d];
-      const kept = d.chats.filter((s) => find.match(s.title, s.sessionId, d.name, s.gitBranch));
-      const trees = d.trees.filter((w) => find.match(w.name, undefined));
-      return kept.length || trees.length ? [{ ...d, chats: kept, trees, hit: true }] : [];
-    });
-  }, [folders, chats, filter]);
+  const shown = useMemo(() => filterFolders(folders, chats, filter), [folders, chats, filter]);
 
   const currentRow = rootLookup(chats)(current);
   const open = (id: string) => {
@@ -92,10 +82,7 @@ export function Sessions() {
 
   const removeTree = (w: Worktree) =>
     setAsk({
-      title: `Remove this ${w.project} worktree?`,
-      detail: w.name,
-      warning: `${w.dirty ? `${w.dirty} uncommitted ${w.dirty === 1 ? 'change' : 'changes'} will be lost. ` : ''}The folder is deleted, the branch is kept.`,
-      action: 'Remove',
+      ...removeTreeAsk(w),
       run: async () => {
         flip(setRemoving, w.id);
         if (await call(`/api/worktrees?id=${encodeURIComponent(w.id)}`, 'Could not remove the worktree')) setTrees((t) => t.filter((x) => x.id !== w.id));
@@ -116,25 +103,18 @@ export function Sessions() {
   const flipKind = (k: string) => { const next = shut.includes(k) ? shut.filter((x) => x !== k) : [...shut, k]; setShut(next); save('agentview.workspace.kinds', next); };
   const isOpen = (d: Folder) => Boolean(d.hit) || (d.cwd === here || liveCwds.some((c) => inside(c, d.cwd))) !== toggled.has(d.cwd);
 
-  const folderRows = (d: Folder, active: boolean, icon: string) => {
-    return (
-      <div key={d.cwd}>
-        <RepoRow d={d} active={active} here={d.cwd === here} open={isOpen(d)} icon={icon} creating={Boolean(creating)} toggle={() => flip(setToggled, d.cwd)} newTree={() => newTree(d)} start={() => start(d.cwd)} />
-        {creating?.repo === d.cwd && (
-          <div className="row session worktree removing" title={creating.branch}>
-            <Icon name="git-branch" small />
-            <span className="name">Creating {creating.branch}…</span>
-            <span className="busy"><Icon name="loading" small spin /></span>
-          </div>
-        )}
-        {isOpen(d) && d.trees.map((w) => <WorktreeRow key={w.id} w={w} removing={removing.has(w.id)} start={() => start(w.cwd)} remove={() => { setError(null); removeTree(w); }} />)}
-        {isOpen(d) && (full.has(d.cwd) || filter ? d.chats : d.chats.slice(0, PAGE)).map((c) => <SessionRow key={c.sessionId} s={c} selected={c.sessionId === currentRow} opening={opening === c.sessionId} open={() => open(c.sessionId)} remove={() => { setError(null); remove(c); }} />)}
-        {isOpen(d) && !filter && d.chats.length > PAGE && (
-          <ShowAll count={d.chats.length} open={full.has(d.cwd)} className="more" onClick={() => flip(setFull, d.cwd)} />
-        )}
-      </div>
-    );
-  };
+  const on = (d: Folder) => ({
+    toggle: () => flip(setToggled, d.cwd),
+    newTree: () => newTree(d),
+    start,
+    removeTree: (w: Worktree) => { setError(null); removeTree(w); },
+    open,
+    remove: (c: SavedSession) => { setError(null); remove(c); },
+    full: () => flip(setFull, d.cwd),
+  });
+  const folderRows = (d: Folder, active: boolean, icon: string) => (
+    <FolderRows key={d.cwd} d={d} active={active} icon={icon} here={d.cwd === here} open={isOpen(d)} creating={creating} removing={removing} full={full.has(d.cwd)} filter={filter} currentRow={currentRow} opening={opening} on={on(d)} />
+  );
 
   return (
     <div className="sessions workspace">

@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import { Icon } from '../ui/Icon';
 import { nameHueVar } from '../../../shared/nameHue';
-import { IconButton } from '../ui/Button';
+import { IconButton, ShowAll } from '../ui/Button';
 import { ago, pressable } from '../ui/util';
 import { providerMark } from '../../../shared/providers';
-import type { Worktree } from '../../../shared/protocol';
+import type { SavedSession, Worktree } from '../../../shared/protocol';
 import { isDefault, type ChatSession, type Folder } from './folders';
 
 type Props = {
@@ -74,6 +74,44 @@ export function SessionRow({ s, selected, opening, open, remove }: { s: ChatSess
       <span className="acts">
         <IconButton icon="trash" small label="Delete chat" onClick={(e) => { e.stopPropagation(); remove(); }} />
       </span>
+    </div>
+  );
+}
+
+const PAGE = 5;
+
+type FolderProps = {
+  d: Folder;
+  active: boolean;
+  icon: string;
+  here: boolean;
+  open: boolean;
+  creating: { repo: string; branch: string } | null;
+  removing: ReadonlySet<string>;
+  full: boolean;
+  filter: string;
+  currentRow: string | null | undefined;
+  opening: string | null;
+  on: { toggle: () => void; newTree: () => void; start: (cwd: string) => void; removeTree: (w: Worktree) => void; open: (id: string) => void; remove: (s: SavedSession) => void; full: () => void };
+};
+
+// A folder in the Workspace sidebar: its row, a worktree being created, then its worktrees and a page of its chats.
+export function FolderRows({ d, active, icon, here, open, creating, removing, full, filter, currentRow, opening, on }: FolderProps) {
+  return (
+    <div>
+      <RepoRow d={d} active={active} here={here} open={open} icon={icon} creating={Boolean(creating)} toggle={on.toggle} newTree={on.newTree} start={() => on.start(d.cwd)} />
+      {creating?.repo === d.cwd && (
+        <div className="row session worktree removing" title={creating.branch}>
+          <Icon name="git-branch" small />
+          <span className="name">Creating {creating.branch}…</span>
+          <span className="busy"><Icon name="loading" small spin /></span>
+        </div>
+      )}
+      {open && d.trees.map((w) => <WorktreeRow key={w.id} w={w} removing={removing.has(w.id)} start={() => on.start(w.cwd)} remove={() => on.removeTree(w)} />)}
+      {open && (full || filter ? d.chats : d.chats.slice(0, PAGE)).map((c) => <SessionRow key={c.sessionId} s={c} selected={c.sessionId === currentRow} opening={opening === c.sessionId} open={() => on.open(c.sessionId)} remove={() => on.remove(c)} />)}
+      {open && !filter && d.chats.length > PAGE && (
+        <ShowAll count={d.chats.length} open={full} className="more" onClick={on.full} />
+      )}
     </div>
   );
 }
