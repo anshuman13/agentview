@@ -330,6 +330,7 @@ export class AgentSession implements AgentHost {
     const asPrompt = name === 'code-review' || name === SKETCH_COMMAND.name || name === DIAGRAM_COMMAND.name || specReview;
     if (name && !asPrompt && this.driver.command(name, args)) return;
     this.reviewTarget = reviewTarget(text) ?? this.reviewTarget;
+    if (!name) this.driver.setLean?.(Boolean(this.runs.buildFor(this.id)));
     this.begin();
     if (name === 'code-review' && /^\d*$/.test(args)) this.driver.review(args ? Number(args) : 'local', id);
     else {

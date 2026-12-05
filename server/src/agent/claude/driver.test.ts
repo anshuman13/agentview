@@ -193,3 +193,23 @@ describe('agentOptions unattended', () => {
     expect(build().extraArgs).toHaveProperty('chrome');
   });
 });
+
+describe('agentOptions lean', () => {
+  const build = (lean: boolean) => agentOptions({ cwd: path.resolve(import.meta.dir, '../../../..'), host: { setStatus: vi.fn() }, chat: () => null, canUseTool: vi.fn() as unknown as CanUseTool, beforeAgent: vi.fn() as unknown as HookCallback, beforeEdit: vi.fn() as unknown as HookCallback, beforeStatus: vi.fn() as unknown as HookCallback, onSubagentStart: vi.fn() as unknown as HookCallback, beforeTool: vi.fn() as unknown as HookCallback, afterTool: vi.fn() as unknown as HookCallback, onStop: vi.fn() as unknown as HookCallback, lean });
+
+  it('gives a build chat six tools, no settings, no agents and only the agentview server', () => {
+    const o = build(true);
+    expect(o.tools).toEqual(['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep']);
+    expect(o.settingSources).toEqual([]);
+    expect(o.agents).toEqual({});
+    expect(Object.keys(o.mcpServers ?? {})).toEqual(['agentview']);
+    expect(o.allowedTools).toEqual(['mcp__agentview__set_status']);
+    expect((o.systemPrompt as { append: string }).append).toContain('# AgentView');
+  });
+
+  it('leaves other chats with the full set', () => {
+    const o = build(false);
+    expect(o.tools).toBeUndefined();
+    expect(o.settingSources).toEqual(['user', 'project', 'local']);
+  });
+});

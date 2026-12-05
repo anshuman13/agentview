@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { EDIT_TOOLS } from '../steps.js';
 import { createSdkMcpServer, tool, type CanUseTool, type HookCallback, type McpServerConfig, type Options, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { BIG_BRO, type Effort } from '../../../../shared/protocol.js';
@@ -18,11 +20,22 @@ const OWN_CHROME = "This Mac also runs AgentView's own Chrome, driven with the m
 const ownChrome = (unattended?: Unattended): Record<string, McpServerConfig> =>
   !unattended && ownProfile() ? { browser: ownChromeMcp() } : {};
 
-function agentviewServer(o: { cwd: string; chat: () => string | null; host: ToolCtx['host']; openrouter?: OpenRouterSettings | null; unattended?: Unattended }) {
+// A build task gets the six coding tools, the repo's CLAUDE.md and set_status, so each fresh task starts near 10k tokens.
+const LEAN_TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep'];
+const LEAN_STATUS = 'Report progress with mcp__agentview__set_status: text is one short sentence on what you are doing now, done is one plain sentence on what changed once a task is finished.';
+const repoInstructions = (cwd: string) => {
+  try {
+    return readFileSync(path.join(cwd, 'CLAUDE.md'), 'utf8');
+  } catch {
+    return '';
+  }
+};
+
+function agentviewServer(o: { cwd: string; chat: () => string | null; host: ToolCtx['host']; openrouter?: OpenRouterSettings | null; unattended?: Unattended; lean?: boolean }) {
   return createSdkMcpServer({
     name: 'agentview',
     alwaysLoad: true,
-    tools: TOOLS.map((t) => tool(t.name, t.description, t.schema, async (args) => ({ content: [{ type: 'text' as const, text: await t.handler(args, { cwd: o.cwd, chatId: o.chat(), provider: o.openrouter ? 'openrouter' : 'claude', host: o.host, unattended: Boolean(o.unattended) }) }] }))),
+    tools: TOOLS.filter((t) => !o.lean || t.name === 'set_status').map((t) => tool(t.name, t.description, t.schema, async (args) => ({ content: [{ type: 'text' as const, text: await t.handler(args, { cwd: o.cwd, chatId: o.chat(), provider: o.openrouter ? 'openrouter' : 'claude', host: o.host, unattended: Boolean(o.unattended) }) }] }))),
   });
 }
 
@@ -47,7 +60,23 @@ export function agentOptions(o: {
   openrouter?: OpenRouterSettings | null;
   unattended?: Unattended;
   preferences?: string;
+  lean?: boolean;
 }): Options {
+  const full = agentFullOptions(o);
+  if (!o.lean || o.openrouter) return full;
+  return {
+    ...full,
+    tools: LEAN_TOOLS,
+    systemPrompt: { type: 'preset', preset: 'claude_code', append: [LEAN_STATUS, repoInstructions(o.cwd)].join('\n\n') },
+    settingSources: [],
+    allowedTools: ['mcp__agentview__set_status'],
+    extraArgs: {},
+    mcpServers: { agentview: agentviewServer(o) },
+    agents: {},
+  };
+}
+
+function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
   return {
     cwd: o.cwd,
     ...(o.dirs?.length && { additionalDirectories: o.dirs }),

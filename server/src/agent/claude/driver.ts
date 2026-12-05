@@ -66,6 +66,7 @@ export class ClaudeDriver implements AgentDriver {
   private openrouter: boolean;
   readonly unattended: boolean;
   dirs: string[];
+  private lean = false;
 
   constructor(private host: AgentHost, o: ClaudeOptions = {}) {
     this.resume = o.resume;
@@ -233,6 +234,7 @@ export class ClaudeDriver implements AgentDriver {
       openrouter,
       unattended,
       preferences: preferencesText(this.cwd),
+      lean: this.lean,
     });
     this.mcp.servers = options.mcpServers ?? {};
     this.q = query({ prompt: this.input.stream(), options });
@@ -307,6 +309,13 @@ export class ClaudeDriver implements AgentDriver {
     this.start();
     await this.q?.setModel(cliModel(model));
     return { model };
+  }
+
+  // A build chat runs its tasks with the lean tool set; the CLI takes it at launch, so an open one restarts.
+  setLean(on: boolean) {
+    if (on === this.lean) return;
+    this.lean = on;
+    if (this.q) this.restart();
   }
 
   // The CLI takes its folders at launch, so an open one restarts and the next prompt resumes with them.

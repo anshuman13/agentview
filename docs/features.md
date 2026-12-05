@@ -594,6 +594,8 @@ the line is read by the server and hidden from the transcript, the chat row and 
 counts as progress. A run that ends pushes "Tries ended in <repo>" or "Job ended in <repo>" with its reason, unless you
 stopped it or the chat is open. A pending approval marks the run paused until the answer.
 
+While a chat has an open build run, its Claude CLI runs lean (`lean` in `agent/claude/options.ts`, switched in `session.enqueue`): only Bash, Read, Edit, Write, Glob and Grep, no user or project settings, the repo's CLAUDE.md appended to the prompt and only `set_status` from AgentView's tools, so each task starts at about 12k tokens instead of 53k.
+
 `/build [auto] [until HH:MM] <request or spec path>` is a build run in its own chat (`shared/build.ts`, `session/build.ts`):
 a request first gets a spec with a Goal line, then each unchecked task runs in a fresh context (`/clear`, then a brief;
 the brief waits for the session to change, so a turn that ends before the clear ran, such as a helper reporting back, sends nothing)

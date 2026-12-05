@@ -66,6 +66,8 @@ export interface AgentDriver {
   // Folders the agent may use besides the chat folder; only drivers with the addDir capability have them.
   readonly dirs?: string[];
   setDirs?(dirs: string[]): void;
+  // On for a chat with an open build run: fewer tools and settings, so each task starts with a small context.
+  setLean?(on: boolean): void;
   setPermissionMode(mode: string): Promise<void>;
   allow(rule: string): Promise<boolean>;
   rewind(promptId: string, dryRun?: boolean): Promise<{ canRewind: boolean; error?: string; filesChanged?: string[]; insertions?: number; deletions?: number; note?: string }>;
