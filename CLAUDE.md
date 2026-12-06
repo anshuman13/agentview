@@ -18,6 +18,13 @@ Read the doc for the area before searching the code: `docs/architecture.md` (ove
 - `bun run e2e` only when web layout, CSS or components change (one file while working: `bun run e2e -- e2e/<file>`; `bun run e2e:full` for UI builds); Android tests only when `android/` changes.
 - Checks never leave chats on the live server: use the e2e stub or the emulator's readonly mode.
 
+## Time
+Time matters as much as quality: never waste it.
+- Use the cheapest check that proves the change: a grep, one unit test, one e2e file or one screenshot. The full suites run once before the push, not after every edit.
+- A tool call over 2 minutes is a problem to fix, not to wait out: find why it is slow, narrow it or run it in the background and keep working. Regular calls over 2 minutes mean the workflow is wrong; say so and change it.
+- Write a test only for a bug the user reported or a rule that breaks silently; a flaky or slow test is fixed at its cause or deleted.
+- Check early that a long run does what was asked (helpers started, right account and model, commits landing) instead of finding out at the end.
+
 ## Restarts
 - Server: `curl -XPOST http://127.0.0.1:7777/api/restart` last; it waits until no chat is busy.
 - Hub, after `assistant/` or `shared/` changes: `launchctl kickstart -k gui/$(id -u)/no.pradhan.assistant`.
