@@ -110,6 +110,24 @@
       }
     },
     {
+      "includes": ["web/src/**", "!web/src/ui/util.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "localStorage": "Use readText, saveText, stored, save or readFlag from ui/util.",
+                  "sessionStorage": "Use readText or saveText with session from ui/util."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["server/src/**", "assistant/src/**", "!**/*.test.ts", "!server/src/log.ts"],
       "linter": { "rules": { "suspicious": { "noConsole": "error" } } }
     },

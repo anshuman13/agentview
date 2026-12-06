@@ -11,7 +11,7 @@ import {
 } from '../../../shared/finance/world';
 import { Icon } from '../ui/Icon';
 import { EmptyState, Pressable, SectionHeader, Tooltip } from '../ui';
-import { cx } from '../ui/util';
+import { cx, readText, saveText } from '../ui/util';
 import { HeatLegend, Sparkline, Treemap, type HeatTile } from './charts';
 import { pct } from './financeLogic';
 import type { WorldPage } from './worldApi';
@@ -163,13 +163,7 @@ export function RegionSection({
 const COMPANIES_PREF = 'av.finance.companies';
 type CompaniesView = 'heatmap' | 'table';
 
-const readCompaniesView = (): CompaniesView => {
-  try {
-    return localStorage.getItem(COMPANIES_PREF) === 'table' ? 'table' : 'heatmap';
-  } catch {
-    return 'heatmap';
-  }
-};
+const readCompaniesView = (): CompaniesView => (readText(COMPANIES_PREF) === 'table' ? 'table' : 'heatmap');
 
 const capText = (n: number | null) =>
   n === null
@@ -250,9 +244,7 @@ export function CompaniesSection({
   const [view, setView] = useState(readCompaniesView);
   const pick = (v: CompaniesView) => {
     setView(v);
-    try {
-      localStorage.setItem(COMPANIES_PREF, v);
-    } catch {}
+    saveText(COMPANIES_PREF, v);
   };
   const rows = byCap(section.rows);
   const sized = rows.filter((r) => r.status === 'ok' && r.cap !== null);

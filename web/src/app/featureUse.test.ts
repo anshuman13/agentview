@@ -29,6 +29,9 @@ vi.mock('../ui/util', () => ({
   command: vi.fn(),
   slotRef: vi.fn(),
   useEscape: vi.fn(),
+  readText: () => null,
+  saveText: vi.fn(),
+  stored: (_: string, fallback: unknown) => fallback,
 }));
 vi.mock('../codex/tasks/week/time', () => ({ clock: vi.fn() }));
 

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { embedded, send, setUi, useStore } from '../store';
 import { IconButton, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
+import { saveText } from '../../ui/util';
 import { chatPlace, useWorkspace } from '../../sessions/pickers/folders';
 
 export function useSideChat() {
@@ -13,10 +14,7 @@ export function useSideChat() {
 
   useEffect(() => {
     if (besideGone) setUi({ beside: null });
-    else
-      try {
-        localStorage.setItem('agentview.beside', beside ?? '');
-      } catch {}
+    else saveText('agentview.beside', beside ?? '');
   }, [beside, besideGone]);
 
   // The side column tells the page which chat it shows; the page keeps the title and the stored id in step.

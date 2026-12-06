@@ -1,3 +1,5 @@
+import { readText, save } from '../../ui/util';
+
 export type TermSettings = { copyOnSelect: boolean; scrollback: number };
 
 export const SCROLLBACKS = [5000, 10000];
@@ -17,19 +19,11 @@ export function parseTermSettings(raw: string | null): TermSettings {
   }
 }
 
-export function termSettings(): TermSettings {
-  try {
-    return parseTermSettings(localStorage.getItem(KEY));
-  } catch {
-    return DEFAULTS;
-  }
-}
+export const termSettings = () => parseTermSettings(readText(KEY));
 
 export function setTermSettings(change: Partial<TermSettings>) {
   const next = { ...termSettings(), ...change };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {}
+  save(KEY, next);
   window.dispatchEvent(new Event(EVENT));
 }
 

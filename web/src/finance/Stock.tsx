@@ -19,7 +19,7 @@ import {
 } from '../../../shared/finance/market';
 import { ask } from '../codex/data/ask/ask';
 import { EmptyState, Button, IconButton, Loading, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
-import { cx } from '../ui/util';
+import { cx, readText, saveText } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { addWatch, refreshOptions } from './marketApi';
 
@@ -46,13 +46,7 @@ const time = (t: number) =>
   new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const SCALE_PREF = 'av.finance.scale';
-const readLog = () => {
-  try {
-    return localStorage.getItem(SCALE_PREF) === 'log';
-  } catch {
-    return false;
-  }
-};
+const readLog = () => readText(SCALE_PREF) === 'log';
 const WEEKLY_RANGES: StockRange[] = ['5Y', '10Y'];
 
 // Price range chips and the Linear / Log toggle (remembered per device); ranges over 2Y draw weekly points.
@@ -61,9 +55,7 @@ export function usePriceScale() {
   const [log, setLogState] = useState(readLog);
   const setLog = (v: boolean) => {
     setLogState(v);
-    try {
-      localStorage.setItem(SCALE_PREF, v ? 'log' : 'linear');
-    } catch {}
+    saveText(SCALE_PREF, v ? 'log' : 'linear');
   };
   const controls = (
     <span className="fn-ranges">

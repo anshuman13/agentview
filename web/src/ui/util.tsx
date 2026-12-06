@@ -90,9 +90,7 @@ export const stored = <T,>(key: string, fallback: T): T => {
   }
 };
 export const save = (key: string, v: unknown) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(v));
-  } catch {}
+  saveText(key, JSON.stringify(v));
 };
 
 export const storedStrings = (key: string): string[] => {
@@ -112,6 +110,24 @@ export const saveFlag = (key: string, on: boolean) => {
   try {
     localStorage.setItem(key, on ? '1' : '0');
   } catch {}
+};
+
+const area = (session?: boolean) => (session ? sessionStorage : localStorage);
+export const readText = (key: string, session?: boolean): string | null => {
+  try {
+    return area(session).getItem(key);
+  } catch {
+    return null;
+  }
+};
+export const saveText = (key: string, v: string | null, session?: boolean) => {
+  try {
+    if (v === null) area(session).removeItem(key);
+    else area(session).setItem(key, v);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 export function listKeys({

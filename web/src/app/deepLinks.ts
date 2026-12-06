@@ -1,23 +1,17 @@
 import { embedded, presetChat, setUi } from './store';
 import { financeLink } from './deepLinkLogic';
 import { RESUME_PAGE } from './store/view';
+import { readText, saveText } from '../ui/util';
 
 const params = new URLSearchParams(location.search);
 const shellParam = params.get('shell');
-if (shellParam)
-  try {
-    localStorage.setItem('agentview.shell', shellParam);
-  } catch {}
+if (shellParam) saveText('agentview.shell', shellParam);
 // Deep links: ?view=github, ?page=deploy, ?page=sketches&slug=<file name>, ?page=finance&view=portfolio|watchlist|personal and/or &symbol=NVDA, ?chat=<live id>, ?session=<saved id> or ?beside=<live id>. Consumed once, then dropped from the URL.
 // A reload for a new server boot reopens the page that was on screen.
 const resumed = (() => {
-  try {
-    const p = sessionStorage.getItem(RESUME_PAGE);
-    sessionStorage.removeItem(RESUME_PAGE);
-    return p;
-  } catch {
-    return null;
-  }
+  const p = readText(RESUME_PAGE, true);
+  saveText(RESUME_PAGE, null, true);
+  return p;
 })();
 export const deepLink = {
   view: params.get('view'),

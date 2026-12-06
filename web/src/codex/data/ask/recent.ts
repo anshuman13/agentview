@@ -5,7 +5,7 @@ import {
   rememberQuery,
   type SearchRecent,
 } from '../../../../../shared/text/searchRecent';
-import { save, storedStrings } from '../../../ui/util';
+import { readText, save, saveText, storedStrings } from '../../../ui/util';
 
 // The Search page start state, also the palette's recently opened list.
 export const RECENT = 'codex:search:recent';
@@ -40,16 +40,12 @@ export function carryOver(opened: string[], old: string[]): string[] {
 }
 
 export function loadRecent(): SearchRecent {
-  try {
-    const r = parseRecent(localStorage.getItem(RECENT));
-    if (localStorage.getItem(OLD_PALETTE) === null) return r;
-    const next = { ...r, opened: carryOver(r.opened, storedStrings(OLD_PALETTE)) };
-    save(RECENT, next);
-    localStorage.removeItem(OLD_PALETTE);
-    return next;
-  } catch {
-    return parseRecent(null);
-  }
+  const r = parseRecent(readText(RECENT));
+  if (readText(OLD_PALETTE) === null) return r;
+  const next = { ...r, opened: carryOver(r.opened, storedStrings(OLD_PALETTE)) };
+  save(RECENT, next);
+  saveText(OLD_PALETTE, null);
+  return next;
 }
 
 export function changeRecent(f: (p: SearchRecent) => SearchRecent): SearchRecent {

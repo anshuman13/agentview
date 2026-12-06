@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { readText, saveText } from '../ui/util';
 
 export type Theme = 'dark' | 'light';
 
@@ -41,11 +42,7 @@ export function useTheme(): [Theme, () => void] {
     // With no stored choice the page follows the system setting, live.
     const mq = window.matchMedia('(prefers-color-scheme: light)');
     const on = () => {
-      let stored: string | null = null;
-      try {
-        stored = localStorage.getItem(KEY);
-      } catch {}
-      if (!isTheme(stored)) applyTheme(mq.matches ? 'light' : 'dark');
+      if (!isTheme(readText(KEY))) applyTheme(mq.matches ? 'light' : 'dark');
     };
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
@@ -53,9 +50,7 @@ export function useTheme(): [Theme, () => void] {
   const toggle = () => {
     const next = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length];
     applyTheme(next);
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {}
+    saveText(KEY, next);
   };
   return [theme, toggle];
 }

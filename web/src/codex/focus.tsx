@@ -6,7 +6,7 @@ import { appendSession } from './data/tasks/timeLog';
 import { apiUrl, fetchJson } from '../app/api';
 import { Icon } from '../ui/Icon';
 import { cssVars, Button, toast } from '../ui';
-import { save, stored } from '../ui/util';
+import { readText, save, saveText, stored } from '../ui/util';
 
 import { shownTitle, UNTITLED } from '../../../shared/util';
 
@@ -18,13 +18,13 @@ const subs = new Set<() => void>();
 let cached: { raw: string | null; value: Focus | null } = { raw: null, value: null };
 
 const read = () => {
-  const raw = localStorage.getItem(KEY);
+  const raw = readText(KEY);
   if (raw !== cached.raw) cached = { raw, value: stored<Focus | null>(KEY, null) };
   return cached.value;
 };
 const write = (f: Focus | null) => {
   if (f) save(KEY, f);
-  else localStorage.removeItem(KEY);
+  else saveText(KEY, null);
   subs.forEach((s) => s());
 };
 const subscribe = (f: () => void) => {

@@ -1,22 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { PORTFOLIO_PREF, portfolioShown } from '../../../shared/finance/world';
+import { readText, saveText } from '../ui/util';
 
 // The per-device hide switch for everything personal on Finance; a new browser starts hidden.
 const listeners = new Set<() => void>();
 
-export const isPortfolioShown = () => {
-  try {
-    return portfolioShown(localStorage.getItem(PORTFOLIO_PREF));
-  } catch {
-    return false;
-  }
-};
+export const isPortfolioShown = () => portfolioShown(readText(PORTFOLIO_PREF));
 
 export function setPortfolioShown(on: boolean) {
-  try {
-    if (on) localStorage.setItem(PORTFOLIO_PREF, 'shown');
-    else localStorage.removeItem(PORTFOLIO_PREF);
-  } catch {}
+  saveText(PORTFOLIO_PREF, on ? 'shown' : null);
   listeners.forEach((l) => l());
 }
 

@@ -6,6 +6,7 @@ import { markSeen } from './seen';
 import { showCached, view } from './view';
 import { connect } from './stream';
 import { postCommand } from './storeApi';
+import { saveText } from '../../ui/util';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -45,9 +46,7 @@ export function send(m: ClientMessage, chat?: string) {
 let saveWarned = false;
 
 function setOutbox(outbox: Queued[]) {
-  try {
-    localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
-  } catch {
+  if (!saveText(OUTBOX_KEY, JSON.stringify(outbox))) {
     if (!saveWarned) notice('Unsent messages are not saved');
     saveWarned = true;
   }

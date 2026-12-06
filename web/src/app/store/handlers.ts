@@ -6,6 +6,7 @@ import { EMPTY_SESSION, embedded, getState, notice, set, setFindings, setUi, sto
 import { followChange } from './followLogic';
 import { bundled } from '../api';
 import { toast } from '../../ui';
+import { readText, saveText } from '../../ui/util';
 import { editorsDirty } from '../../workspace/dirtyEditors';
 import { bootAction } from './bootLogic';
 import { markSeen } from './seen';
@@ -45,22 +46,11 @@ const SKEW_PAGE =
   'This page is from another AgentView version than this Mac. Reload once the Mac has finished updating.';
 const SKEW_APP = 'This app and this Mac run different AgentView versions. Rebuild the app or update the Mac.';
 
-// A storage that throws counts as already reloaded, so the page never reloads in a loop.
-function reloadedFor() {
-  try {
-    return sessionStorage.getItem(PROTOCOL_RELOAD);
-  } catch {
-    return '';
-  }
-}
-
 const protocolDiffers = (server: string | undefined) =>
   Boolean(server) && !import.meta.env.DEV && typeof __PROTOCOL__ === 'string' && server !== __PROTOCOL__;
 
 function reloadPage() {
-  try {
-    if (view.page) sessionStorage.setItem(RESUME_PAGE, view.page);
-  } catch {}
+  if (view.page) saveText(RESUME_PAGE, view.page, true);
   location.reload();
 }
 
@@ -80,12 +70,15 @@ function onInit(m: Extract<ServerMessage, { type: 'init' }>) {
   // A server built from another protocol.ts can send state this code misreads. A page reloads once to get the server's build;
   // the desktop app bundles its UI, so there, and when the reload did not help, the chat and the crash screen say so.
   const differs = protocolDiffers(m.protocol);
-  if (differs && !bundled && !embedded && reloadedFor() === null) {
-    try {
-      sessionStorage.setItem(PROTOCOL_RELOAD, m.protocol!);
-    } catch {}
+  // It reloads only when it could note the reload, so a storage that throws never reloads in a loop.
+  if (
+    differs &&
+    !bundled &&
+    !embedded &&
+    readText(PROTOCOL_RELOAD, true) === null &&
+    saveText(PROTOCOL_RELOAD, m.protocol!, true)
+  )
     return location.reload();
-  }
   view.skew = differs ? (bundled ? SKEW_APP : SKEW_PAGE) : '';
   if (m.boot) view.boot = m.boot;
   // A chat opened another way (a saved chat, a new one) still leaves the one before it cached.

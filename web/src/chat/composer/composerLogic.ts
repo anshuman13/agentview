@@ -1,6 +1,6 @@
 import { parseWhen, stripWhen } from '../../codex/data/tasks/engine';
 import { match } from '../../workspace/files/FileSwitcher';
-import { firstLine } from '../../ui/util';
+import { firstLine, readText, saveText } from '../../ui/util';
 import { compactAt, type ChatEvent, type ContextUsage, type SavedSession } from '../../../../shared/protocol';
 import { tokens } from '../../ops/usageLogic';
 import { isBlock } from '../../../../shared/util';
@@ -167,18 +167,11 @@ const storageKey = (key: string) => `agentview.draft.${key}`;
 
 // A draft stored under the live id before the chat had a session id moves to the session id's key when read.
 export function readDraft(key: string, liveId?: string) {
-  try {
-    const stored = localStorage.getItem(storageKey(key));
-    if (stored || !liveId || liveId === key) return stored ?? '';
-    const old = localStorage.getItem(storageKey(liveId)) ?? '';
-    if (old) {
-      localStorage.setItem(storageKey(key), old);
-      localStorage.removeItem(storageKey(liveId));
-    }
-    return old;
-  } catch {
-    return '';
-  }
+  const stored = readText(storageKey(key));
+  if (stored || !liveId || liveId === key) return stored ?? '';
+  const old = readText(storageKey(liveId)) ?? '';
+  if (old && saveText(storageKey(key), old)) saveText(storageKey(liveId), null);
+  return old;
 }
 
 // The first non-empty line of a draft, for the sidebar's Draft: line.
@@ -189,10 +182,7 @@ export const draftLine = (text: string) =>
     .find(Boolean) ?? '';
 
 export function saveDraft(key: string, text: string) {
-  try {
-    if (text) localStorage.setItem(storageKey(key), text);
-    else localStorage.removeItem(storageKey(key));
-  } catch {}
+  saveText(storageKey(key), text || null);
 }
 
 // The mode Shift+Tab switches to: the next one the provider offers, wrapping around.

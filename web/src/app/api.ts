@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { readText, saveText } from '../ui/util';
 
 type Known = { url: string; name?: string };
 type Shell = { macs?: () => string; remember?: (url: string, name: string) => void };
@@ -27,13 +28,7 @@ export function knownMacs(): Known[] {
   }
 }
 
-const read = () => {
-  try {
-    return localStorage.getItem(KEY)?.replace(/:5173$/, ':7777') || '';
-  } catch {
-    return '';
-  }
-};
+const read = () => readText(KEY)?.replace(/:5173$/, ':7777') || '';
 
 let base = bundled ? read() || knownMacs()[0]?.url || 'http://localhost:7777' : '';
 const listeners = new Set<() => void>();
@@ -75,9 +70,7 @@ export const macPort = () => (base ? new URL(base).port : location.port);
 
 export function setApiBase(url: string) {
   base = url.replace(/\/+$/, '');
-  try {
-    localStorage.setItem(KEY, base);
-  } catch {}
+  saveText(KEY, base);
   listeners.forEach((l) => l());
 }
 

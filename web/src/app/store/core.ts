@@ -10,6 +10,7 @@ import type {
 import { apiUrl } from '../api';
 import type { OpenFrom } from '../../chat/fileLink';
 import { FOLLOW_KEY } from './followLogic';
+import { readText, saveText, stored } from '../../ui/util';
 import { parseOutbox, type Queued } from './outboxLogic';
 
 type UiState = {
@@ -38,39 +39,17 @@ export type FinanceView = (typeof FINANCE_VIEWS)[number];
 // A side chat column (this app in an iframe) or a chat opened in its own window (?alone) shows one chat and nothing else.
 const ALONE = 'agentview.alone';
 const alone = () => {
-  try {
-    if (new URLSearchParams(location.search).has('alone')) sessionStorage.setItem(ALONE, '1');
-    return sessionStorage.getItem(ALONE) === '1';
-  } catch {
-    return false;
-  }
+  if (new URLSearchParams(globalThis.location?.search).has('alone')) saveText(ALONE, '1', true);
+  return readText(ALONE, true) === '1';
 };
 export const embedded = typeof window !== 'undefined' && (window.self !== window.top || alone());
-const storedBeside = () => {
-  try {
-    return embedded ? null : localStorage.getItem('agentview.beside') || null;
-  } catch {
-    return null;
-  }
-};
+const storedBeside = () => (embedded ? null : readText('agentview.beside') || null);
 
 // The eye toggle in the file bar, on unless turned off in this browser.
-export const storedFollow = () => {
-  try {
-    return localStorage.getItem(FOLLOW_KEY) !== '0';
-  } catch {
-    return true;
-  }
-};
+export const storedFollow = () => readText(FOLLOW_KEY) !== '0';
 
 export const OUTBOX_KEY = 'agentview.outbox';
-const storedOutbox = () => {
-  try {
-    return parseOutbox(JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? '[]'));
-  } catch {
-    return [];
-  }
-};
+const storedOutbox = () => parseOutbox(stored<unknown>(OUTBOX_KEY, []));
 
 // Another tab or an iframe of this app changed the box.
 if (typeof window !== 'undefined')

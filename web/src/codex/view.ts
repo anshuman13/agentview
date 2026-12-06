@@ -7,7 +7,7 @@ import { seriesKey, seriesTitleOf } from './data/meetings/meetings';
 import type { Meeting } from './data/wiki/wiki';
 import { clearScroll, takeScroll } from './scrollStore';
 import { toast } from '../ui';
-import { copyText as copyToClipboard } from '../ui/util';
+import { copyText as copyToClipboard, readText, saveText } from '../ui/util';
 
 export type List = 'today' | 'tasks' | 'summary' | 'meetings' | 'jobs' | 'wiki' | 'goals' | 'search';
 export type Filter = 'all' | Profile;
@@ -164,21 +164,10 @@ export const useView = () =>
 // Tasks shows the day groups (list) or the 7-day board, kept on this device.
 export type TasksLayout = 'list' | 'board';
 const LAYOUT_KEY = 'codex.tasksLayout';
-const storedLayout = (): TasksLayout => {
-  try {
-    return localStorage.getItem(LAYOUT_KEY) === 'board' ? 'board' : 'list';
-  } catch {
-    return 'list';
-  }
-};
-export const tasksLayout = createStore<TasksLayout>(storedLayout());
+export const tasksLayout = createStore<TasksLayout>(readText(LAYOUT_KEY) === 'board' ? 'board' : 'list');
 export function setTasksLayout(l: TasksLayout) {
   tasksLayout.set(l);
-  try {
-    localStorage.setItem(LAYOUT_KEY, l);
-  } catch {
-    /* private mode */
-  }
+  saveText(LAYOUT_KEY, l);
 }
 
 export const snackParked = (rows: unknown[]) =>
