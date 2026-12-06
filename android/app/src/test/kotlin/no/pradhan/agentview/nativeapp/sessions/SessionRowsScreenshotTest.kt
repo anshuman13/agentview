@@ -55,10 +55,12 @@ class SessionRowsScreenshotTest {
         }
     }
 
+    private val now = System.currentTimeMillis() - 7_200_000
+
     private fun look(title: String, shown: ChatState?, builds: List<SpawnedBuild> = emptyList(), run: LiveRun? = null) =
         ChatRowLook(
             title,
-            "2h ago",
+            now,
             shown,
             false,
             run,
@@ -69,6 +71,8 @@ class SessionRowsScreenshotTest {
     private fun looks() = listOf(
         look("Chat view review", ChatState.Running, run = LiveRun("r")),
         look("Streamline spec", null, listOf(SpawnedBuild(sessionId = "b", state = "running", done = 3, total = 18))),
+        look("Waiting for a yes", ChatState.Needs),
+        look("Stopped on an error", ChatState.Failed),
         look("Unread chat", ChatState.Done),
         look("Seen chat with a long title cut at the end", null),
     )

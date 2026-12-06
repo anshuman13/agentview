@@ -75,7 +75,6 @@ const WEB_ONLY_FIXTURES: Record<string, string> = {
   'handoff-text': 'handing a chat off to a new one is a web chat menu action',
   'ib-connector': 'connector answers are parsed in shared/finance on the hub; Android gets parsed rows',
   'proposal-gate': 'the gate runs on the hub when a claim is proposed; no client logic',
-  'row-age': 'the short Sessions age is web only until the Android Sessions rows take it (Orca O4 on Android)',
 };
 
 function fixtureParity(names: string[], web: string, android: string, webOnly: Record<string, string>): string[] {

@@ -32,3 +32,20 @@ const val IDLE_GROUP_MS = 2L * 24 * 60 * 60 * 1000
 fun groupIdle(open: Int, last: Long, now: Long) = open == 0 && now - last > IDLE_GROUP_MS
 
 fun ChatState.row() = RowState.valueOf(name)
+
+// The short age at the end of a Sessions row: "now", "49m", "3h", "2d", "5w", "1y" (shared/fixtures/row-age.json).
+fun rowAge(t: Long, now: Long): String {
+    val m = maxOf(0L, (now - t) / MINUTE_MS)
+    val d = m / MINUTES_PER_DAY
+    return when {
+        m < 1 -> "now"
+        m < MINUTES_PER_HOUR -> "${m}m"
+        m < MINUTES_PER_DAY -> "${m / MINUTES_PER_HOUR}h"
+        d < DAYS_PER_WEEK -> "${d}d"
+        d < DAYS_PER_YEAR -> "${d / DAYS_PER_WEEK}w"
+        else -> "${d / DAYS_PER_YEAR}y"
+    }
+}
+
+private const val DAYS_PER_WEEK = 7
+private const val DAYS_PER_YEAR = 365

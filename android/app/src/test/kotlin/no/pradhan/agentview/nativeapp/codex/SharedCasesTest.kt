@@ -277,6 +277,7 @@ import no.pradhan.agentview.nativeapp.sessions.groupIdle
 import no.pradhan.agentview.nativeapp.sessions.heldOrder
 import no.pradhan.agentview.nativeapp.sessions.items
 import no.pradhan.agentview.nativeapp.sessions.queryWords
+import no.pradhan.agentview.nativeapp.sessions.rowAge
 import no.pradhan.agentview.nativeapp.sessions.since
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.agoShort
@@ -886,6 +887,13 @@ class SharedCasesTest {
             }
             val want: Any? = c.nullable("expected")?.jsonPrimitive?.let { it.booleanOrNull ?: it.content }
             assertEquals(c.str("name"), want, got)
+        }
+    }
+
+    @Test fun rowAgeCases() {
+        for (c in cases("row-age")) {
+            val got = rowAge(c.getValue("at").jsonPrimitive.long, c.getValue("now").jsonPrimitive.long)
+            assertEquals(c.str("name"), c.str("expected"), got)
         }
     }
 

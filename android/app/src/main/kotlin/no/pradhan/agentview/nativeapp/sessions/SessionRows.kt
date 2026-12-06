@@ -63,6 +63,7 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
+import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StateIcon
@@ -286,7 +287,7 @@ class ChatRows(
         Column {
             ChatRow(
                 title = c.title.ifBlank { "Untitled" },
-                meta = since(maxOf(c.lastActive, s?.lastModified ?: 0)),
+                at = maxOf(c.lastActive, s?.lastModified ?: 0),
                 state = state,
                 selected = c.id == shownId,
                 actions = actions(id, s?.title?.ifBlank { null } ?: c.title, c, state),
@@ -314,7 +315,7 @@ class ChatRows(
         Column {
             ChatRow(
                 title = (if (opening.value == s.sessionId) "Opening… " else "") + s.title.ifBlank { "Untitled" },
-                meta = since(s.lastModified),
+                at = s.lastModified,
                 state = chatState(null, s, seen, live),
                 selected = false,
                 actions = actions(s.sessionId, s.title, null),
@@ -341,10 +342,9 @@ class ChatRows(
             Box(Modifier.padding(start = Tokens.sp16)) {
                 ListRow(
                     c.title.ifBlank { "Untitled" },
-                    AnnotatedString(since(c.lastModified)),
                     lines = 1,
-                    metaLines = 1,
                     leading = { AvIcon("indent", tint = av.fgMuted) },
+                    trailing = { RowAge(c.lastModified) },
                     onClick = { openSaved(c.sessionId) },
                     menu = if (hub.readOnly) {
                         null
@@ -432,7 +432,7 @@ internal fun boldIf(on: Boolean, title: String): CharSequence = if (on) {
 @Composable
 private fun ChatRow(
     title: String,
-    meta: String,
+    at: Long,
     state: ChatState?,
     selected: Boolean,
     actions: RowActions,
@@ -443,7 +443,7 @@ private fun ChatRow(
     val run = live?.run
     val badge = run?.let { runBadge(it) }
     val shown = if (badge == RunBadge.Needs) ChatState.Needs else state
-    val row = ChatRowLook(title, meta, shown, selected, run, badge, fold)
+    val row = ChatRowLook(title, at, shown, selected, run, badge, fold)
     val body = @Composable {
         Box(
             Modifier.background(av.groupCard)
@@ -473,7 +473,7 @@ private fun ChatRow(
 @Immutable
 internal class ChatRowLook(
     val title: String,
-    val meta: String,
+    val at: Long,
     val shown: ChatState?,
     val selected: Boolean,
     val run: LiveRun?,
@@ -493,10 +493,11 @@ internal fun ChatListRow(
     val unread = row.shown == ChatState.Done || row.shown == ChatState.Needs
     ListRow(
         boldIf(unread, row.title),
-        row.meta, lines = 1, metaLines = 1, selected = row.selected, onClick = onClick,
+        null, lines = 1, selected = row.selected, onClick = onClick,
         onLongClick = if (actions.canPin) actions.onRename else null,
         leading = { StateIcon(row.shown?.row()) }, leadMin = Tokens.sp4,
         state = rowState(row, actions.muted),
+        trailing = { RowAge(row.at) },
         menu = { close ->
             if (onAnswer != null) {
                 MenuItem("Answer", "comment", {
@@ -634,3 +635,10 @@ private fun rowState(row: ChatRowLook, muted: Boolean): (@Composable RowScope.()
         else -> null
     }
 }
+
+// The age at the end of a Sessions row in the muted mono style: "now", "49m", "3h" (web RowAge).
+@Composable
+internal fun RowAge(t: Long) = Text(rowAge(t, System.currentTimeMillis()), style = rowAgeStyle(), color = av.fgMuted)
+
+@Composable
+internal fun rowAgeStyle() = Mono.copy(fontSize = Type.meta.fontSize, lineHeight = Type.meta.lineHeight)
