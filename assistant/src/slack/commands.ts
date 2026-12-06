@@ -1,5 +1,5 @@
+import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
@@ -28,7 +28,7 @@ export const COMMAND_STEP =
 
 const REPLY_PREFIX = 'Assistant: ';
 const urlKey = (jobId: string) => `cmd:${jobId}`;
-const jobIdOf = (url: string) => `cmd-${createHash('sha1').update(url).digest('hex').slice(0, 16)}`;
+const jobIdOf = (url: string) => `cmd-${hashId(url)}`;
 // A DM channel id starts with D, so a message in a channel or group DM is never taken as a command.
 const inDm = (url: string) => /\/archives\/D[A-Z0-9]+\/p\d+/.test(url);
 

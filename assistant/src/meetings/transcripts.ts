@@ -1,5 +1,5 @@
+import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
@@ -135,7 +135,7 @@ export function pruneTried(db: Database, now = Date.now()) {
 }
 
 export const actionId = (meeting: string, title: string) =>
-  `meet:${createHash('sha1').update(`${meeting}\n${title.trim().toLowerCase()}`).digest('hex').slice(0, 16)}`;
+  `meet:${hashId(`${meeting}\n${title.trim().toLowerCase()}`)}`;
 
 const STATUS = { me: 'open', maybe: 'suggested', nobody: 'unassigned' } as const;
 

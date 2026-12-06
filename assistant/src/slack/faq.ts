@@ -1,5 +1,5 @@
+import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { channelIds, run, slackConfig } from './slack.js';
@@ -46,7 +46,7 @@ export function saveFaqs(db: Database, channel: string, faqs: Faq[], now = Date.
   for (const f of faqs.slice(0, MAX)) {
     const url = webUrl(f.url);
     if (!url || !f.answer.trim()) continue;
-    const id = `faq:${createHash('sha1').update(url).digest('hex').slice(0, 16)}`;
+    const id = `faq:${hashId(url)}`;
     if (db.prepare('SELECT 1 FROM facts WHERE profile = ? AND id = ?').get(PROFILE, id)) continue;
     const text = `${f.question.trim().replace(/\?*$/, '?')} ${f.answer.trim()}`.slice(0, 400);
     if (gate.skip(text, true)) continue;

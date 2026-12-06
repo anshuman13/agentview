@@ -1,7 +1,7 @@
 import { DAY } from '../../../shared/time.js';
 import os from 'node:os';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { shortId } from '../../../shared/node/ids.js';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { findTrips, readable, readReceipt } from '../agent/claude/stream/receipts.js';
 import { hubRows } from './assistant.js';
@@ -40,7 +40,6 @@ export async function travelData(now = Date.now()) {
 }
 
 const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
-const newId = () => randomUUID().slice(0, 8);
 const text = (v: unknown, max: number) =>
   String(v ?? '')
     .trim()
@@ -62,8 +61,8 @@ export async function saveTrip(body: Record<string, unknown>) {
     const old = d.trips.find((t) => t.id === id);
     if (id && !old) throw new NotFound('Trip not found');
     saved = old
-      ? applyTripSave(old, fields, newId)
-      : { id: newId(), createdAt: Date.now(), name, from: fields.from, to: fields.to, notes: fields.notes ?? '' };
+      ? applyTripSave(old, fields, shortId)
+      : { id: shortId(), createdAt: Date.now(), name, from: fields.from, to: fields.to, notes: fields.notes ?? '' };
     return { ...d, trips: old ? d.trips.map((t) => (t.id === id ? saved! : t)) : [...d.trips, saved] };
   });
   return saved;
@@ -75,7 +74,7 @@ export async function updateTrip(id: string, change: (t: Trip) => Pick<TripField
   await store.update((d) => {
     const old = d.trips.find((t) => t.id === id);
     if (!old) return d;
-    saved = applyTripSave(old, { name: old.name, from: old.from, to: old.to, ...change(old) }, newId);
+    saved = applyTripSave(old, { name: old.name, from: old.from, to: old.to, ...change(old) }, shortId);
     return { ...d, trips: d.trips.map((t) => (t.id === id ? saved! : t)) };
   });
   return saved as Trip | null;
@@ -130,7 +129,7 @@ export async function addReceipt(req: Body, tripId: string, name: string) {
       .basename(name)
       .replace(/[^\w.-]+/g, '-')
       .slice(-80) || 'receipt';
-  const id = newId();
+  const id = shortId();
   const file = `${id}-${safe}`;
   await mkdir(FILES, { recursive: true });
   await writeFile(path.join(FILES, file), bytes);
@@ -265,7 +264,7 @@ export async function scanCalendar(now = Date.now(), find = findTrips) {
   const found = await find(events);
   let result = { added: 0, updated: 0 };
   await store.update((d) => {
-    const { added, updated, ...next } = mergeTrips(d, found, newId, now, local(now).slice(0, 10));
+    const { added, updated, ...next } = mergeTrips(d, found, shortId, now, local(now).slice(0, 10));
     result = { added, updated };
     return next;
   });

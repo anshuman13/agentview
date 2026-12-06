@@ -1,5 +1,5 @@
+import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { getMeta, setMeta } from '../core/db.js';
@@ -59,7 +59,7 @@ export function saveVoice(db: Database, v: Voice, now = Date.now()) {
   for (const t of v.traits.slice(0, MAX_TRAITS)) {
     const text = t.trim();
     if (!text) continue;
-    const id = `voice:${createHash('sha1').update(text.toLowerCase()).digest('hex').slice(0, 16)}`;
+    const id = `voice:${hashId(text.toLowerCase())}`;
     if (db.prepare('SELECT 1 FROM facts WHERE profile = ? AND id = ?').get(PROFILE, id) || gate.skip(text, true))
       continue;
     changes.push({

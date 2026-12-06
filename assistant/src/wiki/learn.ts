@@ -1,6 +1,6 @@
+import { hashId } from '../../../shared/node/ids.js';
 import { dayStart } from '../../../shared/time.js';
 import type { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
@@ -27,7 +27,6 @@ type Page = { id: string; title: string; section?: string };
 type Learned = { proposed: number } | { skipped: 'limit' };
 
 const cursorKey = (profile: Profile, chat: string) => `learn:${profile}:${chat}`;
-const hash = (s: string) => createHash('sha1').update(s).digest('hex').slice(0, 16);
 
 function known(db: Database, profile: Profile) {
   return db
@@ -81,7 +80,7 @@ function saveLearned(db: Database, c: Chat, claims: Taught[], decisions: Decisio
       page_id = pages.find((p) => p.id === page.page)?.id ?? samePage(page.page, pages)?.id ?? null;
       if (!page_id) {
         if (!title || !page.section?.trim()) return false;
-        page_id = `learn:page:${hash(`${c.profile}:${title}`)}`;
+        page_id = `learn:page:${hashId(`${c.profile}:${title}`)}`;
         pages.push({ id: page_id, title: page.page.trim() });
         changes.push({
           table: 'pages',
@@ -101,7 +100,7 @@ function saveLearned(db: Database, c: Chat, claims: Taught[], decisions: Decisio
     seen.add(norm(text));
     changes.push({
       table: 'facts',
-      id: `learn:${hash(norm(text))}`,
+      id: `learn:${hashId(norm(text))}`,
       profile: c.profile,
       updated_at: now,
       fields: {

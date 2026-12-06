@@ -1,5 +1,5 @@
+import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { getMeta, setMeta } from '../core/db.js';
@@ -82,7 +82,7 @@ export function saveRules(db: Database, rules: string[], now = Date.now()) {
   const gate = proposalRun(proposalHistory(db, PROFILE), 'corrections');
   const changes: Change[] = [];
   for (const text of list) {
-    const id = `rule:${createHash('sha1').update(text.toLowerCase()).digest('hex').slice(0, 16)}`;
+    const id = `rule:${hashId(text.toLowerCase())}`;
     if (db.prepare('SELECT 1 FROM facts WHERE profile = ? AND id = ?').get(PROFILE, id) || gate.skip(text, true))
       continue;
     changes.push({

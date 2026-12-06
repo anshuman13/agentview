@@ -1,3 +1,4 @@
+import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
@@ -91,7 +92,7 @@ export function saveShippedPr(
   if (db.prepare('SELECT 1 FROM shipped_prs WHERE profile = ? AND url = ?').get(profile, pr.url)) return false;
   db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
     profile,
-    createHash('sha1').update(pr.url).digest('hex').slice(0, 16),
+    hashId(pr.url),
     pr.title,
     pr.repo,
     pr.url,
@@ -181,7 +182,7 @@ function saveUpdates(
     if (gate.skip(text, true)) continue;
     changes.push({
       table: 'facts',
-      id: `upd:${createHash('sha1').update(`${o.id}\n${key}`).digest('hex').slice(0, 16)}`,
+      id: `upd:${hashId(`${o.id}\n${key}`)}`,
       profile,
       updated_at: now,
       fields: {

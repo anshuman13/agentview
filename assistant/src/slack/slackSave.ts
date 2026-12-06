@@ -1,5 +1,5 @@
+import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { DRAFT_DESC, liveClaims } from './draft.js';
 
@@ -163,7 +163,7 @@ export function threadKey(url: string) {
   }
 }
 
-export const askId = (url: string) => `slack:${createHash('sha1').update(url).digest('hex').slice(0, 16)}`;
+export const askId = (url: string) => `slack:${hashId(url)}`;
 // My own promises keep the id of their source with this prefix, so the apps label them "You said".
 export const saidId = (id: string) => `said:${id}`;
 
@@ -461,7 +461,7 @@ function saveDecisions(db: Database, list: z.infer<typeof Decided>[], now: numbe
     if (!url || !text || !name || seen.get(PROFILE, url)) continue;
     add.run(
       PROFILE,
-      createHash('sha1').update(`${url}\n${text.toLowerCase()}`).digest('hex').slice(0, 16),
+      hashId(`${url}\n${text.toLowerCase()}`),
       text,
       `#${name}`,
       url,

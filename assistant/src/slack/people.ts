@@ -1,5 +1,5 @@
+import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { textList } from '../core/db.js';
@@ -46,7 +46,7 @@ export function saveOwners(db: Database, owners: Owner[], now = Date.now()) {
     const person = o.person.trim(),
       thing = o.thing.trim();
     if (!person || !thing) continue;
-    const id = `owner:${createHash('sha1').update(`${person} ${thing}`.toLowerCase()).digest('hex').slice(0, 16)}`;
+    const id = `owner:${hashId(`${person} ${thing}`.toLowerCase())}`;
     if (db.prepare('SELECT 1 FROM facts WHERE profile = ? AND id = ?').get(PROFILE, id)) continue;
     const url = webUrl(o.url);
     const text = `As of ${o.at.trim()}, ${person} owns ${thing}.`.slice(0, 400);
