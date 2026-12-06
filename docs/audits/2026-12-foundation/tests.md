@@ -123,6 +123,18 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 - Reproduce: `bun test --parallel server/src/session/session.test.ts 2>&1 | grep -c 'loadUsage failed'` gives 39.
 - Fix: give the stub query a `usage_...` method that resolves, as `queryInfo.test.ts:7` does.
 
+### TEST-06: the hooks tests start the real Claude CLI
+
+- Status: `fixed`: `loaded()` in `server/src/session/hooks.test.ts` gives the driver a fake query, so `start()` returns
+  early, and its `send` spy no longer calls through. An `afterEach` guard fails the test if `loadMeta` ran, which only
+  happens after a real `query()`; before the fix it failed 2 of the 6 tests.
+- Harm: `wrong result`: each run spawned the CLI binary from `node_modules` (it failed to launch here); with an API
+  key in the environment it could make a paid call from a unit test.
+- Frozen: no.
+- Where: `server/src/session/hooks.test.ts`, `vi.spyOn(s.driver, 'send')` on a session with no query.
+- Reproduce: `cd server && bun test src/session/hooks.test.ts 2>&1 | grep -c 'failed to launch'` gave 2, now 0.
+- Fix: done as above.
+
 ## Rules with no test
 
 | Rule (source) | Test or guard | Gap |
