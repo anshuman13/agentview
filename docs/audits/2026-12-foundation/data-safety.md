@@ -179,7 +179,7 @@ Mac pulls the hub Mac's dated copies.
 
 ### DS-12: a lock file left by a crash blocks its store when the pid is reused
 
-- Status: `fixed SHA`. `shared/node/pidLock.test.ts` failed first: an old lock whose pid answered alive, and a lock
+- Status: `fixed 405bf65ee`. `shared/node/pidLock.test.ts` failed first: an old lock whose pid answered alive, and a lock
   holding this process's own pid that nothing here held, were both refused. A lock is now also stale when it is older
   than 30 s by mtime (no caller holds one longer) or holds our own pid while this process does not hold it.
 - Harm: `wrong result`. A `<store>.lock` left by a SIGKILL or power loss was stale only when its pid was dead. After a

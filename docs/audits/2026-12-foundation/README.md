@@ -137,7 +137,7 @@ one commit with a test, or gets an open reason here.
 - DS-04 (wrong result) fixed 0376c7dcc: a `jsonFile` update holds a pid lock file beside the store across processes, so the
   server and host no longer drop each other's Codex chat, pin or seen updates. `limits.json` (PROV-06) now takes the same
   lock.
-- DS-12 (new, wrong result) fixed SHA: a lock file left by a crash is stale after 30 s or when it holds this process's own
+- DS-12 (new, wrong result) fixed 405bf65ee: a lock file left by a crash is stale after 30 s or when it holds this process's own
   pid, so a pid reused after a reboot no longer blocks every update of that store.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
