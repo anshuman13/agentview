@@ -62,8 +62,8 @@ describe('parity', () => {
     expect(parity(new Set(['sheet:nope']), new Set(['sheet:nope']), [])).toHaveLength(2);
   });
   it('holds for the real sources', () => {
-    const web = scan('web/src', /\btrack\('([^'$]+)'[,)]/g);
-    const android = scan('android/app/src/main', /\btrack\("([^"$]+)"[,)]/g);
+    const web = scan('web/src', /\btrack\(\s*'([^'$]+)'\s*[,)]/g);
+    const android = scan('android/app/src/main', /\btrack\(\s*"([^"$]+)"\s*[,)]/g);
     expect(parity(web, android, list as Entry[])).toEqual([]);
   });
 });
