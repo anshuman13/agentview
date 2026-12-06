@@ -103,6 +103,24 @@ for (const size of sizes) {
   });
 }
 
+// Page zoom as WKWebView's pageZoom applies it (the desktop app's Cmd+= / Cmd+-): the CSS viewport shrinks by the zoom
+// and each CSS pixel paints at the zoom's scale.
+for (const size of sizes.slice(0, 2)) {
+  for (const zoom of [0.9, 1.1, 1.25]) {
+    test.describe(`zoom ${Math.round(zoom * 100)}% ${size.width}x${size.height}`, () => {
+      test.use({ viewport: { width: Math.round(size.width / zoom), height: Math.round(size.height / zoom) }, deviceScaleFactor: zoom });
+      for (const [screen, open] of Object.entries(screens)) {
+        test(`layout ${screen}`, async ({ page }, info) => {
+          test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
+          await open(page);
+          await page.waitForTimeout(200);
+          expect(await problems(page)).toEqual([]);
+        });
+      }
+    });
+  }
+}
+
 // Long content (stub cookie av-long=1 and long Codex rows) with the sidebar at its narrowest and widest drag width.
 const longTitle = 'Find out why the nightly export to the warehouse drops rows when a store changes its opening hours on a national holiday';
 const longRows = [
