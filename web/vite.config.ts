@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { codiconSubset } from './codicons';
-import { allowedPeer, allowedRequest } from '../server/src/http/access.js';
+import { allowedPeer, allowedRequest } from '../shared/node/access.js';
 import { protocolHash } from '../server/src/http/protocolHash.js';
 
 function buildSha() {
