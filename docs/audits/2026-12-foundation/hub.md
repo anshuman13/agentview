@@ -145,6 +145,19 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
   push is safe: a 503 wrote nothing (the merge runs in one transaction) and `mergeChange` in
   `assistant/src/core/sync.ts` only takes a field whose time is newer than the stored one.
 
+### HUB-11: a merged PR's shipped note is lost when the hub database is locked
+
+- Status: `confirmed`, a unit test in `server/src/integrations/assistant.test.ts` with a fetch that answers 503 then
+  200 for `hubShipped` failed first.
+- Harm: `data loss`. HUB-10 left `hubShipped` on a plain `fetch`. The auto merge `shipped` hook in
+  `server/src/index.ts` posts it once per merged PR and only logs a failure, so a 503 dropped the PR from the wiki
+  updates, the task context and the done check for good.
+- Frozen: no.
+- Where: `server/src/integrations/assistant.ts` (`hubShipped`).
+- Fix: fixed. `hubShipped` goes through `hubFetch`. A repeat cannot write twice: `saveShippedPr` in
+  `assistant/src/wiki/wikiUpdates.ts` skips a profile and url it already holds. `hubLearn` is retried on the next
+  pass and `hubUsed` is best effort, so both stay as they are.
+
 ## Checked and found sound
 
 - Paging: versions are unique across tables and each page ends at exactly the limit-th version after `since`, so a

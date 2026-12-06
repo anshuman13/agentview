@@ -9,6 +9,7 @@ import {
   hubGet,
   hubPush,
   hubRows,
+  hubShipped,
   learnEvents,
   type HubRow,
 } from './assistant.js';
@@ -128,6 +129,15 @@ describe('hub lock', () => {
   it('retries a push after a 503', async () => {
     const calls = busyOnce(() => Response.json({ hub: 'B', version: 9001, hasMore: false, changes: [] }));
     const result = await hubPush([]).catch((err: Error) => err.message);
+    unstubAllGlobals();
+    expect(result).toBeUndefined();
+    expect(calls()).toBe(2);
+  });
+
+  it('retries a shipped note after a 503', async () => {
+    const calls = busyOnce(() => Response.json({ ok: true }));
+    const post = { profile: 'personal', title: 'T', repo: 'r', url: 'https://x/pull/1' };
+    const result = await hubShipped(post).catch((err: Error) => err.message);
     unstubAllGlobals();
     expect(result).toBeUndefined();
     expect(calls()).toBe(2);
