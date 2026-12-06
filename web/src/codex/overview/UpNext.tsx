@@ -46,9 +46,9 @@ export function UpNext({ rows, count, need, onMore, meeting, task, undated, hint
       )} />
   );
   const taskRow = task && (undated ? (
-    <ListRow size="nav" key="task" className="ov-task" icon={<Check row={task} />} label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={['No date', origin].filter(Boolean).join(' · ')} trailing={<Button small onClick={() => doToday(act, task, now)}>Do today</Button>} />
+    <ListRow size="nav" key="task" className="ov-task" icon={<Check row={task} />} label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={['No date', origin].filter(Boolean).join(' · ')} actions={<Button variant="ghost" small onClick={() => doToday(act, task, now)}>Do today</Button>} />
   ) : (
-    <ListRow size="nav" key="task" className="ov-task" label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={due != null ? clock(due) : undefined} trailing={<Button small onClick={() => { act.done(task); }}>Done</Button>} />
+    <ListRow size="nav" key="task" className="ov-task" icon={<Check row={task} />} label={<Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>{taskTitle(task)}</Pressable>} description={due != null ? clock(due) : undefined} actions={<Button variant="ghost" small onClick={() => { act.done(task); }}>Done</Button>} />
   ));
   return (
     <section>

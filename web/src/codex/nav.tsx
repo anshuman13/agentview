@@ -116,9 +116,11 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
           </Fragment>
         ))}
       </RowList>
-      <div className="as-nav-foot">
+      <div className="as-nav-show">
         <SectionHeader label="Show" />
         <SegmentedControl label="Show work, personal or both" className="as-seg" value={filter} onChange={(f) => setView({ filter: f })} options={FILTERS.map((f) => ({ value: f, label: FILTER_LABEL[f] }))} />
+      </div>
+      <div className="as-nav-foot">
         <Tooltip text="Sync now and show each scan"><Pressable className={`as-nav-sync ${dot}`} onClick={() => { setScans(true); void store.syncNow(); }}><span className="as-dot" aria-hidden /><span>{status}</span></Pressable></Tooltip>
         {paused && <div className="as-nav-paused">{paused}</div>}
         <ScanLines scans={sync.scans} show={scans || !!paused} />

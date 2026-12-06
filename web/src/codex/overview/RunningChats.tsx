@@ -23,7 +23,7 @@ export function RunningChats() {
           <RowList label={g.label} className="ov-chats">
             {g.rows.map((c) => (
               <ListRow key={c.id} size="nav" label={c.title}
-                description={<><span className={`ov-word ${g.key}`}>{g.label}</span> · {g.key === 'input' ? 'Waiting for you' : chatLine(c, null).text || (g.key === 'working' ? 'Working' : 'Finished')} · {c.cwd.split('/').pop()}</>}
+                description={<><span className={`ov-word ${g.key}`}>{g.label}</span>{[g.key === 'input' ? 'Waiting for you' : chatLine(c, null).text, c.cwd.split('/').pop()].filter((t) => t && t !== g.label).map((t) => ` · ${t}`)}</>}
                 onClick={() => { send({ type: 'view', id: c.id }); showChat(); }} />
             ))}
           </RowList>

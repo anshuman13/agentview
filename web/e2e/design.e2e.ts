@@ -312,6 +312,10 @@ const states: Record<string, State[]> = {
     { name: 'stop-press', press: (p) => p.locator('.brief-input').getByRole('button', { name: /^Stop/ }) },
     { name: 'state-open', open: (p) => p.locator('.brief .tl-state') },
   ],
+  home: [
+    { name: 'task-hover', hover: (p) => p.locator('.ov-task') },
+    { name: 'idea-hover', hover: (p) => p.locator('.ov-ask .lr').filter({ hasText: 'I can help' }) },
+  ],
 };
 
 for (const [name, open] of Object.entries(screens)) {

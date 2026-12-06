@@ -126,8 +126,10 @@ button.as-check:hover { color: var(--accent-text); }
 .as-nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 0 0 var(--space-8); font-family: var(--font-ui); }
 .as-nav-list .sh { margin-top: var(--space-8); }
 .as-nav-foot { margin-top: auto; padding-top: var(--space-8); display: flex; flex-direction: column; gap: var(--space-4); }
-.as-nav-foot .seg { margin: 0 var(--space-8); }
-.as-nav-foot .seg-item { flex: 1; }
+.as-nav-show { display: flex; flex-direction: column; gap: var(--space-4); }
+.as-nav-show .sh { margin-top: var(--space-8); }
+.as-nav-show .seg { margin: 0 var(--space-8); }
+.as-nav-show .seg-item { flex: 1; }
 .as-nav-sync { display: flex; align-items: center; gap: var(--space-6); height: var(--h-tree); margin: 0 var(--space-4); padding: 0 var(--space-4); border: 0; border-radius: var(--r-control); background: transparent; color: var(--fg-muted); font: inherit; font-size: var(--text-small); text-align: left; cursor: default; }
 .as-nav-sync:hover { background: var(--list-hover); }
 .as-nav-sync > span:not(.as-dot) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
