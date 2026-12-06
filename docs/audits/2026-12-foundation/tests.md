@@ -46,7 +46,7 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 | Rule | Count | Can it hide a bug? | Sample read |
 | --- | --- | --- | --- |
 | `style/noNonNullAssertion` | 404 | rarely (a `!` on a value that can be missing throws) | not sampled |
-| `correctness/useExhaustiveDependencies` | 238 | yes: a missing dependency is a stale value | `useSubmit.ts:58`, `Deploy.tsx:174/180`: deliberate trigger lists, no bug |
+| `correctness/useExhaustiveDependencies` | 238 (171 after TEST-04) | yes: a missing dependency is a stale value | 67 in the eight largest files read: all deliberate, marked `biome-ignore` |
 | `suspicious/noEmptyBlockStatements` | 231 (154 after TEST-04, all frozen) | yes: a swallowed error | all 77 outside frozen paths read: one bug (TEST-07), the rest commented or reporting |
 | `complexity/noExcessiveCognitiveComplexity` | 168 | no | |
 | `suspicious/noExplicitAny` | 102 | rarely | |
@@ -125,15 +125,21 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
   rest are stub and story callbacks, now one commented `noop` per file, or best effort calls that got a one-line
   comment saying why ignoring is right. Baseline before and after: `noEmptyBlockStatements` 231 entries in 86 keys
   (77 in 41 keys outside frozen paths) to 154 in 45 keys, `noUnusedImports` 24 in 17 keys to 19 in 13, all findings
-  1838 in 926 keys to 1756 in 881. What is left is under frozen paths. `useExhaustiveDependencies` is not reviewed.
+  1838 in 926 keys to 1756 in 881. What is left is under frozen paths. `useExhaustiveDependencies`, first slice: the
+  67 entries in the eight files with the most (`FindBar.tsx`, `useWorkbenchCommands.ts`, `Committed.tsx`,
+  `Transcript.tsx`, `Announcer.tsx`, `McpStatus.tsx`, `Terminal.tsx`, `useComposerEvents.ts`) were read. None shows a
+  stale value: each is a deliberate trigger list (run on a query, a click counter or new events only), a mount-once
+  window listener that uses refs and setters, or a handler that only calls setters. Each of the 20 hooks got a
+  one-line `biome-ignore` reason. Baseline: `useExhaustiveDependencies` 238 entries in 88 keys to 171 in 80, all
+  findings 1756 in 881 keys to 1689 in 873; 97 entries in 43 keys outside frozen paths are still unreviewed (most:
+  `chat/transcript/useRowWindow.ts` 6, `useStickyScroll.ts` 5, `workspace/files/useFileTree.ts` 5,
+  `workspace/useChromeSocket.ts` 5).
 - Harm: `wrong result` if any is a stale closure or a swallowed error.
 - Frozen: partly (entries under `web/src/hub`, `web/src/ui`, `web/src/sessions`, `web/src/finance`, `web/src/travel`).
-- Where: `lint-baseline.json`; for `useExhaustiveDependencies` the production files outside the frozen paths with the
-  most are `chat/transcript/FindBar.tsx` (11), `workspace/changes/Committed.tsx` (10),
-  `app/shell/workbench/useWorkbenchCommands.ts` (10), `chat/transcript/Transcript.tsx` (9).
+- Where: `lint-baseline.json`, the `useExhaustiveDependencies` keys outside the frozen paths.
 - Reproduce: `bunx biome lint --only=correctness/useExhaustiveDependencies <file>`.
-- Fix: review those four files and mark deliberate trigger lists with a `biome-ignore` reason, so the baseline holds
-  only what nobody has looked at.
+- Fix: review the rest the same way and mark deliberate trigger lists with a `biome-ignore` reason, so the baseline
+  holds only what nobody has looked at.
 
 ### TEST-05: the session tests print 39 `loadUsage failed` errors per run
 

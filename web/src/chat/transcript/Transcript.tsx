@@ -192,6 +192,7 @@ function TranscriptView({
     if (request) setBegun((b) => ({ n: b.n + 1, request }));
     return request;
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; begin reads the chat id from a ref
   useEffect(() => {
     const first = begin();
     if (first && first !== 'sub') setFinding(true);
@@ -226,6 +227,7 @@ function TranscriptView({
   const runs = useMemo(() => exploreRuns(items), [items]);
   const mark = useSeenMark();
   const days = useMemo(() => dayDividers(items, Date.now()), [items]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputes on new events, not on each streamed delta
   const newId = useMemo(
     () => (mark.seen > 0 ? newMarker(items, new Map(events.map((e) => [e.id, e.at])), mark.seen, mark.openedAt) : null),
     [mark, events.length],
@@ -236,6 +238,7 @@ function TranscriptView({
   );
   const openId = useMemo(() => openAtNew(items, newId), [items, newId]);
   const opened = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs until the transcript opens once, then the opened ref stops it
   useLayoutEffect(() => {
     if (opened.current || !list.length) return;
     if (!openId || !newRow || finding || findPending(sessionId) || turnPending() || !scroll.stick.current) {

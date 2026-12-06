@@ -82,6 +82,7 @@ export function FindBar({
     },
     [],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: jumps only when the query changes; hits and at come from that same render
   useEffect(() => {
     if (hits.length) show(at);
   }, [query]);
@@ -90,6 +91,7 @@ export function FindBar({
     () => start != null && earlier > 0 && hitBeforeLoaded(events, start.query, start.at),
   );
   const failed = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: steps the seek each time a page loads; query and hits come from that same render
   useEffect(() => {
     if (!seeking || loading || !start) return;
     if (!failed.current && earlier > 0 && hitBeforeLoaded(events, start.query, start.at)) {

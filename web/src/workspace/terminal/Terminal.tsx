@@ -175,6 +175,7 @@ function useTermTabs(chat: string, open: boolean, onToggle: () => void) {
     else if (list.length === 0) onToggle();
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: starts a terminal when the pane opens or the chat changes, not on each tab change
   useEffect(() => {
     if (!open || !chat || starting.current) return;
     if (tabs?.length) return;
@@ -195,6 +196,7 @@ function useTermTabs(chat: string, open: boolean, onToggle: () => void) {
   };
 
   // A ! command types into a tab; show that one, loading the list first when the tab is new.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: load and pick only use the chat and state setters, and chat is listed
   useEffect(() => {
     const show = async (e: Event) => {
       const id = (e as CustomEvent<string>).detail;

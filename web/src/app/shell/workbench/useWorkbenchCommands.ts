@@ -19,6 +19,7 @@ type Workbench = {
 
 // Runs the commands the palette and shortcuts send as agentview:command events.
 export function useWorkbenchCommands(w: Workbench) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the other handlers only call state setters, so only toggleTheme must be fresh
   useEffect(() => {
     const onCommand = (e: Event) => {
       const [kind, arg] = (e as CustomEvent<{ id: string }>).detail.id.split(':');

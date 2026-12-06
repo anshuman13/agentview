@@ -162,6 +162,7 @@ export function Committed({
   const [one, setOne] = useState<{ hash: string; data: DiffFiles | null; error?: string } | null>(null);
   const [shut, setShut] = useState<ReadonlySet<string>>(new Set());
   const [openFiles, setOpenFiles] = useState<ReadonlySet<string>>(new Set());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: drops a picked commit only when a new branch diff arrives
   useEffect(() => {
     if (pick && !commits.some((c) => c.hash === pick)) setPick(null);
   }, [branch]);
@@ -179,9 +180,11 @@ export function Committed({
   }, [pick, hideWs]);
   const shown = pick ? (one?.data ?? null) : branch;
   const diffs = useMemo(() => (shown ? patches(shown) : new Map<string, string>()), [shown]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Fold all and Unfold all apply on a click, not each time the files change
   useEffect(() => {
     if (fold) setOpenFiles(new Set(fold.open ? (shown?.files ?? []).map((f) => f.path) : []));
   }, [fold?.n]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: closes the open files when another commit is picked
   useEffect(() => setOpenFiles(new Set()), [pick]);
   const folded = (key: string) => shut.has(key);
   const fold1 = (key: string) => () => setShut(toggled(shut, key));
@@ -296,6 +299,7 @@ export function useBranchDiff(cwd: string, id: string) {
   useEffect(() => {
     setBase(savedBase(cwd));
   }, [cwd]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reloads when the chat or a diff option changes; reload reads them in that render
   useEffect(() => {
     setBranch(null);
     reload();

@@ -175,6 +175,7 @@ export function McpPage() {
     () => mcpRows(probed, mcp, account, connectorGroups, connectors),
     [probed, mcp, account, connectorGroups, connectors],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recounts calls when the tool events change; it reads them from the store
   const usage = useMemo(() => mcpCalls(getState().events), [toolKey]);
   const usageOf = (r: Row) => usage.get(slug(r.name));
   const current = rows.find((r) => rowKey(r) === sel) ?? null;
@@ -187,8 +188,10 @@ export function McpPage() {
     save(FILTER, f);
   };
   const searched = useMemo(() => rows.filter((r) => mcpMatches(r, query)), [rows, query]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hidden only reads groups, which is listed
   const counts = useMemo(() => filterCounts(searched, saved, hidden), [searched, saved, groups]);
   const filter = validFilter(saved, counts);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hidden only reads groups, and only the filter fields used are listed
   const list = useMemo(() => mcpList(searched, filter, hidden), [searched, filter.show, filter.where, groups]);
   const narrowed = query.trim() !== '' || filter.show !== 'all' || filter.where !== 'all';
   const close = () => {
