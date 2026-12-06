@@ -19,8 +19,9 @@ binary (DESK-17).
   across server restarts.
 - The menu bar watchdog skips its health probe while a build runs.
 - After the swap, the running window is told to restart itself through the event stream.
-- When the stream has been down for a few seconds in the bundled app, a panel says the server is not running and
-  offers starting it from the menu bar app or switching Macs.
+- When the stream has been down for 5 s, a panel says the server is not running and that the menu bar app starts it,
+  with Retry, and hides when the stream is back. Done (first slice of DESK-12, every client, `Unreachable.tsx`);
+  starting the server from the window is still open.
 - Quit asks the server to shut down the host cleanly (so `restore.json` is written), then waits for the pids with a
   deadline before killing them. The wait and kill half is done (`stopGroup` in `app/menubar/Health.swift`); asking
   the host to shut down is still open.
@@ -32,7 +33,8 @@ binary (DESK-17).
 2. A unit test shows `state()` answers `building` when the pid file names a live process and clears it when not.
 3. A server restart during a sandbox build leaves the build running to the end (named check: build log ends with the
    copy line).
-4. The desktop window shows the no-server panel within 10 seconds of the sandbox server stopping (e2e stub test).
+4. The desktop window shows the no-server panel within 10 seconds of the sandbox server stopping (e2e stub test). Done:
+   `web/e2e/offline.e2e.ts`.
 5. After Quit, `pgrep -f agent-host` finds nothing within 10 seconds and `restore.json` has a fresh mtime (named check
    in the sandbox).
 6. Running `scripts/start.sh` from a second clone repoints the launchd job (named check with `launchctl print`). Done
