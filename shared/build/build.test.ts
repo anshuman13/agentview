@@ -64,7 +64,7 @@ describe('nextStep', () => {
     expect(nextStep({ ...base, asked: true, auto: true }).kind).toBe('task');
   });
   it('pauses when you asked, before anything else', () =>
-    expect(nextStep({ ...base, pausing: true, asked: true }).why).toBe('Paused by you'));
+    expect(nextStep({ ...base, pausing: true, asked: true })).toMatchObject({ why: 'Paused by you' }));
   it('finds more work until the stop time, then recaps', () => {
     expect(nextStep({ ...base, open: 0, until: 5000 }).kind).toBe('more');
     expect(nextStep({ ...base, open: 0, until: 5000, idle: 2 }).kind).toBe('recap');

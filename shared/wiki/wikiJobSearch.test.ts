@@ -1,10 +1,10 @@
 import { expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { searchWikiJobs } from './wikiJobSearch';
+import { type JobRow, searchWikiJobs, type WikiClaimRow, type WikiPageRow } from './wikiJobSearch';
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/wiki-job-search.json', import.meta.url), 'utf8'));
 
-type Row = { key: string };
+type Row = WikiPageRow & WikiClaimRow & JobRow & { key: string };
 type Case = {
   name: string;
   words: string[];

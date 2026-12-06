@@ -9,6 +9,6 @@ const cases: { text: string; diff: boolean; kinds: string[] }[] = JSON.parse(
 for (const c of cases) {
   it(JSON.stringify(c.text.slice(0, 30)), () => {
     expect(isUnifiedDiff(c.text)).toBe(c.diff);
-    expect(diffKinds(c.text)).toEqual(c.kinds);
+    expect<unknown>(diffKinds(c.text)).toEqual(c.kinds);
   });
 }

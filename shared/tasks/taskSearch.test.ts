@@ -6,6 +6,7 @@ import {
   hitState,
   matchHits,
   searchMarks,
+  type SearchRow,
   searchTasks,
   TASK_CHIPS,
   toggleToken,
@@ -15,14 +16,14 @@ const fx = JSON.parse(readFileSync(new URL('../fixtures/task-search.json', impor
 
 describe('searchTasks', () => {
   for (const c of fx.cases)
-    it(c.name, () => expect(searchTasks(fx.rows, c.query).map((r: { id: string }) => r.id)).toEqual(c.ids));
+    it(c.name, () => expect(searchTasks<SearchRow & { id: string }>(fx.rows, c.query).map((r) => r.id)).toEqual(c.ids));
 });
 
 describe('searchTasks filters', () => {
   const now = new Date(fx.filters.now).getTime();
   for (const c of fx.filters.cases)
     it(c.name, () =>
-      expect(searchTasks(fx.filters.rows, c.query, now).map((r: { id: string }) => r.id)).toEqual(c.ids),
+      expect(searchTasks<SearchRow & { id: string }>(fx.filters.rows, c.query, now).map((r) => r.id)).toEqual(c.ids),
     );
 });
 
