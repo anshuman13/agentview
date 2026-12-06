@@ -106,8 +106,9 @@ one commit with a test, or gets an open reason here.
 - HUB-08 (new, wrong result) fixed: the server reads `hubUrl` per call and no longer picks localhost because an old
   hub database is left; the hub Mac is told by its installed launch agent.
 - Helper drafts folded in (task 27): AND-12 (new, data loss) fixed e664878ee, the offline chat copy is written via a
-  temp file and rename. AND-07, AND-13 and HUB-09 (slow) stay open; AND-08, AND-09, AND-10 (frozen) and AND-11 (a
+  temp file and rename. AND-07 and AND-13 (slow) stay open; AND-08, AND-09, AND-10 (frozen) and AND-11 (a
   product choice) are in the Android spec.
+- HUB-09 (slow) fixed: a locked hub database answers 503, which the clients retry quietly, instead of 500.
 - DEP-07 (cosmetic) fixed: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - Suspicions not fixed in this run: AND-08, AND-10, AND-13, SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

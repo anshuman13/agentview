@@ -119,8 +119,8 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-09: a locked hub database stalls every device, then answers 500, which no client retries
 
-- Status: `confirmed` for the code path; the stall was not measured (hold `BEGIN IMMEDIATE` in a `sqlite3` shell on a
-  sandbox hub copy, then `POST /sync`).
+- Status: `confirmed`, unit test (`assistant/src/routes/sync.test.ts` holds `BEGIN IMMEDIATE` from a second
+  connection, failed first with 500); the 5 s stall itself was not measured.
 - Harm: `slow`. The hub runs sqlite synchronously on its one thread with `busy_timeout = 5000`, so while another
   process holds the write lock (a hand-opened `sqlite3` shell, a second hub during `launchctl kickstart`) every
   request waits up to 5 s. The timeout then becomes a 500 `internal error`, and the web and Android clients retry
@@ -128,8 +128,8 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 - Frozen: no for the hub side; the clients' retry lists are under frozen `web/src/hub/` and `nativeapp/codex/`.
 - Where: `assistant/src/core/db.ts:191`, `assistant/src/routes/http.ts:54` (`fail`), `web/src/hub/data/hubFetch.ts:21`,
   `android/.../codex/CodexStore.kt:105`.
-- Fix: answer 503 for `SQLITE_BUSY` in `fail`, and say in `docs/assistant.md` that anything outside the hub opens the
-  live file read only. Open: `slow`, not measured, so not fixed in this run.
+- Fixed: `fail` answers 503 `database busy` for `SQLITE_BUSY`, so clients retry quietly; `docs/assistant.md` says
+  tools outside the hub open the live file read only. The up to 5 s wait per request stays.
 
 ## Checked and found sound
 

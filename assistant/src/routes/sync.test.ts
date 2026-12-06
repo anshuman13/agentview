@@ -1,4 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { openDb } from '../core/db.js';
 import { SCANNERS } from './scan.js';
 import { resetScannerCache, syncRoutes, unconfiguredScanners } from './sync.js';
@@ -114,5 +118,43 @@ describe('poll health fields', () => {
       expect(r.scans).toBeArray();
     }
     expect(await call('POST /sync', head, { changes: [], full: 'yes' })).not.toHaveProperty('scans');
+  });
+});
+
+describe('locked hub database', () => {
+  let dir: string;
+  beforeEach(() => (dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-busy-'))));
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('answers 503 so clients retry quietly while another process holds the write lock', async () => {
+    const file = path.join(dir, 'assistant.db');
+    const db = openDb(file);
+    db.run('PRAGMA busy_timeout = 0');
+    const other = new Database(file);
+    other.run('BEGIN IMMEDIATE');
+    try {
+      const res = new Reply();
+      const row = {
+        table: 'items',
+        id: 'a',
+        profile: 'work',
+        updated_at: 1,
+        fields: { title: 'A' },
+        field_times: { title: 1 },
+      };
+      const req = new Request('http://x', { method: 'POST', body: JSON.stringify({ since: 0, changes: [row] }) });
+      await syncRoutes['POST /sync']({
+        req,
+        res,
+        url: new URL('http://x/sync'),
+        getDb: () => db,
+        device: 'd',
+      } as never);
+      expect((await res.response).status).toBe(503);
+    } finally {
+      other.run('ROLLBACK');
+      other.close();
+      db.close();
+    }
   });
 });

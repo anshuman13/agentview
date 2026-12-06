@@ -51,6 +51,8 @@ export function fail(res: Reply, err: unknown) {
   const message = errText(err);
   if (message === 'Request body too large') send(res, 413, { error: message }, { Connection: 'close' });
   else if (err instanceof BadRequest || err instanceof SyncError) send(res, 400, { error: message });
+  // Another process holds the write lock past busy_timeout: clients retry a 503 quietly.
+  else if ((err as { code?: unknown } | null)?.code === 'SQLITE_BUSY') send(res, 503, { error: 'database busy' });
   else send(res, 500, { error: 'internal error' });
 }
 
