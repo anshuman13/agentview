@@ -285,12 +285,13 @@ between two values (that is a SegmentedControl).
 `<Menu trigger anchor onClose>` with `<MenuItem icon danger href shortcut>` and `<MenuSeparator>` (`ui/Menu.tsx`,
 `components/menus.css`): `popover="manual"` in the top layer, placed in script (`placeMenu`: below with left edges
 aligned, above only when it does not fit, right-aligned when it does not fit to the right, kept 2px inside the
-viewport), on `--surf-overlay` with a 1px border, `--shadow-md` and `--r-menu`. Items are 24px with 4px side margins
+viewport), on `--surf-overlay` with a 1px border, `--shadow-md` and `--r-menu`. Items are 26px (`--h-control`) with 4px side margins
 and `--r-control`, `--overlay-hover` on hover and keyboard focus, the shortcut in 12px at 0.7, disabled 0.4; a danger
 item is last, in `--err`. It fades and scales from 0.97 at the trigger corner over `--t-open`, not when opened by
 keyboard, and focuses its first item only when opened by keyboard (`lastInputWasKeyboard`). Arrows, Home, End and
 type-ahead move; Esc closes and refocuses the trigger; a press outside closes. `MoreMenu` is the kebab IconButton with
-a Menu. Icons in menus follow [Iconography](design/iconography.md#menus).
+a Menu (`kebab-horizontal` everywhere). When any item has an icon, items without one keep the 16px icon column so
+labels start at one x. Icons in menus follow [Iconography](design/iconography.md#menus).
 
 ### Popover
 `<Popover trigger label placement width>` (`ui/Popover.tsx`): a non-modal box beside its trigger on the `popover`
@@ -329,8 +330,8 @@ child through `aria-describedby` (`describe={false}` when the label already says
 truncated text, never the only copy of needed information. The 500ms delay is not checked against VS Code.
 
 ### Toast
-`toast(text, { undo, action, tone, ms })` and `<Toaster>` (`ui/Toast.tsx`): one short message at the bottom
-(`--toast-offset`) after a change, with Undo when it can be taken back; a new one replaces the last and restarts the
+`toast(text, { undo, action, tone, ms })` and `<Toaster>` (`ui/Toast.tsx`): one short message at the bottom right, 16px
+above the status bar (`--toast-offset`, as VS Code notifications) after a change, with Undo when it can be taken back; a new one replaces the last and restarts the
 5s timer, which pauses while the toast is hovered or focused or the window is blurred. On `--surf-overlay`, rising
 over `--t-open`. The one `<Toaster>` keeps a polite `role="status"` region mounted.
 

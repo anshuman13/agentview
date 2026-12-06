@@ -52,7 +52,7 @@ function EnvRow({ env, s, onDeploy, onRollback }: { env: DeployEnv; s: DeploySta
         {stateBadge(env)}
         <Button small title={`Deploy ${short(s.head.sha)}`} onClick={() => onDeploy(s.head.sha)}>Deploy</Button>
         <span className="as-wrap-more">
-          <IconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+          <IconButton ref={btn} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
           {menu && (
             <Menu trigger={btn} onClose={() => setMenu(false)}>
               <MenuItem onClick={run(() => onDeploy())}>Deploy a branch or commit…</MenuItem>

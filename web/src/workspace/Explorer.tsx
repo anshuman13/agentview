@@ -24,7 +24,7 @@ function FilesMenu({ showHidden, setShowHidden, refresh, collapseAll }: MenuProp
   const more = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={more} onClose={() => setMenu(false)}>
           <MenuItem icon="search" aria-keyshortcuts={ariaKeys('⌘P')} onClick={() => { setMenu(false); setUi({ switcherOpen: true }); }}>Go to File<span className="ex-kbd">{keyText('⌘P')}</span></MenuItem>

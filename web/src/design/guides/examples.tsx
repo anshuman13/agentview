@@ -47,7 +47,7 @@ export function TemplateList() {
 export function TemplateDetail() {
   return (
     <Template name="detail">
-      <Inline justify="between"><Heading>Planning meeting</Heading><IconButton icon="kebab-vertical" label="More" /></Inline>
+      <Inline justify="between"><Heading>Planning meeting</Heading><IconButton icon="kebab-horizontal" label="More" /></Inline>
       <Text tone="muted">Tue 10:00 · Room 4 · 6 people</Text>
       <div><Button variant="primary">Prep</Button></div>
       <div><SectionHeader label="Agenda" count={3} /><div className="ds-list"><ListRow size="nav" label="Q1 budget" description="Kari" /><ListRow size="nav" label="Offsite venue" description="Ola" /><ListRow size="nav" label="Hiring plan" description="You" /></div></div>

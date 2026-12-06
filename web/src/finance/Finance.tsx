@@ -45,7 +45,7 @@ function More({ data, world, mine, syncing, onSearch, onUpload, onSynced }: { da
     <span className="fn-acts">
       <IconButton icon="search" label="Search" onClick={onSearch} />
       <IconButton icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
-      <IconButton ref={trigger} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton ref={trigger} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(mine || !world ? financeAsk(data, Date.now(), !mine) : marketsAsk(world), 'personal'); }}>Ask Claude</MenuItem>

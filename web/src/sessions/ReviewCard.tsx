@@ -97,7 +97,7 @@ export function ReviewCard({ run }: { run: ChatRun }) {
             <>
               <Button small variant="primary" disabled={approving} onClick={approve}>{approving ? 'Approving…' : 'Approve'}</Button>
               <span className="ov-more">
-                <IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+                <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
                 {menu && (
                   <Menu trigger={more} onClose={() => setMenu(false)}>
                     <MenuItem onClick={pick(() => setRevising(true))}>Revise…</MenuItem>

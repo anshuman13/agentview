@@ -22,7 +22,7 @@ function FindingRow({ f, open, fix, dismiss }: { f: Finding; open: () => void; f
         <>
           <Button small onClick={(e) => { e.stopPropagation(); fix(); }}>Fix</Button>
           <span className="as-wrap-more">
-            <IconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { e.stopPropagation(); setMenu(!menu); }} />
+            <IconButton ref={btn} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { e.stopPropagation(); setMenu(!menu); }} />
             {menu && (
               <Menu trigger={btn} onClose={() => setMenu(false)}>
                 <MenuItem onClick={(e) => { e.stopPropagation(); setMenu(false); dismiss(); }}>Dismiss</MenuItem>

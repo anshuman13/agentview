@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { IconButton, ListRow, RowList, SectionHeader } from '../../ui';
 import { Story } from '../parts';
 
-const acts = <><IconButton icon="add" label="Stage Changes" /><IconButton icon="kebab-vertical" label="More Actions" /></>;
+const acts = <><IconButton icon="add" label="Stage Changes" /><IconButton icon="kebab-horizontal" label="More Actions" /></>;
 
 export default function ListRowDemo() {
   const [picked, setPicked] = useState('login.ts');

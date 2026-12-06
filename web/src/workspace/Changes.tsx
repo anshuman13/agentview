@@ -88,7 +88,7 @@ function RowMenu({ file, cwd, onOpen, onDiscard, viewed }: { file: GitFile; cwd:
   };
   return (
     <>
-      <IconButton ref={more} icon="kebab-vertical" label="More Actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton ref={more} icon="kebab-horizontal" label="More Actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <Menu trigger={more} onClose={close}>
           <MenuItem icon="go-to-file" onClick={() => { close(); onOpen(); }}>Open File</MenuItem>

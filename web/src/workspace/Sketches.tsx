@@ -86,7 +86,7 @@ function CardMenu({ name, items }: { name: string; items: (close: () => void) =>
   const close = () => setOpen(false);
   return (
     <span className="sk-menu">
-      <IconButton ref={btn} icon="kebab-vertical" label={`More for ${sketchTitle(name)}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton ref={btn} icon="kebab-horizontal" label={`More for ${sketchTitle(name)}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && <Menu trigger={btn} onClose={close}>{items(close)}</Menu>}
     </span>
   );
@@ -171,7 +171,7 @@ function SketchView({ file, device, theme, onDevice, onTheme, onBack }: { file: 
           {(['light', 'dark'] as const).map((t) => <FilterChip key={t} on={theme === t} onClick={() => onTheme(t)}>{t === 'light' ? 'Light' : 'Dark'}</FilterChip>)}
         </span>
         <span className="ov-more">
-          <IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+          <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
           {menu && (
             <Menu trigger={more} onClose={() => setMenu(false)}>
               <MenuItem onClick={() => { setMenu(false); setUi({ openFile: file.path, follow: false }); }}>Open file</MenuItem>
