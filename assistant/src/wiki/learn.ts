@@ -1,3 +1,4 @@
+import { dayStart } from '../../../shared/time.js';
 import type { Database } from 'bun:sqlite';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
@@ -62,10 +63,10 @@ function saveLearned(db: Database, c: Chat, claims: Taught[], decisions: Decisio
     .prepare("SELECT id, title FROM pages WHERE profile = ? AND deleted = 0 AND COALESCE(state, 'live') != 'rejected'")
     .all(c.profile) as Page[];
   const changes: Change[] = [];
-  const dayStart = new Date(now).setHours(0, 0, 0, 0);
+  const midnight = dayStart(now);
   let today = rows.filter(
     (f) =>
-      f.id.startsWith('learn:') && f.added_by?.startsWith('claude:') && f.page_id == null && (f.at ?? 0) >= dayStart,
+      f.id.startsWith('learn:') && f.added_by?.startsWith('claude:') && f.page_id == null && (f.at ?? 0) >= midnight,
   ).length;
   const add = ({ text: raw, why }: Taught, page: Decision | null) => {
     const text = raw.trim().replace(/\s+/g, ' ');

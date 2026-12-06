@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { openDb, setMeta } from '../core/db.js';
 import { askPush, pushHours, scanDue, scanPrompt, sinceOf, summarizeSlack } from './slack.js';
-import { DAY } from '../core/time.js';
+import { DAY } from '../../../shared/time.js';
 import { failedReplies } from './autopilot.js';
 import {
   acceptAsk,

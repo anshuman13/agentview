@@ -1,4 +1,4 @@
-const HOUR = 3_600_000;
+import { HOUR } from '../time.js';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const SCAN_DAYS = 400;
 

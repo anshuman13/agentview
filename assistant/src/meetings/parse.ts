@@ -1,3 +1,4 @@
+import { dayStart } from '../../../shared/time.js';
 import os from 'node:os';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
@@ -30,7 +31,7 @@ export function toParsed(text: string, f: Found | undefined, now = Date.now()): 
   return {
     title: f?.title.trim().slice(0, 120) || text.slice(0, 120),
     details: f?.details?.trim() || null,
-    at: Number.isFinite(due) && (due > now || (day && due >= new Date(now).setHours(0, 0, 0, 0))) ? due : null,
+    at: Number.isFinite(due) && (due > now || (day && due >= dayStart(now))) ? due : null,
   };
 }
 

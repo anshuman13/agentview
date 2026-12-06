@@ -11,7 +11,7 @@ import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { ask } from '../core/claude.js';
 import { deleteMeta, getMeta, pruneMeta, setMeta, textList, type Profile } from '../core/db.js';
 import { applyChanges, type Change } from '../core/sync.js';
-import { DAY } from '../core/time.js';
+import { DAY } from '../../../shared/time.js';
 import { proposalHistory } from './learn.js';
 
 const WITHIN = 14 * DAY;

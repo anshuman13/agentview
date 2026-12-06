@@ -1,3 +1,4 @@
+import { DAY } from '../../../shared/time.js';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -235,7 +236,6 @@ export async function receiptFile(id: string) {
   return { body: await readFile(path.join(FILES, r.file)), mime: r.mime, name: r.name };
 }
 
-const DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, '0');
 const local = (ms: number) => {
   const d = new Date(ms);

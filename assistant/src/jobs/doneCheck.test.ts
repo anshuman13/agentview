@@ -3,7 +3,7 @@ import { openDb } from '../core/db.js';
 import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
 import { notDonePatch } from '../../../shared/build/autoDone.js';
-import { DAY, HOUR } from '../core/time.js';
+import { DAY, HOUR } from '../../../shared/time.js';
 import {
   checkPrompt,
   closeShipped,

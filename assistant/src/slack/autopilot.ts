@@ -13,7 +13,7 @@ import { applyChanges } from '../core/sync.js';
 import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { ymd } from '../../../shared/util.js';
-import { DAY, HOUR } from '../core/time.js';
+import { DAY, HOUR } from '../../../shared/time.js';
 
 // Kept outside the repo in ~/.agentview/assistant/autopilot.json. enabled turns the assist mode on: every ask with a draft
 // is pushed with a Send reply action. auto_send (beta, off) turns on the away window: inside it the hub answers tier A asks

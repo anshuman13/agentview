@@ -1,3 +1,4 @@
+import { dayStart } from '../time.js';
 // The Tasks list group of an open task, shared by web (tasks/dayGroups.ts) and Android (CodexTasks.kt); tested from shared/fixtures/task-days.json.
 import type { PlainRow } from '../workspace/overview';
 
@@ -8,11 +9,11 @@ export type TaskDay = 'nodate' | 'overdue' | 'today' | 'later' | number;
 // "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days, then "later".
 export function taskDay(at: number | null, now: number): TaskDay {
   if (at == null) return 'nodate';
-  const start = new Date(now).setHours(0, 0, 0, 0);
+  const start = dayStart(now);
   if (at < start) return 'overdue';
   if (at < new Date(now).setHours(24, 0, 0, 0)) return 'today';
   if (at >= new Date(now).setHours(24 * (UPCOMING_DAYS + 1), 0, 0, 0)) return 'later';
-  return new Date(at).setHours(0, 0, 0, 0);
+  return dayStart(at);
 }
 
 export type BoardColumn = { day: number; tasks: string[]; meetings: string[] };
@@ -34,8 +35,7 @@ export function weekBoard(tasks: PlainRow[], meetings: PlainRow[], now: number):
     else due[d === 'today' ? 0 : days.indexOf(d)]?.push(t);
   }
   const met: PlainRow[][] = days.map(() => []);
-  for (const m of meetings)
-    if (m.at != null && m.at >= days[0]) met[days.indexOf(new Date(m.at).setHours(0, 0, 0, 0))]?.push(m);
+  for (const m of meetings) if (m.at != null && m.at >= days[0]) met[days.indexOf(dayStart(m.at))]?.push(m);
   const columns = days.map((day, i) => ({
     day,
     tasks: [...(i === 0 ? late.sort(byRank) : []), ...due[i].sort(byRank)].map((t) => t.key),

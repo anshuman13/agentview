@@ -1,3 +1,4 @@
+import { dayStart } from '../../../shared/time.js';
 import type { Database } from 'bun:sqlite';
 import type { Profile } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
@@ -6,7 +7,7 @@ const STALE = 3;
 
 // Open tasks from an earlier day move to today at the same time. Moves on weekdays count toward STALE; after STALE a task goes back to review.
 export function rollOver(db: Database, now = Date.now()) {
-  const today = new Date(now).setHours(0, 0, 0, 0);
+  const today = dayStart(now);
   const weekday = new Date(now).getDay() % 6 !== 0;
   const rows = db
     .prepare(

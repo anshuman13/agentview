@@ -6,7 +6,8 @@ import { isLate, waitingOn } from '../../../shared/chat/waiting.js';
 import { deleteMeta, getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
 import { loop } from '../core/once.js';
 import { applyChanges } from '../core/sync.js';
-import { DAY, HOUR, addWorkdays, inWeekHours, localDate } from '../core/time.js';
+import { addWorkdays, inWeekHours, localDate } from '../core/time.js';
+import { dayStart, DAY, HOUR } from '../../../shared/time.js';
 import { run } from '../slack/slack.js';
 import { scanPaused } from '../core/claude.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
@@ -134,7 +135,7 @@ function closedSince(db: Database, profile: Profile, now: number) {
 
 // The note left at the last wrap-up, today's meetings and free time, tasks due, overdue or without a date, tasks at risk this week, Slack asks to review, Slack promises of mine and meeting actions left from the last workday.
 export function buildBrief(db: Database, profile: Profile, now = Date.now()): Brief {
-  const start = new Date(now).setHours(0, 0, 0, 0);
+  const start = dayStart(now);
   const end = new Date(now).setHours(24, 0, 0, 0);
   const busy = db
     .prepare(
@@ -340,7 +341,7 @@ export function waitsForDoneCheck(db: Database, profile: Profile, now: number, h
   if (tries == null) return true;
   if (tries.failed != null) return false;
   const scan = JSON.parse(getMeta(db, `scan:donecheck:${profile}`) ?? '{}') as { ok?: number; failed?: number };
-  return Math.max(scan.ok ?? 0, scan.failed ?? 0) < new Date(now).setHours(0, 0, 0, 0);
+  return Math.max(scan.ok ?? 0, scan.failed ?? 0) < dayStart(now);
 }
 
 // Weekdays from 08:00 until 17:00 each profile with something on gets one brief stored for the phone and one push; a failed
@@ -368,7 +369,7 @@ export async function runBriefs(db: Database, now = Date.now(), push = pushNtfy)
             kind: 'morning',
             text: b.title,
             rows: JSON.stringify(b.rows),
-            from_at: new Date(now).setHours(0, 0, 0, 0),
+            from_at: dayStart(now),
             to_at: now,
           },
         },
@@ -393,7 +394,7 @@ export function aheadDay(db: Database, now = Date.now()) {
     )
     .get(end, end + 7 * DAY) as { t: number | null };
   if (first.t == null) return null;
-  const day = new Date(first.t).setHours(0, 0, 0, 0),
+  const day = dayStart(first.t),
     after = new Date(day).setHours(24);
   const tasks = db
     .prepare(

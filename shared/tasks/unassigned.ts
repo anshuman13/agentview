@@ -15,8 +15,7 @@ export type UnassignedGroup = {
   old: boolean;
 };
 
-const DAY = 86_400_000;
-const WEEK = 7 * DAY;
+import { DAY, WEEK } from '../time.js';
 export const DROP_DAYS = 14;
 export const DROPPED = 'aged-out';
 const FLOOR = 3 * DAY;

@@ -1,3 +1,4 @@
+import { dayStart } from '../../../shared/time.js';
 import type { Database } from 'bun:sqlite';
 import { PROFILE } from './slackSave.js';
 import { modeOf, type AutopilotConfig } from './autopilot.js';
@@ -42,7 +43,7 @@ export async function awayDigest(db: Database, c: AutopilotConfig, now = Date.no
   if (modeOf(c, now) !== 'away' || new Date(now).getHours() < DIGEST_HOUR) return null;
   const id = `away:${ymd(now)}`;
   if (db.prepare('SELECT 1 FROM briefs WHERE profile = ? AND id = ?').get(PROFILE, id)) return null;
-  const from = new Date(now).setHours(0, 0, 0, 0);
+  const from = dayStart(now);
   const rows = db
     .prepare(
       'SELECT r.id, r.who, r.chat, r.tier, r.status, r.url, r.why, i.title, i.source_url FROM replies r LEFT JOIN items i ON i.profile = r.profile AND i.id = r.id WHERE r.profile = ? AND COALESCE(r.sent_at, r.at) >= ? ORDER BY COALESCE(r.sent_at, r.at)',

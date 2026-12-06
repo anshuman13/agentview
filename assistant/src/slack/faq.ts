@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { channelIds, run, slackConfig } from './slack.js';
 import { PROFILE, webUrl } from './slackSave.js';
 import { applyChanges, type Change } from '../core/sync.js';
-import { DAY } from '../core/time.js';
+import { DAY } from '../../../shared/time.js';
 import { proposalHistory } from '../wiki/learn.js';
 import { examplesFor, proposalRun } from '../../../shared/build/proposalGate.js';
 

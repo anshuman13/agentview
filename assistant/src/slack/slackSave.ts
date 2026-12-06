@@ -24,7 +24,8 @@ import { getMeta, setMeta } from '../core/db.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
 import { ymd } from '../../../shared/util.js';
-import { DAY, parseWhen } from '../core/time.js';
+import { parseWhen } from '../core/time.js';
+import { DAY } from '../../../shared/time.js';
 import { seenItems } from '../core/seen.js';
 
 export const PROFILE = 'work' as const;

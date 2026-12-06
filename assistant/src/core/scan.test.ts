@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { openDb } from './db.js';
 import { backoff, checkStalls, noteCost, runScan, scanCosts, scanHealth } from './scan.js';
-import { MIN } from './time.js';
+import { MIN } from '../../../shared/time.js';
 import { scanRoutes } from '../routes/scan.js';
 import { Reply } from '../routes/http.js';
 

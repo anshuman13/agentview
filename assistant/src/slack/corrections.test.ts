@@ -8,7 +8,7 @@ import {
   saveRules,
 } from './corrections.js';
 import { openDb, setMeta } from '../core/db.js';
-import { DAY } from '../core/time.js';
+import { DAY } from '../../../shared/time.js';
 
 const now = new Date(2026, 10, 4, 12).getTime();
 

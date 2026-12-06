@@ -15,7 +15,7 @@ import { getMeta, setMeta, type Profile } from '../core/db.js';
 import { loop, once, serial } from '../core/once.js';
 import { seenItems } from '../core/seen.js';
 import { applyChanges, type Change } from '../core/sync.js';
-import { DAY, MIN } from '../core/time.js';
+import { DAY, MIN } from '../../../shared/time.js';
 import { docReader, readSaved } from './transcriptDocs.js';
 import { proposeWikiUpdates } from '../wiki/wikiUpdates.js';
 

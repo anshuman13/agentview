@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { getMeta, setMeta } from '../core/db.js';
 import { run } from './slack.js';
 import { PROFILE } from './slackSave.js';
-import { DAY } from '../core/time.js';
+import { DAY } from '../../../shared/time.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { voicePage } from './voice.js';
 import { proposalHistory } from '../wiki/learn.js';

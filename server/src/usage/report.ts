@@ -4,7 +4,7 @@ import { limitLabel } from '../../../shared/workspace/providers.js';
 import { provider, providerIds, providerOf } from '../agent/registry.js';
 import { latestSample, localDays, samplesSince, tokensByDay, type UsageKey } from './store.js';
 
-const WEEK = 7 * 24 * 3600_000;
+import { WEEK } from '../../../shared/time.js';
 
 // The keys each provider samples: the logged-in Claude accounts, then Codex when it is signed in.
 export const usageKeys = async () =>

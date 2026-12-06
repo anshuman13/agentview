@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { openDb, getMeta } from './db.js';
 import { recordSpend, spendSummary } from './claude.js';
-import { DAY } from './time.js';
+import { DAY } from '../../../shared/time.js';
 
 const use = (costUSD: number) => ({
   inputTokens: 100,

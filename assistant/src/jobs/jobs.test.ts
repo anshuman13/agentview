@@ -4,7 +4,7 @@ import { pausedScans, type Paused } from '../core/claude.js';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { canRead, dropOrphanRuns, dueJobs, jobAllows, nextRun, orphansDue, runDue, runJob } from './jobs.js';
-import { HOUR } from '../core/time.js';
+import { HOUR } from '../../../shared/time.js';
 import { queueCommands, replyToCommand } from '../slack/commands.js';
 
 const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();

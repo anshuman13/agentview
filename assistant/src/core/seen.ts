@@ -1,7 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { sameAsk, words } from '../../../shared/chat/sameAsk.js';
 import { shownTitle } from '../../../shared/util.js';
-import { DAY } from './time.js';
+import { DAY } from '../../../shared/time.js';
 
 export { sameAsk, words };
 

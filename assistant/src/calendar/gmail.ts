@@ -16,7 +16,8 @@ import { seenItems } from '../core/seen.js';
 import { runScan, startScan } from '../core/scan.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { autoClose, closableRow } from '../core/autoClose.js';
-import { DAY, MIN, addWorkdays, localDate, parseWhen } from '../core/time.js';
+import { addWorkdays, localDate, parseWhen } from '../core/time.js';
+import { DAY, MIN } from '../../../shared/time.js';
 
 const EVERY = 30 * MIN;
 const GMAIL = 'mcp__claude_ai_Gmail__';

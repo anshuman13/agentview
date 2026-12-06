@@ -2,7 +2,8 @@ import type { Database } from 'bun:sqlite';
 import { errText } from '../../../shared/util.js';
 import { getMeta, setMeta } from './db.js';
 import { loop, once } from './once.js';
-import { MIN, hm, inWeekHours, workSlotDue } from './time.js';
+import { hm, inWeekHours, workSlotDue } from './time.js';
+import { MIN } from '../../../shared/time.js';
 import { pausedScans } from './claude.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 

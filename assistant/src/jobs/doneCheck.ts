@@ -10,7 +10,8 @@ import { runScan, type Counts, type Scanner } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
 import { closeChange, keptOpen } from '../core/autoClose.js';
 import { maybeDone, maybeDonePatch } from '../../../shared/build/autoDone.js';
-import { DAY, HOUR, MIN, inWeekHours, localDate } from '../core/time.js';
+import { inWeekHours, localDate } from '../core/time.js';
+import { dayStart, DAY, HOUR, MIN } from '../../../shared/time.js';
 import { taskContextTool } from '../slack/draft.js';
 import { shownTitle, ymd } from '../../../shared/util.js';
 import { run, slackConfig } from '../slack/slack.js';
@@ -73,7 +74,7 @@ export function pickTasks(db: Database, profile: Profile, now: number, max = MAX
         .filter(([f, t]) => !ROLL_FIELDS.has(f) && !(f === 'status' && demoted(r)) && !ownWrite(r, f, t))
         .map(([, t]) => t),
     );
-  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const midnight = dayStart(now);
   return rows
     .filter((r) => touched(r) < midnight && !keptOpen(r, now))
     .sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0))

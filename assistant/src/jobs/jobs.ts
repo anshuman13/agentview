@@ -15,7 +15,7 @@ import type { Profile } from '../core/db.js';
 import { loop, serial } from '../core/once.js';
 import { seenItems } from '../core/seen.js';
 import { applyChanges, type Change } from '../core/sync.js';
-import { DAY, HOUR, MIN } from '../core/time.js';
+import { DAY, HOUR, MIN } from '../../../shared/time.js';
 import { nextRun } from '../../../shared/tasks/schedule.js';
 import { ownChromeMcp, ownProfile } from '../../../server/src/chrome/launch.js';
 

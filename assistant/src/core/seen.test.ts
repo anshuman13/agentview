@@ -3,7 +3,7 @@ import type { Database } from 'bun:sqlite';
 import { openDb } from './db.js';
 import { applyChanges } from './sync.js';
 import { sameAsk, seenItems } from './seen.js';
-import { DAY } from './time.js';
+import { DAY } from '../../../shared/time.js';
 
 const NOW = Date.UTC(2026, 11, 2, 12);
 let db: Database;

@@ -7,7 +7,8 @@ import { clock, shownTitle, ymd } from '../../../shared/util.js';
 import { textList } from '../core/db.js';
 import { words } from '../core/seen.js';
 import { ftsQuery } from '../wiki/wikiSearch.js';
-import { DAY, addWorkdays, hm, localDate } from '../core/time.js';
+import { addWorkdays, hm, localDate } from '../core/time.js';
+import { DAY } from '../../../shared/time.js';
 
 const PROFILE = 'work' as const;
 const MAX = 3;

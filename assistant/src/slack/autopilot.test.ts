@@ -25,7 +25,7 @@ import { awayDigest, dayDigest } from './digest.js';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { askId, saveScan, threadKey } from './slackSave.js';
-import { HOUR } from '../core/time.js';
+import { HOUR } from '../../../shared/time.js';
 import { closedByCodex } from '../../../shared/build/autoDone.js';
 
 const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime();

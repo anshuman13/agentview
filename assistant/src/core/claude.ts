@@ -3,7 +3,7 @@ import { query, type Options } from '@anthropic-ai/claude-agent-sdk';
 import type { Account } from '../../../shared/protocol.js';
 import { getMeta, setMeta } from './db.js';
 import { ymd } from '../../../shared/util.js';
-import { DAY } from './time.js';
+import { DAY } from '../../../shared/time.js';
 import {
   configDir,
   guardLimit,

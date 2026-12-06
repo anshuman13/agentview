@@ -1,8 +1,6 @@
 import { ymd } from '../../../shared/util.js';
 
-export const MIN = 60_000;
-export const HOUR = 60 * MIN;
-export const DAY = 24 * HOUR;
+import { MIN } from '../../../shared/time.js';
 
 export function inWeekHours(now: number, from: number, to: number, everyDay = false) {
   const d = new Date(now);

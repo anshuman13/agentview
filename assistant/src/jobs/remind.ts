@@ -8,7 +8,8 @@ import { HUB_URL } from '../slack/slack.js';
 import { webUrl } from '../slack/slackSave.js';
 import { loop } from '../core/once.js';
 import { applyChanges } from '../core/sync.js';
-import { DAY, inWeekHours } from '../core/time.js';
+import { inWeekHours } from '../core/time.js';
+import { DAY } from '../../../shared/time.js';
 
 const BEFORE = 10 * 60_000;
 // A task's remind is minutes before its due time to push; none is at the due time and a negative one is never.
