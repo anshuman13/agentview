@@ -90,8 +90,9 @@ one commit with a test, or gets an open reason here.
 - Wrong result: SR-02 fixed 658b18975, SR-10 fixed c71e1fafe, HUB-03 fixed 132843cbe, DESK-01 fixed 88e4a9e5d,
   DESK-03 fixed cdfe99734, DESK-06 fixed 6240d6e79 (with DESK-05), SEC-03 fixed b4bbf8f16, TEST-03 fixed 6b00c05ed,
   DESK-18 fixed f39c23a97 (`app/menubar/check.sh` is its harness), DESK-14 second half fixed (Quit kills a server
-  ignoring SIGTERM; the detached host half stays in the reliability spec); DESK-12, DESK-14, DESK-16, DESK-17 and DS-07
-  stay open. DESK-12, DESK-14 and DESK-17 are spec-sized (reliability spec), DESK-16 stays open until a signing account is chosen, DS-07 goes to the hub sync
+  ignoring SIGTERM; the detached host half stays in the reliability spec), DESK-17 fixed (`scripts/start.sh` reloads a
+  launchd job that runs another folder's binary); DESK-12, DESK-14, DESK-16 and DS-07 stay open. DESK-12 and DESK-14
+  are spec-sized (reliability spec), DESK-16 stays open until a signing account is chosen, DS-07 goes to the hub sync
   spec.
 - Slow: PROV-07 fixed f579d8d94 (a year of samples 442 MB to 20 MB), DESK-15 fixed b7e114054 (logs capped at 20 MB
   plus one old copy). PERF-03 stays open (performance spec): the fix splits the frozen `codeHighlight.tsx`. PERF-05

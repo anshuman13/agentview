@@ -360,7 +360,10 @@ live Mac.
 
 ### DESK-17: moving or re-cloning the repo leaves the launchd job pointing at the old menu bar binary
 
-- Status: `confirmed`, code read end to end.
+- Status: `fixed` (sha in the README notes). `bar_job_state` in the new `scripts/barJob.sh`, sourced by `start.sh`,
+  reads `program = ` from `launchctl print` and answers `stale` when it is not `$PWD/$BIN`; `start.sh` then boots the
+  job out and takes the plist branch. `scripts/barJob.test.ts` runs it with a fake `launchctl` on `PATH` (missing,
+  loaded, stale) and failed first. Found as `confirmed`, code read end to end.
 - Harm: `wrong result`. `scripts/start.sh` writes the launchd plist, with `Program` set to `$PWD/$BIN`, only in the
   branch where `launchctl print "$JOB"` fails, that is, only when the job is not loaded at all. After the repo is moved
   or cloned somewhere else, the job is still loaded from the first path, so the script skips that branch. `RUNNING` is

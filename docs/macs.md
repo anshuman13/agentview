@@ -144,5 +144,6 @@ The mini does not run local databases, so leave out the `*_local` MCP servers.
 
 The start scripts used to sit at the repo root. A Mac set up before they moved to `scripts/` keeps starting: its
 `dist/AgentView.app` runs `./serve.sh`, and the root `serve.sh` execs `scripts/serve.sh`. To move it to the new path,
-run `scripts/start.sh`, which rebuilds the app (Full Disk Access has to be granted again). To reinstall the launchd
-job too, run `launchctl bootout gui/$(id -u)/no.pradhan.agentview.bar` first; `scripts/start.sh` then writes it again.
+run `scripts/start.sh`, which rebuilds the app (Full Disk Access has to be granted again). When the launchd
+job still runs a binary from another folder (the repo moved, or a second clone ran `scripts/start.sh`), the script boots
+it out and writes the plist again for the current folder (`scripts/barJob.sh` makes that call).

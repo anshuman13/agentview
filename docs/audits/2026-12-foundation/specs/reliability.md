@@ -35,7 +35,9 @@ binary (DESK-17).
 4. The desktop window shows the no-server panel within 10 seconds of the sandbox server stopping (e2e stub test).
 5. After Quit, `pgrep -f agent-host` finds nothing within 10 seconds and `restore.json` has a fresh mtime (named check
    in the sandbox).
-6. Running `scripts/start.sh` from a second clone repoints the launchd job (named check with `launchctl print`).
+6. Running `scripts/start.sh` from a second clone repoints the launchd job (named check with `launchctl print`). Done
+   for DESK-17: `scripts/barJob.test.ts` covers the decision with a fake `launchctl`; the live second-clone run is
+   still to do.
 7. `docs/features/` desktop page describes the update and quit behaviour.
 
 ## Non-goals

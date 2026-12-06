@@ -37,8 +37,16 @@ fi
 
 pkill -x agentview-bar 2>/dev/null || true
 RUNNING=$(pgrep -f "$PWD/$BIN" || true)
+. scripts/barJob.sh
+STATE=$(bar_job_state "$JOB" "$PWD/$BIN")
+if [ "$STATE" = stale ]; then
+  # The job runs the binary of a moved repo or another clone, so kickstart would never start this build.
+  echo "The launchd job runs AgentView from another folder: reloading it from $PWD."
+  launchctl bootout "$JOB" 2>/dev/null || true
+  STATE=missing
+fi
 # launchd starts AgentView at login and again whenever it crashes or is killed. Quit in the menu stops it until the next login or scripts/start.sh.
-if ! launchctl print "$JOB" >/dev/null 2>&1; then
+if [ "$STATE" = missing ]; then
   [ -n "$RUNNING" ] && kill $RUNNING && sleep 2
   mkdir -p "$(dirname "$AGENT")"
   cat > "$AGENT" <<PLIST
