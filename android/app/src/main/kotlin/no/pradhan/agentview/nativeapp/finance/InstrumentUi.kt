@@ -3,9 +3,7 @@ package no.pradhan.agentview.nativeapp.finance
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -28,6 +26,9 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ChartPoint
 import no.pradhan.agentview.nativeapp.ui.ChartSeries
 import no.pradhan.agentview.nativeapp.ui.Group
+import no.pradhan.agentview.nativeapp.ui.KeyValueItem
+import no.pradhan.agentview.nativeapp.ui.KeyValueList
+import no.pradhan.agentview.nativeapp.ui.KeyValueTone
 import no.pradhan.agentview.nativeapp.ui.LineChart
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageHeader
@@ -210,7 +211,7 @@ private fun InstrumentPrice(hub: Hub, page: InstrumentPage) {
         SectionHeader("Price")
         PriceControls(range, log, { range = it }, hub.priceScale::set)
         Group {
-            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 series.changeAbs?.let { c ->
                     Text(
                         "${sign(c)}${series.changePct?.let { " ${pct(it)}" } ?: ""}",
@@ -257,35 +258,27 @@ private fun InstrumentKeys(page: InstrumentPage) {
     val c = n.changes
     Column {
         SectionHeader("Key numbers")
-        Group {
-            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp5)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-                    Stat(
-                        "Last",
+        KeyValueList(
+            listOf(
+                KeyValueItem(
+                    "Last",
+                    listOfNotNull(
                         n.last?.let(value) ?: "-",
-                        Modifier.weight(1f),
-                        note = n.at?.let {
-                            time(it) + if (r?.stale == true && r.day != null) ", quote from ${r.day}" else ""
-                        } ?: ""
-                    )
-                    Stat("Day", pct(c.day), Modifier.weight(1f), tone(c.day), n.dayAbs?.let(::sign) ?: "")
+                        n.at?.let { time(it) + if (r?.stale == true && r.day != null) ", quote from ${r.day}" else "" }
+                    ).joinToString(" · ")
+                ),
+                KeyValueItem("Day", pct(c.day) + (n.dayAbs?.let { " (${sign(it)})" } ?: ""), kvTone(c.day)),
+                KeyValueItem("1M", pct(c.m1), kvTone(c.m1)),
+                KeyValueItem("YTD", pct(c.ytd), kvTone(c.ytd)),
+                KeyValueItem("1Y", pct(c.y1), kvTone(c.y1)),
+                KeyValueItem("5Y", pct(c.y5), kvTone(c.y5)),
+                KeyValueItem("10Y", pct(c.y10), kvTone(c.y10)),
+                KeyValueItem("52-week range", range52),
+            ) + listOfNotNull(
+                n.fromHighPct?.let {
+                    KeyValueItem("From high / low", "${pct(it)} / ${pct(n.fromLowPct)}", KeyValueTone.Muted)
                 }
-                listOf(
-                    listOf("1M" to c.m1, "YTD" to c.ytd),
-                    listOf("1Y" to c.y1, "5Y" to c.y5),
-                    listOf("10Y" to c.y10)
-                ).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-                        pair.forEach { (label, v) -> Stat(label, pct(v), Modifier.weight(1f), tone(v)) }
-                        if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                    }
-                }
-                Stat(
-                    "52-week range",
-                    range52,
-                    note = n.fromHighPct?.let { "${pct(it)} from high, ${pct(n.fromLowPct)} from low" } ?: ""
-                )
-            }
-        }
+            )
+        )
     }
 }

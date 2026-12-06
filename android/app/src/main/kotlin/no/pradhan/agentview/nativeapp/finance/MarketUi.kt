@@ -57,7 +57,7 @@ fun VixTerm(market: MarketData) {
             }
         )
         Group {
-            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 if (term.stress) Text(STRESS_NOTE, style = Type.caption, color = av.warn)
                 CurveChart(
                     term.points.map { CurvePoint(it.label, listOf(it.last, it.prev)) },

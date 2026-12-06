@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.finance
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +46,7 @@ import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.ShareBar
+import no.pradhan.agentview.nativeapp.ui.SettingsRow
 import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -104,17 +105,17 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
         load.data,
         marketLoad.data
     ) { load.data?.let { d -> marketLoad.data?.let { namedHoldings(d, it.watchlist) } ?: d } }
-    var range by rememberSaveable { mutableStateOf("1Y") }
-    var view by rememberSaveable { mutableStateOf("value") }
     var sort by rememberSaveable { mutableStateOf("value") }
     var fview by rememberSaveable { mutableStateOf(FINANCE_VIEWS[0]) }
     var symbol by rememberSaveable { mutableStateOf<String?>(null) }
+    var page by rememberSaveable { mutableStateOf<String?>(null) }
     val link by hub.financeLink.collectAsStateWithLifecycle()
     LaunchedEffect(
         link
     ) {
         link?.let {
             fview = it.financeView ?: FINANCE_VIEWS[0]
+            page = null
             symbol = it.symbol
             hub.financeLink.value = null
         }
@@ -189,6 +190,38 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             ) { symbol = null }
         }
     }
+    val portfolioPage = page?.takeIf { data != null && data.accounts.isNotEmpty() && (mine || it == "accounts") }
+    if (portfolioPage != null && data != null) {
+        BackHandler { page = null }
+        Column(Modifier.fillMaxSize()) {
+            PageHeader(PORTFOLIO_PAGES.getValue(portfolioPage), { page = null })
+            PageBody {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    val now = System.currentTimeMillis()
+                    when (portfolioPage) {
+                        "accounts" -> accounts(data, summary(data), mine, now)
+                        "holdings" -> {
+                            item(key = "allocation") { Allocation(data, marketLoad.data) }
+                            holdings(data, sort, open) { sort = it }
+                            item(key = "returns") { Returns(hub, data, now) }
+                        }
+                        "transactions" -> transactions(
+                            data,
+                            filter,
+                            limit,
+                            {
+                                filter = it
+                                limit = TXN_PAGE
+                            },
+                            { limit += TXN_PAGE }
+                        )
+                        else -> dividendsFees(data)
+                    }
+                }
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         val asOf = worldLoad.data?.takeIf { fview == "markets" && symbol == null }?.let(::marketsAsOf)
         PageHeader(
@@ -254,9 +287,14 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                     Modifier.fillMaxWidth().horizontalScroll(
                         rememberScrollState()
                     ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
                 ) {
-                    FINANCE_VIEWS.forEach { v -> Chip(FINANCE_VIEW_LABEL.getValue(v), { fview = v }, on = v == fview) }
+                    FINANCE_VIEWS.forEach { v ->
+                        Chip(FINANCE_VIEW_LABEL.getValue(v), {
+                            fview = v
+                            page = null
+                        }, on = v == fview)
+                    }
                 }
                 when (fview) {
                     "watchlist" -> WatchlistView(hub, marketLoad.data, marketLoad.error, mine, reloadMarket, open)
@@ -283,29 +321,12 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                             }
                         } else {
                             val now = System.currentTimeMillis()
-                            val s = summary(data)
-                            if (mine) item(key = "head") { Header(s) }
-                            accounts(data, s, mine, now)
                             if (mine) {
-                                item(
-                                    key = "value"
-                                ) { ValueChart(hub, data, range, view, now, { range = it }, { view = it }) }
-                                holdings(data, sort, open) { sort = it }
-                                item(key = "portfolio") { Portfolio(data, marketLoad.data, now) }
-                                transactions(
-                                    data,
-                                    filter,
-                                    limit,
-                                    {
-                                        filter = it
-                                        limit = TXN_PAGE
-                                    },
-                                    { limit += TXN_PAGE }
-                                )
-                                dividendsFees(data)
+                                item(key = "overview") { Overview(data, now) }
                             } else {
                                 item(key = "hidden") { PortfolioHidden { hub.portfolio.set(true) } }
                             }
+                            item(key = "rows") { PortfolioRows(data, mine) { page = it } }
                         }
                     }
                     "personal" -> LazyColumn(Modifier.fillMaxSize()) {
@@ -332,20 +353,6 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Header(s: Summary) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
-    ) {
-        Text("Total", style = Type.label, color = av.fgMuted)
-        Text(nok(s.totalNok), style = Type.display.merge(tnum), color = av.fg)
-        if (s.note.isNotEmpty()) Text(s.note, style = Type.caption, color = av.fgMuted)
-        ShareBar("Accounts", s.byAccount.slices(), ::nok)
-        ShareBar("Currencies", s.byCurrency.slices(), ::nok)
     }
 }
 
@@ -530,7 +537,7 @@ private fun TxnFilters(data: FinanceData, f: TxnFilter, many: Boolean, onFilter:
             Modifier.fillMaxWidth().horizontalScroll(
                 rememberScrollState()
             ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (many) {
@@ -634,4 +641,44 @@ private fun LazyListScope.dividendsFees(data: FinanceData) {
             state = { Text(nok(d.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
         )
     }
+}
+
+private val PORTFOLIO_PAGES = mapOf(
+    "accounts" to "Accounts",
+    "holdings" to "Holdings",
+    "transactions" to "Transactions",
+    "dividends" to "Dividends and fees",
+)
+
+// Under the overview: one row per page, each with one muted fact.
+@Composable
+private fun PortfolioRows(data: FinanceData, mine: Boolean, onPage: (String) -> Unit) {
+    Column {
+        SettingsRow(
+            "Accounts",
+            hint = accountsHint(data),
+            onClick = { onPage("accounts") }
+        )
+        if (mine) {
+            SettingsRow("Holdings", hint = "${holdingRows(data).size} holdings", onClick = { onPage("holdings") })
+            SettingsRow("Transactions", hint = "${data.txns.size} transactions", onClick = { onPage("transactions") })
+            val years = dividendsAndFees(data).years.size
+            if (years > 0) {
+                SettingsRow(
+                    "Dividends and fees",
+                    hint = if (years == 1) "1 year" else "$years years",
+                    onClick = { onPage("dividends") }
+                )
+            }
+        }
+    }
+}
+
+private fun accountsHint(data: FinanceData): String {
+    val n = data.accounts.size
+    val failed = data.accounts.count { it.lastError != null }
+    return listOfNotNull(
+        if (n == 1) "1 account" else "$n accounts",
+        if (failed > 0) "$failed sync failed" else null
+    ).joinToString(" · ")
 }

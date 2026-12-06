@@ -18,7 +18,7 @@
     <ID>CognitiveComplexMethod:ChangesUi.kt$@Composable private fun FileGroup( files: List&lt;GitFile&gt;, ops: GitOps, menu: @Composable androidx.compose.foundation.layout.ColumnScope.(GitFile, () -&gt; Unit) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:ChangesUi.kt$@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable fun ChangesPager( hub: Hub, paths: List&lt;String&gt;, start: Int, reviewed: Set&lt;String&gt;, onKeep: (String) -&gt; Unit, onReverted: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
-    <ID>CognitiveComplexMethod:Charts.kt$@Composable fun BarChart(rows: List&lt;BarRow&gt;, format: (Double) -&gt; String, label: String)</ID>
+    <ID>CognitiveComplexMethod:Charts.kt$@Composable fun BarChart(rows: List&lt;BarRow&gt;, format: (Double) -&gt; String, label: String, onSelect: ((String) -&gt; Unit)? = null)</ID>
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun CurveChart(points: List&lt;CurvePoint&gt;, lines: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun PairBars(rows: List&lt;PairRow&gt;, series: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
@@ -278,7 +278,7 @@
     <ID>CyclomaticComplexMethod:ChangesUi.kt$@Composable fun ChangesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:ChangesUi.kt$@Composable private fun ChangesList( hub: Hub, load: Loaded&lt;GitStatus&gt;, branch: BranchDiff?, basePicked: Boolean, onBases: () -&gt; Unit, picked: Picked, ops: GitOps, message: MutableState&lt;String&gt;, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, diffMenu: DiffMenu, onOpenFinding: (Finding) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
-    <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun BarChart(rows: List&lt;BarRow&gt;, format: (Double) -&gt; String, label: String)</ID>
+    <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun BarChart(rows: List&lt;BarRow&gt;, format: (Double) -&gt; String, label: String, onSelect: ((String) -&gt; Unit)? = null)</ID>
     <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun CurveChart(points: List&lt;CurvePoint&gt;, lines: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
     <ID>CyclomaticComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>

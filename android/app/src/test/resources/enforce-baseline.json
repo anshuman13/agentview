@@ -115,30 +115,6 @@
     "codex/wiki/WikiSheets.kt": {
         "local-part": 2
     },
-    "finance/FinanceUi.kt": {
-        "old-space-token": 2
-    },
-    "finance/InstrumentUi.kt": {
-        "old-space-token": 2
-    },
-    "finance/MarketsUi.kt": {
-        "local-part": 1,
-        "old-space-token": 5,
-        "raw-canvas": 3
-    },
-    "finance/MarketUi.kt": {
-        "old-space-token": 1
-    },
-    "finance/PortfolioUi.kt": {
-        "local-part": 1,
-        "old-space-token": 7
-    },
-    "finance/StockUi.kt": {
-        "old-space-token": 6
-    },
-    "finance/WatchlistUi.kt": {
-        "old-space-token": 1
-    },
     "net/Api.kt": {
         "package-direction": 3
     },

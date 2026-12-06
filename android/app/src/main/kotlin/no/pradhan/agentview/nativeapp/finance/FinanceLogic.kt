@@ -2,7 +2,9 @@ package no.pradhan.agentview.nativeapp.finance
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.ui.KeyValueTone
 import no.pradhan.agentview.nativeapp.ui.ShareSlice
+import no.pradhan.agentview.nativeapp.ui.StatTone
 import java.time.LocalDate
 
 private const val HUNDRED = 100
@@ -414,4 +416,17 @@ fun lineTone(change: Double): String = when {
     change > 0 -> "ok"
     change < 0 -> "err"
     else -> "accent"
+}
+
+// The gain or loss tone of a signed number for KeyValueList and StatTile; zero and missing stay plain.
+fun kvTone(n: Double?): KeyValueTone? = when {
+    n == null || n == 0.0 -> null
+    n > 0 -> KeyValueTone.Gain
+    else -> KeyValueTone.Loss
+}
+
+fun statTone(n: Double?): StatTone? = when (kvTone(n)) {
+    KeyValueTone.Gain -> StatTone.Gain
+    KeyValueTone.Loss -> StatTone.Loss
+    else -> null
 }

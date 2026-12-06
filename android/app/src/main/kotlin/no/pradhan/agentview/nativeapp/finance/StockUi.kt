@@ -38,6 +38,9 @@ import no.pradhan.agentview.nativeapp.ui.ChartSeries
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.KeyValueItem
+import no.pradhan.agentview.nativeapp.ui.KeyValueList
+import no.pradhan.agentview.nativeapp.ui.KeyValueTone
 import no.pradhan.agentview.nativeapp.ui.LineChart
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageHeader
@@ -230,7 +233,7 @@ private fun PriceBlock(
         SectionHeader("Price")
         PriceControls(range, log, onRange, onLog)
         Group {
-            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 series.changeAbs?.let { c ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
@@ -283,19 +286,14 @@ internal fun PriceControls(range: String, log: Boolean, onRange: (String) -> Uni
         Modifier.fillMaxWidth().horizontalScroll(
             rememberScrollState()
         ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically
     ) {
         STOCK_RANGES.forEach { r -> Chip(r, { onRange(r) }, on = r == range) }
-        Spacer(Modifier.width(Tokens.sp3))
+        Spacer(Modifier.width(Tokens.sp4))
         Chip("Linear", { onLog(false) }, on = !log)
         Chip("Log", { onLog(true) }, on = log)
     }
-}
-
-@Composable
-private fun StatRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6), content = content)
 }
 
 @Composable
@@ -304,61 +302,43 @@ private fun KeyBlock(k: KeyNumbers, currency: String) {
     val range52 = if (k.high52 != null && k.low52 != null) "${num(k.low52)} - ${num(k.high52)}" else "-"
     Column {
         SectionHeader("Key numbers")
-        Group {
-            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp5)) {
-                StatRow {
-                    Stat(
-                        "Last",
-                        k.last?.let {
-                            "${num(it)}$cur"
-                        } ?: "-",
-                        Modifier.weight(1f),
-                        note = k.at?.let {
+        KeyValueList(
+            listOfNotNull(
+                KeyValueItem(
+                    "Last",
+                    listOfNotNull(
+                        k.last?.let { "${num(it)}$cur" } ?: "-",
+                        k.at?.let {
                             time(it) + if (quoteSession(it, currency) == "after hours") ", after hours" else ""
-                        } ?: ""
-                    )
-                    Stat(
-                        "Day",
-                        k.dayAbs?.let(::sign) ?: "-",
-                        Modifier.weight(1f),
-                        tone(k.dayAbs),
-                        k.dayPct?.let { pct(it) } ?: ""
-                    )
-                }
-                StatRow {
-                    Stat("YTD", pct(k.ytdPct), Modifier.weight(1f), tone(k.ytdPct))
-                    Stat("Dividend yield", plainPct(k.divYield), Modifier.weight(1f))
-                }
-                Stat(
-                    "52-week range",
-                    range52,
-                    note = k.fromHighPct?.let {
-                        "${pct(it)} from high, ${pct(k.fromLowPct)} from low"
-                    } ?: ""
-                )
-                Stat(
-                    "Volatility",
-                    "${plainPct(k.hv)} / ${plainPct(k.iv)}",
-                    note = if (k.ivFromOptions) {
-                        "Historical 30 days / implied from options"
-                    } else {
-                        "Historical 30 days / implied"
-                    }
-                )
+                        }
+                    ).joinToString(" · ")
+                ),
+                KeyValueItem(
+                    "Day",
+                    (k.dayAbs?.let(::sign) ?: "-") + (k.dayPct?.let { " (${pct(it)})" } ?: ""),
+                    kvTone(k.dayAbs)
+                ),
+                KeyValueItem("YTD", pct(k.ytdPct), kvTone(k.ytdPct)),
+                KeyValueItem("52-week range", range52),
+                k.fromHighPct?.let {
+                    KeyValueItem("From high / low", "${pct(it)} / ${pct(k.fromLowPct)}", KeyValueTone.Muted)
+                },
+                KeyValueItem("Dividend yield", plainPct(k.divYield)),
+                KeyValueItem(
+                    if (k.ivFromOptions) "Volatility, 30 days / from options" else "Volatility, 30 days / implied",
+                    "${plainPct(k.hv)} / ${plainPct(k.iv)}"
+                ),
                 k.position?.let { p ->
                     val gain = p.gainNok?.let { g ->
-                        "${if (g > 0) "+" else ""}${nok(
-                            g
-                        )}${p.gainPct?.let { " (${pct(it)})" } ?: ""}"
+                        "${if (g > 0) "+" else ""}${nok(g)}${p.gainPct?.let { " (${pct(it)})" } ?: ""}"
                     }
-                    Stat(
+                    KeyValueItem(
                         "My position",
-                        p.valueNok?.let(::nok) ?: qty(p.quantity),
-                        note = listOfNotNull("${qty(p.quantity)} shares", gain).joinToString(", ")
+                        listOfNotNull(p.valueNok?.let(::nok), "${qty(p.quantity)} shares", gain).joinToString(", ")
                     )
-                }
-            }
-        }
+                },
+            )
+        )
     }
 }
 
@@ -367,8 +347,10 @@ private fun EarningsBlock(e: Earnings?) {
     Column {
         SectionHeader("Earnings")
         Group {
-            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-                e?.nextDate?.takeIf { it.isNotEmpty() }?.let { Stat("Next date", longDay(it)) }
+            Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+                e?.nextDate?.takeIf { it.isNotEmpty() }?.let {
+                    KeyValueList(listOf(KeyValueItem("Next date", longDay(it))))
+                }
                 if (e != null && e.summary.isNotEmpty()) {
                     val kind = when (e.kind) { "recap" -> "Recap"
                         "preview" -> "Preview"
@@ -448,7 +430,7 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: 
             )
         } else {
             Group {
-                Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+                Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                     Text(
                         "Expiry ${longDay(s.expiry)} · strike ${num(s.strike)} · as of ${asOf(s.at)}",
                         style = Type.caption,

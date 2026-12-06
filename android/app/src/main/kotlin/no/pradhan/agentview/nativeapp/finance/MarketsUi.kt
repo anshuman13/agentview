@@ -1,19 +1,16 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -23,16 +20,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.BarChart
+import no.pradhan.agentview.nativeapp.ui.BarRow
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.HeatLegend
@@ -60,9 +56,6 @@ private const val SMALL_PRICE_DECIMALS = 4
 private const val MACRO_COLS = 2
 private const val PRICE_W_STEPS = 19
 private const val MOVERS_SHOWN = 5
-private const val SECTOR_NAME_STEPS = 3
-private const val BAR_H_STEPS = 5
-private const val MIN_BAR_SCALE = 0.01
 private const val TRILLION = 1e12
 private const val BILLION = 1e9
 
@@ -193,74 +186,34 @@ private fun MoverRow(r: WorldRow, onOpen: (String) -> Unit) = ListRow(
 )
 
 private val SECTOR_RANGES = listOf("day" to "Day", "m1" to "1M", "ytd" to "YTD")
-private val SECTOR_NAME_W = Tokens.sp20 * SECTOR_NAME_STEPS
-private val BAR_H = Tokens.sp1 * BAR_H_STEPS
 
 // US sectors: signed bars from a centre line, scaled to the largest change in the chosen range; a row opens the ETF.
 @Composable
 private fun Sectors(world: WorldView, at: Long?, fold: Fold, onOpen: (String) -> Unit) {
     Column {
         Head("US sectors", world.sectors, at, fold)
-        if (fold.open) SectorBars(world, onOpen)
+        if (fold.open) SectorChanges(world, onOpen)
     }
 }
 
 @Composable
-private fun SectorBars(world: WorldView, onOpen: (String) -> Unit) {
+private fun SectorChanges(world: WorldView, onOpen: (String) -> Unit) {
     var range by rememberSaveable { mutableStateOf("day") }
     val rows = sectorRows(world, range)
-    val max = maxOf(rows.maxOfOrNull { Math.abs(it.value ?: 0.0) } ?: 0.0, MIN_BAR_SCALE)
-    val gain = av.gain
-    val loss = av.loss
-    val axis = av.border
     Column {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
             SECTOR_RANGES.forEach { (v, label) -> Chip(label, { range = v }, on = range == v) }
         }
-        rows.forEach { r ->
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    onOpen(
-                        r.key
-                    )
-                }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp3)
-                    .semantics(
-                        mergeDescendants = true
-                    ) { contentDescription = "${r.name} (${r.symbol}) ${pctText(r.value)}" },
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    r.name,
-                    style = Type.caption,
-                    color = av.fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(SECTOR_NAME_W)
-                )
-                Canvas(Modifier.weight(1f).height(BAR_H)) {
-                    val mid = size.width / 2
-                    drawLine(axis, Offset(mid, 0f), Offset(mid, size.height), strokeWidth = 1f)
-                    r.value?.let { v ->
-                        val w = (Math.abs(v) / max * mid).toFloat()
-                        drawRect(
-                            if (v < 0) loss else gain,
-                            topLeft = Offset(if (v < 0) mid - w else mid, 0f),
-                            size = Size(w, size.height)
-                        )
-                    }
-                }
-                Text(
-                    pctText(r.value),
-                    style = Type.caption.merge(tnum),
-                    color = tone(r.value),
-                    modifier = Modifier.widthIn(min = Tokens.sp2 * 14),
-                    textAlign = TextAlign.End
-                )
-            }
+        Box(Modifier.padding(horizontal = Tokens.listPad)) {
+            BarChart(
+                rows.mapNotNull { r -> r.value?.let { BarRow(r.key, r.name, it) } },
+                format = { pctText(it).removePrefix("+") },
+                label = "US sectors, change in percent",
+                onSelect = onOpen,
+            )
         }
     }
 }
@@ -297,7 +250,7 @@ private fun LazyListScope.companies(s: WorldSection, view: String, at: Long?, fo
             if (!fold.open) return@Column
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
                 listOf(
                     "heatmap" to "Heatmap",
@@ -328,7 +281,7 @@ private fun CompaniesHeat(s: WorldSection, rows: List<WorldRow>, onOpen: (String
             top = Tokens.sp2,
             bottom = Tokens.sp8
         ),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp3)
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         HeatLegend()
         if (sized.isNotEmpty()) {

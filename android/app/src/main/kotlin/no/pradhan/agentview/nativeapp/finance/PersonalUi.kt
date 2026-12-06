@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -33,6 +32,7 @@ import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PairBars
 import no.pradhan.agentview.nativeapp.ui.PairRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.StatTile
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -61,17 +61,18 @@ private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
 private fun monthLabel(month: String) = runCatching { YearMonth.parse(month).format(MONTH) }.getOrDefault(month)
 private fun extrasText(p: Payslip) = p.extras.joinToString(", ") { "${it.label} ${amount(it.amount)}" }
 
-private data class StatItem(val label: String, val value: String, val note: String = "", val color: Color? = null)
+private data class StatItem(val label: String, val value: String, val note: String = "")
 
 @Composable
 private fun Stats(vararg stats: StatItem) {
-    Group {
-        Column(Modifier.padding(Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-            stats.toList().chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-                    pair.forEach { s -> Stat(s.label, s.value, Modifier.weight(1f), s.color ?: av.fg, s.note) }
-                    if (pair.size == 1) Column(Modifier.weight(1f)) {}
-                }
+    Column(
+        Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
+    ) {
+        stats.toList().chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
+                pair.forEach { s -> StatTile(s.label, s.value, Modifier.weight(1f), note = s.note.ifEmpty { null }) }
+                if (pair.size == 1) Column(Modifier.weight(1f)) {}
             }
         }
     }
@@ -266,8 +267,7 @@ private fun LazyListScope.budget(data: PersonalData, onEdit: OnEdit) {
             StatItem(
                 "Surplus",
                 nok(b.surplus),
-                "savings rate ${pct(b.savingsRatePct)}",
-                if (b.surplus != null && b.surplus < 0) av.loss else null
+                "savings rate ${pct(b.savingsRatePct)}"
             ),
         )
     }

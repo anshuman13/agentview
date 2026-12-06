@@ -222,19 +222,22 @@ fun StatTone.color(c: AvColors) = when (this) {
     StatTone.Flat, StatTone.None -> c.fgMuted
 }
 
-// One number with its label and the change that explains it; the change carries a sign, never colour alone.
+// One number with its label and the change that explains it; the change carries a sign, never colour alone. tone
+// colours the value itself, for a number that is a gain or loss on its own.
 @Composable
 fun StatTile(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
     change: StatChange? = null,
-    note: String? = null
+    note: String? = null,
+    tone: StatTone? = null
 ) {
     val c = av
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         Text(label, style = Type.caption, color = c.fgMuted)
-        Text(value, style = Type.title, color = c.fg, maxLines = 1)
+        val valueColor = tone?.takeIf { it == StatTone.Gain || it == StatTone.Loss }?.color(c) ?: c.fg
+        Text(value, style = Type.title, color = valueColor, maxLines = 1)
         val text = change?.text.orEmpty()
         if (text.isNotEmpty() || note != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {

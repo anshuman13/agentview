@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -386,9 +387,10 @@ fun LineChart(
     }
 }
 
-// Signed horizontal bars around one zero line, gains in ok and losses in err, each with its signed value.
+// Signed horizontal bars around one zero line, gains in ok and losses in err, each with its signed value. With
+// onSelect each row is a 48dp target that opens its key.
 @Composable
-fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String) {
+fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String, onSelect: ((String) -> Unit)? = null) {
     if (rows.isEmpty()) {
         ChartEmpty()
         return
@@ -404,6 +406,7 @@ fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String) {
         rows.forEach { r ->
             val text = "${if (r.value > 0) "+" else ""}${format(r.value)}"
             Row(
+                modifier = pickRow(onSelect, r.key),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
             ) {
@@ -836,3 +839,6 @@ fun treemap(tiles: List<Tile>, width: Double, height: Double): List<Rect> {
     }
     return out
 }
+
+private fun pickRow(onSelect: ((String) -> Unit)?, key: String): Modifier =
+    if (onSelect == null) Modifier else Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable { onSelect(key) }

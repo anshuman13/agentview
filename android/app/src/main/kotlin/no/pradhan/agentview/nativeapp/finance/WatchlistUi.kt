@@ -175,7 +175,7 @@ fun WatchlistView(
                     Modifier.fillMaxWidth().horizontalScroll(
                         rememberScrollState()
                     ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
                 ) {
                     WATCH_SORTS.forEach { s -> Chip(SORT_LABEL[s] ?: s, { sort = s }, on = s == sort) }
                 }
