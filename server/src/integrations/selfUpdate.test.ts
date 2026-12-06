@@ -64,9 +64,12 @@ describe('appUpdater', () => {
     let finish: (code: number) => void = () => undefined;
     const deps = {
       run: git({ 'rev-parse HEAD': 'head1\n', 'diff --name-only': diff }),
-      spawn: (cmd: string[], o: { env: Record<string, string | undefined> }) => {
+      spawn: (cmd: string[], o: { env: Record<string, string | undefined>; signal?: AbortSignal }) => {
         spawns.push({ cmd, jobs: o.env.CARGO_BUILD_JOBS });
-        return new Promise<number>((r) => (finish = r));
+        return new Promise<number>((r) => {
+          finish = r;
+          o.signal?.addEventListener('abort', () => r(143));
+        });
       },
       notify: (t: string) => notes.push(t),
       app,
@@ -75,6 +78,7 @@ describe('appUpdater', () => {
       log: path.join(dir, 'log'),
       off: () => false,
       now: () => 0,
+      limit: 30 * 60_000,
     };
     return { deps, notes, spawns, finish: (c: number) => finish(c) };
   };
@@ -140,5 +144,13 @@ describe('appUpdater', () => {
     expect(script.indexOf(`cp -R`)).toBeLessThan(script.indexOf(`rm -rf "${t.deps.app}" `));
     expect(script).toEndWith(`mv "${t.deps.app}.new" "${t.deps.app}"`);
     t.finish(0);
+  });
+
+  it('stops a build that hangs and says so', async () => {
+    const t = setup('web/a.ts\n');
+    const app = appUpdater({ ...t.deps, limit: 5 });
+    expect(await app.build()).toBe(false);
+    expect(t.notes).toEqual(['Desktop app build took too long and was stopped, see ~/.agentview/app-update.log.']);
+    expect(await app.state()).toBe('ready');
   });
 });

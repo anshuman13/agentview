@@ -50,12 +50,21 @@ export async function appStale(run: Run = sh, stamp = STAMP) {
 export type AppState = 'ready' | 'building' | 'current' | 'none';
 export type Spawn = (
   cmd: string[],
-  opts: { cwd: string; env: Record<string, string | undefined>; log: string },
+  opts: { cwd: string; env: Record<string, string | undefined>; log: string; signal?: AbortSignal },
 ) => Promise<number>;
 
-const spawnLogged: Spawn = (cmd, { cwd, env, log }) => {
+// Its own process group, so an abort stops the whole build (cargo, vite), not only the shell.
+const spawnLogged: Spawn = (cmd, { cwd, env, log, signal }) => {
   const fd = openSync(log, 'w');
-  return Bun.spawn(cmd, { cwd, env, stdout: fd, stderr: fd }).exited;
+  const proc = Bun.spawn(cmd, { cwd, env, stdout: fd, stderr: fd, detached: true });
+  signal?.addEventListener('abort', () => {
+    try {
+      process.kill(-proc.pid, 'SIGTERM');
+    } catch {
+      /* the build already ended */
+    }
+  });
+  return proc.exited;
 };
 
 const notifyMac = (text: string) =>
@@ -76,6 +85,7 @@ type AppDeps = {
   log: string;
   off: () => boolean;
   now: () => number;
+  limit: number;
 };
 
 // The installed desktop app: whether it is older than the UI, a notification once per installed build, and a build the user starts.
@@ -90,6 +100,7 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     log: path.join(os.homedir(), '.agentview/app-update.log'),
     off,
     now: Date.now,
+    limit: 30 * 60_000,
     ...over,
   };
   let cached: { at: number; stale: boolean } | null = null;
@@ -119,17 +130,25 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
       const next = `${d.app}.new`;
       const script = `bun run --cwd app build && rm -rf "${next}" && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${next}" && rm -rf "${d.app}" && mv "${next}" "${d.app}"`;
       const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
-      const ok =
-        (await d.spawn(['nice', '-n', '15', 'sh', '-c', script], {
+      // A build that hangs is stopped, or the status bar would say "Building desktop app" for good.
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), d.limit);
+      const code = await d
+        .spawn(['nice', '-n', '15', 'sh', '-c', script], {
           cwd: REPO,
           env: { ...process.env, CARGO_BUILD_JOBS: '2' },
           log: d.log,
-        })) === 0;
+          signal: stop.signal,
+        })
+        .finally(() => clearTimeout(timer));
+      const ok = code === 0 && !stop.signal.aborted;
       if (ok) writeFileSync(d.stamp, head);
       await d.notify(
         ok
           ? 'New desktop app installed: reopen AgentView.'
-          : 'Desktop app build failed, see ~/.agentview/app-update.log.',
+          : stop.signal.aborted
+            ? 'Desktop app build took too long and was stopped, see ~/.agentview/app-update.log.'
+            : 'Desktop app build failed, see ~/.agentview/app-update.log.',
       );
       return ok;
     })()
