@@ -101,6 +101,8 @@ function onInit(m: Extract<ServerMessage, { type: 'init' }>) {
 }
 
 function onEvent(m: Extract<ServerMessage, { type: 'event' }>) {
+  // Before the shown chat's init, events carry no chat id and may belong to the chat just left.
+  if (!view.settled) return;
   set((s) => {
     const cur = s.events;
     let i = cur.length - 1;

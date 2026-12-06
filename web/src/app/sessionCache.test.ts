@@ -201,14 +201,14 @@ describe('session cache', () => {
     expect(ids()).toEqual(['b0', 'b1', 'b2']);
   });
 
-  it('shows a live event before init without changing the cache', () => {
+  it('drops a live event before init, since it may belong to the chat just left', () => {
     live('a', 'b');
     init('a', rows('a', 2));
     view('b');
     init('b', rows('b', 1));
     view('a');
     emit({ type: 'event', event: ev('late') });
-    expect(ids()).toEqual(['a0', 'a1', 'late']);
+    expect(ids()).toEqual(['a0', 'a1']);
     view('b');
     expect(ids()).toEqual(['b0']);
     init('b', rows('b', 1));

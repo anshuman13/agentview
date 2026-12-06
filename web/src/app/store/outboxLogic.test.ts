@@ -7,6 +7,7 @@ import {
   parseOutbox,
   queuedCommand,
   queuedFor,
+  sendTarget,
   type Queued,
 } from './outboxLogic';
 
@@ -78,5 +79,16 @@ describe('outbox', () => {
     ).toBe(true);
     expect(sent).toEqual(['1', '2', '2', '3']);
     expect(list).toEqual([]);
+  });
+});
+
+describe('sendTarget', () => {
+  it('queues for the shown chat while its init has not arrived', () => {
+    expect(sendTarget('old', 'new')).toEqual({ chat: 'new', queue: true });
+  });
+
+  it('posts to the session when it is the chat on screen or none is shown yet', () => {
+    expect(sendTarget('a', 'a')).toEqual({ chat: 'a', queue: false });
+    expect(sendTarget('a', '')).toEqual({ chat: 'a', queue: false });
   });
 });

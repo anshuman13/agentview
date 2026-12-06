@@ -1,9 +1,9 @@
 import type { ClientMessage } from '../../../../shared/protocol';
 import { apiUrl } from '../api';
 import { cid, getState, notice, OUTBOX_KEY, set, uid } from './core';
-import { addQueued, cancelQueued, flushQueue, queuedCommand, type Queued } from './outboxLogic';
+import { addQueued, cancelQueued, flushQueue, queuedCommand, sendTarget, type Queued } from './outboxLogic';
 import { markSeen } from './seen';
-import { showCached } from './view';
+import { showCached, view } from './view';
 import { connect } from './stream';
 import { postCommand } from './storeApi';
 
@@ -90,9 +90,9 @@ function deliver(
   onLost: () => void,
 ) {
   const { session, ui, outbox } = getState();
-  const chat = session.id;
-  // While the stream is down, or older messages wait, the message joins the outbox so order holds.
-  if (!ui.connected || outbox.length > 0) {
+  const { chat, queue } = sendTarget(session.id, view.shownId);
+  // While the stream is down, older messages wait, or the shown chat has not settled, the message joins the outbox so order holds.
+  if (queue || !ui.connected || outbox.length > 0) {
     const next = addQueued(outbox, {
       id: msg.id,
       chat,
