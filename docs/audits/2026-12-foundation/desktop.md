@@ -282,7 +282,8 @@ live Mac.
 
 ### DESK-14: Quit stops the server but leaves the agent host and its CLI processes running, and its own kill never fires
 
-- Status: `confirmed`, code read end to end for both halves.
+- Status: `confirmed`, code read end to end for both halves. Second half (the dead SIGKILL) fixed: see the fix line.
+  The first half (the detached host survives Quit) stays open in [specs/reliability.md](specs/reliability.md).
 - Harm: `wrong result`. Two separate things go wrong on Quit. First, `stop()` kills only the API server's and relay's
   process groups; the agent host is spawned `detached: true` into its own group on purpose, so it survives, together
   with every Claude and Codex CLI process it owns. After Quit, those keep running turns and writing to transcripts
@@ -304,6 +305,10 @@ live Mac.
   deadline, rather than scheduling on a run loop that is about to stop), and ask the host to shut down cleanly through
   the server's own restart path before killing it, so `restore.json` is written (the same save that SR-01 and DS-09
   are about).
+- Fixed (second half): `applicationWillTerminate` calls `Child.stopNow()`, which uses `stopGroup` in
+  `app/menubar/Health.swift`: SIGTERM to the group, poll the pid (`waitpid` with `WNOHANG`, then `kill(p, 0)`) up to
+  5 s, then SIGKILL the group synchronously. The old `stop()` with its `asyncAfter` is deleted. `app/menubar/check.sh`
+  runs it against a child that traps SIGTERM (it failed first with the SIGKILL removed). The host half is still open.
 
 ### DESK-15: the server and relay logs the menu bar app writes grow without limit and are never backed up or trimmed
 

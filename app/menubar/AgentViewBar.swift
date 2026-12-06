@@ -76,12 +76,14 @@ final class Child {
     }
   }
 
-  func stop() {
+  // The quit path: the run loop stops after applicationWillTerminate, so a SIGKILL scheduled on it would never run.
+  func stopNow() {
     stopping = true
     guard pid > 0 else { return }
-    kill(-pid, SIGTERM)
-    let p = pid
-    DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in if self?.pid == p { kill(-p, SIGKILL) } }
+    source?.cancel()
+    source = nil
+    stopGroup(pid, within: 5)
+    pid = 0
   }
 
   func restart() {
@@ -227,7 +229,7 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 
   func applicationWillTerminate(_ n: Notification) {
-    [server, relay].forEach { $0.stop() }
+    [server, relay].forEach { $0.stopNow() }
   }
 
   func setAwake(_ on: Bool) {

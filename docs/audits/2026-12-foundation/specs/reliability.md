@@ -22,7 +22,8 @@ binary (DESK-17).
 - When the stream has been down for a few seconds in the bundled app, a panel says the server is not running and
   offers starting it from the menu bar app or switching Macs.
 - Quit asks the server to shut down the host cleanly (so `restore.json` is written), then waits for the pids with a
-  deadline before killing them.
+  deadline before killing them. The wait and kill half is done (`stopGroup` in `app/menubar/Health.swift`); asking
+  the host to shut down is still open.
 - `scripts/start.sh` reloads the launchd job when its `Program` is not the current repo's binary.
 
 ## Acceptance criteria
