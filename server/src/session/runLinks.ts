@@ -58,7 +58,7 @@ export class RunLinks {
     const build = runs.buildFor(this.s.id);
     if (build) {
       if (!build.clearing) runs.addRound(build.id, { n: build.rounds.length + 1, ...result });
-      void this.s.build.record(result.outcome, turn.lastError);
+      void this.s.build.record(result.outcome, turn.lastError, Boolean(r.interrupted));
     }
     if (this.compareRun) {
       runs.addRound(this.compareRun, { n: 0, ...result });

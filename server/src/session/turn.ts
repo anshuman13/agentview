@@ -50,11 +50,11 @@ export class Turn {
 
   result(r: TurnResult) {
     const s = this.s;
-    // Send now stopped this turn on purpose: an error is the stop itself, and the message it cancelled is sent again.
+    // Stop, a steer or Send now ended this turn on purpose: an error is the stop itself, and a message Send now cancelled is sent again.
     const sentNow = this.sendingNow;
     this.sendingNow = undefined;
-    const stopped = Boolean(sentNow) && !r.ok;
-    if (stopped) r = { ...r, isError: false, ok: true, text: '' };
+    const stopped = (Boolean(sentNow) || Boolean(r.interrupted)) && !r.ok;
+    if (stopped) r = { ...r, isError: false, ok: true, text: '', interrupted: true };
     const cancelled = stopped ? s.waiting.pending.find((e) => e.id === sentNow) : undefined;
     if (cancelled) s.waiting.pending = s.waiting.pending.filter((e) => e !== cancelled);
     // Before a switch to the other account the messages stay held, since the CLI that has them is replaced.

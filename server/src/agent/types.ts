@@ -23,7 +23,8 @@ export type RunningTask = { toolUseId: string; tool: string; description: string
 
 export type History = { events: ChatEvent[]; context: number | null; cache: CacheInfo | null };
 
-export type TurnResult = { id: string; ok: boolean; text: string; tokens?: TurnTokens; isError: boolean };
+// interrupted: the turn ended because it was stopped or steered, so its error is the stop itself.
+export type TurnResult = { id: string; ok: boolean; text: string; tokens?: TurnTokens; isError: boolean; interrupted?: boolean };
 
 // What a session asks of the agent behind it.
 export interface AgentDriver {

@@ -67,6 +67,8 @@ export class ClaudeDriver implements AgentDriver {
   readonly unattended: boolean;
   dirs: string[];
   private lean = false;
+  // An interrupt was sent during this turn (Stop, Send now, a steer).
+  private interrupting = false;
 
   constructor(private host: AgentHost, o: ClaudeOptions = {}) {
     this.resume = o.resume;
@@ -388,6 +390,7 @@ export class ClaudeDriver implements AgentDriver {
 
   // The SDK takes cancelQueued at runtime but its types leave the option out.
   async interrupt(cancelQueued = false) {
+    if (this.host.state.session.running) this.interrupting = true;
     await (this.q as unknown as { interrupt(o: { cancelQueued: boolean }): Promise<unknown> } | null)?.interrupt({ cancelQueued });
   }
 
@@ -482,6 +485,14 @@ export class ClaudeDriver implements AgentDriver {
   private onResult(msg: Extract<SDKMessage, { type: 'result' }>) {
     this.live.end();
     const ok = msg.subtype === 'success';
-    this.host.turnResult({ id: msg.uuid, ok, text: ok ? msg.result : `Turn ended: ${msg.subtype}${'errors' in msg && msg.errors[0] ? `: ${msg.errors[0]}` : ''}`, tokens: claudeTokens(this.state.session.model ?? '', msg.usage), isError: msg.is_error });
+    const interrupted = msg.subtype === 'error_during_execution' && (this.interrupting || this.host.state.session.stopping || interruptedResult(msg));
+    this.interrupting = false;
+    this.host.turnResult({ id: msg.uuid, ok, text: ok ? msg.result : `Turn ended: ${msg.subtype}${'errors' in msg && msg.errors[0] ? `: ${msg.errors[0]}` : ''}`, tokens: claudeTokens(this.state.session.model ?? '', msg.usage), isError: msg.is_error, ...(interrupted && { interrupted }) });
   }
+}
+
+// The CLI's own signs that a turn was cut short by the user: an aborted tool or stream, or a user message during a tool call.
+export function interruptedResult(msg: { terminal_reason?: string; errors?: string[] }) {
+  if (msg.terminal_reason === 'aborted_tools' || msg.terminal_reason === 'aborted_streaming') return true;
+  return (msg.errors ?? []).some((e) => e.includes('stop_reason=tool_use') && e.includes('result_type=user'));
 }

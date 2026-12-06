@@ -16,6 +16,8 @@ export class BuildLoop {
   private waitTimer: NodeJS.Timeout | null = null;
   private stopped = false;
   private stalls = 0;
+  // An interrupted task turn waits to be sent again.
+  private redo = false;
   // The session the pending /clear was sent from.
   private clearFrom: string | null = null;
   // The task last sent and how many times in a row, until you resume.
@@ -69,7 +71,7 @@ export class BuildLoop {
   }
 
   // A turn of the chat ended while its build run is open.
-  async record(outcome: RoundOutcome, failed: boolean) {
+  async record(outcome: RoundOutcome, failed: boolean, interrupted = false) {
     const run = this.run;
     if (!run) return;
     const { runs } = this.s;
@@ -95,6 +97,10 @@ export class BuildLoop {
       runs.update(run.id, { state: 'paused', why: `${WAITING_RESET} at ${hhmm(reset)}`, nextAt: reset + 60_000, pausing: false });
       return this.armWait();
     }
+    // A task turn you stopped or steered goes again, once any message the steer sent has had its turn.
+    if (interrupted && run.state === 'running' && run.phase === 'task' && !run.pausing) this.redo = true;
+    if (this.redo && run.state === 'running') return this.again(run);
+    this.redo = false;
     if (run.phase === 'spec') return this.specWritten(run, failed);
     // A message from you answers a blocked task or a failed turn, and the run goes on.
     if (run.state === 'paused' && (run.why === BLOCKED || run.why === FAILED)) runs.update(run.id, { state: 'running', why: '' });
@@ -194,13 +200,21 @@ export class BuildLoop {
     this.s.enqueue('/clear');
   }
 
-  private async sendStep(run: ChatRun) {
+  private again(run: ChatRun) {
+    setImmediate(() => {
+      if (this.s.state.session.running || this.run?.id !== run.id) return;
+      this.redo = false;
+      void this.sendStep(run, true);
+    });
+  }
+
+  private async sendStep(run: ChatRun, again = false) {
     if (!run.spec) return;
     if (this.s.runs.holdSteps) return void (this.held = 'step');
     if (run.phase === 'more') return this.send(moreBrief(run.spec, run.until ?? Date.now()));
     const tasks = specTasks(await readFile(this.abs(run.spec), 'utf8').catch(() => ''));
     const n = tasks.filter((t) => t.done).length + 1;
-    this.sent = { n, times: this.sent.n === n ? this.sent.times + 1 : 1 };
+    if (!again) this.sent = { n, times: this.sent.n === n ? this.sent.times + 1 : 1 };
     if (this.sent.times > MAX_SENDS) return this.s.runs.update(run.id, { state: 'paused', why: REPEATED });
     const usage = this.usage(run);
     this.s.runs.update(run.id, { helpers: buildHelpers(usage) });

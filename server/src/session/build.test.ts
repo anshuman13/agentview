@@ -194,3 +194,50 @@ describe('build round usage', () => {
     expect(taskBrief('.claude/specs/x.md', 1, 2, true, usage, T0)).toContain('work alone, without helper agents.');
   });
 });
+
+test('an interrupted task turn sends the same task again after the steered turn, without a clear or a pause', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-interrupt-');
+  await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n- [ ] 2. Two\n');
+  const { loop, run, s } = fake(null);
+  const enqueue = vi.fn();
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => {} });
+  Object.assign(run, { spec: 'x.md', auto: false });
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+  // Stop with nothing waiting: the task goes again at once.
+  await loop.record('progress', false, true);
+  await settle();
+  expect(enqueue).toHaveBeenCalledTimes(1);
+  expect(enqueue.mock.calls[0][0]).toContain('Build run, task 1 of 2');
+  // A steer: its message has the next turn, and the task follows that turn.
+  enqueue.mockClear();
+  s.state.session.running = true;
+  await loop.record('progress', false, true);
+  await settle();
+  expect(enqueue).not.toHaveBeenCalled();
+  s.state.session.running = false;
+  await loop.record('progress', false);
+  await settle();
+  expect(enqueue).toHaveBeenCalledTimes(1);
+  expect(enqueue.mock.calls[0][0]).toContain('Build run, task 1 of 2');
+  expect(run).toMatchObject({ state: 'running' });
+  expect(run.clearing).toBeFalsy();
+  // Sent again more often than a repeat allows, it still does not pause as repeated.
+  for (let i = 0; i < 4; i++) {
+    await loop.record('progress', false, true);
+    await settle();
+  }
+  expect(run.state).toBe('running');
+});
+
+test('a build stopped with its Stop control does not send the task again', async () => {
+  const { loop, run, s } = fake(null);
+  const enqueue = vi.fn();
+  Object.assign(s, { enqueue, pushEvent: () => {}, interrupt: async () => {} });
+  Object.assign(run, { spec: 'x.md' });
+  Object.assign(s.runs, { end: () => Object.assign(run, { state: 'done' }) });
+  loop.control('stop');
+  await loop.record('progress', false, true);
+  await new Promise((r) => setTimeout(r, 20));
+  expect(enqueue).not.toHaveBeenCalled();
+});

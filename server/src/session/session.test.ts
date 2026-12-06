@@ -157,6 +157,73 @@ describe('AgentSession turns', () => {
     expect(s.state.events.at(-1)).toMatchObject({ id: 'q1', queued: false });
   });
 
+  describe('an interrupted turn reads as a quiet stop', () => {
+    const quiet = (s: AgentSession) => {
+      expect(s.state.events.filter((e) => e.kind === 'result').at(-1)).toMatchObject({ isError: false, text: '' });
+      expect(s.failed).toBe(false);
+    };
+    const ended = (extra: Record<string, unknown>) => ({ type: 'result', subtype: 'error_during_execution', uuid: 'r1', errors: [], total_cost_usd: 0, is_error: true, ...extra });
+
+    it('after Stop', async () => {
+      const { s, handle } = fakeSession();
+      s.sendPrompt('long task');
+      (s.driver as unknown as { input: { clear(): void } }).input.clear();
+      await s.interrupt();
+      handle(ended({}));
+      quiet(s);
+      expect(s.state.session.running).toBe(false);
+    });
+
+    it('after Send now', async () => {
+      const { s, result } = fakeSession();
+      s.sendPrompt('long task');
+      await s.queueNext('go now', 'q1');
+      await s.sendNow('q1');
+      result('r1', 'error_during_execution');
+      quiet(s);
+    });
+
+    it('after a steer', async () => {
+      const { s, result } = fakeSession();
+      s.sendPrompt('long task');
+      await s.steer('change of plan');
+      result('r1', 'error_during_execution');
+      quiet(s);
+    });
+
+    it('from the errors text', () => {
+      const { s, handle } = fakeSession();
+      s.sendPrompt('long task');
+      handle(ended({ errors: ['[ede_diagnostic] result_type=user last_content_type=n/a stop_reason=tool_use'] }));
+      quiet(s);
+    });
+
+    it('from terminal_reason', () => {
+      for (const terminal_reason of ['aborted_tools', 'aborted_streaming']) {
+        const { s, handle } = fakeSession();
+        s.sendPrompt('long task');
+        handle(ended({ terminal_reason }));
+        quiet(s);
+      }
+    });
+
+    it('but a real error_during_execution stays red', () => {
+      const { s, handle } = fakeSession();
+      s.sendPrompt('long task');
+      handle(ended({ errors: ['API Error: 500'], terminal_reason: 'api_error' }));
+      expect(s.state.events.filter((e) => e.kind === 'result').at(-1)).toMatchObject({ isError: true, text: 'Turn ended: error_during_execution: API Error: 500' });
+      expect(s.failed).toBe(true);
+    });
+
+    it('and an interrupt while idle does not quiet the next turn', async () => {
+      const { s, result } = fakeSession();
+      await (s.driver as unknown as ClaudeDriver).interrupt();
+      s.sendPrompt('go');
+      result('r1', 'error_during_execution');
+      expect(s.failed).toBe(true);
+    });
+  });
+
   it('Send now does not stop the turn that already read the message', async () => {
     const { s, handle, interrupt } = fakeSession();
     s.sendPrompt('long task');
