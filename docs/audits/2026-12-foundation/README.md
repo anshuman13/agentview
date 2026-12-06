@@ -160,4 +160,6 @@ one commit with a test, or gets an open reason here.
   (`scripts/audit/stall.ts`), host RSS levelled off at 223 MB and stayed at 258 MB after; no cap added.
 - DEP-05 (suspicion) closed: the SDK changelog for 0.3.326 to 0.3.337 has no fix for PROV-01, PROV-06, PROV-09, SR-05
   or SR-06, so the pin stays at 0.3.325 (entries in the finding).
-- Suspicions not fixed in this run: AND-08, AND-10, AND-13, DESK-10; TEST-04 is left only under frozen paths.
+- DESK-10 (suspicion, wrong result) confirmed and fixed b3b87d620: a second desktop app copy shared the hub copy's sync
+  cursor and its writes failed with "database is locked"; it now raises the first window and exits.
+- Suspicions not fixed in this run: AND-08, AND-10, AND-13; TEST-04 is left only under frozen paths.

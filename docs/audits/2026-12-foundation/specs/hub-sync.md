@@ -10,7 +10,7 @@ Field times come from each device's clock, so a device that runs ahead wins ever
 side clamp is fixed in this run, the client stamping is frozen). While a device has queued batches, it throws away
 the pages it pulled and reads them again later (HUB-05). Restoring the hub database from a backup keeps the old hub id,
 so devices whose cache is ahead of the backup keep rows the hub no longer has (DS-07). Nothing stops a second desktop
-copy opening the same hub database (DESK-10).
+copy opening the same hub database (DESK-10, fixed b3b87d620 with `tauri-plugin-single-instance`).
 
 ## Behaviour
 
@@ -19,7 +19,7 @@ copy opening the same hub database (DESK-10).
 - Each batch push applies its reply's changes as they come, so pulled pages are not discarded.
 - A restore script deletes `meta.hub` so the restored hub gets a new id and every device drops its cache and pulls
   everything; `docs/assistant.md` names it.
-- A second desktop app copy raises the first window instead of starting (single instance plugin).
+- A second desktop app copy raises the first window instead of starting (single instance plugin). Done in b3b87d620.
 
 ## Acceptance criteria
 

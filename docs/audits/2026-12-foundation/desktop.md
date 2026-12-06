@@ -209,8 +209,13 @@ live Mac.
 
 ### DESK-10: nothing stops a second copy of the desktop app opening the same hub database
 
-- Status: `suspicion`. The absence of a guard is `confirmed` by reading `lib.rs` and the plugin list; what two copies
-  actually do to the SQLCipher file was not tested.
+- Status: `confirmed`, fixed b3b87d620. Two `Store`s on one `assistant.db` in a temp dir (throwaway Rust test, no
+  live hub database): the second opens without being set aside, reads the `since` sync cursor the first one wrote (the
+  cursor lives in the file's `state` table, so both copies advance one cursor and each refreshes only the tables its
+  own pulls touched, leaving the other window stale), and a write from one copy while the other holds a transaction
+  fails at once with "database is locked" (no busy timeout), which the hub UI shows as "Not saved". Fixed by
+  `tauri-plugin-single-instance`, registered first in the builder: a second copy raises and focuses the first window
+  and exits.
 - Harm: `wrong result`. The menu bar app guards itself: `applicationDidFinishLaunching` looks for another running
   application with the same bundle identifier and exits. The Tauri app has no equivalent, and
   `tauri-plugin-single-instance` is not in the tree. macOS will not launch a second copy from Finder, but `open -n`,
