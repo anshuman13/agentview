@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SpawnedBuild } from '../../../../shared/protocol';
-import { buildState, foldedState, rowFact } from '../../../../shared/chat/sessionRow';
+import { buildState, foldedState, rowAge, rowFact } from '../../../../shared/chat/sessionRow';
 import { ListRow, MenuItem, StateIcon } from '../../ui';
 import { fetchSpawnedBuilds } from '../../chat/chatApi';
 import { showChat } from '../openChat';
 import { since } from '../pickers/folders';
+import { Icon } from '../../ui/Icon';
+import { providerIcon, providerLabel, shortModel } from '../../../../shared/workspace/providers';
 import type { BuildsState } from '../pickers/folders';
 
 export type ChatBuilds = { builds: SpawnedBuild[]; state: ReturnType<typeof foldedState>; reload: () => void };
+
+// The age at the end of a Sessions row in the muted mono style: "now", "49m", "3h".
+export const RowAge = ({ t }: { t: number }) => <span className="row-age">{rowAge(t, Date.now())}</span>;
 
 // Every build a chat started (oldest first) and the one state icon they fold into on the chat row.
 export function useChatBuilds(sessionId: string | undefined, members: string[] | undefined, live: BuildsState) {
@@ -35,7 +40,8 @@ export function useChatBuilds(sessionId: string | undefined, members: string[] |
   return { builds: shown, state: foldedState(shown.map((b) => b.state)), reload: () => reload.current() };
 }
 
-// The builds under an open chat row: a state icon, the title and, while running, "3 of 18"; a tap opens the build.
+// The builds under an open chat row: a state icon, the provider icon, the title, while running "3 of 18", then the
+// model while its chat is open and the age; a tap opens the build.
 export function BuildRows({
   builds,
   reload,
@@ -51,9 +57,20 @@ export function BuildRows({
           className="chat-row chat-build"
           data-chat-row
           icon={<StateIcon state={buildState(b.state)} />}
-          label={b.title || 'Build'}
+          label={
+            <>
+              <Icon name={providerIcon(b.provider)} small />
+              {b.title || 'Build'}
+            </>
+          }
           description={rowFact({ kind: 'build', state: b.state, done: b.done, total: b.total }, since) || undefined}
-          tip={[b.title || 'Build', b.round].filter(Boolean).join('\n')}
+          trailing={
+            <>
+              {b.model && <span className="row-age">{shortModel(b.model)}</span>}
+              {b.lastActive ? <RowAge t={b.lastActive} /> : null}
+            </>
+          }
+          tip={[b.title || 'Build', providerLabel(b.provider), b.round].filter(Boolean).join('\n')}
           onClick={() => showChat(b.chatId ? { chatId: b.chatId, sessionId: b.sessionId } : { sessionId: b.sessionId })}
           menu={
             <MenuItem icon="trash" onClick={() => onDelete(b.sessionId, b.title || 'Build', reload)}>

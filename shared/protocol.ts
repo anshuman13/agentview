@@ -550,6 +550,10 @@ export type SpawnedBuild = {
   done: number;
   total: number;
   round?: string;
+  provider?: Provider;
+  // The short model while the build's chat is open.
+  model?: string;
+  lastActive?: number;
 };
 
 export const COMPACT_AT = 200_000;

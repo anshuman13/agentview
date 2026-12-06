@@ -594,7 +594,10 @@ function personalPage() {
 
 const GET: Record<string, (u: URL) => unknown> = {
   '/api/chat/events': () => ({ ...earlier, events: shift(earlier.events, Date.now() - 60_000) }),
-  '/api/chat/spawned': (u) => (u.searchParams.get('session') === 's1' ? spawned : []),
+  '/api/chat/spawned': (u) =>
+    u.searchParams.get('session') === 's1'
+      ? spawned.map((b, i) => ({ ...b, lastActive: Date.now() - i * 49 * 60_000 }))
+      : [],
   '/api/chat/subchats': () => [],
   '/api/assistant/changes': () => ({ version: 1, changes: [] }),
   '/api/assistant/transcripts/search': (u) => ({

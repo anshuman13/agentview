@@ -402,6 +402,13 @@
   font-size: var(--text-meta);
   color: var(--fg-muted);
 }
+/* A build row's provider icon before its title. */
+.chat-build .lr-label > .codicon.icon {
+  margin-right: var(--space-6);
+  font-size: var(--icon-sm);
+  color: var(--fg-muted);
+  vertical-align: -2px;
+}
 /* The open chat and its children: one rounded filled card with a hairline border, the only border in the list. */
 .chat-card {
   margin: var(--space-2) var(--space-6);

@@ -36,6 +36,10 @@ export const limitLabel = (p?: Provider, account?: Account) =>
   p && p !== 'claude' ? LABEL[p] : account ? `Claude ${ACCOUNT_LABEL[account]}` : 'Claude';
 export const billing = (p?: Provider): Billing => BILLING[p ?? 'claude'];
 
+// The codicon for a provider on web rows (build rows, the usage strip); a chat with no provider runs on Claude.
+const ICON: Record<Provider, string> = { claude: 'sparkle', codex: 'code', openrouter: 'globe' };
+export const providerIcon = (p?: Provider) => ICON[p ?? 'claude'];
+
 // The mark a row shows before its time for a chat that is not on Claude.
 export const providerMark = (p?: Provider) => (p && p !== 'claude' ? LABEL[p] : undefined);
 

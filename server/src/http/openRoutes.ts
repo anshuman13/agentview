@@ -220,6 +220,9 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           // A build whose chat is gone and that is not running has nothing left to open or delete.
           if (!s && !chatId && (!run || run.state === 'done')) return null;
           const round = run?.rounds.at(-1)?.line;
+          const live = chatId ? d.chats().get(chatId) : undefined;
+          const provider = live?.provider ?? s?.provider;
+          const lastActive = Math.max(live?.lastActive ?? 0, s?.lastModified ?? 0, run?.startedAt ?? 0);
           return {
             ...(chatId && { chatId }),
             sessionId,
@@ -228,6 +231,9 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
             done: tasks.filter((t) => t.done).length,
             total: tasks.length,
             ...(round && { round }),
+            ...(provider && { provider }),
+            ...(live?.model && { model: live.model }),
+            ...(lastActive && { lastActive }),
           };
         }),
       );

@@ -36,9 +36,8 @@ import { CardPick } from '../app/boardChats';
 import { isMuted, setMuted } from '../app/runtime/mute';
 import { draftKey, draftLine, readDraft } from '../chat/composer/composerLogic';
 import { clock } from '../../../shared/util';
-import { rowAge } from '../../../shared/chat/sessionRow';
 import { useChatRun } from './runs/useChatRun';
-import { BuildRows, useChatBuilds, type ChatBuilds } from './runs/BuildRows';
+import { BuildRows, RowAge, useChatBuilds, type ChatBuilds } from './runs/BuildRows';
 import { AskHover } from './AskHover';
 import { nestTargets } from '../../../shared/workspace/nest';
 import { sectionChoices } from '../../../shared/chat/sections';
@@ -186,9 +185,6 @@ export function NestedRows({ chats }: { chats?: ChatSession[] }) {
     </>
   );
 }
-
-// The age at the end of a Sessions row in the muted mono style: "now", "49m", "3h".
-export const RowAge = ({ t }: { t: number }) => <span className="row-age">{rowAge(t, Date.now())}</span>;
 
 function RunTag({ run }: { run: ChatRun }) {
   const paused = run.state === 'paused';
