@@ -7,6 +7,7 @@ import { writeJson, writeJsonSync } from '../../../shared/node/json.js';
 import { crashSaved, stoppedOf, type PersistedChat } from './restore.js';
 import { runs } from './listing.js';
 import { SOCK } from '../socket.js';
+import { hostPidFile, removePid } from './pidFile.js';
 import { hub, live } from './state.js';
 
 export const LAST = path.join(os.homedir(), '.agentview-last.json');
@@ -40,6 +41,7 @@ export function saveAndExit() {
   } catch {
     /* the socket file may already be gone */
   }
+  removePid(hostPidFile(SOCK));
   process.exit(0);
 }
 

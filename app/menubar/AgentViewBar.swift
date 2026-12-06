@@ -115,6 +115,16 @@ func freePorts(_ ports: [Int]) {
   }
 }
 
+// The agent host is detached from the server's group on purpose (a server restart keeps the chats running), so Quit
+// stops it separately: the host writes its pid beside its socket, SIGTERM lets it save restore.json, then its CLIs go.
+// The pid must still be a host from this repo, not a process that reused the number.
+func stopHost(port: Int) {
+  let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/host-\(port).sock.pid").path
+  guard let text = try? String(contentsOfFile: file, encoding: .utf8), let p = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), p > 0 else { return }
+  guard output("/bin/ps", ["-o", "command=", "-p", "\(p)"]).contains("host/main.ts") else { return }
+  stopGroup(p, within: 5, leaderFirst: true)
+}
+
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
   let path = logs.deletingLastPathComponent().appendingPathComponent("notify.fifo").path
   var buffer = Data()
@@ -230,6 +240,7 @@ final class Bar: NSObject, NSApplicationDelegate {
 
   func applicationWillTerminate(_ n: Notification) {
     [server, relay].forEach { $0.stopNow() }
+    stopHost(port: 7777)
   }
 
   func setAwake(_ on: Bool) {

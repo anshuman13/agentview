@@ -30,6 +30,7 @@ import { restoreChats } from './restoreChats.js';
 import { SOCK } from '../socket.js';
 import { pidLock } from '../../../shared/node/pidLock.js';
 import { takeOver } from './takeover.js';
+import { hostPidFile, writePid } from './pidFile.js';
 import { PORT, PROJECT, bySession, get, hub, live, viewers } from './state.js';
 import type { Hello, HostRequest } from './protocol.js';
 import { readJson } from '../../../shared/node/json.js';
@@ -193,6 +194,7 @@ const won = await takeOver({
 });
 if (!won) process.exit(0);
 hub.serving = true;
+writePid(hostPidFile(SOCK));
 console.log(`agent host on ${SOCK} for ${PROJECT}`);
 
 void hubRows('facts').catch(() => undefined);

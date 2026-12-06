@@ -46,5 +46,28 @@ if stopGroup(stubborn, within: 0.3) || kill(stubborn, 0) == 0 {
   failed += 1
 }
 kill(-stubborn, SIGKILL) // never leave it holding check.sh's output open
-print(failed == 0 ? "stopGroup: 2 cases pass" : "stopGroup: failures above")
+// The agent host case: a leader that saves on SIGTERM, with a group member that ignores its parent's exit.
+let marker = NSTemporaryDirectory() + "stopgroup-\(getpid())"
+let host = spawnGroup("trap 'touch \(marker); exit 0' TERM; sh -c 'trap \"\" HUP; while :; do sleep 0.05; done' & while :; do sleep 0.05; done")
+let pgrep = Process()
+pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+pgrep.arguments = ["-g", "\(host)"]
+let found = Pipe()
+pgrep.standardOutput = found
+try? pgrep.run()
+pgrep.waitUntilExit()
+let members = String(data: found.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+let child = members.split(separator: "\n").compactMap { pid_t($0) }.first { $0 != host } ?? 0
+if !stopGroup(host, within: 2, leaderFirst: true) || !FileManager.default.fileExists(atPath: marker) {
+  print("FAIL stopGroup(leaderFirst:) should let the leader exit on its own SIGTERM")
+  failed += 1
+}
+usleep(200_000)
+if child == 0 || kill(child, 0) == 0 {
+  print("FAIL stopGroup(leaderFirst:) should stop the rest of the group after the leader leaves")
+  failed += 1
+}
+kill(-host, SIGKILL)
+unlink(marker)
+print(failed == 0 ? "stopGroup: 4 cases pass" : "stopGroup: failures above")
 exit(failed == 0 ? 0 : 1)

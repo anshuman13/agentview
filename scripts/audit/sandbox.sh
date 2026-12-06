@@ -3,6 +3,7 @@
 # touch ~/.agentview, the live server on :7777 or the live hub on :7790.
 #   scripts/audit/sandbox.sh [--hub] [--seed]   start; prints the dir and ports, writes <dir>/sandbox.env
 #   scripts/audit/sandbox.sh stop <dir>         stop the processes started for <dir>
+#   scripts/audit/sandbox.sh quit <dir>         stop them as the menu bar's Quit does, and check the host saved and left
 #
 # Every state path the server and hub use comes from os.homedir() (which follows HOME) or from the variables set
 # below. The hub database follows HOME, not ASSISTANT_DIR (only its backups read ASSISTANT_DIR). Variables that
@@ -19,6 +20,31 @@ if [ "${1:-}" = stop ]; then
   pkill -f "$dir/workspace/demo" 2>/dev/null || true
   rm -f "$dir/pids"
   echo "stopped sandbox $dir"
+  exit 0
+fi
+
+# Quit's order: the server first, then SIGTERM to the host pid from the file beside its socket, then the host's group.
+# Passes when no process names the sandbox project within 10 s and restore.json was written by that SIGTERM.
+if [ "${1:-}" = quit ]; then
+  dir="${2:?usage: sandbox.sh quit <dir>}"
+  # shellcheck disable=SC1091
+  . "$dir/sandbox.env"
+  pidfile="$dir/.agentview/host-$PORT.sock.pid"
+  [ -f "$pidfile" ] || { echo "FAIL no host pid file $pidfile" >&2; exit 1; }
+  host="$(cat "$pidfile")"
+  while read -r pid; do kill "$pid" 2>/dev/null || true; done <"$dir/pids"
+  rm -f "$dir/pids"
+  before="$(date +%s)"
+  kill -TERM "$host"
+  for _ in $(seq 100); do kill -0 "$host" 2>/dev/null || break; sleep 0.1; done
+  kill -TERM -- "-$host" 2>/dev/null || true
+  for _ in $(seq 100); do pgrep -f "$dir/workspace/demo" >/dev/null || break; sleep 0.1; done
+  left="$(pgrep -f "$dir/workspace/demo" || true)"
+  saved="$(stat -f %m "$dir/.agentview/restore.json" 2>/dev/null || echo 0)"
+  [ -z "$left" ] || { echo "FAIL still running after 10 s: $left" >&2; exit 1; }
+  [ "$saved" -ge "$before" ] || { echo "FAIL restore.json not written on SIGTERM" >&2; exit 1; }
+  [ ! -f "$pidfile" ] || { echo "FAIL host pid file left behind" >&2; exit 1; }
+  echo "quit ok: host $host left, restore.json written $(( saved - before )) s after SIGTERM, pid file removed"
   exit 0
 fi
 

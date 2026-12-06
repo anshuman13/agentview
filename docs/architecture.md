@@ -17,7 +17,9 @@ it when `app/menubar` changes.
 
 The API server starts a fourth process, the agent host (`server/src/host/main.ts`), in its own process group. The
 host owns every chat and its Claude CLI process and listens on `~/.agentview/host-<port>.sock` (a stale socket file is
-only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves); its log is
+only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves). The serving
+host writes its pid to `host-<port>.sock.pid` and removes it on a clean exit; Quit in the menu bar app sends that pid
+SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of the host's group (its CLIs). Its log is
 `~/.agentview/logs/host.log`, moved to `host.log.1` at start once it passes 20 MB (the menu bar app does the same for its server and relay logs). Requests and broadcasts travel as newline-delimited JSON (`server/src/host/protocol.ts`, framing in `server/src/socket.ts`).
 
 ## Restarts
