@@ -104,7 +104,7 @@ Steps for Claude:
 
 1. `brew install git uv oven-sh/bun/bun`, then `bun install` in the repo
 2. Unpack `~/Downloads/mini-config.tgz` into `~` without overwriting existing files, then delete it
-3. Run `./start.sh`
+3. Run `scripts/start.sh`
 4. Check that `curl -s http://localhost:7777/api/connect` lists a NetBird address
 5. `brew install rustup && rustup default stable`, then `bun run --cwd app build` and copy
    `app/src-tauri/target/release/bundle/macos/AgentView.app` to `/Applications` (the desktop window app)
@@ -112,3 +112,8 @@ Steps for Claude:
    click Allow in Chrome's remote debugging prompt, and add the MCP servers (`claude mcp add`, then `/mcp` to sign in)
 
 The mini does not run local databases, so leave out the `*_local` MCP servers.
+
+The start scripts used to sit at the repo root. A Mac set up before they moved to `scripts/` keeps starting: its
+`dist/AgentView.app` runs `./serve.sh`, and the root `serve.sh` execs `scripts/serve.sh`. To move it to the new path,
+run `scripts/start.sh`, which rebuilds the app (Full Disk Access has to be granted again). To reinstall the launchd
+job too, run `launchctl bootout gui/$(id -u)/no.pradhan.agentview.bar` first; `scripts/start.sh` then writes it again.

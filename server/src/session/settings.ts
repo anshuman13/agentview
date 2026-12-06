@@ -47,7 +47,7 @@ export class SessionSettings {
     const { driver, state } = this.s;
     const accounts = driver.accounts();
     if (!accounts.includes(a as Account))
-      return this.s.system('That Claude account is not logged in. Run ./claude-alt.sh first');
+      return this.s.system('That Claude account is not logged in. Run scripts/claude-alt.sh first');
     if (state.session.running) return this.s.system(`Stop ${providerLabel(driver.provider)} before switching account`);
     if (a === driver.account) return;
     driver.setAccount(a as Account);

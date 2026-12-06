@@ -159,7 +159,7 @@ final class Bar: NSObject, NSApplicationDelegate {
   let awakeItem = NSMenuItem(title: "Keep Mac awake", action: #selector(toggleAwake), keyEquivalent: "")
   var assertion: IOPMAssertionID = 0
   let relay = Child("relay", "bun server/src/relay.ts", env: ["AGENTVIEW_RELAY_TOKEN": token])
-  let server = Child("server", "./serve.sh", env: ["CHROME_CDP": "ws://127.0.0.1:7779/\(token)", "AGENTVIEW_DEV_WEB": ""])
+  let server = Child("server", "./scripts/serve.sh", env: ["CHROME_CDP": "ws://127.0.0.1:7779/\(token)", "AGENTVIEW_DEV_WEB": ""])
   let notifier = Notifier()
 
   func applicationDidFinishLaunching(_ n: Notification) {

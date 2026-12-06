@@ -1,6 +1,6 @@
 #!/bin/sh
 # Sets up an extra Claude login that AgentView falls back to on a usage limit: ~/.claude-alt by default,
-# ~/.claude-alt2 with ./claude-alt.sh 2. It shares settings, skills, plugins and chat history with ~/.claude
+# ~/.claude-alt2 with scripts/claude-alt.sh 2. It shares settings, skills, plugins and chat history with ~/.claude
 # and keeps its own login.
 set -e
 MAIN="$HOME/.claude"

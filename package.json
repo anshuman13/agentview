@@ -13,7 +13,7 @@
     "serve": "concurrently -n server,web -c blue,green \"bun run --cwd server serve\" \"bun run --cwd web dev\"",
     "build": "bun run --cwd web build && bun run --cwd server build",
     "start": "bun run --cwd server start",
-    "up": "./start.sh",
+    "up": "scripts/start.sh",
     "test": "bun test --parallel ./server ./shared ./web",
     "e2e": "bun run --cwd web e2e",
     "app": "bun run --cwd app dev",

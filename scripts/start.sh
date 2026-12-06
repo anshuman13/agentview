@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 APP=dist/AgentView.app
 BIN=$APP/Contents/MacOS/AgentView
@@ -22,13 +22,13 @@ INFO='<?xml version="1.0" encoding="UTF-8"?>
 </dict>
 </plist>'
 # A rebuild makes macOS forget Full Disk Access, so it happens only when the app's code or Info.plist changes.
-STAMP=$({ cat menubar/AgentViewBar.swift; echo "$INFO"; } | shasum | cut -d' ' -f1)
+STAMP=$({ cat app/menubar/AgentViewBar.swift; echo "$INFO"; } | shasum | cut -d' ' -f1)
 BUILT=
 if [ ! -x "$BIN" ] || [ "$(cat dist/.bar-stamp 2>/dev/null)" != "$STAMP" ]; then
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   echo "$INFO" > "$APP/Contents/Info.plist"
   cp app/src-tauri/icons/icon.icns "$APP/Contents/Resources/"
-  swiftc -O menubar/AgentViewBar.swift -o "$BIN"
+  swiftc -O app/menubar/AgentViewBar.swift -o "$BIN"
   codesign --force --sign - --identifier $LABEL "$APP"
   echo "$STAMP" > dist/.bar-stamp
   BUILT=1
@@ -37,7 +37,7 @@ fi
 
 pkill -x agentview-bar 2>/dev/null || true
 RUNNING=$(pgrep -f "$PWD/$BIN" || true)
-# launchd starts AgentView at login and again whenever it crashes or is killed. Quit in the menu stops it until the next login or ./start.sh.
+# launchd starts AgentView at login and again whenever it crashes or is killed. Quit in the menu stops it until the next login or scripts/start.sh.
 if ! launchctl print "$JOB" >/dev/null 2>&1; then
   [ -n "$RUNNING" ] && kill $RUNNING && sleep 2
   mkdir -p "$(dirname "$AGENT")"

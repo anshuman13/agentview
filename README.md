@@ -8,10 +8,10 @@ VS Code layout on the desktop, a native Android app on the phone.
 ```bash
 brew install oven-sh/bun/bun
 bun install
-./start.sh
+scripts/start.sh
 ```
 
-`start.sh` builds and opens `dist/AgentView.app`, a menu bar app that runs the server on :7777 and a Chrome relay on
+`scripts/start.sh` builds and opens `dist/AgentView.app`, a menu bar app that runs the server on :7777 and a Chrome relay on
 :7779, restarts any that exit and keeps the Mac awake. Its menu has Open AgentView, Restart server,
 Show logs (`~/.agentview/logs`) and Open at login. Quitting it stops AgentView. It uses the Claude Code and Codex CLIs you have
 installed and their logins.

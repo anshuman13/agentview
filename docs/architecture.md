@@ -2,7 +2,7 @@
 
 ## Processes
 
-`dist/AgentView.app` (built from `menubar/AgentViewBar.swift` by `start.sh`) supervises two processes and restarts
+`dist/AgentView.app` (built from `app/menubar/AgentViewBar.swift` by `scripts/start.sh`) supervises two processes and restarts
 any that exit:
 
 | Process | Port | Role |

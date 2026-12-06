@@ -64,7 +64,7 @@ function touchDesktop(client: Client) {
   host.notify({ op: 'desktop', at: presence.at() });
 }
 const BOOT = Date.now();
-// serve.sh leaves this when the web build fails and the previous build is served.
+// scripts/serve.sh leaves this when the web build fails and the previous build is served.
 const BUILD_FAILED = path.join(os.homedir(), '.agentview', 'web-build-failed');
 const STALL_MS = 60_000;
 const MAX_QUEUED = 32 * 1024 * 1024;

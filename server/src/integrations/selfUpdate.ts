@@ -29,7 +29,7 @@ export async function pullMain(run: Run = sh) {
   return files;
 }
 
-// Whether pulled files need a server restart (serve.sh then reinstalls and rebuilds the web app).
+// Whether pulled files need a server restart (scripts/serve.sh then reinstalls and rebuilds the web app).
 export const needsRestart = (files: string[]) =>
   files.some((f) => /^(server|web|shared)\/|^(bun\.lock|package\.json|serve\.sh)$/.test(f));
 
