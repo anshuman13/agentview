@@ -259,10 +259,13 @@ import no.pradhan.agentview.nativeapp.sessions.FolderBadge
 import no.pradhan.agentview.nativeapp.sessions.Glance
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.binLeft
+import no.pradhan.agentview.nativeapp.sessions.buildFact
 import no.pradhan.agentview.nativeapp.sessions.chatBranch
 import no.pradhan.agentview.nativeapp.sessions.chatMatches
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
+import no.pradhan.agentview.nativeapp.sessions.foldedState
 import no.pradhan.agentview.nativeapp.sessions.folderBadge
+import no.pradhan.agentview.nativeapp.sessions.groupIdle
 import no.pradhan.agentview.nativeapp.sessions.heldOrder
 import no.pradhan.agentview.nativeapp.sessions.items
 import no.pradhan.agentview.nativeapp.sessions.queryWords
@@ -778,6 +781,32 @@ class SharedCasesTest {
                 ),
                 listOf(got.title, got.status, got.tasks, got.round, got.open, got.found)
             )
+        }
+    }
+
+    @Test fun sessionRowCases() {
+        for (c in cases("session-row")) {
+            val row = c["row"]?.jsonObject
+            val group = c["group"]?.jsonObject
+            val got: Any? = when {
+                row?.str("kind") == "chat" -> since(
+                    row.getValue("lastModified").jsonPrimitive.long,
+                    c.getValue("now").jsonPrimitive.long
+                )
+                row != null -> buildFact(
+                    row.str("state"),
+                    row.getValue("done").jsonPrimitive.int,
+                    row.getValue("total").jsonPrimitive.int
+                )
+                group != null -> groupIdle(
+                    group.getValue("open").jsonPrimitive.int,
+                    group.getValue("last").jsonPrimitive.long,
+                    c.getValue("now").jsonPrimitive.long
+                )
+                else -> foldedState(c.getValue("states").jsonArray.map { it.jsonPrimitive.content })?.name?.lowercase()
+            }
+            val want: Any? = c.nullable("expected")?.jsonPrimitive?.let { it.booleanOrNull ?: it.content }
+            assertEquals(c.str("name"), want, got)
         }
     }
 

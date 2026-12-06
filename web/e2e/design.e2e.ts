@@ -83,6 +83,7 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
   const spec = page.locator('.chat-build').filter({ hasText: 'Polish the sidebar build rows' });
   const running = page.locator('.chat-build').filter({ hasText: 'e2e suite' });
   await expect(spec).toBeVisible();
+  await expect(running.locator('.lr-icon [role="img"]')).toHaveAttribute('aria-label', 'Running');
   let ends: number[] | null = null;
   for (const w of [240, 300, 400]) {
     await page.evaluate(
@@ -93,12 +94,7 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
       .poll(() => page.locator('.sidebar').evaluate((n) => Math.round(n.getBoundingClientRect().width)))
       .toBe(w);
     const side = (await page.locator('.sidebar').boundingBox())!;
-    await expect(spec.locator('.lr-desc')).toContainText('Writing spec');
-    await expect(spec.locator('.lr-trail .chat-run')).toHaveCount(0);
-    await expect(page.locator('.chat-row:not(.chat-build) .lr-trail .chat-run[aria-label="Running"]')).toHaveText('');
     const at: number[] = [];
-    const rest = (await running.locator('.lr-rest').boundingBox())!;
-    at.push(side.x + side.width - (rest.x + rest.width));
     for (const r of [running, spec]) {
       await r.hover();
       const more = (await r.getByRole('button', { name: 'More' }).boundingBox())!;
@@ -107,17 +103,6 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
     await page.mouse.move(640, 790);
     if (ends) at.forEach((x, i) => expect(Math.abs(x - ends?.[i]), `slot ${i} at ${w}px`).toBeLessThanOrEqual(1));
     ends ??= at;
-    const cut = await spec.evaluate((n) => {
-      const label = n.querySelector<HTMLElement>('.lr-label')!;
-      return {
-        label: label.scrollWidth > label.clientWidth + 1,
-        desc: (() => {
-          const d = n.querySelector<HTMLElement>('.lr-desc')!;
-          return d.clientWidth - parseFloat(getComputedStyle(d).paddingLeft);
-        })(),
-      };
-    });
-    if (cut.label) expect(cut.desc, `description at ${w}px`).toBeLessThanOrEqual(1);
   }
 });
 

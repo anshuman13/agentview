@@ -8,11 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.text.AnnotatedString
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadge
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import no.pradhan.agentview.nativeapp.ui.av
 import org.junit.Rule
@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// The folder row's one badge and the chat rows' dots and Running label; images in src/test/screenshots.
+// The folder row and the chat rows (state icon, title, age, builds folded); images in src/test/screenshots.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
@@ -44,30 +44,7 @@ class SessionRowsScreenshotTest {
             AgentViewTheme(theme) {
                 Column(Modifier.fillMaxSize().background(av.groupCard)) {
                     RepoRow(g, seen, emptyList()) {}
-                    ChatListRow(
-                        "Chat view review against Claude",
-                        AnnotatedString(
-                            "feat/rows · Opus 5.5 · Working"
-                        ),
-                        ChatState.Running, false, false, actions, {
-                        }, LiveRun("r"), RunBadge.Next, null
-                    )
-                    ChatListRow(
-                        "Unread chat",
-                        AnnotatedString(
-                            "2h ago · Replied with the plan"
-                        ),
-                        ChatState.Done, true, false, actions, {
-                        }, null, null, null
-                    )
-                    ChatListRow(
-                        "Seen chat with a title long enough to be cut at the end",
-                        AnnotatedString(
-                            "Claude · 3h ago"
-                        ),
-                        null, false, false, actions, {
-                        }, null, null, null
-                    )
+                    looks().forEach { ChatListRow(it, actions, {}, null, null) }
                 }
             }
         }
@@ -77,4 +54,22 @@ class SessionRowsScreenshotTest {
             captureScreenRoboImage("src/test/screenshots/session_rows_$t.png")
         }
     }
+
+    private fun look(title: String, shown: ChatState?, builds: List<SpawnedBuild> = emptyList(), run: LiveRun? = null) =
+        ChatRowLook(
+            title,
+            "2h ago",
+            shown,
+            false,
+            run,
+            run?.let { RunBadge.Next },
+            Fold(ChatBuilds(builds) {}, false) {}
+        )
+
+    private fun looks() = listOf(
+        look("Chat view review", ChatState.Running, run = LiveRun("r")),
+        look("Streamline spec", null, listOf(SpawnedBuild(sessionId = "b", state = "running", done = 3, total = 18))),
+        look("Unread chat", ChatState.Done),
+        look("Seen chat with a long title cut at the end", null),
+    )
 }

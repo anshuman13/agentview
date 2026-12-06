@@ -14,41 +14,40 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.archiveBuild
-import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.pollBuilds
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.RowLabel
+import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
-// web BuildRows.tsx: the open builds a chat started, as indented rows under its row; a tap opens the build chat.
+class ChatBuilds(val list: List<SpawnedBuild>, val reload: () -> Unit) {
+    val state get() = foldedState(list.map { it.state })
+}
+
+// web useChatBuilds: every build a chat started (oldest first), polled while the row shows.
 @Composable
-fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatState?, onOpen: () -> Unit) {
-    if (sessionId == null || (members.isNullOrEmpty() && state == null)) return
+fun rememberChatBuilds(hub: Hub, sessionId: String?, members: List<String>?, live: ChatState?): ChatBuilds {
+    val has = sessionId != null && (!members.isNullOrEmpty() || live != null)
     var builds by remember(sessionId) { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
-    val scope = rememberCoroutineScope()
     var removed by remember(sessionId) { mutableIntStateOf(0) }
-    LaunchedEffect(sessionId, state, removed, members?.size) {
-        pollBuilds(hub.api, sessionId, again = true) { builds = it }
+    LaunchedEffect(has, sessionId, live, removed, members?.size) {
+        if (has && sessionId != null) pollBuilds(hub.api, sessionId, again = true) { builds = it }
     }
-    for (b in buildRows(builds)) {
+    return ChatBuilds(if (has) builds else emptyList()) { removed++ }
+}
+
+// web BuildRows.tsx: the builds under an open chat row: a state icon, the title and, while running, "3 of 18".
+@Composable
+fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    for (b in builds.list) {
         ListRow(
-            b.title, b.meta.ifEmpty { null }, lines = 1, metaLines = 1, compact = true,
-            leading = { AvIcon("tools", null, Tokens.iconSm) },
-            state = {
-                if (b.needs) {
-                    Badge(b.status, BadgeTone.Waiting)
-                } else {
-                    BUILD_STATE_ICON[b.status]?.let { AvIcon(it, b.status, Tokens.iconSm, tint = av.fgMuted) }
-                        ?: RowLabel(b.status)
-                }
-            },
-            modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth + Tokens.sp8),
+            b.title.ifBlank { "Build" }, buildFact(b.state, b.done, b.total).ifEmpty { null },
+            lines = 1, metaLines = 1,
+            leading = { StateIcon(buildState(b.state)) }, leadMin = Tokens.sp4,
+            modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth),
             menu = if (hub.readOnly) {
                 null
             } else {
@@ -58,7 +57,7 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
                         "trash",
                         {
                             close()
-                            hub.archiveBuild(b.sessionId) { removed++ }
+                            hub.archiveBuild(b.sessionId) { builds.reload() }
                         }
                     )
                 }
@@ -66,9 +65,7 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
             onClick = {
                 val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
                 if (chat != null) {
-                    hub.open(
-                        chat
-                    )
+                    hub.open(chat)
                     onOpen()
                 } else {
                     scope.launch { if (hub.openSaved(b.sessionId)) onOpen() }
@@ -78,5 +75,5 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
     }
 }
 
-// These states show as an icon; the word is its label.
-private val BUILD_STATE_ICON = mapOf("Running" to "sync", "Done" to "check", "Stopped" to "debug-stop")
+// A chat row's builds and whether its twistie shows them.
+class Fold(val builds: ChatBuilds, val open: Boolean, val onTwistie: () -> Unit)

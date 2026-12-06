@@ -417,6 +417,12 @@ status word in sentence case, or "N word" with `count` ("2 failed").
 - Count badges (activity bar, nav, SectionHeader count) are a raw `.badge` and hold only digits.
 - One Badge per row, in the trailing slot. Static tags are `span.chip` (11px on `--list-hover`, `--r-control`).
 
+### StateIcon
+`<StateIcon state>` (`ui/Badge.tsx`, Android `StateIcon` in `ui/Badges.kt`): the one state icon set for Sessions chats and
+builds, a dot for running (pulsing accent), needs you (warn), done (ok) and failed (err), with the word as tooltip and
+accessible name; `null` is the hollow idle ring. States come from `shared/chat/sessionRow.ts` (`RowState`).
+- State shows by the icon, never by a word in the row.
+
 ### EmptyState
 `<EmptyState icon title hint action size look>` (`ui/EmptyState.tsx`): `look="line"` is the language form, one 13px
 `--fg-muted` line with an optional icon and at most one action (a small Button), used inside panes and lists. The

@@ -3,11 +3,13 @@ package no.pradhan.agentview.nativeapp.sessions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,12 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +36,6 @@ import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.markUnread
 import no.pradhan.agentview.nativeapp.app.hub.nest
 import no.pradhan.agentview.nativeapp.app.hub.pin
-import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.app.hub.rename
 import no.pradhan.agentview.nativeapp.app.hub.resume
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
@@ -47,33 +45,27 @@ import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.RenameDialog
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
 import no.pradhan.agentview.nativeapp.chat.composer.PendingCard
-import no.pradhan.agentview.nativeapp.chat.composer.shortModel
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadge
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadgeView
-import no.pradhan.agentview.nativeapp.codex.autopilot.askLine
 import no.pradhan.agentview.nativeapp.codex.autopilot.runBadge
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.asked
-import no.pradhan.agentview.nativeapp.net.draftSnippet
-import no.pradhan.agentview.nativeapp.net.providerMark
-import no.pradhan.agentview.nativeapp.ops.PrChip
-import no.pradhan.agentview.nativeapp.ops.prChip
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.CopyText
-import no.pradhan.agentview.nativeapp.ui.DotState
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.StatusDot
+import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.SwipeRow
 import no.pradhan.agentview.nativeapp.ui.SwipeSide
@@ -84,7 +76,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.nameHue
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.tinted
 
@@ -95,20 +86,6 @@ fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): Cha
     val ws by hub.workspace.collectAsStateWithLifecycle()
     val muted by hub.muted.collectAsStateWithLifecycle()
     val saved = remember(ws.saved) { rowsById(ws.saved) }
-    val shownCwd = live.firstOrNull { it.id == shownId }?.cwd
-    val (prLoad) = rememberLoad(
-        shownId,
-        shownCwd
-    ) { if (shownCwd == null || live.none { it.pr != null }) emptyList() else hub.pulls(false) }
-    val prFor = { c: LiveChat ->
-        c.pr?.let { n ->
-            prChip(
-                n,
-                prLoad.data?.takeIf { c.cwd == shownCwd }?.firstOrNull { it.number == n },
-                c.prChecks
-            )
-        }
-    }
     val scope = rememberCoroutineScope()
     val copyText = rememberCopyText()
     val menu = remember { mutableStateOf<String?>(null) }
@@ -119,7 +96,6 @@ fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): Cha
         saved,
         muted,
         shownId,
-        prLoad.data,
         dialogs
     ) {
         ChatRows(
@@ -128,7 +104,7 @@ fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): Cha
                 ws,
                 saved
             ).toSet(),
-            muted, shownId, prFor, dialogs, scope, copyText, menu
+            muted, shownId, dialogs, scope, copyText, menu
         )
     }
 }
@@ -234,15 +210,12 @@ class ChatRows(
     private val pins: Set<String>,
     private val muted: Set<String>,
     private val shownId: String?,
-    private val prFor: (LiveChat) -> PrChip?,
     private val dialogs: SessionDialogs,
     private val scope: CoroutineScope,
     private val copyText: CopyText,
     private val opening: MutableState<String?>,
 ) {
     val seen get() = ws.seen
-
-    private fun repoBranch(cwd: String) = ws.repos.firstOrNull { it.cwd == folderKey(cwd, ws.repos, ws.trees) }?.branch
 
     private fun actions(sessionId: String?, title: String, liveChat: LiveChat?, state: ChatState? = null): RowActions {
         val busy = liveChat?.let { it.running || it.pending > 0 } == true
@@ -287,18 +260,18 @@ class ChatRows(
 
     @Composable
     fun Row(item: ChatItem) {
-        if (item.live != null) LiveRow(item.live, item.repo) else SavedRow(item.saved!!, item.repo)
+        if (item.live != null) LiveRow(item.live) else SavedRow(item.saved!!)
     }
 
     @Composable
-    fun LiveRow(c: LiveChat, repo: String? = null) {
+    fun LiveRow(c: LiveChat) {
         val s = c.sessionId?.let { saved[it] }
-        val branch = chatBranch(s?.gitBranch, repoBranch(c.cwd))
-        val builds = buildsState(live, s?.buildMembers, s?.ownIds().orEmpty())
-        val state = chatState(c, s, seen, builds)
+        val live = buildsState(live, s?.buildMembers, s?.ownIds().orEmpty())
+        val builds = rememberChatBuilds(hub, s?.sessionId, s?.buildMembers, live)
+        val state = chatState(c, s, seen, live)
         val id = saved.rowId(c.sessionId)
-        // Claude.app's hover card on a waiting row, as a sheet: a tap on the ask line answers it without opening the
-        // chat.
+        var open by remember(c.id) { mutableStateOf(false) }
+        // Claude.app's hover card on a waiting row, as a sheet: the row menu's Answer replies in place.
         val asked = c.asked?.takeIf { !hub.readOnly && c.id != shownId }
         var asking by remember(c.id) { mutableStateOf(false) }
         if (asking && asked != null) {
@@ -309,101 +282,48 @@ class ChatRows(
         Column {
             ChatRow(
                 title = c.title.ifBlank { "Untitled" },
-                meta = liveMeta(c, s, repo, branch, prFor(c), if (asked != null) ({ asking = true }) else null),
+                meta = since(maxOf(c.lastActive, s?.lastModified ?: 0)),
                 state = state,
                 selected = c.id == shownId,
                 actions = actions(id, s?.title?.ifBlank { null } ?: c.title, c, state),
-                run = c.run,
-                onResume = if (c.stalled) ({ hub.resume(c.id) }) else null,
+                fold = Fold(builds, open) { open = !open },
+                live = LiveExtras(
+                    c.run,
+                    onResume = if (c.stalled) ({ hub.resume(c.id) }) else null,
+                    onAnswer = if (asked != null) ({ asking = true }) else null
+                ),
                 onClick = {
                     hub.open(c.id)
                     onOpen()
                 },
             )
-            BuildRows(hub, s?.sessionId, s?.buildMembers, builds, onOpen)
+            if (open) BuildRows(hub, builds, onOpen)
             id?.let { NestedRows(it) }
         }
     }
 
     @Composable
-    private fun liveMeta(
-        c: LiveChat,
-        s: SavedSession?,
-        repo: String?,
-        branch: String?,
-        pr: PrChip?,
-        onAsk: (() -> Unit)? = null
-    ): AnnotatedString {
-        draftSnippet(hub.draft(c.id))?.let { return draftMeta(it) }
-        val line = c.edits?.takeIf { !c.running && c.pending == 0 && (it.add > 0 || it.del > 0) }
-        val stateText = when {
-            c.pending > 0 -> metaLine(c.ask, since(c.lastActive))
-            c.stalled -> "No activity for 10 min"
-            c.running -> c.status.ifBlank { "Working" }
-            else -> metaLine(since(maxOf(c.lastActive, s?.lastModified ?: 0)), askLine(c.run))
-        }
-        val text = metaLine(
-            repo,
-            branch,
-            s?.subs,
-            c.model?.let(::shortModel),
-            providerMark(c.provider),
-            stateText,
-            pr?.text,
-            c.todos?.let { "${it.done}/${it.total}" }
-        )
-        val ask = c.ask?.takeIf { onAsk != null && c.pending > 0 }?.let { text.indexOf(it) } ?: -1
-        return buildAnnotatedString {
-            if (ask < 0) {
-                append(text)
-            } else {
-                append(text.substring(0, ask))
-                withLink(
-                    LinkAnnotation.Clickable("ask", TextLinkStyles(SpanStyle(color = av.accent))) { onAsk?.invoke() }
-                ) { append(c.ask!!) }
-                append(text.substring(ask + c.ask!!.length))
-            }
-            if (line != null) {
-                append(" · ")
-                withStyle(SpanStyle(color = av.ok)) { append("+${line.add}") }
-                append(" ")
-                withStyle(SpanStyle(color = av.err)) { append("-${line.del}") }
-            }
-        }
-    }
-
-    @Composable
-    fun SavedRow(s: SavedSession, repo: String? = null) {
-        val branch = chatBranch(s.gitBranch, repoBranch(s.cwd))
-        val builds = buildsState(live, s.buildMembers, s.ownIds())
+    fun SavedRow(s: SavedSession) {
+        val live = buildsState(live, s.buildMembers, s.ownIds())
+        val builds = rememberChatBuilds(hub, s.sessionId, s.buildMembers, live)
+        var open by remember(s.sessionId) { mutableStateOf(false) }
         Column {
             ChatRow(
                 title = (if (opening.value == s.sessionId) "Opening… " else "") + s.title.ifBlank { "Untitled" },
-                meta = draftSnippet(hub.draftOfSession(s.sessionId))?.let { draftMeta(it) }
-                    ?: AnnotatedString(
-                        s.summary?.takeIf {
-                            it.isNotBlank()
-                        }?.let {
-                            metaLine(since(s.lastModified), s.subs, it)
-                        } ?: metaLine(repo, branch, s.subs, providerMark(s.provider), since(s.lastModified))
-                    ),
-                state = chatState(null, s, seen, builds),
+                meta = since(s.lastModified),
+                state = chatState(null, s, seen, live),
                 selected = false,
                 actions = actions(s.sessionId, s.title, null),
+                fold = Fold(builds, open) { open = !open },
                 onClick = {
                     scope.launch {
                         opening.value = s.sessionId
-                        if (hub.openSaved(
-                                s.sessionId
-                            )
-                        ) {
-                            onOpen()
-                        }
+                        if (hub.openSaved(s.sessionId)) onOpen()
                         opening.value = null
                     }
                 },
             )
-            BuildRows(hub, s.sessionId, s.buildMembers, builds, onOpen)
+            if (open) BuildRows(hub, builds, onOpen)
             NestedRows(s.sessionId)
         }
     }
@@ -440,12 +360,6 @@ class ChatRows(
             }
         }
     }
-}
-
-@Composable
-private fun draftMeta(draft: String) = buildAnnotatedString {
-    withStyle(SpanStyle(color = av.err)) { append("Draft: ") }
-    append(draft)
 }
 
 class RowActions(
@@ -512,36 +426,24 @@ internal fun boldIf(on: Boolean, title: String): CharSequence = if (on) {
 }
 
 @Composable
-internal fun StateDot(state: ChatState?) {
-    val (d, word) = when (state) {
-        ChatState.Needs -> DotState.Warn to "Needs you"
-        ChatState.Failed -> DotState.Bad to "Failed"
-        ChatState.Running -> DotState.Running to "Running"
-        ChatState.Done -> DotState.Unread to "Unread"
-        null -> DotState.Idle to null
-    }
-    StatusDot(d, desc = word)
-}
-
-@Composable
 private fun ChatRow(
     title: String,
-    meta: androidx.compose.ui.text.AnnotatedString,
+    meta: String,
     state: ChatState?,
     selected: Boolean,
     actions: RowActions,
+    fold: Fold,
     onClick: () -> Unit,
-    run: LiveRun? = null,
-    onResume: (() -> Unit)? = null
+    live: LiveExtras? = null
 ) {
+    val run = live?.run
     val badge = run?.let { runBadge(it) }
     val shown = if (badge == RunBadge.Needs) ChatState.Needs else state
-    // Like Slack's unread channels, a chat with a reply or question you have not opened has a bold title.
-    val unread = shown == ChatState.Done || shown == ChatState.Needs
+    val row = ChatRowLook(title, meta, shown, selected, run, badge, fold)
     val body = @Composable {
         Box(
             Modifier.background(av.groupCard)
-        ) { ChatListRow(title, meta, shown, unread, selected, actions, onClick, run, badge, onResume) }
+        ) { ChatListRow(row, actions, onClick, live?.onResume, live?.onAnswer) }
     }
     if (actions.onSwipePin == null) return body()
     SwipeRow(
@@ -564,30 +466,40 @@ private fun ChatRow(
     )
 }
 
+@Immutable
+internal class ChatRowLook(
+    val title: String,
+    val meta: String,
+    val shown: ChatState?,
+    val selected: Boolean,
+    val run: LiveRun?,
+    val badge: RunBadge?,
+    val fold: Fold,
+)
+
 @Composable
 internal fun ChatListRow(
-    title: String,
-    meta: AnnotatedString,
-    shown: ChatState?,
-    unread: Boolean,
-    selected: Boolean,
+    row: ChatRowLook,
     actions: RowActions,
     onClick: () -> Unit,
-    run: LiveRun?,
-    badge: RunBadge?,
-    onResume: (() -> Unit)?
+    onResume: (() -> Unit)?,
+    onAnswer: (() -> Unit)?
 ) {
+    // Like Slack's unread channels, a chat with a reply or question you have not opened has a bold title.
+    val unread = row.shown == ChatState.Done || row.shown == ChatState.Needs
     ListRow(
-        boldIf(unread, title),
-        meta, lines = 1, metaLines = 1, selected = selected, onClick = onClick,
+        boldIf(unread, row.title),
+        row.meta, lines = 1, metaLines = 1, selected = row.selected, onClick = onClick,
         onLongClick = if (actions.canPin) actions.onRename else null,
-        leading = { StateDot(shown) }, leadMin = Tokens.sp4,
-        state = when {
-            run != null && badge != null && badge != RunBadge.Needs -> ({ RunBadgeView(badge, run) })
-            actions.muted -> ({ AvIcon("bell-slash", tint = av.fgMuted) })
-            else -> null
-        },
+        leading = { StateIcon(row.shown?.row()) }, leadMin = Tokens.sp4,
+        state = rowState(row, actions.muted),
         menu = { close ->
+            if (onAnswer != null) {
+                MenuItem("Answer", "comment", {
+                    close()
+                    onAnswer()
+                })
+            }
             actions.onRetry?.let { r ->
                 MenuItem("Retry", "refresh", {
                     close()
@@ -610,7 +522,7 @@ internal fun ChatListRow(
                     }
                 )
             }
-            if (actions.canPin && shown == null && !selected) {
+            if (actions.canPin && row.shown == null && !row.selected) {
                 MenuItem(
                     "Mark as unread",
                     "mail",
@@ -689,3 +601,32 @@ internal fun ChatListRow(
 }
 
 private const val NEST_TARGETS_MAX = 50
+
+// What only an open chat's row has: its loop run, Resume when stalled, Answer when it asks.
+class LiveExtras(val run: LiveRun?, val onResume: (() -> Unit)? = null, val onAnswer: (() -> Unit)? = null)
+
+// The trailing slot: the builds' one state icon and twistie, else the loop run, else the muted bell.
+private fun rowState(row: ChatRowLook, muted: Boolean): (@Composable RowScope.() -> Unit)? {
+    val folded = row.fold.builds.state
+    val run = row.run
+    val badge = row.badge
+    return when {
+        folded != null -> {
+            {
+                StateIcon(folded)
+                IconBtn(
+                    if (row.fold.open) "chevron-down" else "chevron-right",
+                    if (row.fold.open) "Hide builds" else "Show builds",
+                    row.fold.onTwistie
+                )
+            }
+        }
+        run != null && badge != null && badge != RunBadge.Needs -> {
+            { RunBadgeView(badge, run) }
+        }
+        muted -> {
+            { AvIcon("bell-slash", tint = av.fgMuted) }
+        }
+        else -> null
+    }
+}

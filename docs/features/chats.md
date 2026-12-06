@@ -148,7 +148,7 @@ cost so far. The status bar usage tooltip adds a Spend block with today's and th
   queues it when a turn that changed files ends. The prompt shows in the transcript as "Hook: <name>". A hook turn never
   triggers stop hooks, nothing fires while a permission or question waits, and without the file or an entry for the repo
   no hook exists (an invalid entry is skipped with a log line)
-- Phone Sessions rows of a chat with an unsent draft show only a red "Draft:" and its first line as their meta, like Slack's sidebar; web sidebar rows do the same, except for the chat you are viewing. A draft is stored under the chat's Claude session id (the live id until it has one, `draftKey`), so it survives a server restart and an idle close; a draft stored under a live id is moved on first read
+- An unsent draft shows as "Draft:" and its first line in the web Sessions row's tooltip, except for the chat you are viewing; the row itself shows only its age. A draft is stored under the chat's Claude session id (the live id until it has one, `draftKey`), so it survives a server restart and an idle close; a draft stored under a live id is moved on first read
 - Opening a chat with replies or steps since you last saw it shows a red New line above the first of them, like Slack's
   unread divider: on the web from the seen time before this page opened the chat, on the phone from when the phone last showed it.
   When a finished reply sits at or after the line (`openAtNew`) and no find or turn link is pending, the chat opens once with the
@@ -262,10 +262,10 @@ the parent's title and opens the parent's latest sub-chat, the count label adds 
 so a build that waits for you lifts its parent's row into Needs you. Archive and Restore move the builds too, and
 archiving a build chat (from its own row or header) also archives the chat that started it and its other builds. A build
 whose parent is not listed shows on its own. A build chat that just started carries `spawnedBy` in the live list, and
-it folds by that link at once, before it has a saved session (`buildOfLive`); while its session is not in the saved list the list is read again every 3 s (`unlistedBuild`). Under the row, each of those builds, finished ones too, shows as
-an indented child row (title, "Task n of N" and the last round line, and its state: Paused or Needs you as a word, Running, Done and Stopped as an icon), read
-from `/api/chat/spawned` when the row loads, when the builds' state changes and every 30 s (`buildRows` in
-`buildCardLogic.ts` and `BuildCardLogic.kt`, `shared/fixtures/build-rows.json`); a tap opens the build chat. The row's More menu has
+it folds by that link at once, before it has a saved session (`buildOfLive`); while its session is not in the saved list the list is read again every 3 s (`unlistedBuild`). The row folds those builds, finished ones too, into one trailing state icon and a twistie; open, each shows as
+an indented child row (a state icon, the title and, while it runs, "3 of 18"; the last round line is its tooltip), read
+from `/api/chat/spawned` when the row loads, when the builds' state changes and every 30 s (`useChatBuilds` in
+`runs/BuildRows.tsx`, `rememberChatBuilds` in `BuildRows.kt`, `shared/fixtures/session-row.json`); a tap opens the build chat. The row's More menu has
 Delete build, which moves that build and its sub-chats to the bin and leaves the chat that started it (`DELETE /api/sessions?id=&archive&only`), refused with 409 while that build's run is running);
 a build in the bin is left out of `/api/chat/spawned`.
 

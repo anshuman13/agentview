@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useStore } from '../app/store';
-import { IconButton, ListRow, SectionHeader, Tooltip } from '../ui';
+import { IconButton, ListRow, SectionHeader } from '../ui';
 import { ago, markSegments } from '../ui/util';
 import { queryWords } from '../hub/ask/data/match';
-import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './pickers/folders';
+import type { ChatSession, RepoGroup } from './pickers/folders';
 import { metaLine } from './ChatRows';
 import { searchMessages } from './sessionApi';
 import { searchHitRows } from '../../../shared/chat/subChats';
@@ -16,7 +15,6 @@ type GroupProps = {
   open: boolean;
   full: boolean;
   filter: string;
-  seen: Record<string, number>;
   row: (c: LiveChat) => ReactNode;
   savedRow: (s: ChatSession) => ReactNode;
   onToggle: () => void;
@@ -24,8 +22,8 @@ type GroupProps = {
   onNew: () => void;
 };
 
-// One folder in the Chats sidebar: its head with the glance badge and New chat, then open chats and the recent saved ones.
-export function RepoGroupView({ g, open, full, filter, seen, row, savedRow, onToggle, onFull, onNew }: GroupProps) {
+// One project in Sessions: its head with New chat, then open chats and the recent saved ones.
+export function RepoGroupView({ g, open, full, filter, row, savedRow, onToggle, onFull, onNew }: GroupProps) {
   return (
     <div>
       <SectionHeader
@@ -33,7 +31,6 @@ export function RepoGroupView({ g, open, full, filter, seen, row, savedRow, onTo
         label={g.name}
         open={open}
         onToggle={onToggle}
-        meta={<GroupGlance g={g} seen={seen} />}
         actions={<IconButton icon="add" label={`New chat in ${g.name}`} onClick={onNew} />}
       />
       {open && g.open.filter((c) => !c.pending).map((c) => row(c))}
@@ -48,20 +45,6 @@ export function RepoGroupView({ g, open, full, filter, seen, row, savedRow, onTo
         />
       )}
     </div>
-  );
-}
-
-function GroupGlance({ g, seen }: { g: RepoGroup; seen: Record<string, number> }) {
-  const live = useStore((s) => s.live);
-  const badge = folderBadge(groupGlance(g, seen, live));
-  return (
-    badge && (
-      <Tooltip text={badge.label}>
-        <span className="badge new" aria-label={badge.label}>
-          {badge.count}
-        </span>
-      </Tooltip>
-    )
   );
 }
 

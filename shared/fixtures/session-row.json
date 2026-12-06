@@ -1,0 +1,18 @@
+[
+  { "name": "chat shows its age in hours", "now": 1796558400000, "row": { "kind": "chat", "lastModified": 1796526000000 }, "expected": "9h ago" },
+  { "name": "chat shows its age in minutes", "now": 1796558400000, "row": { "kind": "chat", "lastModified": 1796558100000 }, "expected": "5m ago" },
+  { "name": "fresh chat", "now": 1796558400000, "row": { "kind": "chat", "lastModified": 1796558390000 }, "expected": "just now" },
+  { "name": "running build shows tasks done of total", "row": { "kind": "build", "state": "running", "done": 3, "total": 18 }, "expected": "3 of 18" },
+  { "name": "paused build counts as running", "row": { "kind": "build", "state": "paused", "done": 0, "total": 4 }, "expected": "0 of 4" },
+  { "name": "running build without tasks yet shows nothing", "row": { "kind": "build", "state": "spec", "done": 0, "total": 0 }, "expected": "" },
+  { "name": "done build shows nothing", "row": { "kind": "build", "state": "done", "done": 18, "total": 18 }, "expected": "" },
+  { "name": "build waiting on the user shows nothing", "row": { "kind": "build", "state": "needs", "done": 2, "total": 18 }, "expected": "" },
+  { "name": "folded: any running build wins over a done one", "states": ["done", "running"], "expected": "running" },
+  { "name": "folded: a build waiting on the user wins", "states": ["running", "approval"], "expected": "needs" },
+  { "name": "folded: newest stopped build is failed", "states": ["done", "stopped"], "expected": "failed" },
+  { "name": "folded: newest done build is done", "states": ["stopped", "done"], "expected": "done" },
+  { "name": "folded: no builds, no icon", "states": [], "expected": null },
+  { "name": "group with a chat 9h ago is open", "now": 1796558400000, "group": { "open": 0, "last": 1796526000000 }, "expected": false },
+  { "name": "group idle for 3 days is collapsed", "now": 1796558400000, "group": { "open": 0, "last": 1796299200000 }, "expected": true },
+  { "name": "group with an open chat is never collapsed", "now": 1796558400000, "group": { "open": 1, "last": 1796299200000 }, "expected": false }
+]

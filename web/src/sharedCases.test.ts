@@ -20,6 +20,7 @@ import {
   type UseDays,
 } from '../../shared/workspace/featureUse';
 import type {
+  BuildCardState,
   Capabilities,
   ContextUsage,
   ChatEvent,
@@ -115,6 +116,7 @@ import {
 } from './chat/transcript/rows/steps';
 import { filePath } from './chat/transcript/md';
 import { buildCard, buildRows, type BuildCardInput } from './chat/transcript/build/buildCardLogic';
+import { foldedState, groupIdle, rowFact, type FactRow } from '../../shared/chat/sessionRow';
 import { foldTurns, proposalState, rememberedOf, usedClaimState, workTitle } from './chat/transcript/rows/workFold';
 import { memoryMark, type MemoryFile, type MemoryMark } from './chat/cards/memoryLogic';
 import { leftOutPreferences, type Preference } from '../../shared/workspace/preferences';
@@ -369,6 +371,24 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{ name: string; builds: SpawnedBuild[]; expected: object[] }>('build-rows')) {
     it(`buildRows: ${c.name}`, () => expect(buildRows(c.builds)).toEqual(c.expected as never));
+  }
+
+  type RowCase = {
+    name: string;
+    now: number;
+    row?: FactRow;
+    states?: BuildCardState[];
+    group?: { open: number; last: number };
+    expected: string | boolean | null;
+  };
+  const rowCase = (c: RowCase) =>
+    c.row
+      ? rowFact(c.row, (t) => since(t, c.now))
+      : c.group
+        ? groupIdle(c.group.open, c.group.last, c.now)
+        : foldedState(c.states ?? []);
+  for (const c of cases<RowCase>('session-row')) {
+    it(`session row: ${c.name}`, () => expect(rowCase(c)).toBe(c.expected));
   }
 
   for (const c of cases<{ name: string; events: ChatEvent[]; expected: string[] }>('remembered')) {

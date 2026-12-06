@@ -1,4 +1,4 @@
-import { Badge } from '../../ui';
+import { Badge, StateIcon } from '../../ui';
 import { Story } from '../parts';
 
 export default function BadgeDemo() {
@@ -27,6 +27,11 @@ export default function BadgeDemo() {
       <Story label="live">
         <Badge status="running" label="Live" />
       </Story>
+      {(['running', 'needs', 'done', 'failed', null] as const).map((s) => (
+        <Story key={String(s)} label={`state icon: ${s ?? 'idle'}`}>
+          <StateIcon state={s} />
+        </Story>
+      ))}
     </>
   );
 }

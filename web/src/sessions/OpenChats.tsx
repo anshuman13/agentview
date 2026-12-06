@@ -42,6 +42,7 @@ import { nestedRows, withoutNested } from '../../../shared/workspace/nest';
 import { sectionGroups } from '../../../shared/chat/sections';
 import { NeedsYou } from './NeedsYou';
 import { NewChatSheet } from './pickers/NewChatSheet';
+import { groupIdle } from '../../../shared/chat/sessionRow';
 import { requestFind, takeFind } from '../chat/transcript/FindBar';
 import { MAC } from '../app/shell/workbench/keys';
 
@@ -209,7 +210,8 @@ export function OpenChats() {
   const unread = useMemo(() => unreadOrder(order, live, savedById, seen), [order, live, savedById, seen]);
   useChatKeys(order, viewing, unread);
   const { peeking, unpeek } = usePeekedGroups(live, folders, collapsed);
-  const isOpen = (g: RepoGroup) => Boolean(filter) || peeking.has(g.key) || !(collapsed[g.key] ?? !g.open.length);
+  const isOpen = (g: RepoGroup) =>
+    Boolean(filter) || peeking.has(g.key) || !(collapsed[g.key] ?? groupIdle(g.open.length, g.last, Date.now()));
   const toggle = (g: RepoGroup) => {
     unpeek(g.key);
     const next = { ...collapsed, [g.key]: isOpen(g) };
@@ -315,7 +317,6 @@ export function OpenChats() {
               open={isOpen(g)}
               full={full.has(g.key)}
               filter={filter}
-              seen={seen}
               row={row}
               savedRow={savedRow}
               onToggle={() => toggle(g)}

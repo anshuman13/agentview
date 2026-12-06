@@ -1,3 +1,6 @@
+import { ROW_STATE_LABEL, type RowState } from '../../../shared/chat/sessionRow';
+import { Tooltip } from './overlays/Tooltip';
+
 export type BadgeSpec = {
   status: 'waiting' | 'sent' | 'skipped' | 'failed' | 'done' | 'late' | 'new' | 'running';
   label?:
@@ -36,5 +39,18 @@ export function Badge({ status, label, reason, count }: BadgeSpec & { count?: nu
     <span className={`badge ${status}`} aria-label={reason} title={reason}>
       {count != null ? `${count} ${word.toLowerCase()}` : word}
     </span>
+  );
+}
+
+const STATE_DOT: Record<RowState, string> = { needs: 'warn', failed: 'bad', running: 'running', done: 'ok' };
+
+// The state icon on a Sessions row, chats and builds alike: a dot with its word as tooltip and accessible name.
+export function StateIcon({ state }: { state: RowState | null }) {
+  if (!state) return <span className="dot idle" />;
+  const label = ROW_STATE_LABEL[state];
+  return (
+    <Tooltip text={label}>
+      <span className={`dot ${STATE_DOT[state]}`} role="img" aria-label={label} />
+    </Tooltip>
   );
 }

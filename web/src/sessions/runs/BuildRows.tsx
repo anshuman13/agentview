@@ -1,86 +1,59 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SpawnedBuild } from '../../../../shared/protocol';
-import { Icon } from '../../ui/Icon';
-import { ListRow, MenuItem, Tooltip } from '../../ui';
+import { buildState, foldedState, rowFact } from '../../../../shared/chat/sessionRow';
+import { ListRow, MenuItem, StateIcon } from '../../ui';
 import { fetchSpawnedBuilds } from '../../chat/chatApi';
-import { buildRows } from '../../chat/transcript/build/buildCardLogic';
 import { showChat } from '../openChat';
 import { notice } from '../../app/store';
-import { removeRequest } from '../pickers/folders';
+import { removeRequest, since } from '../pickers/folders';
 import type { BuildsState } from '../pickers/folders';
 
-// Every build a chat started, as indented rows under its row; a tap opens the build chat. Running, Done and Stopped
-// show as an icon in the trailing slot (the word is its label); other states (Writing spec, Needs you) lead the
-// description, so the slot and its actions never move.
-const STATE_ICON: Record<string, string> = { Running: 'sync', Done: 'check', Stopped: 'debug-stop' };
+export type ChatBuilds = { builds: SpawnedBuild[]; state: ReturnType<typeof foldedState>; reload: () => void };
 
-export function BuildRows({
-  sessionId,
-  members,
-  state,
-}: {
-  sessionId?: string;
-  members?: string[];
-  state: BuildsState;
-}) {
+// Every build a chat started (oldest first) and the one state icon they fold into on the chat row.
+export function useChatBuilds(sessionId: string | undefined, members: string[] | undefined, live: BuildsState) {
   const [builds, setBuilds] = useState<SpawnedBuild[]>([]);
-  const has = !!sessionId && (!!members?.length || !!state);
+  const has = !!sessionId && (!!members?.length || !!live);
   const reload = useRef(() => {});
   useEffect(() => {
     if (!has) return setBuilds([]);
-    let live = true;
+    let on = true;
     const load = () =>
       fetchSpawnedBuilds(sessionId)
         .then((b) => {
-          if (live) setBuilds(b);
+          if (on) setBuilds(b);
         })
         .catch(() => {});
     reload.current = load;
     load();
     const every = setInterval(load, 30_000);
     return () => {
-      live = false;
+      on = false;
       clearInterval(every);
     };
-  }, [has, sessionId, state, members?.length]);
-  const rows = buildRows(builds);
-  if (!has || !rows.length) return null;
+  }, [has, sessionId, live, members?.length]);
+  const shown = has ? builds : [];
+  return { builds: shown, state: foldedState(shown.map((b) => b.state)), reload: () => reload.current() };
+}
+
+// The builds under an open chat row: a state icon, the title and, while running, "3 of 18"; a tap opens the build.
+export function BuildRows({ builds, reload }: ChatBuilds) {
   return (
     <>
-      {rows.map((b) => (
+      {builds.map((b) => (
         <ListRow
           key={b.sessionId}
           size="nav"
-          indent={3}
+          indent={2}
           className="chat-row chat-build"
           data-chat-row
-          icon="tools"
-          label={b.title}
-          description={
-            STATE_ICON[b.status] ? (
-              b.meta || undefined
-            ) : (
-              <>
-                <span className={`chat-run ${b.needs ? 'warn' : ''}`}>{b.status}</span>
-                {b.meta && ` · ${b.meta}`}
-              </>
-            )
-          }
-          trailing={
-            STATE_ICON[b.status] && (
-              <Tooltip text={b.status}>
-                <span className="chat-run" role="img" aria-label={b.status}>
-                  <Icon name={STATE_ICON[b.status]} small />
-                </span>
-              </Tooltip>
-            )
-          }
+          icon={<StateIcon state={buildState(b.state)} />}
+          label={b.title || 'Build'}
+          description={rowFact({ kind: 'build', state: b.state, done: b.done, total: b.total }, since) || undefined}
+          tip={[b.title || 'Build', b.round].filter(Boolean).join('\n')}
           onClick={() => showChat(b.chatId ? { chatId: b.chatId, sessionId: b.sessionId } : { sessionId: b.sessionId })}
           menu={
-            <MenuItem
-              icon="trash"
-              onClick={() => void removeRequest(b.sessionId, '&archive&only', () => reload.current(), notice)()}
-            >
+            <MenuItem icon="trash" onClick={() => void removeRequest(b.sessionId, '&archive&only', reload, notice)()}>
               Delete build
             </MenuItem>
           }

@@ -2,12 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { embedded, markUnread, notice, rootOf, send, useStore } from '../app/store';
 import { tauriInvoke } from '../app/runtime/tauri';
 import { Icon } from '../ui/Icon';
-import { type ConfirmRequest, ListRow, MenuItem, MenuSeparator, QuickPick, toast, Tooltip } from '../ui';
+import { type ConfirmRequest, ListRow, MenuItem, MenuSeparator, QuickPick, StateIcon, toast, Tooltip } from '../ui';
 import type { ChatRun, LiveChat, SavedSession } from '../../../shared/protocol';
 import { providerMark, shortModel } from '../../../shared/workspace/providers';
-import { save } from '../ui/util';
 import { RenameInput } from './RenameInput';
-import { ChatPr } from '../ops/pulls';
 import {
   archiveChat,
   buildsState,
@@ -40,7 +38,7 @@ import { isMuted, setMuted } from '../app/runtime/mute';
 import { draftKey, draftLine, readDraft } from '../chat/composer/composerLogic';
 import { clock } from '../../../shared/util';
 import { useChatRun } from './runs/useChatRun';
-import { BuildRows } from './runs/BuildRows';
+import { BuildRows, useChatBuilds, type ChatBuilds } from './runs/BuildRows';
 import { AskHover } from './AskHover';
 import { nestTargets } from '../../../shared/workspace/nest';
 import { sectionChoices } from '../../../shared/chat/sections';
@@ -81,9 +79,11 @@ type ChatRowProps = {
   lastModified: number;
   live?: LiveChat;
   opening?: boolean;
-  meta: ReactNode;
-  summary?: string;
+  details: string;
   state: ChatState | null;
+  builds: ChatBuilds;
+  open: boolean;
+  onTwistie: () => void;
   selected?: boolean;
   pinned?: boolean;
   actions: Actions;
@@ -182,20 +182,6 @@ function RunTag({ run }: { run: ChatRun }) {
   );
 }
 
-const DOT = {
-  needs: ['waiting', 'Needs you'],
-  failed: ['bad', 'Failed'],
-  running: ['running', 'Running'],
-  done: ['unread', 'Unread'],
-} as const;
-
-export const StateDot = ({ state }: { state?: ChatState | null }) =>
-  state ? (
-    <span className={`dot ${DOT[state][0]}`} role="img" aria-label={DOT[state][1]} />
-  ) : (
-    <span className="dot idle" />
-  );
-
 function ChatRow({
   sessionId,
   title,
@@ -203,9 +189,11 @@ function ChatRow({
   lastModified,
   live,
   opening,
-  meta,
-  summary,
+  details,
   state,
+  builds,
+  open,
+  onTwistie,
   selected,
   pinned,
   actions,
@@ -247,7 +235,7 @@ function ChatRow({
       <ListRow
         size="nav"
         className="chat-row"
-        icon={<StateDot state={shown} />}
+        icon={<StateIcon state={shown} />}
         label={<RenameInput value={title} onSave={save} onCancel={() => setRenaming(false)} />}
       />
     );
@@ -269,13 +257,17 @@ function ChatRow({
       data-chat-row
       onKeyDown={rowKey}
       label={opening ? `Opening… ${title}` : title}
-      tip={summary ? `${title}\n${summary}` : title}
-      tipAlways={!!summary}
-      description={meta}
+      tip={details ? `${title}\n${details}` : title}
+      tipAlways={!!details}
+      description={since(lastModified)}
       selected={selected}
-      icon={<StateDot state={shown} />}
+      expanded={builds.builds.length ? open : null}
+      onTwistie={onTwistie}
+      icon={<StateIcon state={shown} />}
       trailing={
-        run && !run.needsYou ? (
+        builds.state ? (
+          <StateIcon state={builds.state} />
+        ) : run && !run.needsYou ? (
           <RunTag run={run} />
         ) : muted ? (
           <Tooltip text="Muted">
@@ -454,11 +446,27 @@ function ChatRow({
 
 export const metaLine = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
 
-const draftMeta = (draft: string) => (
-  <>
-    <span className="chat-draft">Draft:</span> {draft}
-  </>
-);
+const draftTip = (draft: string) => (draft ? `Draft: ${draft}` : undefined);
+
+// The chat row and, once its twistie is open, the builds it started; nested chats always show below it.
+function Folded({
+  row,
+  builds,
+  nested,
+}: {
+  row: (open: boolean, onTwistie: () => void) => ReactNode;
+  builds: ChatBuilds;
+  nested?: ChatSession[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {row(open, () => setOpen(!open))}
+      {open && <BuildRows {...builds} />}
+      <NestedRows chats={nested} />
+    </>
+  );
+}
 
 export function SavedRow({
   s,
@@ -482,33 +490,38 @@ export function SavedRow({
   nested?: ChatSession[];
 }) {
   const seen = useStore((x) => x.seen);
-  const builds = useStore((x) => buildsState(x.live, s.buildMembers, ownIds(s)));
-  const draft = draftLine(readDraft(s.sessionId));
+  const live = useStore((x) => buildsState(x.live, s.buildMembers, ownIds(s)));
+  const builds = useChatBuilds(s.sessionId, s.buildMembers, live);
+  const details = [
+    metaLine(repo, chatBranch(s.gitBranch, branch), s.subs, providerMark(s.provider)),
+    s.summary,
+    draftTip(draftLine(readDraft(s.sessionId))),
+  ];
   return (
-    <>
-      <ChatRow
-        sessionId={s.sessionId}
-        title={s.title}
-        cwd={s.cwd}
-        lastModified={s.lastModified}
-        opening={opening}
-        meta={
-          draft
-            ? draftMeta(draft)
-            : metaLine(repo, chatBranch(s.gitBranch, branch), s.subs, providerMark(s.provider), since(s.lastModified))
-        }
-        summary={s.summary}
-        state={chatState({ saved: s, builds }, seen)}
-        pinned={pinned}
-        actions={actions}
-        onOpen={onOpen}
-        onPin={onPin}
-        nestedIn={s.nestedIn}
-        section={s.section}
-      />
-      <BuildRows sessionId={s.sessionId} members={s.buildMembers} state={builds} />
-      <NestedRows chats={nested} />
-    </>
+    <Folded
+      builds={builds}
+      nested={nested}
+      row={(open, onTwistie) => (
+        <ChatRow
+          sessionId={s.sessionId}
+          title={s.title}
+          cwd={s.cwd}
+          lastModified={s.lastModified}
+          opening={opening}
+          details={details.filter(Boolean).join('\n')}
+          state={chatState({ saved: s, builds: live }, seen)}
+          builds={builds}
+          open={open}
+          onTwistie={onTwistie}
+          pinned={pinned}
+          actions={actions}
+          onOpen={onOpen}
+          onPin={onPin}
+          nestedIn={s.nestedIn}
+          section={s.section}
+        />
+      )}
+    />
   );
 }
 
@@ -580,54 +593,42 @@ export function LiveRow({
 }) {
   const events = useStore((s) => (s.session.id === c.id ? s.events : null));
   const seen = useStore((s) => s.seen);
-  const builds = useStore((s) => buildsState(s.live, saved?.buildMembers, saved ? ownIds(saved) : []));
+  const live = useStore((s) => buildsState(s.live, saved?.buildMembers, saved ? ownIds(saved) : []));
+  const sessionId = saved?.sessionId ?? rootOf(c.sessionId) ?? undefined;
+  const builds = useChatBuilds(saved?.sessionId, saved?.buildMembers, live);
   const line = chatLine(c, events);
-  const shownCwd = useStore((s) => s.session.cwd);
   const when = c.pending
-    ? metaLine(c.ask, since(c.lastActive))
+    ? c.ask
     : c.stalled
       ? 'No activity for 10 min'
       : c.running
         ? line.text || 'Working'
-        : metaLine(since(Math.max(c.lastActive, saved?.lastModified ?? 0)), askLine(c.run));
-  // Slack's sidebar draft line: an unsent composer draft replaces the meta line, except in the chat you are in.
-  const draft = selected ? '' : draftLine(readDraft(draftKey(c.id, c.sessionId), c.id));
-  const main = draft ? (
-    draftMeta(draft)
-  ) : (
-    <>
-      {metaLine(
-        repo,
-        chatBranch(saved?.gitBranch, branch),
-        saved?.subs,
-        c.model && shortModel(c.model),
-        providerMark(c.provider),
-        when,
-      )}
-      {c.pr && (
-        <>
-          {' '}
-          · <ChatPr n={c.pr} checks={c.prChecks} cwd={c.cwd === shownCwd ? shownCwd : ''} />
-        </>
-      )}
-      {c.todos && ` · ${c.todos.done}/${c.todos.total}`}
-      {line.edits && (
-        <>
-          {' '}
-          · <span className="chat-add">+{line.edits.add}</span> <span className="chat-del">-{line.edits.del}</span>
-        </>
-      )}
-    </>
-  );
-  const row = (
+        : askLine(c.run);
+  // The model, status sentence and draft live in the tooltip; the row shows only the age.
+  const details = [
+    metaLine(
+      repo,
+      chatBranch(saved?.gitBranch, branch),
+      saved?.subs,
+      c.model && shortModel(c.model),
+      providerMark(c.provider),
+      c.todos && `${c.todos.done}/${c.todos.total}`,
+    ),
+    when,
+    selected ? undefined : draftTip(draftLine(readDraft(draftKey(c.id, c.sessionId), c.id))),
+  ];
+  const row = (open: boolean, onTwistie: () => void) => (
     <ChatRow
-      sessionId={saved?.sessionId ?? rootOf(c.sessionId) ?? undefined}
+      sessionId={sessionId}
       title={c.title}
       cwd={c.cwd}
-      lastModified={saved?.lastModified ?? c.lastActive}
+      lastModified={Math.max(c.lastActive, saved?.lastModified ?? 0)}
       live={c}
-      meta={main}
-      state={chatState({ live: c, saved, builds }, seen)}
+      details={details.filter(Boolean).join('\n')}
+      state={chatState({ live: c, saved, builds: live }, seen)}
+      builds={builds}
+      open={open}
+      onTwistie={onTwistie}
       selected={selected}
       pinned={pinned}
       actions={actions}
@@ -642,10 +643,10 @@ export function LiveRow({
     />
   );
   return (
-    <>
-      {selected ? row : <AskHover c={c}>{row}</AskHover>}
-      <BuildRows sessionId={saved?.sessionId} members={saved?.buildMembers} state={builds} />
-      <NestedRows chats={nested} />
-    </>
+    <Folded
+      builds={builds}
+      nested={nested}
+      row={(open, onTwistie) => (selected ? row(open, onTwistie) : <AskHover c={c}>{row(open, onTwistie)}</AskHover>)}
+    />
   );
 }

@@ -168,7 +168,6 @@
     "chat": 1
   },
   "sessions/ChatRows.tsx": {
-    "ops": 1,
     "hub": 1,
     "chat": 1
   },
@@ -186,7 +185,7 @@
     "hub": 1
   },
   "sessions/runs/BuildRows.tsx": {
-    "chat": 2
+    "chat": 1
   },
   "sessions/runs/ReviewCard.tsx": {
     "hub": 1

@@ -173,3 +173,16 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
         ).background(color).then(if (ring != null) Modifier.border(Tokens.stroke, ring, CircleShape) else Modifier)
     )
 }
+
+// web StateIcon (shared/chat/sessionRow.ts): the one state icon set for Sessions chats and builds.
+enum class RowState(val label: String, val dot: DotState) {
+    Needs("Needs you", DotState.Warn),
+    Failed("Failed", DotState.Bad),
+    Running("Running", DotState.Running),
+    Done("Done", DotState.Ok),
+}
+
+// A dot whose word is its accessible name; an idle row (null) keeps the empty ring's place.
+@Composable
+fun StateIcon(state: RowState?, modifier: Modifier = Modifier) =
+    StatusDot(state?.dot ?: DotState.Idle, modifier, desc = state?.label)

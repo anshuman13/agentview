@@ -405,7 +405,7 @@ private fun SessionsList(
             lazyGroup(
                 waiting,
                 { "needs-${it.id}" }
-            ) { rows.LiveRow(it, folderName(folderKey(it.cwd, ws.repos, ws.trees))) }
+            ) { rows.LiveRow(it) }
         }
         if (pinned.isNotEmpty()) {
             item(key = "pinned-head") { SectionHeader("Pinned", pinned.size.toString()) }
@@ -503,7 +503,7 @@ private fun LazyListScope.binRows(
         item(key = "bin-head") {
             SectionHeader(
                 "Bin",
-                bin.size.toString(),
+                null,
                 open = open,
                 onToggle = onToggle,
                 action = if (hub.readOnly) null else ({ IconBtn("trash", "Empty bin", onEmpty) })

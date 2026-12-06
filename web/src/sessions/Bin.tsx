@@ -78,7 +78,6 @@ export function Bin({
         label="Bin"
         open={open}
         onToggle={() => setOpen((v) => !v)}
-        count={list.length}
         actions={<IconButton icon="trash" label="Empty bin" onClick={empty} />}
       />
       {rows}

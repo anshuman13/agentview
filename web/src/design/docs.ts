@@ -114,8 +114,9 @@ export const COMPONENTS: ComponentDoc[] = [
   {
     name: 'Badge',
     slug: 'badge',
-    exports: ['Badge'],
-    summary: 'The status word pill: waiting, sent, skipped, failed, done, late, new and running.',
+    exports: ['Badge', 'StateIcon'],
+    summary:
+      'The status word pill: waiting, sent, skipped, failed, done, late, new and running. StateIcon is the Sessions state dot (running, needs you, done, failed) with its word as tooltip.',
     props: [
       p(
         'status',
