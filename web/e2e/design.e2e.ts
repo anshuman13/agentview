@@ -287,18 +287,21 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
   await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveAttribute('aria-level', '5');
 });
 
-// Settings, Usage and MCP put the title, section headers and row labels on one left edge, and the Usage axis names the month.
-test('Settings, Usage and MCP share one left edge', async ({ page }) => {
+// Settings and MCP put the title, section headers and row labels on one left edge. Usage puts its title and content on
+// Travel's and Finance's edge (--list-pad), and its axis names the month.
+test('Settings and MCP share one edge, Usage the page edge', async ({ page }) => {
   const left = async (l: Locator) => Math.round((await l.first().boundingBox())?.x);
+  await screens.travel(page);
+  const pageEdge = await left(page.locator('.page .ph-title'));
+  await screens.usage(page);
+  expect(await left(page.locator('.page .ph-title'))).toBe(pageEdge);
+  expect(await left(page.locator('.usage-pick'))).toBe(pageEdge);
+  expect(await left(page.locator('.usage-limit-label'))).toBe(pageEdge);
+  await expect(page.locator('.usage-axis').first()).toHaveText(/\d+ [A-Z][a-z]{2}.*\d+ [A-Z][a-z]{2}/);
   await screens.settings(page);
   const edge = await left(page.locator('.page .ph-title'));
   expect(await left(page.locator('.st-group .sh-head'))).toBe(edge);
   expect(await left(page.locator('.fr-label'))).toBe(edge);
-  await screens.usage(page);
-  expect(await left(page.locator('.page .ph-title'))).toBe(edge);
-  expect(await left(page.locator('.usage-pick'))).toBe(edge);
-  expect(await left(page.locator('.usage-limit-label'))).toBe(edge);
-  await expect(page.locator('.usage-axis').first()).toHaveText(/\d+ [A-Z][a-z]{2}.*\d+ [A-Z][a-z]{2}/);
   await screens.mcp(page);
   expect(await left(page.locator('.mcp-bar h2'))).toBe(edge);
   expect(await left(page.locator('.mcp-tr:not(.mcp-th) .c-name'))).toBe(edge);

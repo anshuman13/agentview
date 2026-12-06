@@ -53,7 +53,14 @@
 .page-deploy .mt-page .as-group {
   margin-inline: calc(-1 * var(--pane-inset));
 }
-/* Usage: section headers sit on the title edge. */
+/* Usage: the title and the body sit on the same 16px left edge (--list-pad) as Finance and Travel; section headers
+   sit on that edge. */
+.page-usage {
+  --pane-inset: var(--list-pad);
+}
+.page-usage .ph {
+  padding-inline: var(--list-pad);
+}
 .page-usage .sh {
   --pane-inset: 0;
 }
