@@ -243,7 +243,7 @@ import { actionGroups, actionMenu, meetingGroupTitle, taskMenu } from '../../sha
 import { isLate } from '../../shared/chat/waiting';
 import { afterNextMeeting, nextFreeSlot, suggestEstimate, type Span } from './hub/tasks/data/plan';
 import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './hub/meetings/data/summaryTemplates';
-import { heldOrder } from '../../shared/util';
+import { heldOrder, withNew } from '../../shared/util';
 import { loadErrorText } from '../../shared/chat/loadError';
 import { syncedAt } from '../../shared/text/syncText';
 import {
@@ -1152,6 +1152,19 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{ name: string; held: string[] | null; keys: string[]; expected: string[] }>('held-order')) {
     it(`heldOrder: ${c.name}`, () => expect(heldOrder(c.held, c.keys)).toEqual(c.expected));
+  }
+
+  // Sessions S7 rule 4: across refreshes a listed chat keeps its place; new chats go first once.
+  for (const c of cases<{ name: string; held: string[]; steps: { now: string[]; expected: string[] }[] }>(
+    'session-order',
+  )) {
+    it(`session order: ${c.name}`, () => {
+      let held = c.held;
+      for (const s of c.steps) {
+        held = withNew(held, s.now);
+        expect(heldOrder(held, s.now)).toEqual(s.expected);
+      }
+    });
   }
 
   for (const c of cases<{ name: string; id: string; people: string; links: string | null; expected: boolean }>(

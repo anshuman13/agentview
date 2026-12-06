@@ -1,0 +1,33 @@
+[
+  {
+    "name": "a chat that changes state keeps its row place",
+    "held": ["a", "b", "c"],
+    "steps": [{ "now": ["c", "a", "b"], "expected": ["a", "b", "c"] }]
+  },
+  {
+    "name": "a new chat goes first once, then stays put",
+    "held": ["a", "b"],
+    "steps": [
+      { "now": ["n", "a", "b"], "expected": ["n", "a", "b"] },
+      { "now": ["a", "n", "b"], "expected": ["n", "a", "b"] }
+    ]
+  },
+  {
+    "name": "two new chats keep their fresh order above the held ones",
+    "held": ["a"],
+    "steps": [
+      { "now": ["x", "y", "a"], "expected": ["x", "y", "a"] },
+      { "now": ["y", "a", "x"], "expected": ["x", "y", "a"] }
+    ]
+  },
+  {
+    "name": "a chat that leaves drops out without moving the others",
+    "held": ["a", "b", "c"],
+    "steps": [{ "now": ["c", "a"], "expected": ["a", "c"] }]
+  },
+  {
+    "name": "with nothing held the fresh order shows",
+    "held": [],
+    "steps": [{ "now": ["b", "a"], "expected": ["b", "a"] }]
+  }
+]

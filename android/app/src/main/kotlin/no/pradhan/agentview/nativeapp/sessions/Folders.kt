@@ -227,7 +227,9 @@ fun holdOrder(groups: List<RepoGroup>) = HeldOrder(
     }.sortedByDescending { it.second }.map { it.first },
 )
 
-private fun List<String>.withNew(keys: List<String>): List<String> {
+// shared/util.ts withNew: the held order with keys that appeared since put first, once; the same list when nothing is
+// new.
+fun List<String>.withNew(keys: List<String>): List<String> {
     val known = toSet()
     val added = keys.filter { it !in known }
     return if (added.isEmpty()) this else added + this

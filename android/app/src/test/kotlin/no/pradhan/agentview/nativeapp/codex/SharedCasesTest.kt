@@ -270,6 +270,7 @@ import no.pradhan.agentview.nativeapp.sessions.heldOrder
 import no.pradhan.agentview.nativeapp.sessions.items
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.sessions.since
+import no.pradhan.agentview.nativeapp.sessions.withNew
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.filePath
@@ -1848,6 +1849,19 @@ class SharedCasesTest {
             strings(c.getValue("expected")),
             heldOrder(c.nullable("held")?.let(::strings), strings(c.getValue("keys")))
         )
+    }
+
+    // Sessions S7 rule 4: across refreshes a listed chat keeps its place; new chats go first once.
+    @Test fun sessionOrder() {
+        fun strings(e: JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }
+        for (c in cases("session-order")) {
+            var held = strings(c.getValue("held"))
+            for (s in c.getValue("steps").jsonArray.map { it.jsonObject }) {
+                val now = strings(s.getValue("now"))
+                held = held.withNew(now)
+                assertEquals(c.str("name"), strings(s.getValue("expected")), heldOrder(held, now))
+            }
+        }
     }
 
     @Test fun dismissed() {
