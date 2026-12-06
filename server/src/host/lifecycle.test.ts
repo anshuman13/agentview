@@ -1,9 +1,18 @@
-import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'bun:test';
 import { advanceTimersByTimeAsync } from '../../../testing.js';
 import * as notify from '../integrations/notify.js';
 import type { AgentSession } from '../session/session.js';
 
 const saveAndExit = vi.fn();
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  './persist.js': { ...(await import('./persist.js')) },
+  './listing.js': { ...(await import('./listing.js')) },
+  './chats.js': { ...(await import('./chats.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('./persist.js', () => ({ saveAndExit, remember: vi.fn() }));
 const runs = { holdSteps: false, buildFor: () => undefined, activeFor: () => undefined };
 vi.mock('./listing.js', () => ({ runs, summaryOf: (chat: { title: string }) => ({ title: chat.title }) }));

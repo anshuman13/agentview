@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 
 import { advanceTimersByTimeAsync } from '../../../testing.js';
 
@@ -7,6 +7,14 @@ const notify = {
   pushNtfy: vi.fn(async (..._a: string[]) => true),
   ntfyTopic: vi.fn(async () => 'topic'),
 };
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  './notify.js': { ...(await import('./notify.js')) },
+  '../../../shared/node/ntfy.js': { ...(await import('../../../shared/node/ntfy.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('./notify.js', () => notify);
 vi.mock('../../../shared/node/ntfy.js', () => notify);
 const { cancelFocus, scheduleFocus } = await import('./focus.js');

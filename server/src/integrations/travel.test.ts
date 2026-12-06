@@ -9,6 +9,9 @@ let home: string;
 let travel: typeof import('./travel.js');
 let reading: () => Promise<ReceiptFields> = async () => ({});
 
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realModule = { ...(await import('../agent/claude/stream/receipts.js')) };
+afterAll(() => vi.mock('../agent/claude/stream/receipts.js', () => realModule));
 vi.mock('../agent/claude/stream/receipts.js', () => ({
   findTrips: async () => [],
   readable: (mime: string) => mime.startsWith('image/') || mime === 'application/pdf',

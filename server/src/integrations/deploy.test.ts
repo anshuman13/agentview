@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'bun:test';
+import { afterAll, describe, expect, it, vi } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -6,6 +6,9 @@ import type { DeployJob, DeployRecord } from '../../../shared/protocol.js';
 import { advanceTimersByTimeAsync } from '../../../testing.js';
 
 const execMock = vi.fn();
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realModule = { ...(await import('../../../shared/node/exec.js')) };
+afterAll(() => vi.mock('../../../shared/node/exec.js', () => realModule));
 vi.mock('../../../shared/node/exec.js', () => ({ exec: (...args: unknown[]) => execMock(...args) }));
 const { follow, hasDeployApp, parseApp, summarize } = await import('./deploy.js');
 

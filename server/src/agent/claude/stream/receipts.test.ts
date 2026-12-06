@@ -5,6 +5,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
 
 const asked: string[] = [];
 
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  '@anthropic-ai/claude-agent-sdk': { ...(await import('@anthropic-ai/claude-agent-sdk')) },
+  '../accounts.js': { ...(await import('../accounts.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
   query: ({ options }: { options: { model: string } }) => {
     asked.push(options.model);

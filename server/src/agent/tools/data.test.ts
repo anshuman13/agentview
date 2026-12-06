@@ -1,7 +1,10 @@
-import { describe, expect, test, vi } from 'bun:test';
+import { afterAll, describe, expect, test, vi } from 'bun:test';
 import { profileOf } from '../../settings.js';
 
 const hub = { rows: vi.fn(), push: vi.fn() };
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realModule = { ...(await import('../../integrations/assistant.js')) };
+afterAll(() => vi.mock('../../integrations/assistant.js', () => realModule));
 vi.mock('../../integrations/assistant.js', () => ({ hubRows: hub.rows, hubPush: hub.push }));
 const { checkFields, dataWriteTool, trackedAs } = await import('./data.js');
 

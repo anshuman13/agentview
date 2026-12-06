@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { MARKET_TOOL_LISTS } from '../../../../../shared/finance/market.js';
 
 type Opts = {
@@ -14,6 +14,14 @@ let hang = false;
 let prompted = false;
 const P = 'mcp__claude_ai_Interactive_Brokers_IBKR__';
 
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  '@anthropic-ai/claude-agent-sdk': { ...(await import('@anthropic-ai/claude-agent-sdk')) },
+  '../accounts.js': { ...(await import('../accounts.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
   query: ({ prompt, options: o }: { prompt: AsyncIterable<unknown>; options: Opts }) => {
     options = o;

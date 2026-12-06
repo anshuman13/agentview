@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { waitFor } from '../../../testing.js';
@@ -8,6 +8,18 @@ import { Runs } from '../session/build/runs.js';
 const mocks = { runs: new Runs() };
 const realRegistry = { ...registry };
 
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  './listing.js': { ...(await import('./listing.js')) },
+  '../agent/claude/sessions/pins.js': { ...(await import('../agent/claude/sessions/pins.js')) },
+  '../session/build/subChats.js': { ...(await import('../session/build/subChats.js')) },
+  '../session/build/spawned.js': { ...(await import('../session/build/spawned.js')) },
+  './watchFiles.js': { ...(await import('./watchFiles.js')) },
+  '../agent/registry.js': { ...(await import('../agent/registry.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('./listing.js', () => ({
   runs: mocks.runs,
   broadcastLive: vi.fn(),

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import type { LiveChat } from '../../../shared/protocol.js';
 
 const mocks = {
@@ -27,6 +27,31 @@ const mocks = {
   firstCommit: vi.fn(async () => null),
 };
 
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+// The saved chat mock goes in before the other real modules load: the Claude strategy copies its functions when it loads.
+const realSavedChat = { ...(await import('../agent/claude/sessions/savedChat.js')) };
+vi.mock('../agent/claude/sessions/savedChat.js', () => ({
+  savedEvents: mocks.savedEvents,
+  firstCommit: mocks.firstCommit,
+}));
+const real = {
+  '../integrations/focus.js': { ...(await import('../integrations/focus.js')) },
+  '../workspace/worktrees.js': { ...(await import('../workspace/worktrees.js')) },
+  '../agent/claude/sessions/sessions.js': { ...(await import('../agent/claude/sessions/sessions.js')) },
+  '../agent/claude/sessions/pins.js': { ...(await import('../agent/claude/sessions/pins.js')) },
+  '../agent/claude/sessions/bin.js': { ...(await import('../agent/claude/sessions/bin.js')) },
+  '../session/build/subChats.js': { ...(await import('../session/build/subChats.js')) },
+  '../session/build/spawned.js': { ...(await import('../session/build/spawned.js')) },
+  '../session/build/nested.js': { ...(await import('../session/build/nested.js')) },
+  '../session/sections.js': { ...(await import('../session/sections.js')) },
+  '../agent/claude/sessions/savedChat.js': realSavedChat,
+  '../agent/claude/sessions/search.js': { ...(await import('../agent/claude/sessions/search.js')) },
+  '../agent/allChats.js': { ...(await import('../agent/allChats.js')) },
+  '../workspace/terminal.js': { ...(await import('../workspace/terminal.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('../integrations/focus.js', () => ({ scheduleFocus: mocks.scheduleFocus, cancelFocus: mocks.cancelFocus }));
 vi.mock('../workspace/worktrees.js', () => ({
   listRepos: mocks.listRepos,
@@ -69,10 +94,6 @@ vi.mock('../session/build/spawned.js', () => ({
 }));
 vi.mock('../session/build/nested.js', () => ({ listNests: async () => ({}), setNest: async () => true }));
 vi.mock('../session/sections.js', () => ({ listSections: async () => ({}), setSection: async () => ({}) }));
-vi.mock('../agent/claude/sessions/savedChat.js', () => ({
-  savedEvents: mocks.savedEvents,
-  firstCommit: mocks.firstCommit,
-}));
 vi.mock('../agent/claude/sessions/search.js', () => ({ searchMessages: mocks.searchMessages }));
 vi.mock('../agent/allChats.js', () => ({
   searchAll: (words: string[]) => mocks.searchMessages(words),

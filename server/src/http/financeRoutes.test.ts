@@ -14,6 +14,18 @@ const FULL = c.lines.join(c.crlf ? '\r\n' : '\n');
 
 let release: () => void = () => undefined;
 const syncIb = vi.fn(() => new Promise<void>((r) => (release = r)));
+// HOME is set before the real modules below load, since they read it when they load.
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'finance-routes-'));
+stubEnv('HOME', home);
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  '../agent/claude/sync/ibSync.js': { ...(await import('../agent/claude/sync/ibSync.js')) },
+  '../agent/claude/sync/marketSync.js': { ...(await import('../agent/claude/sync/marketSync.js')) },
+  '../agent/claude/sync/worldSync.js': { ...(await import('../agent/claude/sync/worldSync.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('../agent/claude/sync/ibSync.js', () => ({ syncIb }));
 const syncMarket = vi.fn(async () => undefined);
 const backfill = vi.fn(async (_s: string) => undefined);
@@ -45,7 +57,6 @@ vi.mock('../agent/claude/sync/worldSync.js', () => ({
   backfillTick: async () => undefined,
 }));
 
-let home: string;
 let dispatch: (req: Request, url: URL, ip: string) => Promise<Response>;
 const dir = () => path.join(home, '.agentview', 'finance');
 
@@ -56,8 +67,6 @@ async function call(method: string, p: string, body?: string) {
 }
 
 beforeAll(async () => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), 'finance-routes-'));
-  stubEnv('HOME', home);
   const { createRoutes } = await import('./routes.js');
   ({ dispatch } = createRoutes({
     chats: () => new Map(),

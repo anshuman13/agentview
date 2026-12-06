@@ -72,6 +72,20 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
   `isolate = true` in `bunfig.toml` is not honoured by Bun 1.4.5 (tried, 195 fail).
 - Fix: give `server`, `web` and `shared` a `test` script of `bun test --parallel` and have `AGENTS.md` say
   `bun run test`; then find the files that leak module state so a plain run also passes.
+- Leak hunt, first slice (2026-12-06): Bun 1.4.5 keeps a `vi.mock` for every later file, and neither
+  `mock.restore()` nor `vi.restoreAllMocks()` undoes it. The biggest leaks were the `node:fs/promises` mocks in
+  `restoreChats`, `notify` and `attention` tests (later files read `{ chats }` for every file), then the partial
+  module mocks such as `lifecycle.test.ts` mocking `./chats.js` with only `closeChat`. All 22 server files that call
+  `vi.mock` now copy the real module before mocking it and mock it back to that copy in `afterAll`.
+  `financeRoutes.test.ts` now sets `HOME` before that copy loads the finance modules, and `routes.test.ts` mocks
+  `savedChat.js` before the other copies load, since the Claude strategy copies `savedEvents` when it loads.
+  Plain `cd server && bun test`: 715 pass, 205 fail, 1 error in 30.7 s before; 839 pass, 83 fail, 0 errors in
+  16.9 s after. `cd server && bun run test`: 922 pass in 2.49 s before, 2.54 s after.
+- Left (83 fail): finance, personal, market and world read `os.homedir()` once at load (`finance.ts:20`,
+  `personal.ts:26`, `market.ts:21`, `world.ts:30`), so a file that stubs `HOME` later writes to an earlier file's
+  folder (tools `finance` 13, `financeRoutes` 7, `worldSync` 6, `marketSync` 6, `personal` 5, `finance` 4). The
+  frozen `agent/claude/sessions` (pins 5 and others) and `session/build` (subChats 3, spawned 1) tests fail as
+  victims and were not touched.
 
 ### TEST-02: tests run from any other folder use the real home folder
 
