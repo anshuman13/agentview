@@ -5,7 +5,7 @@ import { jsonFile } from '../../../shared/node/json.js';
 import { BadRequest, readBytes, type Body } from '../../../shared/node/http.js';
 import { loadSettings } from '../settings.js';
 import { errText, ymd } from '../../../shared/util.js';
-import { HUB } from './assistant.js';
+import { hubBase } from './assistant.js';
 import {
   cleanRows,
   emptyFinance,
@@ -99,7 +99,7 @@ export async function recordSyncError(accountId: string, message: string, now = 
 }
 
 // The mini's server when this Mac has no hub (the laptop), else '' and the data is kept here.
-export function financeRemote(hub = HUB, financeUrl = loadSettings().financeUrl) {
+export function financeRemote(hub = hubBase(), financeUrl = loadSettings().financeUrl) {
   const host = new URL(hub).hostname;
   if (['localhost', '127.0.0.1', '[::1]'].includes(host)) return '';
   return (financeUrl || `http://${host}:7777`).replace(/\/+$/, '');

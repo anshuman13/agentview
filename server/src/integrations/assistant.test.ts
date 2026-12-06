@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'bun:test';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
-import { applyHubChanges, assistantRoute, hubRows, learnEvents, type HubRow } from './assistant.js';
-import { expandHome, homeRelative } from '../settings.js';
+import path from 'node:path';
+import { applyHubChanges, assistantRoute, hubBase, hubRows, learnEvents, type HubRow } from './assistant.js';
+import { SETTINGS_FILE, expandHome, homeRelative } from '../settings.js';
 import { stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
 const change = (id: string, deleted = false) => ({
@@ -133,5 +135,54 @@ describe('homeRelative', () => {
     expect(homeRelative(`${home}x/app`)).toBe(`${home}x/app`);
     expect(expandHome('~/code/app')).toBe(`${home}/code/app`);
     expect(expandHome('/srv/~/app')).toBe('/srv/~/app');
+  });
+});
+
+describe('hub address', () => {
+  it('follows the hubUrl setting per call, even where an old hub database is left', async () => {
+    const env = process.env.ASSISTANT_HUB;
+    const saved = readFileSync(SETTINGS_FILE, 'utf8');
+    const db = path.join(os.homedir(), '.agentview/assistant/assistant.db');
+    mkdirSync(path.dirname(db), { recursive: true });
+    writeFileSync(db, '');
+    const seen: string[] = [];
+    stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        seen.push(new URL(url).origin);
+        return Response.json({});
+      }),
+    );
+    const debug = () => assistantRoute('GET', new URL('http://x/api/assistant/debug'), async () => '');
+    try {
+      delete process.env.ASSISTANT_HUB;
+      writeFileSync(SETTINGS_FILE, JSON.stringify({ hubUrl: 'http://mini.example:7790' }));
+      await debug();
+      writeFileSync(SETTINGS_FILE, JSON.stringify({ hubUrl: 'http://studio.example:7790' }));
+      await debug();
+      expect(seen).toEqual(['http://mini.example:7790', 'http://studio.example:7790']);
+    } finally {
+      process.env.ASSISTANT_HUB = env;
+      writeFileSync(SETTINGS_FILE, saved);
+      rmSync(path.join(os.homedir(), '.agentview'), { recursive: true, force: true });
+      unstubAllGlobals();
+    }
+  });
+
+  it('uses localhost on the Mac whose launch agent runs the hub', () => {
+    const env = process.env.ASSISTANT_HUB;
+    const saved = readFileSync(SETTINGS_FILE, 'utf8');
+    const agents = path.join(os.homedir(), 'Library/LaunchAgents');
+    mkdirSync(agents, { recursive: true });
+    writeFileSync(path.join(agents, 'no.pradhan.assistant.plist'), '');
+    try {
+      delete process.env.ASSISTANT_HUB;
+      writeFileSync(SETTINGS_FILE, JSON.stringify({ hubUrl: 'http://mini.example:7790' }));
+      expect(hubBase()).toBe('http://localhost:7790');
+    } finally {
+      process.env.ASSISTANT_HUB = env;
+      writeFileSync(SETTINGS_FILE, saved);
+      rmSync(path.join(os.homedir(), 'Library'), { recursive: true, force: true });
+    }
   });
 });

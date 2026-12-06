@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { errText } from '../../../shared/util.js';
-import { HUB } from './assistant.js';
+import { hubBase } from './assistant.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const APP = '/Applications/AgentView.app';
@@ -177,7 +177,7 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
 
 export const desktopApp = appUpdater();
 
-const isMain = () => new URL(HUB).hostname === 'localhost';
+const isMain = () => new URL(hubBase()).hostname === 'localhost';
 let updating: Promise<void> | null = null;
 
 // On a Mac that uses another Mac's hub: take new commits from main, say when the desktop app is older than the UI (the user

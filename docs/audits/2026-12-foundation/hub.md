@@ -103,6 +103,20 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 - Fix: fixed. A reply below the asked version clears the mirror and takes the reply's version, and a page with
   `hasMore` that does not advance throws, as `web/src/hub/tasks/data/engine.ts` does.
 
+### HUB-08: the server ignores the hubUrl setting wherever a hub database is left
+
+- Status: `confirmed`, sandbox `HOME` with an empty `.agentview/assistant/assistant.db` and `hubUrl` set to another
+  Mac: `/api/assistant/debug` fetched `http://localhost:7790/debug`. Unit test in
+  `server/src/integrations/assistant.test.ts` failed first.
+- Harm: `wrong result`. `HUB` was fixed at import and chose localhost whenever the hub database existed, so a Mac
+  where the hub ran once talked to a dead port forever, and a changed `hubUrl` needed a server restart.
+- Frozen: no.
+- Where: `server/src/integrations/assistant.ts` (`hubBase`), its callers in `finance.ts`, `selfUpdate.ts`,
+  `backupPull.ts`.
+- Fix: fixed. `hubBase()` is read per call: `ASSISTANT_HUB`, then localhost when the hub's launch agent
+  (`~/Library/LaunchAgents/no.pradhan.assistant.plist`) is installed, then `hubUrl`, then localhost. The hub Mac
+  keeps localhost because its `hubUrl` holds the address phones use.
+
 ## Checked and found sound
 
 - Paging: versions are unique across tables and each page ends at exactly the limit-th version after `since`, so a

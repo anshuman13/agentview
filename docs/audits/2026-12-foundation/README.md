@@ -102,6 +102,8 @@ one commit with a test, or gets an open reason here.
 - DEP-03 (cosmetic) fixed: six dead exports outside frozen paths deleted; the two finance ones are frozen.
 - HUB-07 (new, wrong result) fixed: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.
+- HUB-08 (new, wrong result) fixed: the server reads `hubUrl` per call and no longer picks localhost because an old
+  hub database is left; the hub Mac is told by its installed launch agent.
 - DEP-07 (cosmetic) fixed: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - Suspicions not fixed in this run: SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

@@ -292,7 +292,7 @@ replaced by the defaults. Keys, all optional:
 |---|---|---|
 | `deployUrl` | empty | Base URL of the deploy service. Empty hides the Deploy page, its nav item, palette entries and the Android screen, and `/api/deploy/*` answers 404. |
 | `owner` | "the owner" | Name in the Slack auto-reply texts. |
-| `hubUrl` | `http://localhost:7790` | How phones and other Macs reach the hub; used in push action links and by a server without a local hub. |
+| `hubUrl` | `http://localhost:7790` | How phones and other Macs reach the hub; used in push action links and by a server without the hub's launch agent installed, read per call. |
 | `accountLabels` | Account 1, Account 2, Account 3 | Names of the `main`, `alt` and `alt2` Claude accounts, for example `{ "main": "Personal", "alt": "Work" }`. |
 | `roots` | `["~/workspace"]` | Folders whose subfolders are the repos listed in Workspace and offered for new projects. `AGENTVIEW_ROOTS` (colon-separated) overrides it. |
 | `personalRoot` | empty | Folder whose chats use the personal profile, wiki and account (`main`); it is also a root. Empty means every folder is work. |

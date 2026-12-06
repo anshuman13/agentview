@@ -5,11 +5,17 @@ import type { ChatEvent } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import { loadSettings } from '../settings.js';
 
-export const HUB =
-  process.env.ASSISTANT_HUB ??
-  (existsSync(path.join(os.homedir(), '.agentview/assistant/assistant.db'))
-    ? 'http://localhost:7790'
-    : loadSettings().hubUrl || 'http://localhost:7790');
+const LOCAL_HUB = 'http://localhost:7790';
+
+// Where this server reaches the hub, read per call so a changed hubUrl applies without a restart. The Mac that runs
+// the hub (its launch agent is installed) uses localhost, as hubUrl there holds the address phones and other Macs use.
+// A hub database alone does not count: it stays behind on a Mac where the hub ran once.
+export function hubBase() {
+  const pinned = process.env.ASSISTANT_HUB;
+  if (pinned) return pinned;
+  if (existsSync(path.join(os.homedir(), 'Library/LaunchAgents/no.pradhan.assistant.plist'))) return LOCAL_HUB;
+  return loadSettings().hubUrl || LOCAL_HUB;
+}
 
 type Param = { name: string; mode: 'always'; fallback: string } | { name: string; mode: 'flag' | 'positive' };
 type Route = { timeout: number; body?: boolean; params?: Param[] | 'all' };
@@ -66,7 +72,7 @@ export async function assistantRoute(
     init.body = await body();
   }
   try {
-    const resp = await fetch(`${HUB}${target}`, init);
+    const resp = await fetch(`${hubBase()}${target}`, init);
     const text = await resp.text();
     const isJson = /\bjson\b/.test(resp.headers.get('content-type') ?? '') && text.trim().length > 0;
     return { status: resp.status, text: isJson ? text : JSON.stringify({ error: `Hub returned HTTP ${resp.status}` }) };
@@ -154,7 +160,7 @@ function applyPage(r: Page, asked: number) {
 async function pull() {
   for (;;) {
     const asked = since;
-    const resp = await fetch(`${HUB}/changes?since=${asked}`, { signal: AbortSignal.timeout(15_000) });
+    const resp = await fetch(`${hubBase()}/changes?since=${asked}`, { signal: AbortSignal.timeout(15_000) });
     if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}`);
     const r = (await resp.json()) as Page;
     if (!applyPage(r, asked)) continue;
@@ -164,7 +170,7 @@ async function pull() {
 }
 
 export async function hubGet<T>(path: string): Promise<T> {
-  const resp = await fetch(`${HUB}${path}`, { signal: AbortSignal.timeout(15_000) });
+  const resp = await fetch(`${hubBase()}${path}`, { signal: AbortSignal.timeout(15_000) });
   if (!resp.ok) {
     const body = (await resp.json().catch(() => null)) as { error?: unknown } | null;
     throw new Error(typeof body?.error === 'string' ? body.error : `Hub returned HTTP ${resp.status}`);
@@ -174,7 +180,7 @@ export async function hubGet<T>(path: string): Promise<T> {
 
 export async function hubPush(changes: HubChange[]) {
   const asked = since;
-  const resp = await fetch(`${HUB}/sync`, {
+  const resp = await fetch(`${hubBase()}/sync`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ since: asked, changes }),
@@ -186,7 +192,7 @@ export async function hubPush(changes: HubChange[]) {
 }
 
 export async function hubShipped(post: { profile: string; title: string; repo: string; url: string }) {
-  const resp = await fetch(`${HUB}/wiki/shipped`, {
+  const resp = await fetch(`${hubBase()}/wiki/shipped`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(post),
@@ -198,7 +204,7 @@ export async function hubShipped(post: { profile: string; title: string; repo: s
 // Tells the hub which claims a chat was shown; the use count only feeds the stale rule, so a failure is dropped.
 export function hubUsed(profile: string, ids: string[]) {
   if (!ids.length) return;
-  void fetch(`${HUB}/wiki/used`, {
+  void fetch(`${hubBase()}/wiki/used`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ profile, ids }),
@@ -226,7 +232,7 @@ export async function hubLearn(post: {
   profile: string;
   events: ReturnType<typeof learnEvents>;
 }) {
-  const resp = await fetch(`${HUB}/wiki/learn`, {
+  const resp = await fetch(`${hubBase()}/wiki/learn`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(post),
