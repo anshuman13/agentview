@@ -1,5 +1,5 @@
-// Runs Biome lint and compares the findings per rule and file with lint-baseline.json: a count may fall, never rise.
-// `bun scripts/lint.ts --update` rewrites the baseline after fixes.
+// Runs Biome lint plus the duplicate-type check and compares the findings per rule and file with lint-baseline.json:
+// a count may fall, never rise. `bun scripts/lint.ts --update` rewrites the baseline after fixes.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -9,6 +9,29 @@ const run = Bun.spawnSync(['bunx', 'biome', 'lint', '--max-diagnostics=none', '-
 const report = JSON.parse(run.stdout.toString()) as {
   diagnostics: { category: string; message: string; location: { path: string; start?: { line: number } } }[];
 };
+
+// A type that crosses a process boundary lives in shared/: an exported type name declared in two of server, web and
+// the hub counts as a finding under the type name.
+const declared = new Map<string, Set<string>>();
+for (const part of ['server/src', 'web/src', 'assistant/src']) {
+  for (const f of new Bun.Glob('**/*.{ts,tsx}').scanSync(path.join(root, part))) {
+    if (/\.test\.tsx?$/.test(f)) continue;
+    const text = readFileSync(path.join(root, part, f), 'utf8');
+    for (const m of text.matchAll(/^export (?:type|interface) (\w+)/gm)) {
+      const where = declared.get(m[1]) ?? new Set<string>();
+      declared.set(m[1], where.add(`${part}/${f}`));
+    }
+  }
+}
+for (const [name, files] of declared) {
+  const parts = new Set([...files].map((f) => f.split('/')[0]));
+  for (let i = 1; i < parts.size; i++)
+    report.diagnostics.push({
+      category: 'lint/custom/duplicateType',
+      message: `declared in ${[...files].join(', ')}; move it to shared/`,
+      location: { path: name },
+    });
+}
 
 const counts: Record<string, number> = {};
 for (const d of report.diagnostics) {
@@ -30,7 +53,7 @@ for (const [key, n] of worse) {
   console.error(`${where}: ${rule} ${baseline[key] ?? 0} -> ${n}`);
   for (const d of report.diagnostics) {
     if (d.location.path === where && d.category.endsWith(rule))
-      console.error(`  line ${d.location.start?.line}: ${d.message}`);
+      console.error(`  ${d.location.start ? `line ${d.location.start.line}: ` : ''}${d.message}`);
   }
 }
 if (worse.length) {

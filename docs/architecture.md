@@ -145,7 +145,9 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 - Format and lint are Biome's job (`biome.json`: 120 columns, the recommended rules, cognitive complexity at most 15), for
   TypeScript and CSS. `bun run check` runs the format check, `scripts/lint.ts`, the type checks and the unit tests;
   `scripts/lint.ts` compares the findings per rule and file with `lint-baseline.json` and fails when a count rises, so
-  old findings stay until their code is touched and new ones cannot land. `bun run hooks` installs the same format and
+  old findings stay until their code is touched and new ones cannot land. It also counts an exported type name
+  declared in two of `server/src`, `web/src` and `assistant/src` (`custom/duplicateType`): such a type goes in `shared/`.
+  `bun run hooks` installs the same format and
   lint check as a git pre-commit hook, plus a commit-msg hook for the subject rule. The rules for agents are in `AGENTS.md`.
 - No abstraction with one caller, no generic frameworks, no new dependency for something a few lines do.
 - Size is a hint, not a rule: aim for functions under about 50 lines, components under about 80 and files under about
