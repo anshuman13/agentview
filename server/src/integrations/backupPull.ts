@@ -1,12 +1,13 @@
+import { Database } from 'bun:sqlite';
 import { mkdirSync, readdirSync, renameSync, statSync, unlinkSync, utimesSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BACKUP_NAME, toPull, type BackupFile } from '../../../shared/workspace/backups.js';
+import { BACKUP_NAME, keepBackups, toPull, type BackupFile } from '../../../shared/workspace/backups.js';
 import { errText } from '../../../shared/util.js';
 import { HUB } from './assistant.js';
+import { post } from './notify.js';
 
 const DIR = path.join(os.homedir(), '.agentview/mini-backups');
-const KEEP_MS = 3 * 86_400_000;
 
 const localFiles = (): BackupFile[] =>
   readdirSync(DIR)
@@ -16,13 +17,14 @@ const localFiles = (): BackupFile[] =>
       return { name, size: st.size, mtime: st.mtimeMs };
     });
 
-// Copies the hub Mac's new backups here and drops copies older than 3 days.
+// Copies the hub Mac's new backups here and keeps them by the keepBackups rule, then checks the newest hub database if it was just pulled.
 export async function pullBackups() {
   mkdirSync(DIR, { recursive: true });
   const r = await fetch(`${HUB}/backups`, { signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`backups list: ${r.status}`);
   const { files } = (await r.json()) as { files: BackupFile[] };
-  for (const f of toPull(files, localFiles())) {
+  const pulled = toPull(files, localFiles());
+  for (const f of pulled) {
     const got = await fetch(`${HUB}/backups/file?name=${encodeURIComponent(f.name)}`, {
       signal: AbortSignal.timeout(300_000),
     });
@@ -32,7 +34,31 @@ export async function pullBackups() {
     utimesSync(tmp, new Date(), new Date(f.mtime));
     renameSync(tmp, path.join(DIR, f.name));
   }
-  for (const f of localFiles()) if (Date.now() - f.mtime > KEEP_MS) unlinkSync(path.join(DIR, f.name));
+  const local = localFiles();
+  const keep = new Set(keepBackups(local, Date.now()));
+  for (const f of local) if (!keep.has(f)) unlinkSync(path.join(DIR, f.name));
+  if (pulled.some((f) => f.name.startsWith('assistant-'))) checkNewestDb();
+}
+
+function checkNewestDb() {
+  const db = localFiles()
+    .map((f) => f.name)
+    .filter((n) => n.startsWith('assistant-'))
+    .sort()
+    .at(-1);
+  if (!db) return;
+  let result: string;
+  try {
+    const conn = new Database(path.join(DIR, db), { readonly: true });
+    try {
+      result = (conn.query('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check;
+    } finally {
+      conn.close();
+    }
+  } catch (err) {
+    result = errText(err);
+  }
+  if (result !== 'ok') post('Backup database is damaged', db, result.slice(0, 200));
 }
 
 // On a Mac without the hub: try every hour, so a laptop that was asleep catches up when it wakes.

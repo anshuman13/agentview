@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { toPull } from './backups';
+import { keepBackups, toPull } from './backups';
 
 it('pulls backups that are missing or newer on the mini', () => {
   const remote = [
@@ -17,5 +17,32 @@ it('pulls backups that are missing or newer on the mini', () => {
     'assistant-2026-11-24.db',
     'travel-2026-11-23.tgz',
     'transcripts-2026-11-23.tgz',
+  ]);
+});
+
+it('keeps 3 days of copies and the newest of each ISO week for 8 weeks', () => {
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  const file = (name: string) => ({
+    name,
+    size: 1,
+    mtime: Date.parse(`${name.split(/-(.+)\./)[1]}T03:00:00Z`),
+  });
+  const names = [
+    'assistant-2026-12-06.db',
+    'assistant-2026-12-04.db',
+    'assistant-2026-12-02.db',
+    'assistant-2026-12-01.db',
+    'travel-2026-12-01.tgz',
+    'assistant-2026-11-29.db',
+    'assistant-2026-11-23.db',
+    'assistant-2026-10-12.db',
+    'assistant-2026-10-04.db',
+  ];
+  expect(keepBackups(names.map(file), now).map((f) => f.name)).toEqual([
+    'assistant-2026-12-06.db',
+    'assistant-2026-12-04.db',
+    'travel-2026-12-01.tgz',
+    'assistant-2026-11-29.db',
+    'assistant-2026-10-12.db',
   ]);
 });
