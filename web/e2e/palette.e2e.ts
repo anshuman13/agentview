@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // Palette rows for one query: task, task and meeting found outside the title (marked snippet), meeting, transcript hit, wiki page, claim and job, on All and Meetings.
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // Codex page heads carry a 16px sans title and no area tile.
 

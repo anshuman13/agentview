@@ -63,6 +63,8 @@ async function reloadWhenChanged(since) {
   };
 }
 
+if (process.env.E2E_PORT && (!process.env.AV_PORT || process.env.AV_PORT === '7777')) throw new Error('Vite under Playwright needs AV_PORT (the stub), never the live server on 7777');
+
 export default defineConfig({
   base: './',
   define: { __APP_SHA__: JSON.stringify(buildSha()), __PROTOCOL__: JSON.stringify(protocolHash()) },

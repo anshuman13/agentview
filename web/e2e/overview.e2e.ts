@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // Overview puts now first: Up next is in the first screen and the morning brief folds below Today.
 

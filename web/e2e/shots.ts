@@ -1,4 +1,4 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from './test';
 import { fileURLToPath } from 'node:url';
 
 const DIR = fileURLToPath(new URL('./shots/', import.meta.url));

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // The Page templates guide renders list, detail, settings and sheet from the real components; each is captured in both themes.
 

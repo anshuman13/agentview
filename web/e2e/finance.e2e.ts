@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from './test';
 
 // Finance page layout against the stub's /api/finance: two accounts, one with a failed sync, weekly values and a holding without a NOK value,
 // plus the stub's market (seven watchlist symbols), Markets, stock and instrument pages, search hits and the opened list.

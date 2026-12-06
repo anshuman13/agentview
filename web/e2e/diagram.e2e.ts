@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 
 // Mermaid diagrams in a reply (chat c3 in the stub): render, Source, Copy, the parse-error fallback, the wide case and the editor.
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // Search page scope chips: counts per kind, a scope shows only its group, Show all picks the scope.
 

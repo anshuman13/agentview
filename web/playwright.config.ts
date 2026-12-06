@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 const WEB = Number(process.env.E2E_PORT ?? 5199);
 const STUB = Number(process.env.STUB_PORT ?? 7788);
+if (WEB === 7777 || STUB === 7777) throw new Error('e2e must not use port 7777, the live server');
 
 // Web e2e suite: Vite on :5199 proxies /api to the stub server on :7788 (E2E_PORT, STUB_PORT), never to a live server or the hub.
 export default defineConfig({
@@ -23,6 +24,6 @@ export default defineConfig({
   ],
   webServer: [
     { command: 'bun e2e/stub.ts', port: STUB, reuseExistingServer: false, env: { STUB_PORT: String(STUB) } },
-    { command: `bun run dev --port ${WEB}`, port: WEB, reuseExistingServer: false, env: { AV_PORT: String(STUB) } },
+    { command: `bun run dev --port ${WEB}`, port: WEB, reuseExistingServer: false, env: { AV_PORT: String(STUB), E2E_PORT: String(WEB) } },
   ],
 });

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 
 // Layout checks in a real browser, which happy-dom cannot measure. Clicks and flows are in web/src/chat/chatFlows.test.tsx.
 // One page per project, loaded once; each test leaves it as it found it.

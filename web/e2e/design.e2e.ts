@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { shoot } from './shots';
 
 // The design screens, captured in light and dark by the desktop (Chrome) and webkit projects into e2e/shots/<engine>/.
