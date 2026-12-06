@@ -21,15 +21,19 @@ const held = new Set<string>();
 // same pid to the same job, so a live pid alone does not prove the lock is held. A stale lock is renamed away first
 // and removed only if it is still the file judged stale (same pid, inode and mtime); if another taker already replaced it, the
 // fresh lock is linked back and this taker gives up, so two takers that read the same dead pid cannot both win.
-// afterRead is a test hook between the read and the takeover. The pid is written to a temp file that is then hard linked into place, so a reader never sees an
-// empty lock.
+// afterRead is a test hook between the read and the takeover. The pid and a token are written to a temp file that is
+// then hard linked into place, so a reader never sees an empty lock. unlock() removes the file only if it still holds
+// this taker's token: a holder that ran past STALE_LOCK_MS and lost the lock must not delete its successor's.
 export function pidLock(file: string, isAlive = alive, afterRead?: () => void) {
+  let mine = '';
   const take = () => {
     const tmp = `${file}.${process.pid}.${randomUUID()}`;
-    writeFileSync(tmp, String(process.pid));
+    const content = `${process.pid} ${randomUUID()}`;
+    writeFileSync(tmp, content);
     try {
       linkSync(tmp, file);
       held.add(file);
+      mine = content;
       return true;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
@@ -71,7 +75,7 @@ export function pidLock(file: string, isAlive = alive, afterRead?: () => void) {
       try {
         judged = stamp(file);
         const [owner, , mtime] = judged.split(':');
-        pid = Number(owner);
+        pid = Number.parseInt(owner, 10);
         age = Date.now() - Number(mtime);
       } catch {
         /* removed meanwhile */
@@ -83,11 +87,14 @@ export function pidLock(file: string, isAlive = alive, afterRead?: () => void) {
       return take();
     },
     unlock() {
-      held.delete(file);
+      const token = mine;
+      mine = '';
       try {
+        if (!token || readFileSync(file, 'utf8') !== token) return; // taken over: the file is someone else's now
+        held.delete(file);
         unlinkSync(file);
       } catch {
-        /* already gone */
+        held.delete(file); // already gone, so nobody holds it
       }
     },
   };

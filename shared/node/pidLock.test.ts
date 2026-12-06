@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pidLock } from './pidLock.js';
@@ -53,5 +53,24 @@ describe('pidLock stale takeover race', () => {
     expect(bWon).toBe(true);
     expect(aWon).toBe(false);
     b.unlock();
+  });
+});
+
+describe('pidLock unlock after a takeover', () => {
+  test('a holder that ran past the stale age does not delete the lock that replaced its own', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'pidlock-'));
+    dirs.push(dir);
+    const file = path.join(dir, 'store.lock');
+    const a = pidLock(file);
+    expect(a.lock()).toBe(true);
+    const old = (Date.now() - 60_000) / 1000;
+    utimesSync(file, old, old);
+    const b = pidLock(file);
+    expect(b.lock()).toBe(true);
+    a.unlock();
+    expect(existsSync(file)).toBe(true);
+    expect(pidLock(file).lock()).toBe(false);
+    b.unlock();
+    expect(existsSync(file)).toBe(false);
   });
 });
