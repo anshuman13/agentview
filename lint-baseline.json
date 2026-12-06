@@ -493,7 +493,7 @@
  "style/noNonNullAssertion server/src/workspace/review.ts": 5,
  "style/noNonNullAssertion server/src/workspace/terminal.ts": 2,
  "style/noNonNullAssertion server/src/workspace/worktrees.ts": 2,
- "style/noNonNullAssertion shared/build/plan.ts": 2,
+ "style/noNonNullAssertion shared/tasks/plan.ts": 2,
  "style/noNonNullAssertion shared/build/proposalGate.ts": 2,
  "style/noNonNullAssertion shared/build/steering.test.ts": 1,
  "style/noNonNullAssertion shared/chat/subChats.ts": 4,

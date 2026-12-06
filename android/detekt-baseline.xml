@@ -1944,10 +1944,10 @@
     <ID>MaxLineLength:NeedsExtra.kt$"(?&lt;![\\p{L}\\d.,])~?\\s*(?:(\\d+(?:[.,]\\d+)?)\\s*(?:h|hrs?|hours?)(?:\\s*(\\d+)\\s*(?:$U_MIN))?|(\\d+(?:[.,]\\d+)?)\\s*(?:$U_MIN))(?![\\p{L}\\d])"</ID>
     <ID>MaxLineLength:NeedsExtra.kt$// Tasks due by the end of this week's Friday whose estimates, summed in due order, exceed the free work time before their due</ID>
     <ID>MaxLineLength:NeedsExtra.kt$// Work gaps for each remaining workday from now through Friday, and the days left after today; null on Saturday and Sunday.</ID>
-    <ID>MaxLineLength:NeedsExtra.kt$// shared/build/plan.ts afterNextMeeting: the end of the meeting running now (or the next one today), extended through meetings starting</ID>
-    <ID>MaxLineLength:NeedsExtra.kt$// shared/build/plan.ts atRisk and web/src/codex/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.</ID>
-    <ID>MaxLineLength:NeedsExtra.kt$// shared/build/plan.ts nextFreeSlot: the start of the first work gap with 15 minutes left after now + 5 minutes, rounded up to 5 minutes.</ID>
-    <ID>MaxLineLength:NeedsExtra.kt$// shared/build/plan.ts takeEstimate: moves a typed duration like "30m" or "1.5h" out of a title. Only the last token counts.</ID>
+    <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts afterNextMeeting: the end of the meeting running now (or the next one today), extended through meetings starting</ID>
+    <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts atRisk and web/src/codex/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.</ID>
+    <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts nextFreeSlot: the start of the first work gap with 15 minutes left after now + 5 minutes, rounded up to 5 minutes.</ID>
+    <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts takeEstimate: moves a typed duration like "30m" or "1.5h" out of a title. Only the last token counts.</ID>
     <ID>MaxLineLength:NeedsExtra.kt$if (minutes &lt;= 0 || BEFORE_DUR_RE.containsMatchIn(before) || AFTER_DUR_RE.containsMatchIn(after)) return title to null</ID>
     <ID>MaxLineLength:NeedsExtra.kt$weekGaps(busy, now, startHour, endHour)?.let { (_, gaps) -&gt; Math.round(gaps.sumOf { (a, b) -&gt; b - a } / 60_000.0) } ?: 0L</ID>
     <ID>MaxLineLength:NewChatLogic.kt$// A start mode the provider does not offer starts in Default, except Plan, which starts in Read only where the provider has it (Codex).</ID>
@@ -2034,7 +2034,7 @@
     <ID>MaxLineLength:PersonalLogic.kt$val lines = if (payment == null) data.budget.lines else data.budget.lines + BudgetLine(MORTGAGE_LINE_ID, "Mortgage", payment)</ID>
     <ID>MaxLineLength:PlanLogic.kt$// Places tasks into the gaps, tasks linked to a weekly goal first, then in due time order, then list order, each at the first</ID>
     <ID>MaxLineLength:PlanLogic.kt$// gap start (rounded up to 5 minutes) with room for its whole estimate or 30 minutes; tasks that fit nowhere are left out.</ID>
-    <ID>MaxLineLength:PlanLogic.kt$// shared/build/plan.ts suggestEstimate: the average actual minutes of done tasks whose shown titles share at least half their words with</ID>
+    <ID>MaxLineLength:PlanLogic.kt$// shared/tasks/plan.ts suggestEstimate: the average actual minutes of done tasks whose shown titles share at least half their words with</ID>
     <ID>MaxLineLength:PlanLogic.kt$PlanTask$class</ID>
     <ID>MaxLineLength:PointsLogic.kt$DigestLine$// web/src/codex/overview/digest.ts and meetings/Prep.tsx: one group per kind, the first 3 rows of a folded group and Show all.</ID>
     <ID>MaxLineLength:PointsLogic.kt$PointActions$val row = store.capture(text, "note", profile, null, mapOf("status" to POINT, "source" to "raise", "people" to person)) ?: return false</ID>
