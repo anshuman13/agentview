@@ -115,7 +115,9 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, o
       role="treeitem"
       indent={r.depth}
       aria-level={r.depth + 1}
-      aria-expanded={r.dir || r.nest ? open : undefined}
+      expanded={r.dir || r.nest ? open : null}
+      loading={loading}
+      onTwistie={r.nest ? onToggle : undefined}
       selected={selected}
       data-path={r.path}
       className={r.hidden ? 'ignored' : undefined}
@@ -125,21 +127,6 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, o
             {Array.from({ length: r.depth }, (_, k) => (
               <span key={k} />
             ))}
-          </span>
-          <span
-            className="ex-twistie"
-            onClick={
-              r.nest
-                ? (e) => {
-                    e.stopPropagation();
-                    onToggle();
-                  }
-                : undefined
-            }
-          >
-            {(r.dir || r.nest) && (
-              <Icon name={loading ? 'loading' : open ? 'chevron-down' : 'chevron-right'} spin={loading} small />
-            )}
           </span>
           <FileIcon name={r.name} dir={r.dir} open={open} />
         </>

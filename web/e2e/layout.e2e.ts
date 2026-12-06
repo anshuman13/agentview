@@ -67,6 +67,26 @@ function problems(page: Page) {
       if (Math.abs(h - token[size]) > 0.5) out.push(`row height: ${name(row)} is ${h}px, ${size} is ${token[size]}px`);
     }
 
+    // Tree anatomy: a row starts at the pane inset plus its level times --indent, and its icon sits --icon-gap before
+    // the label.
+    const gap = parseFloat(css.getPropertyValue('--icon-gap'));
+    const indent = parseFloat(css.getPropertyValue('--indent'));
+    for (const row of document.querySelectorAll<HTMLElement>('.lr')) {
+      if (!shown(row)) continue;
+      const label = row.querySelector('.lr-label');
+      const icon = row.querySelector(':scope > .lr-icon');
+      if (!label) continue;
+      const l = label.getBoundingClientRect();
+      if (icon && Math.abs(l.left - icon.getBoundingClientRect().right - gap) > 0.5)
+        out.push(`icon gap: ${name(row)} is ${l.left - icon.getBoundingClientRect().right}px, not ${gap}px`);
+      const s = getComputedStyle(row);
+      const want =
+        parseFloat(s.getPropertyValue('--pane-inset')) + Number(s.getPropertyValue('--lr-indent') || 0) * indent;
+      const first = row.querySelector(':scope > .lr-twistie') ?? icon ?? label;
+      const x = first.getBoundingClientRect().left - row.getBoundingClientRect().left;
+      if (Math.abs(x - want) > 0.5) out.push(`row start: ${name(row)} starts at ${x}px, not ${want}px`);
+    }
+
     // A control stays inside its pane unless a box between them scrolls or clips it (Home's search field at 1024 wide).
     for (const pane of document.querySelectorAll('.pane')) {
       if (!shown(pane)) continue;

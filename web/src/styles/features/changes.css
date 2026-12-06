@@ -113,9 +113,6 @@
   outline: var(--focus-ring);
   outline-offset: 1px;
 }
-.scm .lr > .codicon.icon {
-  margin-right: 0;
-}
 .scm-file-diff .gh-diff {
   margin: 0;
 }

@@ -249,7 +249,7 @@ export async function openExplorer(page: Page) {
     if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   }
   const nested = files.locator('[data-path="server/src/session/build.ts"]');
-  if ((await nested.getAttribute('aria-expanded')) === 'true') await nested.locator('.ex-twistie').click();
+  if ((await nested.getAttribute('aria-expanded')) === 'true') await nested.locator('.lr-twistie').click();
   await expect(files.locator('[data-path="server/src/session/compaction.ts"]')).toBeVisible();
   await page.mouse.move(640, 790);
 }

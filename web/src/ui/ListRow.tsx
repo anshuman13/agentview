@@ -18,16 +18,19 @@ import { cx } from './util';
 
 const ROW = '.lr';
 
-// One line in a list: square and full width, 22px (tree) or 28px (nav). Twistie, a bare 16px icon, the label and a
-// dimmed description on the same line, and a fixed trailing slot: `trailing` (a badge, status or count) at rest,
-// `actions` in the same place on hover or keyboard focus, over the row colour so the label never reflows. The
-// description truncates before the label. The whole row, actions included, is one hover and click target; Enter and
-// Space click it. `menu` (MenuItems) adds a More button to the actions and opens the same menu on right-click, at the
-// pointer; picking an item closes it. href opens a link in a new tab on click; disabled dims the row and ignores clicks. Put rows in a RowList for arrow keys, Home/End and type-ahead.
+// The 16px twistie column: a chevron, a spinner while loading, or empty for a leaf (expanded null) so its icon lines
+// up with its folder siblings. With onTwistie on the row, a click on the chevron toggles instead of clicking the row.
+function Twistie({ expanded, loading }: { expanded: boolean | null; loading?: boolean }) {
+  const name = loading ? 'loading' : expanded ? 'chevron-down' : 'chevron-right';
+  return <span className="lr-twistie">{expanded !== null && <Icon name={name} spin={loading} small />}</span>;
+}
+
 export function ListRow({
   size = 'tree',
   indent = 0,
   expanded,
+  loading,
+  onTwistie,
   icon,
   label,
   description,
@@ -46,7 +49,9 @@ export function ListRow({
   ref?: Ref<HTMLDivElement>;
   size?: 'tree' | 'nav';
   indent?: number;
-  expanded?: boolean;
+  expanded?: boolean | null;
+  loading?: boolean;
+  onTwistie?: () => void;
   icon?: string | ReactNode;
   label: ReactNode;
   description?: ReactNode;
@@ -59,9 +64,12 @@ export function ListRow({
   disabled?: boolean;
   onClick?: (e: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) => void;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'onClick'>) {
-  const onClick = disabled
-    ? undefined
-    : (click ?? (href ? () => window.open(href, '_blank', 'noreferrer') : undefined));
+  const act = disabled ? undefined : (click ?? (href ? () => window.open(href, '_blank', 'noreferrer') : undefined));
+  const onClick =
+    act && onTwistie
+      ? (e: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) =>
+          (e.target as Element).closest?.('.lr-twistie') ? onTwistie() : act(e)
+      : act;
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     rest.onKeyDown?.(e);
     if (e.defaultPrevented || e.target !== e.currentTarget) return;
@@ -100,7 +108,7 @@ export function ListRow({
       role="treeitem"
       tabIndex={-1}
       aria-selected={selected ?? false}
-      aria-expanded={expanded}
+      aria-expanded={expanded ?? undefined}
       aria-disabled={disabled || undefined}
       {...rest}
       className={cx('lr', `lr-${size}`, selected && 'selected', className)}
@@ -117,7 +125,7 @@ export function ListRow({
           : rest.onContextMenu
       }
     >
-      {expanded !== undefined && <Icon name={expanded ? 'chevron-down' : 'chevron-right'} small />}
+      {expanded !== undefined && <Twistie expanded={expanded} loading={loading} />}
       {icon !== undefined && <span className="lr-icon">{typeof icon === 'string' ? <Icon name={icon} /> : icon}</span>}
       <Tooltip text={tip ?? (typeof label === 'string' ? label : undefined)} whenTruncated describe={false}>
         <span className="lr-label">{label}</span>

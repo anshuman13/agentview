@@ -48,35 +48,21 @@
   outline: var(--focus-ring);
   outline-offset: -1px;
 }
-/* Explorer tree rows: 22px, 8px indent per level, a 16px twistie column, the 16px icon 6px before the name. */
-.ex-tree .lr-icon {
-  width: auto;
-  margin-right: var(--space-6);
-}
+/* Guides: one line per ancestor level, through the middle of its twistie. */
 .ex-guides {
   position: absolute;
-  left: var(--space-16);
+  left: calc(var(--pane-inset) + var(--twistie) / 2);
   top: 0;
   bottom: 0;
   display: flex;
   pointer-events: none;
 }
 .ex-guides > span {
-  width: var(--space-8);
+  width: var(--indent);
   border-left: 1px solid transparent;
 }
 .ex-tree:is(:hover, :focus) .ex-guides > span {
   border-color: var(--border-strong);
-}
-.ex-twistie {
-  width: var(--icon);
-  flex: none;
-  display: inline-flex;
-  justify-content: center;
-  color: var(--fg-muted);
-}
-.ex-twistie .icon {
-  color: inherit;
 }
 .ex-name.changed {
   color: var(--modified);

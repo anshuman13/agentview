@@ -19,7 +19,7 @@
   cursor: pointer;
 }
 .sessions .tree .hint {
-  padding: var(--space-6) var(--pane-inset) var(--space-6) calc(var(--pane-inset) + var(--tree-indent) + var(--icon));
+  padding: var(--space-6) var(--pane-inset) var(--space-6) calc(var(--pane-inset) + var(--indent) + var(--icon));
 }
 
 .side-switch {
@@ -45,7 +45,7 @@
   color: var(--accent-text);
 }
 .sessions .row.session {
-  padding-left: calc(var(--pane-inset) + var(--tree-indent) + var(--icon));
+  padding-left: calc(var(--pane-inset) + var(--indent) + var(--icon));
 }
 .sessions .row .name {
   flex: 1;
@@ -360,7 +360,7 @@
   white-space: nowrap;
 }
 .sessions.workspace .row.session {
-  padding-left: calc(var(--pane-inset) + var(--tree-indent) + var(--icon));
+  padding-left: calc(var(--pane-inset) + var(--indent) + var(--icon));
 }
 
 /* Sessions list: one scroller of SectionHeaders over 28px ListRows (state dot, title, dimmed meta, trailing slot). */

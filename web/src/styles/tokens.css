@@ -41,7 +41,9 @@
 :root {
   --list-pad: var(--space-16);
   --pane-inset: var(--space-12);
-  --tree-indent: var(--space-8);
+  --indent: var(--space-8);
+  --twistie: var(--icon);
+  --icon-gap: var(--space-6);
   --section-gap: var(--space-12);
   --md-gap: var(--space-12);
   --md-item-gap: var(--space-4);

@@ -8,8 +8,8 @@
 - Icons are `--fg-muted` at rest and take the colour of the control when it acts.
 
 ## Sizes
-- Web: `--icon` 16px in rows, Buttons, IconButtons and menus, bare with an 8px gap to the label (never in a tile);
-  24px in the activity bar; `--icon-sm` 14px inline in text; `--icon-xl` 24px in a centred EmptyState.
+- Web: `--icon` 16px in rows, Buttons, IconButtons and menus, bare (never in a tile) with a 6px `--icon-gap` to the label in
+  rows and section headers and 8px in Buttons and menus; a tree row puts a 16px `--twistie` column before it; 24px in the activity bar; `--icon-sm` 14px inline in text; `--icon-xl` 24px in a centred EmptyState.
 - Android: 24dp as standard (IconBtn, nav, FAB, row leading, search, menu items), 20 inline in text and 18 in chips
   and buttons.
 

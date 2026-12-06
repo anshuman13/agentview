@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   height: var(--h-tree);
-  padding: 0 var(--pane-inset) 0 calc(var(--pane-inset) + var(--lr-indent, 0) * var(--tree-indent));
+  padding: 0 var(--pane-inset) 0 calc(var(--pane-inset) + var(--lr-indent, 0) * var(--indent));
   background: var(--row-bg);
   color: var(--fg);
   font-family: var(--font-ui);
@@ -41,21 +41,24 @@
   outline: var(--focus-ring);
   outline-offset: -1px;
 }
-.lr > .codicon.icon {
+.lr-twistie {
   flex: none;
-  width: 16px;
-  margin-right: var(--space-2);
-  font-size: 16px;
+  display: inline-flex;
+  justify-content: center;
+  width: var(--twistie);
   color: var(--fg-muted);
+}
+.lr-twistie > .codicon.icon {
+  color: inherit;
 }
 .lr-icon {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: var(--space-8);
+  width: var(--icon);
+  height: var(--icon);
+  margin-right: var(--icon-gap);
   color: var(--fg-muted);
 }
 .lr-icon .codicon.icon {
@@ -143,9 +146,8 @@
 }
 .sh-head > .codicon.icon {
   flex: none;
-  width: 16px;
-  margin-right: var(--space-2);
-  font-size: 16px;
+  width: var(--twistie);
+  font-size: var(--icon);
 }
 .sh-head:focus-visible {
   outline: var(--focus-ring);
