@@ -71,3 +71,14 @@ describe('no chat is lost', () => {
     expect(await pins.listPins()).not.toContain(id(2, 3));
   });
 });
+
+describe('a project whose folder is gone', () => {
+  it('still lists its chats, marked missing', async () => {
+    fs.rmSync(path.join(home, 'repo3'), { recursive: true });
+    const { markMissing } = await import('../../allChats.js');
+    const list = markMissing(await sessions.listSessions());
+    const gone = list.filter((s) => s.missing).map((s) => s.sessionId);
+    expect(gone.sort()).toEqual([1, 2, 3].map((n) => id(3, n)));
+    expect(list.filter((s) => s.cwd?.endsWith('repo1')).every((s) => !s.missing)).toBe(true);
+  });
+});

@@ -40,6 +40,7 @@ import { UsageLimit } from './usageLimit.js';
 import { Wakeups } from './wakeups.js';
 
 // The tools whose call carries a review's findings.
+export const READ_ONLY = "This chat's folder no longer exists, so it is read-only.";
 const FINDINGS_TOOLS = new Set(['ReportFindings', 'mcp__agentview__report_findings']);
 
 export class AgentSession implements AgentHost {
@@ -378,6 +379,7 @@ export class AgentSession implements AgentHost {
   }
 
   sendPrompt(text: string, id: string = randomUUID(), voice = false) {
+    if (this.state.session.readOnly) return this.system(READ_ONLY, true);
     this.pushEvent({ id, kind: 'user', text, at: Date.now(), ...(voice && { voice }) });
     this.enqueue(text, id);
   }

@@ -11,7 +11,7 @@ import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { emptyBin, helperWorktrees, listBin, restoreSession } from '../agent/claude/sessions/bin.js';
 import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
-import { listAll, renameChat, savedChat, searchAll } from '../agent/allChats.js';
+import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent/allChats.js';
 import { seenRoute } from '../agent/claude/sessions/seen.js';
 import { listSpawned, rowOf, spawnedOf } from '../session/build/spawned.js';
 import { boardInfo, listSpecs } from '../board/board.js';
@@ -147,7 +147,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         const text = summaries[s.sessionId]?.text;
         return text ? { ...s, summary: text } : s;
       };
-      return list
+      return markMissing(list)
         .filter((x) => !binned.has(x.sessionId))
         .map((x) => linked(summed(x)))
         .sort((a, b) => b.lastModified - a.lastModified);

@@ -216,6 +216,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.staleFacts
 import no.pradhan.agentview.nativeapp.codex.wiki.wikiAskText
 import no.pradhan.agentview.nativeapp.codex.wiki.wikiMarkdown
 import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
@@ -261,6 +262,8 @@ import no.pradhan.agentview.nativeapp.ops.mcpWhere
 import no.pradhan.agentview.nativeapp.ops.setupPrompt
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.binLeft
+import no.pradhan.agentview.nativeapp.sessions.binMatches
+import no.pradhan.agentview.nativeapp.sessions.binToggle
 import no.pradhan.agentview.nativeapp.sessions.buildFact
 import no.pradhan.agentview.nativeapp.sessions.chatBranch
 import no.pradhan.agentview.nativeapp.sessions.chatMatches
@@ -1453,6 +1456,19 @@ class SharedCasesTest {
                 c.getValue("expected").jsonPrimitive.boolean,
                 chatMatches(queryWords(c.str("query")), c.str("title"), saved, repo)
             )
+        }
+    }
+
+    @Test fun binSearchCases() {
+        for (c in cases("bin-search")) {
+            val bin = c.getValue("bin").jsonArray.map {
+                it.jsonObject.let { o -> BinnedSession(o.str("title"), o.str("title"), o.str("cwd")) }
+            }
+            val shown = binMatches(c.str("query"), bin) { it.cwd.substringAfterLast("/") }
+            val expected = c.getValue("expected").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(c.str("name"), expected, shown.map { it.title })
+            val open = c.getValue("open").jsonPrimitive.boolean
+            assertEquals(c.str("name"), c.str("toggle"), binToggle(open, shown.size))
         }
     }
 

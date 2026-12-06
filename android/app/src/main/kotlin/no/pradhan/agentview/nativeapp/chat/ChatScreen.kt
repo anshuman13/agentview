@@ -256,7 +256,11 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
             }
         }
         run?.let { if (it.kind == "job" && it.review == "pending") ReviewCard(hub, it) }
-        Composer(hub, live.id, live.sessionId, session, running, pending.isNotEmpty())
+        if (session?.readOnly == true) {
+            EmptyState("Folder missing: this chat is read-only")
+        } else {
+            Composer(hub, live.id, live.sessionId, session, running, pending.isNotEmpty())
+        }
     }
     ChatSheets(hub, live, session, view.agents, panels, cwd, onOpenAgent, run)
 }

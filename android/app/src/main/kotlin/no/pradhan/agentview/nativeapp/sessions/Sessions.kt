@@ -454,7 +454,13 @@ private fun LazyListScope.projectGroup(
 ) {
     val g = p.g
     item(key = "g-${g.key}") {
-        SectionHeader(g.name, null, p.open, onToggle, action = { IconBtn("add", "New chat in ${g.name}", onNew) })
+        SectionHeader(
+            g.name,
+            if (g.missing) "Folder missing" else null,
+            p.open,
+            onToggle,
+            action = { IconBtn("add", "New chat in ${g.name}", onNew) }
+        )
     }
     lazyGroup(p.shown, { "g-${g.key}-${it.key}" }) { rows.Row(it.copy(repo = null)) }
     if (p.open && p.shown.size < p.total) item(key = "g-${g.key}-all") { ShowAll(p.total, onAll) }
@@ -479,7 +485,7 @@ private fun LazyListScope.binRows(
         item(key = "bin-head") {
             Group {
                 ListRow(
-                    if (open) "Hide the bin" else "Show ${shown.size} in the bin",
+                    binToggle(open, shown.size),
                     trailing = { Chevron() },
                     onClick = onToggle
                 )

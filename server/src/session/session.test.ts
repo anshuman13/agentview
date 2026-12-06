@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'bun:test';
-import type { AgentSession } from './session.js';
+import { READ_ONLY, type AgentSession } from './session.js';
 import { prFrom } from './build/pr.js';
 import * as findingsStore from './build/findings.js';
 import { busy } from '../host/restore.js';
@@ -39,6 +39,17 @@ function limitNotice(
   });
   handle({ type: 'result', subtype: 'success', uuid: 'r1', result: text, total_cost_usd: 0, is_error: Boolean(error) });
 }
+
+describe('a chat whose folder is gone', () => {
+  it('sends nothing and says it is read-only', () => {
+    const { s } = fakeSession();
+    const send = vi.spyOn(s.driver, 'send');
+    s.setSession({ readOnly: true });
+    s.sendPrompt('hi');
+    expect(send).not.toHaveBeenCalled();
+    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: READ_ONLY });
+  });
+});
 
 describe('session updates', () => {
   it('leave out commands and mcp while unchanged', () => {

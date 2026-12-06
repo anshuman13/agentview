@@ -39,7 +39,9 @@ export function RepoGroupView({ g, open, full, filter, row, savedRow, onToggle, 
         }
         open={open}
         onToggle={onToggle}
-        meta={open ? undefined : <StateCount n={busy} label={`${busy} working or waiting`} />}
+        meta={
+          g.missing ? 'Folder missing' : open ? undefined : <StateCount n={busy} label={`${busy} working or waiting`} />
+        }
         actions={<IconButton icon="add" label={`New chat in ${g.name}`} onClick={onNew} />}
       />
       {open && g.open.filter((c) => !c.pending).map((c) => row(c))}

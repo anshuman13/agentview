@@ -84,7 +84,7 @@ import { isSketchPath, sketchDoc, sketchMatches, sketchRename, type SketchTheme 
 import { taskChatPrompt } from '../../shared/tasks/taskChat';
 import { viewedAfter } from '../../shared/chat/viewed';
 import { findInChat, findStart } from '../../shared/chat/findInChat';
-import { chatMatches } from '../../shared/chat/chatSearch';
+import { binMatches, binToggle, chatMatches } from '../../shared/chat/chatSearch';
 import { mergeSeen, type SeenMark } from '../../shared/chat/seen';
 import { failedJobs, runMeta } from '../../shared/tasks/jobRuns';
 import { attachMark } from '../../shared/chat/attachMark';
@@ -1841,6 +1841,21 @@ describe('cases shared with the Android app', () => {
     expected: boolean;
   }>('chat-search')) {
     it(`chatMatches: ${c.name}`, () => expect(chatMatches(c.query, c.title, c.saved, c.repo)).toBe(c.expected));
+  }
+
+  for (const c of cases<{
+    name: string;
+    query: string;
+    open: boolean;
+    bin: { title: string; cwd: string }[];
+    expected: string[];
+    toggle: string;
+  }>('bin-search')) {
+    it(`binMatches: ${c.name}`, () => {
+      const shown = binMatches(c.query, c.bin, (b) => b.cwd.split('/').pop());
+      expect(shown.map((b) => b.title)).toEqual(c.expected);
+      expect(binToggle(c.open, shown.length)).toBe(c.toggle);
+    });
   }
 
   for (const c of cases<{ name: string; mime: string; path: string; expected: string }>('attach-mark')) {

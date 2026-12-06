@@ -5,7 +5,7 @@ import { Composer } from '../../chat/Chat';
 import { Transcript } from '../../chat/transcript/Transcript';
 import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
-import { Pressable, Tooltip } from '../../ui';
+import { EmptyState, Pressable, Tooltip } from '../../ui';
 import { agentBack, agentsOf } from '../agents';
 import { agentChipCount, buildHead } from '../runs/runLogic';
 import { useChatRun } from '../runs/useChatRun';
@@ -26,6 +26,7 @@ export function Brief() {
   const cwd = useStore((s) => s.session.cwd);
   const sessionId = useStore((s) => s.session.id);
   const live = useStore((s) => s.live.find((c) => c.id === s.session.id));
+  const readOnly = useStore((s) => s.session.readOnly);
   const savedId = rootOf(live?.sessionId);
   const { saved } = useWorkspace(savedId);
   const from = useMemo(() => startedFrom(saved, savedId), [saved, savedId]);
@@ -122,7 +123,7 @@ export function Brief() {
           </div>
         )}
         <div className="brief-input">
-          <Composer />
+          {readOnly ? <EmptyState look="line" title="Folder missing: this chat is read-only" /> : <Composer />}
         </div>
       </div>
       {side && !railClosed && <aside className="brief-rail">{rail}</aside>}

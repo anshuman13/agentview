@@ -211,6 +211,8 @@ export type SessionInfo = {
   contextUsage?: ContextUsage | null;
   // Folders the agent may use besides the chat folder.
   dirs?: string[];
+  // The chat's folder is gone: the transcript shows, nothing can be sent.
+  readOnly?: boolean;
 };
 
 // The context window by category: kind used is in the window, buffer the auto-compact reserve, free what is left.
@@ -531,6 +533,8 @@ export type SavedSession = {
   spawnedBy?: string;
   nestedIn?: string;
   section?: string;
+  // The chat's folder no longer exists; it opens read-only.
+  missing?: boolean;
 };
 
 // How a sub-chat started: a /clear typed in the chat, or one sent by the chat's build run.

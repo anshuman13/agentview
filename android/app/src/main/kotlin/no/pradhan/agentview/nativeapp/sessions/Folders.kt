@@ -247,6 +247,9 @@ class RepoGroup(val key: String, val name: String) {
     val recent = mutableListOf<SavedSession>()
     var last = 0L
     var waiting = 0
+
+    // web RepoGroup.missing: every saved chat of the project has lost its folder.
+    val missing get() = recent.isNotEmpty() && recent.all { it.missing }
 }
 
 fun queryWords(q: String) = q.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -281,11 +284,15 @@ fun shownChoices(choices: List<RepoChoice>, picked: String?, all: Boolean, max: 
 fun chatMatches(words: List<String>, title: String, saved: SavedSession?, repo: String?) =
     matchesWords(words, title, saved?.title, saved?.firstPrompt, saved?.summary, saved?.gitBranch, repo)
 
-// web Bin.tsx: while the Sessions search has text, the bin chats whose title or repo match; all of them otherwise.
+// shared/chat/chatSearch.ts binMatches: while the Sessions search has text, the bin chats whose title or repo match;
+// all of them otherwise.
 fun binMatches(filter: String, bin: List<BinnedSession>, repo: (BinnedSession) -> String?): List<BinnedSession> {
     val words = queryWords(filter)
     return if (words.isEmpty()) bin else bin.filter { chatMatches(words, it.title, null, repo(it)) }
 }
+
+// shared/chat/chatSearch.ts binToggle: the row that folds the bin's search matches.
+fun binToggle(open: Boolean, n: Int) = if (open) "Hide the bin" else "Show $n in the bin"
 
 // shared/workspace/nest.ts: true when nesting child under parent would loop.
 fun nestLoops(nests: Map<String, String>, child: String, parent: String): Boolean {

@@ -98,6 +98,8 @@ export async function createChat(
   const p = provider(isProvider(choice) ? choice : resume ? providerOf(resume) : await defaultChoice());
   await p.verifyLimits();
   const chat = new AgentSession(cwd, p.driver(cwd, resume, fork, unattended, account), resume ?? null);
+  const gone = !(await isDir(cwd));
+  if (gone) chat.state.session.readOnly = true;
   chat.runs = runs;
   chat.transcriptPath = transcriptPath;
   chat.onSubChat = (child, parent, via) =>
@@ -120,7 +122,10 @@ export async function createChat(
   await chat.hooks.load();
   chat.onMessage((m) => onChatMessage(chat, m));
   if (!resume || fork) chat.start();
-  live.set(chat.id, { chat, watcher: watchFiles(cwd, (rel) => chat.fileChangedExternally(rel, othersRunning(chat))) });
+  const watcher = gone
+    ? { close: () => undefined }
+    : watchFiles(cwd, (rel) => chat.fileChangedExternally(rel, othersRunning(chat)));
+  live.set(chat.id, { chat, watcher });
   broadcastLive();
   return chat;
 }
@@ -168,9 +173,10 @@ async function resumeSaved(sessionId: string) {
   const info = await savedChat(sessionId);
   if (!info) throw new Error('Session not found');
   if (!info.cwd) throw new Error('This session has no folder recorded, so it cannot be resumed');
-  if (!(await isDir(info.cwd))) throw new Error(`Folder no longer exists: ${info.cwd}`);
   const dir = path.resolve(info.cwd);
-  if (dir !== PROJECT && !allowedFolder(dir)) throw new Error(`Not a workspace folder: ${info.cwd}`);
+  // A chat whose folder is gone opens read-only, so its transcript stays readable.
+  if ((await isDir(dir)) && dir !== PROJECT && !allowedFolder(dir))
+    throw new Error(`Not a workspace folder: ${info.cwd}`);
   return createChat(dir, sessionId, (await rootTitle(sessionId)) ?? info.title);
 }
 

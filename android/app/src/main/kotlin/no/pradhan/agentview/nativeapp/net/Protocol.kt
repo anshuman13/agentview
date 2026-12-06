@@ -354,6 +354,7 @@ data class SessionInfo(
     val turn: TurnMeter? = null,
     val contextUsage: ContextUsage? = null,
     val dirs: List<String> = emptyList(),
+    val readOnly: Boolean = false,
 )
 
 // shared/protocol.ts ContextUsage: the context window by category; kind is used, buffer or free.

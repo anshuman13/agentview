@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { SavedSession } from '../../../shared/protocol.js';
 import { provider, providerIds } from './registry.js';
 import type { OtherChat } from './claude/sessions/search.js';
@@ -66,4 +67,14 @@ export async function renameChat(id: string, title: string, stores = transcriptS
 export async function searchChats(query: string, cwd: string, self: string | null) {
   const { searchChats: rank } = await import('./claude/sessions/search.js');
   return rank(query, cwd, self, { others: otherChats });
+}
+
+// Marks each chat whose folder no longer exists, so lists say "Folder missing" and it opens read-only.
+export function markMissing<T extends { cwd?: string }>(list: T[]): (T & { missing?: boolean })[] {
+  const gone = new Map<string, boolean>();
+  const isGone = (cwd: string) => {
+    if (!gone.has(cwd)) gone.set(cwd, Boolean(cwd) && !existsSync(cwd));
+    return gone.get(cwd);
+  };
+  return list.map((s) => (isGone(s.cwd ?? '') ? { ...s, missing: true } : s));
 }

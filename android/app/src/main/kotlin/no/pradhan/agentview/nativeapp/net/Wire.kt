@@ -25,6 +25,7 @@ data class SavedSession(
     val subs: String? = null,
     val members: List<String>? = null,
     val buildMembers: List<String>? = null,
+    val missing: Boolean = false,
 )
 
 @Serializable

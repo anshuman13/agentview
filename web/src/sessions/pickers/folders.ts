@@ -519,6 +519,8 @@ export type RepoGroup = {
   last: number;
   running: number;
   waiting: number;
+  // The project folder no longer exists; its chats open read-only.
+  missing?: boolean;
 };
 
 export const repoName = (folders: Folder[], cwd: string) => {
@@ -603,6 +605,7 @@ export function groupByRepo(
   }
   for (const g of m.values()) {
     g.open.sort(byUrgency);
+    if (g.recent.length && g.recent.every((s) => s.missing)) g.missing = true;
     g.recent.sort((a, b) => b.lastModified - a.lastModified);
     g.open = holdRows(g.open, liveKey, held);
     g.recent = holdRows(g.recent, savedKey, held);

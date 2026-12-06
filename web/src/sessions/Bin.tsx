@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { deleteRequest } from './sessionApi';
 import { notice } from '../app/store';
 import { type ConfirmRequest, Button, IconButton, ListRow, SectionHeader } from '../ui';
-import { chatMatches } from '../../../shared/chat/chatSearch';
+import { binMatches, binToggle } from '../../../shared/chat/chatSearch';
 import { queryWords } from '../../../shared/text/match';
 import type { BinnedSession } from '../../../shared/protocol';
 import { binLeft, deleteChat, get, repoName, restoreChat, type Folder } from './pickers/folders';
@@ -30,7 +30,7 @@ export function Bin({
     window.addEventListener('agentview:bin', load);
     return () => window.removeEventListener('agentview:bin', load);
   }, []);
-  const shown = searching ? list.filter((b) => chatMatches(filter, b.title, null, repoName(folders, b.cwd))) : list;
+  const shown = binMatches(filter, list, (b) => repoName(folders, b.cwd));
   if (!shown.length) return null;
   const restore = async (b: BinnedSession) => {
     if (!(await restoreChat(b.sessionId))) return notice('Could not restore the chat. It is still in the bin.');
@@ -67,7 +67,7 @@ export function Bin({
     return (
       <div className="bin">
         <Button variant="ghost" small className="more" onClick={() => setOpen((v) => !v)}>
-          {open ? 'Hide the bin' : `Show ${shown.length} in the bin`}
+          {binToggle(open, shown.length)}
         </Button>
         {rows}
       </div>

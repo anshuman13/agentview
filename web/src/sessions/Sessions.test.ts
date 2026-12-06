@@ -303,6 +303,14 @@ describe('groupByRepo', () => {
     expect(g[0].open.map((c) => c.id)).toEqual(['b', 'a']);
     expect(g[0].recent).toHaveLength(1);
   });
+  it('keeps the chats of a gone folder and marks only its group', () => {
+    const f = buildFolders([repo('shop')], [], []);
+    const g = groupByRepo([], [chat('/w/shop', 2), { ...chat('/w/gone', 1, 'x'), missing: true }], f);
+    expect(g.map((x) => [x.name, x.recent.length, Boolean(x.missing)])).toEqual([
+      ['shop', 1, false],
+      ['gone', 1, true],
+    ]);
+  });
   it('leaves pinned chats out, live or saved, even when waiting', () => {
     const f = buildFolders([repo('shop')], [], []);
     const g = groupByRepo(

@@ -77,6 +77,7 @@ vi.mock('../agent/claude/sessions/search.js', () => ({ searchMessages: mocks.sea
 vi.mock('../agent/allChats.js', () => ({
   searchAll: (words: string[]) => mocks.searchMessages(words),
   listAll: async () => (await mocks.listSessions()).map((s: { summary: string }) => ({ title: s.summary, ...s })),
+  markMissing: <T>(list: T[]) => list,
   otherChats: async () => [],
   renameChat: vi.fn(async () => false),
   savedChat: vi.fn(async () => null),
