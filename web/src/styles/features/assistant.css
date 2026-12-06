@@ -1056,8 +1056,11 @@ button.as-check:hover {
 .as-fab .codicon {
   font-size: var(--icon-xl);
 }
+.as-fab:hover {
+  background: color-mix(in srgb, var(--accent-fill) 88%, #000000);
+}
 .as-fab:active {
-  transform: scale(0.94);
+  background: color-mix(in srgb, var(--accent-fill) 76%, #000000);
 }
 .as-quick {
   padding-top: var(--space-16);
