@@ -1,0 +1,20 @@
+{
+  "sent": [
+    {
+      "status": "sent",
+      "out": "Reply sent"
+    },
+    {
+      "status": "dry",
+      "out": "Reply sent"
+    },
+    {
+      "status": "answered",
+      "out": "Not sent: someone already answered in the thread"
+    },
+    {
+      "status": "changed",
+      "out": "Not sent: the thread changed since the draft"
+    }
+  ]
+}

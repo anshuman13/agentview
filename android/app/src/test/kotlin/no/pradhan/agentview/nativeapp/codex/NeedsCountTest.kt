@@ -153,6 +153,6 @@ class NeedsCountTest {
             ms(9, 11)
         ).copy(f = item("big", "open", ms(9, 11)).f + ("title" to JsonPrimitive("Write ~3h")))
         val t = overviewToday(split(listOf(big), null, mon), emptyList(), mon)
-        assertEquals(big.key, t.upNextTask!!.key)
+        assertEquals(listOf(big.key), t.todo.map { it.key })
     }
 }

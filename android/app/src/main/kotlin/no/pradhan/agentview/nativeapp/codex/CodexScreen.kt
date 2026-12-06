@@ -133,6 +133,9 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
 
     // The Board page's Display sheet, opened from the header.
     var boardDisplay by mutableStateOf(false)
+
+    // Home's Plan your day, started from the header More menu.
+    var planning by mutableStateOf(false)
     val route get() = routesOf(routeText).lastOrNull()
     val extra get() = route ?: (page as? Extra)?.root
     val sub get() = route != null || page is Tag
@@ -389,6 +392,13 @@ private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Co
             val toggle = { nav.decisions = !nav.decisions }
             ExtraMenu(page.key, hub, profile, now, nav.decisions, toggle, nav::push, close)
         }
+    } else if (nav.route == null && page == Overview) {
+        { close ->
+            MenuItem("Plan your day", "calendar", {
+                close()
+                nav.planning = true
+            })
+        }
     } else if (nav.route == null && page == Tasks && !nav.searching) {
         { close ->
             if (nav.board) {
@@ -521,14 +531,21 @@ private fun CodexBody(
                 nav::openRow
             )
         }
-        page == Overview -> OverviewPage(hub, st, profile, now, actions, ops.replies, nav::openRow, openNeeds, {
-            tasksAt = it
-            nav.page = Tasks
-        }, { nav.adding = true }, meeting, {
-            nav.push(
-                "job:${it.key}"
-            )
-        }) { nav.push("meeting:${it.key}#notes") }
+        page == Overview -> OverviewPage(
+            hub,
+            st,
+            profile,
+            now,
+            actions,
+            nav.planning,
+            { nav.planning = false },
+            nav::openRow,
+            {
+                tasksAt = it
+                nav.page = Tasks
+            },
+            meeting
+        )
         page == Tasks -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
             nav.query = it
         }, nav::openRow, {

@@ -10,7 +10,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.GOAL
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.SyncScan
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
-import no.pradhan.agentview.nativeapp.codex.overview.agentGroups
 import no.pradhan.agentview.nativeapp.codex.overview.bad
 import no.pradhan.agentview.nativeapp.codex.overview.calendarAccount
 import no.pradhan.agentview.nativeapp.codex.overview.calendarFailText
@@ -47,7 +46,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskDays
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.tasks.tasksBoard
 import no.pradhan.agentview.nativeapp.codex.wiki.newPage
-import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -506,13 +504,13 @@ class CodexLogicTest {
         val today = item("a", at = ms(2026, 11, 7, 15))
         val three = overviewToday(split(late + today, null, NOW), emptyList(), NOW).entries
         assertEquals(3, three[0].keys.size)
-        assertEquals(1, three.size)
+        assertEquals(listOf("fold", "task"), three.map { it.kind })
         val two = overviewToday(
             split(late.take(2) + today + item("c", at = ms(2026, 11, 7, 16)), null, NOW),
             listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))),
             NOW
         ).entries
-        assertEquals(listOf("late", "late", "task"), two.map { it.kind })
+        assertEquals(listOf("late", "late", "meeting", "task", "task"), two.map { it.kind })
     }
 
     @Test fun aJustEndedMeetingIsOneRowWithItsOpenActions() {
@@ -608,7 +606,7 @@ class CodexLogicTest {
             ("ends_at" to JsonPrimitive(end))
     )
 
-    @Test fun upNextTaskIsTheNextTimedTaskAndLeadsUnlessAMeetingIsSoon() {
+    @Test fun todayTodoIsTodaysOpenTasksInTimeOrder() {
         val items =
             listOf(
                 item("a", at = ms(2026, 11, 7, 9)),
@@ -617,25 +615,16 @@ class CodexLogicTest {
             )
         val s = split(items, null, NOW)
         val t = overviewToday(s, emptyList(), NOW)
-        assertEquals("b", t.upNextTask!!.id)
-        assertTrue(t.taskFirst)
-        assertEquals(listOf("a"), t.todo.map { it.id })
+        assertEquals(listOf("a", "b"), t.todo.map { it.id })
         assertEquals("1 of 4 done", todayDone(split(items + item("d", "done"), null, NOW), NOW))
-        val soon = overviewToday(s, listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))), NOW)
-        assertEquals("b", soon.upNextTask!!.id)
-        assertFalse(soon.taskFirst)
-        assertTrue(overviewToday(s, listOf(meeting(ms(2026, 11, 7, 13), ms(2026, 11, 7, 14))), NOW).taskFirst)
         assertEquals("2 of 5 done", doneCount(2, 3))
         assertNull(doneCount(0, 3))
     }
 
-    @Test fun upNextLeadsWithAnUndatedTaskWhenNoTimedTaskIsLeft() {
+    @Test fun todayTodoPutsUndatedTasksFirst() {
         val s = split(listOf(item("a", at = ms(2026, 11, 7, 9)), item("u1"), item("u2")), null, NOW)
         val t = overviewToday(s, emptyList(), NOW)
-        assertEquals("u1", t.upNextTask!!.id)
-        assertTrue(t.taskFirst)
-        assertEquals(listOf("u2", "a"), t.todo.map { it.id })
-        assertFalse(overviewToday(s, listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))), NOW).taskFirst)
+        assertEquals(listOf("u1", "u2", "a"), t.todo.map { it.id })
         assertEquals(ms(2026, 11, 7, 9), nineToday(NOW))
     }
 
@@ -882,29 +871,6 @@ class CodexLogicTest {
         assertTrue(p.dirty)
         assertEquals(listOf(p), liveRows(listOf(p)))
         assertNull(newPage("  ", "Pages", 1, WORK, NOW))
-    }
-
-    @Test fun agentGroupsPutInputBeforeWorkingAndSkipStalledAndShown() {
-        val live =
-            listOf(
-                LiveChat("a", running = true),
-                LiveChat("b", pending = 1),
-                LiveChat("c", running = true, stalled = true),
-                LiveChat("d"),
-                LiveChat("e", failed = true),
-                LiveChat("f", running = true)
-            )
-        assertEquals(
-            listOf(
-                "Needs input" to listOf("b"),
-                "Working" to listOf("a")
-            ),
-            agentGroups(live, emptyMap(), "f").map { (g, c) ->
-                g.label to c.map {
-                    it.id
-                }
-            }
-        )
     }
 
     @Test fun deletesOnSwipePastTheThreshold() {

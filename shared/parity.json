@@ -12,6 +12,6 @@
   {
     "id": "sheet:needsYou",
     "side": "android",
-    "reason": "Web Home dropped Up next and the Needs you sheet; Android keeps them until its Home follows"
+    "reason": "Android Autopilot still opens the Needs you sheet until Tasks takes the asks over"
   }
 ]

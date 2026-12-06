@@ -95,17 +95,6 @@ fun meetingsOf(meetings: List<Row>, profile: String?, now: Long): Meetings {
     )
 }
 
-// The Overview's "Nothing today. Next:" hint: the earlier of the next dated task and the next meeting, a meeting by its
-// clock time.
-fun overviewNextText(none: String, later: Row?, meeting: Row?, now: Long) = when {
-    later != null && (meeting == null || later.at!! < meeting.startsAt!!) -> "$none. Next: ${whenText(
-        later.at!!,
-        now
-    )} ${shownTitle(later)}"
-    meeting != null -> "$none. Next: ${whenText(meeting.startsAt!!, now, clockOnly = true)} ${meetingTitle(meeting)}"
-    else -> none
-}
-
 fun actionsOf(items: List<Row>, m: Row) = items.filter {
     !it.deleted && it.meetingId == m.id && it.profile == m.profile
 }
@@ -259,39 +248,38 @@ fun todayDone(s: Split, now: Long) = doneCount(
 // Up next and the Today list for the Overview from upNext and todayRows (shared/workspace/overview.ts), with each
 // entry's row by key; allMeetings match the unassigned rows, of which only those from recent meetings are counted.
 class Today(
-    val upNextTask: Row?,
     val todo: List<Row>,
-    val taskFirst: Boolean,
     val entries: List<TodayEntry>,
     val rows: Map<String, Row>
 )
 
-fun overviewToday(s: Split, meetings: List<Row>, now: Long, allMeetings: List<Row> = emptyList()): Today {
+fun overviewToday(
+    s: Split,
+    meetings: List<Row>,
+    now: Long,
+    allMeetings: List<Row> = emptyList(),
+    brief: Boolean = false
+): Today {
     val due = dueToday(s, now).filter { it.status == "open" }
     val late = s.overdue.filter { it.status == "open" }
     val todo = due.sortedBy { it.at ?: 0L }
     val plain = { r: Row -> PlainRow(r.key, r.at, status = r.status) }
     val timed = meetings.filter { it.startsAt != null }
-    val pick = upNext(timed.map { PlainRow(it.key, it.startsAt, it.endsAt) }, todo.map(plain), now)
-    val task = todo.firstOrNull { it.key == pick.task }
     val entries = todayRows(
         late.map(plain),
         timed.map {
             PlainRow(it.key, it.startsAt, it.endsAt)
         },
         todo.map(plain),
-        pick,
+        UpNextPick(null, null, null),
         now,
         unassignedRowGroups(s.unassigned, allMeetings, now).filter {
             !it.first.old
-        }.sumOf { it.first.keys.size }
+        }.sumOf { it.first.keys.size },
+        brief
     )
     return Today(
-        task,
-        todo.filter {
-            it != task
-        },
-        pick.lead == "task" || pick.lead == "undated",
+        todo,
         entries,
         (late + todo + timed).associateBy { it.key }
     )
