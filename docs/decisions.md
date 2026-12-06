@@ -1,7 +1,8 @@
 # Decisions
 
 **Bun for the server.** Same TypeScript, faster start, and a built-in PTY (`Bun.spawn` with `terminal`) instead of
-node-pty, which needed native rebuilds. Vite and the web build stay on Node.
+node-pty, which needed native rebuilds. Package scripts, Vite and the web build run on Bun too (`[run] bun = true` in
+`bunfig.toml`).
 
 **Server-Sent Events, not WebSocket, for the client.** One resumable stream with event ids survives phones dropping
 off the VPN better than a socket, and commands are plain POSTs that land or fail visibly. WebSocket remains only for
