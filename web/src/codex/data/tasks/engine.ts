@@ -1,7 +1,8 @@
 import { isAutoDone, wasUnassigned } from '../../../../../shared/build/autoDone';
 import { recentDrops } from '../../../../../shared/tasks/unassigned';
 import { FIELDS, TABLE_FIELDS, newId, parseTimes, rowKey, rowToChange } from '../sync';
-import type { Change, ItemRow, Merged, Paused, Profile, PulledChange, Reply, ScanHealth, SyncRow } from '../sync';
+import type { Change, ItemRow, Merged, Paused, Profile, PulledChange, Reply, SyncRow } from '../sync';
+import type { ScanHealth } from '../../../../../shared/hub/types';
 
 export const errorText = (err: unknown) => (err as Error | undefined)?.message || String(err);
 

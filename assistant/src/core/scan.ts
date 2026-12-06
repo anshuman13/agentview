@@ -4,6 +4,7 @@ import { getMeta, setMeta } from './db.js';
 import { loop, once } from './once.js';
 import { hm, inWeekHours, workSlotDue } from './time.js';
 import { MIN } from '../../../shared/time.js';
+import type { ScanHealth } from '../../../shared/hub/types.js';
 import { pausedScans } from './claude.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 
@@ -23,15 +24,6 @@ type ScanCost = {
   cache_write: number;
   usd: number;
   turns: number;
-};
-export type ScanHealth = {
-  scan: string;
-  ok?: number;
-  counts?: Counts;
-  error?: string;
-  failed?: number;
-  stalled?: number;
-  missing?: boolean;
 };
 
 const key = (name: string) => `scan:${name}`;

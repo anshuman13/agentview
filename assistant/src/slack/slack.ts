@@ -90,7 +90,7 @@ const isAway = (db: Database, now = Date.now()) => modeOf(autopilotConfig(db), n
 export type Tools = NonNullable<Parameters<typeof createSdkMcpServer>[0]['tools']>;
 
 // Stops as soon as done() says the work is saved, so the model does not spend turns repeating itself.
-export type Usage = {
+export type RunUsage = {
   input: number;
   output: number;
   cache_read: number;
@@ -106,7 +106,7 @@ export async function run(
   maxTurns: number,
   done = () => false,
   read = READ_TOOLS,
-  onUsage?: (u: Usage) => void,
+  onUsage?: (u: RunUsage) => void,
   account: Account = ACCOUNT_OF[PROFILE],
   onUser?: (text: string) => void,
 ) {

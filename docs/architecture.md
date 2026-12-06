@@ -54,7 +54,7 @@ host owns every chat and its Claude CLI process and listens on `~/.agentview/hos
 | `chrome/` | Chrome connection and relay |
 | `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
 
-`shared/` holds the wire protocol, the hub table list (`tables.ts`) and helpers used by server, web and the hub.
+`shared/` holds the wire protocol, the hub table list (`tables.ts`), the shapes the hub returns to web (`hub/types.ts`) and helpers used by server, web and the hub.
 
 ## Assistant hub
 

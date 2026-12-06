@@ -14,24 +14,15 @@ import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { ymd } from '../../../shared/util.js';
 import { DAY, HOUR } from '../../../shared/time.js';
+import type { AutopilotAway, AutopilotConfig } from '../../../shared/hub/types.js';
 
 // Kept outside the repo in ~/.agentview/assistant/autopilot.json. enabled turns the assist mode on: every ask with a draft
 // is pushed with a Send reply action. auto_send (beta, off) turns on the away window: inside it the hub answers tier A asks
 // itself and sends one holding note per person; dry_run logs what it would send instead of sending.
-export type Away = { from: string; to: string; backup?: string; note?: string };
-export type AutopilotConfig = {
-  enabled?: boolean;
-  auto_send?: boolean;
-  dry_run?: boolean;
-  away?: Away;
-  escalate?: string[];
-  manager?: string;
-  dms?: boolean;
-  channels?: string[];
-  min_confidence?: number;
-  model?: DraftModel;
-};
-type DraftModel = 'sonnet' | 'opus';
+export type Away = Pick<AutopilotAway, 'from' | 'to'> & Partial<AutopilotAway>;
+// A config as callers and tests pass it; autopilotConfig always returns every field.
+export type AutopilotInput = Partial<Omit<AutopilotConfig, 'away'>> & { away?: Away };
+type DraftModel = AutopilotConfig['model'];
 export type Mode = 'off' | 'assist' | 'away';
 const TIERS = ['answer', 'hold', 'escalate'] as const;
 type Tier = (typeof TIERS)[number];
@@ -67,19 +58,19 @@ export function autopilotConfig(db: Database, file = path.join(DB_DIR, 'autopilo
   const raw = getMeta(db, META);
   if (raw) {
     try {
-      return { dms: true, ...(JSON.parse(raw) as AutopilotConfig) };
+      return clean(JSON.parse(raw) as Record<string, unknown>);
     } catch {}
   }
-  const seed = readJsonSync<AutopilotConfig | null>(file, null);
-  return seed ? saveAutopilot(db, seed) : {};
+  const seed = readJsonSync<AutopilotInput | null>(file, null);
+  return seed ? saveAutopilot(db, seed) : clean({});
 }
 
-// Keeps only the known fields in their proper shape and stores them.
-export function saveAutopilot(db: Database, c: Record<string, unknown>): AutopilotConfig {
+// Keeps only the known fields in their proper shape.
+function clean(c: Record<string, unknown>): AutopilotConfig {
   const away = (c.away ?? {}) as Record<string, unknown>;
   const from = str(away.from),
     to = str(away.to);
-  const clean: AutopilotConfig = {
+  return {
     enabled: c.enabled === true || c.enabled === 1,
     auto_send: c.auto_send === true || c.auto_send === 1,
     dry_run: c.dry_run !== false && c.dry_run !== 0,
@@ -104,8 +95,12 @@ export function saveAutopilot(db: Database, c: Record<string, unknown>): Autopil
     min_confidence:
       typeof c.min_confidence === 'number' && c.min_confidence >= 0 && c.min_confidence <= 1 ? c.min_confidence : 0.8,
   };
-  setMeta(db, META, JSON.stringify(clean));
-  return clean;
+}
+
+export function saveAutopilot(db: Database, c: Record<string, unknown>): AutopilotConfig {
+  const config = clean(c);
+  setMeta(db, META, JSON.stringify(config));
+  return config;
 }
 
 export type Logged = {
@@ -147,7 +142,7 @@ export function autopilotState(db: Database, now = Date.now()) {
 
 // Which new asks get a push: every one I have to answer; in away mode only urgent ones, escalations, which it never answers,
 // and follow-ups. Send reply is on asks with a draft that do not need my decision (askPush).
-export function toPush(mode: Mode, c: AutopilotConfig, watched: string[], asks: NewAsk[], followups: string[] = []) {
+export function toPush(mode: Mode, c: AutopilotInput, watched: string[], asks: NewAsk[], followups: string[] = []) {
   if (mode === 'away')
     return asks.filter(
       (a) =>
@@ -156,7 +151,7 @@ export function toPush(mode: Mode, c: AutopilotConfig, watched: string[], asks: 
   return asks.filter((a) => a.urgent || !a.answered_by_other);
 }
 
-export function modeOf(c: AutopilotConfig, now = Date.now()): Mode {
+export function modeOf(c: AutopilotInput, now = Date.now()): Mode {
   if (!c.enabled) return 'off';
   const a = c.away;
   if (c.auto_send && a?.from && a?.to) {
@@ -167,11 +162,11 @@ export function modeOf(c: AutopilotConfig, now = Date.now()): Mode {
 }
 
 // The model for the scan and its drafts: the configured one in away mode, Sonnet otherwise.
-export const scanModel = (c: AutopilotConfig, now = Date.now()): DraftModel =>
+export const scanModel = (c: AutopilotInput, now = Date.now()): DraftModel =>
   modeOf(c, now) === 'away' && c.model === 'opus' ? 'opus' : 'sonnet';
 
 // Midnight local at the start of the away window while it is on, else 0.
-export function awayStart(c: AutopilotConfig, now = Date.now()) {
+export function awayStart(c: AutopilotInput, now = Date.now()) {
   return modeOf(c, now) === 'away' && c.away?.from ? new Date(`${c.away.from}T00:00:00`).getTime() : 0;
 }
 
@@ -184,7 +179,7 @@ export const holdNote = (a: Away, owner = ownerName()) =>
   `Hi, this is an auto-reply: ${owner} is away until ${pretty(a.to)} and will see this on return.${a.backup ? ` ${a.backup} covers meanwhile.` : ''}${a.note ? ` ${a.note}` : ''}`;
 
 // What the scan prompt adds while I am away, so drafts stay factual and name the backup.
-export function awayLines(c: AutopilotConfig, now = Date.now()) {
+export function awayLines(c: AutopilotInput, now = Date.now()) {
   if (modeOf(c, now) !== 'away' || !c.away) return [];
   return [
     `I am away until ${c.away.to}${c.away.backup ? `; ${c.away.backup} covers for me` : ''}. A draft of tier answer must state only what the thread or ask_context says, with no promise of any action of mine.`,
@@ -194,7 +189,7 @@ export function awayLines(c: AutopilotConfig, now = Date.now()) {
 const USER_ID = /^[UW][A-Z0-9]{6,}$/;
 
 // A never-answer entry matches a Slack user id exactly, or a name as whole words in who asked. The manager is always on the list.
-export function escalated(c: AutopilotConfig, from: string, fromId?: string) {
+export function escalated(c: AutopilotInput, from: string, fromId?: string) {
   const who = from.toLowerCase();
   return [...(c.escalate ?? []), c.manager ?? ''].some((entry) => {
     const n = entry.trim();
@@ -205,16 +200,16 @@ export function escalated(c: AutopilotConfig, from: string, fromId?: string) {
 }
 
 // Who the scan must never answer, for the prompt: the manager and the never-answer list.
-export function escalateLines(c: AutopilotConfig) {
+export function escalateLines(c: AutopilotInput) {
   const names = [...(c.manager ? [`${c.manager} (my manager)`] : []), ...(c.escalate ?? []).filter((n) => n.trim())];
   return names.length ? [`Asks from ${names.join(', ')} are tier escalate, whatever they ask.`] : [];
 }
 
 // The watched channels minus temp ones, unless the config names its own list.
-const coveredChannels = (c: AutopilotConfig, watched: string[]) =>
+const coveredChannels = (c: AutopilotInput, watched: string[]) =>
   c.channels ?? watched.filter((n) => !/^te?mp[-_]/.test(n));
 
-export function channelAllowed(c: AutopilotConfig, watched: string[], chat: string) {
+export function channelAllowed(c: AutopilotInput, watched: string[], chat: string) {
   if (chat === 'DM') return c.dms !== false;
   return coveredChannels(c, watched).includes(chat.replace(/^#/, ''));
 }
@@ -290,7 +285,7 @@ type Sent = { status: 'sent' | 'dry' | 'answered' | 'changed'; url: string | nul
 // pressed is my own Send: a plain done; an answer Codex sent itself closes like the done check, with "Closed by Codex" and Undo.
 export async function sendReply(
   db: Database,
-  c: AutopilotConfig,
+  c: AutopilotInput,
   ask: { id: string; url: string; from: string; chat: string },
   tier: Tier,
   text: string,
@@ -382,7 +377,7 @@ export const failedReplies = (db: Database, mode: Mode) =>
     .all(PROFILE, mode, MAX_TRIES) as Failed[];
 
 // Retries each failed post, up to MAX_TRIES in all; after the last failure it pushes me once and stops trying.
-async function retryFailed(db: Database, c: AutopilotConfig, now: number, post = postReply, push = pushNtfy) {
+async function retryFailed(db: Database, c: AutopilotInput, now: number, post = postReply, push = pushNtfy) {
   const out = { answered: [] as string[], held: [] as string[] };
   for (const f of failedReplies(db, modeOf(c, now))) {
     const title = f.title ?? f.id;
@@ -414,7 +409,7 @@ async function retryFailed(db: Database, c: AutopilotConfig, now: number, post =
 // never replies to an escalated person or outside the allowed channels. Returns what it did for the log.
 export async function afterScan(
   db: Database,
-  c: AutopilotConfig,
+  c: AutopilotInput,
   watched: string[],
   asks: NewAsk[],
   now = Date.now(),
@@ -484,7 +479,7 @@ export async function afterScan(
 // edited says I changed the draft before sending, for the sent-unchanged measure.
 export async function replyNow(
   db: Database,
-  c: AutopilotConfig,
+  c: AutopilotInput,
   id: string,
   now = Date.now(),
   post = postReply,

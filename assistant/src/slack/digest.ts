@@ -1,7 +1,7 @@
 import { dayStart } from '../../../shared/time.js';
 import type { Database } from 'bun:sqlite';
 import { PROFILE } from './slackSave.js';
-import { modeOf, type AutopilotConfig } from './autopilot.js';
+import { modeOf, type AutopilotInput } from './autopilot.js';
 import { applyChanges } from '../core/sync.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { ymd } from '../../../shared/util.js';
@@ -39,7 +39,7 @@ function digestRows(groups: [string, string, DigestRow[]][]) {
 
 // Once per away day, at the first scan from 17:00: a brief (kind away) with what the hub answered, held, escalated and
 // skipped that day as rows, and one push with the counts. Returns the brief text, or null when none was due.
-export async function awayDigest(db: Database, c: AutopilotConfig, now = Date.now(), push = pushNtfy) {
+export async function awayDigest(db: Database, c: AutopilotInput, now = Date.now(), push = pushNtfy) {
   if (modeOf(c, now) !== 'away' || new Date(now).getHours() < DIGEST_HOUR) return null;
   const id = `away:${ymd(now)}`;
   if (db.prepare('SELECT 1 FROM briefs WHERE profile = ? AND id = ?').get(PROFILE, id)) return null;
@@ -95,7 +95,7 @@ export async function awayDigest(db: Database, c: AutopilotConfig, now = Date.no
 
 // Once per weekday in assist mode, at the first scan from 17:00: a brief (kind day) with what I sent, skipped and left waiting
 // from the asks of that day, and one push with the counts. Nothing when the day had no asks.
-export async function dayDigest(db: Database, c: AutopilotConfig, now = Date.now(), push = pushNtfy) {
+export async function dayDigest(db: Database, c: AutopilotInput, now = Date.now(), push = pushNtfy) {
   const d = new Date(now);
   if (modeOf(c, now) !== 'assist' || d.getHours() < DIGEST_HOUR || d.getDay() === 0 || d.getDay() === 6) return null;
   const id = `day:${ymd(now)}`;

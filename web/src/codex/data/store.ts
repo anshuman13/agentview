@@ -1,6 +1,7 @@
 import { edited, errorText } from './tasks/engine';
 import { hubRetry } from './hubFetch';
-import type { ItemFields, ItemRow, Paused, Profile, ScanHealth } from './sync';
+import type { ItemFields, ItemRow, Paused, Profile } from './sync';
+import type { AutopilotConfig, ScanHealth } from '../../../../shared/hub/types';
 import type { Table, Tables } from './wiki/wiki';
 
 export const WIKI_TABLES: Table[] = ['pages', 'facts', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs'];
@@ -82,18 +83,6 @@ export interface AssistantStore {
   transcript(m: { profile: Profile; id: string }): Promise<string | null>;
 }
 
-export type AutopilotConfig = {
-  enabled: boolean;
-  auto_send?: boolean;
-  dry_run: boolean;
-  away: { from: string; to: string; backup: string; note: string };
-  escalate: string[];
-  manager: string;
-  dms: boolean;
-  channels?: string[];
-  min_confidence: number;
-  model: 'sonnet' | 'opus';
-};
 export type ReplyHistory = { replies: { at: number; line: string }[] };
 export type SentReply = { status: 'sent' | 'dry' | 'answered' | 'changed'; url: string | null };
 export type AutopilotReply = {

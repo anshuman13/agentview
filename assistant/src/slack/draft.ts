@@ -16,7 +16,7 @@ const RECENT = 30 * DAY;
 const SLACK_RECENT = 14 * DAY;
 const FAQ_PAGE = 'Support FAQ';
 
-export type Claim = { id: string; line: string; url: string | null; at: number };
+type Claim = { id: string; line: string; url: string | null; at: number };
 
 const firstUrl = (sources: string | null) => {
   try {

@@ -23,7 +23,7 @@ const KEEP = 60 * DAY;
 
 type Row = { title: string | null; text?: string | null };
 type BriefRow = { section: string; title: string; meta: string; item: string; meeting: string };
-export type Brief = { title: string; text: string; rows: BriefRow[]; empty: boolean };
+type Brief = { title: string; text: string; rows: BriefRow[]; empty: boolean };
 
 export const briefId = (now: number) => `morning:${ymd(now)}`;
 const dated = (t: { at: number | null }) => t.at != null && (t.at as unknown) !== '';

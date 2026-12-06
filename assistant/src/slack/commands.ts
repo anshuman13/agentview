@@ -8,7 +8,7 @@ import { deleteMeta, getMeta, setMeta } from '../core/db.js';
 import { PROFILE, webUrl } from './slackSave.js';
 import { applyChanges } from '../core/sync.js';
 import { voiceLines } from './voice.js';
-import { run, slackConfig, type Usage } from './slack.js';
+import { run, slackConfig, type RunUsage } from './slack.js';
 import { slotStart, workSlotDue } from '../core/time.js';
 import { DAY, MIN } from '../../../shared/time.js';
 import { loop } from '../core/once.js';
@@ -98,7 +98,7 @@ export async function replyToCommand(
 const SEARCH = 'mcp__claude_ai_Slack__slack_search_public_and_private';
 
 // A cheap Haiku pass between scans that only looks for new commands, so one waits minutes, not a quarter hour.
-async function pollCommands(db: Database, me: string, now = Date.now(), onUsage?: (u: Usage) => void) {
+async function pollCommands(db: Database, me: string, now = Date.now(), onUsage?: (u: RunUsage) => void) {
   const since = Math.max(Number(getMeta(db, 'cmd:last') ?? 0), now - DAY);
   const unix = Math.floor(since / 1000);
   let found: z.infer<typeof Command>[] | null = null;

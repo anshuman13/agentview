@@ -1,4 +1,5 @@
 import { TABLES } from '../../../../shared/tables';
+import type { ScanHealth } from '../../../../shared/hub/types';
 
 export type Change = {
   table: string;
@@ -17,15 +18,6 @@ export type PulledChange = Change & {
 };
 
 export type Paused = { scan: string; reason: string; until: number };
-export type ScanHealth = {
-  scan: string;
-  ok?: number;
-  counts?: Record<string, number>;
-  error?: string;
-  failed?: number;
-  stalled?: number;
-  missing?: boolean;
-};
 export type Reply = {
   version: number;
   changes: PulledChange[];

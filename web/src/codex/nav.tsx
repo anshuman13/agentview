@@ -12,7 +12,8 @@ import { rowCounts } from '../app/shell/statusbar/counts';
 import { useNeedsYou } from './NeedsYou';
 import { queued, replyQueue } from './overview/ReplyQueue';
 import { clock } from './tasks/week/time';
-import type { Paused, ScanHealth } from './data/sync';
+import type { Paused } from './data/sync';
+import type { ScanHealth } from '../../../shared/hub/types';
 import type { ScanNowName } from './data/store';
 
 export const LISTS: { id: List; icon: string; label: string; hidden?: boolean }[] = [

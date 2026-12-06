@@ -1,10 +1,10 @@
+import type { AutopilotConfig } from '../../../../shared/hub/types';
 import {
   BaseStore,
   WIKI_TABLES,
   transcriptOf,
   transcriptPath,
   type AssistantStore,
-  type AutopilotConfig,
   type AutopilotState,
   type ReplyHistory,
   type SentReply,

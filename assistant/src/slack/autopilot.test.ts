@@ -17,7 +17,7 @@ import {
   sendReply,
   toPush,
   underCaps,
-  type AutopilotConfig,
+  type AutopilotInput,
   type NewAsk,
 } from './autopilot.js';
 import { ANSWERED, CHANGED } from './post.js';
@@ -30,7 +30,7 @@ import { closedByCodex } from '../../../shared/build/autoDone.js';
 
 const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime();
 const url = (u: string) => (u.startsWith('http') ? u : `https://x.slack.com/archives/C1/${u}`);
-const away: AutopilotConfig = {
+const away: AutopilotInput = {
   enabled: true,
   auto_send: true,
   dry_run: false,
@@ -448,7 +448,11 @@ describe('replyNow', () => {
 
 test('settings are cleaned on save and read back from the database', () => {
   const db = openDb(':memory:');
-  expect(autopilotConfig(db, '/nonexistent/autopilot.json')).toEqual({});
+  expect(autopilotConfig(db, '/nonexistent/autopilot.json')).toMatchObject({
+    enabled: false,
+    away: { from: '' },
+    escalate: [],
+  });
   const c = saveAutopilot(db, {
     enabled: 1,
     away: { from: '2026-12-20', to: 'soon', backup: ' Kim ' },
@@ -476,7 +480,7 @@ test('settings are cleaned on save and read back from the database', () => {
 });
 
 test('awayStart is midnight of the first away day, only while away', () => {
-  const c: AutopilotConfig = {
+  const c: AutopilotInput = {
     enabled: true,
     auto_send: true,
     away: { from: '2026-10-26', to: '2026-10-30', backup: '', note: '' },
@@ -488,7 +492,7 @@ test('awayStart is midnight of the first away day, only while away', () => {
 });
 
 test('escalated matches whole names or exact user ids, and always the manager', () => {
-  const c: AutopilotConfig = { escalate: ['Mia', 'U0ABC1234'], manager: 'Bo Li' };
+  const c: AutopilotInput = { escalate: ['Mia', 'U0ABC1234'], manager: 'Bo Li' };
   expect(escalated(c, 'Mia Berg')).toBe(true);
   expect(escalated(c, 'Jeremia Holm')).toBe(false);
   expect(escalated(c, 'Someone', 'U0ABC1234')).toBe(true);
@@ -530,7 +534,7 @@ test('a Send that failed in assist mode is posted again on the next scan', async
   const now = new Date(2026, 10, 4, 10).getTime();
   const asks = [ask('r1')];
   const db = withAsks(asks, now);
-  const assist: AutopilotConfig = { enabled: true };
+  const assist: AutopilotInput = { enabled: true };
   await afterScan(db, assist, ['ai-help'], asks, now, post);
   await expect(
     replyNow(db, assist, asks[0].id, now + 1, async () => {
@@ -551,7 +555,7 @@ test('dayDigest writes one brief per weekday in assist mode from 17:00 with sent
   const h = (hour: number) => new Date(2026, 10, 4, hour).getTime();
   const asks = [ask('d1'), ask('d2', { from: 'Ann' }), ask('d3', { from: 'Bo' }), ask('d4', { from: 'Cy' })];
   const db = withAsks(asks, now);
-  const assist: AutopilotConfig = { enabled: true, dry_run: false };
+  const assist: AutopilotInput = { enabled: true, dry_run: false };
   await afterScan(db, assist, ['ai-help'], asks, now, post);
   await replyNow(db, assist, asks[0].id, h(11), post, true);
   await replyNow(db, assist, asks[1].id, h(12), async () => {

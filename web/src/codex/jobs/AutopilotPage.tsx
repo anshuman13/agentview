@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
-import type { AutopilotConfig, AutopilotReply, AutopilotState } from '../data/store';
+import type { AutopilotReply, AutopilotState } from '../data/store';
+import type { AutopilotConfig } from '../../../../shared/hub/types';
 import {
   Badge,
   type BadgeSpec,
