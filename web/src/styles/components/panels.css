@@ -1,4 +1,6 @@
-.overlay { position: fixed; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding-top: var(--space-6); z-index: var(--z-overlay); }
+.overlay { position: fixed; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(var(--titlebar-h, 0px) + var(--space-6)); z-index: var(--z-overlay); }
+/* Quick input sits under the desktop title bar, as in VS Code. */
+body:has(.titlebar) { --titlebar-h: var(--h-header); }
 
 /* QuickPick and the file switcher: the palette's overlay box, a borderless 32px search line, 24px rows. */
 .switcher {
@@ -15,11 +17,10 @@
 .switcher li { height: var(--h-control-sm); padding: 0 var(--space-12); display: flex; gap: var(--space-8); align-items: center; cursor: default; color: var(--fg); }
 .switcher li:hover { background: var(--overlay-hover); }
 .switcher li.active { background: var(--list-focus-selected); }
-.switcher li[role='presentation'] { color: var(--fg-muted); }
-.switcher li[role='presentation']:hover { background: none; }
-.switcher li > span:first-child { white-space: nowrap; flex: none; }
+.pick-empty { padding: 0 var(--space-12) var(--space-4); line-height: var(--h-control-sm); color: var(--fg-muted); }
+.switcher li > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .switcher li .mono { font-family: inherit; font-size: inherit; }
-.switcher li .detail { margin-left: var(--space-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg-muted); font-size: var(--text-small); }
+.switcher li .detail { flex: 0 0 auto; max-width: 40%; margin-left: var(--space-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg-muted); font-size: var(--text-small); }
 .switcher li .icon { color: var(--fg-muted); }
 .switcher li b { color: var(--accent-text); font-weight: 600; }
 .switcher .tag { margin-left: auto; color: var(--fg-muted); font-size: var(--text-meta); }
@@ -28,7 +29,6 @@
 .overlay.anchored .switcher .check .icon { color: var(--fg); }
 .overlay.anchored .switcher li .detail { margin-left: auto; text-align: right; }
 .overlay.anchored .switcher li .detail + .check { margin-left: 0; }
-.overlay.anchored .switcher li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .rewind-files { margin-top: var(--space-8); max-height: 180px; overflow-y: auto; font-family: var(--font-code); font-size: var(--text-small); }
 .rewind-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

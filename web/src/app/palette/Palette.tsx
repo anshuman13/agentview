@@ -86,7 +86,7 @@ export function Palette() {
           <SegmentedControl label="Type" options={TAB_OPTIONS} value={tab} onChange={pickTab} />
         </div>
         <PaletteEntries list={list} entries={entries} idx={idx} blank={blank} q={q} run={run} runItem={runItem} runAll={runAll} fill={fill} clear={() => { clearQueries(); setCleared((n) => n + 1); setSel(null); }} />
-        {!entries.length && <div className="palette-empty">Nothing matches</div>}
+        {!entries.length && <div className="pick-empty" role="status">No matching results</div>}
         <div className="palette-foot">Close <kbd>Esc</kbd> · Change type <kbd>← →</kbd> · Open <kbd>↵</kbd></div>
     </Overlay>
   );

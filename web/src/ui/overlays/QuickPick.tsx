@@ -50,8 +50,8 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
               {i.value === current && (anchor ? <span className="check"><Icon name="check" /><span className="sr-only">current</span></span> : <span className="tag">current</span>)}
             </li>
           ))}
-          {results.length === 0 && <li className="muted" role="presentation">No matches</li>}
         </Listbox>
+        {!results.length && <div className="pick-empty" role="status">No matching results</div>}
     </Overlay>
   );
 }

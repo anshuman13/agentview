@@ -316,7 +316,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.mouse.move(640, 790);
   },
   'file-switcher': async (page) => {
-    await page.route((u) => u.pathname === '/api/files', (r) => r.fulfill({ json: ['src/login.ts', 'src/session/store.ts', 'src/users.ts', 'README.md'] }));
+    await page.route((u) => u.pathname === '/api/files', (r) => r.fulfill({ json: ['src/login.ts', 'src/session/store.ts', 'src/users.ts', 'README.md', 'src/' + 'deeply-nested-folder/'.repeat(4) + 'a-file-with-a-name-long-enough-to-be-cut-in-the-switcher.ts'] }));
     await page.goto('/');
     await expect(page.locator('.sidebar')).toBeVisible();
     // The sidebar paints before the shortcut listener's effect runs, so a press can land with nothing listening.

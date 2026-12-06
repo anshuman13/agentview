@@ -27,7 +27,7 @@
 .palette li:has(.palette-detail) { padding-block: var(--space-2); }
 .palette-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .palette li > .palette-label { flex: 1; }
-.palette-desc { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg-muted); font-size: var(--text-small); }
+.palette-desc { flex: 1 0 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; color: var(--fg-muted); font-size: var(--text-small); }
 .palette-detail { display: block; min-width: 0; padding-left: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg-muted); font-size: var(--text-small); line-height: var(--h-control-sm); }
 .palette-label b, .palette-desc b, .palette-detail b { color: var(--accent-text); font-weight: 600; }
 .palette-key, .palette-group { flex: none; margin-left: auto; color: var(--fg-muted); font-size: var(--text-meta); }
@@ -39,10 +39,9 @@
 .palette-foot kbd { font-family: var(--font-code); color: var(--fg-muted); }
 .palette-empty { padding: var(--space-4) var(--space-12) var(--space-8); color: var(--fg-muted); }
 
-.switcher li .fs-name { flex: none; white-space: nowrap; }
-.switcher li .fs-dir { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); font-size: var(--text-small); }
+.switcher li .fs-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switcher li .fs-dir { flex: 1 0 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); font-size: var(--text-small); }
 .switcher li .fs-group { flex: none; margin-left: auto; color: var(--fg-muted); font-size: var(--text-meta); }
-.switcher .fs-empty { padding: var(--space-2) var(--space-12) var(--space-4); color: var(--fg-muted); font-size: var(--text-small); }
 .pick-note { margin: 0; padding: var(--space-4) var(--space-12); color: var(--fg-muted); font-size: var(--text-small); }
 
 .shortcuts {

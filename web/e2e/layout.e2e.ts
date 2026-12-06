@@ -278,3 +278,64 @@ for (const size of [sizes[0], sizes[2]]) {
     });
   });
 }
+
+// Command palette and file switcher against VS Code quick input: a box at most 600px wide under the title bar, 22px rows,
+// a long label ending in an ellipsis before its muted description.
+for (const size of [sizes[0], sizes[1]]) {
+  test.describe(`quick input ${size.width}x${size.height}`, () => {
+    test.use({ viewport: size });
+    test.beforeEach(async ({ context }) => {
+      await context.addCookies([{ name: 'av-long', value: '1', domain: 'localhost', path: '/' }]);
+    });
+
+    for (const name of ['palette', 'palette-query', 'file-switcher'] as const) {
+      test(name, async ({ page }, info) => {
+        for (const scheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+          await screens[name](page);
+          const box = (await page.getByRole('dialog').boundingBox())!;
+          expect(box.width).toBeLessThanOrEqual(600);
+          expect(Math.abs(box.x + box.width / 2 - size.width / 2)).toBeLessThanOrEqual(1);
+          const rows = await page.getByRole('option').evaluateAll((els) => els.filter((el) => !el.querySelector('.palette-detail')).map((el) => el.getBoundingClientRect().height));
+          expect(rows.length).toBeGreaterThan(0);
+          for (const h of rows) expect(h).toBe(22);
+          expect(await problems(page)).toEqual([]);
+          await page.screenshot({ path: `e2e/shots/${info.project.name}/quick-${name}-${size.width}-${scheme}.png`, animations: 'disabled', caret: 'hide' });
+          if (name === 'file-switcher' && scheme === 'light') {
+            const cut = await page.getByRole('option').filter({ hasText: 'long-enough' }).evaluate((el) => {
+              const name = el.querySelector('.fs-name')!, dir = el.querySelector('.fs-dir')!;
+              return { cut: name.scrollWidth > name.clientWidth, dir: dir.getBoundingClientRect().width, gap: dir.getBoundingClientRect().left - name.getBoundingClientRect().right, inside: el.getBoundingClientRect().right - dir.getBoundingClientRect().right };
+            });
+            expect(cut.cut).toBe(true);
+            expect(cut.dir).toBeGreaterThan(100);
+            expect(cut.gap).toBeGreaterThanOrEqual(0);
+            expect(cut.inside).toBeGreaterThanOrEqual(0);
+          }
+        }
+      });
+    }
+  });
+}
+
+test.describe('quick input states', () => {
+  test.use({ viewport: { width: 1024, height: 700 } });
+  test('no match', async ({ page }, info) => {
+    await screens.palette(page);
+    await page.getByRole('dialog').getByRole('textbox').fill('zzqqxx');
+    await expect(page.getByRole('dialog').getByRole('status')).toHaveText('No matching results');
+    await page.screenshot({ path: `e2e/shots/${info.project.name}/quick-palette-none.png`, animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await screens['file-switcher'](page);
+    await page.getByRole('dialog').getByRole('textbox').fill('zzqqxx');
+    await expect(page.getByRole('dialog').getByRole('status')).toHaveText('No matching results');
+    expect(await problems(page)).toEqual([]);
+    await page.screenshot({ path: `e2e/shots/${info.project.name}/quick-file-switcher-none.png`, animations: 'disabled' });
+  });
+  test('sits under the desktop title bar', async ({ page }) => {
+    await page.addInitScript(fakeTauri);
+    await screens.palette(page);
+    await page.getByRole('dialog').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const bar = (await page.locator('.titlebar').boundingBox())!;
+    expect((await page.getByRole('dialog').boundingBox())!.y).toBe(bar.y + bar.height + 6);
+  });
+});

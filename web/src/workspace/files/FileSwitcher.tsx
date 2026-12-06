@@ -84,7 +84,7 @@ export function FileSwitcher() {
             );
           })}
         </Listbox>
-        {!results.length && <div className="fs-empty" role="status">No matching results</div>}
+        {!results.length && <div className="pick-empty" role="status">No matching results</div>}
     </Overlay>
   );
 }
