@@ -130,6 +130,16 @@ export const boardInfo = {
   c7: { tokens: t(0), spec: { missing: true } },
 };
 
+// The board view row with some choices changed: the List layout, or rows by repo.
+export const boardView = (view: Record<string, unknown>) =>
+  row('briefs', 'board-view', {
+    kind: 'board-view',
+    text: JSON.stringify(view),
+    rows: null,
+    from_at: null,
+    to_at: null,
+  });
+
 export async function boardPage(page: Page, rows: unknown[] = board) {
   await page.route('**/api/board/specs*', (r) => r.fulfill({ json: ['.agentview/specs/offline.md'] }));
   await page.route('**/api/board', (r) => r.fulfill({ json: boardInfo }));
@@ -584,6 +594,19 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.locator('.bd-card').first()).toBeVisible();
   },
   'board-empty': (page) => boardPage(page, wiki),
+  'board-list': async (page) => {
+    await boardPage(page, [...board, boardView({ layout: 'list' })]);
+    await expect(page.locator('.bd-row').first()).toBeVisible();
+  },
+  'board-lanes': async (page) => {
+    await boardPage(page, [...board, boardView({ rows: 'repo' })]);
+    await expect(page.locator('.bd-lane').first()).toBeVisible();
+  },
+  'board-display': async (page) => {
+    await boardPage(page);
+    await page.getByRole('button', { name: 'Display' }).click();
+    await expect(page.getByRole('dialog', { name: 'Display' })).toBeVisible();
+  },
   finance: async (page) => {
     await page.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
     await page.goto('/?page=finance&view=portfolio');

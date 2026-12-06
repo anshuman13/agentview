@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { boardPage } from './screens';
+import { board, boardPage, boardView } from './screens';
 
 async function box(l: Locator) {
   const b = await l.boundingBox();
@@ -113,4 +113,45 @@ test.describe('board keyboard', () => {
     await page.mouse.up();
     await expect(page.locator('.bd-col[aria-label="Planned"] [data-card="c2"]')).toBeVisible();
   });
+});
+
+// Rows by repo: every lane's columns sit under their header, at the same left edge and width.
+test('lanes line up with the column headers', async ({ page }) => {
+  await boardPage(page, [...board, boardView({ rows: 'repo' })]);
+  await expect(page.locator('.bd-lane').first()).toBeVisible();
+  const cols = await page.evaluate(() => {
+    const edges = (sel: string) =>
+      [...document.querySelectorAll(sel)].map((el) => {
+        const r = el.getBoundingClientRect();
+        return `${Math.round(r.left)}:${Math.round(r.width)}`;
+      });
+    return {
+      heads: edges('.bd-heads > .bd-head-col'),
+      lanes: [...document.querySelectorAll('.bd-lane')].map((_, i) =>
+        edges(`.bd-lane:nth-of-type(${i + 1}) .bd-lane-col`),
+      ),
+    };
+  });
+  expect(cols.lanes.length).toBe(4);
+  for (const lane of cols.lanes) expect(lane).toEqual(cols.heads);
+  await expect(page.locator('.bd-lane').filter({ hasText: 'search' }).locator('[data-card="c4"]')).toBeVisible();
+});
+
+// The List layout: a section per column, a row per card, and the row menu on Shift+F10.
+test('list shows a row per card', async ({ page }) => {
+  await boardPage(page, [...board, boardView({ layout: 'list' })]);
+  await expect(page.locator('.bd-list-sec')).toHaveCount(5);
+  await expect(page.locator('.bd-row')).toHaveCount(8);
+  await page.locator('[data-card="c1"]').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('[data-card="c2"]')).toBeFocused();
+});
+
+// The Display menu saves the layout in the view: List swaps the columns for sections.
+test('display switches to the list', async ({ page }) => {
+  await boardPage(page);
+  await page.getByRole('button', { name: 'Display' }).click();
+  await page.getByRole('dialog', { name: 'Display' }).getByRole('radio', { name: 'List' }).click();
+  await expect(page.locator('.bd-list-sec').first()).toBeVisible();
+  await expect(page.locator('.bd-col')).toHaveCount(0);
 });

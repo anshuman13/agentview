@@ -136,18 +136,33 @@ export function useBoardActions(view: BoardView, cards: Card[], filter: Filter) 
     await store.update(row, { board: col, board_order: first, repo });
   };
 
-  const move = (card: Card, to: Column, index: number, announce = true) => {
-    const board_order = dropOrder(columnCards(to, card.id), index, view.order, card, to);
-    if (to === card.column && board_order === card.board_order) return;
-    const before = { board: card.row.board ?? null, board_order: card.row.board_order ?? null };
-    void store.update(card.row, { board: to, board_order });
-    if (!announce || to === card.column) return;
-    const n = count(to) + 1;
+  // repo is the lane a card was dropped in (rows by repo): undefined keeps the card's repo.
+  // The cards a drop index counts among: the column's, in the lane (or under the repo filter) when there is one.
+  const neighbours = (card: Card, to: Column, repo: string | null | undefined) => {
+    const lane = repo === undefined ? view.repo : repo;
+    return columnCards(to, card.id).filter((c) => lane == null || c.repo === lane);
+  };
+
+  // repo is the lane a card was dropped in (rows by repo): undefined keeps the card's repo.
+  const move = (card: Card, to: Column, index: number, announce = true, repo?: string | null) => {
+    const board_order = dropOrder(neighbours(card, to, repo), index, view.order, card, to);
+    const moved = to !== card.column || (repo !== undefined && repo !== card.repo);
+    if (!moved && board_order === card.board_order) return;
+    const before = { board: card.row.board ?? null, board_order: card.row.board_order ?? null, repo: card.repo };
+    void store.update(card.row, { board: to, board_order, repo: repo === undefined ? card.repo : repo });
+    if (!announce || !moved) return;
+    const n = count(to) + (to === card.column ? 0 : 1);
     // A full column takes the drop; the count in the words says it is over.
     toast(movedText(to, n, view.limits[to]), { undo: () => void store.update(card.row, before) });
   };
 
   const edit = (card: Card, patch: CardPatch) => store.update(card.row, patch);
+
+  // The card sheet's save: a new column is a move (to the end, with its toast), the rest an edit.
+  const save = (card: Card, { board, ...patch }: CardPatch) => {
+    if (board && board !== card.column) move(card, columnOf(board), Infinity);
+    void edit(card, patch);
+  };
 
   const remove = (card: Card) => {
     void store.update(card.row, { deleted: 1 });
@@ -160,7 +175,7 @@ export function useBoardActions(view: BoardView, cards: Card[], filter: Filter) 
     toast(`Moved to ${COLUMN_LABEL.dropped}`, { undo: () => void store.update(card.row, { board: before }) });
   };
 
-  return { add, move, edit, remove, drop };
+  return { add, move, edit, save, remove, drop };
 }
 
 export type BoardActions = ReturnType<typeof useBoardActions>;

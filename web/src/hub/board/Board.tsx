@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   COLUMNS,
   COLUMN_LABEL,
@@ -6,6 +6,7 @@ import {
   periodStart,
   repoName,
   viewCards,
+  type BoardView,
   type Column,
 } from '../../../../shared/board/board';
 import { Button, cssVars, Dialog, EmptyState, ListRow, LoadingBar, SectionHeader, TextField } from '../../ui';
@@ -15,15 +16,49 @@ import { CodexHead } from '../CodexHead';
 import { useMinute } from '../tasks/split';
 import { useView } from '../view';
 import { CardFace, stateIcon } from './BoardCard';
-import { BoardColumn, type CardHandlers } from './BoardColumn';
+import { BoardColumn, type BoardCtx, type CardHandlers } from './BoardColumn';
+import { BoardLanes, LANE_SEP } from './BoardLanes';
+import { BoardList } from './BoardList';
+import { Display, RepoFilter } from './Display';
+import { cx } from '../../ui/util';
 import { useBoardActions, useBoardView, useCardInfo, useCards, type Card } from './boardData';
 import { CardSheet } from './CardSheet';
+import { boardKey } from './boardKeys';
 import '../../styles/features/board.css';
 
 const RAIL = 'rail:';
 
-const focusCard = (id: string) =>
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"]`)?.focus());
+// Hidden columns: a narrow rail at the right; a row shows its column again and takes drops.
+function HiddenRail({
+  cols,
+  all,
+  over,
+  show,
+}: {
+  cols: Column[];
+  all: Card[];
+  over: string | null;
+  show: (col: Column) => void;
+}) {
+  return (
+    <aside className="bd-rail" aria-label="Hidden columns">
+      <SectionHeader label="Hidden columns" />
+      {cols.map((col) => (
+        <div key={col} data-drop={RAIL + col} className={over === RAIL + col ? 'bd-rail-over' : undefined}>
+          <ListRow
+            size="nav"
+            icon={stateIcon(col)}
+            label={COLUMN_LABEL[col]}
+            trailing={<span className="bd-sum">{all.filter((c) => c.column === col).length}</span>}
+            tip={`Show ${COLUMN_LABEL[col]}`}
+            onClick={() => show(col)}
+            tabIndex={0}
+          />
+        </div>
+      ))}
+    </aside>
+  );
+}
 
 // A column's limit, typed as a whole number; blank clears it.
 function LimitDialog({
@@ -73,6 +108,51 @@ function LimitDialog({
   );
 }
 
+// Where a drop lands: a column (with the lane's repo under rows by repo), or a hidden column in the rail at its end.
+function dropTarget(d: Drop): { col: Column; index: number; repo?: string | null } | null {
+  const rail = d.section.startsWith(RAIL);
+  const [col, lane] = (rail ? d.section.slice(RAIL.length) : d.section).split(LANE_SEP) as [Column, string?];
+  if (!COLUMNS.includes(col)) return null;
+  return { col, index: rail ? Infinity : d.index, ...(lane !== undefined && { repo: lane || null }) };
+}
+
+type Shape = 'columns' | 'lanes' | 'list';
+const shape = (view: BoardView): Shape =>
+  view.layout === 'list' ? 'list' : view.rows === 'repo' ? 'lanes' : 'columns';
+
+function BoardBody({
+  shape,
+  columns,
+  shown,
+  x,
+}: {
+  shape: Shape;
+  columns: Record<Column, Card[]>;
+  shown: Column[];
+  x: BoardCtx;
+}) {
+  if (shape === 'list') return <BoardList columns={columns} shown={shown} x={x} />;
+  if (shape === 'lanes') return <BoardLanes columns={columns} shown={shown} x={x} />;
+  return shown.map((col) => <BoardColumn key={col} col={col} cards={columns[col]} x={x} />);
+}
+
+function EmptyBoard({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="bd-empty">
+      <EmptyState
+        icon="project"
+        title="No cards yet"
+        hint="Cards are the work you plan, from an idea to done"
+        action={
+          <Button icon="add" onClick={onAdd}>
+            Add a card
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
 export function BoardPage({ onMenu }: { onMenu: () => void }) {
   const { filter } = useView();
   const gate = useSyncGate();
@@ -92,43 +172,10 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
   const railCols = COLUMNS.filter((c) => view.hidden.includes(c));
 
   const dropAt = (card: Card, d: Drop) => {
-    const col = (d.section.startsWith(RAIL) ? d.section.slice(RAIL.length) : d.section) as Column;
-    if (COLUMNS.includes(col)) act.move(card, col, d.section.startsWith(RAIL) ? Infinity : d.index);
+    const to = dropTarget(d);
+    if (to) act.move(card, to.col, to.index, true, to.repo);
   };
   const { drag, start } = useDrag<Card>(dropAt, scroller, 'card');
-
-  const moveBy = (card: Card, dx: number, dy: number) => {
-    const list = columns[card.column];
-    const i = list.indexOf(card);
-    if (dy) act.move(card, card.column, Math.max(0, i + dy), false);
-    else {
-      const to = shown[shown.indexOf(card.column) + dx];
-      if (to) act.move(card, to, Math.min(i, columns[to].length));
-    }
-    focusCard(card.id);
-  };
-
-  // Up and Down within a column, Left and Right to the nearest card of the next column that has one.
-  const focusBy = (card: Card, dx: number, dy: number) => {
-    const list = columns[card.column];
-    const i = list.indexOf(card);
-    if (dy) {
-      const next = list[i + dy];
-      if (next) focusCard(next.id);
-      return;
-    }
-    for (let c = shown.indexOf(card.column) + dx; c >= 0 && c < shown.length; c += dx) {
-      const other = columns[shown[c]];
-      if (other.length) return focusCard(other[Math.min(i, other.length - 1)].id);
-    }
-  };
-
-  const ARROWS: Record<string, [number, number]> = {
-    ArrowUp: [0, -1],
-    ArrowDown: [0, 1],
-    ArrowLeft: [-1, 0],
-    ArrowRight: [1, 0],
-  };
 
   const h: CardHandlers = {
     act: (card) => ({
@@ -138,98 +185,67 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
       drop: () => act.drop(card),
       remove: () => act.remove(card),
     }),
-    key: (card, e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.target !== e.currentTarget) return;
-      const arrow = ARROWS[e.key];
-      if (e.key === 'Enter') setSheet(card.id);
-      else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) setMenuFor(card.id);
-      else if (arrow && e.altKey) moveBy(card, ...arrow);
-      else if (arrow) focusBy(card, ...arrow);
-      else return;
-      e.preventDefault();
-    },
+    key: (card, e) =>
+      boardKey(card, e, { columns, shown, act, open: (c) => setSheet(c.id), menu: (c) => setMenuFor(c.id) }),
     focus: (card) => setActive(card.id),
     press: (card) => start(card, card.id, card.title),
-    context: (card) => (view.fields.includes('repo') && card.repo ? repoName(card.repo) : undefined),
+    // The repo is the context line, left out when the lanes already say it.
+    context: (card) =>
+      view.fields.includes('repo') && view.rows !== 'repo' && card.repo ? repoName(card.repo) : undefined,
     pr: () => null,
   };
 
+  const x: BoardCtx = {
+    info,
+    fields: view.fields,
+    limits: view.limits,
+    over: drag?.over ?? null,
+    dragging: drag?.key ?? null,
+    active,
+    menuFor,
+    setMenuFor,
+    adding,
+    setAdding,
+    add: (col, title) => void act.add(col, title),
+    setLimit: setLimitFor,
+    hide: (col) => saveView({ hidden: [...view.hidden, col] }),
+    h,
+  };
+  const repos = [...new Set(all.map((c) => c.repo).filter((r): r is string => !!r))].sort();
   const editing = sheet ? all.find((c) => c.id === sheet) : undefined;
   const empty = !all.length && !adding;
-  const rest = hidden > 0;
   return (
     <div className="wk bd">
-      <CodexHead title="Board" onMenu={onMenu} />
+      <CodexHead
+        title="Board"
+        onMenu={onMenu}
+        action={<Display view={view} save={saveView} />}
+        menu={<RepoFilter repos={repos} value={view.repo} onChange={(repo) => saveView({ repo })} />}
+      />
       {gate.loading && <LoadingBar />}
       {empty && !gate.loading ? (
-        <div className="bd-empty">
-          <EmptyState
-            icon="project"
-            title="No cards yet"
-            hint="Cards are the work you plan, from an idea to done"
-            action={
-              <Button icon="add" onClick={() => setAdding('ideas')}>
-                Add a card
-              </Button>
-            }
-          />
-        </div>
+        <EmptyBoard onAdd={() => setAdding('ideas')} />
       ) : (
-        <div className="bd-scroll" ref={scroller}>
-          {shown.map((col) => (
-            <BoardColumn
-              key={col}
-              col={col}
-              cards={columns[col]}
-              limit={view.limits[col]}
-              info={info}
-              fields={view.fields}
-              dropKey={col}
-              over={drag?.over ?? null}
-              dragging={drag?.key ?? null}
-              active={active}
-              menuFor={menuFor}
-              setMenuFor={setMenuFor}
-              adding={adding === col}
-              setAdding={(on) => setAdding(on ? col : null)}
-              onAdd={(title) => void act.add(col, title)}
-              onLimit={() => setLimitFor(col)}
-              onHide={() => saveView({ hidden: [...view.hidden, col] })}
-              h={h}
-            />
-          ))}
+        <div className={cx('bd-scroll', `bd-scroll-${shape(view)}`)} ref={scroller}>
+          <BoardBody shape={shape(view)} columns={columns} shown={shown} x={x} />
           {railCols.length > 0 && (
-            <aside className="bd-rail" aria-label="Hidden columns">
-              <SectionHeader label="Hidden columns" />
-              {railCols.map((col) => (
-                <div
-                  key={col}
-                  data-drop={RAIL + col}
-                  className={drag?.over?.section === RAIL + col ? 'bd-rail-over' : undefined}
-                >
-                  <ListRow
-                    size="nav"
-                    icon={stateIcon(col)}
-                    label={COLUMN_LABEL[col]}
-                    trailing={<span className="bd-sum">{all.filter((c) => c.column === col).length}</span>}
-                    tip={`Show ${COLUMN_LABEL[col]}`}
-                    onClick={() => saveView({ hidden: view.hidden.filter((c) => c !== col) })}
-                    tabIndex={0}
-                  />
-                </div>
-              ))}
-            </aside>
+            <HiddenRail
+              cols={railCols}
+              all={all}
+              over={drag?.over?.section ?? null}
+              show={(col) => saveView({ hidden: view.hidden.filter((c) => c !== col) })}
+            />
           )}
         </div>
       )}
-      {rest ? (
+      {hidden > 0 && (
         <div className="bd-hidden">
           <span>{hiddenText(hidden)}</span>
           <Button small variant="ghost" onClick={() => saveView({ period: 'all', repo: null })}>
             Show all
           </Button>
         </div>
-      ) : null}
+      )}
       {drag && (
         <div className="bd-card bd-ghost" style={cssVars({ '--x': `${drag.x}px`, '--y': `${drag.y}px` })}>
           <CardFace card={drag.item} info={info[drag.item.id]} fields={view.fields} context={h.context(drag.item)} />
@@ -239,10 +255,7 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
         <CardSheet
           card={editing}
           info={info[editing.id]}
-          onSave={({ board, ...patch }) => {
-            if (board && board !== editing.column) act.move(editing, board as Column, Infinity);
-            void act.edit(editing, patch);
-          }}
+          onSave={(patch) => act.save(editing, patch)}
           onClose={() => setSheet(null)}
         />
       )}
@@ -250,12 +263,7 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
         <LimitDialog
           col={limitFor}
           limit={view.limits[limitFor]}
-          onSave={(n) => {
-            const limits = { ...view.limits };
-            if (n) limits[limitFor] = n;
-            else delete limits[limitFor];
-            saveView({ limits });
-          }}
+          onSave={(n) => saveView({ limits: { ...view.limits, [limitFor]: n ?? undefined } })}
           onClose={() => setLimitFor(null)}
         />
       )}

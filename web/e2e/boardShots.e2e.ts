@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { boardPage, wiki } from './screens';
+import { board, boardPage, boardView, wiki } from './screens';
 
 async function box(l: Locator) {
   const b = await l.boundingBox();
@@ -34,6 +34,12 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await boardPage(page);
     await page.locator('[data-card="c1"]').click();
     await expect(page.getByRole('dialog', { name: 'Card' })).toBeVisible();
+  },
+  list: (page) => boardPage(page, [...board, boardView({ layout: 'list' })]),
+  lanes: (page) => boardPage(page, [...board, boardView({ rows: 'repo' })]),
+  display: async (page) => {
+    await boardPage(page);
+    await page.getByRole('button', { name: 'Display' }).click();
   },
   drag: async (page) => {
     await boardPage(page);
