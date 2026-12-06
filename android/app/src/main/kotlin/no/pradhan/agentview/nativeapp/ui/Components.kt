@@ -55,18 +55,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// The shared components, one per web primitive (web/src/ui and web/src/styles/components). Screens build only from these and the tokens.
+private const val CODE_FONT_MIN = 11
+private const val CODE_FONT_MAX = 16
+private const val CODE_FONT_DEFAULT = 13
+private const val OPEN_ROTATION = 90f
+
+// The shared components, one per web primitive (web/src/ui and web/src/styles/components). Screens build only from
+// these and the tokens.
 
 // Code font size from Settings > Appearance, in web px (11 to 16, default 13, which is 14 sp here).
-val CODE_FONT_SIZES = listOf(11, 12, 13, 14, 15, 16)
-var codeFontSize by mutableIntStateOf(13)
+val CODE_FONT_SIZES = (CODE_FONT_MIN..CODE_FONT_MAX).toList()
+var codeFontSize by mutableIntStateOf(CODE_FONT_DEFAULT)
 val Mono: TextStyle get() = TextStyle(
     fontFamily = MonoFont,
     fontSize = (codeFontSize + 1).sp,
     lineHeight = (codeFontSize + 7).sp
 )
 
-// Page header with an optional back or Lists button: 64dp, a one-line title ending in an ellipsis, optional muted text right after it and an optional muted subtitle.
+// Page header with an optional back or Lists button: 64dp, a one-line title ending in an ellipsis, optional muted text
+// right after it and an optional muted subtitle.
 @Composable
 fun PageHeader(
     title: String,
@@ -160,7 +167,7 @@ fun SectionHeader(
                     "chevron-right",
                     null,
                     Tokens.icon,
-                    Modifier.rotate(if (open == true) 90f else 0f),
+                    Modifier.rotate(if (open == true) OPEN_ROTATION else 0f),
                     tint = color
                 )
             }
@@ -250,7 +257,8 @@ fun ChoiceRow(title: CharSequence, meta: CharSequence? = null, checked: Boolean,
         }
     )
 
-// The background behind a swiped row: the swipe colour with an icon and label on the side the swipe starts from. Without an icon it is the bare colour.
+// The background behind a swiped row: the swipe colour with an icon and label on the side the swipe starts from.
+// Without an icon it is the bare colour.
 @Composable
 fun SwipeLabel(
     background: Color,
@@ -277,8 +285,11 @@ fun SwipeLabel(
     }
 }
 
-// List row (web Row): leading slot, a title of one or two lines, a meta line, a fixed-width state slot, trailing content and a More menu.
-// The state slot is at least rowStateW wide and grows to fit its state; a row without a state gives the text the full width. fitState drops the minimum. A long press opens the menu unless onLongClick is set. With toggle the whole row is a switch with the Switch at its end; TalkBack reads it as one item.
+// List row (web Row): leading slot, a title of one or two lines, a meta line, a fixed-width state slot, trailing
+// content and a More menu.
+// The state slot is at least rowStateW wide and grows to fit its state; a row without a state gives the text the full
+// width. fitState drops the minimum. A long press opens the menu unless onLongClick is set. With toggle the whole row
+// is a switch with the Switch at its end; TalkBack reads it as one item.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ListRow(
@@ -417,25 +428,34 @@ fun WordClamp(
             append("\u2026")
         }
     }
-    Text(shown, modifier, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip, textDecoration = deco, onTextLayout = { r ->
-        val w = r.layoutInput.constraints.maxWidth
-        val grew = w > width[0] && width[0] > 0
-        width[0] = w
-        if (grew && end < text.length) {
-            end = text.length
-            return@Text
-        }
-        if (r.hasVisualOverflow && end > 0) {
-            val e = if (end >= text.length) {
-                r.getLineEnd(minOf(maxLines, r.lineCount) - 1, visibleEnd = true)
-            } else {
-                text.text.lastIndexOf(' ', end - 1).let {
-                    if (it > 0) it else end - 1
-                }
+    Text(
+        shown,
+        modifier,
+        style = style,
+        color = color,
+        maxLines = maxLines,
+        overflow = TextOverflow.Clip,
+        textDecoration = deco,
+        onTextLayout = { r ->
+            val w = r.layoutInput.constraints.maxWidth
+            val grew = w > width[0] && width[0] > 0
+            width[0] = w
+            if (grew && end < text.length) {
+                end = text.length
+                return@Text
             }
-            end = text.text.substring(0, e.coerceIn(0, text.length)).trimEnd().length
+            if (r.hasVisualOverflow && end > 0) {
+                val e = if (end >= text.length) {
+                    r.getLineEnd(minOf(maxLines, r.lineCount) - 1, visibleEnd = true)
+                } else {
+                    text.text.lastIndexOf(' ', end - 1).let {
+                        if (it > 0) it else end - 1
+                    }
+                }
+                end = text.text.substring(0, e.coerceIn(0, text.length)).trimEnd().length
+            }
         }
-    })
+    )
 }
 
 // Small status word at the end of a row, in a status colour.

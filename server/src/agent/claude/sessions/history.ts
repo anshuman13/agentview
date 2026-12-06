@@ -22,11 +22,15 @@ export async function subagentMessages(cwd: string, sessionId: string, cache = n
       const sig = st ? `${st.ino}:${st.size}:${st.mtimeMs}` : 'missing';
       const prev = cache.get(f);
       if (prev && prev.sig === sig) return;
-      const toolUseId = prev?.toolUseId ?? (await readJson<any>(path.join(dir, f), null))?.toolUseId;
+      const toolUseId =
+        prev?.toolUseId ?? (await readJson<{ toolUseId?: string } | null>(path.join(dir, f), null))?.toolUseId;
       if (!toolUseId) return;
       let ok = true;
       const file = path.join(dir, `agent-${agentId}.jsonl`);
-      const sdk = await getSubagentMessages(sessionId, agentId, { dir: cwd }).catch(() => ((ok = false), []));
+      const sdk = await getSubagentMessages(sessionId, agentId, { dir: cwd }).catch(() => {
+        ok = false;
+        return [];
+      });
       const raw = ok ? await readFile(file, 'utf8').then(parseLines, () => []) : [];
       const msgs = withSiblings(
         sdk,
@@ -37,7 +41,11 @@ export async function subagentMessages(cwd: string, sessionId: string, cache = n
       changed = true;
     }),
   );
-  for (const f of cache.keys()) if (!metas.includes(f)) cache.delete(f), (changed = true);
+  for (const f of cache.keys())
+    if (!metas.includes(f)) {
+      cache.delete(f);
+      changed = true;
+    }
   const subs: Record<string, SessionMessage[]> = {};
   for (const { toolUseId, msgs } of cache.values()) subs[toolUseId] = msgs;
   return { subs, changed };
@@ -110,7 +118,9 @@ async function readTranscriptFile(file: string, sessionId: string) {
           parent_agent_id: null,
           timestamp: e.timestamp,
         } as SessionMessage);
-    } catch {}
+    } catch {
+      // A torn or partial line is skipped.
+    }
   }
   return msgs;
 }
@@ -141,22 +151,20 @@ export async function workflowAgents(cwd: string, sessionId: string, cache = new
   const runs = await Promise.all(
     ids.map(async (runId) => {
       const dir = path.join(root, runId);
-      const journal = await load(
-        runId,
-        path.join(dir, 'journal.jsonl'),
-        async (f) => void (f.agents = parseJournal(await readFile(path.join(dir, 'journal.jsonl'), 'utf8'))),
-      );
+      const journal = await load(runId, path.join(dir, 'journal.jsonl'), async (f) => {
+        f.agents = parseJournal(await readFile(path.join(dir, 'journal.jsonl'), 'utf8'));
+      });
       // The run's record appears beside the session once it ends; an agent a stopped run never closed in its journal ended with it.
       const record = path.join(projectDir(cwd), sessionId, 'workflows', `${runId}.json`);
-      const run = await load(
-        runId,
-        record,
-        async (f) => void (f.ended = JSON.parse(await readFile(record, 'utf8'))?.status !== 'running'),
-      );
+      const run = await load(runId, record, async (f) => {
+        f.ended = JSON.parse(await readFile(record, 'utf8'))?.status !== 'running';
+      });
       const agents = await Promise.all(
         (journal?.agents ?? []).map(async (a) => {
           const file = path.join(dir, `agent-${a.agentId}.jsonl`);
-          const t = await load(runId, file, async (f) => void (f.msgs = await readTranscriptFile(file, sessionId)));
+          const t = await load(runId, file, async (f) => {
+            f.msgs = await readTranscriptFile(file, sessionId);
+          });
           return {
             ...a,
             status: a.status === 'running' && run?.ended ? ('stopped' as const) : a.status,
@@ -167,7 +175,11 @@ export async function workflowAgents(cwd: string, sessionId: string, cache = new
       return { runId, agents };
     }),
   );
-  for (const f of cache.keys()) if (!seen.has(f)) cache.delete(f), (changed = true);
+  for (const f of cache.keys())
+    if (!seen.has(f)) {
+      cache.delete(f);
+      changed = true;
+    }
   return { runs: runs.filter((r) => r.agents.length), changed, fresh };
 }
 
@@ -179,7 +191,12 @@ export const workflowSize = (runs: WorkflowRun[]) =>
 export async function sessionMessages(sessionId: string, cwd: string, entries: any[]) {
   const msgs = await getSessionMessages(sessionId, {
     dir: cwd,
-    sessionStore: { load: async () => entries, append: async () => {} },
+    sessionStore: {
+      load: async () => entries,
+      append: async () => {
+        // The entries are only read here.
+      },
+    },
   });
   const first = msgs[0];
   const raw = entries.filter((e) => e?.uuid && !e.isSidechain);

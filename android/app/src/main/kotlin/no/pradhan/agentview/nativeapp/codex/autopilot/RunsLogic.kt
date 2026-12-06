@@ -26,7 +26,8 @@ private val KIND = mapOf("tries" to "Tries", "job" to "Job", "build" to "Build")
 // The run a chat is on, while it is not done.
 fun activeRun(runs: List<ChatRun>, chatId: String?) = runs.lastOrNull { it.chatId == chatId && it.state != "done" }
 
-// What a waiting run asked in its last round: the row's meta line carries it after the age (web sessions/runs/runLogic.ts askLine).
+// What a waiting run asked in its last round: the row's meta line carries it after the age (web
+// sessions/runs/runLogic.ts askLine).
 fun askLine(
     run: LiveRun?
 ): String? = run?.line?.takeIf { run.needsYou && (run.outcome == "question" || run.outcome == "blocked") }
@@ -50,8 +51,8 @@ fun buildLine(run: ChatRun): String {
     return "Build · $step" + (run.until?.let { " · until ${clock(it)}" } ?: "")
 }
 
-// The build chat's header line: "Task 4 of 7 · <task> · until 06:00", or the step it is on; null for other runs (web runLogic.ts buildHead).
-// A spec task's short title: the text before its first "(" or ":" (web runLogic.ts taskTitle).
+// The build chat's header line: "Task 4 of 7 · <task> · until 06:00", or the step it is on; null for other runs (web
+// runLogic.ts buildHead). A spec task's short title: the text before its first "(" or ":" (web runLogic.ts taskTitle).
 fun taskTitle(task: String) = task.split('(', ':')[0].trim().ifEmpty { task }
 
 fun buildHead(run: ChatRun, full: Boolean = false): String? {
@@ -84,7 +85,8 @@ fun firstRoundText(at: Long?) = "First round" + (at?.let { " ${clock(it)}" } ?: 
 
 fun nextRoundText(at: Long?) = "Next round" + (at?.let { " ${clock(it)}" } ?: "")
 
-// One column of the tries board (web/src/sessions/runs/TriesBoard.tsx tryColumn): the try's state, last report, diff size and cost.
+// One column of the tries board (web/src/sessions/runs/TriesBoard.tsx tryColumn): the try's state, last report, diff
+// size and cost.
 data class TryColumn(
     val n: Int,
     val branch: String,
@@ -104,7 +106,8 @@ fun tryColumn(run: ChatRun, t: RunTry, live: List<LiveChat>): TryColumn {
     val last = rounds.lastOrNull()
     val state = when {
         t.dropped -> "Archived"
-        chat?.pending?.let { it > 0 } == true || last?.outcome == "blocked" || last?.outcome == "question" -> "Needs you"
+        chat?.pending?.let { it > 0 } == true || last?.outcome == "blocked" || last?.outcome == "question" ->
+            "Needs you"
         chat?.running == true || last == null -> "Running"
         last.outcome == "failed" -> "Failed"
         else -> "Done"
@@ -191,8 +194,9 @@ fun parseGitLog(body: String): List<GitCommit> = protocolJson.decodeFromString(G
 
 // The review summary row's meta (web ReviewCard): "<branch> · +A -D · N files · <ago>".
 fun reviewMeta(run: ChatRun, diff: RunDiff?, now: Long): String {
-    val size = diff?.let { d -> listOf("+${d.files.sumOf { it.additions }} -${d.files.sumOf { it.deletions }}", plural(d.files.size, "file")) } ?: emptyList()
-    return (listOf(run.branch) + size + agoShort(run.rounds.lastOrNull()?.at ?: run.startedAt, now, " ago")).joinToString(
-        " · "
-    )
+    val size = diff?.let { d ->
+        listOf("+${d.files.sumOf { it.additions }} -${d.files.sumOf { it.deletions }}", plural(d.files.size, "file"))
+    } ?: emptyList()
+    val ago = agoShort(run.rounds.lastOrNull()?.at ?: run.startedAt, now, " ago")
+    return (listOf(run.branch) + size + ago).joinToString(" · ")
 }

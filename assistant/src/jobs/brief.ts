@@ -155,7 +155,7 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   );
   const timed = busy.filter((m) => m.ends_at != null && m.ends_at > m.starts_at && m.ends_at - m.starts_at < LONG);
   const gaps = workGaps(
-    timed.map((m) => [m.starts_at, m.ends_at!] as Span),
+    timed.map((m) => [m.starts_at, m.ends_at ?? m.starts_at] as Span),
     now,
   );
   const tasks = db
@@ -191,7 +191,7 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
     .get(profile, addWorkdays(start, -1), start) as { text: string } | null;
 
   const span = (m: (typeof meetings)[number]) =>
-    timed.includes(m) ? `${clock(m.starts_at)}-${clock(m.ends_at!)}` : 'All day';
+    timed.includes(m) ? `${clock(m.starts_at)}-${clock(m.ends_at ?? m.starts_at)}` : 'All day';
   const lines: string[] = noted ? [`Yesterday you noted: ${noted.text}`, ''] : [];
   if (meetings.length) {
     lines.push(`Meetings · ${meetings.length}`);

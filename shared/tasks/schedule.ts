@@ -41,6 +41,14 @@ function cron(s: string) {
   return { day, hours: [...h].sort((a, b) => a - b), minutes: [...mi].sort((a, b) => a - b) };
 }
 
+// A daily, weekdays or weekly match as the days, hours and minutes it runs at.
+const namedRule = (m: RegExpExecArray) => ({
+  day: (d: Date) =>
+    m[1] === 'daily' ? true : m[1] === 'weekdays' ? d.getDay() % 6 !== 0 : d.getDay() === DAYS.indexOf(m[2]),
+  hours: [+m[3]],
+  minutes: [+m[4]],
+});
+
 // The first run after `after`, or null for a schedule it cannot read or a one-off that has passed.
 export function nextRun(schedule: string | null, after: number): number | null {
   const s = (schedule ?? '').trim().toLowerCase();
@@ -57,13 +65,15 @@ export function nextRun(schedule: string | null, after: number): number | null {
   const m = /^(daily|weekdays|weekly (sun|mon|tue|wed|thu|fri|sat)) (\d{1,2}):(\d{2})$/.exec(s);
   const c = m ? null : cron(s);
   if (m && (+m[3] > 23 || +m[4] > 59)) return null;
-  if (!m && !c) return null;
-  const day = c
-    ? c.day
-    : (d: Date) =>
-        m![1] === 'daily' ? true : m![1] === 'weekdays' ? d.getDay() % 6 !== 0 : d.getDay() === DAYS.indexOf(m![2]);
-  const hours = c ? c.hours : [+m![3]],
-    minutes = c ? c.minutes : [+m![4]];
+  const rule = c ?? (m ? namedRule(m) : null);
+  return rule ? firstRun(rule, after) : null;
+}
+
+// The first time after `after` that the rule allows, scanning SCAN_DAYS days ahead; null when none.
+function firstRun(
+  { day, hours, minutes }: { day: (d: Date) => boolean; hours: number[]; minutes: number[] },
+  after: number,
+): number | null {
   const base = new Date(after);
   for (let i = 0; i < SCAN_DAYS; i++) {
     const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);

@@ -130,7 +130,11 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import kotlin.coroutines.cancellation.CancellationException
 
-// The task sheet: title and notes are edited locally and saved on close (editorPatch); the field sections are in EditorFields.kt.
+private const val TITLE_DELAY_MS = 500L
+private const val PRIORITY_LEVELS = 4
+
+// The task sheet: title and notes are edited locally and saved on close (editorPatch); the field sections are in
+// EditorFields.kt.
 @Composable
 fun EditorSheet(
     hub: Hub,
@@ -401,7 +405,8 @@ private fun TidyButton(
     }, variant = ButtonVariant.Plain, icon = "wand", enabled = !tidying)
 }
 
-// The http(s) links in the notes as typed (web Links in TaskDraft.tsx): the page title, else the domain; a tap opens the browser.
+// The http(s) links in the notes as typed (web Links in TaskDraft.tsx): the page title, else the domain; a tap opens
+// the browser.
 @Composable
 private fun NoteLinks(hub: Hub, text: String) {
     val urls = remember(text) { linksIn(text, Int.MAX_VALUE) }
@@ -415,7 +420,7 @@ private fun NoteLinks(hub: Hub, text: String) {
                 key(u) {
                     if (i > 0) Hairline()
                     val title by produceState<String?>(null, u) {
-                        delay(500)
+                        delay(TITLE_DELAY_MS)
                         value = hub.linkTitle(u)
                     }
                     ListRow(
@@ -433,7 +438,8 @@ private fun NoteLinks(hub: Hub, text: String) {
     }
 }
 
-// The "- [ ]" lines of the notes as rows that tick on a tap; both change the sheet's notes, which the sheet saves on close.
+// The "- [ ]" lines of the notes as rows that tick on a tap; both change the sheet's notes, which the sheet saves on
+// close.
 @Composable
 private fun Checklist(text: String, canAdd: Boolean, onText: (String) -> Unit) {
     val checks = remember(text) { checkItems(text) }
@@ -468,7 +474,8 @@ private fun Checklist(text: String, canAdd: Boolean, onText: (String) -> Unit) {
     }
 }
 
-// Quick capture: "call the bank tomorrow 9 #home" becomes a task due tomorrow 09:00 tagged home; the sheet stays open to add more.
+// Quick capture: "call the bank tomorrow 9 #home" becomes a task due tomorrow 09:00 tagged home; the sheet stays open
+// to add more.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddSheet(
@@ -516,7 +523,8 @@ fun AddSheet(
                     pick?.remind?.let { put("remind", it) }
                     if (linked != null) put("goal", linked.id)
                 }
-            if (hub.codex.capture(if (body.isNotEmpty()) "${c.title}\n$body" else c.title, "open", linked?.profile ?: target, c.at, extra) != null) {
+            val captured = if (body.isNotEmpty()) "${c.title}\n$body" else c.title
+            if (hub.codex.capture(captured, "open", linked?.profile ?: target, c.at, extra) != null) {
                 if (profile == null && linked == null) hub.codexProfile = target
                 val line = c.title + (c.at?.let { " · ${whenText(it, now)}" } ?: "")
                 onAdded(line)
@@ -573,7 +581,11 @@ fun AddSheet(
                     on = picked,
                     quiet = !picked
                 )
-                Chip("Priority: ${priorityLabel(priority)}", { priority = (priority + 3) % 4 }, on = priority > 0)
+                Chip(
+                    "Priority: ${priorityLabel(priority)}",
+                    { priority = (priority + PRIORITY_LEVELS - 1) % PRIORITY_LEVELS },
+                    on = priority > 0
+                )
                 if (linked != null) {
                     Chip(
                         "Goal: ${goalTitle(linked)}",
@@ -616,7 +628,8 @@ fun AddSheet(
 
 class Capture(val title: String, val at: Long?, val tags: List<String>, val repeat: String?)
 
-// How the add sheet reads a typed task (web quickAdd.ts parseCapture): a picked date wins, else a "every monday 9" rule, else a time in the text; then the estimate moves to the end of the title.
+// How the add sheet reads a typed task (web quickAdd.ts parseCapture): a picked date wins, else a "every monday 9"
+// rule, else a time in the text; then the estimate moves to the end of the title.
 fun parseCapture(typed: String, pickedAt: Long?, picked: Boolean, now: Long): Capture {
     val t = typed.trim()
     val (plain, tags) = takeTags(t)
@@ -657,9 +670,20 @@ fun NeedsSheet(
             Group {
                 shown.forEachIndexed { i, n ->
                     if (i > 0) Hairline()
-                    key(
-                        n.keys.joinToString()
-                    ) { NeedRow(n, now, actions, hub, onOpen, { onlyStale = true }, onReview, onPerson, onMeeting, onJob) }
+                    key(n.keys.joinToString()) {
+                        NeedRow(
+                            n,
+                            now,
+                            actions,
+                            hub,
+                            onOpen,
+                            { onlyStale = true },
+                            onReview,
+                            onPerson,
+                            onMeeting,
+                            onJob
+                        )
+                    }
                 }
             }
             if (shown.size < rows.size) ShowAll(rows.size, { all = all + label })
@@ -678,7 +702,8 @@ fun NeedsSheet(
     }
 }
 
-// web TaskTimeLog: each focus session newest first with a Remove that takes its minutes off spent, then the time added by hand.
+// web TaskTimeLog: each focus session newest first with a Remove that takes its minutes off spent, then the time added
+// by hand.
 @Composable
 private fun TimeLogSection(row: Row, actions: TaskActions, readOnly: Boolean) {
     var open by remember { mutableStateOf(false) }
@@ -879,7 +904,8 @@ private fun NeedRow(
                 "Reply to ${chatName(n.chat)}",
                 n.chat.profile,
                 mapOf(
-                    "text" to listOfNotNull(n.chat.str("summary"), n.chat.str("url")).joinToString("\n\n").ifEmpty { null },
+                    "text" to listOfNotNull(n.chat.str("summary"), n.chat.str("url")).joinToString("\n\n")
+                        .ifEmpty { null },
                     "source" to "slack",
                     "people" to "${chatName(n.chat)} · DM"
                 ),
@@ -893,7 +919,14 @@ internal fun dismissNeed(hub: Hub, actions: TaskActions, n: Need) {
     if (hub.hideNeed(n)) actions.undoable("Dismissed") { hub.restoreNeed(n) }
 }
 
-private fun taskNeed(hub: Hub, actions: TaskActions, title: String, profile: String, fields: Map<String, Any?>, n: Need) {
+private fun taskNeed(
+    hub: Hub,
+    actions: TaskActions,
+    title: String,
+    profile: String,
+    fields: Map<String, Any?>,
+    n: Need
+) {
     val made = hub.codex.capture(title, "open", profile, null, fields) ?: return
     hub.hideNeed(n)
     actions.undoable("Added to Tasks") {

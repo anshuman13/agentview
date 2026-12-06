@@ -117,8 +117,10 @@ private fun rememberChromeSocket(hub: Hub, view: ChromeView): LiveSocket {
     return socket
 }
 
-// Browser (web/src/workspace/BrowserPane.tsx): the streamed frames of the Mac's Chrome tab. A tap clicks the page, a drag
-// scrolls it, and a tap in a text field opens the keyboard. Mark up draws on the frame and adds it to the prompt. Input,
+// Browser (web/src/workspace/BrowserPane.tsx): the streamed frames of the Mac's Chrome tab. A tap clicks the page, a
+// drag
+// scrolls it, and a tap in a text field opens the keyboard. Mark up draws on the frame and adds it to the prompt.
+// Input,
 // Back, Reload, picking a tab and connecting Chrome are writes and stay off in a read-only run.
 @Composable
 fun BrowserScreen(hub: Hub, onBack: () -> Unit) {
@@ -322,7 +324,12 @@ private fun LazyListScope.tabsSection(tabs: ChromeMsg.Tabs, send: (String, Map<S
     }
 }
 
-private fun LazyListScope.devServersSection(list: List<DevServer>, readOnly: Boolean, onRefresh: () -> Unit, send: (String, Map<String, String>) -> Unit) {
+private fun LazyListScope.devServersSection(
+    list: List<DevServer>,
+    readOnly: Boolean,
+    onRefresh: () -> Unit,
+    send: (String, Map<String, String>) -> Unit
+) {
     fun open(d: DevServer) = send("nav", mapOf("url" to devServerUrl(d.port)))
     item {
         SectionHeader(

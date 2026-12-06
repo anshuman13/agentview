@@ -23,7 +23,10 @@ export async function watch(target: string) {
   if (prev) release(prev.session);
   try {
     const { sessionId } = await call('Target.attachToTarget', { targetId: target, flatten: true });
-    if (seq !== watchSeq) return void call('Target.detachFromTarget', { sessionId }).catch(() => {});
+    if (seq !== watchSeq)
+      return void call('Target.detachFromTarget', { sessionId }).catch(() => {
+        /* the tab may have closed meanwhile */
+      });
     view.watching = { target, session: sessionId };
     sendTabs();
     await call('Page.enable', {}, sessionId);
@@ -59,11 +62,17 @@ async function screencast() {
 
 function release(session: string) {
   if (emulated?.session === session && emulated.key) {
-    void call('Emulation.clearDeviceMetricsOverride', {}, session).catch(() => {});
-    void call('Emulation.setTouchEmulationEnabled', { enabled: false }, session).catch(() => {});
+    void call('Emulation.clearDeviceMetricsOverride', {}, session).catch(() => {
+      /* the session may already be gone */
+    });
+    void call('Emulation.setTouchEmulationEnabled', { enabled: false }, session).catch(() => {
+      /* the session may already be gone */
+    });
   }
   if (emulated?.session === session) emulated = null;
-  void call('Target.detachFromTarget', { sessionId: session }).catch(() => {});
+  void call('Target.detachFromTarget', { sessionId: session }).catch(() => {
+    /* the session may already be gone */
+  });
 }
 
 export async function emulate(restart = true) {
@@ -86,7 +95,9 @@ export async function emulate(restart = true) {
       await call('Emulation.setTouchEmulationEnabled', { enabled: false }, session);
     }
     if (restart) await screencast();
-  } catch {}
+  } catch {
+    /* best effort: the page keeps its old size if emulation fails */
+  }
 }
 
 export async function resize(ws: Peer, next: typeof size, dims: Dims) {
@@ -94,7 +105,9 @@ export async function resize(ws: Peer, next: typeof size, dims: Dims) {
   sizes.delete(ws);
   sizes.set(ws, dims);
   await emulate(false);
-  return screencast().catch(() => {});
+  return screencast().catch(() => {
+    /* best effort: the screencast keeps its old size */
+  });
 }
 
 export function forgetSize(ws: Peer) {

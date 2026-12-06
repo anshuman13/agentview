@@ -130,7 +130,8 @@ async function fetchTitle(start: URL, deps: Deps, signal: AbortSignal): Promise<
 }
 
 async function linkTitle(target: URL, deps: Deps) {
-  if (cache.has(target.href)) return cache.get(target.href)!;
+  const hit = cache.get(target.href);
+  if (hit !== undefined) return hit;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   const title = await Promise.race([
@@ -139,7 +140,8 @@ async function linkTitle(target: URL, deps: Deps) {
   ])
     .catch(() => null)
     .finally(() => clearTimeout(timer));
-  if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
+  const oldest = cache.keys().next().value;
+  if (cache.size >= CACHE_SIZE && oldest !== undefined) cache.delete(oldest);
   cache.set(target.href, title);
   return title;
 }

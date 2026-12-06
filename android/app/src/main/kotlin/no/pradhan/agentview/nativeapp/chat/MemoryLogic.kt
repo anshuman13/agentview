@@ -11,8 +11,10 @@ import no.pradhan.agentview.nativeapp.codex.wiki.similarClaim
 
 data class MemoryMark(val mark: String, val claim: String)
 
-// web chat/cards/memoryLogic.ts memoryMark: what the wiki says of a memory file (never an instruction file or MEMORY.md). Conflicts when it repeats
-// a Memory claim the user rejected, else In wiki when a current Memory claim restates it, else Stale when it has not changed in RETIRE_AFTER.
+// web chat/cards/memoryLogic.ts memoryMark: what the wiki says of a memory file (never an instruction file or
+// MEMORY.md). Conflicts when it repeats
+// a Memory claim the user rejected, else In wiki when a current Memory claim restates it, else Stale when it has not
+// changed in RETIRE_AFTER.
 fun memoryMark(file: MemoryFile, facts: List<Row>, profile: String, now: Long): MemoryMark? {
     if (!MEMORY_FILE.containsMatchIn(file.path) || isMemoryIndex(file.path)) return null
     val texts = listOf(file.description, file.text).filter { it.isNotEmpty() }
@@ -27,7 +29,8 @@ fun memoryMark(file: MemoryFile, facts: List<Row>, profile: String, now: Long): 
     return if (file.at > 0 && now - file.at > RETIRE_AFTER) MemoryMark("Stale", "") else null
 }
 
-// shared/workspace/preferences.ts leftOutPreferences: how many of the profile's claims chats would get on their own that the 15 or 1500 character limit leaves out.
+// shared/workspace/preferences.ts leftOutPreferences: how many of the profile's claims chats would get on their own
+// that the 15 or 1500 character limit leaves out.
 fun leftOutPreferences(facts: List<Row>, profile: String, now: Long) =
     facts.count { givenPreferences(listOf(it), profile, now).isNotEmpty() } - givenPreferences(facts, profile, now).size
 

@@ -122,7 +122,8 @@ describe('resolveWorld', () => {
   const byKey = new Map(WORLD_UNIVERSE.map((e) => [e.key, e]));
   for (const c of fx.resolveWorld)
     it(c.name, () => {
-      const e = byKey.get(c.key)!;
+      const e = byKey.get(c.key);
+      if (!e) throw new Error(`No universe entry ${c.key}`);
       expect(resolveWorld(c.rows, e, e.proxy ? byKey.get(e.proxy) : undefined)).toEqual(c.expected);
     });
 });
@@ -160,7 +161,11 @@ describe('worldBatches', () => {
 describe('regionDue', () => {
   const byId = new Map(REGIONS.map((r) => [r.id, r]));
   for (const c of fx.regionDue)
-    it(c.name, () => expect(regionDue(byId.get(c.region)!, Date.parse(c.now), c.state)).toBe(c.expected));
+    it(c.name, () => {
+      const region = byId.get(c.region);
+      if (!region) throw new Error(`No region ${c.region}`);
+      expect(regionDue(region, Date.parse(c.now), c.state)).toBe(c.expected);
+    });
 });
 
 describe('backfillQueue', () => {
@@ -231,7 +236,10 @@ describe('treemap', () => {
     );
     expect(rects).toHaveLength(40);
     expect(Math.abs(rects.reduce((a, r) => a + r.w * r.h, 0) - 400000)).toBeLessThan(400);
-    for (const r of rects) expect(r.x + r.w).toBeLessThanOrEqual(800.01), expect(r.y + r.h).toBeLessThanOrEqual(500.01);
+    for (const r of rects) {
+      expect(r.x + r.w).toBeLessThanOrEqual(800.01);
+      expect(r.y + r.h).toBeLessThanOrEqual(500.01);
+    }
   });
 });
 

@@ -369,11 +369,14 @@ private fun MailCard(row: Row, lines: List<Pair<String, String>> = mailLines(row
 }
 
 // The Up next confirm under an ask row: who gets it, the exact draft (scrolls past 8 lines), then Cancel and Send.
+// The draft preview shows at most this many lines before it scrolls.
+private const val DRAFT_LINES = 8
+
 @Composable
 fun AskConfirm(row: Row, busy: Boolean, error: String, onCancel: () -> Unit, onSend: () -> Unit) {
     Column(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4)) {
         MailCard(row, mailLines(row).take(1)) {
-            val max = with(LocalDensity.current) { (Type.subheadline.lineHeight * 8).toDp() }
+            val max = with(LocalDensity.current) { (Type.subheadline.lineHeight * DRAFT_LINES).toDp() }
             Text(
                 row.draft ?: "",
                 Modifier.heightIn(max = max).verticalScroll(rememberScrollState()),

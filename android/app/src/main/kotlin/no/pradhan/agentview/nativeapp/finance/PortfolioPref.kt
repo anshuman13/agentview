@@ -28,7 +28,8 @@ class ScalePref(private val kv: KeyValue) {
     }
 }
 
-// The per-device Heatmap / Table choice for Biggest companies (web's av.finance.companies), heatmap unless "table" was picked.
+// The per-device Heatmap / Table choice for Biggest companies (web's av.finance.companies), heatmap unless "table" was
+// picked.
 const val COMPANIES_PREF = "av.finance.companies"
 
 class CompaniesPref(private val kv: KeyValue) {

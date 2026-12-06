@@ -16,7 +16,10 @@ export async function setNest(child: string, parent: string) {
       const { [child]: _, ...rest } = n;
       return rest;
     }
-    if (nestLoops(n, child, parent)) return ((ok = false), n);
+    if (nestLoops(n, child, parent)) {
+      ok = false;
+      return n;
+    }
     return { ...n, [child]: parent };
   });
   return ok;

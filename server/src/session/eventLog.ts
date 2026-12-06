@@ -61,7 +61,7 @@ export class EventLog {
   moveToEnd(tail: ChatEvent[]) {
     const moved = new Set(tail);
     const next = [...this.state.events.filter((e) => !moved.has(e)), ...tail];
-    next.forEach((e, i) => (this.state.events[i] = e));
+    for (const [i, e] of next.entries()) this.state.events[i] = e;
     this.reinit();
   }
 

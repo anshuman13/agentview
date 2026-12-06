@@ -7,14 +7,14 @@ const seconds = (t: unknown) => {
 
 function collect(v: unknown, out: Row[][]): void {
   if (Array.isArray(v)) {
-    v.forEach((x) => collect(x, out));
+    for (const x of v) collect(x, out);
     return;
   }
   if (!v || typeof v !== 'object') return;
   const o = v as Record<string, unknown>;
   const vals = o.values ?? o.samples;
   if (Array.isArray(vals) && vals.every(Array.isArray)) out.push(vals as Row[]);
-  else Object.values(o).forEach((x) => collect(x, out));
+  else for (const x of Object.values(o)) collect(x, out);
 }
 
 // Reads the first series of a Prometheus range result in any of the shapes the MCP returns.

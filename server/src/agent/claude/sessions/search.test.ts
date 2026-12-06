@@ -183,7 +183,7 @@ describe('searchChats', () => {
     expect(read).toHaveBeenCalledTimes(1);
     appendFileSync(
       path.join(dir, 'projects', '-p', 'x.jsonl'),
-      '\n' + msg('x', work, '2026-04-02T00:00:00Z', 'giraffe'),
+      `\n${msg('x', work, '2026-04-02T00:00:00Z', 'giraffe')}`,
     );
     expect(await searchChats('giraffe', work, null, deps)).toContain('giraffe');
     expect(read).toHaveBeenCalledTimes(2);

@@ -3,17 +3,7 @@ import { openDb, setMeta } from '../core/db.js';
 import { askPush, pushHours, scanDue, scanPrompt, sinceOf, summarizeSlack } from './slack.js';
 import { DAY } from '../../../shared/time.js';
 import { failedReplies } from './autopilot.js';
-import {
-  acceptAsk,
-  Ask,
-  Ignored,
-  askId,
-  askTags,
-  buildAskText,
-  saveScan,
-  skipAsk,
-  suggestOpenAsks,
-} from './slackSave.js';
+import { Ask, Ignored, askId, askTags, buildAskText, saveScan, skipAsk, suggestOpenAsks } from './slackSave.js';
 import { applyChanges } from '../core/sync.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m).getTime();
@@ -136,9 +126,9 @@ describe('scan prompt and counts', () => {
     const db = openDb(':memory:');
     const urls = Array.from({ length: 70 }, (_, i) => `https://x.test/a${i}`);
     saveScan(db, { chats: [], asks: urls.map((u) => ask(u)), answered: [] }, at(27, 10));
-    urls.forEach((u, i) =>
-      db.prepare('UPDATE items SET updated_at = ? WHERE id = ?').run(at(1, 0) + (i * DAY) / 10, askId(u)),
-    );
+    urls.forEach((u, i) => {
+      db.prepare('UPDATE items SET updated_at = ? WHERE id = ?').run(at(1, 0) + (i * DAY) / 10, askId(u));
+    });
     const open = scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(28, 10))
       .split('Open asks:')[1]
       .split('Open promises:')[0];
@@ -204,8 +194,8 @@ describe('saveScan', () => {
     saveScan(db, { chats: [], asks: [ask('u1')], answered: [] }, at(10, 10));
     saveScan(db, { chats: [], asks: [ask('u2')], answered: [] }, at(15, 10));
     saveScan(db, { chats: [], asks: [], answered: [] }, at(18, 11));
-    expect(item(db, 'u1')!.status).toBe('dismissed');
-    expect(item(db, 'u2')!.status).toBe('suggested');
+    expect(item(db, 'u1')?.status).toBe('dismissed');
+    expect(item(db, 'u2')?.status).toBe('suggested');
   });
 
   test('saves chats and new asks as suggestions, and returns only new urgent asks', () => {
@@ -284,8 +274,8 @@ describe('saveScan', () => {
       },
       at(27, 11),
     );
-    expect(item(db, 'u1')!.status).toBe('done');
-    expect(item(db, 'u2')!.status).toBe('suggested');
+    expect(item(db, 'u1')?.status).toBe('done');
+    expect(item(db, 'u2')?.status).toBe('suggested');
   });
 
   test('closes answered asks, replied DMs and kept promises with the evidence and auto-done, and leaves a kept-open one open', () => {
@@ -502,7 +492,7 @@ describe('saveScan', () => {
       { chats: [], asks: [], answered: [], said: [said('https://x.test/1'), said('https://x.test/2')] },
       at(27, 10),
     );
-    expect(scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] } as any, at(27, 9), at(27, 10))).toContain(
+    expect(scanPrompt(db, { me: 'U1', domain: 'x.slack.com', channels: [] }, at(27, 9), at(27, 10))).toContain(
       'Open promises:\n- [said:',
     );
     saveScan(db, { chats: [], asks: [], answered: [], fulfilled: ['https://x.test/1'] }, at(27, 11));
@@ -515,8 +505,8 @@ describe('saveScan', () => {
     const db = openDb(':memory:');
     saveScan(db, { chats: [], asks: [ask('u1'), ask('u2')], answered: [] }, at(27, 10));
     saveScan(db, { chats: [], asks: [], answered: ['u1', 'u2'] }, at(27, 11));
-    expect(item(db, 'u1')!.status).toBe('done');
-    expect(item(db, 'u2')!.status).toBe('done');
+    expect(item(db, 'u1')?.status).toBe('done');
+    expect(item(db, 'u2')?.status).toBe('done');
   });
 
   test('adds new Slack details to open tasks once, and skips closed ones', () => {
@@ -735,7 +725,8 @@ describe('slack summary', () => {
       now,
       { me: 'U1', domain: 'x.slack.com', channels: [] },
       async (_p, _m, tools) => {
-        const t = tools.find((x) => x.name === 'suggest_task')!;
+        const t = tools.find((x) => x.name === 'suggest_task');
+        if (!t) throw new Error('suggest_task tool missing');
         for (const title of ['Review the gateway PR', 'Book the team offsite'])
           answers.push(
             (

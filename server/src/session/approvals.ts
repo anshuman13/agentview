@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { PendingRequest, ServerMessage, ServerState } from '../../../shared/protocol.js';
 import type { AskOptions, Decision } from '../agent/types.js';
 
+type QuestionList = Extract<PendingRequest, { kind: 'question' }>['questions'];
 type Waiting = { resolve: (r: Decision) => void; input: Record<string, unknown>; suggestions?: unknown[] };
 
 export function permissionTitle(toolName: string, input: Record<string, unknown>) {
@@ -50,7 +51,7 @@ export class Approvals {
     const id = randomUUID();
     const req: PendingRequest =
       toolName === 'AskUserQuestion'
-        ? { id, kind: 'question', questions: (input as any).questions ?? [] }
+        ? { id, kind: 'question', questions: (input as { questions?: QuestionList }).questions ?? [] }
         : {
             id,
             kind: 'permission',

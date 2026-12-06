@@ -59,7 +59,14 @@ export function createArchiveOnClose({ gh, file, linked, keep, archive, exists =
   const armed = async (cwd: string) =>
     new Set((await store.read()).filter((e) => repoKey(e.cwd) === repoKey(cwd)).map((e) => e.number));
 
-  const start = () => setInterval(() => void poll().catch(() => {}), 60_000).unref();
+  const start = () =>
+    setInterval(
+      () =>
+        void poll().catch(() => {
+          // A failed poll is retried on the next tick.
+        }),
+      60_000,
+    ).unref();
 
   return { turn, poll, armed, start };
 }

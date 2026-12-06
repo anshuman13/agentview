@@ -12,7 +12,8 @@ import java.util.Calendar
 
 // web/src/sessions/pickers/folders.ts: the grouping, state and search logic of the sessions list.
 
-// web groupChats: one row per chat, the root session with the group's last activity, the count label and every member id when it has sub-chats
+// web groupChats: one row per chat, the root session with the group's last activity, the count label and every member
+// id when it has sub-chats
 // or builds. buildMembers are the sessions of the builds started from the chat; the row never opens them.
 fun groupChats(
     saved: List<SavedSession>
@@ -43,14 +44,16 @@ fun Map<String, String>.buildOf(c: LiveChat) = c.sessionId?.let { this[it] } ?: 
 
 fun SavedSession.ownIds() = members ?: listOf(sessionId)
 
-// web buildOfLive: the row an open build chat folds into, by its saved session, else by the chat that started it while it has none.
+// web buildOfLive: the row an open build chat folds into, by its saved session, else by the chat that started it while
+// it has none.
 fun buildOfLive(saved: List<SavedSession>): (LiveChat) -> String? {
     val builds = buildRows(saved)
     val rows = saved.flatMap { s -> s.ownIds().map { it to s.sessionId } }.toMap()
     return { c -> builds.buildOf(c) ?: c.spawnedBy?.let { rows[it] ?: builds[it] } }
 }
 
-// web unlistedBuild: an open build chat whose session is not in the saved list yet, so its row cannot fold under the chat that started it.
+// web unlistedBuild: an open build chat whose session is not in the saved list yet, so its row cannot fold under the
+// chat that started it.
 fun unlistedBuild(live: List<LiveChat>, saved: List<SavedSession>) = live.any { c ->
     c.spawnedBy != null && c.sessionId != null && saved.none {
         it.sessionId == c.sessionId || c.sessionId in it.members.orEmpty() || c.sessionId in it.buildMembers.orEmpty()
@@ -63,7 +66,8 @@ fun buildsState(live: List<LiveChat>, ids: List<String>?, own: List<String> = em
     if (ids.isNullOrEmpty() && live.none { it.spawnedBy != null }) return null
     val all = ids.orEmpty() + own
     val mine = live.filter {
-        (ids != null && (it.sessionId in ids || it.firstSession in ids)) || (it.spawnedBy != null && it.spawnedBy in all)
+        (ids != null && (it.sessionId in ids || it.firstSession in ids)) ||
+            (it.spawnedBy != null && it.spawnedBy in all)
     }
     return if (mine.any {
             it.pending > 0
@@ -90,7 +94,8 @@ fun Map<String, SavedSession>.rowId(c: LiveChat) = c.sessionId?.let {
 
 data class StartedFrom(val text: String, val sessionId: String)
 
-// web startedFrom on the grouped rows: a build folded into a row links to that row; a build listed on its own links to its
+// web startedFrom on the grouped rows: a build folded into a row links to that row; a build listed on its own links to
+// its
 // spawnedBy row, or "another chat" when the parent is not listed.
 fun startedFrom(saved: List<SavedSession>, sessionId: String?): StartedFrom? {
     if (sessionId == null) return null
@@ -103,14 +108,20 @@ fun startedFrom(saved: List<SavedSession>, sessionId: String?): StartedFrom? {
     return StartedFrom("Started from ${row?.title?.ifBlank { null } ?: "another chat"}", row?.sessionId ?: parent)
 }
 
-data class Workspace(val repos: List<Repo> = emptyList(), val trees: List<Worktree> = emptyList(), val saved: List<SavedSession> = emptyList(), val pins: List<String> = emptyList(), val seen: Map<String, Long> = emptyMap())
+data class Workspace(
+    val repos: List<Repo> = emptyList(),
+    val trees: List<Worktree> = emptyList(),
+    val saved: List<SavedSession> = emptyList(),
+    val pins: List<String> = emptyList(),
+    val seen: Map<String, Long> = emptyMap()
+)
 
 const val BIN_MS = 7 * 24 * 60 * 60 * 1000L
 
 // web binLeft in folders.ts: days from 24 hours, else hours, at least one.
 fun binLeft(deletedAt: Long, now: Long = System.currentTimeMillis()): String {
-    val h = maxOf(1L, Math.round((deletedAt + BIN_MS - now) / 3_600_000.0))
-    return if (h >= 24) "${Math.round(h / 24.0)}d left" else "${h}h left"
+    val h = maxOf(1L, Math.round((deletedAt + BIN_MS - now) / HOUR_MILLIS))
+    return if (h >= HOURS_PER_DAY) "${Math.round(h / HOURS_PER_DAY.toDouble())}d left" else "${h}h left"
 }
 
 fun withRestored(ws: Workspace, saved: SavedSession, pinned: Boolean) = ws.copy(
@@ -120,7 +131,8 @@ fun withRestored(ws: Workspace, saved: SavedSession, pinned: Boolean) = ws.copy(
 
 fun inside(cwd: String, dir: String) = cwd == dir || cwd.startsWith("$dir/")
 
-// The repo folder a working directory belongs to: the owner of the worktree it is in, else the deepest repo containing it.
+// The repo folder a working directory belongs to: the owner of the worktree it is in, else the deepest repo containing
+// it.
 fun folderKey(cwd: String, repos: List<Repo>, trees: List<Worktree>): String {
     val tree = trees.firstOrNull { inside(cwd, it.cwd) }
     if (tree != null) return tree.repo.ifEmpty { tree.cwd }
@@ -149,7 +161,8 @@ fun chatPlace(ws: Workspace, cwd: String): String {
 
 fun isDefaultBranch(b: String?) = b.isNullOrEmpty() || b == "main" || b == "master" || b == "HEAD"
 
-// web chatBranch: the chat's own branch, or its folder's when the saved one is a helper subagent's worktree; none on a default branch or HEAD.
+// web chatBranch: the chat's own branch, or its folder's when the saved one is a helper subagent's worktree; none on a
+// default branch or HEAD.
 fun chatBranch(saved: String?, repo: String?): String? {
     val b = if (saved != null && !saved.startsWith("worktree-agent-")) saved else repo
     return b.takeIf { !isDefaultBranch(it) }
@@ -180,7 +193,8 @@ fun repoDetail(r: Repo) = metaLine(r.root, if (r.kind == "new") "empty" else r.b
 private fun urgency(c: LiveChat) = if (c.pending > 0) 0 else if (c.running) 1 else 2
 val byUrgency = Comparator<LiveChat> { a, b -> urgency(a) - urgency(b) }.thenByDescending { it.lastActive }
 
-// shared/util.ts heldOrder: the keys in their held order; keys not held come first in the order given, held keys no longer present are dropped.
+// shared/util.ts heldOrder: the keys in their held order; keys not held come first in the order given, held keys no
+// longer present are dropped.
 fun heldOrder(held: List<String>?, keys: List<String>): List<String> {
     val slot = held.orEmpty().withIndex().associate { it.value to it.index }
     return keys.filter { it !in slot } + keys.filter { it in slot }.sortedBy { slot.getValue(it) }
@@ -199,7 +213,8 @@ private fun <T> MutableList<T>.holdBy(held: List<String>?, id: (T) -> String) {
 
 private val LiveChat.heldKey get() = sessionId ?: id
 
-// The order taken when the Sessions screen opens or its search, segment or status changes: the groups, the rows inside each group (open chats by urgency, then saved) and the Recent list, newest first.
+// The order taken when the Sessions screen opens or its search, segment or status changes: the groups, the rows inside
+// each group (open chats by urgency, then saved) and the Recent list, newest first.
 class HeldOrder(val groups: List<String>, val rows: List<String>, val recent: List<String>)
 
 fun holdOrder(groups: List<RepoGroup>) = HeldOrder(
@@ -259,7 +274,8 @@ fun newChatChoices(groups: List<RepoGroup>, ws: Workspace, sessionCwd: String?):
 fun shownChoices(choices: List<RepoChoice>, picked: String?, all: Boolean, max: Int = 5): List<RepoChoice> =
     if (all || choices.size <= max) choices else choices.filterIndexed { i, c -> i < max || c.key == picked }
 
-// web shared/chat/chatSearch.ts: a chat matches when every word of the query is, ignoring case, in its title, repo name, or the title, first prompt, summary or branch of its saved copy.
+// web shared/chat/chatSearch.ts: a chat matches when every word of the query is, ignoring case, in its title, repo
+// name, or the title, first prompt, summary or branch of its saved copy.
 fun chatMatches(words: List<String>, title: String, saved: SavedSession?, repo: String?) =
     matchesWords(words, title, saved?.title, saved?.firstPrompt, saved?.summary, saved?.gitBranch, repo)
 
@@ -273,7 +289,7 @@ fun binMatches(filter: String, bin: List<BinnedSession>, repo: (BinnedSession) -
 fun nestLoops(nests: Map<String, String>, child: String, parent: String): Boolean {
     var at: String? = parent
     var n = 0
-    while (at != null && n++ < 100) {
+    while (at != null && n++ < NEST_DEPTH_MAX) {
         if (at == child) return true
         at = nests[at]
     }
@@ -285,7 +301,10 @@ fun nestTargets(chats: List<SavedSession>, id: String, query: String = ""): List
     val nests = chats.mapNotNull { c -> c.nestedIn?.let { c.sessionId to it } }.toMap()
     val q = query.trim().lowercase()
     val current = chats.firstOrNull { it.sessionId == id }?.nestedIn
-    return chats.filter { c -> !nestLoops(nests, id, c.sessionId) && c.sessionId != current && (q.isEmpty() || q in c.title.lowercase() || q in c.cwd.lowercase()) }
+    return chats.filter { c ->
+        !nestLoops(nests, id, c.sessionId) && c.sessionId != current &&
+            (q.isEmpty() || q in c.title.lowercase() || q in c.cwd.lowercase())
+    }
 }
 
 // shared/workspace/nest.ts nestedRows: the chats nested under each listed chat, newest first.
@@ -355,7 +374,16 @@ data class ChatItem(val live: LiveChat?, val saved: SavedSession?, val repo: Str
     val heldKey get() = live?.heldKey ?: saved!!.sessionId
 }
 
-fun recentRows(groups: List<RepoGroup>, filter: String, pins: Set<String> = emptySet(), status: StatusFilter = StatusFilter.All, saved: Map<String, SavedSession> = emptyMap(), seen: Map<String, Long> = emptyMap(), held: HeldOrder? = null, live: List<LiveChat> = emptyList()): List<ChatItem> {
+fun recentRows(
+    groups: List<RepoGroup>,
+    filter: String,
+    pins: Set<String> = emptySet(),
+    status: StatusFilter = StatusFilter.All,
+    saved: Map<String, SavedSession> = emptyMap(),
+    seen: Map<String, Long> = emptyMap(),
+    held: HeldOrder? = null,
+    live: List<LiveChat> = emptyList()
+): List<ChatItem> {
     val every = status != StatusFilter.All
     return groups.flatMap { g ->
         g.open.filter {
@@ -381,7 +409,11 @@ enum class StatusFilter(val label: String) {
     }
 }
 
-fun ChatItem.state(saved: Map<String, SavedSession>, seen: Map<String, Long>, live: List<LiveChat> = emptyList()): ChatState? {
+fun ChatItem.state(
+    saved: Map<String, SavedSession>,
+    seen: Map<String, Long>,
+    live: List<LiveChat> = emptyList()
+): ChatState? {
     val s = this.live?.sessionId?.let { saved[it] } ?: this.saved
     return chatState(this.live, s, seen, buildsState(live, s?.buildMembers, s?.ownIds().orEmpty()))
 }
@@ -390,7 +422,13 @@ fun ChatItem.stalled() = live?.stalled == true
 
 fun RepoGroup.items() = open.map { ChatItem(it, null, name) } + recent.map { ChatItem(null, it, name) }
 
-fun statusCount(groups: List<RepoGroup>, status: StatusFilter, saved: Map<String, SavedSession>, seen: Map<String, Long>, live: List<LiveChat> = emptyList()) =
+fun statusCount(
+    groups: List<RepoGroup>,
+    status: StatusFilter,
+    saved: Map<String, SavedSession>,
+    seen: Map<String, Long>,
+    live: List<LiveChat> = emptyList()
+) =
     groups.sumOf { g -> g.items().count { status.matches(it.state(saved, seen, live)) } }
 
 // Mute is kept by row id; a muted row silences every member session.
@@ -418,7 +456,7 @@ fun pinnedRows(live: List<LiveChat>, ws: Workspace, filter: String): List<ChatIt
 }
 
 // shared/chat/sections.ts sectionName: a typed section name, trimmed and single-spaced.
-fun sectionName(name: String) = name.trim().replace(Regex("\\s+"), " ").take(60)
+fun sectionName(name: String) = name.trim().replace(Regex("\\s+"), " ").take(SECTION_NAME_MAX)
 
 // shared/chat/sections.ts sectionList: the sections in use with their chat counts, by name.
 fun sectionList(chats: List<SavedSession>) = chats.mapNotNull {
@@ -434,7 +472,8 @@ fun sectionChoices(chats: List<SavedSession>, current: String?, typed: String): 
     } to name.takeIf { n -> n.isNotEmpty() && all.none { it.first.equals(n, ignoreCase = true) } }
 }
 
-// Move to section: the sectioned chats that match the filter, newest first, sections by name; pinned and nested chats stay out.
+// Move to section: the sectioned chats that match the filter, newest first, sections by name; pinned and nested chats
+// stay out.
 fun sectionRows(live: List<LiveChat>, ws: Workspace, filter: String): List<Pair<String, List<ChatItem>>> {
     val words = queryWords(filter)
     val saved = rowsById(ws.saved)
@@ -446,7 +485,11 @@ fun sectionRows(live: List<LiveChat>, ws: Workspace, filter: String): List<Pair<
         name to chats.mapNotNull { s ->
             val c = live.sortedWith(byUrgency).firstOrNull { saved.rowId(it.sessionId) == s.sessionId }
             val repo = folderName(folderKey(s.cwd, ws.repos, ws.trees))
-            if (words.isNotEmpty() && !chatMatches(words, s.title, s, repo)) null else ChatItem(c, if (c == null) s else null, repo)
+            if (words.isNotEmpty() && !chatMatches(words, s.title, s, repo)) {
+                null
+            } else {
+                ChatItem(c, if (c == null) s else null, repo)
+            }
         }
     }.filter { it.second.isNotEmpty() }
 }
@@ -457,7 +500,8 @@ fun waitingRows(live: List<LiveChat>, ws: Workspace, filter: String): List<LiveC
     val saved = rowsById(ws.saved)
     return live.filter { c ->
         val s = saved[c.sessionId]
-        c.pending > 0 && (words.isEmpty() || chatMatches(words, c.title, s, folderName(folderKey(c.cwd, ws.repos, ws.trees))))
+        c.pending > 0 &&
+            (words.isEmpty() || chatMatches(words, c.title, s, folderName(folderKey(c.cwd, ws.repos, ws.trees))))
     }.sortedWith(byUrgency)
 }
 
@@ -465,7 +509,8 @@ data class Glance(val running: Int, val needs: Int, val unread: Int)
 
 data class FolderBadge(val count: Int, val label: String)
 
-// web folderBadge: a folder's one badge counts the chats to look at (need you or unread); running chats show on their rows.
+// web folderBadge: a folder's one badge counts the chats to look at (need you or unread); running chats show on their
+// rows.
 fun folderBadge(g: Glance): FolderBadge? {
     val count = g.needs + g.unread
     if (count == 0) return null
@@ -511,10 +556,10 @@ fun doneChats(
         saved.filter { chatState(null, it, seen) == ChatState.Done }.map { it.sessionId }
 
 fun since(t: Long, now: Long = System.currentTimeMillis()): String {
-    val m = maxOf(0L, (now - t) / 60_000)
+    val m = maxOf(0L, (now - t) / MINUTE_MS)
     if (m < 1) return "just now"
-    if (m < 60) return "${m}m ago"
-    if (m < 1440) return "${m / 60}h ago"
+    if (m < MINUTES_PER_HOUR) return "${m}m ago"
+    if (m < MINUTES_PER_DAY) return "${m / MINUTES_PER_HOUR}h ago"
     fun day(x: Long) = Calendar.getInstance().apply {
         timeInMillis = x
         set(Calendar.HOUR_OF_DAY, 0)
@@ -522,8 +567,8 @@ fun since(t: Long, now: Long = System.currentTimeMillis()): String {
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
     }.timeInMillis
-    val d = Math.round((day(now) - day(t)) / 864e5)
-    return if (d == 1L) "yesterday" else if (d < 7) "${d}d ago" else "${d / 7}w ago"
+    val d = Math.round((day(now) - day(t)) / DAY_MILLIS)
+    return if (d == 1L) "yesterday" else if (d < DAYS_PER_WEEK) "${d}d ago" else "${d / DAYS_PER_WEEK}w ago"
 }
 
 fun metaLine(vararg parts: String?) = parts.filter { !it.isNullOrEmpty() }.joinToString(" · ")
@@ -532,3 +577,13 @@ fun renameTitle(text: String, current: String): String? {
     val t = text.trim()
     return if (t.isNotEmpty() && t != current) t else null
 }
+
+private const val HOUR_MILLIS = 3_600_000.0
+private const val DAY_MILLIS = 864e5
+private const val HOURS_PER_DAY = 24
+private const val DAYS_PER_WEEK = 7
+private const val MINUTE_MS = 60_000L
+private const val MINUTES_PER_HOUR = 60
+private const val MINUTES_PER_DAY = 1440
+private const val NEST_DEPTH_MAX = 100
+private const val SECTION_NAME_MAX = 60

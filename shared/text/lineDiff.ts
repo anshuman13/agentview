@@ -13,8 +13,10 @@ export function lineDiff(a: string, b: string): DiffLine[] {
   let i = 0,
     j = 0;
   while (i < n || j < m) {
-    if (i < n && j < m && x[i] === y[j]) out.push([' ', x[i++]]), j++;
-    else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) out.push(['-', x[i++]]);
+    if (i < n && j < m && x[i] === y[j]) {
+      out.push([' ', x[i++]]);
+      j++;
+    } else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) out.push(['-', x[i++]]);
     else out.push(['+', y[j++]]);
   }
   return out;

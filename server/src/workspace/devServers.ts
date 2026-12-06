@@ -79,7 +79,7 @@ export function serverName(args: string, scripts: Record<string, string> = {}): 
 
 export const inFolder = (cwd: string, folder: string) => {
   const root = folder.replace(/\/+$/, '');
-  return cwd === root || cwd.startsWith(root + '/');
+  return cwd === root || cwd.startsWith(`${root}/`);
 };
 
 export function devServersFrom(

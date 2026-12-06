@@ -10,6 +10,15 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private const val HUNDRED = 100
+private const val HUNDRED_D = 100.0
+private const val RANK_UNDATED = 3
+private const val MAX_DIGITS_TIME = 4
+private const val MAX_HOUR = 23
+private const val MAX_MINUTE = 59
+private const val CHECK_TEXT_MAX = 200
+private const val MAX_CHECK_ITEMS = 100
+
 // shared/finance/travel.ts: work trips and their receipts, kept by the Mac in ~/.agentview/travel.
 val CATEGORIES = listOf("Flight", "Train", "Taxi", "Hotel", "Meal", "Other")
 
@@ -88,7 +97,7 @@ data class Total(val currency: String, val sum: Double)
 // The sum per currency, largest first, skipping receipts without an amount.
 fun totals(receipts: List<Receipt>): List<Total> = receipts.filter { it.amount != null }
     .groupBy { it.currency.ifEmpty { "?" } }
-    .map { (cur, rs) -> Total(cur, Math.round(rs.sumOf { it.amount!! } * 100) / 100.0) }
+    .map { (cur, rs) -> Total(cur, Math.round(rs.sumOf { it.amount!! } * HUNDRED) / HUNDRED_D) }
     .sortedByDescending { it.sum }
 
 fun totalsText(receipts: List<Receipt>) = totals(receipts).joinToString(" + ") {
@@ -116,7 +125,8 @@ fun tripStateText(t: Trip, today: String): String = when (val s = tripState(t, t
 
 data class TripCard(val cover: String, val state: String, val stateText: String, val totals: String, val receipts: Int)
 
-// shared/finance/travel.ts tripCard: what a trip card shows besides name and dates. cover is the id of the first image receipt added, or "".
+// shared/finance/travel.ts tripCard: what a trip card shows besides name and dates. cover is the id of the first image
+// receipt added, or "".
 fun tripCard(t: Trip, receipts: List<Receipt>, today: String) = TripCard(
     receipts.filter { isImage(it) }.minByOrNull { it.addedAt }?.id ?: "",
     tripState(t, today),
@@ -136,7 +146,7 @@ fun sortTrips(trips: List<Trip>, today: String): List<Trip> {
             end(
                 b
             ).compareTo(end(a))
-        } else if (rank(a) == 3) 0 else a.from.compareTo(b.from)
+        } else if (rank(a) == RANK_UNDATED) 0 else a.from.compareTo(b.from)
     }
 }
 
@@ -157,7 +167,8 @@ fun groupPlan(
     plan: List<PlanItem>
 ): List<PlanDay> = plan.sortedWith(BY_TIME).groupBy { it.day }.map { (day, items) -> PlanDay(day, items) }
 
-// The first timed item still to come at now ("YYYY-MM-DD HH:MM", local): its end, or its start without one, is after now.
+// The first timed item still to come at now ("YYYY-MM-DD HH:MM", local): its end, or its start without one, is after
+// now.
 fun nextItem(plan: List<PlanItem>, now: String): PlanItem? = plan.sortedWith(BY_TIME).firstOrNull {
     val day = if (it.end.isNotEmpty() && it.end < it.start) LocalDate.parse(it.day).plusDays(1).toString() else it.day
     it.start.isNotEmpty() && "$day ${it.end.ifEmpty { it.start }}" > now
@@ -170,7 +181,9 @@ fun fileTrip(trips: List<Trip>, date: String, today: String): Trip? {
     val d = LocalDate.parse(date.ifEmpty { today }).toEpochDay()
     fun gap(t: Trip) = maxOf(LocalDate.parse(t.from).toEpochDay() - d, d - LocalDate.parse(end(t)).toEpochDay(), 0L)
     return dated.firstOrNull { gap(it) == 0L } ?: dated.firstOrNull { tripState(it, today) == "now" }
-        ?: dated.reduce { best, t -> if (gap(t) < gap(best) || (gap(t) == gap(best) && t.from < best.from)) t else best }
+        ?: dated.reduce { best, t ->
+            if (gap(t) < gap(best) || (gap(t) == gap(best) && t.from < best.from)) t else best
+        }
 }
 
 private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
@@ -188,12 +201,13 @@ fun clockTime(s: String): String {
     val (h, m) = when {
         t.contains(':') -> t.substringBefore(':') to t.substringAfter(':')
         d.length <= 2 -> d to "00"
-        d.length <= 4 -> d.dropLast(2) to d.takeLast(2)
+        d.length <= MAX_DIGITS_TIME -> d.dropLast(2) to d.takeLast(2)
         else -> return t
     }
     val hh = h.toIntOrNull() ?: return t
     val mm = m.toIntOrNull() ?: return t
-    return if (hh in 0..23 && mm in 0..59 && m.length == 2) String.format(Locale.ROOT, "%02d:%02d", hh, mm) else t
+    val valid = hh in 0..MAX_HOUR && mm in 0..MAX_MINUTE && m.length == 2
+    return if (valid) String.format(Locale.ROOT, "%02d:%02d", hh, mm) else t
 }
 
 fun itemMeta(i: PlanItem) = listOf(i.ref, i.place).filter { it.isNotEmpty() }.joinToString(" · ")
@@ -248,18 +262,20 @@ fun cleanChecklist(raw: JsonElement?, newId: () -> String): List<CheckItem> {
         val o = r as? JsonObject
         val text = (o?.get("text") as? JsonPrimitive)?.takeIf {
             it.isString
-        }?.content?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.take(200)
+        }?.content?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.take(CHECK_TEXT_MAX)
         if (text.isNullOrEmpty()) return@mapNotNull null
         val given = (o?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content
         val id = if (!given.isNullOrEmpty() && given !in seen) given else newId()
         seen += id
         val done = (o?.get("done") as? JsonPrimitive)?.let { !it.isString && it.content == "true" } == true
         CheckItem(id, text, done)
-    }.take(100)
+    }.take(MAX_CHECK_ITEMS)
 }
 
 val WORK_WORDS =
-    listOf("conference", "meeting", "offsite", "workshop", "training", "summit", "talk", "keynote", "customer", "client")
+    listOf(
+        "conference", "meeting", "offsite", "workshop", "training", "summit", "talk", "keynote", "customer", "client"
+    )
 
 // "work" when the trip name or an event title holds a whole work word, else "leisure".
 fun tripKind(t: Trip): String {
@@ -282,7 +298,8 @@ private fun tripRange(t: Trip) = when {
     else -> "${t.from} to ${t.to}"
 }
 
-// The trip as plain lines for Claude: itinerary, checklist, receipts and notes, each left out when empty. Ids are in brackets.
+// The trip as plain lines for Claude: itinerary, checklist, receipts and notes, each left out when empty. Ids are in
+// brackets.
 fun tripText(t: Trip, receipts: List<Receipt>): String {
     val lines = mutableListOf("Trip ${t.id}: ${t.name}, ${tripRange(t)}")
     if (t.plan.isNotEmpty()) {
@@ -291,7 +308,8 @@ fun tripText(t: Trip, receipts: List<Receipt>): String {
             lines += g.day
             g.items.forEach { i ->
                 val time = if (i.start.isEmpty()) "" else "${i.start}${if (i.end.isEmpty()) "" else "-${i.end}"} "
-                lines += "- $time${i.kind}: ${listOf(i.title, i.place, i.ref).filter { it.isNotEmpty() }.joinToString(" · ")} [${i.id}]"
+                val what = listOf(i.title, i.place, i.ref).filter { it.isNotEmpty() }.joinToString(" · ")
+                lines += "- $time${i.kind}: $what [${i.id}]"
             }
         }
     }
@@ -302,7 +320,8 @@ fun tripText(t: Trip, receipts: List<Receipt>): String {
     if (receipts.isNotEmpty()) {
         lines += "Receipts (${totalsText(receipts).ifEmpty { "no amounts" }}):"
         receipts.sortedBy { it.date.ifEmpty { "9" } }.forEach { r ->
-            lines += "- ${r.date.ifEmpty { "no date" }} ${r.merchant.ifEmpty { r.name }} ${r.amount?.let { "${formatAmount(it)} ${r.currency}" } ?: "no amount"}"
+            val amount = r.amount?.let { "${formatAmount(it)} ${r.currency}" } ?: "no amount"
+            lines += "- ${r.date.ifEmpty { "no date" }} ${r.merchant.ifEmpty { r.name }} $amount"
         }
     }
     if (t.notes.isNotEmpty()) lines += listOf("Notes:", t.notes)
@@ -311,15 +330,26 @@ fun tripText(t: Trip, receipts: List<Receipt>): String {
 
 // The prompt that asks Claude for a pre-trip brief. home is the user's start address, or empty when it is not set.
 fun tripAsk(t: Trip, receipts: List<Receipt>, home: String): String = listOf(
-    "Give me a short, practical brief for this trip. Check with your calendar, files and web tools rather than guess, and keep it tight.",
-    "1. Getting there: for each outbound flight or train, when to leave home to reach the airport or station, with public transport and taxi options, travel times and buffer for check-in and security; then from the arrival airport or station to the hotel; then the trip back home.",
-    "2. Readiness: for work events and talks, ask whether the deck or material is ready and offer to find it in my files, Drive or the calendar event and help finish it. Check-in reminders, passport and boarding passes, a hotel booked for every night, gaps in the plan.",
+    "Give me a short, practical brief for this trip. Check with your calendar, files and web tools rather than " +
+        "guess, and keep it tight.",
+    "1. Getting there: for each outbound flight or train, when to leave home to reach the airport or station, with " +
+        "public transport and taxi options, travel times and buffer for check-in and security; then from the arrival " +
+        "airport or station to the hotel; then the trip back home.",
+    "2. Readiness: for work events and talks, ask whether the deck or material is ready and offer to find it in my " +
+        "files, Drive or the calendar event and help finish it. Check-in reminders, passport and boarding passes, a " +
+        "hotel booked for every night, gaps in the plan.",
     "3. A short packing and weather note for the destination and dates.",
     "4. A checklist of open items at the end.",
-    "When I tell you something worth keeping (a time to leave, a booking code, a taxi booked, the deck is done), note it on the trip at once with mcp__agentview__travel, and add or tick checklist items as things get done. The trip page shows them.",
+    "When I tell you something worth keeping (a time to leave, a booking code, a taxi booked, the deck is done), " +
+        "note it on the trip at once with mcp__agentview__travel, and add or tick checklist items as things get " +
+        "done. The trip page shows them.",
     "Offer to set a wake-up or leave-home alarm on my phone with mcp__agentview__phone_alarm.",
     "This looks like a ${tripKind(t)} trip.",
-    if (home.isNotEmpty()) "Home: $home" else "My start address is unknown: ask me for it and save it with mcp__agentview__travel (action home).",
+    if (home.isNotEmpty()) {
+        "Home: $home"
+    } else {
+        "My start address is unknown: ask me for it and save it with mcp__agentview__travel (action home)."
+    },
     "",
     tripText(t, receipts),
 ).joinToString("\n")

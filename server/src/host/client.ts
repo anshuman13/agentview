@@ -28,7 +28,12 @@ export class Host {
   }
 
   // The reply runs synchronously in line order, so broadcasts after it on the socket come after it here too.
-  call(req: HostRequest, reply: Reply = () => {}) {
+  call(
+    req: HostRequest,
+    reply: Reply = () => {
+      /* the caller wants no answer */
+    },
+  ) {
     if (!this.send) return reply('The agent host is restarting, try again in a moment');
     const n = ++this.seq;
     // A host that stops answering must not leave the request open for good.
@@ -68,7 +73,9 @@ export class Host {
       this.connected = true;
       this.on.up();
     });
-    sock.on('error', () => {});
+    sock.on('error', () => {
+      /* the close event that follows an error reconnects */
+    });
     sock.on('close', () => {
       const was = this.connected;
       this.connected = false;

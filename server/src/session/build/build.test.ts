@@ -17,7 +17,7 @@ function fake(reset: number | null) {
     runs: {
       buildFor: () => (run.state === 'done' ? undefined : run),
       update: (_: string, p: Partial<ChatRun>) => Object.assign(run, p),
-      end: () => {},
+      end: () => undefined,
     },
   };
   return { loop: new BuildLoop(s as unknown as AgentSession), run, s };
@@ -87,9 +87,9 @@ describe('build at the 5-hour limit', () => {
   test('a stalled step is stopped and retried once, then waits for you', async () => {
     vi.useFakeTimers({ now: T0 });
     const { loop, run, s } = fake(null);
-    const interrupt = vi.fn(async () => {});
+    const interrupt = vi.fn(async (): Promise<void> => undefined);
     const enqueue = vi.fn();
-    Object.assign(s, { interrupt, enqueue, pushEvent: () => {} });
+    Object.assign(s, { interrupt, enqueue, pushEvent: () => undefined });
     s.state.session.running = true;
     loop.stalled();
     expect(interrupt).toHaveBeenCalledTimes(1);
@@ -116,7 +116,7 @@ test('a turn that ends before the clear ran does not send the task again', async
   await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n- [ ] 2. Two\n');
   const { loop, run, s } = fake(null);
   const enqueue = vi.fn();
-  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => {} });
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => undefined });
   Object.assign(run, { spec: 'x.md', auto: false });
   const tick = () => new Promise((r) => setImmediate(r));
   await loop.record('done', false);
@@ -144,7 +144,7 @@ test('a pending restart holds the next task and the clear, and release starts th
   await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [x] 1. One\n- [ ] 2. Two\n');
   const { loop, run, s } = fake(null);
   const enqueue = vi.fn();
-  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => {} });
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => undefined });
   Object.assign(s.runs, { holdSteps: true });
   Object.assign(run, { spec: 'x.md', auto: false });
   const tick = () => new Promise((r) => setImmediate(r));
@@ -176,7 +176,7 @@ test('a task sent 3 times with its box unticked pauses the run', async () => {
   await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n');
   const { loop, run, s } = fake(null);
   const enqueue = vi.fn();
-  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => {} });
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => undefined });
   Object.assign(run, { spec: 'x.md', auto: false });
   const tick = () => new Promise((r) => setImmediate(r));
   let id = 0;
@@ -225,7 +225,7 @@ test('an interrupted task turn sends the same task again after the steered turn,
   await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n- [ ] 2. Two\n');
   const { loop, run, s } = fake(null);
   const enqueue = vi.fn();
-  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => {} });
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => undefined });
   Object.assign(run, { spec: 'x.md', auto: false });
   const settle = () => new Promise((r) => setTimeout(r, 20));
   // Stop with nothing waiting: the task goes again at once.
@@ -257,7 +257,7 @@ test('an interrupted task turn sends the same task again after the steered turn,
 test('a build stopped with its Stop control does not send the task again', async () => {
   const { loop, run, s } = fake(null);
   const enqueue = vi.fn();
-  Object.assign(s, { enqueue, pushEvent: () => {}, interrupt: async () => {} });
+  Object.assign(s, { enqueue, pushEvent: () => undefined, interrupt: async () => undefined });
   Object.assign(run, { spec: 'x.md' });
   Object.assign(s.runs, { end: () => Object.assign(run, { state: 'done' }) });
   loop.control('stop');

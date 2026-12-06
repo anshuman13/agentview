@@ -12,7 +12,7 @@ const c = fx.parseActivityStatement.find(
 );
 const FULL = c.lines.join(c.crlf ? '\r\n' : '\n');
 
-let release = () => {};
+let release: () => void = () => undefined;
 const syncIb = vi.fn(() => new Promise<void>((r) => (release = r)));
 vi.mock('../agent/claude/sync/ibSync.js', () => ({ syncIb }));
 const syncMarket = vi.fn(async () => undefined);
@@ -28,7 +28,7 @@ vi.mock('../agent/claude/sync/marketSync.js', () => ({
   refreshOptions,
   syncQuotes: async () => undefined,
 }));
-let opened = () => {};
+let opened: () => void = () => undefined;
 const openInstrument = vi.fn(async (c: { symbol: string; exchange: string }) => {
   await new Promise<void>((r) => (opened = r));
   const { saveBackfill } = await import('../integrations/world.js');

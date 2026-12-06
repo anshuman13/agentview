@@ -25,7 +25,8 @@ val MORE_PAGES = listOf(
     MoreItem("settings", "Settings", "settings-gear"),
 )
 
-// The pages the shell keeps to a reading width; Codex caps its own content so its Add task button stays at the screen edge.
+// The pages the shell keeps to a reading width; Codex caps its own content so its Add task button stays at the screen
+// edge.
 private val CAPPED_ROUTES = setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage")
 
 fun cappedRoute(route: String) = route in CAPPED_ROUTES

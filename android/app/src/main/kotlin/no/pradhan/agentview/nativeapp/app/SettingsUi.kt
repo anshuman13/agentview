@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.pradhan.agentview.nativeapp.app.hub.DEFAULT_CODE_FONT
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.notify
 import no.pradhan.agentview.nativeapp.app.hub.setCodeFont
@@ -73,7 +74,8 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
     val anyHidden = hub.hiddenFeatures.collectAsStateWithLifecycle().value.isNotEmpty()
     var dialog by rememberSaveable { mutableStateOf("") }
     val ctx = LocalContext.current
-    val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "Unknown"
+    val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
+        ?: "Unknown"
     val dark = when (theme) { "dark" -> true
         "light" -> false
         else -> isSystemInDarkTheme() }
@@ -84,7 +86,8 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                 SectionHeader("Appearance", color = av.fg)
                 Group {
                     val menu = remember { mutableStateOf(false) }
-                    ListRow("Theme", (if (dark) "Dark" else "Light") + if (theme.isEmpty()) " (system)" else "", onClick = {
+                    val themeLabel = (if (dark) "Dark" else "Light") + if (theme.isEmpty()) " (system)" else ""
+                    ListRow("Theme", themeLabel, onClick = {
                         menu.value = true
                     }, trailing = {
                         Box {
@@ -138,7 +141,7 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                         if (i > 0) Hairline()
                         ChoiceRow(
                             "$size px",
-                            if (size == 13) "Default" else null,
+                            if (size == DEFAULT_CODE_FONT) "Default" else null,
                             checked = codeFont == size,
                             onClick = { hub.setCodeFont(size) }
                         )
@@ -188,7 +191,8 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                     )
                     if (notify && granted) {
                         Hairline()
-                        // Each kind is its own Android channel, so the system page turns each on or off and sets its sound.
+                        // Each kind is its own Android channel, so the system page turns each on or off and sets its
+                        // sound.
                         ListRow("Notification types", NoticeKind.entries.joinToString(", ") { it.label }, onClick = {
                             ctx.startActivity(
                                 Intent(

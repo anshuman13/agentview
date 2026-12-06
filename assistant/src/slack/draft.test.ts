@@ -289,7 +289,8 @@ test('taskContext names a text-only task by its first line and is null for a bla
     'https://example.com/pr/9',
     at - 86400000,
   );
-  const c = taskContext(db, 't1', at)!;
+  const c = taskContext(db, 't1', at);
+  if (!c) throw new Error('no task context');
   expect(c.title).toBe('Fix invoices export to finance');
   expect(c.prs).toEqual(['Fix invoices export to finance job (app, merged 2026-12-01, https://example.com/pr/9)']);
   expect(taskContext(db, 't2', at)).toBeNull();
@@ -326,7 +327,8 @@ test('taskContext lists matching lines of meetings held after the task was made,
     meeting('earlier', made - 86400000, ['Pricing deck for Acme is drafted']),
     meeting('later', at - 86400000, ['Ship the new login'], '- Pricing deck went to Acme on Monday\n- Hiring update'),
   ]);
-  const c = taskContext(db, 'a1', at)!;
+  const c = taskContext(db, 'a1', at);
+  if (!c) throw new Error('no task context');
   expect(c.meetings).toEqual([
     'Pricing deck went to Acme on Monday (Sync later, 2026-12-02, see https://cal.example/later)',
   ]);

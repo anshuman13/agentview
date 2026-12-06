@@ -106,7 +106,8 @@ describe('Runs', () => {
     const saved = JSON.parse(readFileSync(file, 'utf8'));
     expect(saved).toHaveLength(101);
     expect(saved.filter((r: { state: string }) => r.state === 'done')).toHaveLength(100);
-    const active = new Runs(file).get(keep)!;
+    const active = new Runs(file).get(keep);
+    if (!active) throw new Error('the active run was dropped');
     expect(active.rounds).toHaveLength(50);
     expect(active.rounds[0].n).toBe(11);
     expect(dollars(active.tokens)).toBeCloseTo(30);
@@ -170,9 +171,14 @@ describe('Runs tries', () => {
   it('keeping a try drops the others and ends the run; send targets skip the dropped', () => {
     const runs = new Runs();
     const id = runs.start({ ...init, kind: 'tries', tries });
-    expect(openTries(runs.get(id)!).map((t) => t.n)).toEqual([1, 2, 3]);
+    const run = () => {
+      const r = runs.get(id);
+      if (!r) throw new Error('no run');
+      return r;
+    };
+    expect(openTries(run()).map((t) => t.n)).toEqual([1, 2, 3]);
     runs.keep(id, 2);
-    expect(openTries(runs.get(id)!).map((t) => t.n)).toEqual([2]);
+    expect(openTries(run()).map((t) => t.n)).toEqual([2]);
     expect(runs.get(id)).toMatchObject({ state: 'done', why: 'kept try 2' });
   });
 

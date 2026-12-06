@@ -58,10 +58,10 @@ describe('gitRoute', () => {
       { path: 'gone.txt', status: 'D', staged: false },
       { path: 'd/new.txt', status: '?', staged: false },
     ]);
-    const hashes = (await status()).hashes!;
+    const hashes = (await status()).hashes ?? {};
     expect(Object.keys(hashes).sort()).toEqual(['w:a.txt', 'w:d/new.txt']);
     writeFileSync(path.join(repo, 'a.txt'), 'c\n');
-    expect((await status()).hashes!['w:a.txt']).not.toBe(hashes['w:a.txt']);
+    expect((await status()).hashes?.['w:a.txt']).not.toBe(hashes['w:a.txt']);
     writeFileSync(path.join(repo, 'a.txt'), 'b\n');
     expect(((await route('diff', null, 'path=d/new.txt')) as { diff: string }).diff).toContain('+n');
     await route('stage', { paths: ['a.txt', 'gone.txt'] });

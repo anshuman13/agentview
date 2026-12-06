@@ -54,7 +54,8 @@ class PersonalFormTest {
         val r = formChange(edit, form.copy(lines = form.lines + FormLine(null, "", "")))
         assertEquals(
             json(
-                """{"kind":"payslip","month":"2026-06","payDate":null,"gross":60000.0,"tax":null,"net":41000.0,"base":null,"extras":[{"label":"Holiday pay","amount":7000.0}]}"""
+                """{"kind":"payslip","month":"2026-06","payDate":null,"gross":60000.0,"tax":null,"net":41000.0,""" +
+                    """"base":null,"extras":[{"label":"Holiday pay","amount":7000.0}]}"""
             ),
             r.change,
         )
@@ -74,7 +75,8 @@ class PersonalFormTest {
         val r = formChange(PersonalEdit.BudgetEdit, form.copy(lines = form.lines + FormLine(null, "Car", "2500")))
         assertEquals(
             json(
-                """{"kind":"budget","income":null,"lines":[{"id":"b1","name":"Food","amount":6000.0},{"name":"Car","amount":2500.0}]}"""
+                """{"kind":"budget","income":null,"lines":[{"id":"b1","name":"Food","amount":6000.0},{"name":"Car",""" +
+                    """"amount":2500.0}]}"""
             ),
             r.change
         )
@@ -84,7 +86,8 @@ class PersonalFormTest {
         val m = formChange(PersonalEdit.MortgageEdit, initialForm(PersonalEdit.MortgageEdit, data)).change!!
         assertEquals(
             json(
-                """{"kind":"mortgage","propertyValue":5000000.0,"valueAsOf":null,"balance":3000000.0,"asOf":null,"ratePct":5.1,"termYears":25.0}"""
+                """{"kind":"mortgage","propertyValue":5000000.0,"valueAsOf":null,"balance":3000000.0,"asOf":null,""" +
+                    """"ratePct":5.1,"termYears":25.0}"""
             ),
             m
         )

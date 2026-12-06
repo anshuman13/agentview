@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import no.pradhan.agentview.nativeapp.codex.NOON
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayStart
@@ -23,7 +24,18 @@ data class TaskRow(val title: String, val meta: String, val item: String)
 data class MorningLine(val label: String, val text: String)
 
 private val LABELS =
-    linkedMapOf("note" to "Note", "meetings" to "Meetings", "plan" to "Time", "tasks" to "Tasks", "waiting" to "Waiting", "asks" to "Slack asks", "said" to "You said", "left" to "From last workday", "closed" to "Closed by Codex", "maybe" to "Maybe done")
+    linkedMapOf(
+        "note" to "Note",
+        "meetings" to "Meetings",
+        "plan" to "Time",
+        "tasks" to "Tasks",
+        "waiting" to "Waiting",
+        "asks" to "Slack asks",
+        "said" to "You said",
+        "left" to "From last workday",
+        "closed" to "Closed by Codex",
+        "maybe" to "Maybe done"
+    )
 
 private fun MorningRow.one() = if (meta.isNotEmpty()) "$title ($meta)" else title
 
@@ -60,11 +72,12 @@ fun morningLines(rows: List<MorningRow>): List<MorningLine> = LABELS.filterKeys 
     }
 }
 
-// The Morning brief section starts open before 12:00 local and folded from 12:00; the user's stored choice for today wins.
+// The Morning brief section starts open before 12:00 local and folded from 12:00; the user's stored choice for today
+// wins.
 fun morningOpen(
     now: Long,
     choice: Boolean?
-) = choice ?: (java.time.Instant.ofEpochMilli(now).atZone(codexZone).hour < 12)
+) = choice ?: (java.time.Instant.ofEpochMilli(now).atZone(codexZone).hour < NOON)
 
 // The stored fold choice is "<day start>:<1|0>" and counts only on that day.
 fun morningChoice(
@@ -100,7 +113,8 @@ data class LiveBrief(val headline: String, val rows: List<MorningRow>)
 
 private fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
-// The brief as it stands now: ended meetings and done, dismissed or deleted tasks drop out (Closed by Codex stays), and the headline counts what is left.
+// The brief as it stands now: ended meetings and done, dismissed or deleted tasks drop out (Closed by Codex stays), and
+// the headline counts what is left.
 fun liveMorning(rows: List<MorningRow>, items: List<LiveItem>, meetings: List<LiveMeeting>, now: Long): LiveBrief {
     fun gone(r: MorningRow): Boolean {
         if (r.section == "meetings" && r.meeting != null) {

@@ -1,4 +1,4 @@
-import type { Database } from 'bun:sqlite';
+import type { Database, SQLQueryBindings } from 'bun:sqlite';
 import { TABLES, currentVersion, isProfile, nextVersion, stmt, type Profile } from './db.js';
 import { mergeDismissed } from '../../../shared/chat/dismissed.js';
 
@@ -53,6 +53,10 @@ function check(change: Change) {
   if (!change.fields || typeof change.fields !== 'object' || Array.isArray(change.fields)) {
     throw new SyncError('Invalid fields: must be an object');
   }
+  checkFields(change);
+}
+
+function checkFields(change: Change) {
   const validColumns = TABLES[change.table];
   for (const field of Object.keys(change.fields)) {
     if (!validColumns.includes(field)) {
@@ -119,9 +123,9 @@ function mergeChange(change: Change, row: StoredRow | null): Merge {
     }
   }
 
-  if (deleted !== undefined && updated_at > (storedFieldTimes['deleted'] ?? 0)) {
+  if (deleted !== undefined && updated_at > (storedFieldTimes.deleted ?? 0)) {
     merge.deleted = deleted ? 1 : 0;
-    merge.fieldTimes['deleted'] = updated_at;
+    merge.fieldTimes.deleted = updated_at;
     merge.hasChanges = true;
   }
   return merge;
@@ -147,15 +151,15 @@ function insertRow(db: Database, change: Change, merge: Merge, version: number, 
     ...Object.values(merge.valuesToSet),
   ];
   const sql = `INSERT INTO ${change.table} (${allColumns.join(', ')}) VALUES (${allColumns.map(() => '?').join(', ')})`;
-  stmt(db, sql).run(...(vals as any[]));
+  stmt(db, sql).run(...(vals as SQLQueryBindings[]));
 }
 
 function updateRow(db: Database, change: Change, merge: Merge, version: number, updatedAt: number) {
   const setClauses = ['version = ?', 'updated_at = ?', 'deleted = ?', 'field_times = ?'];
-  const vals: any[] = [version, updatedAt, merge.deleted, JSON.stringify(merge.fieldTimes)];
+  const vals: SQLQueryBindings[] = [version, updatedAt, merge.deleted, JSON.stringify(merge.fieldTimes)];
   for (const [field, value] of Object.entries(merge.valuesToSet)) {
     setClauses.push(`${field} = ?`);
-    vals.push(value);
+    vals.push(value as SQLQueryBindings);
   }
   vals.push(change.id, change.profile);
   stmt(db, `UPDATE ${change.table} SET ${setClauses.join(', ')} WHERE id = ? AND profile = ?`).run(...vals);
@@ -218,7 +222,17 @@ export function exchange(db: Database, since: number, changes: Change[]): PullRe
   return { ...pullChanges(db, since), rejected };
 }
 
-function pulledChange(table: string, row: any): PulledChange {
+type PulledRow = {
+  id: string;
+  profile: Profile;
+  version: number;
+  updated_at: number;
+  deleted: number;
+  field_times: string;
+  [col: string]: unknown;
+};
+
+function pulledChange(table: string, row: PulledRow): PulledChange {
   const fields: Record<string, unknown> = {};
   for (const col of TABLES[table]) fields[col] = row[col];
   return {
@@ -247,10 +261,10 @@ export function pullChanges(db: Database, since: number, limit = 1000): PullResu
     limit,
   ) as { version: number } | null;
   const cutoff = last ? last.version - 1 : head;
-  const allRows: Array<{ table: string; row: any }> = [];
+  const allRows: Array<{ table: string; row: PulledRow }> = [];
   for (const table of tables) {
     const sql = `SELECT id, profile, version, updated_at, deleted, field_times, ${TABLES[table].join(', ')} FROM ${table} WHERE version > ? AND version <= ?`;
-    for (const row of stmt(db, sql).all(since, cutoff) as any[]) allRows.push({ table, row });
+    for (const row of stmt(db, sql).all(since, cutoff) as PulledRow[]) allRows.push({ table, row });
   }
   allRows.sort((a, b) => a.row.version - b.row.version);
   const changes = allRows.map(({ table, row }) => pulledChange(table, row));

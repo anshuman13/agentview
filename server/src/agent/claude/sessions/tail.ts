@@ -28,7 +28,9 @@ export class JsonlTail {
   // Reads are serialized so overlapping callers never consume the same bytes twice.
   read(): Promise<TailRead> {
     const r = this.busy.then(() => this.readNow());
-    this.busy = r.catch(() => {});
+    this.busy = r.catch(() => {
+      // The caller gets the error from r; the queue only waits for it to settle.
+    });
     return r;
   }
 
@@ -77,7 +79,9 @@ export class JsonlTail {
       try {
         this.entries.push(JSON.parse(buf.toString('utf8', i, j)));
         added++;
-      } catch {}
+      } catch {
+        // A line that is not JSON is skipped.
+      }
       i = j + 1;
     }
     if (this.offset === 0) this.head = Buffer.from(buf.subarray(0, Math.min(HEAD, done + 1)));

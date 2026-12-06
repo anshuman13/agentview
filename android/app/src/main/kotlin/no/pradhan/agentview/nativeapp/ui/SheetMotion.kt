@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 
+private const val ZOOM_FROM = 0.92f
+
 // Shared sheet motion (web .ui-motion): ModalBottomSheet takes its slide and scrim fade from the theme's MotionScheme,
 // which material3 1.4 keeps internal, hence the suppression. Animator scale 0 makes it instant.
 private class TokenMotion(private val still: Boolean) : MotionScheme {
@@ -50,7 +52,8 @@ internal fun motionOff(): Boolean {
     return remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 }
 
-// ModalNavigationDrawer's open() and close(), which its scrim tap calls, read defaultSpatialSpec; the swipe settle keeps the app's motion.
+// ModalNavigationDrawer's open() and close(), which its scrim tap calls, read defaultSpatialSpec; the swipe settle
+// keeps the app's motion.
 private class DrawerCloseMotion(app: MotionScheme, private val still: Boolean) : MotionScheme by app {
     override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = if (still) {
         snap()
@@ -91,7 +94,8 @@ private fun WithMotion(
     }
 }
 
-// The push between a list and its detail for AnimatedContent over a nullable key: the detail (non-null target) slides in
+// The push between a list and its detail for AnimatedContent over a nullable key: the detail (non-null target) slides
+// in
 // from the right over the list and back out on back; `zoom` scales from 0.92 instead (web: the sk-zoom view
 // transition). The detail draws on top both ways; `still` (motionOff) makes it instant.
 internal fun <S> AnimatedContentTransitionScope<S?>.pushTransition(
@@ -104,8 +108,8 @@ internal fun <S> AnimatedContentTransitionScope<S?>.pushTransition(
     val slide = tween<IntOffset>(Tokens.motionDuration, easing = ease)
     return when {
         still -> EnterTransition.None togetherWith ExitTransition.None
-        zoom && opening -> (scaleIn(fade, 0.92f) + fadeIn(fade)) togetherWith ExitTransition.None
-        zoom -> EnterTransition.None togetherWith (scaleOut(fade, 0.92f) + fadeOut(fade))
+        zoom && opening -> (scaleIn(fade, ZOOM_FROM) + fadeIn(fade)) togetherWith ExitTransition.None
+        zoom -> EnterTransition.None togetherWith (scaleOut(fade, ZOOM_FROM) + fadeOut(fade))
         opening -> (slideInHorizontally(slide) { it } + fadeIn(fade)) togetherWith fadeOut(fade)
         else -> fadeIn(fade) togetherWith (slideOutHorizontally(slide) { it } + fadeOut(fade))
     }.apply { targetContentZIndex = if (opening) 1f else -1f }

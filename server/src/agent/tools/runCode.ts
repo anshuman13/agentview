@@ -46,7 +46,10 @@ export const runCodeTool = defineTool({
       });
       // SIGTERM lets the runner stop the MCP servers it started; a script that ignores it is killed a few seconds later.
       let stopped = false;
-      const term = setTimeout(() => ((stopped = true), proc.kill('SIGTERM')), timeout * 1000);
+      const term = setTimeout(() => {
+        stopped = true;
+        proc.kill('SIGTERM');
+      }, timeout * 1000);
       const kill = setTimeout(() => proc.kill('SIGKILL'), timeout * 1000 + 5000);
       const [stdout, stderr, exit] = await Promise.all([
         new Response(proc.stdout).text(),

@@ -45,7 +45,9 @@ export function rememberProvider(sessionId: string, p: Provider) {
   chatProviders[sessionId] = p;
   try {
     writeJsonSync(FILE, chatProviders);
-  } catch {}
+  } catch {
+    // A failed write keeps the provider in memory only.
+  }
 }
 
 export function providerOf(sessionId: string | undefined): Provider {

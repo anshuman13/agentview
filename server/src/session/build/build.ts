@@ -28,7 +28,7 @@ import {
 import type { ChatRun, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
 import { SPEC_DIRS, specTasks } from '../../../../shared/build/specTasks.js';
-import { errText } from '../../../../shared/util.js';
+import { log } from '../../log.js';
 import { samplesSince } from '../../usage/store.js';
 import { after } from '../wakeups.js';
 import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from './runs.js';
@@ -63,16 +63,17 @@ export class BuildLoop {
     s.pushEvent({ id, kind: 'user', text, at: Date.now() });
     if (args === 'usage') return s.system(BUILD_USAGE);
     const existing = this.run;
-    if (args.until && !args.spec && !args.request) {
-      if (!existing) return s.system(BUILD_USAGE);
-      const until = untilAt(args.until);
-      s.runs.update(existing.id, { until });
-      return s.system(`Build keeps going until ${hhmm(until)}`);
-    }
+    if (args.until && !args.spec && !args.request) return this.keepGoing(args.until);
     if (s.state.session.running) return s.system('Wait for this turn to end, then start the build');
     // Build all on the spec a run is waiting on approves it.
     if (existing && args.spec && existing.spec === args.spec && existing.why === APPROVE) return this.resume();
     if (existing) return s.system('This chat already has a build run; stop it first');
+    this.launch(args);
+  }
+
+  // Opens a new run: on a spec it goes to the first task, on a request it writes the spec first.
+  private launch(args: BuildArgs) {
+    const s = this.s;
     const until = args.until ? untilAt(args.until) : null;
     const what = args.spec ?? args.request;
     s.runs.start({
@@ -93,38 +94,34 @@ export class BuildLoop {
     else this.send(buildSpecPrompt(args.request));
   }
 
+  // Build until with nothing else moves the open run's end time.
+  private keepGoing(at: string) {
+    const s = this.s;
+    const existing = this.run;
+    if (!existing) return s.system(BUILD_USAGE);
+    const until = untilAt(at);
+    s.runs.update(existing.id, { until });
+    return s.system(`Build keeps going until ${hhmm(until)}`);
+  }
+
   // A turn of the chat ended while its build run is open.
   async record(outcome: RoundOutcome, failed: boolean, interrupted = false) {
     const run = this.run;
     if (!run) return;
     const { runs } = this.s;
     runs.update(run.id, { sessionId: this.s.state.session.sessionId ?? run.sessionId });
-    if (run.clearing) {
-      // A turn that ended before the /clear ran (a helper reporting back) is not the clear: the run keeps waiting for it.
-      if (this.clearFrom && this.s.state.session.sessionId === this.clearFrom) return;
-      this.clearFrom = null;
-      runs.update(run.id, { clearing: false });
-      return this.sendStep(run);
-    }
+    if (run.clearing) return this.cleared(run);
     if (run.phase === 'recap') return runs.end(run.id, run.why || 'done');
-    // A step the stall watch stopped is retried once in the same context; a second stall waits for you.
-    if (this.stopped) {
-      this.stopped = false;
-      if (this.stalls > 1) return runs.update(run.id, { state: 'paused', why: STALLED });
-      return this.send(STALL_RETRY);
-    }
+    if (this.stopped) return this.retryStall(run);
     this.stalls = 0;
-    // At the 5-hour limit the run pauses on its own account and resumes a minute after the reset.
     const reset = this.s.usage.reset;
-    if (reset && run.state === 'running') {
-      runs.update(run.id, {
-        state: 'paused',
-        why: `${WAITING_RESET} at ${hhmm(reset)}`,
-        nextAt: reset + 60_000,
-        pausing: false,
-      });
-      return this.armWait();
-    }
+    if (reset && run.state === 'running') return this.waitForReset(run, reset);
+    return this.afterTurn(run, outcome, failed, interrupted);
+  }
+
+  // The turn ended normally: redo a stopped task, check the spec, or go to the next step.
+  private async afterTurn(run: ChatRun, outcome: RoundOutcome, failed: boolean, interrupted: boolean) {
+    const { runs } = this.s;
     // A task turn you stopped or steered goes again, once any message the steer sent has had its turn.
     if (interrupted && run.state === 'running' && run.phase === 'task' && !run.pausing) this.redo = true;
     if (this.redo && run.state === 'running') return this.again(run);
@@ -136,6 +133,32 @@ export class BuildLoop {
     if (run.state !== 'running') return;
     if (run.phase === 'more') runs.update(run.id, { idle: (await this.open(run)) > 0 ? 0 : (run.idle ?? 0) + 1 });
     return this.advance({ asked: outcome === 'blocked' || outcome === 'question', failed });
+  }
+
+  private cleared(run: ChatRun) {
+    // A turn that ended before the /clear ran (a helper reporting back) is not the clear: the run keeps waiting for it.
+    if (this.clearFrom && this.s.state.session.sessionId === this.clearFrom) return;
+    this.clearFrom = null;
+    this.s.runs.update(run.id, { clearing: false });
+    return this.sendStep(run);
+  }
+
+  // A step the stall watch stopped is retried once in the same context; a second stall waits for you.
+  private retryStall(run: ChatRun) {
+    this.stopped = false;
+    if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: STALLED });
+    return this.send(STALL_RETRY);
+  }
+
+  // At the 5-hour limit the run pauses on its own account and resumes a minute after the reset.
+  private waitForReset(run: ChatRun, reset: number) {
+    this.s.runs.update(run.id, {
+      state: 'paused',
+      why: `${WAITING_RESET} at ${hhmm(reset)}`,
+      nextAt: reset + 60_000,
+      pausing: false,
+    });
+    return this.armWait();
   }
 
   // Resume and Build all; Pause waits for the task to finish.
@@ -244,7 +267,10 @@ export class BuildLoop {
   private go(run: ChatRun, step: BuildStep) {
     const { runs } = this.s;
     if (step.kind === 'pause') return runs.update(run.id, { state: 'paused', why: step.why, pausing: false });
-    if (runs.holdSteps) return void (this.held = 'advance');
+    if (runs.holdSteps) {
+      this.held = 'advance';
+      return;
+    }
     if (step.kind === 'recap') {
       runs.update(run.id, { phase: 'recap', why: step.why });
       return this.send(recapBrief(run.spec!, step.why));
@@ -265,7 +291,10 @@ export class BuildLoop {
 
   private async sendStep(run: ChatRun, again = false) {
     if (!run.spec) return;
-    if (this.s.runs.holdSteps) return void (this.held = 'step');
+    if (this.s.runs.holdSteps) {
+      this.held = 'step';
+      return;
+    }
     if (run.phase === 'more') return this.send(moreBrief(run.spec, run.until ?? Date.now()));
     const tasks = specTasks(await readFile(this.abs(run.spec), 'utf8').catch(() => ''));
     const n = tasks.filter((t) => t.done).length + 1;
@@ -297,7 +326,7 @@ export class BuildLoop {
     try {
       rate = burnRate(samplesSince(provider === 'claude' ? account : provider, now - 15 * 60_000));
     } catch (err) {
-      console.error('build usage:', errText(err));
+      log('build', 'usage', err);
     }
     const perAgent = rate === null ? null : rate / (1 + (run.helpers ?? 0));
     return {

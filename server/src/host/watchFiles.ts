@@ -21,8 +21,12 @@ export function watchFiles(cwd: string, onChange: (rel: string) => void) {
         setTimeout(() => {
           timers.delete(rel);
           stat(path.join(cwd, rel))
-            .then((s) => s.isFile() && listeners.forEach((l) => l(rel)))
-            .catch(() => {});
+            .then((s) => {
+              if (s.isFile()) for (const l of listeners) l(rel);
+            })
+            .catch(() => {
+              /* the file was removed again before the stat */
+            });
         }, 200),
       );
     }).on('error', (err) => {

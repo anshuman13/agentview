@@ -16,7 +16,8 @@ fun parseModels(s: String?): List<ModelInfo> = s?.let {
 
 fun encodeModels(models: List<ModelInfo>): String = protocolJson.encodeToString(modelList, models)
 
-// The server's model set of a provider (Claude and OpenRouter share one), so each set keeps its own models and last model.
+// The server's model set of a provider (Claude and OpenRouter share one), so each set keeps its own models and last
+// model.
 fun modelGroup(
     provider: String?,
     options: List<ProviderOption>
@@ -31,11 +32,14 @@ fun lastModelKey(group: String) = if (group == "claude") "lastModel" else "lastM
 fun startModel(models: List<ModelInfo>, last: String?): String? =
     models.firstOrNull { it.value == last }?.value
 
-// The model row the sheet checks (web checkedModel in shared/workspace/providers.ts): the picked or last model when shown, else the first shown, which the chat gets when none is sent.
+// The model row the sheet checks (web checkedModel in shared/workspace/providers.ts): the picked or last model when
+// shown, else the first shown, which the chat gets when none is sent.
 fun checkedModel(shown: List<ModelInfo>, model: String?): String? =
     if (shown.any { it.value == model }) model else shown.firstOrNull()?.value
 
-// The "Start as" choices of the new chat sheet (web START_MODES and startTexts in shared/workspace/providers.ts): no mode keeps the chat's default; the others are set once the chat opens, and Build puts /build and the request in the composer.
+// The "Start as" choices of the new chat sheet (web START_MODES and startTexts in shared/workspace/providers.ts): no
+// mode keeps the chat's default; the others are set once the chat opens, and Build puts /build and the request in the
+// composer.
 class StartMode(val label: String, val mode: String?, val draft: ((String) -> String)? = null)
 
 val START_MODES = listOf(
@@ -44,17 +48,20 @@ val START_MODES = listOf(
     StartMode("Build", null) { "/build $it" }
 )
 
-// What the new chat gets: Build puts /build and the request in the composer and sends nothing, the others send it as the first message.
+// What the new chat gets: Build puts /build and the request in the composer and sends nothing, the others send it as
+// the first message.
 fun startTexts(
     m: StartMode,
     text: String?
 ): Pair<String?, String?> = m.draft?.let { it(text.orEmpty()) to null } ?: (null to text)
 
-// The saved chats of a repo that are not open, newest first, for the Continue section of the new chat sheet (web recentInRepo).
+// The saved chats of a repo that are not open, newest first, for the Continue section of the new chat sheet (web
+// recentInRepo).
 fun recentInRepo(saved: List<SavedSession>, openIds: Collection<String?>, cwd: String?, n: Int = 3) =
     saved.filter { it.cwd == cwd && it.sessionId !in openIds }.sortedByDescending { it.lastModified }.take(n)
 
-// A start mode the provider does not offer starts in Default, except Plan, which starts in Read only where the provider has it (Codex).
+// A start mode the provider does not offer starts in Default, except Plan, which starts in Read only where the provider
+// has it (Codex).
 fun startModeFor(mode: String?, provider: String?): String? {
     val offered = providerModes(provider).map { it.value }
     if (mode == null || mode in offered) return mode

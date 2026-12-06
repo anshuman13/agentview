@@ -35,12 +35,13 @@ fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
     else -> StatusLine("Idle", ChatTone.Idle)
 }
 
-// The agents chip beside the status line (web runLogic agentChipCount): while agents run, the running count the line shows; else every agent in the chat.
+// The agents chip beside the status line (web runLogic agentChipCount): while agents run, the running count the line
+// shows; else every agent in the chat.
 fun agentChipCount(all: Int, running: Int) = if (running > 0) running else all
 
 // The time of the last reply beside "Idle" (web brief/time.ts): under an hour "5m", today "14:20", else "3 Nov 14:20".
 fun replyTime(at: Long, now: Long): String = when {
-    now - at < 3_600_000 -> agoShort(at, now)
+    now - at < HOUR_MS -> agoShort(at, now)
     dayStart(at) == dayStart(now) -> clock(at)
     else -> "${dayLabel(at)} ${clock(at)}"
 }
@@ -58,7 +59,8 @@ fun turnEnd(events: List<ChatEvent>, label: String): String {
     return "$label finished"
 }
 
-// The line under a failed chat's transcript (web failedLine): the turnEnd text cut to its first line, null when the turn did not end in an error.
+// The line under a failed chat's transcript (web failedLine): the turnEnd text cut to its first line, null when the
+// turn did not end in an error.
 fun failedLine(events: List<ChatEvent>, label: String): String? {
     val end = turnEnd(events, label)
     val prefix = "$label stopped:"
@@ -69,3 +71,5 @@ fun failedLine(events: List<ChatEvent>, label: String): String? {
 fun runningText(live: LiveChat) = live.status.takeIf { it != "Idle" }.orEmpty().ifBlank { "Working" }
 
 fun costLabel(cost: Double, billing: String = "usd") = unbilledText(billing) ?: if (cost > 0) money(cost) else ""
+
+private const val HOUR_MS = 3_600_000

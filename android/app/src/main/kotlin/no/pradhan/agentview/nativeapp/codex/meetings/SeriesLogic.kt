@@ -33,8 +33,19 @@ fun nextInSeries(meetings: List<Row>, profile: String, title: String, now: Long)
     }.minByOrNull { it.startsAt!! }
 }
 
-private val CADENCES =
-    listOf(Triple(0, 2, "Daily"), Triple(5, 9, "Weekly"), Triple(12, 16, "Every 2 weeks"), Triple(26, 35, "Monthly"))
+private const val WEEKLY_MIN = 5
+private const val WEEKLY_MAX = 9
+private const val BIWEEKLY_MIN = 12
+private const val BIWEEKLY_MAX = 16
+private const val MONTHLY_MIN = 26
+private const val MONTHLY_MAX = 35
+
+private val CADENCES = listOf(
+    Triple(0, 2, "Daily"),
+    Triple(WEEKLY_MIN, WEEKLY_MAX, "Weekly"),
+    Triple(BIWEEKLY_MIN, BIWEEKLY_MAX, "Every 2 weeks"),
+    Triple(MONTHLY_MIN, MONTHLY_MAX, "Monthly")
+)
 
 // The usual gap between consecutive occurrences, or null when it is irregular or there is only one.
 fun cadenceOf(members: List<Row>): String? {
@@ -53,10 +64,10 @@ fun seriesPeople(members: List<Row>): List<String> = members.flatMap {
 // Open actions of every occurrence, oldest meeting first, each with the meeting it came from.
 fun openAcrossSeries(items: List<Row>, members: List<Row>): List<Pair<Row, Row>> {
     val by = members.associate { it.id to ArrayList<Row>() }
-    for (r in items) if (!r.deleted && r.status == "open" && r.profile == members.firstOrNull()?.profile && r.meetingId != null) {
-        by[r.meetingId]?.add(
-            r
-        )
+    for (r in items) {
+        if (!r.deleted && r.status == "open" && r.profile == members.firstOrNull()?.profile && r.meetingId != null) {
+            by[r.meetingId]?.add(r)
+        }
     }
     return members.reversed().flatMap { m -> by.getValue(m.id).sortedBy { it.updatedAt }.map { m to it } }
 }
@@ -72,7 +83,8 @@ private val STARS = Regex("\\*+")
 private val URL = Regex("\\S+://\\S+")
 private val QUESTIONS_HEAD = Regex("^(open )?questions:?$", RegexOption.IGNORE_CASE)
 
-// Sentences ending in "?" and bullets under a "Questions" heading, from summaries and notes. Identical text keeps the newest meeting.
+// Sentences ending in "?" and bullets under a "Questions" heading, from summaries and notes. Identical text keeps the
+// newest meeting.
 fun openQuestions(meetings: List<Row>, now: Long): List<Question> {
     val found = LinkedHashMap<String, Question>()
     for (m in liveRows(meetings)) {
@@ -119,17 +131,17 @@ fun summaryLines(summary: String?): List<String> = (summary ?: "").lines().map {
     it.trim().replace(LEAD, "").replace(STARS, "").trim()
 }.filter { it.isNotEmpty() }
 
-// Earlier meetings of the same recurring series: equal series title and at least half of the smaller guest list in common. Newest first.
+// Earlier meetings of the same recurring series: equal series title and at least half of the smaller guest list in
+// common. Newest first.
 fun seriesOf(meetings: List<Row>, m: Row): List<Row> {
     val title = seriesTitle(m.title)
     val start = m.startsAt
     if (title.isEmpty() || start == null) return emptyList()
     val people = peopleOf(m)
-    return liveRows(
-        meetings
-    ).filter { x -> x.profile == m.profile && x.id != m.id && (x.startsAt ?: Long.MAX_VALUE) < start && seriesTitle(x.title) == title && sharesGuests(people, peopleOf(x)) }.sortedByDescending {
-        it.startsAt
-    }
+    return liveRows(meetings).filter { x ->
+        x.profile == m.profile && x.id != m.id && (x.startsAt ?: Long.MAX_VALUE) < start &&
+            seriesTitle(x.title) == title && sharesGuests(people, peopleOf(x))
+    }.sortedByDescending { it.startsAt }
 }
 
 class Repeats(val decisions: List<String>, val questions: List<String>)

@@ -144,7 +144,7 @@ describe('resolveUniverse', () => {
     expect(Object.keys(w.resolved).length).toBeGreaterThanOrEqual(WORLD_UNIVERSE.length);
     expect(w.resolved['SAP.IBIS']).toEqual({ status: 'ok', conid: 14204, exchange: 'IBIS' });
     expect(w.resolved['SXXP.STOXX']).toMatchObject({ status: 'ok', exchange: 'IBIS', via: 'EXSA.IBIS' });
-    expect(w.resolved['ACWI']).toMatchObject({ status: 'ok', exchange: 'NASDAQ' });
+    expect(w.resolved.ACWI).toMatchObject({ status: 'ok', exchange: 'NASDAQ' });
     expect(w.resolved['COIL.IPE']).toEqual({ status: 'ok', conid: 361002960, exchange: 'IPE' });
     expect(w.resolved['USD.JPY.IDEALPRO']).toMatchObject({ status: 'ok', exchange: 'IDEALPRO' });
     expect(w.resolved['USD.SAR.IDEALPRO']).toEqual({ status: 'unavailable', reason: 'IB has no contract' });
@@ -182,7 +182,7 @@ describe('syncRegion', () => {
     expect(w.quotes['EXSA.IBIS']).toMatchObject({ last: 100, at: NOW });
     expect(w.quotes['USD.NOK.IDEALPRO']?.last).toBe(100);
     expect(w.quotes['USD.CHF.IDEALPRO']?.last).toBe(100);
-    expect(w.quotes['AAPL']).toBeUndefined();
+    expect(w.quotes.AAPL).toBeUndefined();
     expect(await market.readHistory('SAP.IBIS')).toEqual([
       { day: '2026-11-26', close: 98 },
       { day: '2026-11-27', close: 99 },

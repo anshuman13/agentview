@@ -20,7 +20,8 @@ class DocEditTest {
 
     @Test fun quotesTheBlockInThePrompt() {
         assertEquals(
-            "In notes/a.md, about this part:\n\n> one\n> two\n\nshorter\n\nEdit the file in place and leave the rest as it is.",
+            "In notes/a.md, about this part:\n\n> one\n> two\n\nshorter\n\nEdit the file in place and leave the rest " +
+                "as it is.",
             docAskPrompt("notes/a.md", " one\ntwo ", "shorter ")
         )
     }

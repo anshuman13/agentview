@@ -4,7 +4,8 @@ data class DocBlock(val start: Int, val raw: String)
 
 private val FENCE = Regex("^\\s{0,3}(```|~~~)")
 
-// The blocks of a Markdown file: runs of non-blank lines, a fenced code block kept whole. Each renders and edits on its own.
+// The blocks of a Markdown file: runs of non-blank lines, a fenced code block kept whole. Each renders and edits on its
+// own.
 fun docBlocks(text: String): List<DocBlock> {
     val out = mutableListOf<DocBlock>()
     var start = -1
@@ -32,9 +33,11 @@ fun docBlocks(text: String): List<DocBlock> {
     return out
 }
 
-// shared/wiki/docEdit.ts replaceBlock: the edited block put back, keeping the blank lines after it; null when the file changed under it.
+// shared/wiki/docEdit.ts replaceBlock: the edited block put back, keeping the blank lines after it; null when the file
+// changed under it.
 fun replaceBlock(text: String, block: DocBlock, value: String): String? {
-    if (block.start + block.raw.length > text.length || text.substring(block.start, block.start + block.raw.length) != block.raw) return null
+    val end = block.start + block.raw.length
+    if (end > text.length || text.substring(block.start, end) != block.raw) return null
     val tail = Regex("\\s*$").find(block.raw)!!.value
     return text.substring(0, block.start) + value.trimEnd() + tail + text.substring(block.start + block.raw.length)
 }
@@ -42,5 +45,6 @@ fun replaceBlock(text: String, block: DocBlock, value: String): String? {
 // shared/wiki/docEdit.ts docAskPrompt: the prompt Ask Claude sends about a passage of a Markdown file.
 fun docAskPrompt(path: String, quote: String, ask: String): String {
     val quoted = quote.trim().split('\n').joinToString("\n") { "> $it" }
-    return "In $path, about this part:\n\n$quoted\n\n${ask.trim()}\n\nEdit the file in place and leave the rest as it is."
+    return "In $path, about this part:\n\n$quoted\n\n${ask.trim()}\n\n" +
+        "Edit the file in place and leave the rest as it is."
 }

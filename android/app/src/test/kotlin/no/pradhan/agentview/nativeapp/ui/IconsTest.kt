@@ -23,7 +23,9 @@ class IconsTest {
         val dir = listOf(File("src/main/kotlin"), File("app/src/main/kotlin")).first { it.exists() }
         val q = "\"([a-z][a-z0-9-]*)\""
         val call = Regex(
-            """(?:\bicon|trailingIcon)\s*=\s*([^\n]{0,80})|\b(?:AvIcon|IconBtn|Fab)\(([^\n]{0,80})|MenuItem\((?:"(?:[^"\\]|\\.)*"|[^,"]+?),\s*((?:if \([^)]*\) )?"[a-z-]+"(?: else "[a-z-]+")?)\s*,"""
+            """(?:\bicon|trailingIcon)\s*=\s*([^\n]{0,80})|\b(?:AvIcon|IconBtn|Fab)\(([^\n]{0,80})|""" +
+                """MenuItem\((?:"(?:[^"\\]|\\.)*"|[^,"]+?),""" +
+                """\s*((?:if \([^)]*\) )?"[a-z-]+"(?: else "[a-z-]+")?)\s*,"""
         )
         val name = Regex(q)
         val used = dir.walkTopDown().filter {

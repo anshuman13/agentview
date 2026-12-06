@@ -186,7 +186,9 @@ await new Promise<void>((ok) => {
       retried = true;
       try {
         unlinkSync(SOCK);
-      } catch {}
+      } catch {
+        /* the stale socket may already be gone */
+      }
       host.listen(SOCK);
     })
     .listen(SOCK);
@@ -194,7 +196,7 @@ await new Promise<void>((ok) => {
 console.log(`agent host on ${SOCK} for ${PROJECT}`);
 
 void hubRows('facts').catch(() => undefined);
-const last = await readJson<any>(LAST, null);
+const last = await readJson<{ sessionId?: string } | null>(LAST, null);
 hub.lastViewed =
   (await restoreChats().catch((err) => {
     console.error(`could not restore chats: ${errText(err)}`);

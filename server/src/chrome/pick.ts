@@ -23,7 +23,10 @@ async function isVisible(targetId: string) {
   } catch {
     return false;
   } finally {
-    if (session && !own) void call('Target.detachFromTarget', { sessionId: session }).catch(() => {});
+    if (session && !own)
+      void call('Target.detachFromTarget', { sessionId: session }).catch(() => {
+        /* the tab may have closed meanwhile */
+      });
   }
 }
 
@@ -33,17 +36,24 @@ export function pick() {
   pickTimer = setTimeout(() => void choose(), 250);
 }
 
+// The first visible tab in list, null when none is, undefined when a newer pick started meanwhile.
+async function firstVisible(list: { id: string }[], seq: number) {
+  for (const t of list) {
+    if (await isVisible(t.id)) return t.id;
+    if (seq !== picking) return undefined;
+  }
+  return null;
+}
+
 async function choose() {
   if (!viewers.size || !connected()) return;
   const seq = ++picking;
   const list = otherTabs().sort((a, b) => b.at - a.at);
   let target = view.pinned && tabs.has(view.pinned) ? view.pinned : null;
-  for (const t of target ? [] : list) {
-    if (await isVisible(t.id)) {
-      target = t.id;
-      break;
-    }
-    if (seq !== picking) return;
+  if (!target) {
+    const found = await firstVisible(list, seq);
+    if (found === undefined) return;
+    target = found;
   }
   if (!target && view.watching && tabs.has(view.watching.target) && !view.pinned) target = view.watching.target;
   target ??= list[0]?.id ?? null;
@@ -55,7 +65,10 @@ async function choose() {
 
 export async function selectTab(id: unknown) {
   view.pinned = typeof id === 'string' && tabs.has(id) ? id : null;
-  if (view.pinned) await call('Target.activateTarget', { targetId: view.pinned }).catch(() => {});
+  if (view.pinned)
+    await call('Target.activateTarget', { targetId: view.pinned }).catch(() => {
+      /* the tab may have closed meanwhile */
+    });
   return pick();
 }
 
@@ -63,7 +76,9 @@ export async function selectTab(id: unknown) {
 export function showWatched() {
   if (shown || !view.watching) return;
   shown = true;
-  return call('Target.activateTarget', { targetId: view.watching.target }).catch(() => {});
+  return call('Target.activateTarget', { targetId: view.watching.target }).catch(() => {
+    /* the tab may have closed meanwhile */
+  });
 }
 
 setInterval(async () => {

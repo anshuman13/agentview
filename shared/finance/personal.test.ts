@@ -37,7 +37,7 @@ describe('personal', () => {
   for (const c of fx.annual)
     it(`parseAnnual: ${c.name}`, () => expect(parseAnnual(slip(c.file), c.file)).toEqual(c.expected));
   const parse = (c: { parser: string; file?: string; text?: string; fileName: string }) =>
-    (c.parser === 'annual' ? parseAnnual : parsePayslip)(c.text ?? slip(c.file!), c.fileName);
+    (c.parser === 'annual' ? parseAnnual : parsePayslip)(c.text ?? slip(c.file ?? ''), c.fileName);
   for (const c of fx.monthFromText)
     it(`month from the text: ${c.name}`, () => {
       const p = parse(c) as { month?: string; year?: number } | null;

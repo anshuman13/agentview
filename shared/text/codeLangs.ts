@@ -39,11 +39,12 @@ export function codeLang(tagOrPath: string): string | null {
   const name = tagOrPath.trim().toLowerCase().split('/').pop() ?? '';
   if (!name) return null;
   if (name === '.env' || name.startsWith('.env.')) return 'env';
-  if (BY_ALIAS.has(name)) return BY_ALIAS.get(name)!;
+  const alias = BY_ALIAS.get(name);
+  if (alias !== undefined) return alias;
   const dot = name.lastIndexOf('.');
   if (dot < 0) return null;
   const base = name.slice(0, dot);
-  if (base === 'dockerfile' || base === 'makefile') return BY_ALIAS.get(base)!;
+  if (base === 'dockerfile' || base === 'makefile') return BY_ALIAS.get(base) ?? null;
   return BY_ALIAS.get(name.slice(dot + 1)) ?? null;
 }
 

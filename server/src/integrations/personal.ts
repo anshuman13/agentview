@@ -55,7 +55,10 @@ export const snapshotNetWorth = (now = Date.now()) =>
   store.update((cur) => withSnapshot({ ...emptyPersonal(), ...cur }, now));
 
 const dayWorth = (data: PersonalData, now: number): NetWorth => {
-  const { day: _, ...worth } = data.snapshots.find((s) => s.day === ymd(now))!;
+  const today = data.snapshots.find((s) => s.day === ymd(now));
+  // withSnapshot always stores today's snapshot before this runs.
+  if (!today) throw new TypeError(`No net worth snapshot for ${ymd(now)}`);
+  const { day: _, ...worth } = today;
   return worth;
 };
 
@@ -81,20 +84,11 @@ async function payslipFiles(target: string, pdf: boolean): Promise<string[]> {
   return names.map((n) => path.join(target, n));
 }
 
-// Reads payslip (YYYY-MM.txt) and annual statement (annual-YYYY.txt) text from a file or folder, by default
-// ~/.agentview/finance/payslips/text. With a password it reads the PDFs instead, in memory; the password is not kept.
-// Months edited by hand are kept; annual statements replace the same year.
-export async function importPayslips(
-  body: { path?: string; password?: string },
-  now = Date.now(),
-): Promise<PayslipImport> {
-  const target = body.path
-    ? path.resolve(body.path.replace(/^~(?=$|\/)/, os.homedir()))
-    : path.join(financeDir, 'payslips', 'text');
+// Sorts the files under target into payslips, annual statements and the names of files that are neither.
+async function readPayslips(target: string, password: string) {
   const slips: Payslip[] = [];
   const annual: AnnualStatement[] = [];
   const refused: string[] = [];
-  const password = body.password || '';
   for (const file of await payslipFiles(target, !!password)) {
     if (isPdf(file) && !password) throw new BadRequest('A PDF payslip needs password');
     const text = isPdf(file)
@@ -106,6 +100,20 @@ export async function importPayslips(
     else if (year) annual.push(year);
     else refused.push(path.basename(file));
   }
+  return { slips, annual, refused };
+}
+
+// Reads payslip (YYYY-MM.txt) and annual statement (annual-YYYY.txt) text from a file or folder, by default
+// ~/.agentview/finance/payslips/text. With a password it reads the PDFs instead, in memory; the password is not kept.
+// Months edited by hand are kept; annual statements replace the same year.
+export async function importPayslips(
+  body: { path?: string; password?: string },
+  now = Date.now(),
+): Promise<PayslipImport> {
+  const target = body.path
+    ? path.resolve(body.path.replace(/^~(?=$|\/)/, os.homedir()))
+    : path.join(financeDir, 'payslips', 'text');
+  const { slips, annual, refused } = await readPayslips(target, body.password || '');
   if (!slips.length && !annual.length) throw new BadRequest(NOT_PAYSLIP);
   let merge = { added: 0, replaced: 0, skipped: 0 };
   const data = await store.update(async (cur) => {

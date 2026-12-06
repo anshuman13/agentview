@@ -113,7 +113,8 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
     val prompts by hub.savedPrompts.items.collectAsStateWithLifecycle()
     val lastPrompt by hub.store.state.select { st -> st.events.lastOrNull { it.kind == "user" }?.id }
     val history = remember(chatId, lastPrompt, prompts) { buildHistory(hub.store.state.value.events, prompts) }
-    val ghost = if (suggestions.isEmpty() && !s.text.text.startsWith("!") && s.text.selection.end == s.text.text.length) {
+    val atEnd = s.text.selection.end == s.text.text.length
+    val ghost = if (suggestions.isEmpty() && !s.text.text.startsWith("!") && atEnd) {
         ghostFor(
             s.text.text,
             history
@@ -264,7 +265,8 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
     ComposerSheets(hub, s, uploading, session, sheet, attach) { sheet = it }
 }
 
-// Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop, then
+// Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop,
+// then
 // "Finished N"; every row opens to its command and output (web BackgroundShells.tsx).
 @Composable
 private fun BackgroundShells(hub: Hub) {
@@ -295,7 +297,13 @@ private fun BackgroundShells(hub: Hub) {
                 overflow = TextOverflow.Ellipsis
             )
             Text(t.time, style = Type.footnote, color = if (t.failed) av.err else av.fgMuted)
-            AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (expanded) 90f else 0f), tint = av.fgMuted)
+            AvIcon(
+                "chevron-right",
+                null,
+                Tokens.icon,
+                Modifier.rotate(if (expanded) CHEVRON_OPEN_DEG else 0f),
+                tint = av.fgMuted
+            )
             if (stop) {
                 IconBtn("debug-stop", "Stop ${t.label}", {
                     hub.stopTask(t.toolUseId)
@@ -360,11 +368,12 @@ private fun BackgroundShells(hub: Hub) {
     }
 }
 
-// "No update for Ns" once the event stream has been quiet for 30 s; its own composable so the 5 s tick recomposes only it.
+// "No update for Ns" once the event stream has been quiet for 30 s; its own composable so the 5 s tick recomposes only
+// it.
 @Composable
 private fun StaleNote(hub: Hub) {
     val stale = staleSeconds(hub)
-    if (stale >= 30) {
+    if (stale >= STALE_AFTER_S) {
         Text(
             "No update for ${stale}s",
             Modifier.padding(horizontal = Tokens.sp6),
@@ -381,9 +390,9 @@ private fun staleSeconds(hub: Hub): Int {
     WhileStarted {
         try {
             while (true) {
-                delay(5_000)
+                delay(STALE_CHECK_MS)
                 val seen = hub.stream.lastSeen
-                stale = if (seen > 0) ((System.currentTimeMillis() - seen) / 1000).toInt() else 0
+                stale = if (seen > 0) ((System.currentTimeMillis() - seen) / MS_PER_SECOND).toInt() else 0
             }
         } finally { stale = 0 }
     }
@@ -393,7 +402,7 @@ private fun staleSeconds(hub: Hub): Int {
 @Composable
 private fun GhostRow(typed: String, ghost: String, onPick: () -> Unit) {
     val c = av
-    val tail = (if (typed.length > 12) "…" else "") + typed.takeLast(12)
+    val tail = (if (typed.length > TAIL_CHARS) "…" else "") + typed.takeLast(TAIL_CHARS)
     Row(
         Modifier.fillMaxWidth().heightIn(
             min = Tokens.touch
@@ -535,7 +544,7 @@ private fun ComposerActions(
             hub.notify(it)
         }, onSubmit = { s.submit(false, uploading, voice = true) }, onListening = { talking = it })
         running && !typed -> SendCircle("Stop", !hub.readOnly, hub::interrupt) {
-            Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(15)))
+            Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
         }
         else -> SendCircle(
             if (running) "Queue" else "Send",
@@ -593,3 +602,10 @@ internal fun RoundFace(enabled: Boolean = true, glyph: @Composable () -> Unit) {
         glyph()
     }
 }
+
+private const val CHEVRON_OPEN_DEG = 90f
+private const val STALE_AFTER_S = 30
+private const val TAIL_CHARS = 12
+private const val STOP_CORNER_PERCENT = 15
+private const val STALE_CHECK_MS = 5_000L
+private const val MS_PER_SECOND = 1000

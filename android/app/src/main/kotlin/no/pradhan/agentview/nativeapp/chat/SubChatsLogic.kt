@@ -36,7 +36,7 @@ fun subChatTitle(prompt: String, tasks: List<String>? = null): String {
 
 fun roundText(r: Round?) = if (r == null) "" else "${r.outcome}: ${r.line}"
 
-fun commitText(c: SubChatCommit?) = if (c == null) "" else "${c.hash.take(7)} ${c.subject}"
+fun commitText(c: SubChatCommit?) = if (c == null) "" else "${c.hash.take(SHORT_HASH)} ${c.subject}"
 
 fun subChatRow(s: SubChat, tasks: List<String>? = null) =
     listOf(subChatTitle(s.title, tasks), roundText(s.round), commitText(s.commit)).filter { it.isNotEmpty() }
@@ -47,3 +47,5 @@ fun <T> foldRows(rows: List<T>, unfolded: Boolean): Folded<T> =
     if (unfolded || rows.size <= FOLD_AT) Folded(rows, 0) else Folded(rows.takeLast(FOLD_AT), rows.size - FOLD_AT)
 
 fun chainSpec(subs: List<SubChat>): String? = subs.firstNotNullOfOrNull { parseBrief(it.title)?.spec }
+
+private const val SHORT_HASH = 7

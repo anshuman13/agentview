@@ -117,7 +117,10 @@ it('counts tasks this week that will not fit before they are due, leaving out bl
 it('stores and pushes once per profile and weekday morning', async () => {
   const db = seed();
   const pushed: string[] = [];
-  const push = async (title: string) => (pushed.push(title), true);
+  const push = async (title: string) => {
+    pushed.push(title);
+    return true;
+  };
   expect(await runBriefs(db, at(MON, 7, 59), push)).toEqual([]);
   expect(await runBriefs(db, at(MON, 8), push)).toEqual(['work']);
   expect(await runBriefs(db, at(MON, 8, 1), push)).toEqual([]);
@@ -209,7 +212,10 @@ it('sums up the next day with work only when nothing is due today, and again onl
   expect(aheadDay(db, at(MON, 8))).toBeNull();
   db.prepare("UPDATE items SET status = 'done' WHERE id IN ('t1', 't2')").run();
   const prompts: string[] = [];
-  const write = async (p: string) => (prompts.push(p), 'You need to finish the move — then rest.');
+  const write = async (p: string) => {
+    prompts.push(p);
+    return 'You need to finish the move — then rest.';
+  };
   expect(await runAhead(db, at(MON, 18), write)).toBe('You need to finish the move, then rest.');
   expect(prompts[0]).toContain('- Tomorrow');
   expect(db.prepare("SELECT kind, from_at FROM briefs WHERE id = 'ahead:2026-11-03'").get()).toEqual({
@@ -256,7 +262,10 @@ it('stores only the title line as text and the note as the first row, and keeps 
   const db = seed();
   note(db, 'wrapup:fri', 'start with the invoice', at(FRI, 0));
   let pushed = 0;
-  const push = async () => (pushed++, true);
+  const push = async () => {
+    pushed++;
+    return true;
+  };
   await runBriefs(db, at(MON, 8), push);
   const stored = () =>
     db.prepare('SELECT text, rows FROM briefs WHERE id = ?').get(briefId(at(MON, 8))) as { text: string; rows: string };

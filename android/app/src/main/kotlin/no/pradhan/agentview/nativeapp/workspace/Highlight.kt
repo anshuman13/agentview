@@ -1,7 +1,8 @@
 package no.pradhan.agentview.nativeapp.workspace
 
 // A line-based syntax highlighter for code on the phone, coloured with the --syn-* tokens. Language ids come from
-// codeLang, the mirror of shared/text/codeLangs.ts; the kinds match web's kindOf, both checked by shared/fixtures/code-colors.json.
+// codeLang, the mirror of shared/text/codeLangs.ts; the kinds match web's kindOf, both checked by
+// shared/fixtures/code-colors.json.
 enum class Syn { Keyword, Str, Num, Comment, Type, Property, Definition, Operator, Invalid }
 
 data class SynSpan(val start: Int, val end: Int, val syn: Syn)
@@ -75,22 +76,35 @@ fun langOfId(id: String?): Lang = when (id) {
 fun langOf(path: String): Lang = langOfId(codeLang(path))
 
 private val CLIKE_KEYWORDS = setOf(
-    "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue", "data", "default", "defer", "delete", "do", "else",
-    "enum", "export", "extends", "final", "finally", "fn", "for", "from", "fun", "func", "function", "go", "if", "impl", "implements", "import",
-    "in", "instanceof", "interface", "internal", "is", "let", "match", "mod", "mut", "new", "nil", "null", "object", "open", "override", "package",
-    "private", "protected", "pub", "public", "return", "sealed", "self", "static", "struct", "super", "suspend", "switch", "this", "throw", "throws",
-    "trait", "try", "type", "typeof", "use", "val", "var", "void", "when", "where", "while", "yield", "namespace", "using", "virtual",
+    "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue", "data", "default",
+    "defer", "delete", "do", "else",
+    "enum", "export", "extends", "final", "finally", "fn", "for", "from", "fun", "func", "function", "go", "if", "impl",
+    "implements", "import",
+    "in", "instanceof", "interface", "internal", "is", "let", "match", "mod", "mut", "new", "nil", "null", "object",
+    "open", "override", "package",
+    "private", "protected", "pub", "public", "return", "sealed", "self", "static", "struct", "super", "suspend",
+    "switch", "this", "throw", "throws",
+    "trait", "try", "type", "typeof", "use", "val", "var", "void", "when", "where", "while", "yield", "namespace",
+    "using", "virtual",
 )
 private val PY_KEYWORDS = setOf(
-    "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif", "else", "except", "finally", "for", "from",
-    "global", "if", "import", "in", "is", "lambda", "None", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
-    "FROM", "RUN", "COPY", "ADD", "WORKDIR", "ENV", "ARG", "CMD", "ENTRYPOINT", "EXPOSE", "USER", "end", "do", "then", "module", "require", "unless",
+    "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif", "else", "except",
+    "finally", "for", "from",
+    "global", "if", "import", "in", "is", "lambda", "None", "nonlocal", "not", "or", "pass", "raise", "return", "try",
+    "while", "with", "yield",
+    "FROM", "RUN", "COPY", "ADD", "WORKDIR", "ENV", "ARG", "CMD", "ENTRYPOINT", "EXPOSE", "USER", "end", "do", "then",
+    "module", "require", "unless",
 )
 private val SH_KEYWORDS =
-    setOf("if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "until", "case", "esac", "function", "return", "export", "local")
+    setOf(
+        "if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "until", "case", "esac", "function",
+        "return", "export", "local"
+    )
 private val SQL_KEYWORDS = setOf(
-    "select", "from", "where", "and", "or", "not", "insert", "into", "values", "update", "set", "delete", "create", "table", "alter", "drop", "index",
-    "join", "left", "right", "inner", "outer", "on", "group", "by", "order", "having", "limit", "offset", "as", "distinct", "null", "is", "in", "case",
+    "select", "from", "where", "and", "or", "not", "insert", "into", "values", "update", "set", "delete", "create",
+    "table", "alter", "drop", "index",
+    "join", "left", "right", "inner", "outer", "on", "group", "by", "order", "having", "limit", "offset", "as",
+    "distinct", "null", "is", "in", "case",
     "when", "then", "else", "end", "with", "union", "all", "primary", "key", "foreign", "references", "default",
 )
 private val BOOLEANS = setOf("true", "false", "True", "False")
@@ -301,7 +315,10 @@ private class LineScan(val line: String, val lang: Lang) {
             Lang.Yaml -> if (after.startsWith(":") && (before.isEmpty() || before == "-")) Syn.Definition else null
             Lang.Toml -> if (lineStartKey(line, i, j, '=')) Syn.Property else null
             Lang.Ini -> if (lineStartKey(line, i, j, '=')) Syn.Definition else null
-            Lang.Css, Lang.Scss -> if (after.trimStart().startsWith(":") && (before.isEmpty() || before.last() in "{;")) Syn.Property else null
+            Lang.Css, Lang.Scss -> {
+                val property = after.trimStart().startsWith(":") && (before.isEmpty() || before.last() in "{;")
+                if (property) Syn.Property else null
+            }
             else -> null
         }
     }

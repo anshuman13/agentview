@@ -13,7 +13,11 @@ var codexZone: ZoneId = ZoneId.systemDefault()
 
 const val MORNING = 9
 const val EVENING = 19
+const val NOON = 12
 const val DAY_MS = 86_400_000L
+const val DAYS_PER_WEEK = 7
+const val MINUTE_MS = 60_000L
+const val HOUR_MS = 3_600_000L
 
 private fun date(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate()
 fun atHour(day: LocalDate, hour: Int, minute: Int = 0): Long = day.atTime(
@@ -50,21 +54,13 @@ fun weekday(t: Long) = DateTimeFormatter.ofPattern(
 // "Tomorrow", else the short weekday and date.
 fun dayHeading(t: Long, now: Long) = if (daysFrom(t, now) == 1L) "Tomorrow" else weekdayDate(t)
 
-private val jsDow =
-    mapOf(
-        DayOfWeek.SUNDAY to 0,
-        DayOfWeek.MONDAY to 1,
-        DayOfWeek.TUESDAY to 2,
-        DayOfWeek.WEDNESDAY to 3,
-        DayOfWeek.THURSDAY to 4,
-        DayOfWeek.FRIDAY to 5,
-        DayOfWeek.SATURDAY to 6
-    )
+// The JavaScript day number: Sunday 0, Monday 1 through Saturday 6.
+private fun jsDow(d: DayOfWeek) = d.value % DAYS_PER_WEEK
 
 // 09:00 tomorrow; for work the weekend is skipped.
 fun nextNine(now: Long, profile: String? = null): Long {
     val d = date(now)
-    val skip = if (profile == WORK) listOf(0, 0, 0, 0, 0, 2, 1)[jsDow.getValue(d.dayOfWeek)] else 0
+    val skip = if (profile == WORK) listOf(0, 0, 0, 0, 0, 2, 1)[jsDow(d.dayOfWeek)] else 0
     return atHour(d.plusDays(1L + skip), MORNING)
 }
 
@@ -90,9 +86,11 @@ fun dayOfMonth(t: Long) = date(t).dayOfMonth
 
 class Snooze(val label: String, val at: (now: Long, profile: String?) -> Long)
 
+private const val THREE_HOURS_MS = 3 * HOUR_MS
+
 val SNOOZES = listOf(
-    Snooze("In 1 hour") { now, _ -> (now + 3_600_000 + 59_999) / 60_000 * 60_000 },
-    Snooze("In 3 hours") { now, _ -> now + 3 * 3_600_000 },
+    Snooze("In 1 hour") { now, _ -> (now + HOUR_MS + MINUTE_MS - 1) / MINUTE_MS * MINUTE_MS },
+    Snooze("In 3 hours") { now, _ -> now + THREE_HOURS_MS },
     Snooze(
         "Tonight"
     ) { now, _ -> if (hourOf(now) < EVENING) atHour(date(now), EVENING) else atHour(date(now).plusDays(1), EVENING) },
@@ -101,9 +99,9 @@ val SNOOZES = listOf(
         atHour(
             date(now).plusDays(
                 (
-                    ((8 - jsDow.getValue(date(now).dayOfWeek)) % 7).takeIf {
+                    ((DAYS_PER_WEEK + 1 - jsDow(date(now).dayOfWeek)) % DAYS_PER_WEEK).takeIf {
                         it != 0
-                    } ?: 7
+                    } ?: DAYS_PER_WEEK
                     ).toLong()
             ),
             MORNING
@@ -118,18 +116,24 @@ fun snoozeChoices(now: Long) = SNOOZES.filter { it.label != "Tonight" || hourOf(
 // clockOnly always shows the clock time, never "morning" or "evening".
 fun whenText(at: Long, now: Long, withTime: Boolean = false, clockOnly: Boolean = false): String {
     val days = daysFrom(at, now)
-    val part = if (clockOnly) null else if (minuteOf(at) == 0 && hourOf(at) == MORNING) "morning" else if (minuteOf(at) == 0 && hourOf(at) == EVENING) "evening" else null
+    val onHour = !clockOnly && minuteOf(at) == 0
+    val part = when {
+        onHour && hourOf(at) == MORNING -> "morning"
+        onHour && hourOf(at) == EVENING -> "evening"
+        else -> null
+    }
     val time = part ?: clock(at)
     return when {
         days == 0L -> if (part != null) "this $part" else time
         days == 1L -> "tomorrow $time"
         days == -1L -> "yesterday $time"
-        days in 2..6 -> "${weekday(at)} $time"
+        days in 2 until DAYS_PER_WEEK -> "${weekday(at)} $time"
         else -> if (withTime) "${dayLabel(at)} $time" else dayLabel(at)
     }
 }
 
-// web meetingWhen: a meeting's day and time for search hits, a bare clock today, else "Tomorrow 09:15", "Mon 09:15", "1 Dec 09:15".
+// web meetingWhen: a meeting's day and time for search hits, a bare clock today, else "Tomorrow 09:15", "Mon 09:15",
+// "1 Dec 09:15".
 fun meetingWhen(at: Long, now: Long) = whenText(at, now, withTime = true, clockOnly = true).replaceFirstChar {
     it.uppercase()
 }

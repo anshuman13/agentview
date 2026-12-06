@@ -59,7 +59,7 @@ describe('follow', () => {
     execMock.mockResolvedValue({ stdout: '{"message":"Not Found"}' });
     const job: DeployJob = { id: 'j', lines: [], done: false, ok: false, url: '' };
     const p = follow('/tmp', 'o/r', 1, job);
-    p.catch(() => {});
+    p.catch(() => undefined);
     await advanceTimersByTimeAsync(5000);
     await expect(p).rejects.toThrow('unexpected deployment status');
     vi.useRealTimers();

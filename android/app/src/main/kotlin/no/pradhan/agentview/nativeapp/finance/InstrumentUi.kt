@@ -45,7 +45,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// The detail page of an index, FX pair, rate, commodity, future or crypto (web/src/finance/Instrument.tsx): price chart over
+private const val SMALL_PRICE = 10
+private const val SMALL_PRICE_DECIMALS = 4
+private const val SYNC_POLL_MS = 5000L
+
+// The detail page of an index, FX pair, rate, commodity, future or crypto (web/src/finance/Instrument.tsx): price chart
+// over
 // up to 10 years and key numbers, no earnings or options.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
@@ -55,7 +60,7 @@ private fun fixed(n: Double, d: Int) = NumberFormat.getNumberInstance(
     minimumFractionDigits = d
     maximumFractionDigits = d
 }.format(n)
-private fun num(n: Double) = fixed(n, if (Math.abs(n) < 10) 4 else 2)
+private fun num(n: Double) = fixed(n, if (Math.abs(n) < SMALL_PRICE) SMALL_PRICE_DECIMALS else 2)
 private fun sign(n: Double) = "${if (n > 0) "+" else ""}${num(n)}"
 private fun pct(n: Double?) = if (n == null) "-" else "${if (n > 0) "+" else ""}${fixed(n, 2)}%"
 private fun time(t: Long) = Instant.ofEpochMilli(
@@ -121,7 +126,7 @@ fun DetailScreen(
     }
     LaunchedEffect(page) {
         if (page?.loading == true) {
-            delay(5000)
+            delay(SYNC_POLL_MS)
             reload()
         }
     }
@@ -149,7 +154,11 @@ fun DetailScreen(
                 } else if (page.status != "ok") {
                     item {
                         Hint(
-                            if (page.status == "unavailable") "No data from IB${page.reason?.let { " ($it)" } ?: ""}" else if (page.loading) "Loading history" else "Not synced yet"
+                            when {
+                                page.status == "unavailable" -> "No data from IB${page.reason?.let { " ($it)" } ?: ""}"
+                                page.loading -> "Loading history"
+                                else -> "Not synced yet"
+                            }
                         )
                     }
                 } else {
@@ -160,7 +169,11 @@ fun DetailScreen(
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.instrument(hub: Hub, page: InstrumentPage, market: MarketData?) {
+private fun androidx.compose.foundation.lazy.LazyListScope.instrument(
+    hub: Hub,
+    page: InstrumentPage,
+    market: MarketData?
+) {
     val r = page.row
     val tags = listOfNotNull(r?.via, r?.label).filter { it.isNotEmpty() }.joinToString(" · ")
     if (tags.isNotEmpty()) item(key = "tags") { Hint(tags) }
@@ -247,7 +260,9 @@ private fun InstrumentKeys(page: InstrumentPage) {
                         "Last",
                         n.last?.let(value) ?: "-",
                         Modifier.weight(1f),
-                        note = n.at?.let { time(it) + if (r?.stale == true && r.day != null) ", quote from ${r.day}" else "" } ?: ""
+                        note = n.at?.let {
+                            time(it) + if (r?.stale == true && r.day != null) ", quote from ${r.day}" else ""
+                        } ?: ""
                     )
                     Stat("Day", pct(c.day), Modifier.weight(1f), tone(c.day), n.dayAbs?.let(::sign) ?: "")
                 }

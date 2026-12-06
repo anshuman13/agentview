@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { Ring, frame } from './stream.js';
+import { Ring } from './stream.js';
 import { GRACE_MS, RingGate } from './ringGate.js';
 
 describe('Ring', () => {

@@ -55,7 +55,8 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The turn's tasks from set_status as small lines, and on the right a button that opens the turn's tool calls on their own screen (web Transcript.tsx Tasks).
+// The turn's tasks from set_status as small lines, and on the right a button that opens the turn's tool calls on their
+// own screen (web Transcript.tsx Tasks).
 @Composable
 internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenWork: (String) -> Unit) {
     val steps = shownSteps(fold, live)
@@ -239,7 +240,8 @@ private fun StepLine(icon: @Composable () -> Unit, text: String, color: Color) =
         Text(text, style = Type.footnote, color = color)
     }
 
-// The working dots under a running turn, with how long it has run and the output tokens streamed so far (web Transcript.tsx Working).
+// The working dots under a running turn, with how long it has run and the output tokens streamed so far (web
+// Transcript.tsx Working).
 @Composable
 internal fun Working(hub: Hub) {
     val turn by hub.store.state.select { it.session?.turn }

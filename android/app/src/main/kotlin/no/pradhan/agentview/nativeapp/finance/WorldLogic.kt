@@ -5,6 +5,21 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+private const val PCT_SCALE = 10000
+private const val HUNDRED_D = 100.0
+private const val HUNDRED = 100
+private const val REF_GRACE_DAYS = 7L
+private const val DAYS_1M = 30L
+private const val DAYS_1Y = 365L
+private const val DAYS_5Y = 1826L
+private const val DAYS_10Y = 3652L
+private const val YEAR_CHARS = 4
+private const val META_SCALE = 4
+private const val META_REGION = 3
+private const val HEAT_MAX_STEP = 3
+private const val MICRO = 1e6
+private const val HEAT_FLAT_PCT = 0.25
+
 // shared/finance/world.ts: the view logic of the Markets page, tested on shared/fixtures/world.json.
 @Serializable
 data class ChangeQuote(val last: Double? = null, val dayPct: Double? = null, val day: String? = null)
@@ -23,9 +38,10 @@ private fun plusDays(day: String, n: Long) = LocalDate.parse(day).plusDays(n).to
 private fun pct(
     last: Double,
     ref: Double?
-) = if (ref == null || ref == 0.0) null else Math.round((last - ref) / ref * 10000) / 100.0
+) = if (ref == null || ref == 0.0) null else Math.round((last - ref) / ref * PCT_SCALE) / HUNDRED_D
 
-// Day, 1M, YTD, 1Y, 5Y and 10Y change in percent, counted back from the newest price day; null before the first stored day.
+// Day, 1M, YTD, 1Y, 5Y and 10Y change in percent, counted back from the newest price day; null before the first stored
+// day.
 fun changes(bars: List<Bar>, quote: ChangeQuote?, today: String): Changes {
     val rows = bars.filter { it.day <= today }.sortedBy { it.day }
     val top = rows.lastOrNull()
@@ -36,15 +52,16 @@ fun changes(bars: List<Bar>, quote: ChangeQuote?, today: String): Changes {
     val end = series.last()
     val before = series.dropLast(1)
     fun ref(target: String): Double? =
-        before.lastOrNull { it.day <= target }?.close ?: before.firstOrNull()?.takeIf { it.day <= plusDays(target, 7) }?.close
+        before.lastOrNull { it.day <= target }?.close
+            ?: before.firstOrNull()?.takeIf { it.day <= plusDays(target, REF_GRACE_DAYS) }?.close
     fun back(days: Long) = pct(end.close, ref(plusDays(end.day, -days)))
     return Changes(
         day = if (fresh && quote?.dayPct != null) quote.dayPct else pct(end.close, before.lastOrNull()?.close),
-        m1 = back(30),
-        ytd = pct(end.close, ref("${end.day.take(4).toInt() - 1}-12-31")),
-        y1 = back(365),
-        y5 = back(1826),
-        y10 = back(3652),
+        m1 = back(DAYS_1M),
+        ytd = pct(end.close, ref("${end.day.take(YEAR_CHARS).toInt() - 1}-12-31")),
+        y1 = back(DAYS_1Y),
+        y5 = back(DAYS_5Y),
+        y10 = back(DAYS_10Y),
     )
 }
 
@@ -104,38 +121,57 @@ fun parseWorld(body: String): WorldView = no.pradhan.agentview.nativeapp.net.pro
 
 data class WorldMeta(val secType: String, val kind: String, val region: String, val scale: Double)
 
-// Key, secType, kind, region and scale of every tracked entry in shared/finance/world.ts WORLD_UNIVERSE (the shared fixture guards the copy).
+// Key, secType, kind, region and scale of every tracked entry in shared/finance/world.ts WORLD_UNIVERSE (the shared
+// fixture guards the copy).
 val WORLD_META: Map<String, WorldMeta> = listOf(
-    "SPX.CBOE|IND|index|americas|1", "NDX.NASDAQ|IND|index|americas|1", "INDU.CME|IND|index|americas|1", "RUT.RUSSELL|IND|index|americas|1",
-    "SXXP.STOXX|IND|index|europe|1", "DAX.EUREX|IND|index|europe|1", "CAC40.MONEP|IND|index|europe|1", "UKX.FTSE|IND|index|europe|1",
-    "OBX.OSE|IND|index|europe|1", "OSEBX.OSE|IND|index|europe|1", "OMXS30.OMS|IND|index|europe|1", "OMXC25.OMXC|IND|index|europe|1",
-    "OMXH25.OMXH|IND|index|europe|1", "N225.OSE.JPN|IND|index|asia|1", "HSI.HKFE|IND|index|asia|1", "CSI300.SSE|IND|index|asia|1",
-    "K200.KSE|IND|index|asia|1", "TAIEX.TWSE|IND|index|asia|1", "NIFTY50.NSE|IND|index|asia|1", "IBOV.BOVESPA|IND|index|americas|1",
-    "URTH|STK|etf|americas|1", "ACWI|STK|etf|americas|1", "EXSA.IBIS|STK|etf|europe|1", "EWG|STK|etf|americas|1", "EWQ|STK|etf|americas|1",
-    "EWU|STK|etf|americas|1", "ENOR|STK|etf|americas|1", "EWD|STK|etf|americas|1", "EDEN|STK|etf|americas|1", "EFNL|STK|etf|americas|1",
-    "EWJ|STK|etf|americas|1", "EWH|STK|etf|americas|1", "ASHR|STK|etf|americas|1", "EWY|STK|etf|americas|1", "EWT|STK|etf|americas|1",
+    "SPX.CBOE|IND|index|americas|1", "NDX.NASDAQ|IND|index|americas|1", "INDU.CME|IND|index|americas|1",
+    "RUT.RUSSELL|IND|index|americas|1",
+    "SXXP.STOXX|IND|index|europe|1", "DAX.EUREX|IND|index|europe|1", "CAC40.MONEP|IND|index|europe|1",
+    "UKX.FTSE|IND|index|europe|1",
+    "OBX.OSE|IND|index|europe|1", "OSEBX.OSE|IND|index|europe|1", "OMXS30.OMS|IND|index|europe|1",
+    "OMXC25.OMXC|IND|index|europe|1",
+    "OMXH25.OMXH|IND|index|europe|1", "N225.OSE.JPN|IND|index|asia|1", "HSI.HKFE|IND|index|asia|1",
+    "CSI300.SSE|IND|index|asia|1",
+    "K200.KSE|IND|index|asia|1", "TAIEX.TWSE|IND|index|asia|1", "NIFTY50.NSE|IND|index|asia|1",
+    "IBOV.BOVESPA|IND|index|americas|1",
+    "URTH|STK|etf|americas|1", "ACWI|STK|etf|americas|1", "EXSA.IBIS|STK|etf|europe|1", "EWG|STK|etf|americas|1",
+    "EWQ|STK|etf|americas|1",
+    "EWU|STK|etf|americas|1", "ENOR|STK|etf|americas|1", "EWD|STK|etf|americas|1", "EDEN|STK|etf|americas|1",
+    "EFNL|STK|etf|americas|1",
+    "EWJ|STK|etf|americas|1", "EWH|STK|etf|americas|1", "ASHR|STK|etf|americas|1", "EWY|STK|etf|americas|1",
+    "EWT|STK|etf|americas|1",
     "INDA|STK|etf|americas|1", "EWZ|STK|etf|americas|1", "AAPL|STK|stock|americas|1", "MSFT|STK|stock|americas|1",
     "NVDA|STK|stock|americas|1", "GOOGL|STK|stock|americas|1", "AMZN|STK|stock|americas|1", "META|STK|stock|americas|1",
     "AVGO|STK|stock|americas|1", "TSLA|STK|stock|americas|1", "BRK B|STK|stock|americas|1", "JPM|STK|stock|americas|1",
     "LLY|STK|stock|americas|1", "V|STK|stock|americas|1", "WMT|STK|stock|americas|1", "XOM|STK|stock|americas|1",
     "ORCL|STK|stock|americas|1", "MA|STK|stock|americas|1", "COST|STK|stock|americas|1", "ASML.AEB|STK|stock|europe|1",
-    "SAP.IBIS|STK|stock|europe|1", "MC.SBF|STK|stock|europe|1", "NESN.EBS|STK|stock|europe|1", "ROP.EBS|STK|stock|europe|1",
-    "AZN.LSE|STK|stock|europe|1", "SHEL.LSE|STK|stock|europe|1", "SIE.IBIS|STK|stock|europe|1", "TTE.SBF|STK|stock|europe|1",
-    "NOVO.B.CPH|STK|stock|europe|1", "EQNR.OSE|STK|stock|europe|1", "DNB.OSE|STK|stock|europe|1", "ATCO.A.SFB|STK|stock|europe|1",
-    "INVE.B.SFB|STK|stock|europe|1", "2330.TWSE|STK|stock|asia|1", "005930.KRX|STK|stock|asia|1", "7203.TSEJ|STK|stock|asia|1",
-    "700.SEHK|STK|stock|asia|1", "9988.SEHK|STK|stock|asia|1", "6758.TSEJ|STK|stock|asia|1", "RELIANCE.NSE|STK|stock|asia|1",
+    "SAP.IBIS|STK|stock|europe|1", "MC.SBF|STK|stock|europe|1", "NESN.EBS|STK|stock|europe|1",
+    "ROP.EBS|STK|stock|europe|1",
+    "AZN.LSE|STK|stock|europe|1", "SHEL.LSE|STK|stock|europe|1", "SIE.IBIS|STK|stock|europe|1",
+    "TTE.SBF|STK|stock|europe|1",
+    "NOVO.B.CPH|STK|stock|europe|1", "EQNR.OSE|STK|stock|europe|1", "DNB.OSE|STK|stock|europe|1",
+    "ATCO.A.SFB|STK|stock|europe|1",
+    "INVE.B.SFB|STK|stock|europe|1", "2330.TWSE|STK|stock|asia|1", "005930.KRX|STK|stock|asia|1",
+    "7203.TSEJ|STK|stock|asia|1",
+    "700.SEHK|STK|stock|asia|1", "9988.SEHK|STK|stock|asia|1", "6758.TSEJ|STK|stock|asia|1",
+    "RELIANCE.NSE|STK|stock|asia|1",
     "2222.TADAWUL|STK|stock|asia|1", "600519.SEHKNTL|STK|stock|asia|1", "USD.NOK.IDEALPRO|CASH|fx|americas|1",
     "EUR.NOK.IDEALPRO|CASH|fx|americas|1", "EUR.USD.IDEALPRO|CASH|fx|americas|1", "TNX.CBOE|IND|rate|americas|0.1",
-    "COIL.IPE|FUT|commodity|americas|1", "XAUUSD.SMART|CMDTY|commodity|americas|1", "BTC.PAXOS|CRYPTO|crypto|americas|1",
-    "VIX.CBOE|IND|index|americas|1", "XLK|STK|etf|americas|1", "XLF|STK|etf|americas|1", "XLV|STK|etf|americas|1", "XLE|STK|etf|americas|1",
-    "XLI|STK|etf|americas|1", "XLY|STK|etf|americas|1", "XLP|STK|etf|americas|1", "XLU|STK|etf|americas|1", "XLB|STK|etf|americas|1",
+    "COIL.IPE|FUT|commodity|americas|1", "XAUUSD.SMART|CMDTY|commodity|americas|1",
+    "BTC.PAXOS|CRYPTO|crypto|americas|1",
+    "VIX.CBOE|IND|index|americas|1", "XLK|STK|etf|americas|1", "XLF|STK|etf|americas|1", "XLV|STK|etf|americas|1",
+    "XLE|STK|etf|americas|1",
+    "XLI|STK|etf|americas|1", "XLY|STK|etf|americas|1", "XLP|STK|etf|americas|1", "XLU|STK|etf|americas|1",
+    "XLB|STK|etf|americas|1",
     "XLRE|STK|etf|americas|1", "XLC|STK|etf|americas|1",
-).associate { line -> line.split("|").let { it[0] to WorldMeta(it[1], it[2], it[3], it[4].toDouble()) } }
+).associate { line ->
+    line.split("|").let { it[0] to WorldMeta(it[1], it[2], it[META_REGION], it[META_SCALE].toDouble()) }
+}
 
 private val REGION_ZONES =
     mapOf("asia" to "Asia/Kolkata", "europe" to "Europe/Berlin", "americas" to "America/New_York")
 private fun dayIn(at: Long, zone: String) = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).toLocalDate().toString()
-private fun r6(n: Double) = Math.round(n * 1e6) / 1e6
+private fun r6(n: Double) = Math.round(n * MICRO) / MICRO
 
 // Which detail page a key opens: "stock" for tracked stocks, ETFs and watchlist symbols, "instrument" for other tracked
 // keys, null when only the server knows (an opened instrument).
@@ -175,8 +211,10 @@ data class InstrumentNumbers(
     val historyFrom: String?,
 )
 
-// The instrument page's numbers: closes in display units (TNX as a yield), day to 10Y change, the 52-week range from the
-// closes and the latest price, and the first stored day when IB has less than 10 years. An opened instrument counts days in New York.
+// The instrument page's numbers: closes in display units (TNX as a yield), day to 10Y change, the 52-week range from
+// the
+// closes and the latest price, and the first stored day when IB has less than 10 years. An opened instrument counts
+// days in New York.
 fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers {
     val meta = WORLD_META[p.key]
     val scale = meta?.scale ?: 1.0
@@ -195,22 +233,26 @@ fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers {
             q?.let {
                 ChangeQuote(
                     last,
-                    if (it.change != null && prior != null && prior != 0.0) Math.round(it.change / prior * 10000) / 100.0 else null,
+                    if (it.change != null && prior != null && prior != 0.0) {
+                        Math.round(it.change / prior * PCT_SCALE) / HUNDRED_D
+                    } else {
+                        null
+                    },
                     dayIn(it.at, zone)
                 )
             },
             today
         )
     }
-    val year = bars.filter { it.day > plusDays(today, -365) }.map { it.close } + listOfNotNull(last)
+    val year = bars.filter { it.day > plusDays(today, -DAYS_1Y) }.map { it.close } + listOfNotNull(last)
     val high52 = year.maxOrNull()
     val low52 = year.minOrNull()
     fun from(
         ref: Double?
-    ) = if (last != null && ref != null && ref != 0.0) Math.round((last - ref) / ref * 10000) / 100.0 else null
+    ) = if (last != null && ref != null && ref != 0.0) Math.round((last - ref) / ref * PCT_SCALE) / HUNDRED_D else null
     return InstrumentNumbers(
         last, p.row?.at ?: q?.at, dayAbs, ch, bars, high52, low52, from(high52), from(low52),
-        p.historyFrom?.takeIf { it > plusDays(today, -3652) },
+        p.historyFrom?.takeIf { it > plusDays(today, -DAYS_10Y) },
     )
 }
 
@@ -218,13 +260,14 @@ fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers {
 fun heatStep(dayPct: Double?): Int {
     if (dayPct == null) return 0
     val a = Math.abs(dayPct)
-    val step = if (a < 0.25) 0 else if (a < 1) 1 else if (a < 2) 2 else 3
+    val step = if (a < HEAT_FLAT_PCT) 0 else if (a < 1) 1 else if (a < 2) 2 else HEAT_MAX_STEP
     return if (dayPct < 0) -step else step
 }
 
 data class Movers(val gainers: List<WorldRow>, val losers: List<WorldRow>)
 
-// Top gainers and losers by day % among the biggest companies plus watchlist stocks, from each listing's latest session.
+// Top gainers and losers by day % among the biggest companies plus watchlist stocks, from each listing's latest
+// session.
 fun movers(view: WorldView, n: Int, watchlist: List<WorldRow> = emptyList()): Movers {
     val rows = (view.companies.rows + watchlist).filter {
         it.kind == "stock" && it.status == "ok" && !it.stale && it.changes.day != null
@@ -267,7 +310,7 @@ data class Tile(val key: String, val value: Double)
 @Serializable
 data class Rect(val key: String, val x: Double, val y: Double, val w: Double, val h: Double)
 
-private fun r2(n: Double) = Math.round(n * 100) / 100.0
+private fun r2(n: Double) = Math.round(n * HUNDRED) / HUNDRED_D
 
 private fun worst(row: List<Double>, side: Double): Double {
     val s = row.fold(0.0) { a, b -> a + b }

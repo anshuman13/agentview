@@ -20,7 +20,8 @@ import no.pradhan.agentview.nativeapp.ui.plural
 
 class SeenMark(val id: String, val value: Long, val at: Long, val sent: Boolean)
 
-// web shared/chat/seen.ts: the server's seen times with each local mark applied that its POST has not confirmed, or that was made once the load began.
+// web shared/chat/seen.ts: the server's seen times with each local mark applied that its POST has not confirmed, or
+// that was made once the load began.
 fun mergeSeen(server: Map<String, Long>, marks: List<SeenMark>, startedAt: Long): Map<String, Long> =
     server + marks.filter { !it.sent || it.at >= startedAt }.associate { it.id to it.value }
 

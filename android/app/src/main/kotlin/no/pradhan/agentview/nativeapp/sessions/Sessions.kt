@@ -124,7 +124,12 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit) {
     dialogs.Show(hub)
 }
 
-private class SessionsFilters(private val text: MutableState<String>, private val statusState: MutableState<StatusFilter>, private val idle: MutableState<Boolean>, private val repo: MutableState<String?>) {
+private class SessionsFilters(
+    private val text: MutableState<String>,
+    private val statusState: MutableState<StatusFilter>,
+    private val idle: MutableState<Boolean>,
+    private val repo: MutableState<String?>
+) {
     var filter by text
     var status by statusState
     var showIdle by idle
@@ -149,7 +154,7 @@ private fun rememberMessageHits(hub: Hub, filter: String): List<MessageHit> {
             hits = emptyList()
             return@LaunchedEffect
         }
-        delay(400)
+        delay(SEARCH_DEBOUNCE_MS)
         hits = runCatching { hub.searchMessages(q) }.getOrDefault(emptyList())
     }
     return hits
@@ -199,7 +204,11 @@ private fun RepoSessions(repo: RepoGroup, rows: ChatRows, filters: SessionsFilte
             }.filter { status.matches(it.state(rows.saved, rows.seen, rows.live)) }
             if (items.isEmpty()) {
                 EmptyState(
-                    if (filters.byStatus) "No ${status.label.lowercase()} chats in ${repo.name}" else "No chats in ${repo.name} yet",
+                    if (filters.byStatus) {
+                        "No ${status.label.lowercase()} chats in ${repo.name}"
+                    } else {
+                        "No chats in ${repo.name} yet"
+                    },
                     icon = "comment-discussion",
                     small = false,
                     action = {
@@ -410,7 +419,11 @@ private fun SessionsList(
             item(key = "recent-head") { SectionHeader(if (filter.isBlank()) "Recent" else "Chats") }
             lazyGroup(recentRows, { "rc-${it.key}" }) { rows.Row(it) }
         }
-        val repoRows = if (filters.showIdle || filter.isNotBlank()) busy + idle.sortedBy { it.name.lowercase() } else busy
+        val repoRows = if (filters.showIdle || filter.isNotBlank()) {
+            busy + idle.sortedBy { it.name.lowercase() }
+        } else {
+            busy
+        }
         if ((repoRows.isNotEmpty() || idle.isNotEmpty())) {
             item(
                 key = "repos-head"
@@ -461,7 +474,8 @@ private fun SessionsList(
     }
 }
 
-// The archived chats (web Bin.tsx), folded on every open of the page; while searching, only the matching ones behind "Show N in the bin".
+// The archived chats (web Bin.tsx), folded on every open of the page; while searching, only the matching ones behind
+// "Show N in the bin".
 private fun LazyListScope.binRows(
     rows: ChatRows,
     bin: List<BinnedSession>,
@@ -556,3 +570,5 @@ private fun LazyListScope.messageHits(rows: ChatRows, hits: List<MessageHit>, fi
         )
     }
 }
+
+private const val SEARCH_DEBOUNCE_MS = 400L

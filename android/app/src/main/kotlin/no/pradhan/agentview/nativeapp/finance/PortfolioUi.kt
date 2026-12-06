@@ -32,6 +32,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 
+private const val REBASE_START = 100
+
 // Value chart and portfolio detail (web/src/finance/Portfolio.tsx).
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
@@ -129,7 +131,7 @@ private fun VsIndexes(hub: Hub, data: FinanceData, range: String, today: String)
             ) {
                 lines.forEach { l ->
                     val last = l.points.lastOrNull()?.close ?: return@forEach
-                    val d = last - 100
+                    val d = last - REBASE_START
                     Text(
                         "${l.key} ${if (d > 0) "+" else ""}${one(d)}%",
                         style = Type.callout.merge(tnum),

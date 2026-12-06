@@ -40,7 +40,8 @@ internal suspend fun Hub.attachUri(uri: String): String? {
     return attach("shared.${mime.substringAfter('/', "jpg").substringBefore('+')}", mime, bytes)
 }
 
-// Files each shared image or PDF as a trip receipt (the server picks the trip by date) and opens Travel; no chat needed.
+// Files each shared image or PDF as a trip receipt (the server picks the trip by date) and opens Travel; no chat
+// needed.
 fun Hub.shareToTravel(item: SharedItem) {
     if (readOnly) {
         notify(READ_ONLY_SENT)
@@ -170,7 +171,8 @@ fun Hub.saveMemory(path: String, text: String, failure: String, done: (String?) 
         done
     )
 
-// web chatActions.ts forgetMemory: deletes a memory file and its MEMORY.md lines; Undo puts them back, then runs `restored`. `done` gets true once the file is gone.
+// web chatActions.ts forgetMemory: deletes a memory file and its MEMORY.md lines; Undo puts them back, then runs
+// `restored`. `done` gets true once the file is gone.
 fun Hub.forgetMemory(file: MemoryFile, restored: () -> Unit, done: (Boolean) -> Unit) =
     write(
         "/api/memory/remove",
@@ -202,7 +204,11 @@ fun <T> Hub.write(path: String, body: String, failure: String, parse: (String) -
     writes.run(failure, { out = parse(api.post(path, body, pageChat)) }) { done(if (it) out else null) }
 }
 
-private fun Hub.transcriptSync(done: (Boolean) -> Unit, failure: String = "Transcript sync failed", block: suspend () -> Unit) {
+private fun Hub.transcriptSync(
+    done: (Boolean) -> Unit,
+    failure: String = "Transcript sync failed",
+    block: suspend () -> Unit
+) {
     writes.run(failure, {
         try {
             block()

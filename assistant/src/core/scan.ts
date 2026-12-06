@@ -5,7 +5,7 @@ import { loop, once } from './once.js';
 import { hm, inWeekHours, workSlotDue } from './time.js';
 import { MIN } from '../../../shared/time.js';
 import type { ScanHealth } from '../../../shared/hub/types.js';
-import { pausedScans } from './claude.js';
+import { pausedScans, type Paused } from './claude.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 
 export type Counts = Record<string, number>;
@@ -138,14 +138,19 @@ export async function checkStalls(
     const ok = h?.ok ?? 0;
     if (now - Math.max(ok, dayStart, since) < STALL || getMeta(db, `stall:${name}`) === String(ok)) continue;
     note(db, name, { stalled: Math.max(ok, dayStart, since) });
-    const p = paused.find((x) => x.scan === name.split(':')[0]);
-    const reason = p
-      ? `paused: usage limit until ${hm(p.until)}`
-      : h?.error && (h.failed ?? 0) > ok
-        ? h.error
-        : `no success since ${ok ? hm(ok) : 'the hub started'}`;
+    const reason = stallReason(
+      paused.find((x) => x.scan === name.split(':')[0]),
+      h,
+      ok,
+    );
     if (await push(`${name} scan stalled`, '', reason, '')) setMeta(db, `stall:${name}`, String(ok));
   }
+}
+
+function stallReason(p: Paused | undefined, h: ScanHealth | undefined, ok: number) {
+  if (p) return `paused: usage limit until ${hm(p.until)}`;
+  if (h?.error && (h.failed ?? 0) > ok) return h.error;
+  return `no success since ${ok ? hm(ok) : 'the hub started'}`;
 }
 
 export function startStallWatch(db: () => Database, sources: Record<string, () => boolean>) {

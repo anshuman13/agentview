@@ -215,9 +215,10 @@ describe('Codex sub-agents on reload', () => {
   it('rebuilds the same agent rows from thread/read of the receiver threads', async () => {
     const reads: string[] = [];
     const rpc = {
-      request: async <T>(_m: string, p: { threadId: string }) => (
-        reads.push(p.threadId), { thread: p.threadId === 't1' ? main : child } as T
-      ),
+      request: async <T>(_m: string, p: { threadId: string }) => {
+        reads.push(p.threadId);
+        return { thread: p.threadId === 't1' ? main : child } as T;
+      },
     };
     const events = (await readThread(rpc, 't1'))!;
     expect(reads).toEqual(['t1', 'a1']);

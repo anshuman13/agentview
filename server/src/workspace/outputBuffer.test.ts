@@ -40,7 +40,7 @@ describe('OutputBuffer', () => {
   });
 
   it('trims only past 2x max, back to max on a line boundary', () => {
-    const b = new OutputBuffer(10, 10, () => {});
+    const b = new OutputBuffer(10, 10, () => undefined);
     b.push('aaaa\nbbbb\n');
     b.flush();
     b.push('cccc\n');

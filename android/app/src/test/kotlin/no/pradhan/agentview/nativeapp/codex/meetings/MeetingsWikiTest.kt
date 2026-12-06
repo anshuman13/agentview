@@ -85,11 +85,26 @@ private fun act(id: String, status: String, meeting: String, vararg v: Pair<Stri
     *v
 )
 
-private fun meeting(id: String, title: String, start: Long, end: Long = start + 3_600_000, vararg v: Pair<String, Any?>) =
+private fun meeting(
+    id: String,
+    title: String,
+    start: Long,
+    end: Long = start + 3_600_000,
+    vararg v: Pair<String, Any?>
+) =
     row("meetings", id, WORK, "title" to title, "starts_at" to start, "ends_at" to end, *v)
 
-private fun fact(id: String, text: String, page: String? = "p1", heading: String? = "Rules", vararg v: Pair<String, Any?>) =
-    row("facts", id, WORK, "text" to text, "page_id" to page, "heading" to heading, "state" to "live", "at" to NOW - 1000, *v)
+private fun fact(
+    id: String,
+    text: String,
+    page: String? = "p1",
+    heading: String? = "Rules",
+    vararg v: Pair<String, Any?>
+) =
+    row(
+        "facts", id, WORK, "text" to text, "page_id" to page, "heading" to heading, "state" to "live",
+        "at" to NOW - 1000, *v
+    )
 
 class MeetingsWikiTest {
     @Before fun zone() { codexZone = ZoneId.of("UTC") }
@@ -282,7 +297,10 @@ class MeetingsWikiTest {
             WORK,
             f = mapOf(
                 "kind" to JsonPrimitive("waiting"),
-                "text" to JsonPrimitive("[{\"thread\":\"t\",\"url\":\"https://x.test\",\"to\":\"Dee\",\"subject\":\"Quote\",\"sent_at\":${NOW - DAY_MS}}]")
+                "text" to JsonPrimitive(
+                    "[{\"thread\":\"t\",\"url\":\"https://x.test\",\"to\":\"Dee\",\"subject\":\"Quote\"," +
+                        "\"sent_at\":${NOW - DAY_MS}}]"
+                )
             )
         )
         val g = waitingByPerson(listOf(a, b, done), listOf(mail), null, NOW)
@@ -303,7 +321,10 @@ class MeetingsWikiTest {
             WORK,
             f = mapOf(
                 "kind" to JsonPrimitive("waiting"),
-                "text" to JsonPrimitive("[{\"thread\":\"t1\",\"to\":\"ana\",\"subject\":\" Budget Q1 \"},{\"thread\":\"t2\",\"to\":\"ana\",\"subject\":\"  \"}]")
+                "text" to JsonPrimitive(
+                    "[{\"thread\":\"t1\",\"to\":\"ana\",\"subject\":\" Budget Q1 \"}," +
+                        "{\"thread\":\"t2\",\"to\":\"ana\",\"subject\":\"  \"}]"
+                )
             )
         )
         assertEquals(listOf("Budget Q1"), unanswered(listOf(mail)).map { it.subject })
@@ -317,7 +338,9 @@ class MeetingsWikiTest {
             WORK,
             f = mapOf(
                 "kind" to JsonPrimitive("waiting"),
-                "text" to JsonPrimitive("[{\"thread\":\"t\",\"to\":\" Ana \",\"subject\":\"Budget\",\"sent_at\":${NOW - DAY_MS}}]")
+                "text" to JsonPrimitive(
+                    "[{\"thread\":\"t\",\"to\":\" Ana \",\"subject\":\"Budget\",\"sent_at\":${NOW - DAY_MS}}]"
+                )
             )
         )
         val g = waitingByPerson(listOf(a), listOf(mail), null, NOW)
@@ -675,7 +698,8 @@ class MeetingsWikiTest {
     }
 
     @Test fun theStoreKeepsWikiAndJobRows() {
-        val body = """{"table":"jobs","id":"j","profile":"work","deleted":false,"updated_at":5,"version":1,"fields":{"name":"Digest","enabled":1},"field_times":{"name":5,"enabled":5}}"""
+        val body = """{"table":"jobs","id":"j","profile":"work","deleted":false,"updated_at":5,"version":1,""" +
+            """"fields":{"name":"Digest","enabled":1},"field_times":{"name":5,"enabled":5}}"""
         val r = parseRow(
             kotlinx.serialization.json.Json.parseToJsonElement(body) as kotlinx.serialization.json.JsonObject
         )!!

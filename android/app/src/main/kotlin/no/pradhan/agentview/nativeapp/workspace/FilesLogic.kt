@@ -44,7 +44,8 @@ fun parentOf(path: String) = path.substringBeforeLast('/', "")
 
 data class PathCopies(val absolute: String, val relative: String?, val name: String)
 
-// web/src/workspace/files/copyPathLogic.ts: a path in full, relative to the chat's folder (null outside it) and as a name.
+// web/src/workspace/files/copyPathLogic.ts: a path in full, relative to the chat's folder (null outside it) and as a
+// name.
 fun pathCopies(path: String, cwd: String): PathCopies {
     if (path.startsWith("~/") || (cwd.isEmpty() && !path.startsWith("/"))) {
         return PathCopies(
@@ -97,11 +98,14 @@ private fun re(p: String) = Regex(p, RegexOption.IGNORE_CASE)
 
 private val BY_NAME = mapOf(
     "package.json" to Kind(FileHue.Green, "json"), "package-lock.json" to Kind(FileHue.Gray, "json"),
-    "yarn.lock" to Kind(FileHue.Gray, "lock"), "pnpm-lock.yaml" to Kind(FileHue.Gray, "lock"), "cargo.lock" to Kind(FileHue.Gray, "lock"),
-    "poetry.lock" to Kind(FileHue.Gray, "lock"), "uv.lock" to Kind(FileHue.Gray, "lock"), "go.sum" to Kind(FileHue.Gray, "lock"),
-    "dockerfile" to Kind(FileHue.Blue, "docker"), "makefile" to Kind(FileHue.Gray, "make"), "license" to Kind(FileHue.Yellow, "lic"),
+    "yarn.lock" to Kind(FileHue.Gray, "lock"), "pnpm-lock.yaml" to Kind(FileHue.Gray, "lock"),
+    "cargo.lock" to Kind(FileHue.Gray, "lock"), "poetry.lock" to Kind(FileHue.Gray, "lock"),
+    "uv.lock" to Kind(FileHue.Gray, "lock"), "go.sum" to Kind(FileHue.Gray, "lock"),
+    "dockerfile" to Kind(FileHue.Blue, "docker"), "makefile" to Kind(FileHue.Gray, "make"),
+    "license" to Kind(FileHue.Yellow, "lic"),
     ".gitignore" to Kind(FileHue.Gray, "git"), ".gitattributes" to Kind(FileHue.Gray, "git"),
-    ".npmrc" to Kind(FileHue.Gray, "cfg"), ".nvmrc" to Kind(FileHue.Gray, "cfg"), ".editorconfig" to Kind(FileHue.Gray, "cfg"),
+    ".npmrc" to Kind(FileHue.Gray, "cfg"), ".nvmrc" to Kind(FileHue.Gray, "cfg"),
+    ".editorconfig" to Kind(FileHue.Gray, "cfg"),
     ".prettierrc" to Kind(FileHue.Gray, "cfg"), ".eslintrc" to Kind(FileHue.Gray, "cfg"),
     "procfile" to Kind(FileHue.Gray, "proc"),
 )
@@ -145,12 +149,14 @@ private fun fileKind(name: String): Pair<Kind?, String> {
 
 fun fileHue(name: String) = fileKind(name).first?.hue ?: FileHue.Gray
 
+private const val EXT_TAG_MAX = 4
+
 // The short whole-word label shown as a file's icon.
 fun fileTag(name: String): String {
     val (kind, base) = fileKind(name)
     kind?.label?.let { return it }
     val ext = if (base.indexOf('.') > 0) base.substringAfterLast('.') else ""
-    return if (ext.isNotEmpty() && (kind != null || ext.length <= 4)) ext else "file"
+    return if (ext.isNotEmpty() && (kind != null || ext.length <= EXT_TAG_MAX)) ext else "file"
 }
 
 fun isMarkdown(path: String) = Regex("\\.(md|markdown|mdx)$", RegexOption.IGNORE_CASE).containsMatchIn(path)
@@ -167,13 +173,20 @@ fun isSpecPath(path: String) = SPEC_PATH.containsMatchIn(path)
 
 private val KIRO_FOLDER = Regex("(?:^|/)\\.kiro/specs/([^/]+)/")
 
-fun specSlug(path: String) = KIRO_FOLDER.find(path)?.groupValues?.get(1) ?: path.substringAfterLast('/').replace(Regex("\\.\\w+$"), "")
+fun specSlug(path: String) =
+    KIRO_FOLDER.find(path)?.groupValues?.get(1) ?: path.substringAfterLast('/').replace(Regex("\\.\\w+$"), "")
 
 private fun taskLines(markdown: String): List<Pair<String, MatchResult?>> {
     var fence = ""
     return markdown.split(Regex("\r?\n")).map { line ->
         val mark = FENCE.find(line)?.groupValues?.get(1)
-        if (mark != null) fence = if (fence.isEmpty()) mark else if (mark[0] == fence[0] && mark.length >= fence.length) "" else fence
+        if (mark != null) {
+            fence = when {
+                fence.isEmpty() -> mark
+                mark[0] == fence[0] && mark.length >= fence.length -> ""
+                else -> fence
+            }
+        }
         line to (if (fence.isEmpty() && mark == null) SPEC_TASK.find(line) else null)
     }
 }
@@ -199,9 +212,17 @@ fun specProgress(tasks: List<SpecTask>): String {
     return "${tasks.count { it.done }} of ${tasks.size} done" + if (doing > 0) " · $doing in progress" else ""
 }
 
-fun startTaskPrompt(t: SpecTask, path: String) = "Do task ${t.n} in $path: ${t.text}. While you work, append \" (in progress)\" to its line. When done, tick its box and remove that suffix in one edit before moving on."
+fun startTaskPrompt(t: SpecTask, path: String) =
+    "Do task ${t.n} in $path: ${t.text}. While you work, append \" (in progress)\" to its line. When done, tick " +
+        "its box and remove that suffix in one edit before moving on."
 
-fun specPrompt(request: String) = "Write a spec for the request below in .agentview/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (`- [ ]` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with \" (in progress)\".\n\nRequest: $request"
+fun specPrompt(request: String) =
+    "Write a spec for the request below in .agentview/specs/<slug>.md with three sections: Requirements (numbered, " +
+        "each with testable acceptance criteria), Design, and Tasks (`- [ ]` lines, each one small step). When the " +
+        "change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 " +
+        "nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec " +
+        "is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and " +
+        "mark the one you are on with \" (in progress)\".\n\nRequest: $request"
 
 // shared/text/linesQuote.ts: the composer text for lines picked in a file, `path:start-end` and the lines as a quote.
 fun linesQuote(path: String, start: Int, end: Int, text: String): String {
@@ -210,5 +231,6 @@ fun linesQuote(path: String, start: Int, end: Int, text: String): String {
     return "`$path:$where`\n" + lines.joinToString("\n")
 }
 
-// web/src/workspace/files/copyPathLogic.ts mentionOf: the path as an @ mention for the composer, relative to the chat's folder when it can be.
+// web/src/workspace/files/copyPathLogic.ts mentionOf: the path as an @ mention for the composer, relative to the chat's
+// folder when it can be.
 fun mentionOf(path: String, cwd: String): String = pathCopies(path, cwd).let { "@" + (it.relative ?: it.absolute) }

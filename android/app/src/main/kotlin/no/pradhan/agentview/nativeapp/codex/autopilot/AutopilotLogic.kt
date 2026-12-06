@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.codex.AssistantRemote
+import no.pradhan.agentview.nativeapp.codex.NOON
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.atHour
 import no.pradhan.agentview.nativeapp.codex.clock
@@ -70,7 +71,7 @@ import no.pradhan.agentview.nativeapp.codex.jobs.money as usd
 fun parseAutopilot(body: String): AutopilotState = protocolJson.decodeFromString(AutopilotState.serializer(), body)
 
 fun autopilotWhen(t: Long, now: Long) = if (t >= dayStart(now)) clock(t) else dayLabel(t)
-fun autopilotDay(d: String): String = runCatching { dayLabel(atHour(LocalDate.parse(d), 12)) }.getOrDefault(d)
+fun autopilotDay(d: String): String = runCatching { dayLabel(atHour(LocalDate.parse(d), NOON)) }.getOrDefault(d)
 
 fun modeLine(s: AutopilotState, waiting: Int): String {
     val a = s.config.away
@@ -104,7 +105,8 @@ fun spendLine(s: AutopilotState): String {
     if (w.models.isEmpty()) return ""
     val by = w.models.joinToString(", ") { "${modelName(it.model)} ${usd(it.usd)}" }
     val jobs = w.jobs.values.sum()
-    return "Hub Claude use: today ${usd(sp.today.usd)} · 7 days ${usd(w.usd)} ($by)" + if (jobs > 0) " · jobs ${usd(jobs)}" else ""
+    val jobsText = if (jobs > 0) " · jobs ${usd(jobs)}" else ""
+    return "Hub Claude use: today ${usd(sp.today.usd)} · 7 days ${usd(w.usd)} ($by)$jobsText"
 }
 
 fun awayValue(s: AutopilotState) = s.config.away.let {
@@ -147,7 +149,9 @@ fun activityValue(s: AutopilotState, now: Long): String {
 // A held reply whose ask I closed or dismissed is no longer waiting on me.
 fun replyBadge(r: AutopilotReply, items: List<Row>): Pair<String, String> {
     val item = if (r.status == "held") items.firstOrNull { it.id == r.id && it.source == "slack" } else null
-    if (item != null && item.status != "suggested" && item.status != "open") return if (item.status == "dismissed") "Skipped" to "skipped" else "Done" to "done"
+    if (item != null && item.status != "suggested" && item.status != "open") {
+        return if (item.status == "dismissed") "Skipped" to "skipped" else "Done" to "done"
+    }
     return when (r.status) {
         "held" -> "Held" to "waiting"
         "sent" -> "Sent" to "sent"

@@ -54,7 +54,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 
-// Terminal (web/src/workspace/terminal/Terminal.tsx): the chat's shells as a read view of their output, with a line input and the phone keys.
+// Terminal (web/src/workspace/terminal/Terminal.tsx): the chat's shells as a read view of their output, with a line
+// input and the phone keys.
 @Composable
 fun TerminalScreen(hub: Hub, onBack: () -> Unit) {
     val shownId by hub.store.state.select { it.shownId }

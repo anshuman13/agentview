@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 import { advanceTimersByTimeAsync } from '../../../testing.js';
 import * as notify from '../integrations/notify.js';
+import type { AgentSession } from '../session/session.js';
 
 const saveAndExit = vi.fn();
 vi.mock('./persist.js', () => ({ saveAndExit, remember: vi.fn() }));
@@ -19,13 +20,23 @@ const chat = (id: string, running: boolean) =>
     title: `Chat ${id}`,
     state: { session: { running }, pending: [], events: [] },
     driver: { runningTasks: () => [] },
-  }) as any;
-const post = vi.spyOn(notify, 'post').mockImplementation(() => {});
+  }) as unknown as AgentSession;
+const post = vi.spyOn(notify, 'post').mockImplementation(() => undefined);
+const watcher = {
+  close() {
+    /* nothing to stop */
+  },
+};
+const liveChat = (id: string) => {
+  const l = live.get(id);
+  if (!l) throw new Error(`no live chat ${id}`);
+  return l.chat;
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
   apis.add(send);
-  live.set('a', { chat: chat('a', true), watcher: { close() {} } });
+  live.set('a', { chat: chat('a', true), watcher });
 });
 
 afterEach(() => {
@@ -47,24 +58,24 @@ it('waits for a busy chat and restarts within a second of it going idle', async 
   expect(sent).toEqual([{ type: 'restarting', waitingOn: [a] }]);
   await advanceTimersByTimeAsync(2000);
   expect(sent).toHaveLength(1);
-  live.set('b', { chat: chat('b', true), watcher: { close() {} } });
+  live.set('b', { chat: chat('b', true), watcher });
   await advanceTimersByTimeAsync(1000);
   expect(sent).toEqual([
     { type: 'restarting', waitingOn: [a] },
     { type: 'restarting', waitingOn: [a, { id: 'b', title: 'Chat b', why: 'turn running' }] },
   ]);
-  live.get('b')!.chat.state.session.running = false;
+  liveChat('b').state.session.running = false;
   await advanceTimersByTimeAsync(2000);
   expect(saveAndExit).not.toHaveBeenCalled();
   expect(restartStatus().waitingOn).toHaveLength(1);
-  live.get('a')!.chat.state.session.running = false;
+  liveChat('a').state.session.running = false;
   await advanceTimersByTimeAsync(1000);
   expect(saveAndExit).toHaveBeenCalled();
 });
 
 it('cancels at the deadline instead of restarting', async () => {
   const release = vi.fn();
-  Object.assign(live.get('a')!.chat, { build: { release } });
+  Object.assign(liveChat('a'), { build: { release } });
   restart(false, true, 60_000);
   expect(runs.holdSteps).toBe(true);
   await advanceTimersByTimeAsync(61_000);
@@ -86,7 +97,7 @@ it('restarts at once with now and stops waiting when cancelled', async () => {
   restart(false, true);
   expect(cancelRestart()).toEqual({ restarting: false });
   expect(sent).toContainEqual({ type: 'restart_cancelled', text: 'Restart cancelled' });
-  live.get('a')!.chat.state.session.running = false;
+  liveChat('a').state.session.running = false;
   await advanceTimersByTimeAsync(2000);
   expect(saveAndExit).not.toHaveBeenCalled();
   expect(post).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { run } from './slack.js';
+import { run } from './run.js';
 
 const SLACK = 'mcp__claude_ai_Slack__';
 

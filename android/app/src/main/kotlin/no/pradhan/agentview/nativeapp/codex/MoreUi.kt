@@ -31,7 +31,8 @@ import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 
-// What the meetings and wiki pages share: Raise and points, pinned text, open questions, Prep groups, the Series page and Review mode.
+// What the meetings and wiki pages share: Raise and points, pinned text, open questions, Prep groups, the Series page
+// and Review mode.
 class CodexOps(val points: PointActions, val goals: GoalActions, val review: ReviewOps, val replies: ReplyOps)
 
 @Composable

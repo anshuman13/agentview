@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { Account, Capabilities, Effort, McpServer, Provider } from '../../../../shared/protocol.js';
+import type { Account, Capabilities, McpServer, Provider } from '../../../../shared/protocol.js';
 import { reviewPrompt } from '../../../../shared/build/reviewPrompt.js';
 import { errText } from '../../../../shared/util.js';
-import type { AgentDriver, AgentHost, Decision, DriverFactory, History } from '../types.js';
+import type { AgentDriver, AgentHost, DriverFactory, History } from '../types.js';
 import {
   answersFor,
   askFor,
@@ -140,7 +140,9 @@ export class CodexDriver implements AgentDriver {
     return [];
   }
 
-  setAccount() {}
+  setAccount() {
+    // Codex runs on one account, so there is nothing to move.
+  }
 
   limitHit() {
     return null;
@@ -266,7 +268,9 @@ export class CodexDriver implements AgentDriver {
       const now = Date.now();
       if (!lastRead || now - lastRead.at >= USAGE_TTL) {
         const fresh = { at: now, read: rpc.request<{ rateLimits: RateLimits }>('account/rateLimits/read') };
-        fresh.read.catch(() => lastRead === fresh && (lastRead = null));
+        fresh.read.catch(() => {
+          if (lastRead === fresh) lastRead = null;
+        });
         lastRead = fresh;
       }
       const { rateLimits } = await lastRead.read;
@@ -289,7 +293,7 @@ export class CodexDriver implements AgentDriver {
     else if (method === 'account/rateLimits/updated')
       return this.host.setSession({ usage: planUsage(params.rateLimits) });
     try {
-      this.stream.handle(method, params);
+      void this.stream.handle(method, params);
     } catch (err) {
       process.stderr.write(`codex ${method} failed: ${err instanceof Error ? err.stack : String(err)}\n`);
     }
@@ -511,9 +515,13 @@ export class CodexDriver implements AgentDriver {
     return { model };
   }
 
-  async setEffort() {}
+  async setEffort() {
+    // Each turn reads the effort from the session.
+  }
 
-  async setPermissionMode() {}
+  async setPermissionMode() {
+    // Each turn reads the mode from the session.
+  }
 
   async allow() {
     return false;
@@ -668,7 +676,9 @@ export class CodexDriver implements AgentDriver {
     }, SPARE_MS);
   }
 
-  watchHistory() {}
+  watchHistory() {
+    // Codex history is only read on demand, through loadHistory.
+  }
 
   settled() {
     if (this.threadId) void noteThread(this.threadId, { cwd: this.host.cwd });

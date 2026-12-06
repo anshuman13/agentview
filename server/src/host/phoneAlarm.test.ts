@@ -36,7 +36,7 @@ describe('host phone alarm', () => {
     const sent = connect();
     const ask = async (r: object) => {
       const out = phoneAlarm({ time: '07:30' });
-      alarmResult({ op: 'alarm_result', id: sent.at(-1)!.alarm.id, ok: true, ...r });
+      alarmResult({ op: 'alarm_result', id: sent[sent.length - 1].alarm.id, ok: true, ...r });
       return out;
     };
     expect(await ask({})).toBe('Set on the phone');
@@ -63,7 +63,15 @@ describe('host phone alarm', () => {
 
 describe('alarmPhone', () => {
   const client = (c: Partial<Client>) =>
-    ({ send: () => {}, sendRaw: () => {}, view: '', app: false, readOnly: false, opened: 0, ...c }) as Client;
+    ({
+      send: () => undefined,
+      sendRaw: () => undefined,
+      view: '',
+      app: false,
+      readOnly: false,
+      opened: 0,
+      ...c,
+    }) as Client;
 
   it('picks the latest opened phone app, the later one on a tie', () => {
     const a = client({ app: true, opened: 5 });

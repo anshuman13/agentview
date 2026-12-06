@@ -1,7 +1,7 @@
 import { Database, type Statement } from 'bun:sqlite';
-import path from 'path';
-import os from 'os';
-import fs from 'fs';
+import path from 'node:path';
+import os from 'node:os';
+import fs from 'node:fs';
 import { TABLES } from '../../../shared/tables.js';
 
 export const DB_DIR = path.join(os.homedir(), '.agentview', 'assistant');
@@ -210,9 +210,15 @@ const statements = new WeakMap<Database, Map<string, Statement>>();
 
 export function stmt(db: Database, sql: string): Statement {
   let cache = statements.get(db);
-  if (!cache) statements.set(db, (cache = new Map()));
+  if (!cache) {
+    cache = new Map();
+    statements.set(db, cache);
+  }
   let st = cache.get(sql);
-  if (!st) cache.set(sql, (st = db.prepare(sql)));
+  if (!st) {
+    st = db.prepare(sql);
+    cache.set(sql, st);
+  }
   return st;
 }
 

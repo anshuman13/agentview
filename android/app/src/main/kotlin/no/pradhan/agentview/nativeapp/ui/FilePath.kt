@@ -14,13 +14,17 @@ private val LINK_PATH = pathRegex("\\n")
 private val URL_SCHEME = Regex("^[a-z][a-z0-9+.-]*:", RegexOption.IGNORE_CASE)
 private val BARE_FILE = Regex("""\.(md|markdown|mdx|csv|tsv)$""", RegexOption.IGNORE_CASE)
 
-// A file path a reply names (web filePath in md.ts), checked by shared/fixtures/file-path.json. A link target may hold spaces.
+// The regex group that holds the line number when the second form of the path matched.
+private const val LINK_LINE_GROUP = 3
+
+// A file path a reply names (web filePath in md.ts), checked by shared/fixtures/file-path.json. A link target may hold
+// spaces.
 fun filePath(text: String, link: Boolean = false): FilePath? {
     val m = (if (link) LINK_PATH else CODE_PATH).matchEntire(text.trim()) ?: return null
     val path = m.groupValues[1]
     if (URL_SCHEME.containsMatchIn(text) || "//" in path) return null
     if ('/' !in path && !BARE_FILE.containsMatchIn(path)) return null
-    val line = (m.groups[2] ?: m.groups[3])?.value?.toIntOrNull()?.takeIf { it > 0 }
+    val line = (m.groups[2] ?: m.groups[LINK_LINE_GROUP])?.value?.toIntOrNull()?.takeIf { it > 0 }
     return FilePath(path.removePrefix("./"), line)
 }
 

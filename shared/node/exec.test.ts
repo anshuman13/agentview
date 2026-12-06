@@ -26,7 +26,10 @@ describe('exec', () => {
     const split = async (max: number, ...chunks: string[]) => {
       const bytes = new TextEncoder();
       const stream = new ReadableStream<Uint8Array>({
-        start: (c) => (chunks.forEach((s) => c.enqueue(bytes.encode(s))), c.close()),
+        start: (c) => {
+          for (const s of chunks) c.enqueue(bytes.encode(s));
+          c.close();
+        },
       });
       const got: string[] = [];
       let long = 0;

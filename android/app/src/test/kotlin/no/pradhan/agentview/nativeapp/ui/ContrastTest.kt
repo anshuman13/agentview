@@ -40,10 +40,12 @@ class ContrastTest {
                 name,
                 4.5,
                 listOf(
-                    c.onAccent to c.accent, c.onPrimaryContainer to c.primaryContainer, c.onSecondaryContainer to c.accentSoft,
+                    c.onAccent to c.accent, c.onPrimaryContainer to c.primaryContainer,
+                    c.onSecondaryContainer to c.accentSoft,
                     c.inverseOnSurface to c.inverseSurface, c.inversePrimary to c.inverseSurface,
-                    c.onOkContainer to c.okContainer, c.onWarnContainer to c.warnContainer, c.onErrContainer to c.errContainer,
-                    c.onAgentContainer to c.agentContainer, c.onInfoContainer to c.infoContainer, c.onErr to c.err, c.onAgent to c.agent,
+                    c.onOkContainer to c.okContainer, c.onWarnContainer to c.warnContainer,
+                    c.onErrContainer to c.errContainer, c.onAgentContainer to c.agentContainer,
+                    c.onInfoContainer to c.infoContainer, c.onErr to c.err, c.onAgent to c.agent,
                     c.fgMuted to c.accentSoft,
                 ),
             )
@@ -53,7 +55,10 @@ class ContrastTest {
     @Test fun syntaxMeetsContrastOnCode() {
         for ((name, c) in listOf("dark" to DarkColors, "light" to LightColors)) {
             val syn =
-                listOf(c.synKeyword, c.synString, c.synOperator, c.synNumber, c.synComment, c.synType, c.synProperty, c.synDefinition, c.synInvalid)
+                listOf(
+                    c.synKeyword, c.synString, c.synOperator, c.synNumber, c.synComment, c.synType, c.synProperty,
+                    c.synDefinition, c.synInvalid
+                )
             check("$name syn", 4.5, syn.flatMap { t -> listOf(c.bg, c.containerLowest, c.surface).map { t to it } })
         }
     }

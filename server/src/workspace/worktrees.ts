@@ -137,7 +137,8 @@ async function mergedPr(cwd: string) {
   const n = await mergedPrNumber(cwd, branch).catch(() => null);
   if (n === null) return undefined;
   merged.set(k, { n, at: Date.now() });
-  if (merged.size > 500) merged.delete(merged.keys().next().value!);
+  const oldest = merged.keys().next().value;
+  if (merged.size > 500 && oldest !== undefined) merged.delete(oldest);
   return n;
 }
 
@@ -194,7 +195,7 @@ export async function listWorktrees(openCwds: string[]): Promise<Worktree[]> {
       const dirty = (await git(w.cwd, 'status', '--porcelain').catch(() => ''))
         .split('\n')
         .filter(Boolean)
-        .map((l) => l.slice(3).split(' -> ').pop()!);
+        .map((l) => l.slice(3).split(' -> ').at(-1) ?? '');
       const edits = await Promise.all(
         dirty.map((f) =>
           stat(path.join(w.cwd, f))
@@ -235,25 +236,39 @@ export async function removeRunWorktree(run: { repo?: string; worktree?: string;
   const { repo, worktree, branch } = run;
   if (!repo || !worktree || !branch) throw new Error('The run has no worktree');
   // A folder already gone (let go, or removed by hand) only leaves git's record and the branch.
-  if (!existsSync(worktree)) await safeGit(repo, ['worktree', 'prune']).catch(() => {});
+  if (!existsSync(worktree))
+    await safeGit(repo, ['worktree', 'prune']).catch(() => {
+      /* best effort: a stale record does no harm */
+    });
   else if (run.paseo) {
     const id = (await paseoSpaces()).find((w) => w.cwd === worktree)?.id;
     if (id) await paseo(['workspace', 'archive', id], 60_000).catch(notInstalled);
   } else await safeGit(repo, ['worktree', 'remove', '--force', worktree]);
-  await safeGit(repo, ['branch', '-D', branch]).catch(() => {});
+  await safeGit(repo, ['branch', '-D', branch]).catch(() => {
+    /* the branch may already be gone */
+  });
 }
 
 // A subagent's worktree under <repo>/.claude/worktrees goes with its changes; its branch stays while it has commits the checkout lacks.
 export async function removeHelperWorktree(w: { path: string; branch: string }) {
   const [repo] = w.path.split(`${path.sep}.claude${path.sep}worktrees${path.sep}`);
   if (repo === w.path || !existsSync(path.join(repo, '.git'))) return;
-  if (existsSync(w.path)) await safeGit(repo, ['worktree', 'remove', '--force', w.path]).catch(() => {});
-  else await safeGit(repo, ['worktree', 'prune']).catch(() => {});
+  if (existsSync(w.path))
+    await safeGit(repo, ['worktree', 'remove', '--force', w.path]).catch(() => {
+      /* best effort: a worktree that will not go is left for the user */
+    });
+  else
+    await safeGit(repo, ['worktree', 'prune']).catch(() => {
+      /* best effort: a stale record does no harm */
+    });
   const unmerged = await safeGit(repo, ['cherry', 'HEAD', w.branch]).then(
     (out) => /^\+/m.test(out),
     () => true,
   );
-  if (!unmerged) await safeGit(repo, ['branch', '-D', w.branch]).catch(() => {});
+  if (!unmerged)
+    await safeGit(repo, ['branch', '-D', w.branch]).catch(() => {
+      /* the branch may already be gone */
+    });
 }
 
 async function paseoProjects() {

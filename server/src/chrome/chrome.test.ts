@@ -8,7 +8,9 @@ function viewer() {
   viewers.add(ws);
   return {
     sends: () => cbs.length,
-    flush: () => cbs.splice(0).forEach((cb) => cb()),
+    flush: () => {
+      for (const cb of cbs.splice(0)) cb();
+    },
   };
 }
 

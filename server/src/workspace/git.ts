@@ -1,7 +1,7 @@
 import { copyFile, lstat, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { safeResolve } from './files.js';
+import { safeResolve } from './paths.js';
 import type { GitCommit, GitFile, GitStatus } from '../../../shared/protocol.js';
 import { exec } from '../../../shared/node/exec.js';
 import { execText } from '../execText.js';
@@ -25,9 +25,19 @@ export const safeGit = (cwd: string, args: string[], ok?: number[], env?: Record
 
 const KIND: Record<string, GitFile['status']> = { M: 'M', T: 'M', A: 'A', C: 'A', D: 'D', R: 'R' };
 
-export function parseStatus(out: string, prefix = ''): GitStatus {
-  const status: GitStatus = { branch: '', ahead: 0, behind: 0, files: [], hashes: {} };
-  const add = (p: string, s: string, staged: boolean) =>
+type AddFile = (p: string, s: string, staged: boolean) => number | false;
+
+// A changed entry (1 ordinary, 2 renamed or copied): its staged half carries the index blob, then its worktree half.
+function addChanged(f: string[], add: AddFile, hashes: Record<string, string>, prefix: string) {
+  const p = f.slice(f[0] === '1' ? 8 : 9).join(' ');
+  if (f[1][0] !== '.' && add(p, f[1][0], true)) hashes[`s:${p.slice(prefix.length)}`] = f[7];
+  if (f[1][1] !== '.') add(p, f[1][1], false);
+}
+
+export function parseStatus(out: string, prefix = ''): GitStatus & { hashes: Record<string, string> } {
+  const hashes: Record<string, string> = {};
+  const status = { branch: '', ahead: 0, behind: 0, files: [] as GitFile[], hashes };
+  const add: AddFile = (p, s, staged) =>
     p.startsWith(prefix) &&
     status.files.push({ path: p.slice(prefix.length), status: s === '?' ? '?' : (KIND[s] ?? 'M'), staged });
   const parts = out.split('\0');
@@ -37,10 +47,9 @@ export function parseStatus(out: string, prefix = ''): GitStatus {
     if (line.startsWith('# branch.head ')) status.branch = f[2];
     else if (line.startsWith('# branch.ab ')) [status.ahead, status.behind] = [Number(f[2]), -Number(f[3])];
     else if (f[0] === '1' || f[0] === '2') {
-      const p = f.slice(f[0] === '1' ? 8 : 9).join(' ');
+      // A rename's original path is the next part.
       if (f[0] === '2') i++;
-      if (f[1][0] !== '.' && add(p, f[1][0], true)) status.hashes![`s:${p.slice(prefix.length)}`] = f[7];
-      if (f[1][1] !== '.') add(p, f[1][1], false);
+      addChanged(f, add, hashes, prefix);
     } else if (f[0] === 'u') add(f.slice(10).join(' '), 'M', false);
     else if (f[0] === '?') add(line.slice(2), '?', false);
   }
@@ -57,7 +66,7 @@ async function readStatus(cwd: string) {
   const disk = status.files.filter((f) => !f.staged && f.status !== 'D').map((f) => f.path);
   if (disk.length && disk.length <= 1000) {
     const blobs = (await git(cwd, ['hash-object', '--', ...disk]).catch(() => '')).split('\n');
-    if (blobs.length >= disk.length) disk.forEach((p, i) => (status.hashes![`w:${p}`] = blobs[i]));
+    if (blobs.length >= disk.length) for (const [i, p] of disk.entries()) status.hashes[`w:${p}`] = blobs[i];
   }
   return status;
 }
@@ -180,7 +189,8 @@ export function mainCheckout(cwd: string) {
   );
   repo.catch(() => checkouts.delete(cwd));
   checkouts.set(cwd, { at: Date.now(), repo });
-  if (checkouts.size > 200) checkouts.delete(checkouts.keys().next().value!);
+  const oldest = checkouts.keys().next().value;
+  if (checkouts.size > 200 && oldest !== undefined) checkouts.delete(oldest);
   return repo;
 }
 
@@ -264,7 +274,9 @@ async function withLoose<T>(
   try {
     const e = { ...env, GIT_INDEX_FILE: path.join(dir, 'index'), GIT_LITERAL_PATHSPECS: '1' };
     const index = path.resolve(cwd, (await safeGit(cwd, ['rev-parse', '--git-path', 'index'], undefined, env)).trim());
-    await copyFile(index, e.GIT_INDEX_FILE).catch(() => {});
+    await copyFile(index, e.GIT_INDEX_FILE).catch(() => {
+      /* no index yet: git starts from an empty one */
+    });
     await safeGit(cwd, ['add', '-N', '--', ...loose], undefined, e);
     return await fn(e);
   } finally {
@@ -315,23 +327,30 @@ export async function gitRoute(
   if (route === 'status') return gitStatus(cwd);
   if (route === 'branch') return branchDiff(cwd, query.get('base'), query.get('ws') !== '0', query.get('scope'));
   if (route === 'branches') return branchList(cwd);
-  if (route === 'log') {
-    const since = Number(query.get('since'));
-    if (!query.get('since') || !Number.isFinite(since) || since < 0)
-      throw new Error('since must be a time in milliseconds');
-    return {
-      commits: parseLog(
-        await git(
-          cwd,
-          ['log', `--since=${new Date(since).toISOString()}`, `--max-count=${MAX_COMMITS}`, LOG_FORMAT],
-          [0, 128],
-        ),
-      ),
-    };
-  }
+  if (route === 'log') return gitLog(cwd, query);
   if (route === 'show') return commitDiff(cwd, query.get('hash') ?? '', query.get('ws') !== '0');
   if (route === 'diff') return { diff: await diff(cwd, query.get('path') ?? '', query.get('staged') === 'true') };
   if (!body) throw new Error('Use POST');
+  return gitWrite(cwd, route, body);
+}
+
+async function gitLog(cwd: string, query: URLSearchParams) {
+  const since = Number(query.get('since'));
+  if (!query.get('since') || !Number.isFinite(since) || since < 0)
+    throw new Error('since must be a time in milliseconds');
+  return {
+    commits: parseLog(
+      await git(
+        cwd,
+        ['log', `--since=${new Date(since).toISOString()}`, `--max-count=${MAX_COMMITS}`, LOG_FORMAT],
+        [0, 128],
+      ),
+    ),
+  };
+}
+
+// The POST routes: commit, or stage, unstage, revert or discard the given paths.
+async function gitWrite(cwd: string, route: string, body: Record<string, unknown>) {
   if (route === 'commit') {
     const message = String(body.message ?? '');
     if (!message.trim()) throw new Error('Commit message is empty');

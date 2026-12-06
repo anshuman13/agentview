@@ -57,7 +57,16 @@ import no.pradhan.agentview.nativeapp.workspace.PageBody
 import no.pradhan.agentview.nativeapp.workspace.WorkspaceHeader
 import no.pradhan.agentview.nativeapp.workspace.openLink
 
-private data class DeployAsk(val title: String, val detail: String, val action: String, val run: (String) -> Unit, val input: String? = null)
+private const val JOB_POLL_MS = 3000L
+private const val STATUS_POLL_MS = 60_000L
+
+private data class DeployAsk(
+    val title: String,
+    val detail: String,
+    val action: String,
+    val run: (String) -> Unit,
+    val input: String? = null
+)
 
 @Composable
 private fun envMetaLine(env: DeployEnv, s: DeployStatus, now: Long): AnnotatedString {
@@ -80,7 +89,7 @@ private fun PollDeployJob(hub: Hub, job: MutableState<DeployJob?>, reload: () ->
     LaunchedEffect(job.value?.id) {
         var j = job.value ?: return@LaunchedEffect
         while (!j.done && j.id.isNotEmpty()) {
-            delay(3000)
+            delay(JOB_POLL_MS)
             val was = j
             j = runCatching {
                 hub.deployJob(was.id)
@@ -100,7 +109,7 @@ fun DeployScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad(chat, app) { hub.deployStatus(app) }
     WhileStarted(chat, app) {
         while (true) {
-            delay(60_000)
+            delay(STATUS_POLL_MS)
             reload()
         }
     }
@@ -153,7 +162,15 @@ fun DeployScreen(hub: Hub, onBack: () -> Unit) {
     }
 }
 
-private fun LazyListScope.deployEnvs(s: DeployStatus, now: Long, link: (String) -> Unit, hub: Hub, started: (DeployJob?) -> Unit, onApp: (String) -> Unit, onAsk: (DeployAsk) -> Unit) {
+private fun LazyListScope.deployEnvs(
+    s: DeployStatus,
+    now: Long,
+    link: (String) -> Unit,
+    hub: Hub,
+    started: (DeployJob?) -> Unit,
+    onApp: (String) -> Unit,
+    onAsk: (DeployAsk) -> Unit
+) {
     item {
         SectionHeader(
             s.app.ifEmpty { "Deploy" },
@@ -211,14 +228,16 @@ private fun EnvRow(
 ) {
     val warn = deployWarning(env)
     fun deploy(ref: String?) {
+        val what = if (ref != null) {
+            "Deploys ${shortSha(ref)} (HEAD of ${s.head.branch}) of ${s.app} to ${env.label} " +
+                "through the deploy service."
+        } else {
+            "Branch or commit of ${s.app} to deploy to ${env.label} through the deploy service."
+        }
         onAsk(
             DeployAsk(
                 "Deploy to ${env.label}?",
-                (if (ref != null) "Deploys ${shortSha(ref)} (HEAD of ${s.head.branch}) of ${s.app} to ${env.label} through the deploy service." else "Branch or commit of ${s.app} to deploy to ${env.label} through the deploy service.") + (
-                    warn?.let {
-                        " $it"
-                    } ?: ""
-                    ),
+                what + (warn?.let { " $it" } ?: ""),
                 "Deploy",
                 { v -> hub.runDeploy(s.app, env.name, ref ?: v, started) },
                 if (ref == null) s.head.branch else null,
@@ -232,11 +251,8 @@ private fun EnvRow(
             onAsk(
                 DeployAsk(
                     "Roll back ${env.label}?",
-                    "Redeploys ${shortSha(to.sha)} (deployed ${agoShort(isoMillis(to.at), now, " ago")}) in place of ${shortSha(d.sha)}." + (
-                        warn?.let {
-                            " $it"
-                        } ?: ""
-                        ),
+                    "Redeploys ${shortSha(to.sha)} (deployed ${agoShort(isoMillis(to.at), now, " ago")}) " +
+                        "in place of ${shortSha(d.sha)}." + (warn?.let { " $it" } ?: ""),
                     "Roll back",
                     { hub.rollbackDeploy(s.app, env.name, to.sha, started) },
                 )

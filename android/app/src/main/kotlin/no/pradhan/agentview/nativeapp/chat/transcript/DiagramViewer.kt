@@ -23,7 +23,8 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
-// A diagram full-screen: the server's diagram.html in a WebView, pinch to zoom, in the app theme. The chat stays below, so Back keeps its scroll.
+// A diagram full-screen: the server's diagram.html in a WebView, pinch to zoom, in the app theme. The chat stays below,
+// so Back keeps its scroll.
 @Composable
 fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
     val origin by hub.origin.collectAsStateWithLifecycle()
@@ -48,7 +49,8 @@ fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
     }
 }
 
-// Scripts on for Mermaid, link taps ignored like SketchFrame; the source goes in once the page has loaded and again on a theme change.
+// Scripts on for Mermaid, link taps ignored like SketchFrame; the source goes in once the page has loaded and again on
+// a theme change.
 @Composable
 private fun DiagramFrame(url: String, src: String, dark: Boolean, modifier: Modifier) {
     AndroidView(

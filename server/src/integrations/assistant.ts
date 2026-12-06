@@ -120,10 +120,12 @@ export function applyHubChanges(
     const key = `${c.profile}:${c.id}`;
     if (c.deleted) into.get(c.table)?.delete(key);
     else {
-      if (!into.has(c.table)) into.set(c.table, new Map());
-      into
-        .get(c.table)!
-        .set(key, { ...c.fields, id: c.id, profile: c.profile, deleted: false, updated_at: c.updated_at });
+      let table = into.get(c.table);
+      if (!table) {
+        table = new Map();
+        into.set(c.table, table);
+      }
+      table.set(key, { ...c.fields, id: c.id, profile: c.profile, deleted: false, updated_at: c.updated_at });
     }
   }
 }

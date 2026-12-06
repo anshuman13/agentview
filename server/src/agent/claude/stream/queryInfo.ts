@@ -45,7 +45,8 @@ export async function loadUsage(
         read: q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
       };
       fresh.read.catch(() => reads.get(account) === fresh && reads.delete(account));
-      reads.set(account, (hit = fresh));
+      hit = fresh;
+      reads.set(account, hit);
     }
     const u = await hit.read;
     if (isCurrent()) host.setSession({ usage: sessionUsage(u) });

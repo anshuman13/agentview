@@ -68,7 +68,8 @@ class NeedsCountTest {
             chats = listOf(chat("a"), chat("b")),
             briefs = listOf(
                 brief(
-                    "**Needs you**\n- [Plan](https://x.test/1): Do it now. Later.\n  - sub\n- **Bold**: why\n\n**Decided**\n- [Other](https://x.test/2): no"
+                    "**Needs you**\n- [Plan](https://x.test/1): Do it now. Later.\n  - sub\n- **Bold**: " +
+                        "why\n\n**Decided**\n- [Other](https://x.test/2): no"
                 )
             )
         )

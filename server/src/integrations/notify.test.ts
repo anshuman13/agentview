@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { promises as realFs } from 'node:fs';
+import type { LiveChat, ServerMessage } from '../../../shared/protocol.js';
 import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals, waitFor } from '../../../testing.js';
 
 const files = { observe: '', tmp: '' };
@@ -10,8 +11,12 @@ vi.mock('node:fs/promises', () => ({
     return files.observe;
   }),
   mkdir: vi.fn(async () => undefined),
-  writeFile: vi.fn(async (_p: string, data: string) => void (files.tmp = data)),
-  rename: vi.fn(async () => void (files.observe = files.tmp)),
+  writeFile: vi.fn(async (_p: string, data: string) => {
+    files.tmp = data;
+  }),
+  rename: vi.fn(async () => {
+    files.observe = files.tmp;
+  }),
 }));
 const { notifyAway, notifyStall, stallBody, stallReason, stallWatch, watched } = await import('./notify.js');
 
@@ -83,19 +88,19 @@ describe('notifyAway', () => {
   });
 
   it('sends a needs-you push 5 s after a finished push', async () => {
-    const chat = { id: 'c1', cwd: '/x/repo', title: 'T' } as any;
+    const chat = { id: 'c1', cwd: '/x/repo', title: 'T' } as LiveChat;
     const away = () => chat;
-    notifyAway({ type: 'event', event: { kind: 'result', text: 'Done' } } as any, away);
+    notifyAway({ type: 'event', event: { kind: 'result', text: 'Done' } } as ServerMessage, away);
     vi.advanceTimersByTime(5_000);
-    notifyAway({ type: 'pending', request: { id: 'p1', kind: 'permission', title: 'Allow?' } } as any, away);
+    notifyAway({ type: 'pending', request: { id: 'p1', kind: 'permission', title: 'Allow?' } } as ServerMessage, away);
     await advanceTimersByTimeAsync(0);
     expect(sent).toHaveBeenCalledTimes(2);
   });
 
   it('skips the ntfy push while a desktop client is active', async () => {
-    const chat = { id: 'c1', cwd: '/x/repo', title: 'T' } as any;
+    const chat = { id: 'c1', cwd: '/x/repo', title: 'T' } as LiveChat;
     notifyAway(
-      { type: 'event', event: { kind: 'result', text: 'Done' } } as any,
+      { type: 'event', event: { kind: 'result', text: 'Done' } } as ServerMessage,
       () => chat,
       () => true,
     );
@@ -103,7 +108,7 @@ describe('notifyAway', () => {
     expect(sent).not.toHaveBeenCalled();
     vi.advanceTimersByTime(60_000);
     notifyAway(
-      { type: 'event', event: { kind: 'result', text: 'Done again' } } as any,
+      { type: 'event', event: { kind: 'result', text: 'Done again' } } as ServerMessage,
       () => chat,
       () => false,
     );

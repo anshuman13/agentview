@@ -7,7 +7,7 @@ const OBSERVE = path.join(os.homedir(), '.agentview/observe.json');
 // A topic name on ntfy.sh or a full URL, from the environment or the ntfy key in observe.json. Off without either.
 export async function ntfyTopic() {
   if (process.env.AGENTVIEW_NTFY) return process.env.AGENTVIEW_NTFY;
-  const cfg = await readJson<any>(OBSERVE, {});
+  const cfg = await readJson<{ ntfy?: unknown } | null>(OBSERVE, {});
   return typeof cfg?.ntfy === 'string' && cfg.ntfy ? cfg.ntfy : 'off';
 }
 

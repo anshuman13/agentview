@@ -48,14 +48,14 @@ export class TaskTracker {
     this.poll = setInterval(() => {
       const tasks = live();
       if (!tasks.length) {
-        clearInterval(this.poll!);
+        clearInterval(this.poll ?? undefined);
         this.poll = null;
         return;
       }
-      for (const t of tasks)
-        void outputTail(this.outputFiles.get(t.toolUseId)!).then((output) =>
-          this.setOutput(t.toolUseId, output, false),
-        );
+      for (const t of tasks) {
+        const file = this.outputFiles.get(t.toolUseId);
+        if (file) void outputTail(file).then((output) => this.setOutput(t.toolUseId, output, false));
+      }
     }, 2000);
   }
 

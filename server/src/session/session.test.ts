@@ -16,7 +16,7 @@ import { advanceTimersByTimeAsync, waitFor } from '../../../testing.js';
 
 function fakeSession() {
   const s = claudeSession('/tmp/project');
-  const interrupt = vi.fn(async () => {});
+  const interrupt = vi.fn(async (): Promise<void> => undefined);
   Object.assign(s.driver, { q: { interrupt } });
   const handle = (msg: unknown) => (s.driver as unknown as { handle: (m: unknown) => void }).handle(msg);
   const result = (uuid: string, subtype = 'success') =>
@@ -281,7 +281,7 @@ describe('AgentSession turns', () => {
   it('stops a turn that starts on extra usage and goes on under the other account', async () => {
     const { s, handle } = fakeSession();
     const limitHit = vi.fn(() => 'alt' as const);
-    const interrupt = vi.fn(async () => {});
+    const interrupt = vi.fn(async (): Promise<void> => undefined);
     Object.assign(s.driver, { limitHit, interrupt, accounts: () => ['main', 'alt'] });
     s.sendPrompt('long task');
     handle({ type: 'rate_limit_event', rate_limit_info: { status: 'allowed', isUsingOverage: false } });
@@ -306,12 +306,15 @@ describe('AgentSession turns', () => {
   it('leaves the restarted Claude alone after extra usage while idle', () => {
     const { s, handle, interrupt } = fakeSession();
     const d = s.driver as unknown as ClaudeDriver;
-    const fresh = vi.fn(async () => {});
+    const fresh = vi.fn(async (): Promise<void> => undefined);
     Object.assign(d, {
       q: { interrupt, close: vi.fn() },
       start: vi.fn(() => Object.assign(d, { q: { interrupt: fresh } })),
       accounts: () => ['main', 'alt'],
-      limitHit: () => (d.setAccount('alt'), 'alt'),
+      limitHit: () => {
+        d.setAccount('alt');
+        return 'alt';
+      },
     });
     s.crons = [{ schedule: '*/5 * * * *', prompt: 'check the build', recurring: true }];
     handle({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: true, resetsAt: 1_900_000_000 } });
@@ -430,7 +433,7 @@ describe('AgentSession turns', () => {
 
   it('steer shows the message before the interrupt finishes', async () => {
     const { s, interrupt } = fakeSession();
-    let finish = () => {};
+    let finish: () => void = () => undefined;
     interrupt.mockImplementationOnce(() => new Promise<void>((r) => (finish = r)));
     s.sendPrompt('long task');
     const done = s.steer('change of plan', 'm1');
@@ -511,7 +514,14 @@ describe('AgentSession turns', () => {
 describe('Fable approval', () => {
   const call = (s: AgentSession, subagent_type: string) =>
     (
-      s.driver as unknown as { toolHooks: { beforeAgent: (i: unknown, sig: AbortSignal) => Promise<any> } }
+      s.driver as unknown as {
+        toolHooks: {
+          beforeAgent: (
+            i: unknown,
+            sig: AbortSignal,
+          ) => Promise<{ hookSpecificOutput: { permissionDecision: string } }>;
+        };
+      }
     ).toolHooks.beforeAgent(
       {
         hook_event_name: 'PreToolUse',
@@ -1117,9 +1127,13 @@ describe('compacting', () => {
   it('a CLI exit while compacting lets the next message go out', async () => {
     const { s } = fakeSession();
     const priv = s.driver as unknown as { q: unknown; consume: () => Promise<void>; start: () => void };
-    vi.spyOn(priv, 'start').mockImplementation(() => {});
+    vi.spyOn(priv, 'start').mockImplementation(() => undefined);
     s.sendPrompt('/compact');
-    priv.q = { async *[Symbol.asyncIterator]() {} };
+    priv.q = {
+      async *[Symbol.asyncIterator]() {
+        /* an input stream that ends at once */
+      },
+    };
     await priv.consume();
     expect(s.state.session.compacting).toBe(false);
     await s.steer('go on', 'm1');
@@ -1157,7 +1171,7 @@ describe('compacting', () => {
 
   it('/compact calls the driver and sends no prompt', () => {
     const { s } = fakeSession();
-    const compact = vi.spyOn(s.driver, 'compact').mockImplementation(() => {});
+    const compact = vi.spyOn(s.driver, 'compact').mockImplementation(() => undefined);
     const send = vi.spyOn(s.driver, 'send');
     s.sendPrompt('/compact');
     expect(compact).toHaveBeenCalledOnce();
@@ -1167,7 +1181,7 @@ describe('compacting', () => {
 
   it('sends a steer held while compacting once the compaction ends', async () => {
     const { s, handle } = fakeSession();
-    vi.spyOn(s.driver, 'compact').mockImplementation(() => {});
+    vi.spyOn(s.driver, 'compact').mockImplementation(() => undefined);
     const send = vi.spyOn(s.driver, 'send');
     s.sendPrompt('/compact');
     await s.steer('after compact', 'm1');
@@ -1196,7 +1210,7 @@ describe('compacting', () => {
 
   it('compacts at 80% of the context window when the agent reports one', () => {
     const { s, result } = fakeSession();
-    const compact = vi.spyOn(s.driver, 'compact').mockImplementation(() => {});
+    const compact = vi.spyOn(s.driver, 'compact').mockImplementation(() => undefined);
     s.sendPrompt('big task');
     s.state.session.contextWindow = 100_000;
     s.state.session.context = 79_000;
@@ -1262,7 +1276,7 @@ describe('fireTime', () => {
 describe('blocked tools', () => {
   it('allows a rule once, marks every card for it and does not re-prompt', async () => {
     const { s } = fakeSession();
-    const applyFlagSettings = vi.fn(async () => {});
+    const applyFlagSettings = vi.fn(async (): Promise<void> => undefined);
     Object.assign(s.driver, { q: { interrupt: vi.fn(), applyFlagSettings } });
     const priv = s as unknown as { blocked: (id: string, tool: string, reason: string) => void };
     const users = () => s.state.events.filter((e) => e.kind === 'user');
@@ -1312,8 +1326,9 @@ describe('streaming', () => {
       [3, 'lo wor'],
       [9, 'ld'],
     ]);
-    const first = sent.find((m) => m.type === 'event' && m.event.kind === 'assistant')!;
-    let client = first.type === 'event' ? first.event : null!;
+    const first = sent.find((m) => m.type === 'event' && m.event.kind === 'assistant');
+    if (first?.type !== 'event') throw new Error('no assistant event sent');
+    let client = first.event;
     for (const m of sent) if (m.type === 'append') client = appendTo(client, m.offset, m.text) ?? client;
     expect(client).toMatchObject({ text: 'Hello world', streaming: true });
     // A replayed append adds nothing; one past a gap is refused until the full event arrives.
@@ -1378,14 +1393,18 @@ describe('turns the CLI starts by itself', () => {
       consume: () => Promise<void>;
       start: () => void;
     };
-    priv.q = { async *[Symbol.asyncIterator]() {} };
+    priv.q = {
+      async *[Symbol.asyncIterator]() {
+        /* an input stream that ends at once */
+      },
+    };
     const stale = priv.input.stream();
     s.sendPrompt('first');
     await priv.consume();
     expect(priv.q).toBeNull();
     expect((await stale.next()).done).toBe(true);
     expect(s.state.session.running).toBe(false);
-    const start = vi.spyOn(priv, 'start').mockImplementation(() => {});
+    const start = vi.spyOn(priv, 'start').mockImplementation(() => undefined);
     s.sendPrompt('second');
     expect(start).toHaveBeenCalledOnce();
   });
@@ -1412,7 +1431,7 @@ describe('review findings', () => {
 describe('/sketch', () => {
   it('sends the sketch prompt to the driver and keeps the typed text in the log', () => {
     const { s } = fakeSession();
-    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => {});
+    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => undefined);
     s.sendPrompt('/sketch a settings page');
     expect(send).toHaveBeenCalledWith(sketchPrompt('a settings page'), expect.any(String));
     expect(s.state.events.find((e) => e.kind === 'user')).toMatchObject({ text: '/sketch a settings page' });
@@ -1422,7 +1441,7 @@ describe('/sketch', () => {
 describe('/diagram', () => {
   it('sends the diagram prompt to the driver, not as a command, and keeps the typed text in the log', () => {
     const { s } = fakeSession();
-    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => {});
+    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => undefined);
     const command = vi.spyOn(s.driver, 'command');
     s.sendPrompt('/diagram the upload flow');
     expect(send).toHaveBeenCalledWith(diagramPrompt('the upload flow'), expect.any(String));
@@ -1451,7 +1470,7 @@ describe('/spec-review', () => {
 
   it('sends the review prompt to the driver, not as a command, and saves the report under the spec', async () => {
     const { s } = fakeSession();
-    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => {});
+    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => undefined);
     const command = vi.spyOn(s.driver, 'command');
     const got: ServerMessage[] = [];
     s.onMessage((m) => got.push(m));
@@ -1471,7 +1490,7 @@ describe('/spec-review', () => {
 
   it('without a path goes to the agent as plain text', () => {
     const { s } = fakeSession();
-    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => {});
+    const send = vi.spyOn(s.driver, 'send').mockImplementation(() => undefined);
     s.sendPrompt('/spec-review');
     expect(send).toHaveBeenCalledWith('/spec-review', expect.any(String));
   });
@@ -1617,9 +1636,9 @@ describe('event index', () => {
     Object.assign(s.driver, {
       q: {
         interrupt: vi.fn(),
-        setModel: vi.fn(async () => {}),
-        applyFlagSettings: vi.fn(async () => {}),
-        setPermissionMode: vi.fn(async () => {}),
+        setModel: vi.fn(async (): Promise<void> => undefined),
+        applyFlagSettings: vi.fn(async (): Promise<void> => undefined),
+        setPermissionMode: vi.fn(async (): Promise<void> => undefined),
       },
     });
     const modelOf = () => (s.state.events.filter((e) => e.kind === 'result').at(-1) as { model?: string | null }).model;
@@ -2006,12 +2025,12 @@ describe('job runs', () => {
 describe('connector check before a prompt', () => {
   it('lets the next prompt through after the refresh fails', async () => {
     const { s } = fakeSession();
-    const down = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const down = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     Object.assign(s.driver, {
       pickUpConnectors: async () => true,
       mcpStatus: vi.fn().mockRejectedValueOnce(new Error('mcp down')).mockResolvedValue([]),
     });
-    const sent = vi.spyOn(s, 'sendPrompt').mockImplementation(() => {});
+    const sent = vi.spyOn(s, 'sendPrompt').mockImplementation(() => undefined);
     await s.prompt('one');
     await s.prompt('two');
     expect(sent.mock.calls.map((c) => c[0])).toEqual(['one', 'two']);

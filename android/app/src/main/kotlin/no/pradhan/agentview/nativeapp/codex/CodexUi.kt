@@ -103,7 +103,7 @@ fun CheckCircle(done: Boolean, label: String, ring: Color? = null, onClick: () -
 }
 
 fun profileLabel(p: String) = if (p == WORK) "Work" else "Personal"
-fun priorityLabel(p: Int) = when (p) { 3 -> "High"
+fun priorityLabel(p: Int) = when (p) { PRIORITY_HIGH -> "High"
     2 -> "Medium"
     1 -> "Low"
     else -> "None" }
@@ -113,7 +113,8 @@ data class TaskMetaParts(val extra: String, val preview: String, val origin: Str
 // Meeting titles by profile:id for the origin in task meta, provided by CodexScreen.
 val LocalMeetingTitles = compositionLocalOf<(String) -> String?> { { null } }
 
-// web taskMetaParts in codex/tasks/taskMeta.ts: Repeats, the checklist count, or High or Medium on an open row; and a note's first line as its preview, when it has no checklist, no people and is not a bare URL.
+// web taskMetaParts in codex/tasks/taskMeta.ts: Repeats, the checklist count, or High or Medium on an open row; and a
+// note's first line as its preview, when it has no checklist, no people and is not a bare URL.
 // origin: where an open task came from (taskOrigin), when titles is given.
 fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaParts {
     val done = row.status == "done"
@@ -122,11 +123,12 @@ fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaPart
     val extra = when {
         isRepeat(row.text) -> "Repeats"
         checks.isNotEmpty() -> "${checks.count { it.done }}/${checks.size}"
-        !done && row.priority == 3 -> "High"
+        !done && row.priority == PRIORITY_HIGH -> "High"
         !done && row.priority == 2 -> "Medium"
         else -> ""
     }
-    val preview = if (row.status == "note" && checks.isEmpty() && row.people.isNullOrBlank() && !BARE_URL.matches(first)) first else ""
+    val plainNote = row.status == "note" && checks.isEmpty() && row.people.isNullOrBlank() && !BARE_URL.matches(first)
+    val preview = if (plainNote) first else ""
     val origin = if (titles != null && (row.status == "open" || row.status == "suggested")) {
         taskOrigin(
             row.meetingId?.ifEmpty { null }?.let { "${row.profile}:$it" },
@@ -142,7 +144,8 @@ fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaPart
 
 private val BARE_URL = Regex("^https?://\\S+$")
 
-// The meta line of a task: due text (red when late), then repeat, checklist or priority and the origin, else a note's preview.
+// The meta line of a task: due text (red when late), then repeat, checklist or priority and the origin, else a note's
+// preview.
 @Composable
 fun taskMeta(
     row: Row,
@@ -180,7 +183,8 @@ fun taskMeta(
     }
 }
 
-// A swipe acts past SWIPE (web/src/hub/gestures/Swipe.tsx); a left swipe past SWIPE_DELETE of the row deletes instead of snoozing.
+// A swipe acts past SWIPE (web/src/hub/gestures/Swipe.tsx); a left swipe past SWIPE_DELETE of the row deletes
+// instead of snoozing.
 private val SWIPE = Tokens.sp20 * 2
 private const val SWIPE_DELETE = 0.55f
 fun deletesOnSwipe(dx: Float, width: Float) = -dx > width * SWIPE_DELETE
@@ -205,7 +209,9 @@ fun bolded(text: String, query: String): AnnotatedString {
 // Selection on a row: picking is on once any row is chosen, toggle chooses or drops this row. A long press toggles.
 class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Unit)
 
-// An open task (today: an Overview Today row, with its own meta and Overdue badge): tap opens it, the circle checks it off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu, or with pick starts selecting.
+// An open task (today: an Overview Today row, with its own meta and Overdue badge): tap opens it, the circle checks it
+// off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu,
+// or with pick starts selecting.
 @Composable
 fun TaskRowView(
     row: Row,
@@ -221,7 +227,8 @@ fun TaskRowView(
     val isDone = row.status == "done" || row.status == "dismissed"
     val picking = pick?.picking == true
     val swipeable = row.status == "open" && !picking
-    // mark: a search query whose plain words are bold in the title, or in a snippet in the meta when the title has none.
+    // mark: a search query whose plain words are bold in the title, or in a snippet in the meta when the title has
+    // none.
     val plain = if (mark.isNullOrBlank()) "" else searchPlain(mark)
     val snip = if (mark.isNullOrBlank()) null else searchSnip(row, mark).ifEmpty { null }?.let { bolded(it, plain) }
     val ring = if (isDone) null else if (row.profile == WORK) av.work else av.personal
@@ -383,7 +390,8 @@ fun ColumnScope.TaskMenu(row: Row, late: Boolean, dismiss: () -> Unit, actions: 
 // A row's due day is before today (web isLateRow).
 fun isLateRow(row: Row, now: Long) = row.at?.let { daysFrom(it, now) < 0 } == true
 
-// The bar over a task selection: the count, done, tomorrow, snooze and delete on all chosen rows, the row menu when one is chosen, and an X that exits.
+// The bar over a task selection: the count, done, tomorrow, snooze and delete on all chosen rows, the row menu when one
+// is chosen, and an X that exits.
 @Composable
 fun SelectionBar(
     count: Int,

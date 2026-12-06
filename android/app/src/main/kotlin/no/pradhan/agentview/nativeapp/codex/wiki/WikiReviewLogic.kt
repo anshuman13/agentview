@@ -13,7 +13,8 @@ private fun pageOf(pages: List<Row>, fact: Row) = pages.firstOrNull {
     it.id == fact.str("page_id") && it.profile == fact.profile
 }
 
-// shared/wiki/claimActions.ts replaceTarget, checked by shared/fixtures/replace-target.json: the current claim at the end of id's superseded_by chain.
+// shared/wiki/claimActions.ts replaceTarget, checked by shared/fixtures/replace-target.json: the current claim at the
+// end of id's superseded_by chain.
 fun replaceTarget(facts: List<Row>, id: String, profile: String): Row? {
     fun alive(at: String) = facts.firstOrNull {
         it.id == at && it.profile == profile
@@ -62,9 +63,15 @@ fun approveChanges(
 }
 
 fun replaceChanges(fact: Row, old: Row, pages: List<Row>, facts: List<Row>, at: Long = System.currentTimeMillis()) =
-    listOf(Change(fact, decided("live", at) + ("replaces" to old.id), UNDECIDED + ("replaces" to null))) + approveChanges(fact, pages, facts, old.id, at).drop(1)
+    listOf(Change(fact, decided("live", at) + ("replaces" to old.id), UNDECIDED + ("replaces" to null))) +
+        approveChanges(fact, pages, facts, old.id, at).drop(1)
 
-fun approveAllChanges(list: List<Row>, pages: List<Row>, facts: List<Row>, at: Long = System.currentTimeMillis()): List<Change> {
+fun approveAllChanges(
+    list: List<Row>,
+    pages: List<Row>,
+    facts: List<Row>,
+    at: Long = System.currentTimeMillis()
+): List<Change> {
     val seen = HashSet<String>()
     var now = facts
     return list.flatMap { fact ->
@@ -109,7 +116,8 @@ private val NAMED_SOURCES = mapOf(
     "you" to "You"
 )
 
-// Where a proposed claim came from, checked by shared/fixtures/proposal-source.json; shared/build/proposalSource.ts says the same.
+// Where a proposed claim came from, checked by shared/fixtures/proposal-source.json; shared/build/proposalSource.ts
+// says the same.
 fun proposalSource(id: String, addedBy: String?): ProposalSource? {
     if (id.startsWith("learn:")) return ProposalSource("chat", "Chat learning")
     if (id.startsWith("upd:")) return ProposalSource("update", "Decision update")
@@ -130,7 +138,8 @@ data class ReviewFilter(val key: String, val label: String, val count: Int)
 class ReviewSection(val key: String, val title: String, val claims: List<Row>)
 class ReviewList(val filters: List<ReviewFilter>, val filter: String, val sections: List<ReviewSection>)
 
-// The Review claims list, checked by shared/fixtures/review-batch.json; web/src/hub/wiki/data/wiki.ts reviewList says the same.
+// The Review claims list, checked by shared/fixtures/review-batch.json; web/src/hub/wiki/data/wiki.ts reviewList
+// says the same.
 fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
     val list = proposals(facts)
     val alive = pages.filter { !it.deleted }.associateBy { it.key }
@@ -140,9 +149,11 @@ fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
     fun isNew(f: Row) = pageOf(f)?.str("state") == "proposed"
     val bySource = LinkedHashMap<String, Int>()
     for (f in list) sourceKey(f)?.let { bySource[it] = (bySource[it] ?: 0) + 1 }
+    val sourceChips = bySource.map { (key, n) -> ReviewFilter(key, key.removePrefix("source:"), n) }
     val chips = (
-        listOf(ReviewFilter("all", "All", list.size)) + bySource.map { (key, n) -> ReviewFilter(key, key.removePrefix("source:"), n) } +
-            ReviewFilter("memory", "Memory", list.count(::isMemory)) + ReviewFilter("new", "New pages", list.count(::isNew))
+        listOf(ReviewFilter("all", "All", list.size)) + sourceChips +
+            ReviewFilter("memory", "Memory", list.count(::isMemory)) +
+            ReviewFilter("new", "New pages", list.count(::isNew))
         )
         .filter { it.key == "all" || it.count > 0 }
     val shown = if (chips.any { it.key == filter }) filter else "all"
@@ -163,7 +174,8 @@ fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
         sections.map { (key, v) ->
             ReviewSection(
                 key,
-                v.first?.let { p -> pageTitle(p) + if (p.str("state") == "proposed") " (new page)" else "" } ?: "Memory",
+                v.first?.let { p -> pageTitle(p) + if (p.str("state") == "proposed") " (new page)" else "" }
+                    ?: "Memory",
                 v.second
             )
         }.sortedBy { it.key == "memory" }

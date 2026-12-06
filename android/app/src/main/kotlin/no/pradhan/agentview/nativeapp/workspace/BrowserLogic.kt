@@ -6,7 +6,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// Dev servers of web BrowserPane ServersButton: localhost ports whose process runs in the chat's folder (/api/dev-servers).
+// Dev servers of web BrowserPane ServersButton: localhost ports whose process runs in the chat's folder
+// (/api/dev-servers).
 @kotlinx.serialization.Serializable
 data class DevServer(
     val port: Int,
@@ -23,7 +24,11 @@ fun parseDevServers(body: String): List<DevServer> = protocolJson.decodeFromStri
 
 fun devServerUrl(port: Int) = "http://localhost:$port"
 
-fun devServerStarted(at: Long, now: Long) = if (at <= 0) "" else "Started " + no.pradhan.agentview.nativeapp.ui.agoShort(at, now, " ago").replace(Regex("^now$"), "just now")
+fun devServerStarted(at: Long, now: Long) = if (at <= 0) {
+    ""
+} else {
+    "Started " + no.pradhan.agentview.nativeapp.ui.agoShort(at, now, " ago").replace(Regex("^now$"), "just now")
+}
 
 // The streamed Chrome tab of web/src/workspace/BrowserPane.tsx, read only.
 data class ChromeTab(val id: String, val title: String, val url: String)
@@ -48,7 +53,14 @@ data class PickedElement(
 
 private fun cutTo(s: String, n: Int) = if (s.length > n) s.take(n) + "…" else s
 
-fun elementChip(el: PickedElement) = "<${el.tag} /> ${cutTo(el.text, 40)}".trim()
+private const val CHIP_TEXT_MAX = 40
+private const val PROMPT_TEXT_MAX = 200
+private const val PROMPT_HTML_MAX = 1000
+private const val KEY_CODE_ENTER = 13
+private const val KEY_CODE_BACKSPACE = 8
+private const val KBD_RESET_LENGTH = 200
+
+fun elementChip(el: PickedElement) = "<${el.tag} /> ${cutTo(el.text, CHIP_TEXT_MAX)}".trim()
 
 fun elementPrompt(el: PickedElement): String {
     val lines = listOfNotNull(
@@ -57,9 +69,9 @@ fun elementPrompt(el: PickedElement): String {
         "Tag: <${el.tag}>",
         el.text.takeIf {
             it.isNotEmpty()
-        }?.let { "Text: ${cutTo(it, 200)}" }
+        }?.let { "Text: ${cutTo(it, PROMPT_TEXT_MAX)}" }
     )
-    return lines.joinToString("\n") + "\nHTML:\n```html\n${cutTo(el.html, 1000)}\n```"
+    return lines.joinToString("\n") + "\nHTML:\n```html\n${cutTo(el.html, PROMPT_HTML_MAX)}\n```"
 }
 
 fun withElements(text: String, els: List<PickedElement>) = (listOf(text.trim()) + els.map(::elementPrompt)).filter {
@@ -69,12 +81,14 @@ fun withElements(text: String, els: List<PickedElement>) = (listOf(text.trim()) 
 // The hidden field under the Browser frame holds one space, so a Backspace on it still shows up as a change.
 const val KBD_SEED = " "
 
-// What the phone keyboard changed in the hidden field, as messages for the page: Backspace and Enter as keys, the rest as text.
+// What the phone keyboard changed in the hidden field, as messages for the page: Backspace and Enter as keys, the rest
+// as text.
 fun kbdInput(old: String, new: String): List<Pair<String, String>> {
     val same = old.commonPrefixWith(new).length
-    return List(old.length - same) { "key" to "Backspace" } + new.substring(same).split("\n").flatMapIndexed { i, part ->
+    val typed = new.substring(same).split("\n").flatMapIndexed { i, part ->
         listOfNotNull(("key" to "Enter").takeIf { i > 0 }, ("text" to part).takeIf { part.isNotEmpty() })
     }
+    return List(old.length - same) { "key" to "Backspace" } + typed
 }
 
 fun parseChrome(text: String): ChromeMsg? = runCatching {
@@ -137,11 +151,14 @@ val CHROME_REASONS = mapOf(
 fun kbdMessage(t: String, value: String): JsonObject = buildJsonObject {
     put("t", t)
     put(if (t == "key") "key" else "text", value)
-    if (value == "Enter") put("keyCode", 13) else if (value == "Backspace") put("keyCode", 8)
+    when (value) {
+        "Enter" -> put("keyCode", KEY_CODE_ENTER)
+        "Backspace" -> put("keyCode", KEY_CODE_BACKSPACE)
+    }
 }
 
 // The hidden field starts over at the seed once it is empty, took a line break or grew long.
-fun kbdReset(text: String) = text.isEmpty() || '\n' in text || text.length > 200
+fun kbdReset(text: String) = text.isEmpty() || '\n' in text || text.length > KBD_RESET_LENGTH
 
 // A point on the shown frame in the page's own coordinates.
 fun pagePoint(
@@ -192,7 +209,8 @@ fun currentTab(tabs: ChromeMsg.Tabs) = tabs.tabs.firstOrNull { it.id == tabs.cur
 
 fun tabTitle(t: ChromeTab) = t.title.ifEmpty { t.url }
 
-// The empty states of the Browser page: why Chrome is off, and what the setup button says (none when the server is gone).
+// The empty states of the Browser page: why Chrome is off, and what the setup button says (none when the server is
+// gone).
 fun chromeOffText(
     s: ChromeMsg.State
 ) = if (s.own && s.reason == "nochrome") "Chrome is not running" else CHROME_REASONS[s.reason] ?: s.reason

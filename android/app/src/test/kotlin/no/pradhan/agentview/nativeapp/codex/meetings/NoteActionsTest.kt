@@ -12,7 +12,8 @@ class NoteActionsTest {
     private val same = { t: String -> t }
 
     @Test fun takesUntickedLinesWithEitherBulletAndSkipsTickedAndPlainOnes() {
-        val notes = "- [ ] send deck\n* [ ] call Ann\n- [x] done already\n- [X] done too\nplain line\n  - [ ] indented\n- [ ]\n- [ ]   "
+        val notes = "- [ ] send deck\n* [ ] call Ann\n- [x] done already\n- [X] done too\nplain line\n" +
+            "  - [ ] indented\n- [ ]\n- [ ]   "
         assertEquals(listOf("send deck", "call Ann", "indented"), unmadeActions(notes, emptyList(), same))
     }
 

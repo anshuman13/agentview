@@ -229,7 +229,8 @@ private fun ConnectorsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) 
     }
 }
 
-// The folders Claude may use besides the chat folder (web AddFolder.tsx): the added ones to remove, then the repos to add.
+// The folders Claude may use besides the chat folder (web AddFolder.tsx): the added ones to remove, then the repos to
+// add.
 @Composable
 private fun FoldersSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
     val dirs = session?.dirs.orEmpty()
@@ -394,7 +395,8 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
     val c = av
     val rowsToo = session?.capabilities?.can("contextUsage") ?: false
     LaunchedEffect(rowsToo) { if (rowsToo) s.hub.loadContextUsage() }
-    val panel = contextPanel(if (rowsToo) session?.contextUsage else null, session?.context, session?.contextWindow) ?: return
+    val panel = contextPanel(if (rowsToo) session?.contextUsage else null, session?.context, session?.contextWindow)
+        ?: return
     val charts = listOf(c.chart1, c.chart2, c.chart3, c.chart4, c.chart5, c.chart6)
     val tone = { r: ContextRow ->
         r.tone?.let {
@@ -403,7 +405,7 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
     }
     val swatch = { color: Color ->
         @Composable {
-            Box(Modifier.size(Tokens.sp1 * 5).background(color, RoundedCornerShape(Tokens.sp1)))
+            Box(Modifier.size(Tokens.sp1 * SWATCH_STEPS).background(color, RoundedCornerShape(Tokens.sp1)))
         }
     }
     Sheet({ onSheet(null) }, "Context", padded = false, full = false, onBack = { onSheet(Picker.Add) }) {
@@ -423,14 +425,18 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
                     val buffer = panel.rows.filter { it.kind == "buffer" }
                     used.forEach { r ->
                         Box(
-                            Modifier.weight(r.part.toFloat().coerceAtLeast(0.0001f)).fillMaxHeight().background(tone(r))
+                            Modifier.weight(r.part.toFloat().coerceAtLeast(MIN_PART))
+                                .fillMaxHeight()
+                                .background(tone(r))
                         )
                     }
                     val rest = 1f - (used + buffer).sumOf { it.part }.toFloat()
                     if (panel.rows.isNotEmpty() && rest > 0f) Spacer(Modifier.weight(rest))
                     buffer.forEach { r ->
                         Box(
-                            Modifier.weight(r.part.toFloat().coerceAtLeast(0.0001f)).fillMaxHeight().background(tone(r))
+                            Modifier.weight(r.part.toFloat().coerceAtLeast(MIN_PART))
+                                .fillMaxHeight()
+                                .background(tone(r))
                         )
                     }
                 }
@@ -470,3 +476,6 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
         }
     }
 }
+
+private const val SWATCH_STEPS = 5
+private const val MIN_PART = 0.0001f

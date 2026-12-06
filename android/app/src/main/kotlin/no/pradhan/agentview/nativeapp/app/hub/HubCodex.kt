@@ -33,7 +33,12 @@ fun Hub.hideNeed(n: Need): Boolean = when (n) {
     is Need.Slack -> codex.update(
         n.brief,
         mapOf(
-            "dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, true, System.currentTimeMillis())
+            "dismissed" to withDismissal(
+                codex.current(n.brief).str("dismissed"),
+                n.bullet.key,
+                true,
+                System.currentTimeMillis()
+            )
         )
     )
     else -> false
@@ -45,7 +50,12 @@ fun Hub.restoreNeed(n: Need) {
         is Need.Slack -> codex.update(
             n.brief,
             mapOf(
-                "dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, false, System.currentTimeMillis())
+                "dismissed" to withDismissal(
+                    codex.current(n.brief).str("dismissed"),
+                    n.bullet.key,
+                    false,
+                    System.currentTimeMillis()
+                )
             )
         )
         else -> {}
@@ -53,6 +63,7 @@ fun Hub.restoreNeed(n: Need) {
 }
 
 private const val RESOLVED_KEEP = 500
+private const val ASK_TIMEOUT_MS = 120_000L
 
 private fun Hub.holdResolved(keys: List<String>) {
     resolvedQuestions.value = keys
@@ -121,12 +132,16 @@ suspend fun Hub.askAnswer(question: String, profile: String): Result<String> {
     if (asking) return Result.failure(Exception("A Codex question is already running"))
     asking = true
     try {
-        val (id, before) = sendCodex(voicePrompt(question, store.state.value.live), profile) ?: return Result.failure(Exception("The Ask chat did not open"))
-        return withTimeoutOrNull(120_000) {
+        val (id, before) = sendCodex(voicePrompt(question, store.state.value.live), profile)
+            ?: return Result.failure(Exception("The Ask chat did not open"))
+        return withTimeoutOrNull(ASK_TIMEOUT_MS) {
             store.state.mapNotNull { s ->
-                if (s.shownId != id) return@mapNotNull Result.failure<String>(Exception("The answer is in the Ask chat"))
+                if (s.shownId != id) {
+                    return@mapNotNull Result.failure<String>(Exception("The answer is in the Ask chat"))
+                }
                 val chat = s.live.firstOrNull { it.id == id }
-                voiceAnswer(s.events, question, before, busy = chat != null && (chat.running || chat.pending > 0))?.let {
+                val busy = chat != null && (chat.running || chat.pending > 0)
+                voiceAnswer(s.events, question, before, busy = busy)?.let {
                     Result.success(it)
                 }
             }.first()
@@ -149,7 +164,8 @@ fun Hub.shareToTask(item: SharedItem, profile: String): Boolean {
         if (t.url != null) put("source_url", t.url)
         put("source", "share")
     }
-    return codex.capture(if (t.body.isNotEmpty()) "${t.title}\n${t.body}" else t.title, "open", profile, null, extra) != null
+    val text = if (t.body.isNotEmpty()) "${t.title}\n${t.body}" else t.title
+    return codex.capture(text, "open", profile, null, extra) != null
 }
 
 class RememberedClaim(val replaced: Boolean, val undo: () -> Unit)

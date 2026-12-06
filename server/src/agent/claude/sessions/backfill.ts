@@ -12,6 +12,16 @@ import { type CallRow, getMeta, saveCalls, setMeta } from '../../../usage/store.
 
 type Line = { type?: string; sessionId?: string; timestamp?: string; cwd?: string; message?: CallMessage };
 
+// The usage row of an assistant line with usage, a session and a time; nothing for any other line.
+function lineRow(l: Line) {
+  if (l.type !== 'assistant' || !l.message?.usage || !l.sessionId) return null;
+  const at = Date.parse(l.timestamp ?? '');
+  if (!at) return null;
+  const known = chatAccount(l.sessionId);
+  const account: Account = known ?? (l.cwd && profileOf(l.cwd) === 'personal' ? 'main' : 'alt');
+  return callRow(account, l.sessionId, l.message, at, !known);
+}
+
 async function fileRows(file: string) {
   const rows: CallRow[] = [];
   for await (const text of createInterface({ input: createReadStream(file), crlfDelay: Infinity })) {
@@ -22,12 +32,7 @@ async function fileRows(file: string) {
     } catch {
       continue;
     }
-    if (l.type !== 'assistant' || !l.message?.usage || !l.sessionId) continue;
-    const at = Date.parse(l.timestamp ?? '');
-    if (!at) continue;
-    const known = chatAccount(l.sessionId);
-    const account: Account = known ?? (l.cwd && profileOf(l.cwd) === 'personal' ? 'main' : 'alt');
-    const row = callRow(account, l.sessionId, l.message, at, !known);
+    const row = lineRow(l);
     if (row) rows.push(row);
   }
   return rows;

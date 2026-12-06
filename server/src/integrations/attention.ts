@@ -66,22 +66,27 @@ export function itemsFor(cwd: string, prs: PullRequest[], issues: Issue[], now =
       prompt: promptFor(kind, p),
       sha: p.sha,
     });
-  for (const p of prs) {
-    if (p.mine && p.checks === 'failure') add('ci', p);
-    if (p.mine && p.review === 'CHANGES_REQUESTED') add('changes', p);
-    if (p.reviewRequested && !p.mine) add('review', p);
-    if (p.mine && !p.draft && p.review === 'APPROVED' && (p.checks === 'success' || p.checks === 'none'))
-      add('ready', p);
-    if (
-      p.mine &&
-      !p.draft &&
-      !['APPROVED', 'CHANGES_REQUESTED'].includes(p.review) &&
-      now - Date.parse(p.updatedAt) > STALE_AFTER
-    )
-      add('stale', p);
-  }
+  for (const p of prs) for (const kind of prKinds(p, now)) add(kind, p);
   for (const i of issues) add('issue', i);
   return out;
+}
+
+// The attention kinds one pull request raises, in the order they are listed.
+function prKinds(p: PullRequest, now: number) {
+  const kinds: Exclude<AttentionKind, 'commit' | 'deploy' | 'issue'>[] = [];
+  if (p.mine && p.checks === 'failure') kinds.push('ci');
+  if (p.mine && p.review === 'CHANGES_REQUESTED') kinds.push('changes');
+  if (p.reviewRequested && !p.mine) kinds.push('review');
+  if (p.mine && !p.draft && p.review === 'APPROVED' && (p.checks === 'success' || p.checks === 'none'))
+    kinds.push('ready');
+  if (
+    p.mine &&
+    !p.draft &&
+    !['APPROVED', 'CHANGES_REQUESTED'].includes(p.review) &&
+    now - Date.parse(p.updatedAt) > STALE_AFTER
+  )
+    kinds.push('stale');
+  return kinds;
 }
 
 export type Edited = { cwd: string; chatId: string; at: number };
@@ -111,14 +116,14 @@ export function commitItem(e: Edited, status: GitStatus, now = Date.now()): Atte
 // The newest deployment of an environment ended in failure or error. Pending and inactive ones are left alone.
 export function deployItems(cwd: string, d: DeployStatus, now = Date.now()): AttentionItem[] {
   const repo = path.basename(cwd);
-  return d.envs
-    .filter((e) => e.latest && ['failure', 'error'].includes(e.latest.state))
-    .map((e) => {
-      const l = e.latest!;
-      const sha = l.sha.slice(0, 7);
-      const back = e.rollbackTo ? ` or roll back to ${e.rollbackTo.sha.slice(0, 7)}` : '';
-      const prompt = `The latest deployment of ${d.app} to ${e.label} failed: ${l.description || l.state} (${l.url}), commit ${sha} by ${l.by}. Read the deploy log at that URL, compare with the deployed commit, and tell me whether to fix forward${back}. Do not deploy or roll back yourself.`;
-      return {
+  return d.envs.flatMap((e) => {
+    const l = e.latest;
+    if (!l || !['failure', 'error'].includes(l.state)) return [];
+    const sha = l.sha.slice(0, 7);
+    const back = e.rollbackTo ? ` or roll back to ${e.rollbackTo.sha.slice(0, 7)}` : '';
+    const prompt = `The latest deployment of ${d.app} to ${e.label} failed: ${l.description || l.state} (${l.url}), commit ${sha} by ${l.by}. Read the deploy log at that URL, compare with the deployed commit, and tell me whether to fix forward${back}. Do not deploy or roll back yourself.`;
+    return [
+      {
         id: `deploy:${d.repo}:${e.name}:${l.id}`,
         kind: 'deploy' as const,
         repo,
@@ -128,8 +133,9 @@ export function deployItems(cwd: string, d: DeployStatus, now = Date.now()): Att
         url: l.url,
         since: now,
         prompt,
-      };
-    });
+      },
+    ];
+  });
 }
 
 type Saved = { seen: Record<string, number>; dismissed: string[]; autofix?: string[] | false };
@@ -140,7 +146,9 @@ let dismissed = new Set<string>();
 let autofix: string[] | false = false;
 let fixer: ((item: AttentionItem) => Promise<string>) | null = null;
 let loaded: Promise<void> | null = null;
-let onChange: (items: AttentionItem[]) => void = () => {};
+let onChange: (items: AttentionItem[]) => void = () => {
+  // Nobody listens until onAttention sets a listener.
+};
 let seeded = false;
 
 async function load() {
@@ -157,7 +165,9 @@ let saving: Promise<void> = Promise.resolve();
 // One write at a time, so a slow write never lands after a newer one.
 function save() {
   saving = saving
-    .catch(() => {})
+    .catch(() => {
+      // The previous write already failed and was reported to its caller; this write still runs.
+    })
     .then(async () => {
       await writeJson(FILE, { seen: Object.fromEntries(seen), dismissed: [...dismissed], autofix } satisfies Saved);
     });
@@ -182,13 +192,18 @@ export function merge(found: AttentionItem[], now = Date.now()) {
       fresh.push(it);
     } else it.since = since;
   }
-  for (const id of seen.keys()) if (!current.has(id) && now - (seen.get(id) ?? 0) > FORGET) seen.delete(id);
-  // A dismissal outlives a missed poll; it goes when the item has been gone for the forget period.
-  for (const id of dismissed) if (!current.has(id) && !seen.has(id)) dismissed.delete(id);
+  forgetGone(current, now);
   items = [...current.values()]
     .filter((it) => !dismissed.has(it.id))
     .sort((a, b) => Number(LAST.has(a.kind)) - Number(LAST.has(b.kind)) || b.since - a.since);
   return fresh;
+}
+
+// Drops ids gone for the forget period, and their dismissals with them.
+function forgetGone(current: Map<string, AttentionItem>, now: number) {
+  for (const id of seen.keys()) if (!current.has(id) && now - (seen.get(id) ?? 0) > FORGET) seen.delete(id);
+  // A dismissal outlives a missed poll; it goes when the item has been gone for the forget period.
+  for (const id of dismissed) if (!current.has(id) && !seen.has(id)) dismissed.delete(id);
 }
 
 let fixes = new Map<string, string>();
@@ -217,11 +232,15 @@ export async function fixCi(
 let polling: Promise<AttentionItem[]> | null = null;
 
 export function refreshAttention(src: Sources) {
-  return (polling ??= poll(src).finally(() => (polling = null)));
+  polling ??= poll(src).finally(() => {
+    polling = null;
+  });
+  return polling;
 }
 
 async function poll(src: Sources) {
-  await (loaded ??= load());
+  loaded ??= load();
+  await loaded;
   const found: AttentionItem[] = [];
   const byCwd = new Map(src.edited.map((e) => [e.cwd, e]));
   await Promise.all([
@@ -229,19 +248,25 @@ async function poll(src: Sources) {
       try {
         const [prs, issues] = await Promise.all([listPrs(cwd, true), listIssues(cwd).catch(() => [])]);
         found.push(...itemsFor(cwd, prs, issues));
-      } catch {}
+      } catch {
+        // gh failing for one repo (no remote, not logged in) leaves it out of this poll.
+      }
     }),
     ...[...new Set(src.cwds)].map(async (cwd) => {
       try {
         const d = await deployWatch(cwd);
         if (d) found.push(...deployItems(cwd, d));
-      } catch {}
+      } catch {
+        // A repo without deployments or with gh failing has no deploy items this poll.
+      }
     }),
     ...[...byCwd.values()].map(async (e) => {
       try {
         const it = commitItem(e, await gitStatus(e.cwd));
         if (it) found.push(it);
-      } catch {}
+      } catch {
+        // The folder may be gone or not a git repo any more: no commit item for it.
+      }
     }),
   ]);
   const fresh = merge(found);
@@ -249,14 +274,18 @@ async function poll(src: Sources) {
     const before = fixes.size;
     await fixCi(items, autofix, fixer);
     if (fixes.size !== before)
-      await writeJson(FIXES, Object.fromEntries([...fixes].filter(([, chat]) => chat))).catch(() => {});
+      await writeJson(FIXES, Object.fromEntries([...fixes].filter(([, chat]) => chat))).catch(() => {
+        // The map stays in memory; the next poll that starts a fix writes it again.
+      });
   }
   if (seeded)
     for (const it of fresh)
       if (!dismissed.has(it.id))
         post(`${ATTENTION_LABEL[it.kind]} in ${it.repo}`, it.number ? `#${it.number}` : it.repo, it.title);
   seeded = true;
-  await save().catch(() => {});
+  await save().catch(() => {
+    // The state stays in memory and the next save writes it.
+  });
   onChange(items);
   return items;
 }
@@ -264,7 +293,9 @@ async function poll(src: Sources) {
 export function dismissAttention(id: string) {
   dismissed.add(id);
   items = items.filter((it) => it.id !== id);
-  void save().catch(() => {});
+  void save().catch(() => {
+    // The dismissal stays in memory and the next save writes it.
+  });
   onChange(items);
   return items;
 }

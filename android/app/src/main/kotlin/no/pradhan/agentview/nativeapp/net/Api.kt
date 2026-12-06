@@ -33,16 +33,21 @@ suspend fun <T> attempt(block: suspend () -> T): Result<T> =
 
 fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
-fun chatScoped(path: String, chat: String) = if (chat.isEmpty()) path else path + (if ('?' in path) "&" else "?") + "chat=${enc(chat)}"
+fun chatScoped(path: String, chat: String) =
+    if (chat.isEmpty()) path else path + (if ('?' in path) "&" else "?") + "chat=${enc(chat)}"
 
 // The REST routes of server/src/http/routes.ts that the chat screens read and write.
-// One client for the whole app, so its connections and threads are shared; callers that need other timeouts use newBuilder().
+// One client for the whole app, so its connections and threads are shared; callers that need other timeouts use
+// newBuilder().
 val sharedHttp: OkHttpClient by lazy { OkHttpClient() }
 
-class Api(private val origin: () -> String, private val http: OkHttpClient = sharedHttp) : AssistantRemote, NoticeRemote {
-    private val quick = http.newBuilder().readTimeout(20, java.util.concurrent.TimeUnit.SECONDS).build()
-    private val slow = http.newBuilder().readTimeout(120, java.util.concurrent.TimeUnit.SECONDS).build()
-    private val long = http.newBuilder().readTimeout(300, java.util.concurrent.TimeUnit.SECONDS).build()
+class Api(
+    private val origin: () -> String,
+    private val http: OkHttpClient = sharedHttp
+) : AssistantRemote, NoticeRemote {
+    private val quick = http.newBuilder().readTimeout(QUICK_TIMEOUT_S, java.util.concurrent.TimeUnit.SECONDS).build()
+    private val slow = http.newBuilder().readTimeout(SLOW_TIMEOUT_S, java.util.concurrent.TimeUnit.SECONDS).build()
+    private val long = http.newBuilder().readTimeout(LONG_TIMEOUT_S, java.util.concurrent.TimeUnit.SECONDS).build()
 
     private suspend fun call(req: Request.Builder, client: OkHttpClient = http): ByteArray = withContext(
         Dispatchers.IO
@@ -291,10 +296,11 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
         chat: String = ""
     ): String = call(url(scoped(path, chat)).put(body.toRequestBody("text/plain".toMediaType()))).decodeToString()
 
-    override suspend fun pending(chat: String): List<Pending> =
-        (protocolJson.parseToJsonElement(get("/api/state?limit=0", chat)).jsonObject["pending"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull {
-            parsePending(it)
-        } ?: emptyList()
+    override suspend fun pending(chat: String): List<Pending> {
+        val state = protocolJson.parseToJsonElement(get("/api/state?limit=0", chat)).jsonObject
+        val pending = state["pending"] as? kotlinx.serialization.json.JsonArray
+        return pending?.mapNotNull { parsePending(it) } ?: emptyList()
+    }
 
     override suspend fun send(chat: String, body: String) {
         post("/api/cmd?cid=${enc(java.util.UUID.randomUUID().toString())}&client=phone", body, chat)
@@ -302,6 +308,9 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
 }
 
 private const val BUILD_POLL_MS = 30_000L
+private const val QUICK_TIMEOUT_S = 20L
+private const val SLOW_TIMEOUT_S = 120L
+private const val LONG_TIMEOUT_S = 300L
 
 /** Reads the builds [session] started into [show], then every 30 s while [again]; a failed read keeps the last. */
 suspend fun pollBuilds(api: Api, session: String, again: Boolean, show: (List<SpawnedBuild>) -> Unit) {

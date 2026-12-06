@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.liveRows
@@ -68,8 +69,8 @@ fun WikiIndexPage(
     val hits = remember(pages, facts, query) { searchWiki(pages, facts, query) }
     val titles = remember(pages) { pages.associate { it.id to pageTitle(it) } }
     val meetings = remember(st.meetings, profile) { st.meetings.filter { matchesProfile(profile, it) } }
-    val stale = remember(pages, facts, meetings, now / 60_000) { staleFacts(facts, pages, meetings, now) }
-    val drift = remember(pages, facts, meetings, now / 60_000) { driftFacts(facts, pages, meetings, now) }
+    val stale = remember(pages, facts, meetings, now / MINUTE_MS) { staleFacts(facts, pages, meetings, now) }
+    val drift = remember(pages, facts, meetings, now / MINUTE_MS) { driftFacts(facts, pages, meetings, now) }
     var lookOpen by remember { mutableStateOf(false) }
     var allStale by rememberSaveable { mutableStateOf(false) }
     var allDrift by rememberSaveable { mutableStateOf(false) }
@@ -222,13 +223,15 @@ fun WikiPageView(
         profile,
         memory
     ) { st.facts.filter { if (memory) matchesProfile(profile, it) else it.profile == page.profile } }
-    val groups = remember(facts, pid, now / 60_000) { pageClaims(facts, pid, now) }
+    val groups = remember(facts, pid, now / MINUTE_MS) { pageClaims(facts, pid, now) }
     val mentionable = remember(st.items, st.meetings) { mentionables(st.items, st.meetings) }
     val mentions = remember(groups, mentionable, page.title) { claimMentions(groups, mentionable, page.title, memory) }
-    val older = remember(facts, pid, now / 60_000) { olderClaims(facts, pid, now) }
+    val older = remember(facts, pid, now / MINUTE_MS) { olderClaims(facts, pid, now) }
     val stat = remember(facts) { statsByPage(facts)[pid] }
     var showOlder by rememberSaveable(page.key) { mutableStateOf(false) }
-    val ungiven = remember(facts, memory, now / 60_000) { if (memory) ungivenPreferences(facts, now) else emptySet() }
+    val ungiven = remember(facts, memory, now / MINUTE_MS) {
+        if (memory) ungivenPreferences(facts, now) else emptySet()
+    }
     val staleIds = staleIdsOf(older)
     var renaming by rememberSaveable(page.key) { mutableStateOf(false) }
     var asking by rememberSaveable(page.key) { mutableStateOf(false) }
@@ -269,7 +272,8 @@ fun WikiPageView(
     val listState = rememberLazyListState()
     var seek by remember(page.key, anchor) { mutableStateOf(anchor) }
     var flash by remember(page.key, anchor) { mutableStateOf<String?>(null) }
-    // Opens Older when the claim is in it, then scrolls to the claim; an anchor that names no claim on the page leaves it at the top.
+    // Opens Older when the claim is in it, then scrolls to the claim; an anchor that names no claim on the page leaves
+    // it at the top.
     LaunchedEffect(seek, showOlder) {
         val id = seek ?: return@LaunchedEffect
         val spot = claimItemIndex(groups, older, showOlder, id)
@@ -333,8 +337,17 @@ fun WikiPageView(
                 key = { it.fact.key }
             ) {
                 ClaimRow(
-                    it, now, actions, review, title, onOpenChat, ungiven = it.fact.key in ungiven, flash = it.fact.id == flash,
-                    mentions = mentions[it.fact.key].orEmpty(), onTask = onTask, onMeeting = onMeeting
+                    it,
+                    now,
+                    actions,
+                    review,
+                    title,
+                    onOpenChat,
+                    ungiven = it.fact.key in ungiven,
+                    flash = it.fact.id == flash,
+                    mentions = mentions[it.fact.key].orEmpty(),
+                    onTask = onTask,
+                    onMeeting = onMeeting
                 )
             }
         }

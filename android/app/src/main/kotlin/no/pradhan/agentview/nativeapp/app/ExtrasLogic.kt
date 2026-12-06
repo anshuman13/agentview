@@ -14,14 +14,27 @@ enum class NoticeKind(val channel: String, val label: String) {
 
 enum class NoticeAsk { None, Permission, Question }
 
-data class Notice(val kind: NoticeKind, val chatId: String, val title: String, val body: String, val ask: NoticeAsk = NoticeAsk.None, val permissionId: String = "", val questionId: String = "", val detail: String = "", val sub: String = "", val options: List<String> = emptyList())
+data class Notice(
+    val kind: NoticeKind,
+    val chatId: String,
+    val title: String,
+    val body: String,
+    val ask: NoticeAsk = NoticeAsk.None,
+    val permissionId: String = "",
+    val questionId: String = "",
+    val detail: String = "",
+    val sub: String = "",
+    val options: List<String> = emptyList()
+)
 
 fun noticeId(n: Notice) = (n.kind.channel + n.chatId).hashCode()
 
 fun repoName(c: LiveChat) = c.cwd.trimEnd('/').substringAfterLast('/')
 
-// shared/chat/notices.ts chatNotices, cases in shared/fixtures/chat-notices.json: the one notice a chat's live-list change earns.
-// A muted chat (Slack's mute) skips Finished; Needs you and Failed still come. The chat of a run stays silent: the run reports.
+// shared/chat/notices.ts chatNotices, cases in shared/fixtures/chat-notices.json: the one notice a chat's live-list
+// change earns.
+// A muted chat (Slack's mute) skips Finished; Needs you and Failed still come. The chat of a run stays silent: the run
+// reports.
 fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
     val who = providerLabel(c.provider)
     val repo = repoName(c)
@@ -42,10 +55,11 @@ fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
     }
 }
 
-fun notices(was: List<LiveChat>, now: List<LiveChat>, muted: Set<String> = emptySet()): List<Notice> = now.mapNotNull { c ->
-    val before = was.firstOrNull { it.id == c.id } ?: return@mapNotNull null
-    chatNotice(before, c, c.sessionId in muted)
-}
+fun notices(was: List<LiveChat>, now: List<LiveChat>, muted: Set<String> = emptySet()): List<Notice> =
+    now.mapNotNull { c ->
+        val before = was.firstOrNull { it.id == c.id } ?: return@mapNotNull null
+        chatNotice(before, c, c.sessionId in muted)
+    }
 
 // The quiet hours Settings offers; any other stored value is Off.
 val QUIET_HOURS = listOf("22:00-07:00", "20:00-08:00")
@@ -53,7 +67,9 @@ val QUIET_HOURS = listOf("22:00-07:00", "20:00-08:00")
 // The quiet window as start and end minute of the day, or null when quiet hours are off.
 fun quietWindow(pref: String?): Pair<Int, Int>? {
     if (pref !in QUIET_HOURS) return null
-    val (start, end) = pref!!.split("-").map { it.substringBefore(":").toInt() * 60 + it.substringAfter(":").toInt() }
+    val (start, end) = pref!!.split("-").map {
+        it.substringBefore(":").toInt() * MINUTES_PER_HOUR + it.substringAfter(":").toInt()
+    }
     return start to end
 }
 
@@ -73,7 +89,8 @@ data class WaitingLine(val chatId: String, val title: String, val repo: String)
 @Serializable
 data class WaitingSnapshot(val total: Int = 0, val lines: List<WaitingLine> = emptyList())
 
-// Chats with a request open, the longest idle first; the ongoing notification and the home screen widget list the first five.
+// Chats with a request open, the longest idle first; the ongoing notification and the home screen widget list the first
+// five.
 fun waitingSnapshot(live: List<LiveChat>): WaitingSnapshot {
     val waiting = live.filter { it.pending > 0 }.sortedBy { it.lastActive }
     return WaitingSnapshot(
@@ -82,7 +99,8 @@ fun waitingSnapshot(live: List<LiveChat>): WaitingSnapshot {
     )
 }
 
-// The waiting notification and its badge: the waiting chats plus the Needs-you rows; badge < 0 means notifications are off.
+// The waiting notification and its badge: the waiting chats plus the Needs-you rows; badge < 0 means notifications are
+// off.
 fun waitingBadge(
     snap: WaitingSnapshot,
     badge: Int
@@ -90,7 +108,7 @@ fun waitingBadge(
 
 fun WaitingLine.text() = if (repo.isEmpty()) title else "$title · $repo"
 
-const val sessionsLink = "agentview://open?view=sessions"
+const val SESSIONS_LINK = "agentview://open?view=sessions"
 
 fun chatLink(id: String) = "agentview://open?chat=${URLEncoder.encode(id, "UTF-8")}"
 
@@ -120,3 +138,5 @@ object Shortcut {
     const val NEW_CHAT = "new-chat"
     const val ADD_TASK = "add-task"
 }
+
+private const val MINUTES_PER_HOUR = 60

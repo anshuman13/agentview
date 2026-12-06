@@ -8,12 +8,20 @@ import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.chatState
 
-// shared/workspace/counts.ts: every badge number in the app, from the chats, the MCP servers and the row counts the Codex logic gives.
+// shared/workspace/counts.ts: every badge number in the app, from the chats, the MCP servers and the row counts the
+// Codex logic gives.
 data class CountChat(val id: String, val state: ChatState?, val tone: ChatTone, val runNeeds: Boolean, val agents: Int)
 
 data class McpCounts(val connected: Int = 0, val total: Int = 0, val needsYou: Int = 0)
 
-data class AppCounts(val needsYou: Int = 0, val chats: Int = 0, val waiting: Int = 0, val running: Int = 0, val agents: Int = 0, val mcp: McpCounts = McpCounts())
+data class AppCounts(
+    val needsYou: Int = 0,
+    val chats: Int = 0,
+    val waiting: Int = 0,
+    val running: Int = 0,
+    val agents: Int = 0,
+    val mcp: McpCounts = McpCounts()
+)
 
 fun countChat(c: LiveChat, seen: Map<String, Long>) = CountChat(
     c.id,
@@ -31,7 +39,8 @@ private fun shownMcp(mcp: List<McpServer>, hidden: Map<String, String>) = mcp.fi
     hidden[mcpHideKey(it.name)] != "hidden"
 }
 
-// attention mirrors shared/workspace/counts.ts for the shared fixture; the app passes 0, as only web reads the attention message.
+// attention mirrors shared/workspace/counts.ts for the shared fixture; the app passes 0, as only web reads the
+// attention message.
 fun appCounts(
     chats: List<CountChat>,
     viewing: String,
@@ -44,7 +53,9 @@ fun appCounts(
     val servers = shownMcp(mcp, hidden)
     return AppCounts(
         needsYou = needsYouRows + replyRows,
-        chats = chats.count { it.id != viewing && (it.state == ChatState.Needs || it.state == ChatState.Done) } + attention,
+        chats = chats.count {
+            it.id != viewing && (it.state == ChatState.Needs || it.state == ChatState.Done)
+        } + attention,
         waiting = chats.count { it.waits },
         running = chats.count { !it.waits && it.tone == ChatTone.Running },
         agents = chats.firstOrNull { it.id == viewing }?.agents ?: 0,

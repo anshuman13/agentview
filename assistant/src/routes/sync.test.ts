@@ -7,7 +7,13 @@ import { Reply } from './http.js';
 type Fake = (typeof SCANNERS)[string] & { calls: number };
 
 const make = (ready: () => boolean) => {
-  const s = { calls: 0, setUp: () => (s.calls++, ready()) };
+  const s = {
+    calls: 0,
+    setUp: () => {
+      s.calls++;
+      return ready();
+    },
+  };
   return s as unknown as Fake;
 };
 
@@ -49,7 +55,14 @@ describe('poll health fields', () => {
     resetScannerCache();
     setUps = 0;
     db = openDb(':memory:');
-    for (const k of Object.keys(SCANNERS)) SCANNERS[k] = { ...saved[k], setUp: () => (setUps++, false) };
+    for (const k of Object.keys(SCANNERS))
+      SCANNERS[k] = {
+        ...saved[k],
+        setUp: () => {
+          setUps++;
+          return false;
+        },
+      };
   });
   afterEach(() => Object.assign(SCANNERS, saved));
 
@@ -65,7 +78,7 @@ describe('poll health fields', () => {
     });
     const url = new URL(`http://x/changes?since=${since}${opts.query ?? ''}`);
     await syncRoutes[route]({ req, res, url, getDb: () => db, device: 'd' } as never);
-    return (await res.response).json() as any;
+    return (await res.response).json() as Promise<{ version: number; paused?: unknown; scans?: unknown }>;
   };
   const row = {
     table: 'items',

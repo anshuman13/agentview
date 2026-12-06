@@ -31,7 +31,8 @@ fun codeColors(text: String, lang: String): AnnotatedString {
     }
 }
 
-// Tool output that starts like JSON gets the JSON colours and a unified diff the diff colours (web Output in codeHighlight.tsx).
+// Tool output that starts like JSON gets the JSON colours and a unified diff the diff colours (web Output in
+// codeHighlight.tsx).
 @Composable
 fun outputColors(text: String): AnnotatedString = when {
     text.length > HIGHLIGHT_MAX -> AnnotatedString(text)

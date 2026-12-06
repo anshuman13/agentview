@@ -103,7 +103,9 @@ export function startSummaries(running: () => Set<string>) {
     if (busy) return;
     busy = true;
     void summarisePass(running())
-      .catch(() => {})
+      .catch(() => {
+        // A failed pass is tried again on the next tick.
+      })
       .finally(() => {
         busy = false;
       });

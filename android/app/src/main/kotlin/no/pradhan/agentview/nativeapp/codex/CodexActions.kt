@@ -18,7 +18,8 @@ private fun Row.col(k: String): Any? = if (k == "deleted") deleted else f[k]
 // web codex/meetings/ActionRow.tsx: at this many rolls a task goes back to review, and accepting it clears its rolls.
 private const val STALE_ROLLS = 3
 
-private fun acceptPatch(r: Row): Map<String, Any?> = mapOf<String, Any?>("status" to "open") + if ((r.rolls ?: 0) >= STALE_ROLLS) UNROLL else emptyMap()
+private fun acceptPatch(r: Row): Map<String, Any?> =
+    mapOf<String, Any?>("status" to "open") + if ((r.rolls ?: 0) >= STALE_ROLLS) UNROLL else emptyMap()
 
 // The notes with the "Repeats:" first line set, replaced or (rule null) removed.
 fun withRule(text: String, rule: String?): String {
@@ -30,9 +31,11 @@ enum class BulkKind { Done, Tomorrow, Snooze, Delete }
 
 private class Applied(val row: Row, val patch: Map<String, Any?>, val before: Map<String, Any?>, val made: Row?)
 
-private fun Row.matches(patch: Map<String, Any?>) = patch.all { (k, v) -> if (k == "deleted") deleted == (v == true) else (f[k] ?: JsonNull) == toJson(v) }
+private fun Row.matches(patch: Map<String, Any?>) =
+    patch.all { (k, v) -> if (k == "deleted") deleted == (v == true) else (f[k] ?: JsonNull) == toJson(v) }
 
-// shared/build/autoDone.ts reopenPatch: reopening or restoring a task the done check closed swaps auto-done for keep-open.
+// shared/build/autoDone.ts reopenPatch: reopening or restoring a task the done check closed swaps auto-done for
+// keep-open.
 fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() }
     if ("auto-done" !in list) return mapOf("status" to status)
@@ -53,13 +56,15 @@ fun wasUnassigned(tags: String?) = "was-unassigned" in tags.orEmpty().split(" ")
 
 data class ClosedByCodex(val label: String, val reason: String, val url: String?)
 
-// shared/build/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Codex" with the reason and evidence link.
+// shared/build/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Codex" with the reason and
+// evidence link.
 fun closedByCodex(tags: String?, text: String?): ClosedByCodex? {
     if (!isAutoDone(tags)) return null
     return noteLine("Closed by Codex", "Closed by the done check: ", text)
 }
 
-// shared/build/autoDone.ts maybeDone: an open task whose done verdict the evidence rule turned down shows "Maybe done" with the reason and link.
+// shared/build/autoDone.ts maybeDone: an open task whose done verdict the evidence rule turned down shows "Maybe done"
+// with the reason and link.
 fun maybeDone(tags: String?, text: String?): ClosedByCodex? {
     if ("maybe-done" !in tags.orEmpty().split(" ")) return null
     return noteLine("Maybe done", "Maybe done: ", text)
@@ -80,10 +85,11 @@ private fun noteLine(label: String, prefix: String, text: String?): ClosedByCode
 
 data class ClosedMeta(val text: String, val url: String?)
 
-// web taskMeta.ts closedMeta: "Closed by Codex · <reason>" and the evidence link on a done or dismissed task the done check closed,
-// "Maybe done · <reason>" and the link on an open one whose done verdict the evidence rule turned down.
+// web taskMeta.ts closedMeta: "Closed by Codex · <reason>" and the evidence link on a done or dismissed task the done
+// check closed, "Maybe done · <reason>" and the link on an open one whose done verdict the evidence rule turned down.
 fun closedMeta(row: Row): ClosedMeta? {
-    val c = (if (row.status == "done" || row.status == "dismissed") closedByCodex(row.tags, row.text) else maybeDone(row.tags, row.text)) ?: return null
+    val closed = row.status == "done" || row.status == "dismissed"
+    val c = (if (closed) closedByCodex(row.tags, row.text) else maybeDone(row.tags, row.text)) ?: return null
     return ClosedMeta(if (c.reason.isNotEmpty()) "${c.label} · ${c.reason}" else c.label, c.url)
 }
 
@@ -92,7 +98,11 @@ fun movedToTodayText(n: Int) = if (n == 1) "Moved to Today" else "Moved $n to To
 const val NOTED = "Saved as a note"
 const val NOTE_FAILED = "Could not save the note. The item is still here."
 
-class TaskActions(private val store: CodexStore, private val snack: (String, (() -> Unit)?) -> Unit, private val now: () -> Long = System::currentTimeMillis) {
+class TaskActions(
+    private val store: CodexStore,
+    private val snack: (String, (() -> Unit)?) -> Unit,
+    private val now: () -> Long = System::currentTimeMillis
+) {
     fun change(r: Row, patch: Map<String, Any?>, text: String) {
         val before = patch.keys.associateWith { r.col(it) }
         if (store.update(r, patch)) snack(text) { store.update(r, before) }
@@ -165,7 +175,9 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
             val patch = when (kind) {
                 BulkKind.Done -> {
                     val next = nextRepeat(r, t, store.state.value.items)
-                    if (next != null) made = store.capture("${next.title}\n${next.text}", "open", r.profile, next.at) ?: continue
+                    if (next != null) {
+                        made = store.capture("${next.title}\n${next.text}", "open", r.profile, next.at) ?: continue
+                    }
                     mapOf("status" to "done")
                 }
                 BulkKind.Tomorrow -> mapOf<String, Any?>("at" to nextNine(t, r.profile)) + UNROLL
@@ -251,7 +263,8 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
         }
     }
 
-    // Rows the hub dropped go back to Unassigned with one snack; undo puts back status and tags of each row still unassigned.
+    // Rows the hub dropped go back to Unassigned with one snack; undo puts back status and tags of each row still
+    // unassigned.
     fun restoreAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, reopenPatch(it.str("tags"), "suggested")) }
         if (done.isEmpty()) return
@@ -278,7 +291,9 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     // A week strip tap in selection mode: every picked task to that day, keeping its time, with one undo.
     fun moveToDay(rows: List<Row>, day: Long, label: String) {
         val moved = rows.mapNotNull { r -> moveToDay(r.at, day)?.let { r to it } }
-        val before = moved.map { (r, _) -> r to mapOf("at" to r.at, "rolls" to r.rolls, "rolled_from" to r.f["rolled_from"]) }
+        val before = moved.map { (r, _) ->
+            r to mapOf("at" to r.at, "rolls" to r.rolls, "rolled_from" to r.f["rolled_from"])
+        }
         var any = false
         for ((r, at) in moved) any = store.update(r, mapOf("at" to at) + UNROLL) || any
         if (any) {
@@ -302,7 +317,8 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     fun move(r: Row, to: String) {
         if (!store.move(r, to)) return
         snack("Moved to ${if (to == WORK) "Work" else "Personal"}") {
-            val there = store.state.value.items.firstOrNull { it.profile == to && it.id == r.id } ?: r.copy(profile = to)
+            val there = store.state.value.items.firstOrNull { it.profile == to && it.id == r.id }
+                ?: r.copy(profile = to)
             store.move(there, r.profile, r.str("goal"))
         }
     }

@@ -25,7 +25,7 @@ export function openInChrome(url: string) {
 events.opened = async () => {
   await call('Target.setDiscoverTargets', { discover: true });
   const { targetInfos } = await call('Target.getTargets');
-  targetInfos.forEach((t: any) => track(t, false));
+  for (const t of targetInfos) track(t, false);
   pick();
 };
 
@@ -64,7 +64,10 @@ events.message = (m: Msg) => {
   }
 };
 
-hooks.ack = ({ session, id }) => void call('Page.screencastFrameAck', { sessionId: id }, session).catch(() => {});
+hooks.ack = ({ session, id }) =>
+  void call('Page.screencastFrameAck', { sessionId: id }, session).catch(() => {
+    /* the session may already be gone */
+  });
 
 async function input(m: any, ws: Peer) {
   switch (m.t) {
@@ -115,7 +118,9 @@ export function openChrome(ws: Peer, origin: string | undefined) {
   sendState(ws);
   if (connected()) {
     pick();
-    void snapshot().catch(() => {});
+    void snapshot().catch(() => {
+      /* best effort: the viewer still gets the next screencast frame */
+    });
   } else void connect();
   ws.on('message', (raw) => {
     let m: unknown;

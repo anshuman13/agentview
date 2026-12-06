@@ -29,7 +29,8 @@ fun withFixture(m: ServerMessage, chat: LiveChat?, shown: String?): ServerMessag
     else -> m
 }
 
-// Readonly checks only: shows a chat from files pushed to the app's external files folder, then feeds the stream file every chunkMs.
+// Readonly checks only: shows a chat from files pushed to the app's external files folder, then feeds the stream file
+// every chunkMs.
 internal fun Hub.loadFixture(chat: String, stream: String?, chunkMs: Long) {
     if (!readOnly) return
     val dir = app.getExternalFilesDir(null) ?: return
@@ -44,7 +45,13 @@ internal fun Hub.loadFixture(chat: String, stream: String?, chunkMs: Long) {
             notify("No fixture chat in $chat")
             return@launch
         }
-        fixtureChat = LiveChat(init.chatId, "Fixture chat", init.session?.cwd.orEmpty(), running = true, sessionId = init.chatId)
+        fixtureChat = LiveChat(
+            init.chatId,
+            "Fixture chat",
+            init.session?.cwd.orEmpty(),
+            running = true,
+            sessionId = init.chatId
+        )
         store.handle(ServerMessage.Live(store.state.value.live + fixtureChat!!))
         store.show(init.chatId)
         store.handle(init)

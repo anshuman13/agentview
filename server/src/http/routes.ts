@@ -44,6 +44,17 @@ function find<C>(table: Record<string, Entry<C>>, prefixes: Prefix<C>[], method:
   return table[`${method} ${path}`] ?? table[`ANY ${path}`] ?? prefixes.find((p) => path.startsWith(p.prefix));
 }
 
+const errorStatus = (err: unknown) => (err instanceof BadRequest || err instanceof NotFound ? err.status : 500);
+
+// Reads the entry's body, runs it and turns what it returns into a response.
+async function runEntry<C extends Ctx>(e: Entry<C>, c: C, req: Request, w: ReturnType<typeof writers>) {
+  c.body = await bodyOf(e.body, req);
+  const out = await e.run(c);
+  if (out instanceof Response) return out;
+  if (!isReply(out)) return w.json(out);
+  return 'text' in out ? w.jsonText(out.text, out.status) : w.json(out.body, out.status);
+}
+
 export function createRoutes(d: RouteDeps) {
   const open = {
     ...sessionRoutes(d),
@@ -61,13 +72,7 @@ export function createRoutes(d: RouteDeps) {
     const method = req.method;
     try {
       const ctx: Ctx = { req, ip, url, method, body: null };
-      const run = async <C extends Ctx>(e: Entry<C>, c: C) => {
-        c.body = await bodyOf(e.body, req);
-        const out = await e.run(c);
-        if (out instanceof Response) return out;
-        if (!isReply(out)) return json(out);
-        return 'text' in out ? jsonText(out.text, out.status) : json(out.body, out.status);
-      };
+      const run = <C extends Ctx>(e: Entry<C>, c: C) => runEntry(e, c, req, { json, jsonText });
       const free = find(open, openPrefixes, method, url.pathname);
       if (free) return await run(free, ctx);
       const api = url.pathname.startsWith('/api/');
@@ -83,7 +88,7 @@ export function createRoutes(d: RouteDeps) {
       if (mine) return await run(mine, { ...ctx, chat });
       return await json({ error: 'Not found' }, 404);
     } catch (err) {
-      const status = err instanceof BadRequest || err instanceof NotFound ? err.status : 500;
+      const status = errorStatus(err);
       if (status === 500) log('http', `${method} ${url.pathname} failed`, err);
       return json({ error: errText(err) }, status);
     }

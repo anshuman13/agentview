@@ -45,10 +45,13 @@ export type FactRow = {
 // Every rejected claim and every live claim that came from a proposal, newest decision first.
 export function decisionHistory(rows: FactRow[]): Decided[] {
   return rows
-    .filter((f) => f.text && (f.state === 'rejected' || ((f.state ?? 'live') === 'live' && proposalSource(f))))
+    .filter(
+      (f): f is FactRow & { text: string } =>
+        !!f.text && (f.state === 'rejected' || ((f.state ?? 'live') === 'live' && !!proposalSource(f))),
+    )
     .map((f) => ({
-      text: f.text!,
-      words: gateWords(f.text!),
+      text: f.text,
+      words: gateWords(f.text),
       source: proposalSource(f)?.key ?? null,
       rejected: f.state === 'rejected',
       reason: f.reject_reason ?? null,

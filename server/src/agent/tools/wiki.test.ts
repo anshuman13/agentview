@@ -102,7 +102,7 @@ test('wiki_propose names a similar live or proposed claim of the same profile an
   const pushed: unknown[] = [];
   stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
+    vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'POST') pushed.push(JSON.parse(String(init.body)));
       return json(200, { version: 1, hasMore: false, changes: init?.method === 'POST' ? [] : changes });
     }),
@@ -137,7 +137,7 @@ test('wiki_propose saves nothing for a rejected, narrow, already proposed or liv
   const pushed: unknown[] = [];
   stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
+    vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'POST') pushed.push(JSON.parse(String(init.body)));
       return json(200, { version: 1, hasMore: false, changes: init?.method === 'POST' ? [] : changes });
     }),
@@ -168,7 +168,7 @@ test('wiki_propose files under a near-title live page and never onto a rejected 
   const pushed: { table: string; id: string; fields: Record<string, unknown> }[][] = [];
   stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
+    vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'POST') pushed.push(JSON.parse(String(init.body)).changes ?? JSON.parse(String(init.body)));
       return json(200, {
         version: 1,
@@ -194,11 +194,11 @@ test('wiki_propose files under a near-title live page and never onto a rejected 
       },
     );
   expect(await on('The Importers')).toContain('Filed under existing page Importer.');
-  expect(pushed.at(-1)!.map((c) => c.table)).toEqual(['facts']);
-  expect(pushed.at(-1)![0]!.fields.page_id).toBe('p1');
+  expect(pushed.at(-1)?.map((c) => c.table)).toEqual(['facts']);
+  expect(pushed.at(-1)?.[0]?.fields.page_id).toBe('p1');
   expect(await on('Importer')).not.toContain('Filed under');
   await on('Billing');
-  expect(pushed.at(-1)!.map((c) => c.table)).toEqual(['pages', 'facts']);
+  expect(pushed.at(-1)?.map((c) => c.table)).toEqual(['pages', 'facts']);
 });
 
 test('wiki_search tells the hub which claims it showed and keeps a recently used old claim current', async () => {
@@ -302,7 +302,7 @@ test('wiki_propose reads a bracketed replaces id and refuses one that replaces n
   const pushed: { changes: { fields: Record<string, unknown> }[] }[] = [];
   stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
+    vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'POST') pushed.push(JSON.parse(String(init.body)));
       return json(200, { version: 1, hasMore: false, changes: init?.method === 'POST' ? [] : changes });
     }),
@@ -319,7 +319,7 @@ test('wiki_propose reads a bracketed replaces id and refuses one that replaces n
     );
   expect(await replace('live1')).toStartWith('Proposed [');
   expect(await replace('[live1]')).toStartWith('Proposed [');
-  expect(pushed.map((p) => p.changes[0]!.fields.replaces)).toEqual(['live1', 'live1']);
+  expect(pushed.map((p) => p.changes[0]?.fields.replaces)).toEqual(['live1', 'live1']);
   for (const id of ['nope', 'gone', 'mine', 'idea'])
     expect(await replace(`[${id}]`)).toBe(
       `No live claim [${id}] to replace. Call wiki_search for its id, or leave replaces out.`,

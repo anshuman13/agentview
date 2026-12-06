@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.voice
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -51,7 +52,8 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
-// Writes spoken text into a field at the caret and keeps replacing its own partial text until it is final (web chat/Voice.tsx useDictation).
+// Writes spoken text into a field at the caret and keeps replacing its own partial text until it is final (web
+// chat/Voice.tsx useDictation).
 class Dictation {
     private class Run(val pre: String, val post: String, var wrote: String)
 
@@ -87,11 +89,14 @@ fun speechError(code: Int): String? = when (code) {
     SpeechRecognizer.ERROR_CLIENT -> null
     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone blocked. Allow it in the app settings"
     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech heard"
-    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> "Speech service unreachable. Check the connection"
+    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+    SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_SERVER_DISCONNECTED ->
+        "Speech service unreachable. Check the connection"
     SpeechRecognizer.ERROR_AUDIO -> "The microphone could not record"
     SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "The microphone is in use by another app"
     SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "Too many voice requests. Try again in a moment"
-    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Speech recognition does not support this language yet"
+    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+        "Speech recognition does not support this language yet"
     else -> "Voice input failed"
 }
 
@@ -108,7 +113,8 @@ internal fun Bundle?.best() = this?.getStringArrayList(
     SpeechRecognizer.RESULTS_RECOGNITION
 )?.firstOrNull()?.trim().orEmpty()
 
-// continuous on Android 13+ asks for a segmented session: each pause closes a segment and the session runs until stopListening
+// continuous on Android 13+ asks for a segmented session: each pause closes a segment and the session runs until
+// stopListening
 // (or SESSION_MS). A recognizer that does not support it ends at the first pause with onResults, as before.
 internal const val VOICE_LANGUAGE = "en-IN"
 
@@ -117,7 +123,7 @@ internal fun dictationIntent(continuous: Boolean = false) = Intent(RecognizerInt
     .putExtra(RecognizerIntent.EXTRA_LANGUAGE, VOICE_LANGUAGE)
     .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
     .apply {
-        if (continuous && Build.VERSION.SDK_INT >= 33) {
+        if (continuous && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             putExtra(
                 RecognizerIntent.EXTRA_SEGMENTED_SESSION,
                 RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS
@@ -139,17 +145,21 @@ internal fun listener(
     override fun onSegmentResults(b: Bundle) = onSegment(b.best())
     override fun onEndOfSegmentedSession() = onSessionEnd()
     override fun onError(error: Int) = onError(error)
-    override fun onReadyForSpeech(p: Bundle?) {}
-    override fun onBeginningOfSpeech() {}
+    override fun onReadyForSpeech(p: Bundle?) = Unit
+    override fun onBeginningOfSpeech() = Unit
     override fun onRmsChanged(v: Float) = onLevel(rmsLevel(v))
-    override fun onBufferReceived(b: ByteArray?) {}
-    override fun onEndOfSpeech() {}
-    override fun onEvent(t: Int, p: Bundle?) {}
+    override fun onBufferReceived(b: ByteArray?) = Unit
+    override fun onEndOfSpeech() = Unit
+    override fun onEvent(t: Int, p: Bundle?) = Unit
 }
 
-// Tap to dictate and tap again to stop; on Android 13+ it keeps listening through pauses until then, on-device when the phone has the language.
-// A second tap while it is stopping, or a stop that hears nothing back in STOP_WAIT_MS, cancels it so the mic can always start again. The mic permission is asked on first use. While listening a ring behind the mic follows the voice level.
-// With onSubmit it is the round Talk button: a hold ends on release, and when the dictation ends with words heard onSubmit sends them, with none it says so.
+// Tap to dictate and tap again to stop; on Android 13+ it keeps listening through pauses until then, on-device when the
+// phone has the language.
+// A second tap while it is stopping, or a stop that hears nothing back in STOP_WAIT_MS, cancels it so the mic can
+// always start again. The mic permission is asked on first use. While listening a ring behind the mic follows the voice
+// level.
+// With onSubmit it is the round Talk button: a hold ends on release, and when the dictation ends with words heard
+// onSubmit sends them, with none it says so.
 @Composable
 fun VoiceButton(
     onText: (String, Boolean) -> Unit,
@@ -164,16 +174,21 @@ fun VoiceButton(
     val notice by rememberUpdatedState(onNotice)
     val submit by rememberUpdatedState(onSubmit)
     val listeningNow by rememberUpdatedState(onListening)
-    // One recognizer for the button's lifetime: destroying one while the next binds drops the new session with no callback.
+    // One recognizer for the button's lifetime: destroying one while the next binds drops the new session with no
+    // callback.
     val rec = remember { arrayOfNulls<SpeechRecognizer>(1) }
     val session = remember { intArrayOf(0) }
     val heard = remember { arrayOf(Heard()) }
     val stopping = remember { booleanArrayOf(false) }
-    val onDevice =
-        remember { booleanArrayOf(Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)) }
+    val onDevice = remember { booleanArrayOf(onDeviceAvailable(ctx)) }
     val main = remember { Handler(Looper.getMainLooper()) }
 
-    fun recognizer() = rec[0] ?: (if (onDevice[0] && Build.VERSION.SDK_INT >= 33) SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx) else SpeechRecognizer.createSpeechRecognizer(ctx)).also {
+    fun newRecognizer() = if (onDevice[0] && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
+    } else {
+        SpeechRecognizer.createSpeechRecognizer(ctx)
+    }
+    fun recognizer() = rec[0] ?: newRecognizer().also {
         rec[0] = it
     }
     fun drop() {
@@ -225,9 +240,10 @@ fun VoiceButton(
                 onSessionEnd = { if (session[0] == id) flush() },
                 onError = { code ->
                     if (session[0] == id) {
-                        val language = code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+                        val language = isLanguageError(code)
                         if (language && onDevice[0] && h.text.isEmpty()) {
-                            // Create the network recognizer before destroying the on-device one: destroying first drops the new session.
+                            // Create the network recognizer before destroying the on-device one: destroying first drops
+                            // the new session.
                             onDevice[0] = false
                             session[0]++
                             val old = rec[0]
@@ -235,7 +251,7 @@ fun VoiceButton(
                             start()
                             old?.destroy()
                         } else {
-                            if (code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || code == SpeechRecognizer.ERROR_CLIENT || code == SpeechRecognizer.ERROR_SERVER_DISCONNECTED) drop()
+                            if (dropsRecognizer(code)) drop()
                             val quiet = stopping[0] || h.text.isNotEmpty()
                             if (!quiet) notice(speechError(code) ?: "Voice input stopped. Tap the mic to try again")
                             flush(failed = !quiet)
@@ -286,7 +302,7 @@ fun VoiceButton(
     val toggle = {
         when {
             listening -> stop()
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> start()
+            canRecord(ctx) -> start()
             else -> permission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
@@ -318,7 +334,7 @@ fun VoiceButton(
                         val started = !listeningRef
                         val at = SystemClock.uptimeMillis()
                         toggleNow()
-                        if (tryAwaitRelease() && started && SystemClock.uptimeMillis() - at > HOLD_MS && listeningRef) toggleNow()
+                        if (tryAwaitRelease() && heldDown(started, at) && listeningRef) toggleNow()
                     })
                 },
                 contentAlignment = Alignment.Center,
@@ -329,7 +345,8 @@ fun VoiceButton(
     }
 }
 
-// A soft accent circle that breathes while waiting and grows with the voice level (0 to 1); still when animations are off.
+// A soft accent circle that breathes while waiting and grows with the voice level (0 to 1); still when animations are
+// off.
 @Composable
 fun ListeningRing(level: Float, size: Dp = Tokens.controlMd) {
     val resolver = LocalContext.current.contentResolver
@@ -359,3 +376,20 @@ fun ListeningRing(level: Float, size: Dp = Tokens.controlMd) {
         }.background(c.accentSoft, CircleShape)
     )
 }
+
+private fun onDeviceAvailable(ctx: Context) =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)
+
+private fun isLanguageError(code: Int) =
+    code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+
+// Errors after which the recognizer is destroyed and made again on the next start.
+private fun dropsRecognizer(code: Int) = code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
+    code == SpeechRecognizer.ERROR_CLIENT ||
+    code == SpeechRecognizer.ERROR_SERVER_DISCONNECTED
+
+private fun canRecord(ctx: Context) =
+    ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+// A press that started dictation and was held longer than HOLD_MS.
+private fun heldDown(started: Boolean, at: Long) = started && SystemClock.uptimeMillis() - at > HOLD_MS

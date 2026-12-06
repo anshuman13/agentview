@@ -3,7 +3,7 @@ import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { getMeta, setMeta } from '../core/db.js';
-import { run } from './slack.js';
+import { run } from './run.js';
 import { PROFILE } from './slackSave.js';
 import { DAY } from '../../../shared/time.js';
 import { applyChanges, type Change } from '../core/sync.js';

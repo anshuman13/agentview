@@ -40,7 +40,8 @@ const val CWD = "/repo"
 const val EDITED = "src/Greeting.kt"
 const val FILE_TEXT = "fun greet(name: String) = \"Hello, \$name!\""
 
-// A chat for the screen tests: a Hub on a local stand-in server (only /api/file answers), so nothing reaches the live server.
+// A chat for the screen tests: a Hub on a local stand-in server (only /api/file answers), so nothing reaches the live
+// server.
 class ChatFixture {
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { ex ->
@@ -67,7 +68,8 @@ class ChatFixture {
             0
         ).edit().putString("origin", "http://127.0.0.1:${server.address.port}").commit()
         AppState.readOnly = true
-        hub = ViewModelProvider.create(models, viewModelFactory { initializer { Hub(app, SavedStateHandle()) } })[Hub::class]
+        val factory = viewModelFactory { initializer { Hub(app, SavedStateHandle()) } }
+        hub = ViewModelProvider.create(models, factory)[Hub::class]
         hub.foreground = true
         hub._connected.value = true
     }

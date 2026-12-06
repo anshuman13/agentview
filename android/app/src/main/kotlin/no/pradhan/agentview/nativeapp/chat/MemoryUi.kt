@@ -134,7 +134,8 @@ private fun AddRule(hub: Hub, file: String, onSaved: () -> Unit) {
 @Composable
 private fun MarkBadge(m: MemoryMark) = Badge(m.mark, if (m.mark == "Conflicts") BadgeTone.Waiting else BadgeTone.Quiet)
 
-// What the agent is told and remembers in this folder, like Windsurf's memories panel. The repo instruction file and Claude's memory files can be changed.
+// What the agent is told and remembers in this folder, like Windsurf's memories panel. The repo instruction file and
+// Claude's memory files can be changed.
 // `initial` opens that file once the list has loaded.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -287,7 +288,8 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
             }
         }
         if (list != null && !hub.readOnly) AddRule(hub, file, reload)
-        // The wiki's Memory claims that new chats in this profile start with; web Memory.tsx GivenClaims shows the same.
+        // The wiki's Memory claims that new chats in this profile start with; web Memory.tsx GivenClaims shows the
+        // same.
         val given = givenPreferences(facts, segmentOf(cwd), now)
         SectionHeader("From the wiki", given.size.takeIf { it > 0 }?.toString())
         Text(

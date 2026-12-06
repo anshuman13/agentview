@@ -45,7 +45,11 @@ const OPENED_SHOWN = 10;
 
 const update = (fn: (w: WorldFile) => WorldFile) => store.update((w) => fn({ ...empty(), ...w })) as Promise<WorldFile>;
 const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const regionDay = (id: RegionId, now: number) => zoneTime(now, REGIONS.find((r) => r.id === id)!.zone).day;
+const regionDay = (id: RegionId, now: number) => {
+  const region = REGIONS.find((r) => r.id === id);
+  if (!region) throw new TypeError(`Unknown region ${id}`);
+  return zoneTime(now, region.zone).day;
+};
 
 export const worldData = async (): Promise<WorldFile> => ({ ...empty(), ...(await store.read()) });
 
@@ -180,6 +184,24 @@ export async function instrumentView(key: string, now = Date.now()) {
   };
 }
 
+// A stored Markets quote as a stock page quote, with the day change in percent.
+function stockQuote(symbol: string, q: WorldQuote): Quote {
+  const prior = q.priorClose ?? (q.last != null && q.change != null ? q.last - q.change : null);
+  return {
+    symbol,
+    last: q.last,
+    at: q.at,
+    dayAbs: q.change,
+    dayPct: q.change != null && prior ? Math.round((q.change / prior) * 10_000) / 100 : null,
+    ytdPct: null,
+    high52: null,
+    low52: null,
+    divYield: null,
+    hv: null,
+    iv: null,
+  };
+}
+
 // The stock page for a watchlist symbol, or for a tracked or opened stock that is not on the watchlist.
 export async function stockFor(symbol: string, now = Date.now()) {
   try {
@@ -203,21 +225,6 @@ export async function stockFor(symbol: string, now = Date.now()) {
     source: 'user',
   };
   const q = w.quotes[symbol];
-  const prior = q?.priorClose ?? (q?.last != null && q.change != null ? q.last - q.change : null);
-  const quote: Quote | null = q
-    ? {
-        symbol,
-        last: q.last,
-        at: q.at,
-        dayAbs: q.change,
-        dayPct: q.change != null && prior ? Math.round((q.change / prior) * 10_000) / 100 : null,
-        ytdPct: null,
-        high52: null,
-        low52: null,
-        divYield: null,
-        hv: null,
-        iv: null,
-      }
-    : null;
+  const quote = q ? stockQuote(symbol, q) : null;
   return { entry, quote, bars: await readHistory(symbol), earnings: null, options: null, watched: false };
 }

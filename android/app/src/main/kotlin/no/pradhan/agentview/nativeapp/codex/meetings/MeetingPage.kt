@@ -44,6 +44,7 @@ import no.pradhan.agentview.nativeapp.codex.DigestGroup
 import no.pradhan.agentview.nativeapp.codex.DigestLine
 import no.pradhan.agentview.nativeapp.codex.ExpandRow
 import no.pradhan.agentview.nativeapp.codex.GroupList
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PinList
 import no.pradhan.agentview.nativeapp.codex.PinSheet
 import no.pradhan.agentview.nativeapp.codex.PointList
@@ -91,6 +92,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LRow
 
+private const val PRIOR_DECISIONS = 3
+
 private fun LazyListScope.actionGroup(rows: List<Row>, c: MeetingCtx) {
     item {
         Group {
@@ -109,7 +112,15 @@ private fun LazyListScope.actionGroup(rows: List<Row>, c: MeetingCtx) {
     }
 }
 
-private class PrepData(val prior: List<Prior>, val brief: Brief, val points: List<Row>, val theirs: List<String>, val questions: List<Question>, val person: String?, val between: List<Between>)
+private class PrepData(
+    val prior: List<Prior>,
+    val brief: Brief,
+    val points: List<Row>,
+    val theirs: List<String>,
+    val questions: List<Question>,
+    val person: String?,
+    val between: List<Between>
+)
 
 private class MeetingCtx(val hub: Hub, val st: CodexState, val m: Row, val now: Long, val actions: TaskActions, val ops: CodexOps, val onMeeting: (Row) -> Unit, val onPerson: (String) -> Unit, val onSeries: (String) -> Unit, val onTask: (Row) -> Unit)
 
@@ -134,7 +145,7 @@ private fun rememberPrep(c: MeetingCtx, state: MState): PrepData? {
     val st = c.st
     val m = c.m
     val resolved by c.hub.resolvedQuestions.collectAsStateWithLifecycle()
-    return remember(st.meetings, st.items, st.facts, st.chats, st.briefs, m.key, c.now / 60_000, resolved) {
+    return remember(st.meetings, st.items, st.facts, st.chats, st.briefs, m.key, c.now / MINUTE_MS, resolved) {
         if ((state == MState.Upcoming || state == MState.Live) && !isSolo(m)) {
             val prior = priorWith(m, st.meetings, st.items)
             val person = peopleOf(m).singleOrNull()
@@ -252,7 +263,8 @@ fun MeetingPage(
 
 private const val NOTES_KEY = "my-notes"
 
-// Steps down the list until the item with this key is laid out, then scrolls it to the top; false when the list has no such item.
+// Steps down the list until the item with this key is laid out, then scrolls it to the top; false when the list has no
+// such item.
 private suspend fun LazyListState.scrollToKey(key: Any): Boolean {
     while (true) {
         layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let {
@@ -495,7 +507,8 @@ private fun LazyListScope.meetingSummary(c: MeetingCtx, state: MState, folds: Me
     }
 }
 
-// web SummaryFormat: reads the transcript again with a template's instructions, the series' last pick or a guess suggested.
+// web SummaryFormat: reads the transcript again with a template's instructions, the series' last pick or a guess
+// suggested.
 @Composable
 private fun SummaryFormatButton(c: MeetingCtx) {
     var open by remember { mutableStateOf(false) }
@@ -776,7 +789,7 @@ private fun LazyListScope.meetingContext(c: MeetingCtx, all: List<Row>, folds: M
             prior,
             repeats,
             decisions = prior.take(
-                3
+                PRIOR_DECISIONS
             ).flatMap { x ->
                 jsonList(
                     x.str("decisions")
@@ -810,7 +823,8 @@ private fun LazyListScope.meetingContext(c: MeetingCtx, all: List<Row>, folds: M
     }
 }
 
-// The last transcript's marked lines and match starts, so recompositions and other folds do not re-scan it; only a new text or query does.
+// The last transcript's marked lines and match starts, so recompositions and other folds do not re-scan it; only a new
+// text or query does.
 private var transcriptCache: Triple<String?, List<String>, Pair<List<List<Segment>>, List<Int>>>? = null
 
 private fun markedTranscript(text: String?, words: List<String>): Pair<List<List<Segment>>, List<Int>> {
@@ -821,8 +835,8 @@ private fun markedTranscript(text: String?, words: List<String>): Pair<List<List
     return r
 }
 
-// Only the Ask field follows the transcript, so a line is counted from the end of the list: k = 1 is the last line, in front
-// of the closing spacer (meetingMore adds one when the Ask field shows).
+// Only the Ask field follows the transcript, so a line is counted from the end of the list: k = 1 is the last line, in
+// front of the closing spacer (meetingMore adds one when the Ask field shows).
 private fun LazyListScope.meetingTranscript(
     folds: MeetingFolds,
     transcript: Result<String?>?,

@@ -44,7 +44,10 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// Finance uploads (web/src/finance/FinanceSheets.tsx): IB activity statement CSVs from the system picker, one by one, each answered in a notice.
+private const val NAME_WEIGHT = 1.4f
+
+// Finance uploads (web/src/finance/FinanceSheets.tsx): IB activity statement CSVs from the system picker, one by one,
+// each answered in a notice.
 private const val MAX_STATEMENT_BYTES = 20_000_000L
 
 internal fun messageOf(body: String) = runCatching {
@@ -101,7 +104,8 @@ fun rememberStatementUpload(hub: Hub, onDone: () -> Unit): () -> Unit {
     }
 }
 
-// My finances edit sheet (web PersonalSheet): posts one change to the mini, then reloads the view. Refusals show inline.
+// My finances edit sheet (web PersonalSheet): posts one change to the mini, then reloads the view. Refusals show
+// inline.
 @Composable
 fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -> Unit, onSaved: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -155,7 +159,9 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
             if (lineLabel != null) {
                 FieldLabel(lineLabel)
                 form.lines.forEachIndexed { i, l ->
-                    val set = { line: FormLine -> form = form.copy(lines = form.lines.mapIndexed { j, x -> if (j == i) line else x }) }
+                    val set = { line: FormLine ->
+                        form = form.copy(lines = form.lines.mapIndexed { j, x -> if (j == i) line else x })
+                    }
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
@@ -164,7 +170,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
                         TextField(
                             l.name,
                             { set(l.copy(name = it)) },
-                            Modifier.weight(1.4f),
+                            Modifier.weight(NAME_WEIGHT),
                             placeholder = "Name",
                             singleLine = true
                         )

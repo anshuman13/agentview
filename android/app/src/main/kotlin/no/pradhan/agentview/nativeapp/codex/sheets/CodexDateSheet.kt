@@ -24,8 +24,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.EVENING
 import no.pradhan.agentview.nativeapp.codex.MORNING
+import no.pradhan.agentview.nativeapp.codex.NOON
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.atHour
 import no.pradhan.agentview.nativeapp.codex.clock
@@ -53,14 +55,19 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private const val REMIND_SHORT = 5
+private const val REMIND_HALF_HOUR = 30
+private const val REMIND_HOUR = 60
+private const val REMIND_DAY = 1440
+
 // The date sheet's choices (web hub/tasks/data/dateSheet.ts), checked by shared/fixtures/date-sheet.json.
 val REMINDS: List<Pair<Int?, String>> =
     listOf(
         null to "On time",
-        5 to "5 min early",
-        30 to "30 min early",
-        60 to "1 hour early",
-        1440 to "1 day early",
+        REMIND_SHORT to "5 min early",
+        REMIND_HALF_HOUR to "30 min early",
+        REMIND_HOUR to "1 hour early",
+        REMIND_DAY to "1 day early",
         -1 to "None"
     )
 fun remindLabel(r: Int?) = REMINDS.firstOrNull { it.first == r }?.second ?: "$r min early"
@@ -87,14 +94,16 @@ class QuickDay(val icon: String, val label: String, val day: LocalDate, val time
 // Today, Tomorrow, Next Monday, and This evening before 19:00. A quick day without a time keeps the picked time.
 fun quickDays(now: Long): List<QuickDay> {
     val today = localDay(now)
-    val js = today.dayOfWeek.value % 7
+    val js = today.dayOfWeek.value % DAYS_PER_WEEK
     return listOfNotNull(
         QuickDay("calendar", "Today", today),
         QuickDay("arrow-right", "Tomorrow", today.plusDays(1)),
         QuickDay(
             "arrow-circle-right",
             "Next Monday",
-            today.plusDays(((8 - js) % 7).let { if (it == 0) 7L else it.toLong() })
+            today.plusDays(
+                ((DAYS_PER_WEEK + 1 - js) % DAYS_PER_WEEK).let { if (it == 0) DAYS_PER_WEEK.toLong() else it.toLong() }
+            )
         ),
         if (hourOf(now) < EVENING) QuickDay("color-mode", "This evening", today, "$EVENING:00") else null,
     )
@@ -179,9 +188,9 @@ fun DateSheet(
                     }
                 }
                 val cells = monthCells(month)
-                cells.chunked(7).forEach { week ->
+                cells.chunked(DAYS_PER_WEEK).forEach { week ->
                     Row(Modifier.fillMaxWidth()) {
-                        (week + List(7 - week.size) { null }).forEach { d ->
+                        (week + List(DAYS_PER_WEEK - week.size) { null }).forEach { d ->
                             Box(Modifier.weight(1f).height(Tokens.touch), contentAlignment = Alignment.Center) {
                                 if (d != null) {
                                     val on = d == day
@@ -271,7 +280,7 @@ fun DateSheet(
     if (pickTime) {
         TimeDialog(
             dayLabel(
-                atHour(day, 12)
+                atHour(day, NOON)
             ),
             time?.substringBefore(':')?.toInt() ?: MORNING,
             time?.substringAfter(':')?.toInt() ?: 0,

@@ -64,7 +64,7 @@ export class AgentSession implements AgentHost {
   transcriptPath: (id: string) => string | null = () => null;
   resumeLine: (provider: Provider, cwd: string, sessionId: string, account: Account) => string | null = () => null;
   // The host saves the link when a /clear moves the chat to a new session.
-  onSubChat: (child: string, parent: string, via: SubVia) => void = () => {};
+  onSubChat: (child: string, parent: string, via: SubVia) => void = () => undefined;
   readonly approvals: Approvals;
   readonly log: EventLog;
   readonly waiting = new MessageQueue(this);
@@ -234,9 +234,14 @@ export class AgentSession implements AgentHost {
     if ('sessionId' in patch || 'account' in patch || 'provider' in patch) this.setResumeCommand();
     if (patch.sessionId) this.runs.bind(this.id, patch.sessionId);
     if (wasRunning && patch.running === false) this.driver.settled();
+    this.sendSession(patch);
+  }
+
+  private sendSession(patch: Partial<SessionInfo>) {
     const { commands, mcp, ...rest } = this.state.session;
     const last = this.sent;
-    const now = (this.sent = { commands, mcp });
+    const now = { commands, mcp };
+    this.sent = now;
     // Commands and MCP tool lists are large, so they go only when a patch set them to something new.
     const changed = (key: 'commands' | 'mcp') =>
       !last || (key in patch && now[key] !== last[key] && JSON.stringify(now[key]) !== JSON.stringify(last[key]));
@@ -367,7 +372,7 @@ export class AgentSession implements AgentHost {
   private reportFindings(input: unknown) {
     void saveFindings(this.cwd, this.reviewTarget ?? 'local', parseFindings(input)).then(
       (review) => this.emit({ type: 'findings', review }),
-      () => {},
+      () => undefined,
     );
   }
 
@@ -379,13 +384,7 @@ export class AgentSession implements AgentHost {
   enqueue(text: string, id?: string) {
     const [, name, args = ''] = /^\/([\w-]+)(?:\s+(.*))?$/s.exec(text.trim()) ?? [];
     if (name === 'compact') return this.compact(args);
-    if (name === 'clear') {
-      this.clearing = this.runs.buildFor(this.id)?.clearing ? 'build' : 'clear';
-      if (this.driver.clear) {
-        this.begin();
-        return this.driver.clear();
-      }
-    }
+    if (name === 'clear' && this.clearByDriver()) return;
     const specReview = name === SPEC_REVIEW_COMMAND && /^\S+$/.test(args);
     const asPrompt =
       name === 'code-review' || name === SKETCH_COMMAND.name || name === DIAGRAM_COMMAND.name || specReview;
@@ -394,17 +393,24 @@ export class AgentSession implements AgentHost {
     if (!name) this.driver.setLean?.(Boolean(this.runs.buildFor(this.id)));
     this.begin();
     if (name === 'code-review' && /^\d*$/.test(args)) this.driver.review(args ? Number(args) : 'local', id);
-    else {
-      const prompt =
-        name === SKETCH_COMMAND.name
-          ? sketchPrompt(args)
-          : name === DIAGRAM_COMMAND.name
-            ? diagramPrompt(args)
-            : specReview
-              ? specReviewPrompt(args)
-              : expandChatMentions(text, this.transcriptPath);
-      this.driver.send(prompt, id);
-    }
+    else this.driver.send(this.promptFor(text, name, args, specReview), id);
+  }
+
+  // The prompt a skill command expands to, or the text with its chat mentions expanded.
+  private promptFor(text: string, name: string | undefined, args: string, specReview: boolean) {
+    if (name === SKETCH_COMMAND.name) return sketchPrompt(args);
+    if (name === DIAGRAM_COMMAND.name) return diagramPrompt(args);
+    if (specReview) return specReviewPrompt(args);
+    return expandChatMentions(text, this.transcriptPath);
+  }
+
+  // A /clear makes the next session a sub-chat of this one; true when the driver clears by itself.
+  private clearByDriver() {
+    this.clearing = this.runs.buildFor(this.id)?.clearing ? 'build' : 'clear';
+    if (!this.driver.clear) return false;
+    this.begin();
+    this.driver.clear();
+    return true;
   }
 
   compact(instructions?: string) {

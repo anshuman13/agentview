@@ -54,7 +54,7 @@ function setup(handler: (args: string[]) => Promise<string> | string) {
     },
     post: (...p) => void posts.push(p),
     file: path.join(mkdtempSync(path.join(os.tmpdir(), 'automerge-')), 'automerge.json'),
-    changed: () => {},
+    changed: () => undefined,
     exists: (cwd) => cwd !== '/gone',
   });
   return { am, calls, posts, merges: () => calls.filter((a) => a[1] === 'merge') };
@@ -130,7 +130,7 @@ describe('createAutoMerge', () => {
   });
 
   it('does not merge a PR turned off while its view was running', async () => {
-    let release = () => {};
+    let release: () => void = () => undefined;
     const t = setup(async (a) => {
       if (a[4] === 'state') return json({ state: 'OPEN' });
       await new Promise<void>((r) => (release = r));

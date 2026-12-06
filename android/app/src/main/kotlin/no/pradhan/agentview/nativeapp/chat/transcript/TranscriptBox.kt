@@ -46,8 +46,10 @@ internal fun LinkAction(label: String, onClick: () -> Unit) {
     }
 }
 
-// Web chat/transcript/rows/Box.tsx: the Report card header (icon, headline title, action) over a hairline and the body; the header toggles the body, and the open state is kept per box id on this device.
-// With onOpen the card has no body to fold: the header opens the thing instead. A plain box is a faint line at the right until opened.
+// Web chat/transcript/rows/Box.tsx: the Report card header (icon, headline title, action) over a hairline and the body;
+// the header toggles the body, and the open state is kept per box id on this device.
+// With onOpen the card has no body to fold: the header opens the thing instead. A plain box is a faint line at the
+// right until opened.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun TranscriptBox(

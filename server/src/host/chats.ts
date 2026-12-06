@@ -58,7 +58,9 @@ function linkPendingSpawn(chatId: string, sessionId: string) {
   const parent = pendingSpawns.get(chatId);
   if (!parent) return;
   pendingSpawns.delete(chatId);
-  void linkSpawned(sessionId, parent).catch(() => {});
+  void linkSpawned(sessionId, parent).catch(() => {
+    /* best effort: the chat runs fine without the link to its parent */
+  });
 }
 
 // The session fields the live list shows, so a session message that only moves context or cache does not rebuild the list.
@@ -100,7 +102,9 @@ export async function createChat(
       .then(async () => {
         chat.title ||= (await rootTitle(child)) ?? '';
       })
-      .catch(() => {});
+      .catch(() => {
+        /* best effort: the sub chat runs fine without the link */
+      });
   chat.resumeLine = (id, dir, sessionId, account) => provider(id).resume(dir, sessionId, account);
   chat.title = title;
   chat.onIdle = () => learning.later(chat);
@@ -301,7 +305,7 @@ export async function jobChat(job: Extract<HostRequest, { op: 'job' }>) {
 }
 
 // A job turn ended: a run with changes waits for review, an empty one is cleaned up, or ends Failed when its turn failed.
-export async function reviewJob(chat: AgentSession, id: string, failed: boolean) {
+export async function reviewJob(_chat: AgentSession, id: string, failed: boolean) {
   const run = runs.get(id);
   if (!run) return;
   try {

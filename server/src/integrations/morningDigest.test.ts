@@ -36,13 +36,13 @@ describe('morningDigest', () => {
         run({ title: 'C', needsYou: true, rounds: [round(20, 'blocked on key')] }),
       ],
       10,
-    )!;
-    expect(d.title).toBe('Overnight: 3 runs, 1 needs you');
-    expect(d.body).toBe('A: tests green, $1.23\nB: Goal met, $1.23\nC: blocked on key, $1.23, needs you');
+    );
+    expect(d?.title).toBe('Overnight: 3 runs, 1 needs you');
+    expect(d?.body).toBe('A: tests green, $1.23\nB: Goal met, $1.23\nC: blocked on key, $1.23, needs you');
   });
 
   it('uses singular and omits the needs part', () => {
-    expect(morningDigest([run({ rounds: [round(20, 'x')] })], 10)!.title).toBe('Overnight: 1 run');
+    expect(morningDigest([run({ rounds: [round(20, 'x')] })], 10)?.title).toBe('Overnight: 1 run');
   });
 });
 

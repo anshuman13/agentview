@@ -7,16 +7,21 @@ fun plural(n: Int, word: String, many: String = word + "s") = "$n ${if (n == 1) 
 
 fun isoMillis(iso: String): Long = runCatching { java.time.Instant.parse(iso).toEpochMilli() }.getOrDefault(0L)
 
+private const val AGO_MINUTE_MS = 60_000
+private const val AGO_HOUR_MINUTES = 60
+private const val AGO_DAY_MINUTES = 1440
+private const val AGO_WEEK_MINUTES = 10080
+
 // web/src/ui/util.tsx ago: "now", "5m", "3h", "2d", "1w".
 fun agoShort(t: Long, now: Long, suffix: String = ""): String {
     if (t <= 0) return ""
-    val m = maxOf(0L, (now - t) / 60_000)
+    val m = maxOf(0L, (now - t) / AGO_MINUTE_MS)
     if (m < 1) return "now"
     val text = when {
-        m < 60 -> "${m}m"
-        m < 1440 -> "${Math.round(m / 60.0)}h"
-        m < 10080 -> "${Math.round(m / 1440.0)}d"
-        else -> "${Math.round(m / 10080.0)}w"
+        m < AGO_HOUR_MINUTES -> "${m}m"
+        m < AGO_DAY_MINUTES -> "${Math.round(m / AGO_HOUR_MINUTES.toDouble())}h"
+        m < AGO_WEEK_MINUTES -> "${Math.round(m / AGO_DAY_MINUTES.toDouble())}d"
+        else -> "${Math.round(m / AGO_WEEK_MINUTES.toDouble())}w"
     }
     return text + suffix
 }

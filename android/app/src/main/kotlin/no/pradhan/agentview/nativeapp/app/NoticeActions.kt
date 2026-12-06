@@ -48,7 +48,8 @@ private fun List<Pending>.pick() = filterIsInstance<Pending.Question>().firstOrN
 private const val PREVIEW_LINES = 8
 private const val PREVIEW_WIDTH = 100
 
-// An Edit, Write or MultiEdit request as a notification: the file with "+N -M" for the title, the first changed lines for the expanded text.
+// An Edit, Write or MultiEdit request as a notification: the file with "+N -M" for the title, the first changed lines
+// for the expanded text.
 fun editPreview(p: Pending.Permission): Pair<String, String>? {
     val edits = editPairs(p.toolName, p.input) ?: return null
     val changed = edits.flatMap { (a, b) -> lineDiff(a, b).filter { it.mark != ' ' } }
@@ -87,7 +88,8 @@ suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice {
     }
 }
 
-// The same commands the in-app buttons send: interrupt for Stop, permission for Allow and Deny, answer for a question, prompt for a finished chat.
+// The same commands the in-app buttons send: interrupt for Stop, permission for Allow and Deny, answer for a question,
+// prompt for a finished chat.
 suspend fun runNoticeAction(
     remote: NoticeRemote,
     readOnly: Boolean,

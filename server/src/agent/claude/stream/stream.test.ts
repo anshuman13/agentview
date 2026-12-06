@@ -8,8 +8,8 @@ describe('StreamText tokens', () => {
     const state = { session: { turn: { startedAt: 1, tokens: 0 } } as SessionInfo };
     const host = {
       state,
-      pushEvent: () => {},
-      emit: () => {},
+      pushEvent: () => undefined,
+      emit: () => undefined,
       setSession: (p: Partial<SessionInfo>) => {
         state.session = { ...state.session, ...p };
       },

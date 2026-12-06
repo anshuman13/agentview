@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayLabel
@@ -65,7 +66,7 @@ fun historyTime(at: Long, now: Long): String {
     val days = -daysFrom(at, now)
     return when {
         days < 1 -> clock(at)
-        days < 7 -> weekday(at)
+        days < DAYS_PER_WEEK -> weekday(at)
         else -> dayLabel(at)
     }
 }

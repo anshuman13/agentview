@@ -4,7 +4,7 @@ const reply = {
   config: { mcp_servers: { grafana: { command: 'mcp-grafana' }, off: { command: 'nope', enabled: false } } },
 };
 vi.mock('./rpc.js', () => ({
-  CodexRpc: { openQuiet: async () => ({ request: async () => reply, close: () => {} }) },
+  CodexRpc: { openQuiet: async () => ({ request: async () => reply, close: () => undefined }) },
   codexAdmin: async () => ({ request: async () => reply }),
 }));
 vi.mock('../claude/mcp/mcp.js', () => ({

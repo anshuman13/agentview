@@ -77,7 +77,10 @@ describe('learn from chats', () => {
       }),
     ).rejects.toThrow('refused');
     let asked = 0;
-    const none = async () => (asked++, { claims: [], decisions: [] });
+    const none = async () => {
+      asked++;
+      return { claims: [], decisions: [] };
+    };
     expect(await learnFromChat(db, chat(events), 100, none)).toEqual({ proposed: 0 });
     await learnFromChat(db, chat(events), 100, none);
     expect(asked).toBe(1);
@@ -111,7 +114,7 @@ describe('learn from chats', () => {
       { text: 'As of 20 Nov 2026, deploys run on merge (OPS-1).', page: 'p1' },
     ];
     const run = async (_c: Chat, _e: Chat['events'], _m: string[], pages: { id: string }[] | null) => {
-      offered.push(pages && pages.map((p) => p.id));
+      offered.push(pages ? pages.map((p) => p.id) : null);
       return { claims: [], decisions };
     };
     expect(await learnFromChat(db, chat([user('u1', 10, 'deploys are slow, see OPS-2')], 'Deploys'), 100, run)).toEqual(
@@ -122,10 +125,10 @@ describe('learn from chats', () => {
       string,
       string
     >[];
-    expect(page).toEqual([{ id: page[0]!.id, title: 'Importer', section: 'Systems', state: 'proposed' }]);
+    expect(page).toEqual([{ id: page[0]?.id, title: 'Importer', section: 'Systems', state: 'proposed' }]);
     expect(db.prepare("SELECT text, page_id, state FROM facts WHERE id LIKE 'learn:%' ORDER BY text").all()).toEqual([
       { text: 'As of 20 Nov 2026, deploys wait for a green check (OPS-2).', page_id: 'p1', state: 'proposed' },
-      { text: 'As of 20 Nov 2026, the importer uses bun (OPS-2).', page_id: page[0]!.id, state: 'proposed' },
+      { text: 'As of 20 Nov 2026, the importer uses bun (OPS-2).', page_id: page[0]?.id, state: 'proposed' },
     ]);
     await learnFromChat(db, chat([user('u2', 20, 'merged #123 and https://github.com/a/b/pull/9')]), 100, run);
     await learnFromChat(db, chat([user('u3', 30, 'use bun, see ABC-x and #')]), 100, run);
@@ -213,9 +216,10 @@ describe('learn from chats', () => {
       'Keep the intro short in this deck.',
       'Run tests before commits.',
     );
-    const run = async (_c: Chat, _e: Chat['events'], _m: string[], _p: unknown, _n: number, x: string[] = []) => (
-      (examples = x), { claims, decisions: [] }
-    );
+    const run = async (_c: Chat, _e: Chat['events'], _m: string[], _p: unknown, _n: number, x: string[] = []) => {
+      examples = x;
+      return { claims, decisions: [] };
+    };
     expect(await learnFromChat(db, chat([user('u1', 10)]), now, run)).toEqual({ proposed: 1 });
     expect(examples).toEqual([
       'Approved before, propose claims like these:',
@@ -278,12 +282,10 @@ describe('learn from chats', () => {
       row('d', 'rejected', 'No em dashes.'),
     ]);
     let memory: string[] = [];
-    await learnFromChat(
-      db,
-      chat([user('u1', 10)]),
-      100,
-      async (_c, _e, m) => ((memory = m), { claims: [], decisions: [] }),
-    );
+    await learnFromChat(db, chat([user('u1', 10)]), 100, async (_c, _e, m) => {
+      memory = m;
+      return { claims: [], decisions: [] };
+    });
     expect(memory.sort()).toEqual(['Gateway limits 60 a minute.', 'Short answers.', 'Use bun.']);
     expect(
       alreadyKnown([

@@ -102,7 +102,8 @@ class RunsTest {
 
     @Test fun reviewMetaShowsBranchSizeAndAge() {
         val diff = parseRunDiff(
-            """{"branch":"job/x","files":[{"path":"a.ts","additions":3,"deletions":1},{"path":"b.ts","additions":2,"deletions":0}],"diff":""}"""
+            """{"branch":"job/x","files":[{"path":"a.ts","additions":3,"deletions":1},{"path":"b.ts","additions":2,""" +
+                """"deletions":0}],"diff":""}"""
         )
         val r = ChatRun("p", "job", branch = "job/x", startedAt = 60_000)
         assertEquals("job/x · +5 -1 · 2 files · 2m ago", reviewMeta(r, diff, 180_000))

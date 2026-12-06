@@ -127,8 +127,8 @@ suspend fun Hub.openChatOf(chatId: String, sessionId: String): Boolean {
     return openSaved(sessionId)
 }
 
-// The tries board as a sheet (web TriesBoard): a card per try with its state, last report, diff size and cost, Open and Keep behind a confirm,
-// and a message sent to every open try.
+// The tries board as a sheet (web TriesBoard): a card per try with its state, last report, diff size and cost, Open and
+// Keep behind a confirm, and a message sent to every open try.
 @Composable
 private fun TriesSheet(hub: Hub, run: ChatRun, live: List<LiveChat>, onDismiss: () -> Unit, onOpen: (RunTry) -> Unit) {
     var keep by remember { mutableStateOf<Int?>(null) }
@@ -141,9 +141,13 @@ private fun TriesSheet(hub: Hub, run: ChatRun, live: List<LiveChat>, onDismiss: 
         }
     }
     keep?.let { n ->
-        ConfirmDialog("Keep try $n?", "Archive the other ${open - 1} chats? Their worktrees stay on disk.", "Keep try $n", {
-            hub.triesKeep(run, n)
-        }, onDismiss = { keep = null })
+        ConfirmDialog(
+            "Keep try $n?",
+            "Archive the other ${open - 1} chats? Their worktrees stay on disk.",
+            "Keep try $n",
+            { hub.triesKeep(run, n) },
+            onDismiss = { keep = null }
+        )
     }
     Sheet(onDismiss, run.title.ifBlank { "Tries" }, count = run.tries.size.toString()) {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp5)) {

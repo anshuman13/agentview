@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,7 +32,7 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
     if (sessionId == null || (members.isNullOrEmpty() && state == null)) return
     var builds by remember(sessionId) { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
     val scope = rememberCoroutineScope()
-    var removed by remember(sessionId) { mutableStateOf(0) }
+    var removed by remember(sessionId) { mutableIntStateOf(0) }
     LaunchedEffect(sessionId, state, removed, members?.size) {
         pollBuilds(hub.api, sessionId, again = true) { builds = it }
     }
@@ -43,7 +44,8 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
                 if (b.needs) {
                     Badge(b.status, BadgeTone.Waiting)
                 } else {
-                    BUILD_STATE_ICON[b.status]?.let { AvIcon(it, b.status, Tokens.iconSm, tint = av.fgMuted) } ?: RowLabel(b.status)
+                    BUILD_STATE_ICON[b.status]?.let { AvIcon(it, b.status, Tokens.iconSm, tint = av.fgMuted) }
+                        ?: RowLabel(b.status)
                 }
             },
             modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth + Tokens.sp8),

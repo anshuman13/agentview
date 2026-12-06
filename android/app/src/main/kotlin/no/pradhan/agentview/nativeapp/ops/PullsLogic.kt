@@ -40,7 +40,12 @@ fun PrAutoMerge.autoMergeMeta() = if (error.isNotEmpty()) "Merge failed · $erro
 
 @Serializable data class PrCheck(val name: String, val state: String = "none", val url: String = "")
 
-@Serializable data class PrReview(val author: String, val state: String = "", val body: String = "", val at: String = "")
+@Serializable data class PrReview(
+    val author: String,
+    val state: String = "",
+    val body: String = "",
+    val at: String = ""
+)
 
 @Serializable data class PrCommit(val oid: String, val message: String = "", val author: String = "")
 

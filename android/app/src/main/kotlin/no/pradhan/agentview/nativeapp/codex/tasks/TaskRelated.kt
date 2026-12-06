@@ -17,7 +17,8 @@ fun relatedSlackTitle(r: Row) = if (r.title.isNullOrBlank() && r.text.isNullOrBl
 private fun relatedAt(r: Row) = if (r.table == "meetings") r.startsAt ?: 0 else r.updatedAt
 
 // Mirrors relatedToTask of web/src/hub/ask/data/search.ts, checked by shared/fixtures/related-to-task.json.
-// Past meetings and Slack chats of the saved task's profile: two shared shown title key words, or one plus a shared person. Most shared first, then newest (meeting start, Slack updated_at).
+// Past meetings and Slack chats of the saved task's profile: two shared shown title key words, or one plus a shared
+// person. Most shared first, then newest (meeting start, Slack updated_at).
 fun relatedToTask(items: List<Row>, meetings: List<Row>, task: Row, now: Long, max: Int = 5): List<Row> {
     val words = keyWords(shownTitle(task))
     if (words.isEmpty()) return emptyList()
@@ -32,13 +33,16 @@ fun relatedToTask(items: List<Row>, meetings: List<Row>, task: Row, now: Long, m
     val n = LinkedHashMap<String, Pair<Row, Int>>()
     for (source in sources) {
         val indexed = source.map { (r, texts) -> r to keyWords(texts.joinToString(" ") { it ?: "" }) }
-        for (w in words) for ((r, ws) in indexed) if (w in ws) n[r.table + r.key] = r to (n[r.table + r.key]?.second ?: 0) + 1
+        for (w in words) {
+            for ((r, ws) in indexed) if (w in ws) n[r.table + r.key] = r to (n[r.table + r.key]?.second ?: 0) + 1
+        }
     }
     val mine = peopleList(task.people)
     return n.values.filter { (r, c) ->
         val meeting = r.table == "meetings"
         val skip = if (meeting) relatedAt(r) > now else r.id == task.id || !r.str("meeting_id").isNullOrEmpty()
-        !skip && (c >= 2 || mine.any { p -> (if (meeting) peopleOf(r) else peopleList(r.people)).any { sameName(p, it) } })
+        val people = if (meeting) peopleOf(r) else peopleList(r.people)
+        !skip && (c >= 2 || mine.any { p -> people.any { sameName(p, it) } })
     }.sortedWith(
         compareByDescending<Pair<Row, Int>> {
             it.second

@@ -19,6 +19,11 @@ const upload = (tripId = '') =>
   travel.addReceipt(new Request('http://x', { method: 'POST', body: new Uint8Array([1, 2, 3]) }), tripId, 'taxi.jpg');
 const filesDir = () => path.join(home, '.agentview', 'travel', 'files');
 const leftovers = () => (fs.existsSync(filesDir()) ? fs.readdirSync(filesDir()) : []);
+const newTrip = async (body: Record<string, unknown>) => {
+  const trip = await travel.saveTrip(body);
+  if (!trip) throw new Error('saveTrip returned no trip');
+  return trip;
+};
 
 beforeAll(async () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'travel-'));
@@ -39,23 +44,23 @@ beforeEach(async () => {
 
 describe('addReceipt', () => {
   it('files an auto-added receipt under the trip that covers its date', async () => {
-    const other = await travel.saveTrip({ name: 'Other', from: '2026-05-01', to: '2026-05-03' });
-    const lyon = await travel.saveTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
+    const other = await newTrip({ name: 'Other', from: '2026-05-01', to: '2026-05-03' });
+    const lyon = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
     reading = async () => ({ merchant: 'Taxi Lyon', amount: 40, currency: 'EUR', date: '2026-03-10' });
     const r = await upload();
-    expect(r.tripId).toBe(lyon!.id);
-    expect(r.tripId).not.toBe(other!.id);
+    expect(r.tripId).toBe(lyon.id);
+    expect(r.tripId).not.toBe(other.id);
     expect([r.read, r.merchant]).toEqual(['done', 'Taxi Lyon']);
     expect((await travel.travelData()).receipts.map((x) => x.id)).toEqual([r.id]);
   });
 
   it('still files a receipt whose read failed and keeps its file', async () => {
-    const trip = await travel.saveTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
+    const trip = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
     reading = async () => {
       throw new Error('timed out');
     };
     const r = await upload();
-    expect([r.tripId, r.read]).toEqual([trip!.id, 'failed']);
+    expect([r.tripId, r.read]).toEqual([trip.id, 'failed']);
     expect(leftovers()).toEqual([r.file]);
   });
 
@@ -72,17 +77,17 @@ describe('addReceipt', () => {
 
 describe('updateReceipt', () => {
   it('saves NOK for an amount typed without a currency and keeps a given one', async () => {
-    const trip = await travel.saveTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
-    const r = await upload(trip!.id);
-    expect((await travel.updateReceipt({ id: r.id, amount: '1200', currency: '' }))!.currency).toBe('NOK');
-    expect((await travel.updateReceipt({ id: r.id, amount: '40', currency: 'eur' }))!.currency).toBe('EUR');
-    expect((await travel.updateReceipt({ id: r.id, amount: '', currency: '' }))!.currency).toBe('');
+    const trip = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
+    const r = await upload(trip.id);
+    expect((await travel.updateReceipt({ id: r.id, amount: '1200', currency: '' }))?.currency).toBe('NOK');
+    expect((await travel.updateReceipt({ id: r.id, amount: '40', currency: 'eur' }))?.currency).toBe('EUR');
+    expect((await travel.updateReceipt({ id: r.id, amount: '', currency: '' }))?.currency).toBe('');
   });
 });
 
 describe('setCheck', () => {
   it('flips one item, keeps items added after the page loaded and leaves edited unset', async () => {
-    const trip = (await travel.saveTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' }))!;
+    const trip = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
     await travel.updateTrip(trip.id, () => ({
       checklist: [
         { id: 'a', text: 'Deck', done: false },
@@ -93,17 +98,18 @@ describe('setCheck', () => {
       checklist: [...(t.checklist ?? []), { id: 'c', text: 'Taxi', done: false }],
     }));
     await travel.setCheck({ trip: trip.id, id: 'a', done: true });
-    const saved = (await travel.travelData()).trips.find((t) => t.id === trip.id)!;
-    expect(saved.checklist!.map((c) => [c.id, c.done])).toEqual([
+    const saved = (await travel.travelData()).trips.find((t) => t.id === trip.id);
+    expect(saved?.checklist?.map((c) => [c.id, c.done])).toEqual([
       ['a', true],
       ['b', false],
       ['c', false],
     ]);
-    expect(saved.edited).toBeUndefined();
+    expect(saved).toBeDefined();
+    expect(saved?.edited).toBeUndefined();
   });
 
   it('answers 404 for an unknown trip or item', async () => {
-    const trip = (await travel.saveTrip({ name: 'Lyon', from: '', to: '' }))!;
+    const trip = await newTrip({ name: 'Lyon', from: '', to: '' });
     await expect(travel.setCheck({ trip: 'nope', id: 'a', done: true })).rejects.toMatchObject({ status: 404 });
     await expect(travel.setCheck({ trip: trip.id, id: 'a', done: true })).rejects.toMatchObject({ status: 404 });
   });

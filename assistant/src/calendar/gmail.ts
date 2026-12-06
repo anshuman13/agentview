@@ -29,7 +29,7 @@ const dayStart = (t: number, days = 0) => Math.floor(new Date(t).setHours(24 * d
 type GmailConfig = { me: string; push?: { from: number; to: number } };
 
 function gmailConfig(file = path.join(DB_DIR, 'gmail.json')): GmailConfig | null {
-  const c = readJsonSync<any>(file, null);
+  const c = readJsonSync<GmailConfig | null>(file, null);
   return typeof c?.me === 'string' && c.me.includes('@') ? c : null;
 }
 
@@ -81,26 +81,35 @@ export const GMAIL_THREAD = 'https://mail.google.com/mail/u/0/#all/';
 export const gmailThreadUrl = (thread: string) => `${GMAIL_THREAD}${thread}`;
 const threadUrl = (thread: string, url?: string) => webUrl(url) ?? gmailThreadUrl(thread);
 
-// Saves one scan: mail that needs me and my promises as items to review, and closes the asks I have since answered.
-export function saveMail(db: Database, r: MailScan, now = Date.now()) {
-  const has = db.prepare('SELECT status FROM items WHERE profile = ? AND id = ?');
-  const changes: Change[] = expireSuggested(db, 'gmail', now);
+// What saving one scan shares between its steps: the item lookup, the changes so far and the items seen before.
+type MailSave = {
+  has: ReturnType<Database['prepare']>;
+  changes: Change[];
+  seen: ReturnType<typeof seenItems>;
+  now: number;
+};
+
+// True when id is already an item, already in this scan's changes, or was seen before with this title and people.
+function known(s: MailSave, id: string, title: string, people: string) {
+  return Boolean(s.has.get(PROFILE, id)) || s.changes.some((c) => c.id === id) || s.seen.known(id, title, people);
+}
+
+// Adds mail that needs me as suggested items, skipping threads answered in the same scan.
+function addAsks(s: MailSave, asks: MailScan['asks'], answered: Set<string>) {
   const urgent: (MailScan['asks'][number] & { id: string; link: string })[] = [];
-  const seen = seenItems(db, PROFILE, now);
-  const answered = new Set(r.answered);
   let added = 0;
-  for (const a of r.asks) {
+  for (const a of asks) {
     if (!threadOk(a.thread_id) || answered.has(a.thread_id)) continue;
     const id = mailId(a.thread_id);
     const people = a.from.trim();
-    if (has.get(PROFILE, id) || changes.some((c) => c.id === id) || seen.known(id, a.title, people)) continue;
-    seen.add(id, a.title, people);
+    if (known(s, id, a.title, people)) continue;
+    s.seen.add(id, a.title, people);
     const link = threadUrl(a.thread_id, a.url);
-    changes.push({
+    s.changes.push({
       table: 'items',
       id,
       profile: PROFILE,
-      updated_at: now,
+      updated_at: s.now,
       fields: {
         title: a.title.trim(),
         text: a.quote.trim(),
@@ -115,18 +124,23 @@ export function saveMail(db: Database, r: MailScan, now = Date.now()) {
     added++;
     if (a.urgent) urgent.push({ ...a, id, link });
   }
-  let said = 0;
-  for (const p of r.said ?? []) {
+  return { added, urgent };
+}
+
+// Adds my promises as suggested items, due when the promise named a time.
+function addSaid(s: MailSave, said: NonNullable<MailScan['said']>) {
+  let count = 0;
+  for (const p of said) {
     if (!threadOk(p.thread_id)) continue;
     const id = saidId(mailId(p.thread_id));
     const people = p.to.trim();
-    if (has.get(PROFILE, id) || changes.some((c) => c.id === id) || seen.known(id, p.title, people)) continue;
-    seen.add(id, p.title, people);
-    changes.push({
+    if (known(s, id, p.title, people)) continue;
+    s.seen.add(id, p.title, people);
+    s.changes.push({
       table: 'items',
       id,
       profile: PROFILE,
-      updated_at: now,
+      updated_at: s.now,
       fields: {
         title: p.title.trim(),
         text: p.quote.trim(),
@@ -137,8 +151,22 @@ export function saveMail(db: Database, r: MailScan, now = Date.now()) {
         status: 'suggested',
       },
     });
-    said++;
+    count++;
   }
+  return count;
+}
+
+// Saves one scan: mail that needs me and my promises as items to review, and closes the asks I have since answered.
+export function saveMail(db: Database, r: MailScan, now = Date.now()) {
+  const changes: Change[] = expireSuggested(db, 'gmail', now);
+  const save: MailSave = {
+    has: db.prepare('SELECT status FROM items WHERE profile = ? AND id = ?'),
+    changes,
+    seen: seenItems(db, PROFILE, now),
+    now,
+  };
+  const { added, urgent } = addAsks(save, r.asks, new Set(r.answered));
+  const said = addSaid(save, r.said ?? []);
   const row = closableRow(db);
   const close = (id: string, from: string[], reason: string, thread: string) => {
     const c = autoClose(row(PROFILE, id), from, reason, threadUrl(thread), now);

@@ -56,7 +56,9 @@ function taskNotificationBlock(st: HistoryState, text: string, at: number, id: s
 }
 
 function handbackBlock(st: HistoryState, text: string, at: number, id: string) {
-  const [, agentId, report] = text.match(HANDBACK)!;
+  const m = text.match(HANDBACK);
+  if (!m) return;
+  const [, agentId, report] = m;
   const toolUseId = st.agents.get(agentId);
   if (!toolUseId) return;
   st.handedBack.add(toolUseId);
@@ -158,7 +160,8 @@ export function stoppedRuns(events: ChatEvent[]) {
     const task = e.text.match(TASK_ID)?.[1];
     if (run && task) runOf.set(task, run);
     const stopped = !e.isError && e.text.match(/Successfully stopped task: (\S+)/)?.[1];
-    if (stopped && runOf.has(stopped)) out.add(runOf.get(stopped)!);
+    const stoppedRun = stopped && runOf.get(stopped);
+    if (stoppedRun) out.add(stoppedRun);
   }
   return out;
 }
@@ -276,7 +279,7 @@ function derivedUsage(sub: SessionMessage[], startedAt: number, endedAt: number 
   return {
     tokens: (contextFrom(lastUsage) ?? 0) + (lastUsage?.output_tokens ?? 0),
     toolUses,
-    durationMs: (endedAt ?? (stamp(sub.at(-1)!) || startedAt)) - startedAt,
+    durationMs: (endedAt ?? (stamp(sub[sub.length - 1]) || startedAt)) - startedAt,
   };
 }
 
@@ -308,7 +311,8 @@ export function workflowEvents(run: WorkflowRun, group: string, callAt: number):
             .join('\n');
     const startedAt = (a.msgs[0] && stamp(a.msgs[0])) || callAt;
     const running = a.status === 'running';
-    const endedAt = running ? null : (a.msgs.length && stamp(a.msgs.at(-1)!)) || startedAt;
+    const lastMsg = a.msgs.at(-1);
+    const endedAt = running ? null : (lastMsg && stamp(lastMsg)) || startedAt;
     const model = (a.msgs.find((m) => m.type === 'assistant')?.message as { model?: string })?.model;
     const ev = agentEvent(id, { description: a.label, subagent_type: a.phase, prompt, model }, startedAt);
     Object.assign(ev, { group, status: a.status, endedAt, usage: derivedUsage(a.msgs, startedAt, endedAt) });

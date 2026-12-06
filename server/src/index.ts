@@ -27,7 +27,7 @@ import { Ring, frame } from './http/stream.js';
 import { alarmPhone, createClients, type Client, type Live } from './http/clients.js';
 import { serveWeb } from './http/web.js';
 import { createRoutes, writers } from './http/routes.js';
-import { OPEN, Peer, type SocketData } from './peer.js';
+import { Peer, type SocketData } from './peer.js';
 import { allowedPeer, allowedRequest, appOrigin, listenOn, requester } from '../../shared/node/access.js';
 import { Host } from './host/client.js';
 import { migrateSettings } from './migrateSettings.js';
@@ -134,7 +134,10 @@ const { clients, gate, runsMessage, broadcast, reportViewers, view, greet } = cr
 function sendAlarm(a: Extract<HostLine, { alarm: unknown }>['alarm']) {
   const phone = alarmPhone(clients);
   if (phone) phone.sendRaw(JSON.stringify({ type: 'phone_alarm', ...a } satisfies ServerMessage));
-  else host.req({ op: 'alarm_result', id: a.id, ok: false, error: 'no phone' }).catch(() => {});
+  else
+    host.req({ op: 'alarm_result', id: a.id, ok: false, error: 'no phone' }).catch(() => {
+      /* the host may be restarting; the phone tool then times out on its own */
+    });
 }
 
 // Restarts this server at once and answers with the host's restart status. The host restarts only when its code
@@ -168,14 +171,14 @@ startSelfUpdate(
 startFinanceSync();
 startSampler();
 const busySessions = () =>
-  new Set([...live.chats.values()].filter((c) => (c.running || c.pending > 0) && c.sessionId).map((c) => c.sessionId!));
+  new Set([...live.chats.values()].flatMap((c) => ((c.running || c.pending > 0) && c.sessionId ? [c.sessionId] : [])));
 const closeSession = async (sessionId: string) => {
   const id = bySession(sessionId);
   if (id) await closeByUser(id);
 };
 startChatUpkeep(
   busySessions,
-  () => new Set([...live.chats.values()].filter((c) => c.running && c.sessionId).map((c) => c.sessionId!)),
+  () => new Set([...live.chats.values()].flatMap((c) => (c.running && c.sessionId ? [c.sessionId] : []))),
   closeSession,
 );
 onPrsChanged((cwd) => host.notify({ op: 'prs_changed', cwd }));
@@ -193,9 +196,9 @@ const archiveOnClose = createArchiveOnClose({
   gh,
   file: path.join(os.homedir(), '.agentview/pr-archive.json'),
   linked: (cwd, number) =>
-    [...live.chats.values()]
-      .filter((c) => c.pr === number && c.sessionId && repoKey(c.cwd) === repoKey(cwd))
-      .map((c) => c.sessionId!),
+    [...live.chats.values()].flatMap((c) =>
+      c.pr === number && c.sessionId && repoKey(c.cwd) === repoKey(cwd) ? [c.sessionId] : [],
+    ),
   keep: async () => new Set([...busySessions(), ...(await listPins())]),
   archive: async (sessionId) => {
     await closeSession(sessionId);
@@ -329,7 +332,15 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
     if (!was) out.close();
   };
   const body = new ReadableStream<Uint8Array>(
-    { start: (c) => void (out = c), pull: () => void (stalled = 0), cancel: end },
+    {
+      start: (c) => {
+        out = c;
+      },
+      pull: () => {
+        stalled = 0;
+      },
+      cancel: end,
+    },
     { highWaterMark: 256_000, size: (c) => c!.byteLength },
   );
   req.signal.addEventListener('abort', end);
@@ -366,6 +377,28 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
   });
 }
 
+function newSession(
+  client: Client,
+  msg: Extract<ClientMessage, { type: 'new_session' }>,
+  fail: (err: unknown) => void,
+) {
+  if (msg.profile) mkdirSync(ASK_FOLDER[msg.profile], { recursive: true });
+  host
+    .req<string>({
+      op: 'new',
+      cwd: msg.profile
+        ? ASK_FOLDER[msg.profile]
+        : ((msg.cwd && expandHome(msg.cwd)) ?? live.chats.get(client.view)?.cwd ?? PROJECT),
+      from: client.view,
+      ...(typeof msg.fork === 'string' && { fork: msg.fork }),
+      ...(typeof msg.upTo === 'string' && { upTo: msg.upTo }),
+      ...(typeof msg.model === 'string' && { model: msg.model }),
+      ...(typeof msg.provider === 'string' && { provider: msg.provider }),
+      ...(typeof msg.text === 'string' && msg.text && { text: msg.text }),
+    })
+    .then((c) => view(client, c), fail);
+}
+
 function handleCommand(client: Client, msg: ClientMessage, target?: string) {
   touchDesktop(client);
   const fail = (err: unknown) => client.send({ type: 'error', text: errText(err) });
@@ -382,24 +415,10 @@ function handleCommand(client: Client, msg: ClientMessage, target?: string) {
       host.req<string>({ op: 'open', sessionId: msg.sessionId }).then((c) => view(client, c), fail);
       break;
     case 'new_session':
-      if (msg.profile) mkdirSync(ASK_FOLDER[msg.profile], { recursive: true });
-      host
-        .req<string>({
-          op: 'new',
-          cwd: msg.profile
-            ? ASK_FOLDER[msg.profile]
-            : ((msg.cwd && expandHome(msg.cwd)) ?? live.chats.get(client.view)?.cwd ?? PROJECT),
-          from: client.view,
-          ...(typeof msg.fork === 'string' && { fork: msg.fork }),
-          ...(typeof msg.upTo === 'string' && { upTo: msg.upTo }),
-          ...(typeof msg.model === 'string' && { model: msg.model }),
-          ...(typeof msg.provider === 'string' && { provider: msg.provider }),
-          ...(typeof msg.text === 'string' && msg.text && { text: msg.text }),
-        })
-        .then((c) => view(client, c), fail);
+      newSession(client, msg, fail);
       break;
     case 'restart':
-      restart(Boolean(msg.now), false);
+      void restart(Boolean(msg.now), false);
       break;
     case 'phone_alarm_result': {
       const { type, ...r } = msg;
@@ -430,7 +449,11 @@ try {
         // The ping loop above closes dead sockets.
         idleTimeout: 0,
         sendPings: false,
-        open: (ws) => openSocket((ws.data.peer = new Peer(ws)), ws.data),
+        open: (ws) => {
+          const peer = new Peer(ws);
+          ws.data.peer = peer;
+          openSocket(peer, ws.data);
+        },
         message: (ws, raw) => ws.data.peer!.message(raw),
         pong: (ws) => ws.data.peer!.pong(),
         drain: (ws) => ws.data.peer!.drain(),
@@ -467,7 +490,9 @@ if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
         },
       }),
     );
-  } catch {}
+  } catch {
+    /* port 5173 is taken: old bookmarks simply stay broken */
+  }
 }
 void ntfyTopic().then((t) =>
   console.log(t === 'off' ? 'push off' : 'push on, the ntfy topic is in ~/.agentview/observe.json'),

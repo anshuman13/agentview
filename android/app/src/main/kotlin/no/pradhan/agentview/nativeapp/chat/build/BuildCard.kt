@@ -34,14 +34,16 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-// web BuildCard.tsx: a build the agent started with start_build, with its spec, state, task and last round, and Open for the build chat.
+// web BuildCard.tsx: a build the agent started with start_build, with its spec, state, task and last round, and Open
+// for the build chat.
 @Composable
 internal fun BuildCard(hub: Hub, it: Item.Step) {
     val state by hub.store.state.collectAsStateWithLifecycle()
     val sessionId = state.session?.sessionId
-    val index = state.events.filter { e -> e.kind == "tool_use" && e.name == BUILD_TOOL }.indexOfFirst { e -> e.id == it.use.id }.coerceAtLeast(
-        0
-    )
+    val index = state.events
+        .filter { e -> e.kind == "tool_use" && e.name == BUILD_TOOL }
+        .indexOfFirst { e -> e.id == it.use.id }
+        .coerceAtLeast(0)
     val tick = state.events.size
     var builds by remember { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
     val card = buildCard(it.use.input.s("spec"), it.use.input.s("request"), it.result?.text, index, builds)
@@ -50,7 +52,7 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
 
     LaunchedEffect(sessionId, tick, active) {
         if (sessionId == null) return@LaunchedEffect
-        delay(500)
+        delay(BUILD_POLL_DELAY_MS)
         pollBuilds(hub.api, sessionId, again = active) { b -> builds = b }
     }
 
@@ -96,3 +98,5 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
         }
     }
 }
+
+private const val BUILD_POLL_DELAY_MS = 500L

@@ -23,18 +23,24 @@ private const val SOON = 60 * 60_000L
 fun hasTime(at: Long?) = at != null && !(hourOf(at) == MORNING && minuteOf(at) == 0)
 
 // Up next: the next meeting today that has not ended leads when it is live or starts within 60 minutes; otherwise the
-// first open task due today with a time at or after now leads and the meeting follows. With no timed task left, the first
-// undated open task in input order takes the task's place. Date-only and overdue tasks never show.
+// first open task due today with a time at or after now leads and the meeting follows. With no timed task left, the
+// first undated open task in input order takes the task's place. Date-only and overdue tasks never show.
 fun upNext(meetings: List<PlainRow>, tasks: List<PlainRow>, now: Long): UpNextPick {
     val open = tasks.filter { (it.status ?: "open") == "open" }
     val meeting = meetings.filter { it.at != null && (it.endsAt ?: it.at) > now }.minByOrNull { it.at!! }
     val timed = open.filter { hasTime(it.at) && it.at!! >= now }.minByOrNull { it.at!! }
     val task = timed ?: open.firstOrNull { it.at == null }
-    val lead = if (meeting != null && (meeting.at!! - now <= SOON || task == null)) "meeting" else if (timed != null) "task" else if (task != null) "undated" else null
+    val lead = when {
+        meeting != null && (meeting.at!! - now <= SOON || task == null) -> "meeting"
+        timed != null -> "task"
+        task != null -> "undated"
+        else -> null
+    }
     return UpNextPick(meeting?.key, task?.key, lead)
 }
 
-// One Overview Today entry: kind late, meeting or task with key; fold with keys; more, undated or unassigned with count.
+// One Overview Today entry: kind late, meeting or task with key; fold with keys; more, undated or unassigned with
+// count.
 data class TodayEntry(
     val kind: String,
     val key: String? = null,
@@ -87,13 +93,16 @@ fun todayRows(
     return out
 }
 
-// shared/workspace/overview.ts needsPreview: just-ended meetings first, then the other needs in rank order, then the reply queue.
+// shared/workspace/overview.ts needsPreview: just-ended meetings first, then the other needs in rank order, then the
+// reply queue.
 data class NeedsPick(val keys: List<String>, val total: Int)
 
 const val NEEDS_SHOWN = 3
 
 // Compact phones show 2 needs so Today's header stays in the first screen on a full day.
-fun needsCap(widthDp: Int): Int = if (widthDp < 600) 2 else NEEDS_SHOWN
+private const val NARROW_DP = 600
+
+fun needsCap(widthDp: Int): Int = if (widthDp < NARROW_DP) 2 else NEEDS_SHOWN
 
 fun needsPreview(needs: List<Pair<String, String>>, queue: List<String>, cap: Int = NEEDS_SHOWN): NeedsPick {
     val keys = needs.filter {
@@ -102,10 +111,16 @@ fun needsPreview(needs: List<Pair<String, String>>, queue: List<String>, cap: In
     return NeedsPick(keys.take(cap), keys.size)
 }
 
-// shared/workspace/overview.ts upNextRows: the need rows up to cap, "N more" for the rest, then the meeting and task in lead order; count is the Needs you total.
+// shared/workspace/overview.ts upNextRows: the need rows up to cap, "N more" for the rest, then the meeting and task in
+// lead order; count is the Needs you total.
 data class UpNextRow(val kind: String, val key: String? = null, val count: Int = 0)
 
-fun upNextRows(needs: List<Pair<String, String>>, queue: List<String>, pick: UpNextPick, cap: Int = NEEDS_SHOWN): Pair<List<UpNextRow>, Int> {
+fun upNextRows(
+    needs: List<Pair<String, String>>,
+    queue: List<String>,
+    pick: UpNextPick,
+    cap: Int = NEEDS_SHOWN
+): Pair<List<UpNextRow>, Int> {
     val p = needsPreview(needs, queue, cap)
     val rows = p.keys.map { UpNextRow("need", it) }.toMutableList()
     if (p.total > p.keys.size) rows += UpNextRow("more", count = p.total - p.keys.size)
@@ -115,7 +130,8 @@ fun upNextRows(needs: List<Pair<String, String>>, queue: List<String>, pick: UpN
     return rows to p.total
 }
 
-// shared/workspace/overview.ts needAction: the one safe action a Needs you preview row shows inline; other kinds and asks (null) have none.
+// shared/workspace/overview.ts needAction: the one safe action a Needs you preview row shows inline; other kinds and
+// asks (null) have none.
 fun needAction(
     kind: String?
 ): String? = when (kind) { "failedJob" -> "runAgain"
@@ -123,6 +139,7 @@ fun needAction(
     "dm" -> "dismiss"
     else -> null }
 
-// shared/workspace/overview.ts askAction: an Up next ask gets an inline Send only when it is Slack, has a ready draft and is not needs-you.
+// shared/workspace/overview.ts askAction: an Up next ask gets an inline Send only when it is Slack, has a ready draft
+// and is not needs-you.
 fun askAction(source: String?, draft: String?, tags: String?): String? =
     if (source == "slack" && !draft.isNullOrBlank() && "needs-you" !in tagList(tags)) "send" else null

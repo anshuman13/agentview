@@ -22,7 +22,7 @@ test('tools/list matches the registry', async () => {
   };
   expect(r.result.tools.map((t) => t.name)).toEqual(TOOLS.map((t) => t.name));
   expect(r.result.tools.map((t) => t.description)).toEqual(TOOLS.map((t) => t.description));
-  expect(r.result.tools.find((t) => t.name === 'wiki_propose')!.inputSchema.required).toEqual(['text']);
+  expect(r.result.tools.find((t) => t.name === 'wiki_propose')?.inputSchema.required).toEqual(['text']);
 });
 
 test('tools/call hands the name and arguments to the caller and turns a throw into an error result', async () => {
@@ -30,7 +30,10 @@ test('tools/call hands the name and arguments to the caller and turns a throw in
   const ok = await mcpReply(
     { id: 2, method: 'tools/call', params: { name: 'echo', arguments: { text: 'hi' } } },
     [fake],
-    async (name, args) => (seen.push([name, args]), 'done'),
+    async (name, args) => {
+      seen.push([name, args]);
+      return 'done';
+    },
   );
   expect(seen).toEqual([['echo', { text: 'hi' }]]);
   expect(ok).toMatchObject({ id: 2, result: { content: [{ type: 'text', text: 'done' }] } });

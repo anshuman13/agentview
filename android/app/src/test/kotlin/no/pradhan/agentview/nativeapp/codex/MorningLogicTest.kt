@@ -54,7 +54,12 @@ class MorningLogicTest {
     @Test fun turnsBriefRowsIntoOneLinePerTopic() {
         val rows =
             parseMorningRows(
-                """[{"section":"tasks","title":"Send invoice","meta":"overdue"},{"section":"meetings","title":"Standup","meta":"09:00-09:30"},{"section":"meetings","title":"Review","meta":"13:00-14:00"},{"section":"plan","title":"Free 7h30","meta":""},{"section":"plan","title":"1 task at risk","meta":""},{"section":"closed","title":"Reply to Per","meta":"Answered","item":"t1"},{"section":"closed","title":"Send deck","meta":"Sent","item":"t2"},{"section":"maybe","title":"Book room","meta":"Booked","item":"t3"}]"""
+                """[{"section":"tasks","title":"Send invoice","meta":"overdue"},{"section":"meetings",""" +
+                    """"title":"Standup","meta":"09:00-09:30"},{"section":"meetings","title":"Review",""" +
+                    """"meta":"13:00-14:00"},{"section":"plan","title":"Free 7h30","meta":""},{"section":"plan",""" +
+                    """"title":"1 task at risk","meta":""},{"section":"closed","title":"Reply to Per",""" +
+                    """"meta":"Answered","item":"t1"},{"section":"closed","title":"Send deck","meta":"Sent",""" +
+                    """"item":"t2"},{"section":"maybe","title":"Book room","meta":"Booked","item":"t3"}]"""
             )
         assertEquals(
             listOf(

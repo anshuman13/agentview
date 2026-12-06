@@ -136,7 +136,7 @@ export function receiptsCsv(receipts: Receipt[]) {
       .map(cell)
       .join(','),
   );
-  return ['Date,Merchant,Category,Amount,Currency,Note,File', ...lines].join('\n') + '\n';
+  return `${['Date,Merchant,Category,Amount,Currency,Note,File', ...lines].join('\n')}\n`;
 }
 
 export type TripState = '' | 'now' | 'upcoming' | 'past';

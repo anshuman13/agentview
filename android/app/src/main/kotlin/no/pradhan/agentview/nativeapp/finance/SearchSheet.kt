@@ -30,7 +30,8 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.workspace.Hint
 
-// GET /api/finance/search?q=: IB contracts on the mini; POST /api/finance/watchlist or /api/finance/open takes one back.
+// GET /api/finance/search?q=: IB contracts on the mini; POST /api/finance/watchlist or /api/finance/open takes one
+// back.
 @Serializable
 data class SearchHit(
     val symbol: String,
@@ -108,7 +109,8 @@ private fun HitSearch(
     }
 }
 
-// Finance header search: a tapped match opens its detail page while the server backfills it; the last 10 opened sit under the box.
+// Finance header search: a tapped match opens its detail page while the server backfills it; the last 10 opened sit
+// under the box.
 @Composable
 fun SearchSheet(hub: Hub, onClose: () -> Unit, onOpen: (String) -> Unit) {
     var opened by remember { mutableStateOf<List<Opened>>(emptyList()) }

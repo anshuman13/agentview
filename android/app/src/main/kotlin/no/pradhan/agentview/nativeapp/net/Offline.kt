@@ -147,7 +147,7 @@ class TranscriptDisk(
 
     private fun file(id: String) = File(
         dir,
-        id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(80).ifEmpty { "chat" } + ".json"
+        id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(FILE_NAME_MAX).ifEmpty { "chat" } + ".json"
     )
 
     fun save(id: String, title: String, entry: RecentChats.Entry): Boolean {
@@ -156,7 +156,7 @@ class TranscriptDisk(
         var earlier = entry.earlier
         var json = encode(SavedChat(id, title, earlier, events))
         while (json.length > maxBytes && events.size > 1) {
-            val drop = maxOf(1, events.size / 5)
+            val drop = maxOf(1, events.size / TRIM_PARTS)
             events = events.drop(drop)
             earlier += drop
             json = encode(SavedChat(id, title, earlier, events))
@@ -177,3 +177,6 @@ class TranscriptDisk(
 
     private fun encode(c: SavedChat) = protocolJson.encodeToString(SavedChat.serializer(), c)
 }
+
+private const val FILE_NAME_MAX = 80
+private const val TRIM_PARTS = 5

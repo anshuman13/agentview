@@ -67,11 +67,14 @@ export async function eachLine(
   for await (const chunk of stream) {
     const s = text.decode(chunk, { stream: true });
     let start = 0;
-    for (let i; (i = s.indexOf('\n', start)) >= 0; start = i + 1) {
+    let i = s.indexOf('\n', start);
+    while (i >= 0) {
       parts.push(s.slice(start, i));
       on(parts.join(''));
       parts = [];
       size = 0;
+      start = i + 1;
+      i = s.indexOf('\n', start);
     }
     if (start < s.length) {
       parts.push(s.slice(start));

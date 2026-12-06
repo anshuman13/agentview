@@ -64,7 +64,7 @@ describe('travel tool', () => {
     const [item] = (await trip(t.id)).plan!;
     expect([item.title, item.start, item.kind]).toEqual(['Taxi', '06:10', 'other']);
     await run({ action: 'plan_edit', trip: t.id, item: item.id, plan: { kind: 'taxi' } });
-    expect((await trip(t.id)).plan![0]).toMatchObject({ title: 'Taxi', start: '06:10', kind: 'taxi' });
+    expect((await trip(t.id)).plan?.[0]).toMatchObject({ title: 'Taxi', start: '06:10', kind: 'taxi' });
     await run({ action: 'plan_remove', trip: t.id, item: item.id });
     expect((await trip(t.id)).plan).toEqual([]);
   });
@@ -75,7 +75,7 @@ describe('travel tool', () => {
     const [c] = (await trip(t.id)).checklist!;
     expect([c.text, c.done]).toEqual(['Deck ready', false]);
     await run({ action: 'check_set', trip: t.id, item: c.id, done: true });
-    expect((await trip(t.id)).checklist![0].done).toBe(true);
+    expect((await trip(t.id)).checklist?.[0].done).toBe(true);
     await run({ action: 'check_remove', trip: t.id, item: c.id });
     expect((await trip(t.id)).checklist).toEqual([]);
   });

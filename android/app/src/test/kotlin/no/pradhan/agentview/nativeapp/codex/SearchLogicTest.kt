@@ -122,7 +122,8 @@ class SearchLogicTest {
     @Test fun taskChipsShared() {
         val ch = fx.getValue("chips").jsonObject
         val labels = ch.getValue("labels").jsonArray.map {
-            it.jsonObject.getValue("token").jsonPrimitive.content to it.jsonObject.getValue("label").jsonPrimitive.content
+            it.jsonObject.getValue("token").jsonPrimitive.content to
+                it.jsonObject.getValue("label").jsonPrimitive.content
         }
         assertEquals(labels, TASK_CHIPS)
         for (c in ch.getValue("cases").jsonArray.map { it.jsonObject }) {
@@ -330,7 +331,8 @@ class SearchLogicTest {
         assertEquals(true, filterChipsShown("meetings", 0))
     }
 
-    // web Task.test.tsx searchMarks: the snippet only when the title has none of the plain words; #tag and @person are not marked.
+    // web Task.test.tsx searchMarks: the snippet only when the title has none of the plain words; #tag and @person are
+    // not marked.
     @Test fun searchSnipMarksPlainWords() {
         fun task(title: String, text: String? = null, people: String? = null) =
             Row(

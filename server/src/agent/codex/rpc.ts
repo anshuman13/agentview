@@ -82,9 +82,11 @@ export class CodexRpc {
 
   private send(msg: object) {
     try {
-      this.proc?.stdin.write(JSON.stringify(msg) + '\n');
+      this.proc?.stdin.write(`${JSON.stringify(msg)}\n`);
       this.proc?.stdin.flush();
-    } catch {}
+    } catch {
+      // The process is gone; its exit handler reports that.
+    }
   }
 
   private end(err: Error, report = true) {

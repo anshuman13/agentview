@@ -222,4 +222,6 @@ private fun AgentStop(hub: Hub, a: Agent) {
 }
 
 @Composable
-internal fun sheetHeight() = LocalConfiguration.current.screenHeightDp.dp * 0.8f
+internal fun sheetHeight() = LocalConfiguration.current.screenHeightDp.dp * SHEET_SHARE
+
+private const val SHEET_SHARE = 0.8f

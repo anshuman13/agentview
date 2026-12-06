@@ -60,10 +60,11 @@ export async function saveTrip(body: Record<string, unknown>) {
     const id = String(body.id ?? '');
     const old = d.trips.find((t) => t.id === id);
     if (id && !old) throw new NotFound('Trip not found');
-    saved = old
+    const trip: Trip = old
       ? applyTripSave(old, fields, shortId)
       : { id: shortId(), createdAt: Date.now(), name, from: fields.from, to: fields.to, notes: fields.notes ?? '' };
-    return { ...d, trips: old ? d.trips.map((t) => (t.id === id ? saved! : t)) : [...d.trips, saved] };
+    saved = trip;
+    return { ...d, trips: old ? d.trips.map((t) => (t.id === id ? trip : t)) : [...d.trips, trip] };
   });
   return saved;
 }
@@ -74,8 +75,9 @@ export async function updateTrip(id: string, change: (t: Trip) => Pick<TripField
   await store.update((d) => {
     const old = d.trips.find((t) => t.id === id);
     if (!old) return d;
-    saved = applyTripSave(old, { name: old.name, from: old.from, to: old.to, ...change(old) }, shortId);
-    return { ...d, trips: d.trips.map((t) => (t.id === id ? saved! : t)) };
+    const trip = applyTripSave(old, { name: old.name, from: old.from, to: old.to, ...change(old) }, shortId);
+    saved = trip;
+    return { ...d, trips: d.trips.map((t) => (t.id === id ? trip : t)) };
   });
   return saved as Trip | null;
 }
@@ -152,14 +154,10 @@ export async function addReceipt(req: Body, tripId: string, name: string) {
   let stored: Receipt | undefined;
   try {
     if (tripId) {
-      await store.update((cur) => ({ ...cur, receipts: [...cur.receipts, receipt] }));
-      stored = receipt;
-      if (receipt.read === 'pending') void fillIn(receipt);
-      return receipt;
+      stored = await fileUnderTrip(receipt);
+      return stored;
     }
-    const found = receipt.read === 'pending' ? await readReceipt(path.join(FILES, file), mime).catch(() => null) : null;
-    const read = found ? 'done' : receipt.read === 'pending' ? 'failed' : 'skipped';
-    const filled: Receipt = { ...receipt, ...(found && fill(receipt, found)), read };
+    const filled = await readFirst(receipt);
     await store.update((cur) => {
       const trip = fileTrip(cur.trips, filled.date, local(Date.now()).slice(0, 10));
       if (!trip) return cur;
@@ -171,6 +169,23 @@ export async function addReceipt(req: Body, tripId: string, name: string) {
   } finally {
     if (!stored) await rm(path.join(FILES, file), { force: true });
   }
+}
+
+// Files a receipt under the trip it was added to; Claude reads it in the background.
+async function fileUnderTrip(receipt: Receipt) {
+  await store.update((cur) => ({ ...cur, receipts: [...cur.receipts, receipt] }));
+  if (receipt.read === 'pending') void fillIn(receipt);
+  return receipt;
+}
+
+// A receipt with Claude's fields filled in, read before it is filed.
+async function readFirst(receipt: Receipt): Promise<Receipt> {
+  const found =
+    receipt.read === 'pending'
+      ? await readReceipt(path.join(FILES, receipt.file), receipt.mime).catch(() => null)
+      : null;
+  const read = found ? 'done' : receipt.read === 'pending' ? 'failed' : 'skipped';
+  return { ...receipt, ...(found && fill(receipt, found)), read };
 }
 
 async function fillIn(r: Receipt) {
@@ -192,29 +207,38 @@ const fill = (x: Receipt, f: Partial<Receipt>) => ({
   category: x.category !== 'Other' ? x.category : (f.category ?? 'Other'),
 });
 
+// The amount typed in a receipt edit: null when cleared or not a number, the old one when not sent.
+function amountOf(value: unknown, old: number | null) {
+  const amount = value === '' || value === null ? null : Number(String(value ?? old ?? '').replace(',', '.'));
+  return amount != null && Number.isFinite(amount) ? amount : null;
+}
+
+// A receipt with the fields an edit sent; a trip id that names no trip is ignored.
+function editedReceipt(old: Receipt, body: Record<string, unknown>, trips: Trip[]): Receipt {
+  const amount = amountOf(body.amount, old.amount);
+  return {
+    ...old,
+    merchant: 'merchant' in body ? text(body.merchant, 80) : old.merchant,
+    amount: 'amount' in body ? amount : old.amount,
+    currency:
+      ('currency' in body ? text(body.currency, 3).toUpperCase() : old.currency) ||
+      (amount !== null ? DEFAULT_CURRENCY : ''),
+    date: 'date' in body ? day(body.date) : old.date,
+    category: CATEGORIES.find((c) => c === body.category) ?? old.category,
+    note: 'note' in body ? text(body.note, 500) : old.note,
+    tripId: typeof body.tripId === 'string' && trips.some((t) => t.id === body.tripId) ? body.tripId : old.tripId,
+  };
+}
+
 export async function updateReceipt(body: Record<string, unknown>) {
   const id = String(body.id ?? '');
   let saved: Receipt | undefined;
   await store.update((d) => {
     const old = d.receipts.find((r) => r.id === id);
     if (!old) throw new NotFound('Receipt not found');
-    const amount =
-      body.amount === '' || body.amount === null
-        ? null
-        : Number(String(body.amount ?? old.amount ?? '').replace(',', '.'));
-    saved = {
-      ...old,
-      merchant: 'merchant' in body ? text(body.merchant, 80) : old.merchant,
-      amount: 'amount' in body ? (amount != null && Number.isFinite(amount) ? amount : null) : old.amount,
-      currency:
-        ('currency' in body ? text(body.currency, 3).toUpperCase() : old.currency) ||
-        (amount != null && Number.isFinite(amount) ? DEFAULT_CURRENCY : ''),
-      date: 'date' in body ? day(body.date) : old.date,
-      category: CATEGORIES.find((c) => c === body.category) ?? old.category,
-      note: 'note' in body ? text(body.note, 500) : old.note,
-      tripId: typeof body.tripId === 'string' && d.trips.some((t) => t.id === body.tripId) ? body.tripId : old.tripId,
-    };
-    return { ...d, receipts: d.receipts.map((r) => (r.id === id ? saved! : r)) };
+    const edited = editedReceipt(old, body, d.trips);
+    saved = edited;
+    return { ...d, receipts: d.receipts.map((r) => (r.id === id ? edited : r)) };
   });
   return saved;
 }

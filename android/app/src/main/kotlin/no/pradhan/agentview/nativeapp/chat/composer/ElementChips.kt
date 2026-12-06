@@ -48,7 +48,7 @@ internal fun ElementChips(hub: Hub, els: List<PickedElement>) {
         Text(el.selector, style = Type.footnote.copy(fontFamily = MonoFont), color = av.fg)
         if (el.text.isNotEmpty()) {
             Text(
-                el.text.take(200),
+                el.text.take(TEXT_CHIP_MAX),
                 Modifier.padding(top = Tokens.sp2),
                 style = Type.footnote,
                 color = av.fgMuted,
@@ -67,3 +67,5 @@ internal fun ElementChips(hub: Hub, els: List<PickedElement>) {
         )
     }
 }
+
+private const val TEXT_CHIP_MAX = 200

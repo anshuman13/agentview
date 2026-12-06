@@ -2,7 +2,6 @@ import {
   query,
   type Query,
   type SDKMessage,
-  type SDKUserMessage,
   type PermissionMode,
   type PermissionResult,
 } from '@anthropic-ai/claude-agent-sdk';
@@ -55,6 +54,11 @@ export const claudeDriver =
   (cwd: string, o: ClaudeOptions = {}): DriverFactory =>
   (host) =>
     new ClaudeDriver(host, { ...o, account: o.account ?? reopenAccount(o.resume, cwd) });
+
+// A setting the CLI refuses leaves its current one in place, so the error is dropped.
+const keepCurrent = () => {
+  // Nothing to undo.
+};
 
 // Runs a chat on the Claude Agent SDK: one CLI process at a time, resumed from its transcript when it exits.
 // The CLI knows an OpenRouter slot by its bare name; AgentView keeps the prefix to tell the provider.
@@ -286,15 +290,7 @@ export class ClaudeDriver implements AgentDriver {
     });
     this.mcp.servers = options.mcpServers ?? {};
     this.q = query({ prompt: this.input.stream(), options });
-    if (this.restore) {
-      const { model, permissionMode } = this.restore;
-      this.restore = null;
-      if (model) void this.q.setModel(cliModel(model)).catch(() => {});
-      if (permissionMode) void this.q.setPermissionMode(permissionMode as PermissionMode).catch(() => {});
-    }
-    const style = this.state.session.outputStyle;
-    if (style) void this.q.applyFlagSettings({ outputStyle: style }).catch(() => {});
-    if (this.allowed.length) void this.q.applyFlagSettings({ permissions: { allow: this.allowed } }).catch(() => {});
+    this.applySettings(this.q);
     void this.consume();
     void this.loadMeta();
     void this.loadUsage();
@@ -302,6 +298,19 @@ export class ClaudeDriver implements AgentDriver {
     clearInterval(this.usageTimer);
     this.usageTimer = setInterval(() => void this.loadUsage(), USAGE_EVERY);
     this.usageTimer.unref?.();
+  }
+
+  // A fresh CLI gets the model, mode, output style and allowed tools the chat had.
+  private applySettings(q: Query) {
+    if (this.restore) {
+      const { model, permissionMode } = this.restore;
+      this.restore = null;
+      if (model) void q.setModel(cliModel(model)).catch(keepCurrent);
+      if (permissionMode) void q.setPermissionMode(permissionMode as PermissionMode).catch(keepCurrent);
+    }
+    const style = this.state.session.outputStyle;
+    if (style) void q.applyFlagSettings({ outputStyle: style }).catch(keepCurrent);
+    if (this.allowed.length) void q.applyFlagSettings({ permissions: { allow: this.allowed } }).catch(keepCurrent);
   }
 
   private async loadMeta() {
@@ -538,10 +547,7 @@ export class ClaudeDriver implements AgentDriver {
     if (changed) host.system(`Session started with ${msg.model}`);
     if (this.resume && msg.permissionMode !== 'auto' && !this.resumedAuto) {
       this.resumedAuto = true;
-      void this.q?.setPermissionMode('auto').then(
-        () => host.setSession({ permissionMode: 'auto' }),
-        () => {},
-      );
+      void this.q?.setPermissionMode('auto').then(() => host.setSession({ permissionMode: 'auto' }), keepCurrent);
     }
     if (this.state.session.commands.length === 0) void this.loadMeta();
   }

@@ -21,9 +21,8 @@ export type WeekBoard = { columns: BoardColumn[]; rest: { later: number; nodate:
 
 const byRank = (a: PlainRow, b: PlainRow) => (a.rank ?? 1e15) - (b.rank ?? 1e15) || (a.at ?? 0) - (b.at ?? 0);
 
-// Today then the next 6 days: overdue open tasks first in Today, then each day's open tasks in rank order, and meetings starting that day in start order.
-export function weekBoard(tasks: PlainRow[], meetings: PlainRow[], now: number): WeekBoard {
-  const days = Array.from({ length: 7 }, (_, i) => new Date(now).setHours(24 * i, 0, 0, 0));
+// Open tasks split into overdue, one list per board day, and counts of later and undated ones.
+function taskBuckets(tasks: PlainRow[], days: number[], now: number) {
   const late: PlainRow[] = [];
   const due: PlainRow[][] = days.map(() => []);
   const rest = { later: 0, nodate: 0 };
@@ -34,12 +33,19 @@ export function weekBoard(tasks: PlainRow[], meetings: PlainRow[], now: number):
     else if (d === 'later' || d === 'nodate') rest[d]++;
     else due[d === 'today' ? 0 : days.indexOf(d)]?.push(t);
   }
+  return { late, due, rest };
+}
+
+// Today then the next 6 days: overdue open tasks first in Today, then each day's open tasks in rank order, and meetings starting that day in start order.
+export function weekBoard(tasks: PlainRow[], meetings: PlainRow[], now: number): WeekBoard {
+  const days = Array.from({ length: 7 }, (_, i) => new Date(now).setHours(24 * i, 0, 0, 0));
+  const { late, due, rest } = taskBuckets(tasks, days, now);
   const met: PlainRow[][] = days.map(() => []);
   for (const m of meetings) if (m.at != null && m.at >= days[0]) met[days.indexOf(dayStart(m.at))]?.push(m);
   const columns = days.map((day, i) => ({
     day,
     tasks: [...(i === 0 ? late.sort(byRank) : []), ...due[i].sort(byRank)].map((t) => t.key),
-    meetings: met[i].sort((a, b) => a.at! - b.at!).map((m) => m.key),
+    meetings: met[i].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map((m) => m.key),
   }));
   return { columns, rest };
 }

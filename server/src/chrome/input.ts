@@ -29,14 +29,16 @@ export async function dragScroll(s: string, x: number, y: number, dx: number, dy
       { expression: scrollScript(Math.round(d.x), Math.round(d.y), Math.round(sx), Math.round(sy)) },
       s,
       3000,
-    ).catch(() => {});
+    ).catch(() => {
+      /* a failed step is dropped; the next step scrolls again */
+    });
   }
   drags.delete(s);
 }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
-export function viewerSize(m: any) {
+export function viewerSize(m: Record<string, unknown>) {
   const size = { w: Math.min(2400, Math.max(200, num(m.w))), h: Math.min(2400, Math.max(200, num(m.h))) };
   const dims: Dims = {
     cssW: Math.min(2400, Math.max(100, Math.round(num(m.cssW)))),
@@ -55,7 +57,7 @@ async function editable(ws: Peer, s: string) {
   if (ws.readyState === OPEN) ws.send(JSON.stringify({ t: 'editable', on: result?.value === true }));
 }
 
-function navigate(m: any, s: string) {
+function navigate(m: Record<string, unknown>, s: string) {
   if (typeof m.url !== 'string' || !m.url.trim()) return;
   const url = /^[a-z][a-z0-9+.-]*:/i.test(m.url) ? m.url : `https://${m.url}`;
   return call('Page.navigate', { url }, s);
@@ -84,7 +86,7 @@ function mouse(m: any, s: string) {
   );
 }
 
-async function key(m: any, s: string) {
+async function key(m: Record<string, unknown>, s: string) {
   if (typeof m.key !== 'string') return;
   const base = {
     key: m.key,
@@ -124,7 +126,7 @@ async function touch(m: any, ws: Peer, s: string) {
   return editable(ws, s);
 }
 
-export function pageInput(m: any, ws: Peer, s: string) {
+export function pageInput(m: Record<string, unknown>, ws: Peer, s: string) {
   switch (m.t) {
     case 'nav':
       return navigate(m, s);

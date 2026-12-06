@@ -63,7 +63,8 @@ let runsSent = -1;
 const sendLive = sendWhenChanged((chats: LiveChat[]) => broadcast({ type: 'live', chats }));
 const sendRuns = sendWhenChanged((list: ChatRun[]) => broadcast({ type: 'runs', runs: list }));
 export function broadcastLive() {
-  liveTimer ??= setTimeout(() => {
+  if (liveTimer) return;
+  liveTimer = setTimeout(() => {
     liveTimer = null;
     for (const { chat } of live.values()) chat.watchHistory(viewers(chat) > 0);
     sendLive(liveList());

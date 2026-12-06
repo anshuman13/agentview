@@ -84,7 +84,7 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       if (session) url.searchParams.set('session', await latestOf(session));
       const asked =
         (session && d.bySession(url.searchParams.get('session'))) ||
-        (d.chats().has(url.searchParams.get('chat') ?? '') ? url.searchParams.get('chat')! : undefined);
+        (d.chats().has(url.searchParams.get('chat') ?? '') ? (url.searchParams.get('chat') ?? undefined) : undefined);
       return d.openEvents(req, url, asked ?? current(url)?.id ?? '', Boolean(asked));
     }),
     'POST /api/cmd': entry(({ req, url, body }) => {
@@ -99,8 +99,8 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         return failed(409, 'No stream for this command');
       d.handleCommand(
         client ?? {
-          send: () => {},
-          sendRaw: () => {},
+          send: () => undefined,
+          sendRaw: () => undefined,
           view: current(url)?.id ?? '',
           phone: isPhone(url.searchParams.get('client'), req.headers.get('user-agent') ?? undefined),
           app: false,

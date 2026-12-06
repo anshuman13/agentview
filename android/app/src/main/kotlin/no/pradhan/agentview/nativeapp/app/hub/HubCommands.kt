@@ -70,6 +70,7 @@ fun Hub.lastModel(group: String) = prefs.getString(lastModelKey(group), null)
 fun Hub.setLastModel(group: String, model: String) { prefs.edit().putString(lastModelKey(group), model).apply() }
 
 private const val NOTES_PICKS_KEY = "codex.notesTemplatePicks"
+private const val NORMAL_CLOSE = 1000
 
 fun Hub.notesTemplatePicks() = parseNotesPicks(prefs.getString(NOTES_PICKS_KEY, null))
 
@@ -121,7 +122,8 @@ fun Hub.newChat(
     }
 }
 
-// Fork from here: a new chat holding this one up to and with the reply (web chatActions.ts forkReply), with an optional prompt waiting in its composer (web newChat.ts forkWithDraft).
+// Fork from here: a new chat holding this one up to and with the reply (web chatActions.ts forkReply), with an optional
+// prompt waiting in its composer (web newChat.ts forkWithDraft).
 fun Hub.forkReply(replyId: String, draft: String? = null) {
     if (readOnly) {
         notify(READ_ONLY_SENT)
@@ -155,7 +157,9 @@ fun Hub.submit(text: String, steer: Boolean, saved: String = text, voice: Boolea
     if (t.isEmpty()) return
     if (!readOnly) savedPrompts.add(saved.trim())
     val chat = store.wanted
-    val running = store.state.value.let { s -> s.session?.running ?: s.live.firstOrNull { it.id == chat }?.running } == true
+    val running = store.state.value.let { s ->
+        s.session?.running ?: s.live.firstOrNull { it.id == chat }?.running
+    } == true
     val id = UUID.randomUUID().toString()
     if (!readOnly && (!_connected.value || outbox.items.value.isNotEmpty())) {
         if (!outbox.add(Queued(id, chat, t, steer, System.currentTimeMillis(), voice))) {
@@ -212,13 +216,14 @@ fun Hub.runInTerminal(cmd: String): Boolean {
 
 internal suspend fun Hub.typeInTerminal(cmd: String) {
     val chat = pageChat
-    val id = parseTerms(api.get("/api/terms", chat)).lastOrNull()?.id ?: protocolJson.decodeFromString<TermTab>(api.post("/api/terms", "", chat)).id
+    val id = parseTerms(api.get("/api/terms", chat)).lastOrNull()?.id
+        ?: protocolJson.decodeFromString<TermTab>(api.post("/api/terms", "", chat)).id
     client.newWebSocket(
         Request.Builder().url("${wsOrigin(origin.value)}/ws?term=${enc(id)}").build(),
         object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(termInput("$cmd\r"))
-                webSocket.close(1000, null)
+                webSocket.close(NORMAL_CLOSE, null)
             }
         }
     )

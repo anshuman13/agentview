@@ -1,18 +1,15 @@
 import type { Database } from 'bun:sqlite';
-import os from 'node:os';
-import path from 'node:path';
-import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
+import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { pushOrHold, pushQueued } from './hold.js';
 import { claimCite } from './draft.js';
-import { readJsonSync } from '../../../shared/node/json.js';
 import { loadSettings } from '../../../server/src/settings.js';
-import { DB_DIR, getMeta, setMeta } from '../core/db.js';
+import { getMeta, setMeta } from '../core/db.js';
 import { DRAFT_STEP, contextTool, slotsTool } from './draft.js';
 import { correctionLines, weeklyCorrections } from './corrections.js';
 import { voiceLines } from './voice.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
-import { ask, scanPaused } from '../core/claude.js';
+import { scanPaused } from '../core/claude.js';
 import {
   afterScan,
   autopilotConfig,
@@ -48,26 +45,13 @@ import { inWeekHours, localDate, workSlotDue } from '../core/time.js';
 import { DAY, MIN } from '../../../shared/time.js';
 import { dismissedKeys } from '../../../shared/chat/dismissed.js';
 import { shownTitle } from '../../../shared/util.js';
-import type { Account } from '../../../shared/protocol.js';
+import { READ_TOOLS, run, slackConfig, type SlackConfig } from './run.js';
+
+// The jobs and routes outside this folder reach Slack through this module.
+export { run, slackConfig, type RunUsage, type Tools } from './run.js';
 
 const EVERY = 15 * MIN;
-const SLACK = 'mcp__claude_ai_Slack__';
-const READ_TOOLS = [
-  'slack_search_public_and_private',
-  'slack_read_channel',
-  'slack_read_thread',
-  'slack_list_user_channels',
-  'slack_read_user_profile',
-].map((t) => SLACK + t);
 export const HUB_URL = process.env.ASSISTANT_PUBLIC ?? (loadSettings().hubUrl || 'http://localhost:7790');
-
-// Kept outside the repo in ~/.agentview/assistant/slack.json: my Slack user id, the workspace domain and the channels to watch.
-type SlackConfig = { me: string; domain: string; channels: string[]; push?: { from: number; to: number } };
-
-export function slackConfig(file = path.join(DB_DIR, 'slack.json')): SlackConfig | null {
-  const c = readJsonSync<any>(file, null);
-  return typeof c?.me === 'string' && Array.isArray(c.channels) ? c : null;
-}
 
 // Reads happen every quarter hour from 07:00 to 19:00 on weekdays, and every day until 22:00 while I am away; pushes only
 // inside the configured hours, on weekdays unless I am away.
@@ -86,59 +70,6 @@ export function sinceOf(db: Database, now: number, floor = 0) {
 }
 
 const isAway = (db: Database, now = Date.now()) => modeOf(autopilotConfig(db), now) === 'away';
-
-export type Tools = NonNullable<Parameters<typeof createSdkMcpServer>[0]['tools']>;
-
-// Stops as soon as done() says the work is saved, so the model does not spend turns repeating itself.
-export type RunUsage = {
-  input: number;
-  output: number;
-  cache_read: number;
-  cache_write: number;
-  usd: number;
-  turns: number;
-};
-
-export async function run(
-  prompt: string,
-  model: 'haiku' | 'sonnet' | 'opus',
-  tools: Tools,
-  maxTurns: number,
-  done = () => false,
-  read = READ_TOOLS,
-  onUsage?: (u: RunUsage) => void,
-  account: Account = ACCOUNT_OF[PROFILE],
-  onUser?: (text: string) => void,
-) {
-  let result = '';
-  for await (const m of ask(account, prompt, {
-    model,
-    maxTurns,
-    cwd: os.tmpdir(),
-    tools: [],
-    env: { ENABLE_TOOL_SEARCH: 'false' },
-    ...(model === 'haiku' ? { thinking: { type: 'disabled' as const } } : { effort: 'medium' as const }),
-    mcpServers: { codex: createSdkMcpServer({ name: 'codex', tools }) },
-    allowedTools: [...read, ...tools.map((t) => `mcp__codex__${t.name}`)],
-    permissionMode: 'dontAsk',
-  })) {
-    if (m.type === 'result') {
-      onUsage?.({
-        input: m.usage.input_tokens,
-        output: m.usage.output_tokens,
-        cache_read: m.usage.cache_read_input_tokens,
-        cache_write: m.usage.cache_creation_input_tokens,
-        usd: m.total_cost_usd,
-        turns: m.num_turns,
-      });
-      if (m.subtype !== 'success') throw new Error(`Ended with ${m.subtype}`);
-      result = m.result.trim();
-    }
-    if (m.type === 'user') onUser?.(JSON.stringify(m.message.content));
-    if (m.type === 'user' && done()) break;
-  }
-  return result;
-}
 
 const openAsks = (db: Database, cap = 60) =>
   db
@@ -421,7 +352,7 @@ async function slackOnce(db: Database) {
   console.log(
     `slack: ${r.chats} chats, ${r.messages} messages, ${r.asks} asks, ${r.said} promises, ${r.urgent.length} urgent${auto}`,
   );
-  await pushUrgent(db, c, toPush(r.mode, r.auto, c.channels, r.newAsks, r.replies.followups), r.mode);
+  await pushUrgent(db, c, toPush(r.mode, r.auto, r.newAsks, r.replies.followups), r.mode);
   await awayDigest(db, r.auto);
   await dayDigest(db, r.auto);
   await weeklyCorrections(db);

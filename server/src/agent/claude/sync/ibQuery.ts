@@ -81,8 +81,8 @@ export async function runIbQuery(
       for (const c of content) {
         if (c.type === 'tool_use' && c.id && c.name) pending.set(c.id, { name: c.name, input: c.input });
         const call = c.type === 'tool_result' && c.tool_use_id ? pending.get(c.tool_use_id) : undefined;
-        if (call) {
-          pending.delete(c.tool_use_id!);
+        if (call && c.tool_use_id) {
+          pending.delete(c.tool_use_id);
           calls.push({ ...call, result: resultText(c.content), ...(c.is_error ? { error: true } : {}) });
         }
       }

@@ -76,7 +76,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-// Bottom sheet (web Sheet): a card that rises over a scrim, with a drag handle and a title row. With `onBack`, a back arrow leads the title row and system Back calls it instead of closing the sheet.
+// Bottom sheet (web Sheet): a card that rises over a scrim, with a drag handle and a title row. With `onBack`, a back
+// arrow leads the title row and system Back calls it instead of closing the sheet.
 // With `motion`, it opens and closes with the shared sheet motion; the content keeps the app's motion.
 @Composable
 fun Sheet(
@@ -140,7 +141,8 @@ private fun SheetBody(
         },
     ) {
         if (onBack != null) BackHandler(onBack = onBack)
-        // The sheet is its own window: no text in it may register with a SelectionContainer behind it (that crashes on a long press), so the body gets its own.
+        // The sheet is its own window: no text in it may register with a SelectionContainer behind it (that crashes on
+        // a long press), so the body gets its own.
         DisableSelection {
             Column(
                 Modifier.navigationBarsPadding().nestedScroll(
@@ -188,7 +190,8 @@ private fun SheetBody(
     }
 }
 
-// For a sheet that hosts its own scrolling list (a file): drags and flings inside never move the sheet; the handle and title still do.
+// For a sheet that hosts its own scrolling list (a file): drags and flings inside never move the sheet; the handle and
+// title still do.
 fun Modifier.keepScrollInside(): Modifier = nestedScroll(KeepScrollInside)
 
 private object KeepScrollInside : NestedScrollConnection {
@@ -196,7 +199,8 @@ private object KeepScrollInside : NestedScrollConnection {
     override suspend fun onPostFling(consumed: Velocity, available: Velocity) = available
 }
 
-// The content's leftover fling stops here: a fling that runs the content out of room would otherwise fling the sheet shut.
+// The content's leftover fling stops here: a fling that runs the content out of room would otherwise fling the sheet
+// shut.
 // A drag past the top still moves the sheet, and its release velocity passes so the sheet settles open or closed.
 private class DragOnlyToSheet : NestedScrollConnection {
     private var dragged = false
@@ -341,7 +345,12 @@ fun rememberShowSnack(state: SnackbarHostState): suspend (String, String?, Long)
                 val shown =
                     snackMillis(
                         ms,
-                        access?.calculateRecommendedTimeoutMillis(ms, containsIcons = false, containsText = true, containsControls = action != null) ?: 0L
+                        access?.calculateRecommendedTimeoutMillis(
+                            ms,
+                            containsIcons = false,
+                            containsText = true,
+                            containsControls = action != null
+                        ) ?: 0L
                     )
                 val visuals = object : SnackbarVisuals {
                     override val message = text

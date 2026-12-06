@@ -22,6 +22,8 @@ const val MAX_SAVED_PROMPTS = 50
 fun rememberPrompt(text: String, stored: List<String>, max: Int = MAX_SAVED_PROMPTS) =
     if (text.isBlank()) stored else (stored.filter { it != text } + text).takeLast(max)
 const val COMPACT_AT = 200_000
+private const val COMPACT_SHARE = 0.8
+private const val USAGE_HIGH_PCT = 80
 
 val EFFORT_LEVELS = listOf("low", "medium", "high", "xhigh", "max")
 
@@ -36,14 +38,19 @@ fun usageText(u: PlanUsage?) = listOfNotNull(
 ).joinToString(" · ")
 
 fun reviewLabel(running: Boolean, hasChanges: Boolean) =
-    if (running) "Review changes · Agent is working" else if (hasChanges) "Review changes" else "Review changes · No changes"
+    when {
+        running -> "Review changes · Agent is working"
+        hasChanges -> "Review changes"
+        else -> "Review changes · No changes"
+    }
 
-// shared/chat/chatMenu.ts OUTPUT_STYLES: Claude's output styles as Claude.app lists them; Default is the CLI's "default".
+// shared/chat/chatMenu.ts OUTPUT_STYLES: Claude's output styles as Claude.app lists them; Default is the CLI's
+// "default".
 val OUTPUT_STYLES = listOf("Default", "Proactive", "Concise", "Explanatory", "Learning")
 fun outputStyleValue(label: String) = if (label == "Default") "default" else label
 fun outputStyleLabel(value: String?) = OUTPUT_STYLES.find { outputStyleValue(it) == value } ?: "Default"
 
-fun usageHigh(u: PlanUsage?) = maxOf(u?.week?.pct ?: 0.0, u?.fiveHour?.pct ?: 0.0) >= 80
+fun usageHigh(u: PlanUsage?) = maxOf(u?.week?.pct ?: 0.0, u?.fiveHour?.pct ?: 0.0) >= USAGE_HIGH_PCT
 
 val EFFORT_LABEL = mapOf(
     "low" to "Low",
@@ -77,7 +84,8 @@ fun commandTrigger(text: String, caret: Int): Trigger? {
     return Trigger(before.length - 1 - query.length, query, m.groupValues[1] == "@")
 }
 
-// Higher is better; null when the query is not in the name. A match at the start beats one inside, which beats scattered letters.
+// Higher is better; null when the query is not in the name. A match at the start beats one inside, which beats
+// scattered letters.
 fun matchScore(name: String, query: String): Double? {
     val needle = query.lowercase().filter { !it.isWhitespace() }
     if (needle.isEmpty()) return 0.0
@@ -115,7 +123,8 @@ fun rankFiles(files: List<String>, query: String, limit: Int = MAX_ROWS): List<S
         )?.let { f to it }
     }.sortedByDescending { it.second }.take(limit).map { it.first }
 
-// "@chat:" lists other chats by title; picking one inserts @chat:<session id>, which the server expands to its transcript.
+// "@chat:" lists other chats by title; picking one inserts @chat:<session id>, which the server expands to its
+// transcript.
 fun chatQuery(t: Trigger?): String? = t?.takeIf { it.file && it.query.startsWith("chat:") }?.query?.removePrefix(
     "chat:"
 )
@@ -134,17 +143,30 @@ fun acceptSuggestion(text: String, start: Int, caret: Int, insert: String): Pair
 // The field after a send that did not go through: the unsent text goes back in front of anything typed since.
 fun restoreUnsent(current: String, sent: String) = if (current.isBlank()) sent else "$sent\n$current"
 
-fun appendWord(text: String, add: String) = "$text${if (text.isNotEmpty() && !text.last().isWhitespace()) " " else ""}$add"
+fun appendWord(text: String, add: String): String {
+    val gap = if (text.isNotEmpty() && !text.last().isWhitespace()) " " else ""
+    return "$text$gap$add"
+}
 
 // 80% of the model's window, or COMPACT_AT when the agent does not report it (shared/protocol.ts compactAt).
 fun compactAt(
     contextWindow: Long?
-): Long = contextWindow?.takeIf { it > 0 }?.let { Math.round(it * 0.8) } ?: COMPACT_AT.toLong()
+): Long = contextWindow?.takeIf { it > 0 }?.let { Math.round(it * COMPACT_SHARE) } ?: COMPACT_AT.toLong()
 
-data class ContextRow(val name: String, val tokens: String, val share: String, val part: Double, val kind: String, val tone: Int?, val gap: Boolean)
+data class ContextRow(
+    val name: String,
+    val tokens: String,
+    val share: String,
+    val part: Double,
+    val kind: String,
+    val tone: Int?,
+    val gap: Boolean
+)
 data class ContextPanel(val used: String, val amount: String, val fill: Double, val rows: List<ContextRow>)
 
-// web composerLogic contextPanel: the meter's percent (share of the auto-compact point), then the total against the window, then the agent's rows; part is the row's share of the bar, tone numbers the rows in the window, gap opens the reserve and free rows.
+// web composerLogic contextPanel: the meter's percent (share of the auto-compact point), then the total against the
+// window, then the agent's rows; part is the row's share of the bar, tone numbers the rows in the window, gap opens the
+// reserve and free rows.
 fun contextPanel(usage: ContextUsage?, context: Long?, contextWindow: Long?): ContextPanel? {
     val total = usage?.total ?: context ?: return null
     val max = usage?.max?.takeIf {
@@ -187,14 +209,16 @@ fun shortModel(name: String): String {
     ) { m -> "${m.groupValues[1].replaceFirstChar { it.uppercase() }} ${m.groupValues[2]}.${m.groupValues[3]}" }
 }
 
-// shared/workspace/providers.ts modelRow: the list row of the chat's model, which reports a full id ("claude-opus-5-5") where the list has its alias ("opus", "Opus 5.5").
+// shared/workspace/providers.ts modelRow: the list row of the chat's model, which reports a full id ("claude-opus-5-5")
+// where the list has its alias ("opus", "Opus 5.5").
 fun modelRow(shown: List<ModelInfo>, model: String?): String? {
     if (model.isNullOrEmpty()) return null
     val name = shortModel(model)
     return (shown.firstOrNull { it.value == model } ?: shown.firstOrNull { shortModel(it.displayName) == name })?.value
 }
 
-// shared/workspace/providers.ts settingsLabel: "Opus 5.5 · Medium · Auto"; the effort only when set and the provider offers it.
+// shared/workspace/providers.ts settingsLabel: "Opus 5.5 · Medium · Auto"; the effort only when set and the provider
+// offers it.
 fun settingsLabel(
     model: String,
     effort: String?,
@@ -241,7 +265,8 @@ private const val MARK = "\\[(?:Image|File): [^\\]]+]"
 private val ANY_MARK = Regex(" ?$MARK ?")
 private val TRAILING_MARKS = Regex(" ?(?:$MARK ?)+$")
 
-// An attachment is the "[Image: path]" or "[File: path]" marker in the prompt text. The composer edits the body and shows the markers as chips (web splitMarks).
+// An attachment is the "[Image: path]" or "[File: path]" marker in the prompt text. The composer edits the body and
+// shows the markers as chips (web splitMarks).
 class Marks(val body: String, val marks: List<String>)
 
 fun splitMarks(text: String) = Marks(
@@ -249,9 +274,10 @@ fun splitMarks(text: String) = Marks(
     Regex(MARK).findAll(text).map { it.value }.toList(),
 )
 
-fun joinMarks(body: String, marks: List<String>) = "$body${if (body.isNotEmpty() && marks.isNotEmpty()) " " else ""}${marks.joinToString(
-    ""
-) { "$it " }}"
+fun joinMarks(body: String, marks: List<String>): String {
+    val gap = if (body.isNotEmpty() && marks.isNotEmpty()) " " else ""
+    return "$body$gap${marks.joinToString("") { "$it " }}"
+}
 
 // web shared/chat/attachMark.ts: the marker an upload adds to a prompt, by its mime type.
 fun attachMark(mime: String, path: String) = "[${if (mime.startsWith("image/")) "Image" else "File"}: $path]"
@@ -265,7 +291,8 @@ fun markLabel(mark: String): String {
 
 fun toolId(server: String, tool: String) = "mcp__${mcpSlug(server)}__$tool"
 
-// Add to chat on the MCP page: a line asking the agent to use the server or one of its tools (web mcpHelpers.ts useText).
+// Add to chat on the MCP page: a line asking the agent to use the server or one of its tools (web mcpHelpers.ts
+// useText).
 fun useText(server: String, tool: String? = null) = "Use ${if (tool != null) {
     "the ${toolId(
         server,
@@ -301,13 +328,16 @@ fun composerPlaceholder(label: String, state: String, talk: Boolean = true) = wh
     else -> if (talk) "Reply to $label or hold to talk" else "Ask anything · / commands · @ files · @chat: chats"
 }
 
-// A prompt starting with "!" is a shell command for the chat's terminal, as on the web; null when it is a prompt or empty.
+// A prompt starting with "!" is a shell command for the chat's terminal, as on the web; null when it is a prompt or
+// empty.
 fun shellCommand(text: String): String? = text.trim().takeIf { it.startsWith("!") }?.drop(1)?.trim()?.ifEmpty { null }
 
-// web composerLogic.ts draftKey: a draft lives under the chat's Claude session id, which outlives the live chat id, and under the live id until the chat has one.
+// web composerLogic.ts draftKey: a draft lives under the chat's Claude session id, which outlives the live chat id, and
+// under the live id until the chat has one.
 fun draftKey(chat: String, sessionId: String?) = sessionId?.ifEmpty { null } ?: chat
 
-// shared/chat/quickReplies.ts: Duet's tap-to-answer replies, offered while the chat's last word is a finished question from the agent.
+// shared/chat/quickReplies.ts: Duet's tap-to-answer replies, offered while the chat's last word is a finished question
+// from the agent.
 val QUICK_REPLIES = listOf("Yes, do that", "No, leave it", "Tell me more")
 
 private const val CHOICE_MAX = 48
@@ -341,7 +371,8 @@ private fun itemLabel(item: String): String {
     return tidyChoice(bold?.groupValues?.get(1) ?: item.split(CHOICE_SPLIT)[0])
 }
 
-// shared/chat/quickReplies.ts questionChoices: the list right above the question, or the parts of an "A or B?" question.
+// shared/chat/quickReplies.ts questionChoices: the list right above the question, or the parts of an "A or B?"
+// question.
 fun questionChoices(text: String): List<String> {
     val lines = text.trim().split("\n")
     val ask = lines.last().trim()

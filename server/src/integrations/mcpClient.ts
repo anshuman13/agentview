@@ -45,11 +45,15 @@ const INIT = { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 
 
 const MAX_BUF = 8 * 1024 * 1024;
 
+// A JSON-RPC message from a server, and the result fields this client reads.
+type RpcMessage = { id?: unknown; error?: { message?: string }; result?: unknown };
+type Answer = { serverInfo?: McpInfo; tools?: McpTool[] } | undefined;
+
 interface Transport {
   ready: Promise<void>;
   dead: boolean;
   info?: McpInfo;
-  request(method: string, params: unknown, timeout: number): Promise<any>;
+  request(method: string, params: unknown, timeout: number): Promise<Answer>;
   stop(): void;
 }
 
@@ -122,7 +126,7 @@ class Stdio implements Transport {
 
   private onLine(line: string) {
     if (!line.trim()) return;
-    let msg: any;
+    let msg: RpcMessage;
     try {
       msg = JSON.parse(line);
     } catch {
@@ -135,9 +139,9 @@ class Stdio implements Transport {
     this.write(JSON.stringify({ jsonrpc: '2.0', method }));
   }
 
-  request(method: string, params: unknown, timeout: number): Promise<any> {
+  request(method: string, params: unknown, timeout: number): Promise<Answer> {
     if (this.dead) return Promise.reject(new Error(`${this.key} is not running`));
-    const { id, answer } = this.calls.start(
+    const { id, answer } = this.calls.start<Answer>(
       timeout,
       () =>
         new Error(
@@ -155,7 +159,7 @@ class Stdio implements Transport {
 
   private write(line: string) {
     if (!this.proc) throw new Error(`${this.key} is not running`);
-    this.proc.stdin.write(line + '\n');
+    this.proc.stdin.write(`${line}\n`);
     this.proc.stdin.flush();
   }
 
@@ -184,7 +188,7 @@ class Http implements Transport {
   ) {
     this.ready = this.request('initialize', INIT, timeout).then((r) => {
       this.info = r?.serverInfo;
-      return this.post({ jsonrpc: '2.0', method: 'notifications/initialized' }, timeout).then(() => {});
+      return this.post({ jsonrpc: '2.0', method: 'notifications/initialized' }, timeout).then(() => undefined);
     });
     this.ready.catch(() => (this.dead = true));
   }
@@ -196,8 +200,10 @@ class Http implements Transport {
       ...this.def.headers,
     };
     if (this.session) headers['mcp-session-id'] = this.session;
+    const url = this.def.url;
+    if (!url) throw new Error(`MCP server ${this.key} has no url`);
     try {
-      const res = await fetch(this.def.url!, {
+      const res = await fetch(url, {
         method: 'POST',
         headers,
         body: JSON.stringify(body),
@@ -219,7 +225,7 @@ class Http implements Transport {
     }
   }
 
-  async request(method: string, params: unknown, timeout: number): Promise<any> {
+  async request(method: string, params: unknown, timeout: number): Promise<Answer> {
     const id = this.nextId++;
     const { stream, text } = await this.post({ jsonrpc: '2.0', id, method, params }, timeout);
     const payloads = stream
@@ -230,7 +236,7 @@ class Http implements Transport {
       : [text];
     for (const p of payloads) {
       if (!p) continue;
-      let msg: any;
+      let msg: RpcMessage | null;
       try {
         msg = JSON.parse(p);
       } catch {
@@ -238,7 +244,7 @@ class Http implements Transport {
       }
       if (msg?.id !== id) continue;
       if (msg.error) throw new Error(msg.error.message ?? JSON.stringify(msg.error));
-      return msg.result;
+      return msg.result as Answer;
     }
     throw new Error(`${this.key} sent no response for ${method}`);
   }

@@ -27,7 +27,7 @@ import { accountLabels } from '../../settings.js';
 // Hoisted, since the registry builds the strategies while this module is still loading.
 var shared: Transcripts | undefined;
 function claudeTranscripts(): Transcripts {
-  return (shared ??= {
+  shared ??= {
     path: claudeTranscript,
     list: async () => (await listSessions({ limit: 1000 })).map((x) => savedSession(x)),
     read: savedEvents,
@@ -36,7 +36,8 @@ function claudeTranscripts(): Transcripts {
     firstCommit,
     info: (id) => sessionInfo(id),
     rename: (id, title) => renameClaude(id, title),
-  });
+  };
+  return shared;
 }
 
 // Claude, or OpenRouter through the same Claude Code driver and transcript store.

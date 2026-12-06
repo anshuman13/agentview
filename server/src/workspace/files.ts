@@ -6,6 +6,9 @@ import { SKETCH_DIRS, sketchRename, sketchTitle } from '../../../shared/text/ske
 import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
 import { expandHome, workspaceRoots } from '../settings.js';
 import { git, safeGit } from './git.js';
+import { safeResolve } from './paths.js';
+
+export { safeResolve };
 
 const HIDDEN = new Set(['node_modules', '.git', 'dist']);
 
@@ -123,12 +126,6 @@ export async function listDir(cwd: string, rel: string) {
           : 1
         : a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
     );
-}
-
-export function safeResolve(cwd: string, rel: string): string {
-  const abs = path.resolve(cwd, rel);
-  if (!inside(abs, path.resolve(cwd))) throw new Error('path outside project');
-  return abs;
 }
 
 const DENIED = ['.ssh', '.gnupg', '.aws', '.netrc', '.config/gcloud'];

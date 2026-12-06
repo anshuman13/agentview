@@ -31,7 +31,9 @@ export function repoKey(cwd: string) {
       const dir = path.resolve(cwd, gitdir);
       k = path.dirname(path.resolve(dir, readFileSync(path.join(dir, 'commondir'), 'utf8').trim()));
     }
-  } catch {}
+  } catch {
+    // .git is a folder or missing, so this is no linked worktree: the folder is its own key.
+  }
   keys.set(cwd, k);
   return k;
 }
@@ -83,8 +85,12 @@ const list = async (cwd: string, ...extra: string[]) =>
 // Bumped when a PR changes here, so a list fetched before it is not stored.
 const generation = new Map<string, number>();
 // The agent host keeps its own lists for PR check chips; the server tells it of each change through this.
-let tellHost: (cwd: string) => void = () => {};
-export const onPrsChanged = (fn: (cwd: string) => void) => void (tellHost = fn);
+let tellHost: (cwd: string) => void = () => {
+  // No host listens until onPrsChanged sets one.
+};
+export const onPrsChanged = (fn: (cwd: string) => void) => {
+  tellHost = fn;
+};
 
 const changedHere = (cwd: string) => {
   generation.set(repoKey(cwd), (generation.get(repoKey(cwd)) ?? 0) + 1);
@@ -134,7 +140,8 @@ function refresh(cwd: string) {
     const mine: Promise<PullRequest[]> = fetchList(cwd).finally(
       () => refreshing.get(repoKey(cwd)) === mine && refreshing.delete(repoKey(cwd)),
     );
-    refreshing.set(repoKey(cwd), (p = mine));
+    p = mine;
+    refreshing.set(repoKey(cwd), mine);
   }
   return p;
 }
@@ -143,14 +150,21 @@ function refresh(cwd: string) {
 export function listPrs(cwd: string, fresh = false): Promise<PullRequest[]> {
   const hit = lists.get(repoKey(cwd));
   if (fresh || !hit) return refresh(cwd);
-  if (Date.now() - hit.at > 30_000) refresh(cwd).catch(() => {});
+  if (Date.now() - hit.at > 30_000)
+    refresh(cwd).catch(() => {
+      // The cached list is served; a failed refresh is tried again on the next call.
+    });
   return Promise.resolve(hit.prs);
 }
 
 let auto: AutoMerge | undefined;
-export const useAutoMerge = (a: AutoMerge) => void (auto = a);
+export const useAutoMerge = (a: AutoMerge) => {
+  auto = a;
+};
 let archiver: ArchiveOnClose | undefined;
-export const useArchiveOnClose = (a: ArchiveOnClose) => void (archiver = a);
+export const useArchiveOnClose = (a: ArchiveOnClose) => {
+  archiver = a;
+};
 export const forgetPrs = changedHere;
 
 const polled = new Map<string, number>();
@@ -159,7 +173,9 @@ const polled = new Map<string, number>();
 export function prChecks(cwd: string, number: number, changed: () => void): CheckState | undefined {
   if (Date.now() - (polled.get(repoKey(cwd)) ?? 0) > 5 * 60_000) {
     polled.set(repoKey(cwd), Date.now());
-    refresh(cwd).then(changed, () => {});
+    refresh(cwd).then(changed, () => {
+      // The last list keeps serving; the next poll after 5 min tries again.
+    });
   }
   return lists.get(repoKey(cwd))?.prs.find((p) => p.number === number)?.checks;
 }
@@ -170,8 +186,10 @@ const key = (cwd: string, n: number | string) => `${repoKey(cwd)}#${n}`;
 function trimDetails() {
   let chars = [...details.values()].reduce((n, e) => n + (e.size ?? 0), 0);
   while (details.size > 1 && (details.size > KEEP || chars > KEEP_CHARS)) {
-    const oldest = details.keys().next().value!;
-    chars -= details.get(oldest)!.size ?? 0;
+    const next = details.entries().next();
+    if (next.done) break;
+    const [oldest, entry] = next.value;
+    chars -= entry.size ?? 0;
     details.delete(oldest);
   }
 }
@@ -319,38 +337,44 @@ async function fixChat(cwd: string, n: string, body: Record<string, unknown>) {
 export async function github(cwd: string, method: string, url: URL, readBody: () => Promise<string>) {
   const pathname = url.pathname;
   const [, , , what, n, action] = pathname.split('/');
-  if (what === 'prs' && method === 'GET') {
-    const prs = await listPrs(cwd, url.searchParams.has('fresh'));
-    // Only the PR view reads details, so only its list loads them ahead.
-    for (const p of prs.filter((p) => p.reviewRequested).slice(0, PREFETCH)) detail(cwd, p).catch(() => {});
-    const [armed, archive] = await Promise.all([auto?.state(cwd), archiver?.armed(cwd)]);
-    if (!armed?.size && !archive?.size) return prs;
-    return prs.map((p) => ({
-      ...p,
-      ...(armed?.has(p.number) && { autoMerge: armed.get(p.number) }),
-      ...(archive?.has(p.number) && { archiveChat: true }),
-    }));
-  }
+  if (what === 'prs' && method === 'GET') return prList(cwd, url.searchParams.has('fresh'));
   if (what !== 'pr' || !/^\d+$/.test(n ?? '')) throw new NotFound(`Unknown GitHub route ${pathname}`);
   if (method === 'GET' && !action) {
     const pr = lists.get(repoKey(cwd))?.prs.find((p) => p.number === Number(n));
     return pr ? detail(cwd, pr) : prDetail(cwd, n);
   }
   if (method !== 'POST') throw new NotFound(`Unknown GitHub route ${pathname}`);
-  const body = parseObject(await readBody());
-  if (action === 'review') {
-    const flag = REVIEW[String(body.event)];
-    const text = String(body.body ?? '').trim();
-    if (!flag) throw new Error('Review event must be approve, comment or request_changes');
-    if (!text && body.event !== 'approve') throw new Error('Write a comment first');
-    return act(cwd, n, 'review', flag, ...(text ? ['--body', text] : []));
-  }
+  return prAction(cwd, n, action, parseObject(await readBody()), pathname);
+}
+
+// The PR list with each PR's auto-merge and archive state.
+async function prList(cwd: string, fresh: boolean) {
+  const prs = await listPrs(cwd, fresh);
+  // Only the PR view reads details, so only its list loads them ahead.
+  for (const p of prs.filter((p) => p.reviewRequested).slice(0, PREFETCH))
+    detail(cwd, p).catch(() => {
+      // A failed prefetch is loaded again when the PR is opened.
+    });
+  const [armed, archive] = await Promise.all([auto?.state(cwd), archiver?.armed(cwd)]);
+  if (!armed?.size && !archive?.size) return prs;
+  return prs.map((p) => ({
+    ...p,
+    ...(armed?.has(p.number) && { autoMerge: armed.get(p.number) }),
+    ...(archive?.has(p.number) && { archiveChat: true }),
+  }));
+}
+
+// A POST on one PR: review, merge, auto-merge, archive, fix or checkout.
+async function prAction(
+  cwd: string,
+  n: string,
+  action: string | undefined,
+  body: Record<string, unknown>,
+  pathname: string,
+) {
+  if (action === 'review') return review(cwd, n, body);
   if (action === 'merge') return act(cwd, n, 'merge', isMethod(body.method) ? MERGE[body.method] : '--squash');
-  if (action === 'automerge') {
-    if (!auto) throw new Error('Auto-merge is not running');
-    if (!isMethod(body.method)) throw new Error('Method must be squash, merge or rebase');
-    return auto.turn(cwd, Number(n), body.on === true, body.method);
-  }
+  if (action === 'automerge') return turnAutoMerge(cwd, n, body);
   if (action === 'archive') {
     if (!archiver) throw new Error('Archive on merge is not running');
     await archiver.turn(cwd, Number(n), body.on === true);
@@ -359,6 +383,20 @@ export async function github(cwd: string, method: string, url: URL, readBody: ()
   if (action === 'fix') return fixChat(cwd, n, body);
   if (action === 'checkout') return act(cwd, n, 'checkout');
   throw new NotFound(`Unknown GitHub route ${pathname}`);
+}
+
+function review(cwd: string, n: string, body: Record<string, unknown>) {
+  const flag = REVIEW[String(body.event)];
+  const text = String(body.body ?? '').trim();
+  if (!flag) throw new Error('Review event must be approve, comment or request_changes');
+  if (!text && body.event !== 'approve') throw new Error('Write a comment first');
+  return act(cwd, n, 'review', flag, ...(text ? ['--body', text] : []));
+}
+
+function turnAutoMerge(cwd: string, n: string, body: Record<string, unknown>) {
+  if (!auto) throw new Error('Auto-merge is not running');
+  if (!isMethod(body.method)) throw new Error('Method must be squash, merge or rebase');
+  return auto.turn(cwd, Number(n), body.on === true, body.method);
 }
 
 // The number of the merged PR of a branch, or undefined when it has none.
@@ -383,5 +421,5 @@ export async function prForBranch(cwd: string, branch: string): Promise<string |
 export async function openPr(cwd: string, branch: string, base: string, title: string, body: string) {
   const out = await gh(cwd, 'pr', 'create', '--head', branch, '--base', base, '--title', title, '--body', body);
   lists.delete(repoKey(cwd));
-  return out.trim().split('\n').pop()!;
+  return out.trim().split('\n').pop() ?? '';
 }

@@ -59,7 +59,11 @@ export async function startTries(
   } catch (err) {
     // The tries already made would be left with no chat; they go with the failed start.
     await Promise.all(
-      made.map((m) => removeRunWorktree({ repo, worktree: m.dir, branch: m.branch, paseo: m.paseo }).catch(() => {})),
+      made.map((m) =>
+        removeRunWorktree({ repo, worktree: m.dir, branch: m.branch, paseo: m.paseo }).catch(() => {
+          /* best effort: the start failure is what the caller hears about */
+        }),
+      ),
     );
     throw err;
   }

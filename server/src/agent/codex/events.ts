@@ -173,7 +173,9 @@ export function rolloutPlan(rollout: string): SavedPlan | null {
       const plan = typeof code === 'string' ? planSteps(code) : null;
       const turnId = p.internal_chat_message_metadata_passthrough?.turn_id ?? '';
       if (plan) last = { turnId, plan };
-    } catch {}
+    } catch {
+      // A line that is not JSON is skipped.
+    }
   }
   return last;
 }

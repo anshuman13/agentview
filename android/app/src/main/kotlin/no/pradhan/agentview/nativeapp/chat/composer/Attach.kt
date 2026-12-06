@@ -46,6 +46,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 private const val PHOTO_MAX_PX = 2048
+private const val JPEG_QUALITY = 85
+private const val COPY_BUFFER_BYTES = 8192
 private const val MAX_FILE_BYTES = 50_000_000L
 
 // A camera shot scaled to at most 2048 px on its long side and turned upright, so it uploads quickly over the VPN.
@@ -55,7 +57,8 @@ private fun shrunkJpeg(file: File): ByteArray? {
     if (bounds.outWidth <= 0) return null
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PHOTO_MAX_PX) sample *= 2
-    val raw = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    val raw = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+        ?: return null
     val turn = when (
         ExifInterface(
             file.path
@@ -81,17 +84,18 @@ private fun shrunkJpeg(file: File): ByteArray? {
             true
         )
     }
-    return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
+    return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
 }
 
 private const val TOO_BIG = "Files over 50 MB cannot be attached"
 
 private class FileTooBig : Exception()
 
-// Reads at most MAX_FILE_BYTES + 1 bytes, so a provider that reports no size cannot fill the memory; over the limit it throws FileTooBig.
+// Reads at most MAX_FILE_BYTES + 1 bytes, so a provider that reports no size cannot fill the memory; over the limit it
+// throws FileTooBig.
 private fun readUri(ctx: Context, uri: Uri) = ctx.contentResolver.openInputStream(uri)?.use { s ->
     val out = ByteArrayOutputStream()
-    val buf = ByteArray(8192)
+    val buf = ByteArray(COPY_BUFFER_BYTES)
     while (out.size() <= MAX_FILE_BYTES) {
         val n = s.read(buf, 0, minOf(buf.size.toLong(), MAX_FILE_BYTES + 1 - out.size()).toInt())
         if (n < 0) return@use out.toByteArray()
@@ -100,7 +104,8 @@ private fun readUri(ctx: Context, uri: Uri) = ctx.contentResolver.openInputStrea
     throw FileTooBig()
 }
 
-// The add button with Take photo, Choose photo and Choose file, or with choose off a camera button; each upload goes to the Mac and its [Image: path] or [File: path] marker is handed to onPath.
+// The add button with Take photo, Choose photo and Choose file, or with choose off a camera button; each upload goes to
+// the Mac and its [Image: path] or [File: path] marker is handed to onPath.
 @Composable
 fun AttachButton(hub: Hub, onUploading: (Int) -> Unit, choose: Boolean = true, onPath: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -125,9 +130,15 @@ fun AttachButton(hub: Hub, onUploading: (Int) -> Unit, choose: Boolean = true, o
     }
 }
 
-class Attach(val takePhoto: () -> Unit, val choosePhoto: () -> Unit, val chooseFile: () -> Unit, val image: (Uri, String) -> Unit)
+class Attach(
+    val takePhoto: () -> Unit,
+    val choosePhoto: () -> Unit,
+    val chooseFile: () -> Unit,
+    val image: (Uri, String) -> Unit
+)
 
-// Tells the keyboard the field takes images, so Gboard stickers, GIFs and clipboard images arrive in onImage with their mime type.
+// Tells the keyboard the field takes images, so Gboard stickers, GIFs and clipboard images arrive in onImage with their
+// mime type.
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun KeyboardImages(onImage: (Uri, String) -> Unit, content: @Composable () -> Unit) {
@@ -137,8 +148,10 @@ fun KeyboardImages(onImage: (Uri, String) -> Unit, content: @Composable () -> Un
                 val conn = request.createInputConnection(outAttributes)
                 EditorInfoCompat.setContentMimeTypes(outAttributes, arrayOf("image/*"))
                 return InputConnectionCompat.createWrapper(conn, outAttributes) { info, flags, _ ->
-                    val mime = info.description.getMimeType(0).takeIf { it.startsWith("image/") } ?: return@createWrapper false
-                    if (Build.VERSION.SDK_INT >= 25 && flags and InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION != 0) {
+                    val mime = info.description.getMimeType(0).takeIf { it.startsWith("image/") }
+                        ?: return@createWrapper false
+                    val grant = flags and InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION != 0
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1 && grant) {
                         if (runCatching { info.requestPermission() }.isFailure) return@createWrapper false
                     }
                     onImage(info.contentUri, mime)
@@ -149,7 +162,8 @@ fun KeyboardImages(onImage: (Uri, String) -> Unit, content: @Composable () -> Un
     }, content)
 }
 
-private tailrec fun Context.activity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
+private tailrec fun Context.activity(): Activity? =
+    this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
 
 // send uploads the bytes and returns what onPath gets, by default the chat's [Image: path] or [File: path] marker.
 @Composable

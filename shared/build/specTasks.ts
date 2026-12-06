@@ -40,7 +40,7 @@ export function specTasks(markdown: string): SpecTask[] {
 // The spec without its unticked task lines, for a page that lists them as rows.
 export const withoutOpenTasks = (markdown: string) =>
   taskLines(markdown)
-    .filter(({ m }) => !m || m[1] !== ' ')
+    .filter(({ m }) => m?.[1] !== ' ')
     .map(({ line }) => line)
     .join('\n');
 

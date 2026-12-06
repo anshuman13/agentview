@@ -21,7 +21,7 @@ data class MessageHit(
 )
 
 // Searching every chat's prompts and replies starts at 3 characters.
-fun messageQuery(filter: String): String? = filter.trim().takeIf { it.length >= 3 }
+fun messageQuery(filter: String): String? = filter.trim().takeIf { it.length >= MIN_QUERY_CHARS }
 
 fun messageMeta(h: MessageHit, now: Long): String =
     listOf(
@@ -46,3 +46,5 @@ fun boldMatches(text: String, query: String): AnnotatedString = buildAnnotatedSt
         }
     }
 }
+
+private const val MIN_QUERY_CHARS = 3

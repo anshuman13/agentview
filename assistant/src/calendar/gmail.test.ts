@@ -53,18 +53,18 @@ describe('saveMail', () => {
       },
       at(27, 10),
     );
-    expect(item(db, 't1')!.source_url).toBe('https://mail.example.test/t1');
-    expect(item(db, 't2')!.source_url).toBe('https://mail.google.com/mail/u/0/#all/t2');
+    expect(item(db, 't1')?.source_url).toBe('https://mail.example.test/t1');
+    expect(item(db, 't2')?.source_url).toBe('https://mail.google.com/mail/u/0/#all/t2');
   });
 
   test('closes answered threads, also ones I took', () => {
     const db = openDb(':memory:');
     saveMail(db, { asks: [ask('t1'), ask('t2')], answered: [] }, at(27, 10));
     expect(acceptAsk(db, mailId('t2'), 'gmail', at(27, 10, 30))).toBe(true);
-    expect(item(db, 't2')!.status).toBe('open');
+    expect(item(db, 't2')?.status).toBe('open');
     saveMail(db, { asks: [], answered: ['t1', 't2', 't3'] }, at(27, 11));
-    expect(item(db, 't1')!.status).toBe('done');
-    expect(item(db, 't2')!.status).toBe('done');
+    expect(item(db, 't1')?.status).toBe('done');
+    expect(item(db, 't2')?.status).toBe('done');
   });
 
   test('closes with the reason, the thread link and auto-done, and leaves a kept-open one open', () => {
@@ -106,7 +106,7 @@ describe('saveMail', () => {
     const said = (thread_id: string) => ({
       thread_id,
       to: 'Kim',
-      title: { p1: 'Send Kim the budget', p2: 'Book the venue', p3: 'Share slides with Ola' }[thread_id]!,
+      title: { p1: 'Send Kim the budget', p2: 'Book the venue', p3: 'Share slides with Ola' }[thread_id] ?? '',
       quote: "I'll send it",
     });
     saveMail(
@@ -125,8 +125,8 @@ describe('saveMail', () => {
     expect(status('said:gmail:p1')).toBe('done');
     expect(status('said:gmail:p2')).toBe('done');
     expect(status('said:gmail:p3')).toBe('dismissed');
-    expect(item(db, 't1')!.status).toBe('done');
-    expect(item(db, 't2')!.status).toBe('dismissed');
+    expect(item(db, 't1')?.status).toBe('done');
+    expect(item(db, 't2')?.status).toBe('dismissed');
   });
 });
 
@@ -146,7 +146,7 @@ test('skips a similar ask from the same sender on another thread', () => {
   );
   expect(r.added).toBe(1);
   expect(item(db, 't2')).toBeNull();
-  expect(item(db, 't3')!.people).toBe('Ola');
+  expect(item(db, 't3')?.people).toBe('Ola');
 });
 
 test('saves my promises with their due time', () => {
@@ -167,7 +167,7 @@ test('saves my promises with their due time', () => {
     at: at(30, 9),
     status: 'suggested',
   });
-  expect(item(db, 't1')!.status).toBe('suggested');
+  expect(item(db, 't1')?.status).toBe('suggested');
 });
 
 test('lists a sent question after three workdays and drops it on a reply or after 14 days', () => {

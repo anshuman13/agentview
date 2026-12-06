@@ -57,7 +57,7 @@ describe('codexContextUsage', () => {
     const u = codexContextUsage({ system: 40000, tools: 40000, memory: 0, compacted: null }, 10000, window)!;
     const used = u.rows.filter((r) => r.kind === 'used');
     expect(used.reduce((n, r) => n + r.tokens, 0)).toBe(10000);
-    expect(used.find((r) => r.name === 'System prompt')!.tokens).toBe(5000);
+    expect(used.find((r) => r.name === 'System prompt')?.tokens).toBe(5000);
     expect(sumUp(u)).toBe(window);
   });
 

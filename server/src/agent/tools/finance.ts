@@ -115,12 +115,13 @@ async function historyReply(a: {
   to?: string;
 }) {
   const symbol = a.symbol?.trim().toUpperCase();
-  let key = symbol;
+  let key: string;
   if (a.conid != null)
     key = (await openNow({ conid: a.conid, symbol, exchange: a.exchange, secType: a.secType, currency: a.currency }))
       .key;
   else {
     if (!symbol) return 'Give a symbol, a Markets key or a conid';
+    key = symbol;
     try {
       return historyText(symbol, (await readStock(symbol)).bars, a.from, a.to);
     } catch (err) {
@@ -128,7 +129,7 @@ async function historyReply(a: {
     }
   }
   try {
-    const v = await readInstrument(key!);
+    const v = await readInstrument(key);
     if (!v.bars.length && v.status === 'unavailable') return `No data from IB for ${key} (${v.reason}).`;
     const via = v.row?.via ? ` (closes of ${v.row.via})` : '';
     return historyText(`${key}${via}`, v.bars, a.from, a.to);

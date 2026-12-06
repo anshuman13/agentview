@@ -22,6 +22,16 @@ type Scan = {
 };
 const scans = new WeakMap<AgentSession, Scan>();
 
+// Folds one event into the scan; titled says whether a user event there may give the chat its title.
+function scanEvent(s: Scan, e: ChatEvent, titled: boolean) {
+  if (e.kind === 'status') s.status = e;
+  else if (e.kind === 'user' && titled) s.firstUser ??= e;
+  else if (e.kind === 'agent') s.agents.push(e);
+  else if (e.kind === 'tool_use') s.open.set(e.id, { name: e.name, since: e.at });
+  else if (e.kind === 'tool_result') s.open.delete(e.toolUseId);
+  else if (e.kind === 'result') s.open.clear();
+}
+
 // Events are appended in place; a trim, removal or reload swaps the array, which starts the scan over.
 function scanOf(chat: AgentSession) {
   const { events } = chat.state;
@@ -30,15 +40,7 @@ function scanOf(chat: AgentSession) {
     s = { events, length: 0, agents: [], open: new Map() };
     scans.set(chat, s);
   }
-  for (let i = s.length; i < events.length; i++) {
-    const e = events[i];
-    if (e.kind === 'status') s.status = e;
-    else if (e.kind === 'user' && i >= chat.titleFrom) s.firstUser ??= e;
-    else if (e.kind === 'agent') s.agents.push(e);
-    else if (e.kind === 'tool_use') s.open.set(e.id, { name: e.name, since: e.at });
-    else if (e.kind === 'tool_result') s.open.delete(e.toolUseId);
-    else if (e.kind === 'result') s.open.clear();
-  }
+  for (let i = s.length; i < events.length; i++) scanEvent(s, events[i], i >= chat.titleFrom);
   s.length = events.length;
   return s;
 }

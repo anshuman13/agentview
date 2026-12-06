@@ -29,7 +29,7 @@ process.on('SIGTERM', () => {
 
 let code = 0;
 try {
-  await import(process.argv[2]!);
+  await import(process.argv[2]);
 } catch (err) {
   console.error(err instanceof Error ? (err.stack ?? err.message) : String(err));
   code = 1;

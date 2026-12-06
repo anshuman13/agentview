@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.hourOf
 import no.pradhan.agentview.nativeapp.codex.liveRows
@@ -24,9 +25,12 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 private const val HOUR = 3_600_000.0
 private const val WEEK = 7 * DAY_MS
+private const val AUDIT_WEEKS = 8
+private const val RECENT_WEEKS = 4
 private const val MAX_HOURS = 8.0
 
-// isAllDay and seriesAudit mirror web/src/hub/data/load.ts and meetings/seriesAudit.ts, checked by shared/fixtures/series-audit.json.
+// isAllDay and seriesAudit mirror web/src/hub/data/load.ts and meetings/seriesAudit.ts, checked by
+// shared/fixtures/series-audit.json.
 // All-day calendar events start and end at local midnight.
 private fun midnight(t: Long) = hourOf(t) == 0 && minuteOf(t) == 0
 fun isAllDay(m: Row): Boolean {
@@ -47,15 +51,18 @@ private class Tally(var latest: Row) {
 }
 
 // Recurring series (a title seen at least twice) over the last 8 weeks: hours, decisions and my actions (open or done).
-// A series is quiet when its meetings of the last 4 weeks brought no decision and no action of mine; quiet ones come first, most recent hours first.
+// A series is quiet when its meetings of the last 4 weeks brought no decision and no action of mine; quiet ones come
+// first, most recent hours first.
 fun seriesAudit(meetings: List<Row>, items: List<Row>, now: Long): List<SeriesValue> {
-    val mine = items.filter { !it.deleted && it.str("meeting_id") != null && (it.status == "open" || it.status == "done") }
+    val mine = items
+        .filter { !it.deleted && it.str("meeting_id") != null && (it.status == "open" || it.status == "done") }
         .groupingBy { "${it.profile}:${it.str("meeting_id")}" }.eachCount()
     val rows = LinkedHashMap<String, Tally>()
     for (m in liveRows(meetings)) {
         val start = m.startsAt ?: continue
         val end = m.endsAt ?: continue
-        if (end <= start || start > now || start < now - 8 * WEEK || isAllDay(m)) continue
+        val outside = start > now || start < now - AUDIT_WEEKS * WEEK
+        if (end <= start || outside || isAllDay(m)) continue
         val title = seriesTitle(m.title)
         if (title.isEmpty()) continue
         val row = rows.getOrPut("${m.profile}:$title") { Tally(m) }
@@ -66,7 +73,7 @@ fun seriesAudit(meetings: List<Row>, items: List<Row>, now: Long): List<SeriesVa
         row.hours += hours
         row.decisions += decisions
         row.actions += actions
-        if (start >= now - 4 * WEEK) {
+        if (start >= now - RECENT_WEEKS * WEEK) {
             row.recentHours += hours
             row.recentValue += decisions + actions
         }
@@ -84,9 +91,9 @@ fun seriesAudit(meetings: List<Row>, items: List<Row>, now: Long): List<SeriesVa
             r.recentHours > 0 && r.recentValue == 0
         )
     }.sortedWith(
-        compareByDescending<SeriesValue> { it.quiet }.thenByDescending { if (it.quiet) it.recentHours else it.hours }.thenBy(
-            String.CASE_INSENSITIVE_ORDER
-        ) { it.title }
+        compareByDescending<SeriesValue> { it.quiet }
+            .thenByDescending { if (it.quiet) it.recentHours else it.hours }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
     )
 }
 
@@ -107,7 +114,7 @@ fun SeriesValuePage(st: CodexState, profile: String?, now: Long, onMeeting: (Row
             st.meetings,
             st.items,
             profile,
-            now / 60_000
+            now / MINUTE_MS
         ) { seriesAudit(st.meetings.filter { matchesProfile(profile, it) }, st.items, now) }
     if (rows.isEmpty()) {
         EmptyState("No recurring meetings in the last 8 weeks", icon = "calendar", small = false, hue = av.cMeeting)

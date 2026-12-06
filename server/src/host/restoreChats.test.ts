@@ -11,7 +11,7 @@ vi.mock('node:fs/promises', () => ({
         { sessionId: 'B', crons: [] },
       ],
     }),
-  rm: async () => {},
+  rm: async () => undefined,
 }));
 vi.mock('./listing.js', () => ({ runs: mocks.runs }));
 vi.mock('./persist.js', () => ({ RESTORE: '/nowhere/restore.json', saveSoon: vi.fn() }));
@@ -28,8 +28,21 @@ describe('restoreChats', () => {
     const b = job('B');
     mocks.open.mockImplementation(async (sessionId: string) => {
       if (sessionId === 'B') throw new Error('gone');
-      const chat = { id: 'new', state: { session: { sessionId } }, wakeups: { restore() {} } };
-      live.set('new', { chat: chat as never, watcher: { close() {} } });
+      const chat = {
+        id: 'new',
+        state: { session: { sessionId } },
+        wakeups: {
+          restore() {
+            /* no wakeups to restore */
+          },
+        },
+      };
+      const watcher = {
+        close() {
+          /* nothing to stop */
+        },
+      };
+      live.set('new', { chat: chat as never, watcher });
       return chat;
     });
     await restoreChats();

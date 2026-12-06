@@ -43,11 +43,16 @@ private fun notes(items: List<Item>) = (
 
 data class StatusStep(val id: String, val title: String, val done: Boolean)
 
-private class Tasks(val done: MutableList<StatusStep> = mutableListOf(), var next: List<StatusStep> = emptyList(), var now: String = "") {
+private class Tasks(
+    val done: MutableList<StatusStep> = mutableListOf(),
+    var next: List<StatusStep> = emptyList(),
+    var now: String = ""
+) {
     fun list() = done + next.filter { n -> done.none { it.title == n.title } }
 }
 
-// web workFold.ts stepsByTurn: the finished tasks (a repeated title keeps its first place), then the latest call's next list that is not done yet, and the latest status text.
+// web workFold.ts stepsByTurn: the finished tasks (a repeated title keeps its first place), then the latest call's next
+// list that is not done yet, and the latest status text.
 private fun stepsByTurn(events: List<ChatEvent>): Map<String, Tasks> {
     val out = HashMap<String, Tasks>()
     var key = ""
@@ -87,22 +92,36 @@ sealed interface FoldRow {
         override val key get() = it.id
     }
 
-    data class Fold(val id: String, val hidden: List<Item>, val work: Work, val last: Boolean, val steps: List<StatusStep> = emptyList(), val now: String = "", val thought: String = "", val claims: List<Claim> = emptyList(), val proposed: List<Proposal> = emptyList(), val remembered: List<String> = emptyList()) : FoldRow {
+    data class Fold(
+        val id: String,
+        val hidden: List<Item>,
+        val work: Work,
+        val last: Boolean,
+        val steps: List<StatusStep> = emptyList(),
+        val now: String = "",
+        val thought: String = "",
+        val claims: List<Claim> = emptyList(),
+        val proposed: List<Proposal> = emptyList(),
+        val remembered: List<String> = emptyList()
+    ) : FoldRow {
         override val key get() = "work:$id"
     }
 }
 
 data class Claim(val id: String, val text: String, val where: String)
 
+private val CARD_TOOLS = setOf(ALARM_TOOL, BUILD_TOOL, OPEN_TOOL)
 private val wikiRead = Regex("(^|__)wiki_(search|page)$")
 private val claimLine = Regex("^- \\[([^\\]]+)\\] \\([^)]*\\) (.*)$")
 private val claimWhere = Regex("^(.*) \\(on (.+)\\)$")
 
-// web workFold.ts claimsOf: the claims a turn read, the `- [id] (...) text` lines of its wiki_search and wiki_page results, each id once. `- page [id]` lines do not match.
+// web workFold.ts claimsOf: the claims a turn read, the `- [id] (...) text` lines of its wiki_search and wiki_page
+// results, each id once. `- page [id]` lines do not match.
 fun claimsOf(items: List<Item>): List<Claim> {
     val out = LinkedHashMap<String, Claim>()
     for (it in items) {
-        if (it !is Item.Step || !wikiRead.containsMatchIn(it.use.name) || it.result == null || it.result.isError) continue
+        if (it !is Item.Step || !wikiRead.containsMatchIn(it.use.name)) continue
+        if (it.result == null || it.result.isError) continue
         for (line in it.result.text.lines()) {
             val m = claimLine.matchEntire(line) ?: continue
             val id = m.groupValues[1]
@@ -119,11 +138,13 @@ data class Proposal(val id: String, val text: String)
 private val wikiPropose = Regex("(^|__)wiki_propose$")
 private val proposedLine = Regex("^Proposed \\[([^\\]]+)\\]")
 
-// web workFold.ts proposedOf: the claims a turn proposed, its successful wiki_propose steps whose result starts "Proposed [id]", with the step's text, each id once.
+// web workFold.ts proposedOf: the claims a turn proposed, its successful wiki_propose steps whose result starts
+// "Proposed [id]", with the step's text, each id once.
 fun proposedOf(items: List<Item>): List<Proposal> {
     val out = LinkedHashMap<String, Proposal>()
     for (it in items) {
-        if (it !is Item.Step || !wikiPropose.containsMatchIn(it.use.name) || it.result == null || it.result.isError) continue
+        if (it !is Item.Step || !wikiPropose.containsMatchIn(it.use.name)) continue
+        if (it.result == null || it.result.isError) continue
         val id = proposedLine.find(it.result.text)?.groupValues?.get(1) ?: continue
         if (id !in out) out[id] = Proposal(id, it.use.input.s("text").trim())
     }
@@ -134,7 +155,8 @@ fun proposedOf(items: List<Item>): List<Proposal> {
 val MEMORY_FILE = Regex("/projects/[^/]+/memory/[^/]+\\.md$")
 fun isMemoryIndex(path: String) = path.endsWith("/MEMORY.md")
 
-// web workFold.ts rememberedOf: the memory files a turn wrote, its successful Write, Edit or MultiEdit steps on one, each path once, MEMORY.md only when it is the only one.
+// web workFold.ts rememberedOf: the memory files a turn wrote, its successful Write, Edit or MultiEdit steps on one,
+// each path once, MEMORY.md only when it is the only one.
 fun rememberedOf(items: List<Item>): List<String> {
     val paths = items.filterIsInstance<Item.File>().filter {
         it.error == null && !it.pending && MEMORY_FILE.containsMatchIn(it.path)
@@ -157,7 +179,8 @@ fun proposalState(
     }
 }
 
-// web workFold.ts usedClaimState: what became of a claim a turn read. Gone (not in the mirror or deleted), Retired, Rejected, Replaced (a live claim took its place), Contested, else "".
+// web workFold.ts usedClaimState: what became of a claim a turn read. Gone (not in the mirror or deleted), Retired,
+// Rejected, Replaced (a live claim took its place), Contested, else "".
 fun usedClaimState(facts: List<Row>, id: String): String {
     val f = facts.firstOrNull { it.id == id }
     if (f == null || f.deleted) return "Gone"
@@ -177,7 +200,8 @@ private class Span(val at: Long) {
     var cost = 0.0
 }
 
-// Each prompt's time, the time of its last result and the cost of its results' tokens; rows before the first prompt belong to "".
+// Each prompt's time, the time of its last result and the cost of its results' tokens; rows before the first prompt
+// belong to "".
 private fun spans(events: List<ChatEvent>): Map<String, Span> {
     val out = HashMap<String, Span>()
     var cur = Span(events.firstOrNull()?.at ?: 0L).also { out[""] = it }
@@ -230,7 +254,8 @@ private fun workOf(items: List<Item>, span: Span): Work {
     )
 }
 
-// Splits the rows into turns, one per prompt, and moves the work of each into one fold placed above its last reply, or at its end while there is no reply.
+// Splits the rows into turns, one per prompt, and moves the work of each into one fold placed above its last reply, or
+// at its end while there is no reply.
 fun foldTurns(
     items: List<Item>,
     events: List<ChatEvent>
@@ -240,7 +265,8 @@ private fun <T> samePrefix(a: List<T>, b: List<T>, n: Int) = a.size >= n && b.si
     a[it] === b[it]
 }
 
-// web workFold.ts createFoldBuilder: foldTurns that refolds only the last turn when the turns before it are the same objects as in the previous fold, and keeps their rows.
+// web workFold.ts createFoldBuilder: foldTurns that refolds only the last turn when the turns before it are the same
+// objects as in the previous fold, and keeps their rows.
 fun foldTurns(
     items: List<Item>,
     events: List<ChatEvent>,
@@ -267,7 +293,8 @@ fun foldTurns(
     }
     val head = prevFolds.indexOfFirst { it is FoldRow.Row && it.it.id == events[cut].id }
     if (head < 0) return foldTurns(items, events)
-    return prevFolds.subList(0, head) + foldGroups(items.subList(itemCut, items.size), events.subList(cut, events.size), cards, true)
+    return prevFolds.subList(0, head) +
+        foldGroups(items.subList(itemCut, items.size), events.subList(cut, events.size), cards, true)
 }
 
 // foldTurns over a run of whole turns; endsChat says whether the run's last turn is the chat's last.
@@ -293,13 +320,13 @@ private fun foldGroups(
         val reply = group.indexOfLast { it is Item.Assistant }
         val hidden = mutableListOf<Item>()
         val rows = mutableListOf<FoldRow>()
-        group.forEachIndexed { i, it ->
-            val shown = it.id in prompts || i == reply || it is Item.Blocked || it is Item.Review ||
-                (it is Item.System && it.error) ||
-                (it is Item.File && it.error == null && (isSketchPath(it.path) || it.id in cards)) ||
-                (it is Item.Step && (it.use.name == ALARM_TOOL || it.use.name == BUILD_TOOL || it.use.name == OPEN_TOOL))
-            if (!shown || it is Item.Agent) hidden += it
-            if (shown) rows += FoldRow.Row(it)
+        group.forEachIndexed { i, item ->
+            val shown = item.id in prompts || i == reply || item is Item.Blocked || item is Item.Review ||
+                (item is Item.System && item.error) ||
+                (item is Item.File && item.error == null && (isSketchPath(item.path) || item.id in cards)) ||
+                (item is Item.Step && item.use.name in CARD_TOOLS)
+            if (!shown || item is Item.Agent) hidden += item
+            if (shown) rows += FoldRow.Row(item)
         }
         val tasks = steps[key]
         val last = endsChat && g == groups.lastIndex
@@ -342,7 +369,8 @@ fun workTitle(work: Work, live: Boolean, billing: String): WorkTitle {
     return WorkTitle(text.ifEmpty { if (failed.isEmpty()) "Work" else "" }, failed, detail)
 }
 
-// web Transcript.tsx Tasks: a finished turn shows only the tasks it marked done, since the steps it never reached are no longer next.
+// web Transcript.tsx Tasks: a finished turn shows only the tasks it marked done, since the steps it never reached are
+// no longer next.
 fun shownSteps(fold: FoldRow.Fold, live: Boolean) = if (live) fold.steps else fold.steps.filter { it.done }
 
 // "Tasks · 2 of 5" while some are open, else "5 tasks".
@@ -353,13 +381,16 @@ fun stepsLabel(steps: List<StatusStep>): String {
 
 // Whether a fold has nothing for the task lines to show.
 fun taskLinesEmpty(fold: FoldRow.Fold, steps: List<StatusStep>, thinking: String) =
-    fold.work.tools == 0 && steps.isEmpty() && fold.claims.isEmpty() && fold.proposed.isEmpty() && fold.remembered.isEmpty() && thinking.isEmpty()
+    fold.work.tools == 0 && steps.isEmpty() && fold.claims.isEmpty() && fold.proposed.isEmpty() &&
+        fold.remembered.isEmpty() && thinking.isEmpty()
 
 // The dot between the task count and the tools link, left out when claim or memory chips sit there.
 fun stepsToolsDot(fold: FoldRow.Fold, steps: List<StatusStep>) =
-    steps.isNotEmpty() && fold.work.tools > 0 && fold.claims.isEmpty() && fold.proposed.isEmpty() && fold.remembered.isEmpty()
+    steps.isNotEmpty() && fold.work.tools > 0 && fold.claims.isEmpty() && fold.proposed.isEmpty() &&
+        fold.remembered.isEmpty()
 
-// A claim the turn read: its line with where it sits and what became of it, and the claim to open (the replacement when replaced, none when gone).
+// A claim the turn read: its line with where it sits and what became of it, and the claim to open (the replacement when
+// replaced, none when gone).
 data class UsedClaim(val text: String, val open: Row?)
 fun usedClaim(facts: List<Row>, c: Claim): UsedClaim {
     val state = usedClaimState(facts, c.id)

@@ -64,6 +64,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LayoutRow
 
+private const val RUNS_SHOWN = 10
+
 // The job page's sheets other than Edit (which survives a rotation): one at a time.
 private const val TASKS_SHOWN = 5
 
@@ -277,7 +279,7 @@ private fun RunsSheet(
     ask: ((Row, String) -> Unit)?,
     onDismiss: () -> Unit
 ) {
-    val shown = runs.take(10)
+    val shown = runs.take(RUNS_SHOWN)
     var open by remember { mutableStateOf(shown.firstOrNull()?.id) }
     val copyText = rememberCopyText()
     Sheet(onDismiss, "Runs", padded = false, count = shown.size.toString()) {
@@ -322,8 +324,8 @@ private fun RunsSheet(
 
 private val OutputPad = Modifier.padding(start = Tokens.sp8, end = Tokens.sp8, bottom = Tokens.sp6)
 
-// The latest run's output with a search, as the meeting transcript has: every match marked, Previous and Next bring the current one into view.
-// A blank query shows the output as Markdown.
+// The latest run's output with a search, as the meeting transcript has: every match marked, Previous and Next bring the
+// current one into view. A blank query shows the output as Markdown.
 @Composable
 private fun SearchedOutput(output: String) {
     var query by remember { mutableStateOf("") }

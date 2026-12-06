@@ -8,7 +8,8 @@ class MarkdownModelTest {
     @Test
     fun parsesBlocks() {
         val b = parseMarkdown(
-            "# Title\n\nSome **bold** and `code`.\n\n- a\n- b\n\n1. one\n2. two\n\n```kotlin\nval x = 1\n```\n\n> quote\n\n---"
+            "# Title\n\nSome **bold** and `code`.\n\n- a\n- b\n\n1. one\n2. two\n\n```kotlin\nval x = 1\n```\n\n> " +
+                "quote\n\n---"
         )
         assertEquals(
             listOf("Heading", "Para", "Items", "Items", "Code", "Quote", "Rule"),

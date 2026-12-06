@@ -195,7 +195,11 @@ export function startFinanceSync() {
 // 2-year backfill, which records its own failure.
 export async function addSymbol(body: Record<string, unknown>) {
   const { added } = await addUserSymbol(body);
-  for (const s of added) if (!(await readHistory(s)).length) void backfill(s).catch(() => {});
+  for (const s of added)
+    if (!(await readHistory(s)).length)
+      void backfill(s).catch(() => {
+        // backfill records its own failure.
+      });
   return { added };
 }
 

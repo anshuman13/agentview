@@ -13,8 +13,11 @@ export function cached<T>(load: () => Promise<T>, ttl: number, stale = false) {
         if (g === gen) value = { at: Date.now(), v };
         return v;
       })
-      .finally(() => loading === p && (loading = null));
-    return (loading = p);
+      .finally(() => {
+        if (loading === p) loading = null;
+      });
+    loading = p;
+    return p;
   };
   const get = (refresh = false): Promise<T> => {
     if (!value || refresh) return reload();

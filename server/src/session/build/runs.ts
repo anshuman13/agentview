@@ -81,9 +81,9 @@ export class Runs {
 
   constructor(
     private file: string | null = null,
-    private onChange: () => void = () => {},
-    private onEnd: (run: ChatRun) => void = () => {},
-    private onReported: (run: ChatRun) => void = () => {},
+    private onChange: () => void = () => undefined,
+    private onEnd: (run: ChatRun) => void = () => undefined,
+    private onReported: (run: ChatRun) => void = () => undefined,
   ) {
     const saved = file ? readJsonSync<unknown>(file, []) : [];
     this.runs = Array.isArray(saved)
@@ -198,9 +198,15 @@ export class Runs {
   bind(chatId: string, sessionId: string) {
     let changed = false;
     for (const r of this.runs) {
-      if (r.chatId === chatId && !r.sessionId) changed = Boolean((r.sessionId = sessionId));
+      if (r.chatId === chatId && !r.sessionId) {
+        r.sessionId = sessionId;
+        changed = Boolean(sessionId);
+      }
       for (const t of r.tries ?? [])
-        if (t.chatId === chatId && !t.sessionId) changed = Boolean((t.sessionId = sessionId));
+        if (t.chatId === chatId && !t.sessionId) {
+          t.sessionId = sessionId;
+          changed = Boolean(sessionId);
+        }
     }
     if (changed) this.touch();
   }
@@ -268,7 +274,7 @@ export class Runs {
   }
 
   private touch() {
-    const ended = this.runs.filter((r) => r.state === 'done').sort((a, b) => b.endedAt! - a.endedAt!);
+    const ended = this.runs.filter((r) => r.state === 'done').sort((a, b) => Number(b.endedAt) - Number(a.endedAt));
     const drop = new Set(ended.slice(KEEP_ENDED));
     this.runs = this.runs.filter((r) => !drop.has(r));
     for (const r of this.runs) if (r.rounds.length > KEEP_ROUNDS) r.rounds = r.rounds.slice(-KEEP_ROUNDS);

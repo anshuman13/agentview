@@ -19,7 +19,7 @@ describe('applyHubChanges', () => {
     applyHubChanges(rows, [change('a'), change('b')]);
     expect(rows.get('items')?.size).toBe(2);
     applyHubChanges(rows, [change('a', true)]);
-    expect([...rows.get('items')!.keys()]).toEqual(['work:b']);
+    expect([...(rows.get('items')?.keys() ?? [])]).toEqual(['work:b']);
   });
 });
 

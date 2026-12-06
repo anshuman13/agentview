@@ -13,7 +13,17 @@ import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.pow
 
-// shared/finance/personal.ts: the personal money snapshot (payslips, cash, mortgage, budget, pension, net worth) the server keeps in
+private const val MIN_YEAR = 1900
+private const val DAYS_1Y = 365L
+private const val YEAR_CHARS = 4
+private const val TENTHS = 10
+private const val TENTHS_D = 10.0
+private const val HUNDRED = 100
+private const val MONTHS_PER_YEAR = 12
+private const val RECENT_PAYSLIPS = 3
+
+// shared/finance/personal.ts: the personal money snapshot (payslips, cash, mortgage, budget, pension, net worth) the
+// server keeps in
 // ~/.agentview/finance/personal.json. Amounts are NOK; missing values are null.
 
 @Serializable
@@ -117,7 +127,8 @@ private fun amounts(line: String?): List<Double> = if (line == null) {
 }
 private fun baseName(file: String) = file.split('/', '\\').last()
 
-// SD Worx payslip text, one PDF text item per line. See parsePayslip in shared/finance/personal.ts for where each amount is read.
+// SD Worx payslip text, one PDF text item per line. See parsePayslip in shared/finance/personal.ts for where each
+// amount is read.
 fun parsePayslip(text: String, file: String): Payslip? {
     val lines = text.split("\n").map { it.trim() }
     val bruto = lines.find { it.startsWith("Bruto ") }
@@ -174,7 +185,7 @@ fun parseAnnual(text: String, file: String): AnnualStatement? {
     if (head < 0) return null
     val name = baseName(file)
     val yearText = Regex("^annual-(\\d{4})\\.").find(name)?.groupValues?.get(1) ?: lines.getOrNull(head + 1)
-    val year = yearText?.toIntOrNull()?.takeIf { it >= 1900 } ?: return null
+    val year = yearText?.toIntOrNull()?.takeIf { it >= MIN_YEAR } ?: return null
     return AnnualStatement(
         year = year,
         base = annualAmount(lines, Regex("^Fastlønn\\b")),
@@ -223,7 +234,7 @@ val WORTH_RANGES = listOf("1Y", "All")
 
 // Net worth snapshots up to today, oldest first; 1Y keeps the last 365 days.
 fun worthSeries(snapshots: List<NetWorthSnapshot>, range: String, today: String): List<NetWorthSnapshot> {
-    val from = if (range == "1Y") LocalDate.parse(today).minusDays(365).toString() else ""
+    val from = if (range == "1Y") LocalDate.parse(today).minusDays(DAYS_1Y).toString() else ""
     return snapshots.filter { it.day >= from && it.day <= today }.sortedBy { it.day }
 }
 
@@ -256,7 +267,8 @@ private fun monthsTotal(year: Int, slips: List<Payslip>) =
 // of its pay lines, tax its tax line, net still the payslips' sum), else from the months. years is newest first.
 fun incomeTotals(data: PersonalData, year: Int): IncomeTotals {
     fun slipsOf(y: Int) = data.payslips.filter { it.month.startsWith("$y-") }
-    val all = (data.payslips.mapNotNull { it.month.take(4).toIntOrNull() } + data.annual.map { it.year }).toSet()
+    val slipYears = data.payslips.mapNotNull { it.month.take(YEAR_CHARS).toIntOrNull() }
+    val all = (slipYears + data.annual.map { it.year }).toSet()
     val years = all.sortedDescending().map { y ->
         val months = monthsTotal(y, slipsOf(y))
         val a = data.annual.find { it.year == y } ?: return@map months
@@ -270,7 +282,7 @@ fun incomeTotals(data: PersonalData, year: Int): IncomeTotals {
 }
 
 private fun round0(n: Double) = Math.round(n).toDouble()
-private fun round1(n: Double) = Math.round(n * 10) / 10.0
+private fun round1(n: Double) = Math.round(n * TENTHS) / TENTHS_D
 
 @Serializable
 data class MortgageSplit(
@@ -288,10 +300,10 @@ fun mortgageSplit(m: Mortgage): MortgageSplit {
     val rate = m.ratePct
     val term = m.termYears
     val value = m.propertyValue
-    val interest = if (balance != null && rate != null) balance * rate / 100 / 12 else null
+    val interest = if (balance != null && rate != null) balance * rate / HUNDRED / MONTHS_PER_YEAR else null
     val payment = if (balance != null && rate != null && term != null && term > 0) {
-        val r = rate / 100 / 12
-        val n = term * 12
+        val r = rate / HUNDRED / MONTHS_PER_YEAR
+        val n = term * MONTHS_PER_YEAR
         if (r == 0.0) balance / n else balance * r / (1 - (1 + r).pow(-n))
     } else {
         null
@@ -300,7 +312,7 @@ fun mortgageSplit(m: Mortgage): MortgageSplit {
         payment = payment?.let { round0(it) },
         interest = interest?.let { round0(it) },
         principal = if (payment == null || interest == null) null else round0(payment) - round0(interest),
-        ltvPct = if (balance != null && value != null && value != 0.0) round1(balance / value * 100) else null,
+        ltvPct = if (balance != null && value != null && value != 0.0) round1(balance / value * HUNDRED) else null,
         equity = if (balance != null && value != null) value - balance else null,
     )
 }
@@ -322,14 +334,20 @@ const val MORTGAGE_LINE_ID = "mortgage"
 // Income is the stored figure, else the average net of the last three payslips without holiday pay. lines are the
 // stored lines plus a computed Mortgage line when the payment is known.
 fun budgetSummary(data: PersonalData): BudgetSummary {
-    val recent = data.payslips.sortedByDescending { it.month }.filter { !hasHolidayPay(it) && it.net != null }.take(3)
+    val recent = data.payslips.sortedByDescending { it.month }
+        .filter { !hasHolidayPay(it) && it.net != null }
+        .take(RECENT_PAYSLIPS)
     val defaultIncome = if (recent.isEmpty()) null else round0(recent.sumOf { it.net!! } / recent.size)
     val income = data.budget.income ?: defaultIncome
     val payment = mortgageSplit(data.mortgage).payment
-    val lines = if (payment == null) data.budget.lines else data.budget.lines + BudgetLine(MORTGAGE_LINE_ID, "Mortgage", payment)
+    val lines = if (payment == null) {
+        data.budget.lines
+    } else {
+        data.budget.lines + BudgetLine(MORTGAGE_LINE_ID, "Mortgage", payment)
+    }
     val outgoings = lines.sumOf { it.amount }
     val surplus = income?.let { it - outgoings }
-    val rate = if (surplus != null && income != null && income != 0.0) round1(surplus / income * 100) else null
+    val rate = if (surplus != null && income != null && income != 0.0) round1(surplus / income * HUNDRED) else null
     return BudgetSummary(defaultIncome, income, lines, outgoings, surplus, rate)
 }
 
@@ -548,10 +566,11 @@ private fun changePayslip(data: PersonalData, c: JsonObject): ChangeResult {
 
 private fun badRate(c: JsonObject): String? = numOf(
     c["ratePct"]
-)?.takeIf { it < 0 || it > 100 }?.let { "ratePct must be between 0 and 100" }
+)?.takeIf { it < 0 || it > HUNDRED }?.let { "ratePct must be between 0 and 100" }
 
 // Validates one change (the same JSON object the server takes: kind cash, mortgage, budget, pension or payslip) and
-// returns the new data, or an error message for the user. today (YYYY-MM-DD) dates a new or changed cash balance when the
+// returns the new data, or an error message for the user. today (YYYY-MM-DD) dates a new or changed cash balance when
+// the
 // change gives no asOf. Fields left out stay as they are; null clears a mortgage, pension or payslip field.
 fun applyChange(data: PersonalData, change: JsonObject, today: String): ChangeResult {
     fun num(k: String, was: Double?) = if (change.containsKey(k)) numOf(change[k]) else was
@@ -562,7 +581,8 @@ fun applyChange(data: PersonalData, change: JsonObject, today: String): ChangeRe
         "payslip" -> changePayslip(data, change)
         "mortgage" -> {
             (
-                badNumber(change, listOf("propertyValue", "balance", "ratePct", "termYears"), true) ?: badDay(change, listOf("valueAsOf", "asOf"))
+                badNumber(change, listOf("propertyValue", "balance", "ratePct", "termYears"), true)
+                    ?: badDay(change, listOf("valueAsOf", "asOf"))
                     ?: badRate(change)
                     ?: numOf(change["termYears"])?.takeIf { it < 0 }?.let { "termYears must not be negative" }
                 )

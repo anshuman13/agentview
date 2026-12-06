@@ -63,7 +63,11 @@ private fun agentOf(it: Item.Agent, info: ChatEvent?, lastAt: Long): Agent {
         type = info?.subagentType?.ifEmpty { null } ?: use.input.s("subagent_type").ifEmpty { "general-purpose" },
         model = info?.model ?: use.input.s("model").ifEmpty { null },
         prompt = info?.prompt?.ifEmpty { null } ?: use.input.s("prompt"),
-        status = if (running) "running" else if (info != null && info.status != "running" && info.status.isNotEmpty()) info.status else ended,
+        status = when {
+            running -> "running"
+            info != null && info.status != "running" && info.status.isNotEmpty() -> info.status
+            else -> ended
+        },
         startedAt = info?.startedAt?.takeIf { it > 0 } ?: use.at,
         endedAt = if (running) null else info?.endedAt ?: result?.at,
         lastStep = stepText(it.steps.lastOrNull()),
@@ -117,29 +121,37 @@ fun agentSummary(it: Item.Agent): String {
             ""
         )
     }.firstOrNull { l -> l.isNotEmpty() }
-    return line?.take(200) ?: "No report"
+    return line?.take(REPORT_MAX) ?: "No report"
 }
 
+private const val REPORT_MAX = 200
+private const val ELAPSED_SECOND_MS = 1000
+private const val ELAPSED_MINUTE_S = 60
+private const val ELAPSED_HOUR_S = 3600
+private const val TOKENS_K = 1000
+private const val TOKENS_ONE_DECIMAL_BELOW = 10_000
+
 fun elapsed(ms: Long): String {
-    val s = maxOf(0L, Math.round(ms / 1000.0))
+    val s = maxOf(0L, Math.round(ms / ELAPSED_SECOND_MS.toDouble()))
     return when {
-        s < 60 -> "${s}s"
-        s < 3600 -> "${s / 60}m ${s % 60}s"
-        else -> "${s / 3600}h ${(s % 3600) / 60}m"
+        s < ELAPSED_MINUTE_S -> "${s}s"
+        s < ELAPSED_HOUR_S -> "${s / ELAPSED_MINUTE_S}m ${s % ELAPSED_MINUTE_S}s"
+        else -> "${s / ELAPSED_HOUR_S}h ${(s % ELAPSED_HOUR_S) / ELAPSED_MINUTE_S}m"
     }
 }
 
-fun tokensText(n: Long): String = if (n < 1000) {
+fun tokensText(n: Long): String = if (n < TOKENS_K) {
     "$n tokens"
 } else {
     String.format(
         java.util.Locale.US,
-        if (n < 10_000) "%.1fk tokens" else "%.0fk tokens",
-        n / 1000.0
+        if (n < TOKENS_ONE_DECIMAL_BELOW) "%.1fk tokens" else "%.0fk tokens",
+        n / TOKENS_K.toDouble()
     )
 }
 
-// "6s · 280 tokens" beside the working dots; the tokens are left out until the model has streamed some (web agents.ts turnMeter).
+// "6s · 280 tokens" beside the working dots; the tokens are left out until the model has streamed some (web agents.ts
+// turnMeter).
 fun turnMeter(turn: TurnMeter?, now: Long): String =
     if (turn == null) {
         ""

@@ -13,7 +13,11 @@ const reset = () => {
   closeStore();
   for (const f of ['usage.db', 'usage.db-wal', 'usage.db-shm']) rmSync(path.join(STATE_DIR, f), { force: true });
 };
-const logins = (['alt', 'alt2'] as const).map((a) => configDir(a)!);
+const logins = (['alt', 'alt2'] as const).map((a) => {
+  const dir = configDir(a);
+  if (!dir) throw new Error(`no config dir for ${a}`);
+  return dir;
+});
 beforeAll(() => {
   for (const dir of logins) {
     mkdirSync(dir, { recursive: true });
@@ -54,9 +58,10 @@ describe('usage sampler', () => {
       week: { pct: 55, resetsAt: new Date('2026-11-30T08:00:00Z').getTime() },
       models: [{ name: 'Fable', pct: 70, resetsAt: null }],
     });
-    expect(latestSample('main')!.extra).toBeUndefined();
+    expect(latestSample('main')?.extra).toBeUndefined();
     expect(latestSample('alt')).toBe(null);
-    const ent = latestSample('alt2')!;
+    const ent = latestSample('alt2');
+    if (!ent) throw new Error('no sample for alt2');
     expect(ent.fiveHour).toBeUndefined();
     expect(ent.week).toBeUndefined();
     expect(ent.extra).toEqual({ enabled: true, limit: 500, used: 125, pct: 25, currency: 'USD' });

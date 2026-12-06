@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { PullRequest } from '../../../shared/protocol.js';
 
-vi.mock('node:fs/promises', () => ({ ...realFs, writeFile: vi.fn(async () => {}) }));
+vi.mock('node:fs/promises', () => ({ ...realFs, writeFile: vi.fn(async () => undefined) }));
 const { commitItem, deployItems, dismissAttention, fixCi, itemsFor, loadFixes, merge } = await import('./attention.js');
 
 const pr = (n: number, p: Partial<PullRequest> = {}): PullRequest => ({

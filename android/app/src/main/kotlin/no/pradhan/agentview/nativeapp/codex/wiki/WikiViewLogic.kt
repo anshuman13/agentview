@@ -10,6 +10,8 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.plural
 
+private const val DAYS_PER_MONTH = 30
+
 // What the wiki index and page views show, kept out of the Composables so it can be tested.
 
 // The icon of a page tile, by its section.
@@ -22,7 +24,7 @@ fun pageGlyph(
 
 // A stale claim's line: its page, its age in months and how many days chats used it.
 fun staleMeta(f: Row, page: String?, now: Long): String {
-    val months = ((now - (f.long("at") ?: 0L)) / (30 * DAY_MS)).toInt()
+    val months = ((now - (f.long("at") ?: 0L)) / (DAYS_PER_MONTH * DAY_MS)).toInt()
     val used = f.long("used_count")?.takeIf { it > 0 }
     return "$page · ${plural(months, "month")}" + (used?.let { " · Used on ${plural(it.toInt(), "day")}" } ?: "")
 }

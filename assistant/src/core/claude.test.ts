@@ -38,7 +38,7 @@ test('job spend adds up per job id, sums 7 days, and drops days past 30', () => 
   const s = spendSummary(db, now);
   expect(s.week.jobs.j1).toBeCloseTo(0.6);
   expect(Object.keys(s.week.jobs)).toEqual(['j1']);
-  expect(JSON.parse(getMeta(db, 'jobspend:2026-11-05')!).j1.runs).toBe(1);
+  expect(JSON.parse(getMeta(db, 'jobspend:2026-11-05') ?? 'null').j1.runs).toBe(1);
   expect(getMeta(db, 'jobspend:2026-09-26')).toBeNull();
   expect(getMeta(db, 'jobspend:2026-10-28')).not.toBeNull();
   expect(spendSummary(openDb(':memory:'), now).week.jobs).toEqual({});

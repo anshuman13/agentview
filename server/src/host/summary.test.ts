@@ -18,7 +18,7 @@ const chat = (text: string, title = '') =>
     },
   }) as unknown as AgentSession;
 
-const title = (c: AgentSession) => summary(c, { stalled: false, run: undefined, refresh: () => {} }).title;
+const title = (c: AgentSession) => summary(c, { stalled: false, run: undefined, refresh: () => undefined }).title;
 
 describe('summary title', () => {
   it('drops a leading chat mention from the first prompt', () => {

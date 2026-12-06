@@ -1,4 +1,5 @@
 import { errText } from '../../../shared/util.js';
+import { log } from '../log.js';
 import type { AgentSession } from './session.js';
 
 export class Mcp {
@@ -21,7 +22,7 @@ export class Mcp {
     try {
       if (await this.s.driver.pickUpConnectors?.().catch(() => false)) await this.refresh();
     } catch (err) {
-      console.error(`connector refresh failed in chat ${this.s.id}: ${errText(err)}`);
+      log('mcp', `connector refresh failed in chat ${this.s.id}`, err);
     }
   }
 

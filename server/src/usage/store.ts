@@ -87,13 +87,7 @@ export function saveSample(account: UsageKey, raw: RawUsage, at = Date.now()) {
     );
     const r = raw.rate_limits;
     if (!r) return;
-    const win = d.query('INSERT INTO windows(sample, kind, label, pct, resets_at) VALUES (?, ?, ?, ?, ?)');
-    for (const kind of KINDS) {
-      const w = r[kind];
-      if (w && w.utilization != null) win.run(id, kind, null, w.utilization, resetMs(w.resets_at));
-    }
-    for (const w of r.model_scoped ?? [])
-      if (w.utilization != null) win.run(id, 'model', w.display_name, w.utilization, resetMs(w.resets_at));
+    saveWindows(d, id, r);
     const e = r.extra_usage;
     if (e)
       d.query('INSERT INTO extra(sample, enabled, monthly_limit, used, pct, currency) VALUES (?, ?, ?, ?, ?, ?)').run(
@@ -105,6 +99,17 @@ export function saveSample(account: UsageKey, raw: RawUsage, at = Date.now()) {
         e.currency ?? null,
       );
   })();
+}
+
+// One windows row per limit of the sample that has a utilization.
+function saveWindows(d: Database, id: number, r: NonNullable<RawUsage['rate_limits']>) {
+  const win = d.query('INSERT INTO windows(sample, kind, label, pct, resets_at) VALUES (?, ?, ?, ?, ?)');
+  for (const kind of KINDS) {
+    const w = r[kind];
+    if (w && w.utilization != null) win.run(id, kind, null, w.utilization, resetMs(w.resets_at));
+  }
+  for (const w of r.model_scoped ?? [])
+    if (w.utilization != null) win.run(id, 'model', w.display_name, w.utilization, resetMs(w.resets_at));
 }
 
 type WindowRow = { sample: number; kind: string; label: string | null; pct: number; resets_at: number | null };

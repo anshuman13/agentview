@@ -40,7 +40,10 @@ export const groupOf = async (id: string) => {
 };
 
 // The live end of id's chat: its latest sub-chat, else id itself.
-export const latestOf = async (id: string) => (await groupOf(id)).at(-1)!;
+export const latestOf = async (id: string) => {
+  const root = await rootOf(id);
+  return (await childrenOf(root)).at(-1) ?? root;
+};
 
 // The round a sub-chat ran: the one recorded with its session id, else the last round that ended in its time span
 // (from its start to the next sub-chat's), for rounds from before rounds kept their session id.

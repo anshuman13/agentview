@@ -80,7 +80,7 @@ export const parseNok = (text: string | null | undefined): number | null => {
     .replace(/[\s   ]+/g, ' ')
     .trim()
     .replace(/^[−–]/, '-');
-  if (t.endsWith('-') && !t.startsWith('-')) t = '-' + t.slice(0, -1).trim();
+  if (t.endsWith('-') && !t.startsWith('-')) t = `-${t.slice(0, -1).trim()}`;
   if (!/^-?\d{1,3}([ .]\d{3})*(,\d+)?$|^-?\d+(,\d+)?$/.test(t)) return null;
   const n = Number(t.replace(/[ .]/g, '').replace(',', '.'));
   return Number.isFinite(n) ? n : null;
@@ -89,7 +89,7 @@ export const parseNok = (text: string | null | undefined): number | null => {
 export const NOT_PAYSLIP = 'Not an SD Worx payslip';
 
 const AMOUNT = /-?\d{1,3}(?:[  ]\d{3})*,\d{2}/g;
-const amounts = (line: string | undefined): number[] => (line?.match(AMOUNT) ?? []).map((a) => parseNok(a)!);
+const amounts = (line: string | undefined): number[] => (line?.match(AMOUNT) ?? []).map((a) => parseNok(a) ?? 0);
 const baseName = (file: string) => file.split(/[\\/]/).pop() ?? file;
 
 // SD Worx payslip text, one PDF text item per line. Gross is the period amount on the Bruto line, net the first amount
@@ -304,7 +304,7 @@ export const budgetSummary = (data: Pick<PersonalData, 'payslips' | 'budget' | '
     .sort((a, b) => b.month.localeCompare(a.month))
     .filter((p) => !hasHolidayPay(p) && p.net !== null)
     .slice(0, 3);
-  const defaultIncome = recent.length ? Math.round(recent.reduce((s, p) => s + p.net!, 0) / recent.length) : null;
+  const defaultIncome = recent.length ? Math.round(recent.reduce((s, p) => s + (p.net ?? 0), 0) / recent.length) : null;
   const income = data.budget.income ?? defaultIncome;
   const payment = mortgageSplit(data.mortgage).payment;
   const lines =
@@ -422,7 +422,7 @@ const changeCash = (data: PersonalData, c: Extract<PersonalChange, { kind: 'cash
             'c',
             data.cash.map((a) => a.id),
           ),
-          name: name!,
+          name: name ?? '',
           bank: '',
           balance: 0,
           asOf: today,

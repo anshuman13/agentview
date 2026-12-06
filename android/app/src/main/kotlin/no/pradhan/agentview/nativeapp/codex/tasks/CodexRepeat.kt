@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
+import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
+import no.pradhan.agentview.nativeapp.codex.NOON
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.atHour
 import no.pradhan.agentview.nativeapp.codex.codexZone
@@ -8,18 +10,33 @@ import no.pradhan.agentview.nativeapp.codex.withRule
 import java.time.Instant
 import java.time.LocalDate
 
-// web/src/hub/data/recur.ts: a "Repeats: every monday 09:00" first line in the notes makes a done task create its next copy.
+// web/src/hub/data/recur.ts: a "Repeats: every monday 09:00" first line in the notes makes a done task create its
+// next copy.
 private val RULE_RE = Regex(
-    "\\bevery\\s+(day|weekday|week|month\\s+on\\s+the\\s+(\\d{1,2})(?:st|nd|rd|th)?|(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\\b(?:\\s+(?:at\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?\\s?(am|pm)?\\b)?",
+    "\\bevery\\s+(day|weekday|week|month\\s+on\\s+the\\s+(\\d{1,2})(?:st|nd|rd|th)?|" +
+        "(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\\b" +
+        "(?:\\s+(?:at\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?\\s?(am|pm)?\\b)?",
     RegexOption.IGNORE_CASE
 )
 
 val WEEKDAYS = listOf("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 
+private const val ORD_TENS = 10
+private const val ORD_HUNDREDS = 100
+private const val SEARCH_DAYS = 400L
+private const val HOUR_GROUP = 4
+private const val MINUTE_GROUP = 5
+private const val AMPM_GROUP = 6
+private const val DEFAULT_HOUR = 9
+private const val LAST_HOUR = 23
+private const val LAST_MINUTE = 59
+private const val DAY_ABBR = 3
+private const val DAY_GROUP = 3
+
 private class Rule(val kind: String, val dow: Int, val dom: Int, val h: Int, val m: Int)
 
 private fun pad(n: Int) = n.toString().padStart(2, '0')
-private fun ord(n: Int) = "$n${if (n % 100 in 11..13) {
+private fun ord(n: Int) = "$n${if (n % ORD_HUNDREDS in 11..13) {
     "th"
 } else {
     listOf(
@@ -27,7 +44,7 @@ private fun ord(n: Int) = "$n${if (n % 100 in 11..13) {
         "st",
         "nd",
         "rd"
-    ).getOrElse(n % 10) { "th" }
+    ).getOrElse(n % ORD_TENS) { "th" }
 }}"
 
 private fun ruleLine(r: Rule): String {
@@ -39,7 +56,7 @@ private fun ruleLine(r: Rule): String {
     }
 }
 
-private fun jsDow(d: LocalDate) = d.dayOfWeek.value % 7
+private fun jsDow(d: LocalDate) = d.dayOfWeek.value % DAYS_PER_WEEK
 
 private fun occursOn(r: Rule, d: LocalDate) = when (r.kind) {
     "day" -> true
@@ -50,7 +67,7 @@ private fun occursOn(r: Rule, d: LocalDate) = when (r.kind) {
 // The first matching time strictly after `after`; a month day past the month's end falls on its last day.
 private fun nextAfter(r: Rule, after: Long): Long? {
     val base = Instant.ofEpochMilli(after).atZone(codexZone).toLocalDate()
-    for (k in 0L until 400L) {
+    for (k in 0L until SEARCH_DAYS) {
         val day = if (r.kind == "month") {
             val first = base.withDayOfMonth(1).plusMonths(k)
             first.withDayOfMonth(minOf(r.dom, first.lengthOfMonth()))
@@ -65,12 +82,12 @@ private fun nextAfter(r: Rule, after: Long): Long? {
 
 private fun read(m: MatchResult, now: Long): Rule? {
     val w = m.groupValues[1].lowercase()
-    var h = m.groups[4]?.value?.toInt() ?: 9
-    val mi = m.groups[5]?.value?.toInt() ?: 0
-    val ap = m.groups[6]?.value?.lowercase()
-    if (ap == "pm" && h < 12) h += 12
-    if (ap == "am" && h == 12) h = 0
-    if (h > 23 || mi > 59) return null
+    var h = m.groups[HOUR_GROUP]?.value?.toInt() ?: DEFAULT_HOUR
+    val mi = m.groups[MINUTE_GROUP]?.value?.toInt() ?: 0
+    val ap = m.groups[AMPM_GROUP]?.value?.lowercase()
+    if (ap == "pm" && h < NOON) h += NOON
+    if (ap == "am" && h == NOON) h = 0
+    if (h > LAST_HOUR || mi > LAST_MINUTE) return null
     if (w == "day" || w == "weekday") return Rule(w, 0, 1, h, mi)
     if (w == "week") {
         val first = nextAfter(Rule("day", 0, 1, h, mi), now) ?: now
@@ -80,11 +97,13 @@ private fun read(m: MatchResult, now: Long): Rule? {
         val dom = m.groupValues[2].toInt()
         return if (dom in 1..31) Rule("month", 0, dom, h, mi) else null
     }
-    return Rule("dow", WEEKDAYS.indexOfFirst { it.startsWith(m.groupValues[3].lowercase().take(3)) }, 1, h, mi)
+    val abbr = m.groupValues[DAY_GROUP].lowercase().take(DAY_ABBR)
+    return Rule("dow", WEEKDAYS.indexOfFirst { it.startsWith(abbr) }, 1, h, mi)
 }
 
-// cadenceLine and cadenceOf mirror web recur.ts, checked by shared/fixtures/cadence.json. Cadences: never, daily, weekdays, weekly, monthly, custom.
-// The rule line for a cadence, timed and anchored on the due time (or `now` without one).
+// cadenceLine and cadenceOf mirror web recur.ts, checked by shared/fixtures/cadence.json. Cadences: never, daily,
+// weekdays, weekly, monthly, custom. The rule line for a cadence, timed and anchored on the due time (or `now` without
+// one).
 fun cadenceLine(cadence: String, at: Long?, now: Long): String {
     val d = Instant.ofEpochMilli(at ?: now).atZone(codexZone)
     val kind = mapOf(
@@ -94,7 +113,13 @@ fun cadenceLine(cadence: String, at: Long?, now: Long): String {
         "monthly" to "month"
     ).getValue(cadence)
     return ruleLine(
-        Rule(kind, d.dayOfWeek.value % 7, d.dayOfMonth, if (at == null) 9 else d.hour, if (at == null) 0 else d.minute)
+        Rule(
+            kind,
+            d.dayOfWeek.value % DAYS_PER_WEEK,
+            d.dayOfMonth,
+            if (at == null) DEFAULT_HOUR else d.hour,
+            if (at == null) 0 else d.minute
+        )
     )
 }
 
@@ -108,7 +133,8 @@ fun cadenceOf(text: String?, at: Long?, now: Long): String {
     val d = Instant.ofEpochMilli(at).atZone(codexZone).toLocalDate()
     if (r.kind == "dow") return if (r.dow == jsDow(d)) "weekly" else "custom"
     // A rule on the 31st reads as monthly on the clamped last day of a shorter month.
-    return if (r.dom == d.dayOfMonth || (d.dayOfMonth == d.lengthOfMonth() && r.dom >= d.dayOfMonth)) "monthly" else "custom"
+    val clamped = d.dayOfMonth == d.lengthOfMonth() && r.dom >= d.dayOfMonth
+    return if (r.dom == d.dayOfMonth || clamped) "monthly" else "custom"
 }
 
 // The text with its repeat rule moved to a new due time, or null when it has no simple rule or nothing changes.
@@ -145,7 +171,8 @@ fun skipTarget(row: Row, now: Long): Long? {
 fun nextRepeat(row: Row, now: Long, rows: List<Row>): Repeat? {
     val at = skipTarget(row, now) ?: return null
     val dup = rows.any {
-        it.profile == row.profile && it.id != row.id && !it.deleted && it.status == "open" && it.title == row.title && it.text == row.text && it.at == at
+        it.profile == row.profile && it.id != row.id && !it.deleted && it.status == "open" &&
+            it.title == row.title && it.text == row.text && it.at == at
     }
     return if (dup) null else Repeat(row.title ?: "", row.text!!, at)
 }

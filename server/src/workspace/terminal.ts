@@ -20,23 +20,27 @@ export function createTerminal(chat: string, cwd: string) {
   let n = 1;
   while (used.has(label(n))) n++;
   const utf8 = new TextDecoder();
-  const t: Term = { id: String(++seq), chat, name: label(n), proc: null!, out: null!, socks: new Set() };
-  t.out = new OutputBuffer(MAX, 10, (d) => t.socks.forEach((ws) => ws.readyState === OPEN && ws.send(d)));
-  t.proc = Bun.spawn([shell, '-l'], {
+  const id = String(++seq);
+  const socks = new Set<Peer>();
+  const out = new OutputBuffer(MAX, 10, (d) => {
+    for (const ws of socks) if (ws.readyState === OPEN) ws.send(d);
+  });
+  const proc = Bun.spawn([shell, '-l'], {
     cwd,
     env: { ...process.env, TERM: 'xterm-256color' },
     terminal: {
       cols: 80,
       rows: 24,
       data(_term, bytes) {
-        t.out.push(utf8.decode(bytes, { stream: true }));
+        out.push(utf8.decode(bytes, { stream: true }));
       },
     },
   });
+  const t: Term = { id, chat, name: label(n), proc, out, socks };
   void t.proc.exited.then(() => {
     t.out.dispose();
     terms.delete(t.id);
-    t.socks.forEach((ws) => ws.close(TERM_GONE));
+    for (const ws of t.socks) ws.close(TERM_GONE);
   });
   terms.set(t.id, t);
   return { id: t.id, name: t.name };
@@ -54,7 +58,9 @@ export function closeTerminal(id: string) {
   return { ok: true };
 }
 
-export const closeTerminals = (chat: string) => listTerminals(chat).forEach((t) => closeTerminal(t.id));
+export const closeTerminals = (chat: string) => {
+  for (const t of listTerminals(chat)) closeTerminal(t.id);
+};
 
 export function attachTerminal(ws: Peer, id: string) {
   const t = terms.get(id);

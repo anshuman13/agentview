@@ -15,10 +15,17 @@ export type Msg = {
   sessionId?: string;
 };
 
+// Placeholders until chrome.ts sets the real handlers.
 export const events = {
-  opened: async () => {},
-  message: (_: Msg) => {},
-  closed: () => {},
+  opened: async () => {
+    /* set by chrome.ts */
+  },
+  message: (_: Msg) => {
+    /* set by chrome.ts */
+  },
+  closed: () => {
+    /* set by chrome.ts */
+  },
 };
 
 let cdp: WebSocket | null = null;
@@ -34,7 +41,7 @@ export const connected = () => cdp !== null;
 
 export function broadcast(m: object) {
   const s = JSON.stringify(m);
-  viewers.forEach((v) => v.readyState === WebSocket.OPEN && v.send(s));
+  for (const v of viewers) if (v.readyState === WebSocket.OPEN) v.send(s);
 }
 
 export function sendState(ws: Peer) {

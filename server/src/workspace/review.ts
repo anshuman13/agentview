@@ -33,8 +33,10 @@ async function intact({ repo, worktree, branch }: ChatRun) {
 // The worktree of a run once it has passed the check above, with the environment that pins git to the checked gitdir.
 export async function runWorktree(run: ChatRun) {
   const gitDir = await intact(run).catch(() => undefined);
-  if (!gitDir) throw new ReviewError(409, 'The worktree was changed');
-  return { cwd: run.worktree!, env: { GIT_DIR: gitDir, GIT_WORK_TREE: run.worktree! } };
+  // intact only finds a gitdir for a run with a worktree.
+  const { worktree } = run;
+  if (!gitDir || !worktree) throw new ReviewError(409, 'The worktree was changed');
+  return { cwd: worktree, env: { GIT_DIR: gitDir, GIT_WORK_TREE: worktree } };
 }
 
 // A nested repository (listed as its own dir at any depth) would run its own config (filters) when git adds or inspects it.
@@ -59,7 +61,9 @@ const subjectOf = (run: ChatRun) => (run.rounds.at(-1)?.line || run.title).repla
 export async function approveRun(run: ChatRun) {
   const { cwd, env } = await runWorktree(run);
   const git = (args: string[]) => safeGit(cwd, args, undefined, env);
-  const branch = run.branch!;
+  // runWorktree has checked that the run has a repo and a branch.
+  const { branch, repo } = run;
+  if (!branch || !repo) throw new ReviewError(409, 'The worktree was changed');
   const subject = subjectOf(run);
   await refuseNested(git, cwd);
   if ((await git(['status', '--porcelain', '--ignore-submodules=all'])).trim()) {
@@ -71,7 +75,7 @@ export async function approveRun(run: ChatRun) {
   if (remote !== head) await git(['push', '-u', 'origin', `refs/heads/${branch}`]);
   const base = (await defaultBase(cwd, env)).replace(/^origin\//, '');
   return (
-    (await prForBranch(run.repo!, branch)) ??
-    (await openPr(run.repo!, branch, base, subject, `Opened from the scheduled job ${run.title}.`))
+    (await prForBranch(repo, branch)) ??
+    (await openPr(repo, branch, base, subject, `Opened from the scheduled job ${run.title}.`))
   );
 }

@@ -430,7 +430,7 @@ describe('routes', () => {
   });
 
   it('logs a 500 with the route and the error', async () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mocks.listRepos.mockRejectedValueOnce(new Error('disk gone'));
     await call('GET', '/api/repos');
     expect(
@@ -589,7 +589,7 @@ describe('routes', () => {
     store.saveSample('alt', { rate_limits: { five_hour: { utilization: 20, resets_at: at } } }, now);
     store.saveSample('codex', { rate_limits: { five_hour: { utilization: 70, resets_at: at } } }, now);
     const chats: Record<string, 'claude' | 'codex' | 'openrouter'> = { cl: 'claude', cx: 'codex', or: 'openrouter' };
-    const of = vi.spyOn(registry, 'providerOf').mockImplementation((id) => chats[id!] ?? 'claude');
+    const of = vi.spyOn(registry, 'providerOf').mockImplementation((id) => chats[id ?? ''] ?? 'claude');
     const acct = vi.spyOn(accounts, 'chatAccount').mockImplementation((id) => (id === 'cl' ? 'alt' : undefined));
     const why = async (q: string) => (await call('GET', `/api/helpers?agents=1&${q}`)).json.why as string;
     const r = {
@@ -610,11 +610,12 @@ describe('routes', () => {
 
   it('serves and toggles connectors through the chat provider strategy', async () => {
     const chats: Record<string, 'claude' | 'codex' | 'openrouter'> = { cx: 'codex', or: 'openrouter' };
-    const of = vi.spyOn(registry, 'providerOf').mockImplementation((id) => chats[id!] ?? 'claude');
+    const of = vi.spyOn(registry, 'providerOf').mockImplementation((id) => chats[id ?? ''] ?? 'claude');
     const groups = [
       { label: 'ChatGPT apps', connectors: [{ id: 'gh', name: 'GitHub', status: 'connected', enabled: true }] },
     ];
-    const codex = registry.provider('codex').connectors!;
+    const codex = registry.provider('codex').connectors;
+    if (!codex) throw new Error('codex has no connectors');
     const list = vi.spyOn(codex, 'list').mockResolvedValue(groups as never);
     const toggle = vi.spyOn(codex, 'toggle').mockResolvedValue(true);
     const r = {

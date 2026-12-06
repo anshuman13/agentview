@@ -40,7 +40,8 @@ import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
-// One agent's report, prompt and steps (web/src/sessions/AgentsPane.tsx), and the list of the chat's sub-agents shown in the Chat sheet. Not a tab.
+// One agent's report, prompt and steps (web/src/sessions/AgentsPane.tsx), and the list of the chat's sub-agents shown
+// in the Chat sheet. Not a tab.
 @Composable
 fun AgentScreen(hub: Hub, id: String, onBack: () -> Unit, onOpenAgent: (String) -> Unit) {
     val view by hub.transcript.view.collectAsStateWithLifecycle()
@@ -134,7 +135,8 @@ fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (Strin
             a.info?.progress?.let { item { Text(it, pad, style = Type.subheadline, color = av.fg) } }
             item {
                 Text(
-                    "Last activity ${elapsed(now - a.lastAt)} ago" + if (a.lastStep.isNotEmpty()) " · ${a.lastStep}" else "",
+                    "Last activity ${elapsed(now - a.lastAt)} ago" +
+                        if (a.lastStep.isNotEmpty()) " · ${a.lastStep}" else "",
                     pad,
                     style = Type.footnote,
                     color = av.fgMuted

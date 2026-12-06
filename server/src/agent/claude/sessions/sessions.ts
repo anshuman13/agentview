@@ -62,7 +62,9 @@ export function lastMessageTime(tail: string) {
     try {
       const e = JSON.parse(lines[i]);
       if ((e.type === 'user' || e.type === 'assistant') && e.timestamp) return Date.parse(e.timestamp) || null;
-    } catch {}
+    } catch {
+      // A torn or partial line is skipped.
+    }
   }
   return null;
 }
@@ -94,7 +96,9 @@ export function ownBranch(tail: string) {
     try {
       const b = JSON.parse(lines[i]).gitBranch;
       if (b) return b as string;
-    } catch {}
+    } catch {
+      // A torn or partial line is skipped.
+    }
   }
   return undefined;
 }

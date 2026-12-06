@@ -34,17 +34,16 @@ describe('transcript sync', () => {
       type === 'user' ? { role: 'user', content: text } : { role: 'assistant', content: [{ type: 'text', text }] };
     return {
       uuid,
-      text:
-        JSON.stringify({
-          type,
-          uuid,
-          parentUuid: parent,
-          sessionId,
-          cwd,
-          isSidechain: false,
-          timestamp: new Date(1_800_000_000_000 + n * 1000).toISOString(),
-          message,
-        }) + '\n',
+      text: `${JSON.stringify({
+        type,
+        uuid,
+        parentUuid: parent,
+        sessionId,
+        cwd,
+        isSidechain: false,
+        timestamp: new Date(1_800_000_000_000 + n * 1000).toISOString(),
+        message,
+      })}\n`,
     };
   };
   const texts = (s: AgentSession) =>
@@ -128,7 +127,7 @@ describe('transcript sync', () => {
     mkdirSync(wf, { recursive: true });
     writeFileSync(
       journal,
-      JSON.stringify({ type: 'started', key: 'k1', agentId: 'a1', label: 'impl', phase: 'build' }) + '\n',
+      `${JSON.stringify({ type: 'started', key: 'k1', agentId: 'a1', label: 'impl', phase: 'build' })}\n`,
     );
     await sync();
     expect(sent).toEqual([]);
@@ -153,8 +152,8 @@ describe('transcript sync', () => {
       timestamp: new Date(1_800_000_100_000).toISOString(),
       message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] },
     };
-    writeFileSync(path.join(wf, 'agent-a1.jsonl'), JSON.stringify(step) + '\n');
-    appendFileSync(journal, JSON.stringify({ type: 'result', key: 'k1', agentId: 'a1', result: 'Built' }) + '\n');
+    writeFileSync(path.join(wf, 'agent-a1.jsonl'), `${JSON.stringify(step)}\n`);
+    appendFileSync(journal, `${JSON.stringify({ type: 'result', key: 'k1', agentId: 'a1', result: 'Built' })}\n`);
     sent.length = 0;
     await sync();
     const ids = sent.map((m) => m.type === 'event' && m.event.id);

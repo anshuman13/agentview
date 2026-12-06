@@ -32,7 +32,8 @@ class BuildHeadScreenshotTest {
 
     @Test fun buildHead() {
         var theme by mutableStateOf("light")
-        val task = "Clean up the session list (user, 27 Nov 21:52): (1) a chat subtitle shows a helper branch, (2) idle rows need a ring dot"
+        val task = "Clean up the session list (user, 27 Nov 21:52): (1) a chat subtitle shows a helper branch, " +
+            "(2) idle rows need a ring dot"
         rule.setContent {
             AgentViewTheme(theme) {
                 Column(Modifier.fillMaxSize().background(av.bg)) {

@@ -40,7 +40,7 @@ export function dropDue(rows: UnassignedRow[], meetings: UnassignedMeeting[], no
 export function recentDrops(rows: UnassignedRow[], now: number): string[] {
   return rows
     .filter((r) => r.status === 'dismissed' && hasTag(r.tags, DROPPED) && r.since != null && r.since >= now - WEEK)
-    .sort((a, b) => b.since! - a.since!)
+    .sort((a, b) => (b.since ?? 0) - (a.since ?? 0))
     .map((r) => r.key);
 }
 
@@ -58,17 +58,16 @@ export function unassignedGroups(rows: UnassignedRow[], meetings: UnassignedMeet
       continue;
     }
     let g = groups.get(m.key);
-    if (!g)
-      groups.set(
-        m.key,
-        (g = {
-          meeting: m.key,
-          title: m.title,
-          at: m.starts_at,
-          keys: [],
-          old: m.starts_at != null && m.starts_at < now - WEEK,
-        }),
-      );
+    if (!g) {
+      g = {
+        meeting: m.key,
+        title: m.title,
+        at: m.starts_at,
+        keys: [],
+        old: m.starts_at != null && m.starts_at < now - WEEK,
+      };
+      groups.set(m.key, g);
+    }
     g.keys.push(r.key);
   }
   const out = [...groups.values()].sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity));

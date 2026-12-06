@@ -1,6 +1,6 @@
-import { errText } from '../../../shared/util.js';
 import { provider, providerIds } from '../agent/registry.js';
 import type { UsageSource } from '../agent/types.js';
+import { log } from '../log.js';
 import { saveSample, type UsageKey } from './store.js';
 
 const EVERY_MS = 5 * 60_000;
@@ -13,7 +13,7 @@ export async function sampleAll(sources: UsageSource[] = providerIds().map((p) =
         const raw = await u.sample(key);
         if (raw) saveSample(key, raw);
       } catch (err) {
-        console.error(`usage sample ${key}:`, errText(err));
+        log('usage', `sample ${key}`, err);
       }
     }
   }

@@ -74,9 +74,9 @@ function batches(m: MarketData, contracts: Contract[], lastDays: (string | null)
     const period = historyPeriod(lastDays[i], today);
     return period ? [{ conid: c.conid, secType: c.secType, exchange: c.exchange, period }] : [];
   });
-  const earnings = m.watchlist
-    .filter((e) => e.conid != null && earningsDue(e, m.earnings[e.symbol], now))
-    .map((e) => e.conid!);
+  const earnings = m.watchlist.flatMap((e) =>
+    e.conid != null && earningsDue(e, m.earnings[e.symbol], now) ? [e.conid] : [],
+  );
   const n = Math.max(
     Math.ceil(snapshots.length / SNAPSHOTS),
     Math.ceil(histories.length / HISTORIES),

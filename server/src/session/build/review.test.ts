@@ -2,7 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { ChatEvent } from '../../../../shared/protocol.js';
+import type { AgentSession } from '../session.js';
 import { Review, STALE, hunksOf, undoHunk } from './review.js';
+
+type ReviewEvent = Extract<ChatEvent, { kind: 'review' }>;
 
 const before = 'a\nb\nc\nd\ne\n';
 const now = 'a\nB\nc\nd\nE\nf\n';
@@ -23,7 +27,8 @@ describe('undoHunk', () => {
 
   it('finds the hunk after another one was undone', () => {
     const hunks = hunksOf(before, now);
-    const left = undoHunk(before, now, hunks, 0)!;
+    const left = undoHunk(before, now, hunks, 0);
+    if (left === null) throw new Error('hunk 0 did not undo');
     hunks[0].state = 'undone';
     expect(undoHunk(before, left, hunks, 1)).toBe(before);
   });
@@ -42,7 +47,8 @@ describe('undoHunk', () => {
     const a = 'x\nQ\nx\nQ\nx\n';
     const b = 'x\nZ\nx\nZ\nx\n';
     const hunks = hunksOf(a, b);
-    const left = undoHunk(a, b, hunks, 0)!;
+    const left = undoHunk(a, b, hunks, 0);
+    if (left === null) throw new Error('hunk 0 did not undo');
     hunks[0].state = 'undone';
     expect(undoHunk(a, left, hunks, 1)).toBe(a);
   });
@@ -51,23 +57,23 @@ describe('undoHunk', () => {
 describe('Review undo of a created file', () => {
   const run = async (edit: boolean) => {
     const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
-    const events: any[] = [];
+    const events: ReviewEvent[] = [];
     const said: string[] = [];
-    const s: any = {
+    const s = {
       cwd,
       state: { session: { review: true } },
-      pushEvent: (e: any) => events.push(e),
+      pushEvent: (e: ReviewEvent) => events.push(e),
       eventById: (id: string) => events.find((e) => e.id === id),
-      emit() {},
+      emit: () => undefined,
       system: (t: string) => said.push(t),
-    };
+    } as unknown as AgentSession;
     const review = new Review(s);
     review.capture(path.join(cwd, 'new.txt'));
     writeFileSync(path.join(cwd, 'new.txt'), 'x');
     review.finish();
     if (edit) writeFileSync(path.join(cwd, 'new.txt'), 'x and more');
     review.act(events[0].id, 'undo', 'new.txt');
-    await (review as any).chain;
+    await (review as unknown as { chain: Promise<unknown> }).chain;
     return { gone: !existsSync(path.join(cwd, 'new.txt')), said };
   };
 
@@ -83,8 +89,12 @@ describe('Review undo of a created file', () => {
 describe('Review of a large change', () => {
   it('sends a file with over 400 changed lines without hunks, to keep only', () => {
     const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
-    const events: any[] = [];
-    const s: any = { cwd, state: { session: { review: true } }, pushEvent: (e: any) => events.push(e) };
+    const events: ReviewEvent[] = [];
+    const s = {
+      cwd,
+      state: { session: { review: true } },
+      pushEvent: (e: ReviewEvent) => events.push(e),
+    } as unknown as AgentSession;
     const review = new Review(s);
     writeFileSync(path.join(cwd, 'big.txt'), 'a\n');
     review.capture(path.join(cwd, 'big.txt'));

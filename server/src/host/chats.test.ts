@@ -25,12 +25,21 @@ vi.mock('../session/build/subChats.js', () => ({
 }));
 const linkSpawned = vi.fn(async () => ({}));
 vi.mock('../session/build/spawned.js', () => ({ linkSpawned }));
-vi.mock('./watchFiles.js', () => ({ watchFiles: () => ({ close() {} }) }));
+vi.mock('./watchFiles.js', () => ({
+  watchFiles: () => ({
+    close() {
+      /* nothing to stop */
+    },
+  }),
+}));
 vi.mock('../agent/registry.js', () => {
   const real = realRegistry;
   return {
     ...real,
-    provider: (id: Parameters<typeof real.provider>[0]) => ({ ...real.provider(id), verifyLimits: async () => {} }),
+    provider: (id: Parameters<typeof real.provider>[0]) => ({
+      ...real.provider(id),
+      verifyLimits: async () => undefined,
+    }),
   };
 });
 
@@ -43,14 +52,21 @@ const { jobRepo } = await import('../workspace/testRepo.js');
 const { buildChat, chatTool, createChat, endRun, jobChat, openSaved, pendingSpawns, reviewJob } = await import(
   './chats.js'
 );
-const { AgentSession } = await import('../session/session.js');
+await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
+
+// The value, or a failed test when it is missing.
+function must<T>(v: T | undefined): T {
+  if (v === undefined) throw new Error('expected a value');
+  return v;
+}
+const chatOf = (id: string) => must(live.get(id)).chat;
 
 const unattended = (chat: { driver: unknown }) => (chat.driver as { unattended: boolean }).unattended;
 
 beforeEach(() => {
-  vi.spyOn(ClaudeDriver.prototype, 'start').mockImplementation(() => {});
-  vi.spyOn(CodexDriver.prototype, 'start').mockImplementation(() => {});
+  vi.spyOn(ClaudeDriver.prototype, 'start').mockImplementation(() => undefined);
+  vi.spyOn(CodexDriver.prototype, 'start').mockImplementation(() => undefined);
   for (const r of mocks.runs.list().slice()) mocks.runs.end(r.id, 'test');
 });
 
@@ -74,7 +90,7 @@ describe('jobChat', () => {
       repo: '/r',
       paseo: true,
     });
-    const run = mocks.runs.list().find((r) => r.state !== 'done')!;
+    const run = must(mocks.runs.list().find((r) => r.state !== 'done'));
     expect(run).toMatchObject({
       kind: 'job',
       chatId: id,
@@ -86,7 +102,7 @@ describe('jobChat', () => {
       paseo: true,
       provider: 'claude',
     });
-    const chat = live.get(id)!.chat;
+    const chat = chatOf(id);
     expect(unattended(chat)).toBe(true);
     expect(chat.title).toBe('Fix the test');
     await waitFor(() =>
@@ -109,7 +125,7 @@ describe('jobChat', () => {
       provider: 'codex',
       account: 'alt',
     });
-    const chat = live.get(id)!.chat;
+    const chat = chatOf(id);
     expect(chat.driver.provider).toBe('codex');
     expect(unattended(chat)).toBe(true);
     expect(mocks.runs.list().find((r) => r.chatId === id)).toMatchObject({ provider: 'codex', jobId: 'j4' });
@@ -122,7 +138,7 @@ describe('jobChat', () => {
     });
     const switched = vi.spyOn(ClaudeDriver.prototype, 'setAccount');
     try {
-      const picked = live.get(
+      const picked = chatOf(
         await jobChat({
           op: 'job',
           cwd: '/tmp',
@@ -134,12 +150,12 @@ describe('jobChat', () => {
           paseo: false,
           account: 'alt',
         }),
-      )!.chat.driver as InstanceType<typeof ClaudeDriver>;
+      ).driver as InstanceType<typeof ClaudeDriver>;
       expect(started[0]).toBe('alt');
       expect(picked.limitHit(Date.now() + 60_000)).toBeNull();
       expect(picked.account).toBe('alt');
       expect(switched).not.toHaveBeenCalled();
-      const auto = live.get(
+      const auto = chatOf(
         await jobChat({
           op: 'job',
           cwd: '/tmp',
@@ -150,7 +166,7 @@ describe('jobChat', () => {
           repo: '/r',
           paseo: false,
         }),
-      )!.chat.driver as InstanceType<typeof ClaudeDriver>;
+      ).driver as InstanceType<typeof ClaudeDriver>;
       expect((auto as unknown as { pinned: boolean }).pinned).toBe(false);
     } finally {
       switched.mockRestore();
@@ -200,7 +216,7 @@ describe('buildChat', () => {
   it('links the build chat to the calling chat once its first session id is set', async () => {
     linkSpawned.mockClear();
     const id = await buildChat(PROJECT, '/build a small thing', 'parent-1');
-    const chat = live.get(id)!.chat;
+    const chat = chatOf(id);
     chat.setSession({ sessionId: 'child-1' });
     chat.setSession({ sessionId: 'child-2' });
     expect<unknown>(linkSpawned.mock.calls).toEqual([['child-1', 'parent-1']]);
@@ -209,7 +225,7 @@ describe('buildChat', () => {
 
   it('records nothing for a build without a calling chat', async () => {
     linkSpawned.mockClear();
-    const chat = live.get(await buildChat(PROJECT, '/build a small thing'))!.chat;
+    const chat = chatOf(await buildChat(PROJECT, '/build a small thing'));
     chat.setSession({ sessionId: 'child-3' });
     expect(linkSpawned).not.toHaveBeenCalled();
   });
@@ -230,7 +246,7 @@ describe('buildChat', () => {
   it("starts the build chat on the calling chat's provider", async () => {
     const parent = await createChat(PROJECT, undefined, '', false, 'codex');
     parent.setSession({ sessionId: 'codex-parent' });
-    const chat = live.get(await buildChat(PROJECT, '/build a small thing', 'codex-parent'))!.chat;
+    const chat = chatOf(await buildChat(PROJECT, '/build a small thing', 'codex-parent'));
     expect(chat.driver.provider).toBe('codex');
   });
 });
@@ -251,7 +267,7 @@ describe('reviewJob', () => {
       worktree,
       branch,
     });
-    return { fx, chat, id, run: mocks.runs.get(id)! };
+    return { fx, chat, id, run: must(mocks.runs.get(id)) };
   }
 
   it('closes the chat, removes the worktree and ends an empty run as No changes', async () => {

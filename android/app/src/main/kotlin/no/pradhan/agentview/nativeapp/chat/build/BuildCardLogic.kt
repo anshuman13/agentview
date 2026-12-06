@@ -10,7 +10,14 @@ sealed interface BuildCardOpen {
     data class Session(val id: String) : BuildCardOpen
 }
 
-data class BuildCardText(val title: String, val status: String, val tasks: String, val round: String, val open: BuildCardOpen?, val found: Boolean)
+data class BuildCardText(
+    val title: String,
+    val status: String,
+    val tasks: String,
+    val round: String,
+    val open: BuildCardOpen?,
+    val found: Boolean
+)
 
 private val STATUS = mapOf(
     "spec" to "Writing spec",
@@ -34,14 +41,15 @@ private fun taskText(b: SpawnedBuild) = when {
     else -> "${b.total} tasks"
 }
 
-// web buildCardLogic.ts buildCard: the card for the index-th start_build call, matched by the chat id its result names, else by order.
+// web buildCardLogic.ts buildCard: the card for the index-th start_build call, matched by the chat id its result names,
+// else by order.
 fun buildCard(spec: String, request: String, result: String?, index: Int, builds: List<SpawnedBuild>): BuildCardText {
     val title = if (spec.isNotEmpty()) {
         specSlug(spec)
     } else {
         request.split(Regex("\\s+")).filter {
             it.isNotEmpty()
-        }.take(6).joinToString(" ")
+        }.take(REQUEST_WORDS).joinToString(" ")
     }
     val chat = result?.let { newChat.find(it)?.groupValues?.get(1) }
     val build = chat?.let { c -> builds.find { it.chatId == c } } ?: builds.getOrNull(index)
@@ -56,11 +64,19 @@ fun buildCard(spec: String, request: String, result: String?, index: Int, builds
     )
 }
 
-data class BuildRow(val sessionId: String, val chatId: String?, val title: String, val status: String, val needs: Boolean, val meta: String)
+data class BuildRow(
+    val sessionId: String,
+    val chatId: String?,
+    val title: String,
+    val status: String,
+    val needs: Boolean,
+    val meta: String
+)
 
 fun openBuilds(builds: List<SpawnedBuild>) = builds.filter { it.state != "done" && it.state != "stopped" }
 
-// web buildCardLogic.ts buildRows: every build a chat started, finished ones too, as indented rows under its Sessions row.
+// web buildCardLogic.ts buildRows: every build a chat started, finished ones too, as indented rows under its Sessions
+// row.
 fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
     BuildRow(
         b.sessionId,
@@ -78,3 +94,5 @@ fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
         }.joinToString(" · ")
     )
 }
+
+private const val REQUEST_WORDS = 6

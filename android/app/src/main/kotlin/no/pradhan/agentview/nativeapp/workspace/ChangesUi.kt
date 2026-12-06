@@ -64,6 +64,9 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 
+private const val REFRESH_DEBOUNCE_MS = 300L
+private const val REFRESH_POLL_MS = 30_000L
+
 private class GitOps(val hub: Hub, val cwd: String, private val reload: () -> Unit, val onDiscard: (List<GitFile>) -> Unit, val viewed: Map<String, String>, val hashes: Map<String, String>, val toggleViewed: (GitFile) -> Unit, val onReview: (GitFile) -> Unit) {
     fun isViewed(f: GitFile) = rowKey(f) in viewed
     fun canView(f: GitFile) = hashes[rowKey(f)] != null
@@ -77,7 +80,8 @@ private class GitOps(val hub: Hub, val cwd: String, private val reload: () -> Un
     }
 }
 
-// Source Control (web/src/workspace/changes/Changes.tsx): branch, commit box, staged and unstaged files, a file opens as its diff.
+// Source Control (web/src/workspace/changes/Changes.tsx): branch, commit box, staged and unstaged files, a file opens
+// as its diff.
 @Composable
 fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
     val shownId by hub.store.state.select { it.shownId }
@@ -155,16 +159,17 @@ fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
     }
     val pick = rememberSaveable(chat) { mutableStateOf<String?>(null) }
     val (commitLoad, _) = rememberLoad(chat, pick.value, hideWs) { pick.value?.let { hub.commitDiff(it, hideWs) } }
-    // A file the agent or watcher reports changed refreshes after the burst; the slow poll catches git commands run outside.
+    // A file the agent or watcher reports changed refreshes after the burst; the slow poll catches git commands run
+    // outside.
     LaunchedEffect(hub, chat) {
         hub.fileChanged.collectLatest {
-            delay(300)
+            delay(REFRESH_DEBOUNCE_MS)
             reload()
         }
     }
     WhileStarted(chat) {
         while (true) {
-            delay(30_000)
+            delay(REFRESH_POLL_MS)
             reload()
         }
     }
@@ -392,9 +397,15 @@ private fun LazyListScope.changesSection(changes: List<GitFile>, ops: GitOps) {
 // The commit picked in "Committed since <base>" and its loaded files; null shows all of the branch.
 private class Picked(val hash: MutableState<String?>, val load: Loaded<BranchDiff?>)
 
-private class DiffMenu(val hideWs: Boolean, val setHideWs: (Boolean) -> Unit, val scope: String?, val setScope: (String?) -> Unit)
+private class DiffMenu(
+    val hideWs: Boolean,
+    val setHideWs: (Boolean) -> Unit,
+    val scope: String?,
+    val setScope: (String?) -> Unit
+)
 
-// Claude Code's Commits list: "All changes", then each commit with its sha and age; a picked commit shows only its files.
+// Claude Code's Commits list: "All changes", then each commit with its sha and age; a picked commit shows only its
+// files.
 private fun LazyListScope.committedSection(
     b: BranchDiff,
     branch: String?,
@@ -439,7 +450,8 @@ private fun LazyListScope.committedSection(
                     "expand-all",
                     {
                         close()
-                        shownPatch.value = (if (pick == null) b else picked.load.data)?.files?.map { it.path } ?: emptyList()
+                        val shown = if (pick == null) b else picked.load.data
+                        shownPatch.value = shown?.files?.map { it.path } ?: emptyList()
                     }
                 )
                 MenuSeparator()

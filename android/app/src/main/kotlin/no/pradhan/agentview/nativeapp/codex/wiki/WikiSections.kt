@@ -43,6 +43,9 @@ import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LayoutRow
 
+private const val LOOK_SHOWN = 3
+private const val SUMMARY_LINES = 3
+
 internal const val CLAIMS_SHOWN = 50
 
 // Search results on the wiki index: Pages, Claims (50 at a time) and Notes, or an empty state with Ask.
@@ -147,7 +150,7 @@ internal fun LazyListScope.needsLookSection(
     }
     if (look.open && stale.isNotEmpty()) {
         item { SectionHeader("Stale", stale.size.toString()) }
-        lazyGroup(if (look.allStale) stale else stale.take(3), key = { "stale:${it.key}" }) { f ->
+        lazyGroup(if (look.allStale) stale else stale.take(LOOK_SHOWN), key = { "stale:${it.key}" }) { f ->
             ListRow(
                 f.str("text") ?: "",
                 staleMeta(f, titles[f.str("page_id")], now),
@@ -168,7 +171,7 @@ internal fun LazyListScope.needsLookSection(
                 }
             )
         }
-        if (!look.allStale && stale.size > 3) {
+        if (!look.allStale && stale.size > LOOK_SHOWN) {
             item {
                 ShowAll(stale.size, onAllStale)
             }
@@ -176,14 +179,14 @@ internal fun LazyListScope.needsLookSection(
     }
     if (look.open && drift.isNotEmpty()) {
         item { SectionHeader("Maybe changed", drift.size.toString()) }
-        lazyGroup(if (look.allDrift) drift else drift.take(3), key = { "drift:${it.fact.key}" }) { r ->
+        lazyGroup(if (look.allDrift) drift else drift.take(LOOK_SHOWN), key = { "drift:${it.fact.key}" }) { r ->
             ListRow(
                 r.fact.str("text") ?: "",
                 driftMeta(r, titles[r.fact.str("page_id")], now),
                 onClick = { onClaim(r.fact) }
             )
         }
-        if (!look.allDrift && drift.size > 3) {
+        if (!look.allDrift && drift.size > LOOK_SHOWN) {
             item {
                 ShowAll(drift.size, onAllDrift)
             }
@@ -303,7 +306,8 @@ private fun PageMenu(
     }
 }
 
-// The top of a wiki page: title and menu, claim count, summary (tap for all of it), Propose or Remember, and the pending banner.
+// The top of a wiki page: title and menu, claim count, summary (tap for all of it), Propose or Remember, and the
+// pending banner.
 @Composable
 internal fun WikiPageHead(
     page: Row,
@@ -342,7 +346,7 @@ internal fun WikiPageHead(
                 },
                 style = Type.body,
                 color = av.fg,
-                maxLines = if (summaryOpen) Int.MAX_VALUE else 3,
+                maxLines = if (summaryOpen) Int.MAX_VALUE else SUMMARY_LINES,
                 overflow = TextOverflow.Ellipsis
             )
         }

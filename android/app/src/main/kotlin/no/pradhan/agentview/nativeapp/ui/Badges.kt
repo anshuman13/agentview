@@ -27,6 +27,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 
+private const val PULSE_MIN_ALPHA = 0.6f
+private const val PULSE_DURATIONS = 6
+
 enum class Status { Neutral, Ok, Warn, Err, Run, Agent, Info }
 
 @Composable
@@ -145,7 +148,8 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
     val scale = remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
     val pulse = if (pulses(state, scale)) {
         val t = rememberInfiniteTransition(label = "dot")
-        t.animateFloat(1f, 0.6f, infiniteRepeatable(tween(Tokens.dur * 6), RepeatMode.Reverse), label = "pulse").value
+        val spec = infiniteRepeatable<Float>(tween(Tokens.dur * PULSE_DURATIONS), RepeatMode.Reverse)
+        t.animateFloat(1f, PULSE_MIN_ALPHA, spec, label = "pulse").value
     } else {
         1f
     }

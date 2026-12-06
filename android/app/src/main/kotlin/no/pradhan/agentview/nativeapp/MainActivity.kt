@@ -74,7 +74,9 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("agentview", 0)
         val asked = prefs.getBoolean("notifyAsked", false)
         if (force) {
-            if (Build.VERSION.SDK_INT >= 33 && (!asked || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                (!asked || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))
+            ) {
                 prefs.edit().putBoolean("notifyAsked", true).apply()
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
@@ -84,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     ).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
                 )
             }
-        } else if (Build.VERSION.SDK_INT >= 33 && !hub.notifier.granted() && !asked) {
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hub.notifier.granted() && !asked) {
             prefs.edit().putBoolean("notifyAsked", true).apply()
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -104,7 +106,13 @@ class MainActivity : ComponentActivity() {
         parseDeepLink(intent.dataString)?.let { hub.link.value = it }
         intent.getStringExtra(
             "fixture"
-        )?.let { hub.loadFixture(it, intent.getStringExtra("fixtureStream"), intent.getLongExtra("chunkMs", 100)) }
+        )?.let {
+            hub.loadFixture(
+                it,
+                intent.getStringExtra("fixtureStream"),
+                intent.getLongExtra("chunkMs", FIXTURE_CHUNK_MS)
+            )
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -119,3 +127,5 @@ class MainActivity : ComponentActivity() {
         return SharedItem(text, intent.getStringExtra(Intent.EXTRA_SUBJECT), images)
     }
 }
+
+private const val FIXTURE_CHUNK_MS = 100L

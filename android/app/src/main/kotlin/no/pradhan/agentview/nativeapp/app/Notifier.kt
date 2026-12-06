@@ -37,13 +37,18 @@ const val EXTRA_ANSWER = "answer"
 const val ANSWER_LABEL_MAX = 20
 const val KEY_REPLY = "reply"
 
-// Notifications while the app is in the background (web/src/app/notify.ts) and the ongoing list of chats that wait for you.
+// Notifications while the app is in the background (web/src/app/notify.ts) and the ongoing list of chats that wait for
+// you.
 class Notifier(private val app: Application) {
     private val manager = NotificationManagerCompat.from(app)
 
     init {
         NoticeKind.entries.forEach { k ->
-            val importance = if (k == NoticeKind.Approval) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT
+            val importance = if (k == NoticeKind.Approval) {
+                NotificationManager.IMPORTANCE_HIGH
+            } else {
+                NotificationManager.IMPORTANCE_DEFAULT
+            }
             manager.createNotificationChannel(NotificationChannel(k.channel, k.label, importance))
         }
         manager.createNotificationChannel(
@@ -62,7 +67,11 @@ class Notifier(private val app: Application) {
         )
     }
 
-    fun granted() = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    fun granted(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        val state = ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS)
+        return state == PackageManager.PERMISSION_GRANTED
+    }
 
     private fun open(link: String, code: Int): PendingIntent {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link), app, MainActivity::class.java)
@@ -74,7 +83,16 @@ class Notifier(private val app: Application) {
         )
     }
 
-    private fun action(op: String, chat: String, id: Int, channel: String, label: String, requestId: String = "", reply: Boolean = false, answer: String = ""): NotificationCompat.Action {
+    private fun action(
+        op: String,
+        chat: String,
+        id: Int,
+        channel: String,
+        label: String,
+        requestId: String = "",
+        reply: Boolean = false,
+        answer: String = ""
+    ): NotificationCompat.Action {
         val intent = Intent(op).setClass(app, NoticeReceiver::class.java)
             .putExtra(
                 EXTRA_ANSWER,
@@ -89,7 +107,8 @@ class Notifier(private val app: Application) {
                 EXTRA_CHANNEL,
                 channel
             ).putExtra(EXTRA_REQUEST, requestId).putExtra(EXTRA_READONLY, AppState.readOnly)
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (reply) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
+        val mutability = if (reply) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or mutability
         val builder = NotificationCompat.Action.Builder(
             0,
             label,
@@ -158,7 +177,8 @@ class Notifier(private val app: Application) {
         }
     }
 
-    // The Set alarm notification of a phone_alarm that arrived with the app in the background; a tap fires the alarm intent.
+    // The Set alarm notification of a phone_alarm that arrived with the app in the background; a tap fires the alarm
+    // intent.
     @android.annotation.SuppressLint("MissingPermission")
     fun alarm(id: String, time: String, label: String, intent: Intent) {
         if (!granted()) return
@@ -189,7 +209,8 @@ class Notifier(private val app: Application) {
 
     private fun runningId(chat: String) = (RUNNING_CHANNEL + chat).hashCode()
 
-    // One ongoing, silent notification per running chat: title, status, elapsed time and Stop, or Allow and Deny for a permission request.
+    // One ongoing, silent notification per running chat: title, status, elapsed time and Stop, or Allow and Deny for a
+    // permission request.
     // The actions answer under their own id, so a failed one does not replace the notification.
     @android.annotation.SuppressLint("MissingPermission")
     fun running(notes: List<RunningNote>) {
@@ -261,7 +282,7 @@ class Notifier(private val app: Application) {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
-            .setContentIntent(open(sessionsLink, WAITING_ID))
+            .setContentIntent(open(SESSIONS_LINK, WAITING_ID))
             .build()
         manager.notify(WAITING_ID, built)
     }

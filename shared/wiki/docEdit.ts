@@ -11,6 +11,6 @@ export function docAskPrompt(path: string, quote: string, ask: string) {
 // Puts an edited block back into the file, keeping the blank lines after it. Null when the file changed under the edit.
 export function replaceBlock(text: string, block: { start: number; raw: string }, value: string): string | null {
   if (text.slice(block.start, block.start + block.raw.length) !== block.raw) return null;
-  const tail = /\s*$/.exec(block.raw)![0];
+  const tail = /\s*$/.exec(block.raw)?.[0] ?? '';
   return text.slice(0, block.start) + value.replace(/\s+$/, '') + tail + text.slice(block.start + block.raw.length);
 }

@@ -15,7 +15,8 @@ test('a failing scan keeps its last success and records the error', async () => 
   ).rejects.toThrow('token expired');
   const [h] = scanHealth(db, ['gmail']);
   expect(h).toMatchObject({ scan: 'slack', counts: { chats: 2 }, error: 'token expired' });
-  expect(h.failed).toBeGreaterThanOrEqual(h.ok!);
+  expect(h.ok).toBeNumber();
+  expect(h.failed).toBeGreaterThanOrEqual(h.ok ?? 0);
   expect(scanHealth(db, ['gmail'])[1]).toEqual({ scan: 'gmail', missing: true });
 });
 
@@ -81,7 +82,10 @@ test('a stalled scan pushes once until it succeeds again', async () => {
   const db = openDb(':memory:');
   const at = (h: number, m = 0) => new Date(2026, 9, 28, h, m).getTime();
   const sent: string[] = [];
-  const push = async (title: string, _: string, body: string) => (sent.push(`${title}: ${body}`), true);
+  const push = async (title: string, _: string, body: string) => {
+    sent.push(`${title}: ${body}`);
+    return true;
+  };
   const check = (t: number) => checkStalls(db, { slack: () => true, gmail: () => false }, at(6), t, push);
   db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(
     'scan:slack',

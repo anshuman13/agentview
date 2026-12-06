@@ -14,6 +14,7 @@ import {
   pickTasks,
   rejectedOf,
   runDoneChecks,
+  type CheckTask,
   type Verdict,
 } from './doneCheck.js';
 import { scanRoutes } from '../routes/scan.js';
@@ -219,6 +220,11 @@ test('closes a task whose PR gh reports merged, leaving open PRs and failing cal
 });
 
 type Tools = { name: string; handler: (a: unknown, extra: unknown) => Promise<unknown> }[];
+const saveTool = (tools: unknown) => {
+  const save = (tools as Tools).find((x) => x.name === 'save_checks');
+  if (!save) throw new Error('no save_checks tool');
+  return save;
+};
 const stub =
   (checks: Verdict[], calls: { prompt: string; names: string[] }[] = [], results = checks.map((c) => c.url ?? '')) =>
   async (prompt: string, tools: unknown, _done: unknown, _profile: unknown, onResult: (text: string) => void) => {
@@ -226,7 +232,7 @@ const stub =
     calls.push({ prompt, names: t.map((x) => x.name) });
     for (const r of results)
       onResult(JSON.stringify([{ type: 'tool_result', content: [{ type: 'text', text: `found ${r}` }] }]));
-    await t.find((x) => x.name === 'save_checks')!.handler({ checks }, {});
+    await saveTool(t).handler({ checks }, {});
   };
 const scanOf = (db: Db, p: string) =>
   JSON.parse(
@@ -380,7 +386,9 @@ test('a second rejection replaces the Maybe done line and keeps the task text', 
   const db = openDb(':memory:');
   item(db, 'notes', { text: 'Call Ola', tags: 'work' });
   const log = console.error;
-  console.error = () => {};
+  console.error = () => {
+    // The rejections this test causes are expected, so their log is silenced.
+  };
   try {
     await doneCheck(
       db,
@@ -415,7 +423,9 @@ test('a task rejected three passes in a row is marked checked, and another verdi
     { id: 'stuck', verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
   ];
   const log = console.error;
-  console.error = () => {};
+  console.error = () => {
+    // The rejections this test causes are expected, so their log is silenced.
+  };
   try {
     await doneCheck(db, 'work', NOW, stub(reject, [], []));
     await doneCheck(db, 'work', NOW + DAY, stub(reject, [], []));
@@ -442,7 +452,9 @@ test('Not done drops the rejected entry, and the kept-open task is not picked or
     { id, verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
   ];
   const log = console.error;
-  console.error = () => {};
+  console.error = () => {
+    // The rejections this test causes are expected, so their log is silenced.
+  };
   try {
     await doneCheck(db, 'work', NOW, stub([...reject('said'), { id: 'other', verdict: 'open' }], [], []));
     expect(get(db, 'said').tags).toBe('work maybe-done');
@@ -589,7 +601,9 @@ test('fails when the model never saves, but still gives every sent task its chec
   const db = openDb(':memory:');
   for (let i = 0; i < 25; i++) item(db, `t${i}`, {});
   let err = '';
-  await doneCheck(db, 'work', NOW, async () => {}).catch((e: Error) => (err = e.message));
+  await doneCheck(db, 'work', NOW, async () => {
+    // A model that never calls save_checks.
+  }).catch((e: Error) => (err = e.message));
   expect(err).toBe('Haiku did not save the done check');
   expect(Object.keys(seen(db)).length).toBe(25);
   item(db, 'new', {});
@@ -607,7 +621,7 @@ test('saves in batches merged by id and keeps what came in when the pass ends wi
     _profile: unknown,
     onResult: (text: string) => void,
   ) => {
-    const save = (tools as Tools).find((x) => x.name === 'save_checks')!;
+    const save = saveTool(tools);
     onResult('found https://x.slack.com/archives/C1/p1');
     const batch = (from: number, to: number, verdict: Verdict['verdict']) =>
       Array.from({ length: to - from }, (_, i) => ({
@@ -641,12 +655,10 @@ test('a pass that throws saves what came in and rethrows', async () => {
   let err = '';
   await doneCheck(db, 'work', NOW, async (_p, tools, _d, _pr, onResult) => {
     onResult('https://x.slack.com/archives/C1/p1');
-    await (tools as unknown as Tools)
-      .find((x) => x.name === 'save_checks')!
-      .handler(
-        { checks: [{ id: 'a', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'done' }] },
-        {},
-      );
+    await saveTool(tools).handler(
+      { checks: [{ id: 'a', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'done' }] },
+      {},
+    );
     throw new Error('max turns');
   }).catch((e: Error) => (err = e.message));
   expect(err).toBe('max turns');
@@ -780,7 +792,7 @@ test('one profile failing does not hide the other', async () => {
 });
 
 test('checkPrompt searches my Slack by user id and Gmail sent mail', () => {
-  const tasks = [{ id: 't1', title: 'Send the deck', source: 'slack', source_url: null }] as any;
+  const tasks = [{ id: 't1', title: 'Send the deck', source: 'slack', source_url: null }] as CheckTask[];
   const work = ['claude_ai_Slack', 'claude_ai_Linear', 'claude_ai_Gmail', 'claude_ai_Sentry'];
   const withSlack = checkPrompt(tasks, Date.now(), work, 'U123');
   expect(withSlack).toContain('from:<@U123>');
@@ -795,14 +807,16 @@ test('checkPrompt searches my Slack by user id and Gmail sent mail', () => {
 });
 
 test('checkPrompt names a text-only task by its first line', () => {
-  const tasks = [{ id: 't1', title: null, text: 'Send the deck\nto Ada', source: null, source_url: null }] as any;
+  const tasks = [
+    { id: 't1', title: null, text: 'Send the deck\nto Ada', source: null, source_url: null },
+  ] as CheckTask[];
   const prompt = checkPrompt(tasks, Date.now(), ['claude_ai_Gmail'], null);
   expect(prompt).toContain('] Send the deck');
   expect(prompt).not.toContain('null');
 });
 
 test('checkPrompt names only the sources the profile has connected', () => {
-  const tasks = [{ id: 't1', title: 'Send the deck', source: 'gmail', source_url: null }] as any;
+  const tasks = [{ id: 't1', title: 'Send the deck', source: 'gmail', source_url: null }] as CheckTask[];
   const personal = checkPrompt(tasks, Date.now(), ['claude_ai_Gmail', 'claude_ai_Google_Calendar'], 'U123');
   expect(personal).toContain('my sent mail (in:sent)');
   expect(personal).toContain('viewUrl');
@@ -818,7 +832,12 @@ test('a profile with no connected sources skips the model pass', async () => {
   const db = openDb(':memory:');
   item(db, 'a', {});
   let called = false;
-  const model = Object.assign(async () => void (called = true), { servers: async () => ['claude_ai_Google_Calendar'] });
+  const model = Object.assign(
+    async () => {
+      called = true;
+    },
+    { servers: async () => ['claude_ai_Google_Calendar'] },
+  );
   expect(await doneCheck(db, 'work', NOW, model)).toEqual({
     checked: 1,
     closed: 0,

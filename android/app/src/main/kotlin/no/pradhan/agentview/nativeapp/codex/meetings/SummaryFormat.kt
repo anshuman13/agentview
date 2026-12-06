@@ -7,10 +7,26 @@ class SummaryTemplate(val label: String, val instructions: String)
 
 val SUMMARY_TEMPLATES = linkedMapOf(
     "default" to SummaryTemplate("Default", ""),
-    "one_on_one" to SummaryTemplate("1:1", "This was a 1:1. Summarize what we discussed about work, feedback, career and wellbeing, then the commitments each of us made and anything to raise next time."),
-    "standup" to SummaryTemplate("Standup", "This was a standup. Summarize per person what was done, what is planned and what blocks them, and name the blockers that need follow-up."),
-    "interview" to SummaryTemplate("Interview", "This was a job interview. Summarize the candidate background, strengths, concerns and notable answers, then the signals for and against hiring and the agreed next step."),
-    "planning" to SummaryTemplate("Planning", "This was a planning meeting. Summarize the goals, the scope and priorities chosen, owners and dates, open risks and what was deferred."),
+    "one_on_one" to SummaryTemplate(
+        "1:1",
+        "This was a 1:1. Summarize what we discussed about work, feedback, career and wellbeing, then the " +
+            "commitments each of us made and anything to raise next time."
+    ),
+    "standup" to SummaryTemplate(
+        "Standup",
+        "This was a standup. Summarize per person what was done, what is planned and what blocks them, and name " +
+            "the blockers that need follow-up."
+    ),
+    "interview" to SummaryTemplate(
+        "Interview",
+        "This was a job interview. Summarize the candidate background, strengths, concerns and notable answers, " +
+            "then the signals for and against hiring and the agreed next step."
+    ),
+    "planning" to SummaryTemplate(
+        "Planning",
+        "This was a planning meeting. Summarize the goals, the scope and priorities chosen, owners and dates, open " +
+            "risks and what was deferred."
+    ),
 )
 
 private val ONE_ON_ONE_RE = Regex("\\b1[:-]1\\b|\\b1on1\\b|\\bone[- ]on[- ]one\\b")

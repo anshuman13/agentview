@@ -81,7 +81,13 @@ private fun ms(y: Int, m: Int, d: Int, h: Int = 0, mi: Int = 0) = ZonedDateTime.
 // Saturday 7 November 2026, 10:30.
 val NOW = ms(2026, 11, 7, 10, 30)
 
-fun item(id: String, status: String = "open", at: Long? = null, profile: String = WORK, vararg extra: Pair<String, Any?>): Row {
+fun item(
+    id: String,
+    status: String = "open",
+    at: Long? = null,
+    profile: String = WORK,
+    vararg extra: Pair<String, Any?>
+): Row {
     val f = ITEM_FIELDS.associateWith { JsonNull as kotlinx.serialization.json.JsonElement }.toMutableMap()
     f["title"] = JsonPrimitive("task $id")
     f["status"] = JsonPrimitive(status)
@@ -287,7 +293,8 @@ class CodexLogicTest {
     }
 
     @Test fun undatedTasksDoNotCountAsDueToday() {
-        val items = (1..6).map { item("u$it") } + item("t", at = ms(2026, 11, 7, 15)) + (1..13).map { item("d$it", "done") }
+        val items =
+            (1..6).map { item("u$it") } + item("t", at = ms(2026, 11, 7, 15)) + (1..13).map { item("d$it", "done") }
         val s = split(items, null, NOW)
         assertEquals("13 of 14 done", todayDone(s, NOW))
         assertEquals(6, taskDays(s, NOW).last().rows.size)
@@ -471,7 +478,8 @@ class CodexLogicTest {
             profile,
             f = SYNCED_FIELDS.getValue("meetings").associateWith {
                 JsonNull as kotlinx.serialization.json.JsonElement
-            } + ("title" to JsonPrimitive(id)) + ("starts_at" to JsonPrimitive(start)) + ("ends_at" to JsonPrimitive(end)) + ("people" to JsonPrimitive("[\"Kim\",\"Lee\"]"))
+            } + ("title" to JsonPrimitive(id)) + ("starts_at" to JsonPrimitive(start)) +
+                ("ends_at" to JsonPrimitive(end)) + ("people" to JsonPrimitive("[\"Kim\",\"Lee\"]"))
         )
         val ms1 = listOf(
             meeting("over", ms(2026, 11, 7, 8), ms(2026, 11, 7, 9)),
@@ -567,7 +575,8 @@ class CodexLogicTest {
                 WORK,
                 f = SYNCED_FIELDS.getValue("meetings").associateWith {
                     JsonNull as kotlinx.serialization.json.JsonElement
-                } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(ms(2026, 11, 7, 8))) + ("ends_at" to JsonPrimitive(ms(2026, 11, 7, 9)))
+                } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(ms(2026, 11, 7, 8))) +
+                    ("ends_at" to JsonPrimitive(ms(2026, 11, 7, 9)))
             )
         val items =
             listOf(
@@ -647,7 +656,8 @@ class CodexLogicTest {
         WORK,
         f = SYNCED_FIELDS.getValue("meetings").associateWith {
             JsonNull as kotlinx.serialization.json.JsonElement
-        } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(start)) + ("ends_at" to JsonPrimitive(end))
+        } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(start)) +
+            ("ends_at" to JsonPrimitive(end))
     )
 
     @Test fun upNextTaskIsTheNextTimedTaskAndLeadsUnlessAMeetingIsSoon() {

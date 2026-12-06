@@ -33,7 +33,12 @@ fun Hub.setFeatureUse(on: Boolean) {
     }
 }
 
-fun Hub.setHiddenFeatures(next: List<String>, text: String, back: List<String>, snack: (String, (() -> Unit)?) -> Unit) {
+fun Hub.setHiddenFeatures(
+    next: List<String>,
+    text: String,
+    back: List<String>,
+    snack: (String, (() -> Unit)?) -> Unit
+) {
     if (readOnly) return
     viewModelScope.launch {
         runCatching { api.setHiddenFeatures(next) }

@@ -13,7 +13,9 @@ class ProtocolTest {
     fun decodesConnectorGroup() {
         val g = protocolJson.decodeFromString(
             ConnectorGroup.serializer(),
-            """{"label":"Main","connectors":[{"id":"gmail","name":"Gmail","status":"needs-auth","enabled":true,"signInUrl":"https://x/auth","extra":1},{"id":"drive","name":"Drive","status":"connected","enabled":false}]}""",
+            """{"label":"Main","connectors":[{"id":"gmail","name":"Gmail","status":"needs-auth","enabled":true,""" +
+                """"signInUrl":"https://x/auth","extra":1},{"id":"drive","name":"Drive","status":"connected",""" +
+                """"enabled":false}]}""",
         )
         assertEquals("Main", g.label)
         assertEquals(listOf("needs-auth", "connected"), g.connectors.map { it.status })
@@ -25,8 +27,10 @@ class ProtocolTest {
     @Test
     fun parsesInitWithTailAndUnknownKeys() {
         val m = parseMessage(
-            """{"type":"init","boot":1,"state":{"session":{"id":"c1","model":"x"},"status":"Idle","earlier":12,"extra":true,
-            "events":[{"id":"e1","kind":"user","text":"hi","at":1,"future":1},{"id":"e2","kind":"tool_use","name":"Bash","input":{"a":1},"summary":"ls","at":2}]}}""",
+            """{"type":"init","boot":1,"state":{"session":{"id":"c1","model":"x"},"status":"Idle","earlier":12,
+            "extra":true,
+            "events":[{"id":"e1","kind":"user","text":"hi","at":1,"future":1},
+            {"id":"e2","kind":"tool_use","name":"Bash","input":{"a":1},"summary":"ls","at":2}]}}""",
         ) as ServerMessage.Init
         assertEquals("c1", m.chatId)
         assertEquals(12, m.earlier)
@@ -37,7 +41,8 @@ class ProtocolTest {
     @Test
     fun parsesLiveList() {
         val m = parseMessage(
-            """{"type":"live","chats":[{"id":"a","title":"T","running":true,"pending":0,"status":"Working","lastActive":5,"last":"done","cwd":"/x/y","other":1}]}"""
+            """{"type":"live","chats":[{"id":"a","title":"T","running":true,"pending":0,"status":"Working",""" +
+                """"lastActive":5,"last":"done","cwd":"/x/y","other":1}]}"""
         ) as ServerMessage.Live
         assertEquals("T", m.chats[0].title)
         assertTrue(m.chats[0].running)
@@ -58,13 +63,16 @@ class ProtocolTest {
     @Test
     fun parsesRunsAndTheRunOnALiveChat() {
         val m = parseMessage(
-            """{"type":"runs","runs":[{"id":"r","kind":"job","chatId":"c","state":"paused","why":"usage limit until 18:00","nextAt":null,"extra":1,"rounds":[{"n":1,"at":5,"outcome":"quiet","line":"ok","tokens":{"model":"gpt-5","input":10,"output":2}}]}]}"""
+            """{"type":"runs","runs":[{"id":"r","kind":"job","chatId":"c","state":"paused",""" +
+                """"why":"usage limit until 18:00","nextAt":null,"extra":1,"rounds":[{"n":1,"at":5,""" +
+                """"outcome":"quiet","line":"ok","tokens":{"model":"gpt-5","input":10,"output":2}}]}]}"""
         ) as ServerMessage.Runs
         assertEquals("paused", m.runs[0].state)
         assertEquals("ok", m.runs[0].rounds[0].line)
         assertEquals(10L, m.runs[0].rounds[0].tokens?.input)
         val live = parseMessage(
-            """{"type":"live","chats":[{"id":"a","run":{"id":"r","kind":"job","state":"running","nextAt":9,"round":2,"outcome":"blocked"}}]}"""
+            """{"type":"live","chats":[{"id":"a","run":{"id":"r","kind":"job","state":"running","nextAt":9,""" +
+                """"round":2,"outcome":"blocked"}}]}"""
         ) as ServerMessage.Live
         assertEquals("blocked", live.chats[0].run?.outcome)
         assertEquals("""{"type":"run","run":"r","op":"stop"}""", runCmd("r", "stop"))
@@ -73,7 +81,9 @@ class ProtocolTest {
     @Test
     fun readsTheFirstPendingRequestOfALiveChat() {
         val live = parseMessage(
-            """{"type":"live","chats":[{"id":"a","pending":1,"ask":"Permission: Edit","request":{"id":"p","kind":"permission","toolName":"Edit","title":"Allow Claude to edit calc.py?","input":{"file_path":"/x/calc.py"},"canAlwaysAllow":true}},{"id":"b"}]}"""
+            """{"type":"live","chats":[{"id":"a","pending":1,"ask":"Permission: Edit","request":{"id":"p",""" +
+                """"kind":"permission","toolName":"Edit","title":"Allow Claude to edit calc.py?",""" +
+                """"input":{"file_path":"/x/calc.py"},"canAlwaysAllow":true}},{"id":"b"}]}"""
         ) as ServerMessage.Live
         val p = live.chats[0].asked as Pending.Permission
         assertEquals("Edit", p.toolName)
@@ -135,10 +145,14 @@ class ProtocolTest {
     @Test
     fun parsesInitSessionAndPendingRequests() {
         val m = parseMessage(
-            """{"type":"init","state":{"session":{"id":"c1","running":true,"permissionMode":"auto","cwd":"/x","models":[{"value":"opus","displayName":"Opus"}],"commands":[{"name":"compact","description":"d"}],"context":1234},
+            """{"type":"init","state":{"session":{"id":"c1","running":true,"permissionMode":"auto","cwd":"/x",
+            "models":[{"value":"opus","displayName":"Opus"}],"commands":[{"name":"compact","description":"d"}],
+            "context":1234},
             "events":[],"pending":[
-              {"id":"p1","kind":"permission","toolName":"Bash","title":"Run ls","input":{"command":"ls"},"canAlwaysAllow":true},
-              {"id":"p2","kind":"question","questions":[{"question":"Which?","header":"H","multiSelect":true,"options":[{"label":"A","description":"a"},{"label":"B","description":"","preview":"x"}]}]}]}}""",
+              {"id":"p1","kind":"permission","toolName":"Bash","title":"Run ls","input":{"command":"ls"},
+              "canAlwaysAllow":true},
+              {"id":"p2","kind":"question","questions":[{"question":"Which?","header":"H","multiSelect":true,
+              "options":[{"label":"A","description":"a"},{"label":"B","description":"","preview":"x"}]}]}]}}""",
         ) as ServerMessage.Init
         assertEquals(true, m.session?.running)
         assertEquals("auto", m.session?.permissionMode)
@@ -171,12 +185,14 @@ class ProtocolTest {
     @Test
     fun parsesToolEventsWithInputsAndParents() {
         val m = parseMessage(
-            """{"type":"event","event":{"id":"t","kind":"tool_use","name":"Edit","input":{"file_path":"/a","n":3},"summary":"s","at":1,"parent":"ag"}}"""
+            """{"type":"event","event":{"id":"t","kind":"tool_use","name":"Edit","input":{"file_path":"/a","n":3},""" +
+                """"summary":"s","at":1,"parent":"ag"}}"""
         ) as ServerMessage.Event
         assertEquals("/a", m.event.input.s("file_path"))
         assertEquals("ag", m.event.parent)
         val r = parseMessage(
-            """{"type":"event","event":{"id":"r","kind":"result","text":"ok","tokens":{"model":"gpt-5","input":100,"cachedInput":50,"cacheWrite":0,"output":20,"reasoning":5},"isError":false,"at":1}}"""
+            """{"type":"event","event":{"id":"r","kind":"result","text":"ok","tokens":{"model":"gpt-5","input":100,""" +
+                """"cachedInput":50,"cacheWrite":0,"output":20,"reasoning":5},"isError":false,"at":1}}"""
         ) as ServerMessage.Event
         assertEquals(TurnTokens("gpt-5", 100, 50, 0, 20, 5), r.event.tokens)
     }
@@ -207,7 +223,10 @@ class LiveSampleTest {
     @org.junit.Test
     fun parsesRealLiveMessage() {
         val m = parseMessage(
-            """{"type":"live","chats":[{"id":"19b","sessionId":"d52","cwd":"/a","title":"T","running":true,"agents":0,"pending":0,"status":"s","lastActive":1794050304965,"mcpFailed":16,"cost":263.5148876000001,"spend":{"today":{"x":1.0},"week":{"x":1.0}},"stalled":false,"last":"It","edits":{"add":44,"del":0}}]}"""
+            """{"type":"live","chats":[{"id":"19b","sessionId":"d52","cwd":"/a","title":"T","running":true,""" +
+                """"agents":0,"pending":0,"status":"s","lastActive":1794050304965,"mcpFailed":16,""" +
+                """"cost":263.5148876000001,"spend":{"today":{"x":1.0},"week":{"x":1.0}},"stalled":false,""" +
+                """"last":"It","edits":{"add":44,"del":0}}]}"""
         ) as ServerMessage.Live
         org.junit.Assert.assertEquals(44, m.chats[0].edits?.add)
     }

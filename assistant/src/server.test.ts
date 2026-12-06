@@ -13,7 +13,7 @@ describe('readJson', () => {
   });
 
   test('passes a too large body through for a 413', async () => {
-    await expect(readJson(req('{"a":"' + 'x'.repeat(200) + '"}'), 100)).rejects.toThrow('Request body too large');
+    await expect(readJson(req(`{"a":"${'x'.repeat(200)}"}`), 100)).rejects.toThrow('Request body too large');
   });
 });
 

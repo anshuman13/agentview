@@ -133,10 +133,13 @@ describe('runDue', () => {
       (db.prepare("SELECT next_run_at FROM jobs WHERE id = 'a'").get() as { next_run_at: number }).next_run_at,
     ).toBe(now - 60_000);
   });
-  const ok = async () => (
-    await new Promise((r) => setTimeout(r, 5)), { result: 'done', added: [], notified: false, cost: null }
-  );
-  const reply = async (_db: unknown, _jobId: string, _ok: boolean, _output: string) => {};
+  const ok = async () => {
+    await new Promise((r) => setTimeout(r, 5));
+    return { result: 'done', added: [], notified: false, cost: null };
+  };
+  const reply = async (_db: unknown, _jobId: string, _ok: boolean, _output: string) => {
+    // These tests do not check replies to commands.
+  };
   const seed = (enabled: number) => {
     const db = openDb(':memory:');
     const now = Date.now();
@@ -229,7 +232,16 @@ describe('runDue', () => {
       await new Promise((r) => setTimeout(r, 5));
       throw new Error('boom');
     };
-    await runDue(db, now, boom, async (t: string) => (titles.push(t), true), reply);
+    await runDue(
+      db,
+      now,
+      boom,
+      async (t: string) => {
+        titles.push(t);
+        return true;
+      },
+      reply,
+    );
     expect(db.prepare('SELECT status, output FROM runs').all()).toEqual([{ status: 'error', output: 'boom' }]);
     expect(titles.length).toBe(1);
     expect(titles[0].endsWith('failed')).toBe(true);
@@ -237,7 +249,10 @@ describe('runDue', () => {
   });
   test('a quiet job whose reply starts with NOTHING NEW keeps the run but is not pushed', async () => {
     const pushes: string[] = [];
-    const push = async (t: string) => (pushes.push(t), true);
+    const push = async (t: string) => {
+      pushes.push(t);
+      return true;
+    };
     for (const [result, pushed] of [
       ['NOTHING NEW today', 0],
       ['Two new issues', 1],
@@ -295,11 +310,22 @@ describe('runDue', () => {
     const go = async (answer: () => Response | Promise<Response>) => {
       const { db, now } = seedRepo();
       const calls: { url: string; body: unknown }[] = [];
-      globalThis.fetch = (async (url: string, init: RequestInit) => (
-        calls.push({ url, body: JSON.parse(String(init.body)) }), await new Promise((r) => setTimeout(r, 5)), answer()
-      )) as never;
+      globalThis.fetch = (async (url: string, init: RequestInit) => {
+        calls.push({ url, body: JSON.parse(String(init.body)) });
+        await new Promise((r) => setTimeout(r, 5));
+        return answer();
+      }) as never;
       const pushes: string[] = [];
-      await runDue(db, now, never, async (t: string) => (pushes.push(t), true), reply);
+      await runDue(
+        db,
+        now,
+        never,
+        async (t: string) => {
+          pushes.push(t);
+          return true;
+        },
+        reply,
+      );
       return { calls, pushes, run: db.prepare('SELECT status, output FROM runs WHERE deleted = 0').get() };
     };
     test('posts the job to the server and records the branch it started', async () => {
@@ -319,9 +345,10 @@ describe('runDue', () => {
         { table: 'jobs', id: 'a', profile: 'work', updated_at: 2, fields: { account: 'alt', provider: 'codex' } },
       ]);
       const bodies: unknown[] = [];
-      globalThis.fetch = (async (_url: string, init: RequestInit) => (
-        bodies.push(JSON.parse(String(init.body))), Response.json({ branch: 'jobs/x' })
-      )) as never;
+      globalThis.fetch = (async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)));
+        return Response.json({ branch: 'jobs/x' });
+      }) as never;
       await runDue(db, now, never, async () => true, reply);
       expect(bodies).toEqual([
         {
@@ -367,9 +394,10 @@ describe('runDue', () => {
       );
       return { db, now };
     };
-    const finish = async () => (
-      await new Promise((r) => setTimeout(r, 5)), { result: 'done', added: [], notified: false, cost: null }
-    );
+    const finish = async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      return { result: 'done', added: [], notified: false, cost: null };
+    };
     const gate = () => {
       let open!: () => void;
       const p = new Promise<void>((r) => (open = r));
@@ -506,16 +534,20 @@ describe('Slack commands', () => {
     expect(queueCommands(db, [{ text: 'summarise the launch thread', url: dm }], now)).toEqual([]);
     const prompts: string[] = [];
     const posts: [string, string][] = [];
-    const run = async (_db: unknown, job: { prompt: string | null }) => (
-      prompts.push(job.prompt ?? ''), { result: 'Three points: a, b, c', added: [], notified: false, cost: null }
-    );
+    const run = async (_db: unknown, job: { prompt: string | null }) => {
+      prompts.push(job.prompt ?? '');
+      return { result: 'Three points: a, b, c', added: [], notified: false, cost: null };
+    };
     const reply = (d: typeof db, id: string, ok: boolean, out: string) =>
       replyToCommand(
         d,
         id,
         ok,
         out,
-        async (url, text) => (posts.push([url, text]), 'posted'),
+        async (url, text) => {
+          posts.push([url, text]);
+          return 'posted';
+        },
         async () => true,
       );
     await runDue(db, now, run, async () => true, reply);

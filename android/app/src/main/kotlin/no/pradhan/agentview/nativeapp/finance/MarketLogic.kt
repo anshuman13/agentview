@@ -11,7 +11,29 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-// shared/finance/market.ts: watchlist, quotes and price history the mini keeps in ~/.agentview/finance. Only the view logic is mirrored here.
+private const val HUNDRED = 100
+private const val HUNDRED_D = 100.0
+private const val MICRO = 1e6
+private const val DAYS_1M = 30L
+private const val DAYS_6M = 182L
+private const val DAYS_1Y = 365L
+private const val DAYS_2Y = 730L
+private const val DAYS_5Y = 1826L
+private const val DAYS_10Y = 3652L
+private const val MINUTES_PER_HOUR = 60
+private const val NYSE_EARLY_CLOSE_MIN = 780
+private const val NYSE_OPEN_MIN = 570
+private const val NYSE_CLOSE_MIN = 960
+private const val EUREX_OPEN_MIN = 540
+private const val EUREX_CLOSE_MIN = 1050
+private const val WEIGHT_SCALE = 10000
+private const val WEIGHT_SCALE_D = 10000.0
+private const val QTY_EPSILON = 1e-9
+private const val FIX3_SCALE = 3
+private const val MAX_EXACT_WHOLE = 1e15
+
+// shared/finance/market.ts: watchlist, quotes and price history the mini keeps in ~/.agentview/finance. Only the view
+// logic is mirrored here.
 @Serializable
 data class WatchEntry(
     val symbol: String,
@@ -121,45 +143,54 @@ const val TAX_RATE = 0.22 * 1.72
 const val TAX_NOTE = "Estimate: 22% × 1.72 on unrealised gain, ignoring ASK and shielding deduction"
 const val STRESS_NOTE = "Stress: short end above 3M"
 
-private fun round2(n: Double) = Math.round(n * 100) / 100.0
+private fun round2(n: Double) = Math.round(n * HUNDRED) / HUNDRED_D
 private fun addDays(day: String, n: Long) = LocalDate.parse(day).plusDays(n).toString()
 
 // Call: strike + mid, put: strike - mid; missing without both bid and ask.
 fun breakEven(kind: String, strike: Double, bid: Double?, ask: Double?): Double? {
     if (bid == null || ask == null) return null
     val mid = (bid + ask) / 2
-    return Math.round((if (kind == "call") strike + mid else strike - mid) * 1e6) / 1e6
+    return Math.round((if (kind == "call") strike + mid else strike - mid) * MICRO) / MICRO
 }
 
 val STOCK_RANGES = listOf("1M", "6M", "1Y", "2Y", "5Y", "10Y")
 private val STOCK_RANGE_DAYS =
-    mapOf("1M" to 30L, "6M" to 182L, "1Y" to 365L, "2Y" to 730L, "5Y" to 1826L, "10Y" to 3652L)
+    mapOf("1M" to DAYS_1M, "6M" to DAYS_6M, "1Y" to DAYS_1Y, "2Y" to DAYS_2Y, "5Y" to DAYS_5Y, "10Y" to DAYS_10Y)
 
 // Full-day exchange holidays, as New York and Frankfurt dates.
 val NYSE_HOLIDAYS = setOf(
-    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
-    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
+    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07",
+    "2026-11-26", "2026-12-25",
+    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06",
+    "2027-11-25", "2027-12-24",
 )
 val EUREX_HOLIDAYS = setOf(
     "2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-12-24", "2026-12-25", "2026-12-31",
     "2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31",
 )
 
-// Full-day closures of Oslo Børs, Japan Exchange Group and the HKEX securities market, as Oslo, Tokyo and Hong Kong dates.
+// Full-day closures of Oslo Børs, Japan Exchange Group and the HKEX securities market, as Oslo, Tokyo and Hong Kong
+// dates.
 val OSLO_HOLIDAYS = setOf(
-    "2026-01-01", "2026-04-02", "2026-04-03", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-25", "2026-12-24", "2026-12-25", "2026-12-31",
+    "2026-01-01", "2026-04-02", "2026-04-03", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-25", "2026-12-24",
+    "2026-12-25", "2026-12-31",
     "2027-01-01", "2027-03-25", "2027-03-26", "2027-03-29", "2027-05-06", "2027-05-17", "2027-12-24", "2027-12-31",
 )
 val JPX_HOLIDAYS = setOf(
-    "2026-01-01", "2026-01-02", "2026-01-12", "2026-02-11", "2026-02-23", "2026-03-20", "2026-04-29", "2026-05-04", "2026-05-05", "2026-05-06",
-    "2026-07-20", "2026-08-11", "2026-09-21", "2026-09-22", "2026-09-23", "2026-10-12", "2026-11-03", "2026-11-23", "2026-12-31",
-    "2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-22", "2027-04-29", "2027-05-03", "2027-05-04", "2027-05-05",
+    "2026-01-01", "2026-01-02", "2026-01-12", "2026-02-11", "2026-02-23", "2026-03-20", "2026-04-29", "2026-05-04",
+    "2026-05-05", "2026-05-06",
+    "2026-07-20", "2026-08-11", "2026-09-21", "2026-09-22", "2026-09-23", "2026-10-12", "2026-11-03", "2026-11-23",
+    "2026-12-31",
+    "2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-22", "2027-04-29", "2027-05-03", "2027-05-04",
+    "2027-05-05",
     "2027-07-19", "2027-08-11", "2027-09-20", "2027-09-23", "2027-10-11", "2027-11-03", "2027-11-23", "2027-12-31",
 )
 val HKEX_HOLIDAYS = setOf(
-    "2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19", "2026-04-03", "2026-04-06", "2026-04-07", "2026-05-01", "2026-05-25", "2026-06-19",
+    "2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19", "2026-04-03", "2026-04-06", "2026-04-07", "2026-05-01",
+    "2026-05-25", "2026-06-19",
     "2026-07-01", "2026-10-01", "2026-10-19", "2026-12-25",
-    "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-26", "2027-03-29", "2027-04-05", "2027-05-13", "2027-06-09", "2027-07-01", "2027-09-16",
+    "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-26", "2027-03-29", "2027-04-05", "2027-05-13", "2027-06-09",
+    "2027-07-01", "2027-09-16",
     "2027-10-01", "2027-10-08", "2027-12-27",
 )
 
@@ -176,30 +207,39 @@ private fun sessionState(
     earlyCloses: Set<String> = emptySet()
 ): String {
     val t = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone))
-    val min = t.hour * 60 + t.minute
+    val min = t.hour * MINUTES_PER_HOUR + t.minute
     val day = t.toLocalDate().toString()
-    if (t.dayOfWeek == DayOfWeek.SATURDAY || t.dayOfWeek == DayOfWeek.SUNDAY || day in holidays || min < open) return "closed"
-    return if (min < (if (day in earlyCloses) 780 else close)) "open" else "after hours"
+    val weekend = t.dayOfWeek == DayOfWeek.SATURDAY || t.dayOfWeek == DayOfWeek.SUNDAY
+    if (weekend || day in holidays || min < open) return "closed"
+    return if (min < (if (day in earlyCloses) NYSE_EARLY_CLOSE_MIN else close)) "open" else "after hours"
 }
 
-private fun sessionOpen(at: Long, zone: String, holidays: Set<String>, open: Int, close: Int, earlyCloses: Set<String> = emptySet()): Boolean =
+private fun sessionOpen(
+    at: Long,
+    zone: String,
+    holidays: Set<String>,
+    open: Int,
+    close: Int,
+    earlyCloses: Set<String> = emptySet()
+): Boolean =
     sessionState(at, zone, holidays, open, close, earlyCloses) == "open"
 
 // US regular session, Mon-Fri 9:30-16:00 New York time (13:00 on half days), NYSE holidays closed.
-fun usMarketOpen(at: Long): Boolean = sessionOpen(at, "America/New_York", NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES)
+fun usMarketOpen(at: Long): Boolean =
+    sessionOpen(at, "America/New_York", NYSE_HOLIDAYS, NYSE_OPEN_MIN, NYSE_CLOSE_MIN, NYSE_EARLY_CLOSES)
 
 // A EUR listing trades its options on Eurex (NVD on IBIS), everything else on a US exchange.
 fun optionMarket(currency: String): String = if (currency == "EUR") "eurex" else "us"
 
 // Eurex regular session, Mon-Fri 9:00-17:30 Frankfurt time, Eurex holidays closed.
-fun eurexOpen(at: Long): Boolean = sessionOpen(at, "Europe/Berlin", EUREX_HOLIDAYS, 540, 1050)
+fun eurexOpen(at: Long): Boolean = sessionOpen(at, "Europe/Berlin", EUREX_HOLIDAYS, EUREX_OPEN_MIN, EUREX_CLOSE_MIN)
 
 // The session a quote's time falls in, by the listing's market, so a price after the close can be marked.
 fun quoteSession(at: Long, currency: String): String =
     if (optionMarket(currency) == "eurex") {
-        sessionState(at, "Europe/Berlin", EUREX_HOLIDAYS, 540, 1050)
+        sessionState(at, "Europe/Berlin", EUREX_HOLIDAYS, EUREX_OPEN_MIN, EUREX_CLOSE_MIN)
     } else {
-        sessionState(at, "America/New_York", NYSE_HOLIDAYS, 570, 960, NYSE_EARLY_CLOSES)
+        sessionState(at, "America/New_York", NYSE_HOLIDAYS, NYSE_OPEN_MIN, NYSE_CLOSE_MIN, NYSE_EARLY_CLOSES)
     }
 
 @Serializable
@@ -210,7 +250,8 @@ fun quotesAsOf(market: MarketData): QuotesAsOf? =
     market.watchlist.mapNotNull { e -> market.quotes[e.symbol]?.at?.takeIf { it > 0 }?.let { it to e } }
         .maxByOrNull { it.first }?.let { (at, e) -> QuotesAsOf(at, quoteSession(at, e.currency)) }
 
-fun ivClosedNote(market: String) = "IB gives implied volatility only while the ${if (market == "eurex") "Eurex" else "US"} market is open"
+fun ivClosedNote(market: String) =
+    "IB gives implied volatility only while the ${if (market == "eurex") "Eurex" else "US"} market is open"
 
 // Explains a snapshot with no IV on either side that was taken outside its market's session.
 fun ivNote(s: OptionSnap, market: String = "us"): String? {
@@ -218,22 +259,25 @@ fun ivNote(s: OptionSnap, market: String = "us"): String? {
     return if (s.call.iv == null && s.put.iv == null && !open) ivClosedNote(market) else null
 }
 
-private fun rangeFrom(range: String, today: String) = addDays(today, -(STOCK_RANGE_DAYS[range] ?: 365L))
+private fun rangeFrom(range: String, today: String) = addDays(today, -(STOCK_RANGE_DAYS[range] ?: DAYS_1Y))
 
 @Serializable
 data class PriceSeries(val points: List<Bar>, val changeAbs: Double?, val changePct: Double?)
 
-// The closes from the range start to today, oldest first, and the change from the first to the last close (percent to 2 decimals).
+// The closes from the range start to today, oldest first, and the change from the first to the last close (percent to 2
+// decimals).
 fun priceSeries(bars: List<Bar>, range: String, today: String): PriceSeries {
     val from = rangeFrom(range, today)
     val points = bars.filter { it.day >= from && it.day <= today }.sortedBy { it.day }
     if (points.size < 2) return PriceSeries(points, null, null)
     val first = points.first().close
     val last = points.last().close
-    return PriceSeries(points, round2(last - first), if (first != 0.0) round2((last - first) / first * 100) else null)
+    val pct = if (first != 0.0) round2((last - first) / first * HUNDRED) else null
+    return PriceSeries(points, round2(last - first), pct)
 }
 
-// The stored closes plus the quote as a last point when it is from a trading day after the newest close, by the listing's market.
+// The stored closes plus the quote as a last point when it is from a trading day after the newest close, by the
+// listing's market.
 fun chartCloses(rows: List<Bar>, quote: Quote?, currency: String): List<Bar> {
     val last = quote?.last ?: return rows
     if (quote.at <= 0 || quoteSession(quote.at, currency) == "closed") return rows
@@ -293,7 +337,7 @@ private fun distance(last: Double?, ref: Double?) = if (last == null || ref == n
     null
 } else {
     round2(
-        (last - ref) / ref * 100
+        (last - ref) / ref * HUNDRED
     )
 }
 
@@ -326,7 +370,7 @@ fun keyNumbers(symbol: String, q: Quote?, rows: List<HoldingRow>, options: Optio
                     null
                 } else {
                     round2(
-                        gainNok / Math.abs(costNok) * 100
+                        gainNok / Math.abs(costNok) * HUNDRED
                     )
                 },
             )
@@ -355,7 +399,8 @@ private fun watchKey(sort: String, r: WatchRow): Double? = when (sort) {
     else -> r.fromHighPct
 }
 
-// The watchlist rows with their quote numbers; symbol sorts A-Z, the number sorts go highest first with missing numbers last.
+// The watchlist rows with their quote numbers; symbol sorts A-Z, the number sorts go highest first with missing numbers
+// last.
 fun watchRows(market: MarketData, sort: String): List<WatchRow> {
     val rows = market.watchlist.map { e ->
         val q = market.quotes[e.symbol]
@@ -389,7 +434,7 @@ fun sparkline(bars: List<Bar>, today: String): Sparkline {
 @Serializable
 data class Line(val key: String, val points: List<Bar>)
 
-private val SERIES_DAYS = mapOf("1M" to 30L, "1Y" to 365L, "All" to 0L)
+private val SERIES_DAYS = mapOf("1M" to DAYS_1M, "1Y" to DAYS_1Y, "All" to 0L)
 private fun seriesFrom(range: String, today: String): String? = (SERIES_DAYS[range] ?: 0L).let {
     if (it > 0) {
         addDays(
@@ -416,7 +461,8 @@ fun rebased(series: List<Line>, range: String, today: String): List<Line> {
         } else {
             Line(
                 key,
-                listOf(Bar(start, 100.0)) + points.filter { it.day > start }.map { Bar(it.day, round2(it.close / base * 100)) }
+                listOf(Bar(start, HUNDRED_D)) +
+                    points.filter { it.day > start }.map { Bar(it.day, round2(it.close / base * HUNDRED)) }
             )
         }
     }
@@ -425,7 +471,8 @@ fun rebased(series: List<Line>, range: String, today: String): List<Line> {
 @Serializable
 data class PortfolioLine(val source: String, val points: List<Bar>)
 
-// The portfolio line for rebased: IB's time-weighted return (1 + twr, value-weighted over accounts on the same day) when twr
+// The portfolio line for rebased: IB's time-weighted return (1 + twr, value-weighted over accounts on the same day)
+// when twr
 // points reach back to the range start and up to the last snapshot day, else the summed NOK value series.
 fun portfolioLine(snapshots: List<Snapshot>, values: List<SeriesPoint>, range: String, today: String): PortfolioLine {
     val from = seriesFrom(range, today) ?: values.firstOrNull()?.day ?: ""
@@ -450,7 +497,8 @@ fun portfolioLine(snapshots: List<Snapshot>, values: List<SeriesPoint>, range: S
 @Serializable
 data class Drawdown(val currentPct: Double?, val maxPct: Double?, val peakDay: String?, val troughDay: String?)
 
-// The current drop from the series' peak and the largest peak-to-trough drop, as percent at most 0 (2 decimals); null under 2 points.
+// The current drop from the series' peak and the largest peak-to-trough drop, as percent at most 0 (2 decimals); null
+// under 2 points.
 fun drawdown(series: List<SeriesPoint>): Drawdown {
     if (series.size < 2) return Drawdown(null, null, null, null)
     var peak = series.first()
@@ -460,7 +508,7 @@ fun drawdown(series: List<SeriesPoint>): Drawdown {
     var current = 0.0
     for (p in series) {
         if (p.valueNok > peak.valueNok) peak = p
-        current = if (peak.valueNok > 0) (p.valueNok - peak.valueNok) / peak.valueNok * 100 else 0.0
+        current = if (peak.valueNok > 0) (p.valueNok - peak.valueNok) / peak.valueNok * HUNDRED else 0.0
         if (current < maxPct) {
             maxPct = current
             peakDay = peak.day
@@ -471,7 +519,8 @@ fun drawdown(series: List<SeriesPoint>): Drawdown {
     return Drawdown(round2(current) + 0.0, round2(maxPct) + 0.0, peakDay, troughDay)
 }
 
-// Holdings named by their watchlist entry (matched by conid, else symbol), since IB positions carry raw names like "NVD @IBIS"; unmatched keep theirs.
+// Holdings named by their watchlist entry (matched by conid, else symbol), since IB positions carry raw names like "NVD
+// @IBIS"; unmatched keep theirs.
 fun namedHoldings(data: FinanceData, watchlist: List<WatchEntry>): FinanceData {
     val byConid = watchlist.filter { it.conid != null && it.name.isNotEmpty() }.associate { it.conid to it.name }
     val bySymbol = watchlist.filter { it.name.isNotEmpty() }.associate { it.symbol to it.name }
@@ -489,7 +538,8 @@ fun namedHoldings(data: FinanceData, watchlist: List<WatchEntry>): FinanceData {
 @Serializable
 data class GainBar(val symbol: String, val name: String, val gainNok: Double)
 
-// NOK gain per instrument summed over accounts, highest first (ties by symbol); holdings without a known gain are left out.
+// NOK gain per instrument summed over accounts, highest first (ties by symbol); holdings without a known gain are left
+// out.
 fun gainBars(data: FinanceData): List<GainBar> {
     val bars = linkedMapOf<String, GainBar>()
     for (r in holdingRows(data)) {
@@ -504,7 +554,8 @@ fun gainBars(data: FinanceData): List<GainBar> {
     }.sortedWith(compareByDescending<GainBar> { it.gainNok }.thenBy { it.symbol })
 }
 
-// Current holdings' NOK value split by IB's sector weights (Cash included), largest first; one "Unknown" share without them.
+// Current holdings' NOK value split by IB's sector weights (Cash included), largest first; one "Unknown" share without
+// them.
 fun sectorShares(data: FinanceData, market: MarketData): List<Share> {
     val total = summary(data).totalNok
     val items = market.sectors?.items ?: emptyList()
@@ -516,7 +567,7 @@ fun sectorShares(data: FinanceData, market: MarketData): List<Share> {
             it.name,
             it.name,
             round2(total * it.weight / sum),
-            Math.round(it.weight / sum * 10000) / 10000.0
+            Math.round(it.weight / sum * WEIGHT_SCALE) / WEIGHT_SCALE_D
         )
     }
         .sortedWith(compareByDescending<Share> { it.valueNok }.thenBy { it.key })
@@ -553,7 +604,7 @@ fun realisedGain(txns: List<Txn>): Realised {
             }
             continue
         }
-        if (t.amountNok == null || pQty <= 0 || qty > pQty + 1e-9) {
+        if (t.amountNok == null || pQty <= 0 || qty > pQty + QTY_EPSILON) {
             skipped++
             pos[key] = maxOf(0.0, pQty - qty) to (if (pQty > qty) pCost * (1 - qty / pQty) else 0.0)
             continue
@@ -586,7 +637,8 @@ data class TaxEstimate(
     val note: String
 )
 
-// Tax on the net unrealised gain of the holding rows (gains minus losses, at least 0) at TAX_RATE; rows without a gain are ignored.
+// Tax on the net unrealised gain of the holding rows (gains minus losses, at least 0) at TAX_RATE; rows without a gain
+// are ignored.
 fun taxEstimate(gains: List<Double?>): TaxEstimate {
     val known = gains.filterNotNull()
     val gainsNok = round2(known.filter { it > 0 }.fold(0.0) { s, g -> s + g })
@@ -627,7 +679,7 @@ fun vixTerm(gauges: Map<String, Gauge>, history: Map<String, List<Bar>>): VixTer
 // Number.toFixed(2): the exact binary value rounded half away from zero.
 internal fun fix2(n: Double) = BigDecimal(n).setScale(2, RoundingMode.HALF_UP).toPlainString()
 internal fun signed(n: Double) = (if (n >= 0) "+" else "") + fix2(n)
-private fun fix3(n: Double) = BigDecimal(n).setScale(3, RoundingMode.HALF_UP).toPlainString()
+private fun fix3(n: Double) = BigDecimal(n).setScale(FIX3_SCALE, RoundingMode.HALF_UP).toPlainString()
 private val ISO_MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm").withZone(ZoneOffset.UTC)
 private fun price(n: Double?) = n?.let { fix2(it) } ?: "n/a"
 
@@ -642,10 +694,11 @@ fun optionsLine(o: OptionSnap, market: String): String {
         "break-even ${price(s.breakEven)}",
     ).joinToString(", ")
     val note = ivNote(o, market)
-    return "Options as of ${ISO_MINUTE.format(Instant.ofEpochMilli(o.at))}Z, expiry ${o.expiry}, strike ${fix2(o.strike)}: call ${side(o.call)}; put ${side(o.put)}." +
+    return "Options as of ${ISO_MINUTE.format(Instant.ofEpochMilli(o.at))}Z, expiry ${o.expiry}, " +
+        "strike ${fix2(o.strike)}: call ${side(o.call)}; put ${side(o.put)}." +
         (note?.let { " $it." } ?: "")
 }
-private fun whole(n: Double): String = if (n == Math.floor(n) && Math.abs(n) < 1e15) {
+private fun whole(n: Double): String = if (n == Math.floor(n) && Math.abs(n) < MAX_EXACT_WHOLE) {
     n.toLong().toString()
 } else {
     round2(
@@ -667,7 +720,8 @@ fun stockAsk(
     val title = if (name.isNotEmpty()) "$symbol ($name)" else symbol
     val nums = mutableListOf<String>()
     k.last?.let {
-        nums += "last ${fix2(it)}" + if (k.dayAbs != null && k.dayPct != null) " (day ${signed(k.dayAbs)}, ${signed(k.dayPct)}%)" else ""
+        val day = if (k.dayAbs != null && k.dayPct != null) " (day ${signed(k.dayAbs)}, ${signed(k.dayPct)}%)" else ""
+        nums += "last ${fix2(it)}$day"
     }
     k.ytdPct?.let { nums += "YTD ${signed(it)}%" }
     k.high52?.let { nums += "52-week high ${fix2(it)}" + (k.fromHighPct?.let { p -> " (${signed(p)}%)" } ?: "") }
@@ -694,11 +748,19 @@ fun stockAsk(
             (it.type == "buy" || it.type == "sell") && it.symbol == symbol
         }.sortedBy { it.date }
     }
-    if (trades.isNotEmpty()) lines += "My trades: ${trades.joinToString("; ") { "${it.date} ${it.type} ${whole(Math.abs(it.quantity))} at ${fix2(it.price)} ${it.currency}" }}."
+    if (trades.isNotEmpty()) {
+        val list = trades.joinToString("; ") {
+            "${it.date} ${it.type} ${whole(Math.abs(it.quantity))} at ${fix2(it.price)} ${it.currency}"
+        }
+        lines += "My trades: $list."
+    }
     if (earnings != null && (!earnings.nextDate.isNullOrEmpty() || earnings.summary.isNotEmpty())) {
         val e = mutableListOf<String>()
         if (!earnings.nextDate.isNullOrEmpty()) e += "next report ${earnings.nextDate}"
-        if (earnings.summary.isNotEmpty()) e += "latest ${earnings.kind ?: "insight"}${if (!earnings.at.isNullOrEmpty()) " ${earnings.at}" else ""}: ${earnings.summary}"
+        if (earnings.summary.isNotEmpty()) {
+            val at = if (!earnings.at.isNullOrEmpty()) " ${earnings.at}" else ""
+            e += "latest ${earnings.kind ?: "insight"}$at: ${earnings.summary}"
+        }
         val text = "Earnings: ${e.joinToString("; ")}"
         lines += if (text.last() in ".!?") text else "$text."
     } else {

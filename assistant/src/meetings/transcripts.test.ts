@@ -25,8 +25,10 @@ import {
 
 const MIN = 60_000;
 const tempRoot = () => {
-  fs.mkdirSync(process.env.AGENTVIEW_LIMITS_DIR!, { recursive: true });
-  return fs.mkdtempSync(path.join(process.env.AGENTVIEW_LIMITS_DIR!, 'tx-'));
+  const dir = process.env.AGENTVIEW_LIMITS_DIR;
+  if (!dir) throw new Error('AGENTVIEW_LIMITS_DIR is not set');
+  fs.mkdirSync(dir, { recursive: true });
+  return fs.mkdtempSync(path.join(dir, 'tx-'));
 };
 const now = Date.parse('2026-10-26T16:00:00Z');
 const meeting = (id: string, endedAgo: number, fields: Record<string, string> = {}) => ({

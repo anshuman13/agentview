@@ -48,7 +48,7 @@ export class Stopper {
     const { driver, state, log } = this.s;
     if (await driver.stopTask(toolUseId)) return;
     const a = log.agent(toolUseId);
-    if (!a || a.status !== 'running') return;
+    if (a?.status !== 'running') return;
     if (driver.attached && state.session.running && !a.background) return this.interrupt();
     log.orphan([toolUseId]);
   }

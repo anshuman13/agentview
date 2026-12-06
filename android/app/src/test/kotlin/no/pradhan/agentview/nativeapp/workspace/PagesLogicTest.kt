@@ -83,7 +83,9 @@ import org.junit.Test
 class PagesLogicTest {
     @Test fun treeWalksExpandedFoldersAndHidesIgnored() {
         val dirs = mapOf(
-            "" to parseDir("""[{"name":"src","dir":true},{"name":".git","dir":true,"hidden":true},{"name":"README.md"}]"""),
+            "" to parseDir(
+                """[{"name":"src","dir":true},{"name":".git","dir":true,"hidden":true},{"name":"README.md"}]"""
+            ),
             "src" to listOf(DirEntry("main.kt")),
         )
         val (rows, missing) = treeRows(dirs, setOf("src", "docs"), showHidden = false)
@@ -107,8 +109,10 @@ class PagesLogicTest {
         assertEquals("make", fileTag("Makefile"))
         assertEquals("json", fileTag("package.json"))
         val tags = mapOf(
-            "a.swift" to "swift", "a.svelte" to "svelte", "a.astro" to "astro", "a.proto" to "proto", "a.graphql" to "graphql", "a.plist" to "plist",
-            ".env.local" to "env", "README" to "readme", "README.md" to "readme", "CHANGELOG" to "log", "Procfile" to "proc", "LICENSE" to "lic", "Dockerfile" to "docker",
+            "a.swift" to "swift", "a.svelte" to "svelte", "a.astro" to "astro", "a.proto" to "proto",
+            "a.graphql" to "graphql", "a.plist" to "plist",
+            ".env.local" to "env", "README" to "readme", "README.md" to "readme", "CHANGELOG" to "log",
+            "Procfile" to "proc", "LICENSE" to "lic", "Dockerfile" to "docker",
             "a.tsx" to "tsx", "notes" to "file", "a.verylongext" to "file"
         )
         tags.forEach { (n, t) -> assertEquals(n, t, fileTag(n)) }
@@ -153,7 +157,8 @@ class PagesLogicTest {
     @Test fun gitStatusAndBodies() {
         val s =
             parseGitStatus(
-                """{"branch":"main","ahead":1,"behind":0,"files":[{"path":"a/b.kt","status":"M","staged":true},{"path":"new.txt","status":"?","staged":false}]}"""
+                """{"branch":"main","ahead":1,"behind":0,"files":[{"path":"a/b.kt","status":"M","staged":true},""" +
+                    """{"path":"new.txt","status":"?","staged":false}]}"""
             )
         assertEquals("U", letterOf(s.files[1]))
         assertEquals("""{"paths":["a/b.kt","new.txt"]}""", pathsBody(s.files))
@@ -165,13 +170,15 @@ class PagesLogicTest {
     @Test fun pullRequestsGroupAndSplitTheirDiff() {
         val prs =
             parsePulls(
-                """[{"number":1,"title":"A","mine":true,"review":"APPROVED","checks":"success","updatedAt":"2026-11-07T10:00:00Z"},{"number":2,"title":"B","reviewRequested":true}]"""
+                """[{"number":1,"title":"A","mine":true,"review":"APPROVED","checks":"success",""" +
+                    """"updatedAt":"2026-11-07T10:00:00Z"},{"number":2,"title":"B","reviewRequested":true}]"""
             )
         assertEquals(listOf(1, 1, 2), prGroups(prs).map { it.prs.size })
         assertEquals("Approved" to Status.Ok, reviewLabel("APPROVED"))
         val armed =
             parsePulls(
-                """[{"number":3,"autoMerge":{"note":"Waiting for checks"}},{"number":4,"autoMerge":{"note":"x","error":"boom"}},{"number":5}]"""
+                """[{"number":3,"autoMerge":{"note":"Waiting for checks"}},{"number":4,"autoMerge":{"note":"x",""" +
+                    """"error":"boom"}},{"number":5}]"""
             )
         assertEquals(listOf(true, false, false), armed.map { it.autoMergeOn })
         assertEquals(
@@ -182,7 +189,8 @@ class PagesLogicTest {
         assertEquals("""{"on":false}""", archiveBody(false))
         assertNull(reviewLabel("WHATEVER"))
         assertEquals(DotState.Ok, checkDot(prs[0].checks))
-        val diff = "diff --git a/x.kt b/x.kt\nindex 1..2\n--- a/x.kt\n+++ b/x.kt\n@@ -1 +1 @@\n-a\n+b\ndiff --git a/y.md b/y.md\n@@ -0,0 +1 @@\n+hi\n"
+        val diff = "diff --git a/x.kt b/x.kt\nindex 1..2\n--- a/x.kt\n+++ b/x.kt\n@@ -1 +1 @@\n-a\n+b\n" +
+            "diff --git a/y.md b/y.md\n@@ -0,0 +1 @@\n+hi\n"
         val files = splitDiff(diff)
         assertEquals(listOf("x.kt", "y.md"), files.keys.toList())
         assertEquals("@@ -1 +1 @@\n-a\n+b\n", files["x.kt"])
@@ -209,7 +217,8 @@ class PagesLogicTest {
     @Test fun deployRowsShowWhatRunsWhere() {
         val s = parseDeploy(
             """{"apps":["a"],"app":"a","repo":"o/r","serviceUrl":"v","head":{"sha":"abcdef123","branch":"main"},"envs":[
-            {"name":"prod","label":"Production","deployed":{"id":1,"sha":"abcdef123","ref":"main","state":"success","at":"2026-11-07T10:00:00Z","by":"ann"},"latest":{"id":2,"state":"in_progress"}},
+            {"name":"prod","label":"Production","deployed":{"id":1,"sha":"abcdef123","ref":"main","state":"success",
+            "at":"2026-11-07T10:00:00Z","by":"ann"},"latest":{"id":2,"state":"in_progress"}},
             {"name":"staging","label":"Staging","defaultBranchOnly":true}]}"""
         )
         val now = isoMillis("2026-11-07T12:00:00Z")
@@ -229,7 +238,11 @@ class PagesLogicTest {
     @Test fun mcpAddsOtherAccountsConnectors() {
         val accounts =
             parseConnectorGroups(
-                """[{"label":"Personal","account":"main","connectors":[{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true},{"id":"claude.ai Notion","name":"Notion","status":"needs-auth","enabled":true}]},{"label":"Work","account":"work","connectors":[{"id":"claude.ai Linear","name":"Linear","status":"connected","enabled":true},{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true}]}]"""
+                """[{"label":"Personal","account":"main","connectors":[{"id":"claude.ai Slack","name":"Slack",""" +
+                    """"status":"connected","enabled":true},{"id":"claude.ai Notion","name":"Notion",""" +
+                    """"status":"needs-auth","enabled":true}]},{"label":"Work","account":"work",""" +
+                    """"connectors":[{"id":"claude.ai Linear","name":"Linear","status":"connected","enabled":true},""" +
+                    """{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true}]}]"""
             )
         val rows =
             mergeMcp(
@@ -270,7 +283,8 @@ class PagesLogicTest {
     @Test fun mcpAddsProviderApps() {
         val groups =
             parseConnectorGroups(
-                """[{"label":"ChatGPT apps","connectors":[{"id":"drive","name":"Google Drive","status":"needs-auth","enabled":true,"signInUrl":"https://chatgpt.com/apps/drive"}]}]"""
+                """[{"label":"ChatGPT apps","connectors":[{"id":"drive","name":"Google Drive",""" +
+                    """"status":"needs-auth","enabled":true,"signInUrl":"https://chatgpt.com/apps/drive"}]}]"""
             )
         val all = mcpWithGroups(mergeMcp(emptyList(), listOf(McpServer("grafana", "connected"))), null, groups)
         assertEquals(listOf("grafana", "Google Drive"), all.map { it.name })
@@ -286,7 +300,8 @@ class PagesLogicTest {
     @Test fun findingsParseAndPrompt() {
         assertNull(parseFindings("null"))
         val r = parseFindings(
-            """{"repo":"/r","target":"12","at":1,"findings":[{"file":"a.kt","line":4,"summary":"Off by one","failure":"x=0 crashes","verdict":"CONFIRMED"}]}"""
+            """{"repo":"/r","target":"12","at":1,"findings":[{"file":"a.kt","line":4,"summary":"Off by one",""" +
+                """"failure":"x=0 crashes","verdict":"CONFIRMED"}]}"""
         )!!
         val f = r.findings.single()
         assertEquals("a.kt:4:Off by one", findingKey(f))
@@ -300,7 +315,8 @@ class PagesLogicTest {
     @Test fun mcpMergesLiveStateAndGroups() {
         val probed =
             parseMcp(
-                """[{"name":"grafana_prod","status":"connected","scope":"user","ms":40,"tools":[{"name":"q","description":"query"}]},{"name":"slack","status":"needs-auth","scope":"user"}]"""
+                """[{"name":"grafana_prod","status":"connected","scope":"user","ms":40,"tools":[{"name":"q",""" +
+                    """"description":"query"}]},{"name":"slack","status":"needs-auth","scope":"user"}]"""
             )
         val live =
             listOf(
@@ -444,7 +460,8 @@ class PagesLogicTest {
         assertEquals("running · 1 step · Reading", agentRowMeta(a))
         assertEquals("Explore · 4s · 12k tokens · 3 tool uses", agentMeta(a, 5000))
         val done = buildAgents(
-            events + ChatEvent("r", "tool_result", toolUseId = "a1", text = "All good", at = 9000) + ChatEvent("i2", "agent", toolUseId = "a1", status = "done", endedAt = 9000)
+            events + ChatEvent("r", "tool_result", toolUseId = "a1", text = "All good", at = 9000) +
+                ChatEvent("i2", "agent", toolUseId = "a1", status = "done", endedAt = 9000)
         ).single()
         assertEquals("done", done.status)
         assertEquals("All good", reportText(done))

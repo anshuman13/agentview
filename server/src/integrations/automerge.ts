@@ -95,22 +95,27 @@ export function createAutoMerge(deps: {
       if (e.error) return;
       if (step.kind === 'wait') return void notes.set(k, step.note);
       if (!(await store.read()).some((x) => same(x, e.cwd, e.number) && !x.error)) return;
-      const repo = path.basename(e.cwd);
-      try {
-        await gh(e.cwd, 'pr', 'merge', String(e.number), `--${e.method}`, '--match-head-commit', step.sha);
-      } catch (err) {
-        const error = (err as Error).message.split('\n')[0];
-        await fail(e, error);
-        post(`Auto-merge failed in ${repo}`, `#${e.number}`, error);
-        return;
-      }
-      await drop(e);
-      changed(e.cwd);
-      post(`Merged in ${repo}`, `#${e.number}`, view.title ?? '');
-      if (view.url && view.title) shipped?.({ cwd: e.cwd, repo, title: view.title, url: view.url });
+      await land(e, view, step.sha);
     } finally {
       merging.delete(k);
     }
+  }
+
+  // Merges at the head commit the view saw, then drops the entry, or records why the merge failed.
+  async function land(e: Entry, view: View, sha: string) {
+    const repo = path.basename(e.cwd);
+    try {
+      await gh(e.cwd, 'pr', 'merge', String(e.number), `--${e.method}`, '--match-head-commit', sha);
+    } catch (err) {
+      const error = (err as Error).message.split('\n')[0];
+      await fail(e, error);
+      post(`Auto-merge failed in ${repo}`, `#${e.number}`, error);
+      return;
+    }
+    await drop(e);
+    changed(e.cwd);
+    post(`Merged in ${repo}`, `#${e.number}`, view.title ?? '');
+    if (view.url && view.title) shipped?.({ cwd: e.cwd, repo, title: view.title, url: view.url });
   }
 
   async function poll() {
@@ -126,7 +131,14 @@ export function createAutoMerge(deps: {
     return out;
   }
 
-  const start = () => setInterval(() => void poll().catch(() => {}), 60_000).unref();
+  const start = () =>
+    setInterval(
+      () =>
+        void poll().catch(() => {
+          // A failed poll is retried on the next tick.
+        }),
+      60_000,
+    ).unref();
 
   return { turn, poll, state, start };
 }

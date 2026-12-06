@@ -118,7 +118,7 @@ describe('daily tick', () => {
 
 describe('startSync', () => {
   it('runs at most once per 10 minutes and says when one is running', async () => {
-    let finish = () => {};
+    let finish: () => void = () => undefined;
     const sync = () =>
       new Promise<void>((r) => {
         finish = r;
@@ -167,7 +167,7 @@ describe('market tick', () => {
     };
     market = synced(0);
     expect(await marketTick(sync, at(16, 22, 25))).toBe(false);
-    let finish = () => {};
+    let finish: () => void = () => undefined;
     expect(
       startSync(
         () =>
@@ -270,7 +270,7 @@ describe('quote tick', () => {
   });
 
   it('is skipped while another sync runs', async () => {
-    let finish = () => {};
+    let finish: () => void = () => undefined;
     startSync(
       () =>
         new Promise<void>((r) => {
@@ -279,7 +279,7 @@ describe('quote tick', () => {
       at(24, 16, 50),
     );
     setSystemTime(at(24, 17, 0));
-    expect(quoteTick(async () => {})).toBe(false);
+    expect(quoteTick(async () => undefined)).toBe(false);
     setSystemTime();
     finish();
     await waitFor(() => expect(syncing()).toBe(false));
@@ -330,18 +330,17 @@ describe('options tick', () => {
     holdings = [held('GOOGL', 5)];
     expect(await tick(21, 0, 7)).toEqual([]);
     expect(await tick(21, 0, 8)).toEqual([]);
-    market.options = {
-      GOOGL: {
-        symbol: 'GOOGL',
-        expiry: '2026-12-18',
-        strike: 300,
-        call: side(0.31),
-        put: side(null),
-        at: at(9, 15, 40),
-      },
+    const googl = {
+      symbol: 'GOOGL',
+      expiry: '2026-12-18',
+      strike: 300,
+      call: side(0.31),
+      put: side(null),
+      at: at(9, 15, 40),
     };
+    market.options = { GOOGL: googl };
     expect(await tick(21, 0, 9)).toEqual([]);
-    market.options.GOOGL!.at = at(6, 21);
+    googl.at = at(6, 21);
     expect(await tick(21, 0, 9)).toEqual(['GOOGL']);
   });
 
@@ -470,7 +469,7 @@ describe('world tick', () => {
 
   it('does nothing while a query runs', async () => {
     regions = {};
-    let finish = () => {};
+    let finish: () => void = () => undefined;
     hold = new Promise<void>((r) => {
       finish = r;
     });

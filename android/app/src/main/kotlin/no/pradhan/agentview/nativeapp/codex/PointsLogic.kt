@@ -9,6 +9,9 @@ import no.pradhan.agentview.nativeapp.codex.tasks.split
 const val POINT = "point"
 const val RAISED = "raised"
 
+// An action's title is cut to this many characters.
+private const val POINT_TITLE_MAX = 120
+
 private fun isPoint(r: Row) = !r.deleted && r.status == POINT && !r.people.isNullOrBlank()
 fun firstName(name: String) = name.trim().split(Regex("\\s+")).firstOrNull()?.ifEmpty { null } ?: name
 
@@ -74,7 +77,8 @@ class PointActions(private val store: CodexStore, private val snack: (String, ((
             snack("Already raised with ${firstName(person)}", null)
             return true
         }
-        val row = store.capture(text, "note", profile, null, mapOf("status" to POINT, "source" to "raise", "people" to person)) ?: return false
+        val fields = mapOf("status" to POINT, "source" to "raise", "people" to person)
+        val row = store.capture(text, "note", profile, null, fields) ?: return false
         snack("Raise with ${firstName(person)} next time") { store.update(row, mapOf("deleted" to true)) }
         return true
     }
@@ -91,7 +95,13 @@ class PointActions(private val store: CodexStore, private val snack: (String, ((
             "note",
             m.profile,
             null,
-            mapOf("source" to "action", "people" to m.title, "meeting_id" to m.id, "title" to t.take(120), "text" to t)
+            mapOf(
+                "source" to "action",
+                "people" to m.title,
+                "meeting_id" to m.id,
+                "title" to t.take(POINT_TITLE_MAX),
+                "text" to t
+            )
         )
         snack(if (row != null) "Pinned" else "Not pinned", null)
         return row != null
@@ -102,7 +112,8 @@ class PointActions(private val store: CodexStore, private val snack: (String, ((
     }
 }
 
-// web/src/hub/overview/digest.ts and meetings/Prep.tsx: one group per kind, the first 3 rows of a folded group and Show all.
+// web/src/hub/overview/digest.ts and meetings/Prep.tsx: one group per kind, the first 3 rows of a folded group and
+// Show all.
 class DigestLine(val title: String, val meta: String? = null, val open: (() -> Unit)? = null)
 class DigestGroup(val outcome: String, val label: String, val rows: List<DigestLine>, val open: Boolean)
 

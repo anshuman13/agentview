@@ -51,8 +51,13 @@ export function stoppedOf(events: ChatEvent[], tasks: RunningTask[], midTurn: bo
   };
 }
 
-const wellFormed = (s: any): s is Stopped =>
-  Array.isArray(s?.tasks) && s.tasks.every((t: any) => typeof t?.description === 'string');
+const wellFormed = (s: unknown): s is Stopped => {
+  const tasks = (s as { tasks?: unknown } | null | undefined)?.tasks;
+  return (
+    Array.isArray(tasks) &&
+    tasks.every((t) => typeof (t as { description?: unknown } | null | undefined)?.description === 'string')
+  );
+};
 
 export function parseSaved(raw: string): { view?: string; chats: Saved[] } | null {
   let saved: any;

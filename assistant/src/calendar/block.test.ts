@@ -12,7 +12,11 @@ it('creates the event only for an open task, then moves the task and keeps the b
   const made: string[] = [];
   const olds: (string | null)[] = [];
   const link = `https://www.google.com/calendar/event?eid=${Buffer.from('abc123 me@example.com').toString('base64url')}`;
-  const create = async (b: { id: string }, old: string | null) => (made.push(b.id), olds.push(old), { url: link });
+  const create = async (b: { id: string }, old: string | null) => {
+    made.push(b.id);
+    olds.push(old);
+    return { url: link };
+  };
   const block = (id: string, start: number, end: number) =>
     addBlock(
       () => db,

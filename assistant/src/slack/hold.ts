@@ -116,7 +116,9 @@ export async function pushQueued<T extends { id: string }>(
     queue = JSON.parse(
       (db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | null)?.value ?? '[]',
     );
-  } catch {}
+  } catch {
+    // A broken saved queue starts empty.
+  }
   for (const a of urgent) if (!queue.some((q) => q.id === a.id)) queue.push(a);
   queue = queue.slice(-MAX_QUEUED);
   if (inHours) {

@@ -110,7 +110,7 @@ internal fun TasksPage(
     setBoard: (Boolean) -> Unit,
     onSearchAll: (String) -> Unit
 ) {
-    val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
+    val s = remember(st.items, profile, now / MINUTE_MS) { split(st.items, profile, now) }
     val days = remember(s) { taskDays(s, now) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     var unassignedOpen by rememberSaveable { mutableStateOf(false) }
@@ -147,7 +147,7 @@ internal fun TasksPage(
     }
     val showBoard = board && !searching && picked == null
     val boardRows = remember(s, meetings, showBoard) { if (showBoard) boardRows(s, meetings, now) else null }
-    val tags = remember(st.items, profile) { allTags(st.items, profile).take(12) }
+    val tags = remember(st.items, profile) { allTags(st.items, profile).take(TAGS_SHOWN) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
     var olderOpen by rememberSaveable { mutableStateOf(false) }
     var unassignedOldOpen by rememberSaveable { mutableStateOf(false) }
@@ -174,7 +174,20 @@ internal fun TasksPage(
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalCardGroups provides true) {
             LazyColumn(Modifier.fillMaxSize(), state = list) {
-                if (searching && taskSearchSection(query, setQuery, recent, onRecent, picked != null, hit, now, actions, onOpen, onFound, onSearchAll)) return@LazyColumn
+                val searchOnly = searching && taskSearchSection(
+                    query,
+                    setQuery,
+                    recent,
+                    onRecent,
+                    picked != null,
+                    hit,
+                    now,
+                    actions,
+                    onOpen,
+                    onFound,
+                    onSearchAll
+                )
+                if (searchOnly) return@LazyColumn
                 if (boardRows != null) {
                     item(key = "tasks-board") {
                         WeekBoard(boardRows, now, actions, pick, onOpen, onMeeting) {
@@ -240,9 +253,17 @@ internal fun TasksPage(
                         )
                     }
                     if (unassignedOpen) {
-                        unassignedSection(s.unassigned, s.dropped, st.meetings, now, actions, onMeeting, unassignedOldOpen, {
-                            unassignedOldOpen = !unassignedOldOpen
-                        }, droppedOpen) { droppedOpen = !droppedOpen }
+                        unassignedSection(
+                            s.unassigned,
+                            s.dropped,
+                            st.meetings,
+                            now,
+                            actions,
+                            onMeeting,
+                            unassignedOldOpen,
+                            { unassignedOldOpen = !unassignedOldOpen },
+                            droppedOpen
+                        ) { droppedOpen = !droppedOpen }
                     }
                 }
                 doneSection(s.doneToday, doneOpen, { doneOpen = !doneOpen }, now, actions, onOpen)
@@ -277,9 +298,13 @@ internal fun TasksPage(
     }
 }
 
+private const val TAGS_SHOWN = 12
+private const val SCROLL_PAGES = 30
+private const val RECENT_SAVE_MS = 2000L
+
 // Pages down the list until the item with this key is on screen, then puts it at the top.
 private suspend fun scrollToKey(list: androidx.compose.foundation.lazy.LazyListState, key: String) {
-    repeat(30) {
+    repeat(SCROLL_PAGES) {
         val hit = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
         if (hit != null) {
             list.scrollToItem(hit.index)
@@ -325,12 +350,12 @@ internal fun GoalsPage(
     onOpen: (Row) -> Unit,
     onAddTask: (Row) -> Unit
 ) {
-    val weeks = remember(st.items, profile, now / 60_000) { goalHistory(st.items, now, profile) }
+    val weeks = remember(st.items, profile, now / MINUTE_MS) { goalHistory(st.items, now, profile) }
     var renaming by remember { mutableStateOf<Row?>(null) }
     var text by rememberSaveable { mutableStateOf("") }
     var pick by rememberSaveable { mutableStateOf(WORK) }
     val target = profile ?: pick
-    val full = remember(st.items, target, now / 60_000) { goalsOf(st.items, now, target).size >= MAX_GOALS }
+    val full = remember(st.items, target, now / MINUTE_MS) { goalsOf(st.items, now, target).size >= MAX_GOALS }
     val add = { if (goals.add(text, target)) text = "" }
     LazyColumn(Modifier.fillMaxSize()) {
         if (!full) {
@@ -403,7 +428,7 @@ internal fun GoalsPage(
                                     if (thisWeek) {
                                         MenuItem(blocked ?: "Move to next week", "arrow-right", {
                                             close()
-                                            val at = dayPlus(weekStart(now), 7)
+                                            val at = dayPlus(weekStart(now), DAYS_PER_WEEK.toLong())
                                             val old = g.at
                                             if (goals.move(
                                                     g,
@@ -477,7 +502,8 @@ internal fun GoalsPage(
     }
 }
 
-// Profile only under Show All, then the task state (Overdue in the error colour), then the snippet (web Search.tsx hitMeta).
+// Profile only under Show All, then the task state (Overdue in the error colour), then the snippet (web Search.tsx
+// hitMeta).
 @Composable
 private fun hitMeta(h: Hit, all: Boolean, mark: String) = buildAnnotatedString {
     hitParts(h, all).forEachIndexed { i, p ->
@@ -584,7 +610,7 @@ internal fun SearchPage(
         hits.total
     ) {
         if (hits.total > 0) {
-            delay(2000)
+            delay(RECENT_SAVE_MS)
             onRecent(latest.copy(queries = rememberQuery(latest.queries, settled)))
         }
     }

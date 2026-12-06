@@ -139,7 +139,7 @@ internal fun TalkTimeBar(speakers: List<Speaker>, actions: Int, decisions: Int) 
     ) {
         parts.forEachIndexed { i, p ->
             Box(
-                Modifier.weight(p.second.toFloat().coerceAtLeast(0.001f)).fillMaxHeight().background(color(i))
+                Modifier.weight(p.second.toFloat().coerceAtLeast(MIN_WEIGHT)).fillMaxHeight().background(color(i))
             )
         }
     }
@@ -154,7 +154,7 @@ internal fun TalkTimeBar(speakers: List<Speaker>, actions: Int, decisions: Int) 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(Tokens.dot).clip(RoundedCornerShape(Tokens.radiusSm)).background(color(i)))
-                Text("${p.first} ${Math.round(p.second * 100)}%", style = Type.footnote, color = av.fgMuted)
+                Text("${p.first} ${Math.round(p.second * PERCENT)}%", style = Type.footnote, color = av.fgMuted)
             }
         }
     }
@@ -162,4 +162,10 @@ internal fun TalkTimeBar(speakers: List<Speaker>, actions: Int, decisions: Int) 
 
 private const val NOTES_SAVE_MS = 800L
 private const val TALK_TOP = 5
-private val TALK_ALPHA = floatArrayOf(1f, 0.75f, 0.55f, 0.4f, 0.28f)
+private const val ALPHA_SECOND = 0.75f
+private const val ALPHA_THIRD = 0.55f
+private const val ALPHA_FOURTH = 0.4f
+private const val ALPHA_FIFTH = 0.28f
+private const val MIN_WEIGHT = 0.001f
+private const val PERCENT = 100
+private val TALK_ALPHA = floatArrayOf(1f, ALPHA_SECOND, ALPHA_THIRD, ALPHA_FOURTH, ALPHA_FIFTH)

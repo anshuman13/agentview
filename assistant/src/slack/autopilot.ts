@@ -3,11 +3,11 @@ import path from 'node:path';
 import { readJsonSync } from '../../../shared/node/json.js';
 import { ownerName } from '../../../server/src/settings.js';
 import { DB_DIR, getMeta, setMeta } from '../core/db.js';
-import { slackConfig } from './slack.js';
+import { slackConfig } from './run.js';
 import { ANSWERED, CHANGED, postReply } from './post.js';
 import { spendSummary } from '../core/claude.js';
 import { scanCosts, scanHealth } from '../core/scan.js';
-import { NEEDS_ME, PROFILE, needsMe, threadKey, webUrl } from './slackSave.js';
+import { NEEDS_ME, PROFILE, threadKey, webUrl } from './slackSave.js';
 import { liveClaims } from './draft.js';
 import { applyChanges } from '../core/sync.js';
 import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
@@ -59,7 +59,9 @@ export function autopilotConfig(db: Database, file = path.join(DB_DIR, 'autopilo
   if (raw) {
     try {
       return clean(JSON.parse(raw) as Record<string, unknown>);
-    } catch {}
+    } catch {
+      // A broken saved value falls back to the seed file.
+    }
   }
   const seed = readJsonSync<AutopilotInput | null>(file, null);
   return seed ? saveAutopilot(db, seed) : clean({});
@@ -142,7 +144,7 @@ export function autopilotState(db: Database, now = Date.now()) {
 
 // Which new asks get a push: every one I have to answer; in away mode only urgent ones, escalations, which it never answers,
 // and follow-ups. Send reply is on asks with a draft that do not need my decision (askPush).
-export function toPush(mode: Mode, c: AutopilotInput, watched: string[], asks: NewAsk[], followups: string[] = []) {
+export function toPush(mode: Mode, c: AutopilotInput, asks: NewAsk[], followups: string[] = []) {
   if (mode === 'away')
     return asks.filter(
       (a) =>
@@ -325,31 +327,41 @@ export async function sendReply(
   db.prepare(
     'UPDATE replies SET status = ?, tier = ?, text = ?, url = ?, sent_at = ?, why = NULL, tries = NULL WHERE profile = ? AND id = ?',
   ).run(status, tier, text, url, now, PROFILE, ask.id);
+  noteReply(db, ask, { tier, text, url, dry, pressed }, now);
+  return { status, url };
+}
+
+// Notes a sent or dry-run reply on the ask's task; an answer I did not press closes it like the done check.
+function noteReply(
+  db: Database,
+  ask: { id: string; url: string },
+  sent: { tier: Tier; text: string; url: string | null; dry: boolean; pressed: boolean },
+  now: number,
+) {
+  const { tier, text, url, dry, pressed } = sent;
   const row = db
     .prepare(
       'SELECT id, profile, status, text, tags, field_times, updated_at FROM items WHERE profile = ? AND id = ? AND deleted = 0',
     )
     .get(PROFILE, ask.id) as (Closable & { updated_at: number }) | null;
-  if (row) {
-    // The ask may have been saved this same millisecond, and a same-time edit loses.
-    const at = Math.max(now, row.updated_at + 1);
-    const note = `${dry ? 'Autopilot would reply' : 'Autopilot replied'}${url ? ` ${url}` : ''}: ${text}`;
-    const fields: Record<string, string | null> = { text: `${row.text ? `${row.text}\n\n` : ''}${note}` };
-    const close = tier === 'answer' && !dry;
-    const auto =
-      close && !pressed
-        ? autoClose(
-            { ...row, text: fields.text },
-            ['suggested', 'unassigned', 'open'],
-            'Autopilot replied',
-            url ?? ask.url,
-            at,
-          )
-        : null;
-    if (close && pressed) fields.status = 'done';
-    applyChanges(db, [auto ?? { table: 'items', id: ask.id, profile: PROFILE, updated_at: at, fields }]);
-  }
-  return { status, url };
+  if (!row) return;
+  // The ask may have been saved this same millisecond, and a same-time edit loses.
+  const at = Math.max(now, row.updated_at + 1);
+  const note = `${dry ? 'Autopilot would reply' : 'Autopilot replied'}${url ? ` ${url}` : ''}: ${text}`;
+  const fields: Record<string, string | null> = { text: `${row.text ? `${row.text}\n\n` : ''}${note}` };
+  const close = tier === 'answer' && !dry;
+  const auto =
+    close && !pressed
+      ? autoClose(
+          { ...row, text: fields.text },
+          ['suggested', 'unassigned', 'open'],
+          'Autopilot replied',
+          url ?? ask.url,
+          at,
+        )
+      : null;
+  if (close && pressed) fields.status = 'done';
+  applyChanges(db, [auto ?? { table: 'items', id: ask.id, profile: PROFILE, updated_at: at, fields }]);
 }
 
 // followups: asks it did not answer that I must see, pushed in away mode: a second ask in a thread or within 3 days of a holding note.
@@ -376,27 +388,28 @@ export const failedReplies = (db: Database, mode: Mode) =>
     )
     .all(PROFILE, mode, MAX_TRIES) as Failed[];
 
+// Pushes me once about a post that failed its last try; tries goes past MAX_TRIES so it is not pushed again.
+async function giveUp(db: Database, f: Failed, title: string, push: typeof pushNtfy) {
+  if (await push('Reply failed 3 times', f.chat, `${f.who}: ${title}. ${f.why ?? ''}`.trim(), f.url ?? ''))
+    db.prepare('UPDATE replies SET tries = ? WHERE profile = ? AND id = ?').run(MAX_TRIES + 1, PROFILE, f.id);
+}
+
+// Posts a failed reply again, as a holding note when the failed row has no tier.
+const retryPost = (db: Database, c: AutopilotInput, f: Failed & { url: string }, now: number, post: typeof postReply) =>
+  sendReply(db, c, { id: f.id, url: f.url, from: f.who, chat: f.chat }, f.tier ?? 'hold', f.text, now, post);
+
 // Retries each failed post, up to MAX_TRIES in all; after the last failure it pushes me once and stops trying.
 async function retryFailed(db: Database, c: AutopilotInput, now: number, post = postReply, push = pushNtfy) {
   const out = { answered: [] as string[], held: [] as string[] };
   for (const f of failedReplies(db, modeOf(c, now))) {
     const title = f.title ?? f.id;
     if (f.tries >= MAX_TRIES) {
-      if (await push('Reply failed 3 times', f.chat, `${f.who}: ${title}. ${f.why ?? ''}`.trim(), f.url ?? ''))
-        db.prepare('UPDATE replies SET tries = ? WHERE profile = ? AND id = ?').run(MAX_TRIES + 1, PROFILE, f.id);
+      await giveUp(db, f, title, push);
       continue;
     }
     if (!f.url || !underCaps(db, now)) continue;
     try {
-      const r = await sendReply(
-        db,
-        c,
-        { id: f.id, url: f.url, from: f.who, chat: f.chat },
-        f.tier ?? 'hold',
-        f.text,
-        now,
-        post,
-      );
+      const r = await retryPost(db, c, { ...f, url: f.url }, now, post);
       if (r.status === 'sent' || r.status === 'dry') (f.tier === 'answer' ? out.answered : out.held).push(title);
     } catch (err) {
       console.error(`autopilot retry: ${title}:`, err);
@@ -429,49 +442,70 @@ export async function afterScan(
   const again = await retryFailed(db, c, now, post, push);
   out.answered.push(...again.answered);
   out.held.push(...again.held);
-  const min = c.min_confidence ?? 0.8;
   for (const a of asks) {
-    const prev = reply(db, a.id);
-    if (prev && prev.status !== 'held') continue;
-    if (threadReplied(db, a)) {
-      db.prepare(
-        "UPDATE replies SET status = 'skipped', why = 'follow-up in a thread it already answered' WHERE profile = ? AND id = ?",
-      ).run(PROFILE, a.id);
-      out.followups.push(a.id);
-      out.skipped.push(a.title);
-      continue;
-    }
-    // A tier answer must rest on a claim that is still live; without one it is a hold.
-    const tier: Tier =
-      escalated(c, a.from, a.from_id) || a.external
-        ? 'escalate'
-        : a.tier === 'answer' && !liveClaims(db, a.claims ?? []).length
-          ? 'hold'
-          : (a.tier ?? 'hold');
-    if (a.answered_by_other || tier === 'escalate' || !channelAllowed(c, watched, a.chat) || !underCaps(db, now)) {
-      out.skipped.push(a.title);
-      continue;
-    }
+    const tier = awayCandidate(db, c, watched, a, now, out);
+    if (tier === null) continue;
     try {
-      if (tier === 'answer' && a.draft && (a.confidence ?? 0) >= min) {
-        const r = await sendReply(db, c, a, 'answer', `${marker(c.away)} ${a.draft}`, now, post);
-        (r.status === 'sent' || r.status === 'dry' ? out.answered : out.skipped).push(a.title);
-      } else if (holdDue(db, a.from, now)) {
-        const r = await sendReply(db, c, a, 'hold', holdNote(c.away), now, post);
-        (r.status === 'sent' || r.status === 'dry' ? out.held : out.skipped).push(a.title);
-      } else {
-        db.prepare(
-          "UPDATE replies SET status = 'skipped', why = 'second ask within 3 days of a holding note' WHERE profile = ? AND id = ?",
-        ).run(PROFILE, a.id);
-        out.followups.push(a.id);
-        out.skipped.push(a.title);
-      }
+      await awayReply(db, c, c.away, a, tier, now, post, out);
     } catch (err) {
       console.error(`autopilot: ${a.title}:`, err);
       out.skipped.push(a.title);
     }
   }
   return out;
+}
+
+// The tier an ask is answered with in away mode, or null when it gets no reply: replied to already, a follow-up in a
+// thread it answered, escalated, answered by someone else, outside the allowed channels or over the caps.
+function awayCandidate(db: Database, c: AutopilotInput, watched: string[], a: NewAsk, now: number, out: Outcome) {
+  const prev = reply(db, a.id);
+  if (prev && prev.status !== 'held') return null;
+  if (threadReplied(db, a)) {
+    skipFollowup(db, a, 'follow-up in a thread it already answered', out);
+    return null;
+  }
+  const tier = awayTier(db, c, a);
+  if (a.answered_by_other || tier === 'escalate' || !channelAllowed(c, watched, a.chat) || !underCaps(db, now)) {
+    out.skipped.push(a.title);
+    return null;
+  }
+  return tier;
+}
+
+// Skips an ask I must see myself: it goes on the followups pushed in away mode.
+function skipFollowup(db: Database, a: NewAsk, why: string, out: Outcome) {
+  db.prepare("UPDATE replies SET status = 'skipped', why = ? WHERE profile = ? AND id = ?").run(why, PROFILE, a.id);
+  out.followups.push(a.id);
+  out.skipped.push(a.title);
+}
+
+// The tier an away reply gets: escalate for escalated or outside people; a tier answer must rest on a claim that is still
+// live, and without one it is a hold.
+function awayTier(db: Database, c: AutopilotInput, a: NewAsk): Tier {
+  if (escalated(c, a.from, a.from_id) || a.external) return 'escalate';
+  if (a.tier === 'answer' && !liveClaims(db, a.claims ?? []).length) return 'hold';
+  return a.tier ?? 'hold';
+}
+
+// Answers an ask whose sure draft rests on a live claim, or sends the person's one holding note, or skips it as a follow-up.
+async function awayReply(
+  db: Database,
+  c: AutopilotInput,
+  away: Away,
+  a: NewAsk,
+  tier: Tier,
+  now: number,
+  post: typeof postReply,
+  out: Outcome,
+) {
+  const sent = (r: Sent) => r.status === 'sent' || r.status === 'dry';
+  if (tier === 'answer' && a.draft && (a.confidence ?? 0) >= (c.min_confidence ?? 0.8)) {
+    const r = await sendReply(db, c, a, 'answer', `${marker(away)} ${a.draft}`, now, post);
+    (sent(r) ? out.answered : out.skipped).push(a.title);
+  } else if (holdDue(db, a.from, now)) {
+    const r = await sendReply(db, c, a, 'hold', holdNote(away), now, post);
+    (sent(r) ? out.held : out.skipped).push(a.title);
+  } else skipFollowup(db, a, 'second ask within 3 days of a holding note', out);
 }
 
 // Send reply pressed on a push, or on the ask: posts the draft as my own reply (no marker) and closes the ask. I pressed
@@ -516,15 +550,29 @@ export async function replyNow(
     post,
     true,
   );
-  if (edited) db.prepare('UPDATE replies SET edited = 1 WHERE profile = ? AND id = ?').run(PROFILE, id);
-  // The draft as the scan wrote it, kept for the corrections run.
-  if (edited && row.draft && row.draft.trim() !== draft)
+  if (edited) noteEdit(db, id, row.draft, draft);
+  closeReplied(db, id, r, row.source_url, Math.max(now, row.updated_at + 1), text !== undefined ? draft : undefined);
+  // My reply is now the last message of the DM, so it no longer waits on me before the next scan.
+  const dm = chat === 'DM' && r.status === 'sent' ? /\/archives\/([^/]+)\//.exec(row.source_url)?.[1] : undefined;
+  if (dm && db.prepare('SELECT 1 FROM chats WHERE profile = ? AND id = ? AND waiting = 1').get(PROFILE, dm))
+    applyChanges(db, [{ table: 'chats', id: dm, profile: PROFILE, updated_at: now, fields: { waiting: 0 } }]);
+  return r;
+}
+
+// Marks a reply I edited before sending, and keeps the draft as the scan wrote it for the corrections run.
+function noteEdit(db: Database, id: string, scanDraft: string | null, draft: string) {
+  db.prepare('UPDATE replies SET edited = 1 WHERE profile = ? AND id = ?').run(PROFILE, id);
+  if (scanDraft && scanDraft.trim() !== draft)
     db.prepare('UPDATE replies SET draft_text = ? WHERE profile = ? AND id = ? AND draft_text IS NULL').run(
-      row.draft,
+      scanDraft,
       PROFILE,
       id,
     );
-  const at = Math.max(now, row.updated_at + 1);
+}
+
+// Closes the ask after Send: done when it went out, or closed by Codex with the ask's link when someone else answered
+// first. draft is the text sent from the phone, saved on the row when given.
+function closeReplied(db: Database, id: string, r: Sent, link: string, at: number, draft: string | undefined) {
   if (r.status === 'sent')
     applyChanges(db, [
       {
@@ -532,17 +580,11 @@ export async function replyNow(
         id,
         profile: PROFILE,
         updated_at: at,
-        fields: { status: 'done', ...(text !== undefined ? { draft } : {}) },
+        fields: { status: 'done', ...(draft !== undefined ? { draft } : {}) },
       },
     ]);
-  // Someone else answered first: closed by Codex with the ask's link.
   if (r.status === 'answered') {
-    const c = autoClose(closableRow(db)(PROFILE, id), ['suggested', 'open'], 'Answered in Slack', row.source_url, at);
-    if (c) applyChanges(db, [text !== undefined ? { ...c, fields: { ...c.fields, draft } } : c]);
+    const c = autoClose(closableRow(db)(PROFILE, id), ['suggested', 'open'], 'Answered in Slack', link, at);
+    if (c) applyChanges(db, [draft !== undefined ? { ...c, fields: { ...c.fields, draft } } : c]);
   }
-  // My reply is now the last message of the DM, so it no longer waits on me before the next scan.
-  const dm = chat === 'DM' && r.status === 'sent' ? /\/archives\/([^/]+)\//.exec(row.source_url)?.[1] : undefined;
-  if (dm && db.prepare('SELECT 1 FROM chats WHERE profile = ? AND id = ? AND waiting = 1').get(PROFILE, dm))
-    applyChanges(db, [{ table: 'chats', id: dm, profile: PROFILE, updated_at: now, fields: { waiting: 0 } }]);
-  return r;
 }

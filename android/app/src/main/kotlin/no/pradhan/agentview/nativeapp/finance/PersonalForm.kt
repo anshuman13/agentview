@@ -8,6 +8,8 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+private const val MAX_EXACT_WHOLE = 1e15
+
 // The edit sheets' form logic (web/src/finance/personalForm.ts).
 enum class FieldKind { Text, Number, Day, Month }
 data class FormField(val key: String, val label: String, val kind: FieldKind, val required: Boolean = false)
@@ -78,7 +80,7 @@ fun linesLabel(edit: PersonalEdit): String? = when (edit) {
 
 private fun text(n: Double?): String = when {
     n == null -> ""
-    n == Math.rint(n) && Math.abs(n) < 1e15 -> n.toLong().toString()
+    n == Math.rint(n) && Math.abs(n) < MAX_EXACT_WHOLE -> n.toLong().toString()
     else -> n.toString()
 }
 
@@ -87,7 +89,14 @@ private fun sourceOf(edit: PersonalEdit, data: PersonalData): Map<String, String
         mapOf("name" to it.name, "bank" to it.bank, "balance" to text(it.balance), "asOf" to it.asOf)
     } ?: emptyMap()
     is PersonalEdit.Slip -> edit.payslip?.let {
-        mapOf("month" to it.month, "payDate" to (it.payDate ?: ""), "gross" to text(it.gross), "tax" to text(it.tax), "net" to text(it.net), "base" to text(it.base))
+        mapOf(
+            "month" to it.month,
+            "payDate" to (it.payDate ?: ""),
+            "gross" to text(it.gross),
+            "tax" to text(it.tax),
+            "net" to text(it.net),
+            "base" to text(it.base)
+        )
     } ?: emptyMap()
     PersonalEdit.MortgageEdit -> data.mortgage.let {
         mapOf(

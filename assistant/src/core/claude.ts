@@ -19,7 +19,10 @@ const ASK_TIMEOUT_MS = 10 * 60_000;
 export type Spend = Record<string, { usd: number; tokens: number; runs: number }>;
 const SPEND_DAYS = 30;
 let ledger: Database | null = null;
-export const trackSpend = (db: Database) => ((ledger = db), db);
+export const trackSpend = (db: Database) => {
+  ledger = db;
+  return db;
+};
 const dayKey = (t: number) => `spend:${ymd(t)}`;
 const jobKey = (t: number) => `jobspend:${ymd(t)}`;
 type JobSpend = Record<string, { usd: number; runs: number }>;
@@ -35,7 +38,8 @@ export function recordSpend(db: Database, models: Record<string, ModelUse>, now 
   const key = dayKey(now);
   const day: Spend = JSON.parse(getMeta(db, key) ?? '{}');
   for (const [model, u] of Object.entries(models)) {
-    const row = (day[model] ??= { usd: 0, tokens: 0, runs: 0 });
+    const row = day[model] ?? { usd: 0, tokens: 0, runs: 0 };
+    day[model] = row;
     row.usd += u.costUSD;
     row.tokens += u.inputTokens + u.outputTokens + u.cacheReadInputTokens + u.cacheCreationInputTokens;
     row.runs += 1;
@@ -43,7 +47,8 @@ export function recordSpend(db: Database, models: Record<string, ModelUse>, now 
   setMeta(db, key, JSON.stringify(day));
   if (jobId) {
     const jobs: JobSpend = JSON.parse(getMeta(db, jobKey(now)) ?? '{}');
-    const row = (jobs[jobId] ??= { usd: 0, runs: 0 });
+    const row = jobs[jobId] ?? { usd: 0, runs: 0 };
+    jobs[jobId] = row;
     row.usd += Object.values(models).reduce((n, u) => n + u.costUSD, 0);
     row.runs += 1;
     setMeta(db, jobKey(now), JSON.stringify(jobs));
@@ -59,7 +64,8 @@ export function spendSummary(db: Database, now = Date.now()) {
     for (let i = 0; i < days; i++) {
       const day: Spend = JSON.parse(getMeta(db, dayKey(now - i * DAY)) ?? '{}');
       for (const [model, r] of Object.entries(day)) {
-        const row = (by[model] ??= { usd: 0, tokens: 0, runs: 0 });
+        const row = by[model] ?? { usd: 0, tokens: 0, runs: 0 };
+        by[model] = row;
         row.usd += r.usd;
         row.tokens += r.tokens;
         row.runs += r.runs;
@@ -95,10 +101,12 @@ function serversOf(account: Account, env: Record<string, string | undefined>) {
             return [...new Set(m.tools.filter((t) => t.startsWith('mcp__')).map((t) => t.split('__')[1]))];
           }
         }
-      } catch {}
+      } catch {
+        // A run that cannot start lists no servers; the empty list is dropped below so the next call tries again.
+      }
       return [];
     })();
-    p.then((s) => s.length || loaded.delete(account));
+    void p.then((s) => s.length || loaded.delete(account));
     loaded.set(account, p);
   }
   return p;
@@ -189,7 +197,9 @@ export async function* ask(
     clearTimeout(timer);
     // A run stopped once its work was saved gets interrupted, and the result it then sends carries the cost.
     if (!ended && !timedOut) await settle(q, note);
-    await q.return(undefined).catch(() => {});
+    await q.return(undefined).catch(() => {
+      // The run may already be closed; there is nothing left to clean up.
+    });
   }
 }
 
@@ -203,7 +213,12 @@ async function settle(q: ReturnType<typeof query>, note: (m: { type: string }) =
       if (r.value.type === 'result') return;
     }
   };
-  await Promise.race([drain().catch(() => {}), new Promise((r) => setTimeout(r, 10_000))]);
+  await Promise.race([
+    drain().catch(() => {
+      // An interrupt that fails leaves the cost unknown; the timeout below ends the wait either way.
+    }),
+    new Promise((r) => setTimeout(r, 10_000)),
+  ]);
 }
 
 export type Paused = { scan: string; reason: string; until: number };

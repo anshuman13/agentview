@@ -73,9 +73,10 @@ export function openRouterEnv(s: OpenRouterSettings): Record<string, string> {
 // The model picker entries: the saved slots, labelled by their OpenRouter id.
 export const openRouterModels = (s: OpenRouterSettings | null) =>
   s
-    ? MODEL_SLOTS.flatMap((n) =>
-        s.models[n] ? [{ value: OPENROUTER_PREFIX + n, displayName: s.models[n]!, description: 'OpenRouter' }] : [],
-      )
+    ? MODEL_SLOTS.flatMap((n) => {
+        const model = s.models[n];
+        return model ? [{ value: OPENROUTER_PREFIX + n, displayName: model, description: 'OpenRouter' }] : [];
+      })
     : [];
 
 // The picker value for the model a CLI on OpenRouter reports, which is a slot's alias or its OpenRouter id.

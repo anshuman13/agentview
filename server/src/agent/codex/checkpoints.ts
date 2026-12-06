@@ -39,7 +39,7 @@ export class Checkpoints {
 
   async rewind(id: string, dryRun = false) {
     const b = this.before(id);
-    if (!b || !b.files.size) return { canRewind: false, error: 'No checkpoint for that prompt' };
+    if (!b?.files.size) return { canRewind: false, error: 'No checkpoint for that prompt' };
     let insertions = 0;
     let deletions = 0;
     for (const [f, prior] of b.files) {

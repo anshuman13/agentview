@@ -194,11 +194,25 @@ const dedupe = (asks: (Ask | null)[]) => [
   ...new Map(asks.filter((a): a is Ask => !!a).map((a) => [a.key, a])).values(),
 ];
 
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+// One snapshot as a quote; null without a last price.
+function snapshotQuote(s: Obj, now: number): WorldQuote | null {
+  const last = num(s?.last?.price);
+  if (last == null) return null;
+  const ts = num(s.last.ts);
+  return {
+    last,
+    change: num(s.change?.change),
+    priorClose: num(s['prior-close']?.priorClose),
+    at: ts == null ? now : ts * 1000,
+  };
+}
+
 // Snapshots keyed by conid@exchange; a key asked but not answered with a price comes back null so the store counts it.
 function parseQuotes(calls: IbCall[], asks: Ask[], now: number): Record<string, WorldQuote | null> {
   const byConid = new Map(asks.map((a) => [a.conid, a.key]));
   const out: Record<string, WorldQuote | null> = Object.fromEntries(asks.map((a) => [a.key, null]));
-  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   for (const c of calls) {
     if (c.error || !c.name.endsWith('get_price_snapshot')) continue;
     let res: Obj;
@@ -209,15 +223,8 @@ function parseQuotes(calls: IbCall[], asks: Ask[], now: number): Record<string, 
     }
     for (const [id, s] of Object.entries(res ?? {}) as [string, Obj][]) {
       const key = byConid.get(Number(id.split('@')[0]));
-      const last = num(s?.last?.price);
-      if (!key || last == null) continue;
-      const ts = num(s.last.ts);
-      out[key] = {
-        last,
-        change: num(s.change?.change),
-        priorClose: num(s['prior-close']?.priorClose),
-        at: ts == null ? now : ts * 1000,
-      };
+      const quote = snapshotQuote(s, now);
+      if (key && quote) out[key] = quote;
     }
   }
   return out;

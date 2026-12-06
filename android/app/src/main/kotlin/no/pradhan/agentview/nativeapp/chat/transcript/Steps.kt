@@ -17,17 +17,45 @@ import no.pradhan.agentview.nativeapp.workspace.isMarkdown
 sealed interface Item {
     val id: String
 
-    @Immutable data class User(override val id: String, val text: String, val at: Long, val stopping: Boolean, val queued: Boolean, val voice: Boolean = false) : Item
+    @Immutable data class User(
+        override val id: String,
+        val text: String,
+        val at: Long,
+        val stopping: Boolean,
+        val queued: Boolean,
+        val voice: Boolean = false
+    ) : Item
 
     @Immutable data class Assistant(override val id: String, val text: String, val streaming: Boolean) : Item
 
-    @Immutable data class System(override val id: String, val text: String, val error: Boolean = false, val from: String? = null) : Item
+    @Immutable data class System(
+        override val id: String,
+        val text: String,
+        val error: Boolean = false,
+        val from: String? = null
+    ) : Item
 
     @Immutable data class Step(override val id: String, val use: ChatEvent, val result: ChatEvent?) : Item
 
-    @Immutable data class File(override val id: String, val path: String, val add: Int, val del: Int, val uses: List<ChatEvent>, val error: String?, val denied: Boolean, val pending: Boolean = false) : Item
+    @Immutable data class File(
+        override val id: String,
+        val path: String,
+        val add: Int,
+        val del: Int,
+        val uses: List<ChatEvent>,
+        val error: String?,
+        val denied: Boolean,
+        val pending: Boolean = false
+    ) : Item
 
-    @Immutable data class Agent(override val id: String, val use: ChatEvent, val result: ChatEvent?, val running: Boolean, val progress: String?, val steps: List<Item>) : Item
+    @Immutable data class Agent(
+        override val id: String,
+        val use: ChatEvent,
+        val result: ChatEvent?,
+        val running: Boolean,
+        val progress: String?,
+        val steps: List<Item>
+    ) : Item
 
     @Immutable data class Blocked(override val id: String, val ev: ChatEvent) : Item
 
@@ -64,13 +92,21 @@ fun readRows(text: String): List<Pair<String?, String>> = text.split('\n').map {
     READ_ROW.find(l)?.let { it.groupValues[1] to it.groupValues[2] } ?: (null to l)
 }
 
-data class Label(val verb: String, val obj: String, val mono: Boolean = false, val cmd: String? = null, val url: String? = null, val note: String? = null)
+data class Label(
+    val verb: String,
+    val obj: String,
+    val mono: Boolean = false,
+    val cmd: String? = null,
+    val url: String? = null,
+    val note: String? = null
+)
 
 enum class Tone { Read, Edit, Run, Web, Mcp, Agent, Other }
 
 private val AGENT_TOOLS = setOf("Agent", "Task")
 private val DENIED = Regex(
-    "^(The user doesn't want to proceed|User denied this action|aborted\\b|Session closed|The user sent a new message instead|\\w+ exited before this was answered)"
+    "^(The user doesn't want to proceed|User denied this action|aborted\\b|Session closed|" +
+        "The user sent a new message instead|\\w+ exited before this was answered)"
 )
 
 fun firstLine(text: String) = text.trim().lineSequence().firstOrNull() ?: ""
@@ -94,10 +130,10 @@ fun relPath(p: String, cwd: String): String = when {
 }
 
 fun duration(ms: Long): String = when {
-    ms < 1000 -> ""
-    ms < 60_000 -> "${Math.round(ms / 1000.0)}s"
-    ms < 3_600_000 -> "${Math.round(ms / 60_000.0)}m"
-    else -> "${Math.round(ms / 3_600_000.0)}h"
+    ms < SECOND_MS -> ""
+    ms < MINUTE_MS -> "${Math.round(ms / SECOND_MS.toDouble())}s"
+    ms < HOUR_MS -> "${Math.round(ms / MINUTE_MS.toDouble())}m"
+    else -> "${Math.round(ms / HOUR_MS.toDouble())}h"
 }
 
 const val ALARM_TOOL = "mcp__agentview__phone_alarm"
@@ -146,7 +182,8 @@ private val PUSH = Regex("(?:^|[;&|(\\n])\\s*git\\s+push\\b([^;&|\\n]*)")
 private val PR_CREATE = Regex("(?:^|[;&|(\\n])\\s*gh\\s+pr\\s+create\\b")
 private val PR_URL = Regex("https://github\\.com/[^\\s/]+/[^\\s/]+/pull/(\\d+)")
 
-// web steps.ts shipStep: a Bash call that pushes a branch or opens a PR, named by what it did ("Pushed main", "Created PR #6").
+// web steps.ts shipStep: a Bash call that pushes a branch or opens a PR, named by what it did ("Pushed main", "Created
+// PR #6").
 fun shipStep(command: String, result: ChatEvent? = null): Label? {
     if (result?.isError == true) return null
     if (PR_CREATE.containsMatchIn(command)) {
@@ -189,7 +226,12 @@ fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEve
         "Grep" -> return Label("Searched", "\"${input.s("pattern")}\" in ${inDir.ifEmpty { "the project" }}")
         "Glob" -> return Label("Listed", if (inDir.isNotEmpty()) "$inDir/${input.s("pattern")}" else input.s("pattern"))
         "LS" -> return Label("Listed", "${inDir.ifEmpty { "." }}/")
-        "Bash" -> return shipStep(input.s("command"), result)?.copy(cmd = input.s("command")) ?: if (input.s("description").isNotEmpty()) Label("", input.s("description"), cmd = input.s("command")) else Label("Ran", firstLine(input.s("command")), mono = true)
+        "Bash" -> {
+            val cmd = input.s("command")
+            val desc = input.s("description")
+            return shipStep(cmd, result)?.copy(cmd = cmd)
+                ?: if (desc.isNotEmpty()) Label("", desc, cmd = cmd) else Label("Ran", firstLine(cmd), mono = true)
+        }
         "WebFetch" -> return Label("Fetched", input.s("url").replace(Regex("^https?://"), "").removeSuffix("/"))
         "WebSearch" -> return Label("Searched the web for", "\"${input.s("query")}\"")
         "Agent", "Task" -> return Label("Delegated", input.s("description"))
@@ -280,7 +322,16 @@ fun buildTranscript(events: List<ChatEvent>): List<Item> {
         val at = top.indexOfFirst { it.at > list[0].at }
         top.add(if (at < 0) top.size else at, orphanAgent(id, list[0].at))
         val back = list.find { it.kind == "tool_use" && it.name == HANDBACK }
-        if (back != null && id !in results) results[id] = ChatEvent(id = "$id:back", kind = "tool_result", toolUseId = id, text = "", isError = false, at = back.at)
+        if (back != null && id !in results) {
+            results[id] = ChatEvent(
+                id = "$id:back",
+                kind = "tool_result",
+                toolUseId = id,
+                text = "",
+                isError = false,
+                at = back.at
+            )
+        }
     }
     return itemsFrom(top, results, children, resumed, progress)
 }
@@ -327,7 +378,11 @@ private fun itemsFrom(
                         progress[e.id]?.ifEmpty {
                             null
                         },
-                        if (e.id in open) emptyList() else itemsFrom(children[e.id] ?: emptyList(), results, children, resumed, progress, open + e.id)
+                        if (e.id in open) {
+                            emptyList()
+                        } else {
+                            itemsFrom(children[e.id] ?: emptyList(), results, children, resumed, progress, open + e.id)
+                        }
                     )
                 } else if (count == null || path.isEmpty()) {
                     items += Item.Step(e.id, e, result)
@@ -348,9 +403,16 @@ private fun itemsFrom(
                     }
                     val prev = items.lastOrNull()
                     if (error == null && prev is Item.File && prev.path == path && prev.error == null) {
-                        items[items.lastIndex] = prev.copy(uses = prev.uses + e, add = prev.add + count.first, del = prev.del + count.second, pending = result == null)
+                        items[items.lastIndex] = prev.copy(
+                            uses = prev.uses + e,
+                            add = prev.add + count.first,
+                            del = prev.del + count.second,
+                            pending = result == null
+                        )
                     } else {
-                        items += Item.File(e.id, path, if (error != null) 0 else count.first, if (error != null) 0 else count.second, listOf(e), error, isDenied(result), result == null)
+                        val adds = if (error != null) 0 else count.first
+                        val dels = if (error != null) 0 else count.second
+                        items += Item.File(e.id, path, adds, dels, listOf(e), error, isDenied(result), result == null)
                     }
                 }
             }
@@ -361,14 +423,20 @@ private fun itemsFrom(
 
 fun isDocFile(path: String) = isMarkdown(path)
 
-// web steps.ts docCards: the item holding each Markdown file's doc card, its latest successful write or edit. Memory files stay in the work fold for its Remembered chip.
+// web steps.ts docCards: the item holding each Markdown file's doc card, its latest successful write or edit. Memory
+// files stay in the work fold for its Remembered chip.
 fun docCardIds(items: List<Item>): Set<String> {
     val latest = LinkedHashMap<String, String>()
-    for (it in items) if (it is Item.File && it.error == null && isDocFile(it.path) && !MEMORY_FILE.containsMatchIn(it.path)) latest[it.path] = it.id
+    for (it in items) {
+        if (it is Item.File && it.error == null && isDocFile(it.path) && !MEMORY_FILE.containsMatchIn(it.path)) {
+            latest[it.path] = it.id
+        }
+    }
     return latest.values.toSet()
 }
 
-// Slack-style day dividers: the label to draw above each prompt that starts a new day. A chat that stays within today gets none.
+// Slack-style day dividers: the label to draw above each prompt that starts a new day. A chat that stays within today
+// gets none.
 fun dayDividers(items: List<Item>, now: Long, zone: java.time.ZoneId = codexZone): Map<String, String> {
     val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     val out = HashMap<String, String>()
@@ -380,8 +448,10 @@ fun dayDividers(items: List<Item>, now: Long, zone: java.time.ZoneId = codexZone
             out[it.id] = when {
                 day == today -> "Today"
                 day == today.minusDays(1) -> "Yesterday"
-                day.year == today.year -> java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.ENGLISH).format(day)
-                else -> java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH).format(day)
+                day.year == today.year ->
+                    java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.ENGLISH).format(day)
+                else ->
+                    java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH).format(day)
             }
         }
         prev = day
@@ -394,10 +464,10 @@ private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Au
 // web/src/chat/transcript/rows/steps.ts sentAt: Just now, 5m, 2h, then the date.
 fun sentAt(at: Long, now: Long, zone: java.time.ZoneId = codexZone): String {
     if (at <= 0) return ""
-    val m = maxOf(0L, (now - at) / 60_000)
+    val m = maxOf(0L, (now - at) / MINUTE_MS)
     if (m < 1) return "Just now"
-    if (m < 60) return "${m}m"
-    if (m < 1440) return "${m / 60}h"
+    if (m < MINUTES_PER_HOUR) return "${m}m"
+    if (m < MINUTES_PER_DAY) return "${m / MINUTES_PER_HOUR}h"
     val d = java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     val day = "${d.dayOfMonth} ${MONTHS[d.monthValue - 1]}"
     return if (d.year == java.time.Instant.ofEpochMilli(now).atZone(zone).year) day else "$day ${d.year}"
@@ -425,11 +495,13 @@ val RESTORE_LABEL = mapOf(
 
 val TRANSCRIPT_VIEWS = listOf("normal" to "Normal", "thinking" to "Thinking", "verbose" to "Verbose")
 
-// Whether a fold starts open under the Default transcript view (web steps.ts foldOpen): Thinking keeps the thought line after the turn ends, Verbose also opens each tool step.
+// Whether a fold starts open under the Default transcript view (web steps.ts foldOpen): Thinking keeps the thought line
+// after the turn ends, Verbose also opens each tool step.
 fun foldOpen(view: String, fold: String): Boolean =
     if (fold == "thinking") view == "thinking" || view == "verbose" else view == "verbose"
 
-// The transcript view a chat shows (web steps.ts chatTranscriptView): its own pick from the chat menu, else the Settings default.
+// The transcript view a chat shows (web steps.ts chatTranscriptView): its own pick from the chat menu, else the
+// Settings default.
 fun chatTranscriptView(picks: Map<String, String>, chat: String, fallback: String): String {
     val known = TRANSCRIPT_VIEWS.map { it.first }
     val pick = picks[chat]?.takeIf { it in known } ?: fallback
@@ -438,7 +510,8 @@ fun chatTranscriptView(picks: Map<String, String>, chat: String, fallback: Strin
 
 data class RestorePlan(val choices: List<String>, val files: Boolean, val fork: Boolean)
 
-// What the Rewind confirm offers and does (web steps.ts restorePlan): the conversation options fork from the reply before the prompt, so they need a provider that forks and a reply to fork from.
+// What the Rewind confirm offers and does (web steps.ts restorePlan): the conversation options fork from the reply
+// before the prompt, so they need a provider that forks and a reply to fork from.
 fun restorePlan(choice: String, canFork: Boolean, hasBefore: Boolean): RestorePlan {
     val choices = if (canFork && hasBefore) listOf("code", "conversation", "both") else listOf("code")
     val picked = if (choice in choices) choice else "code"
@@ -482,9 +555,26 @@ fun rewindReplies(items: List<Item>): Map<String, Item.User> {
 
 // True while a turn runs and nothing has come back since the last sent prompt: the reply start shows the working mark.
 private val DOING =
-    mapOf("Read" to "Reading", "Edited" to "Editing", "Wrote" to "Writing", "Searched" to "Searching", "Listed" to "Listing", "Ran" to "Running", "Fetched" to "Fetching", "Searched the web for" to "Searching the web for", "Delegated" to "Delegating", "Called" to "Calling", "Used" to "Using", "Looked up" to "Looking up", "Loaded" to "Loading", "Pushed" to "Pushing", "Created" to "Creating")
+    mapOf(
+        "Read" to "Reading",
+        "Edited" to "Editing",
+        "Wrote" to "Writing",
+        "Searched" to "Searching",
+        "Listed" to "Listing",
+        "Ran" to "Running",
+        "Fetched" to "Fetching",
+        "Searched the web for" to "Searching the web for",
+        "Delegated" to "Delegating",
+        "Called" to "Calling",
+        "Used" to "Using",
+        "Looked up" to "Looking up",
+        "Loaded" to "Loading",
+        "Pushed" to "Pushing",
+        "Created" to "Creating"
+    )
 
-// The step a running turn is on, named as it happens ("Running npm test…"), or "" when none waits on a result (web steps.ts runningStep).
+// The step a running turn is on, named as it happens ("Running npm test…"), or "" when none waits on a result (web
+// steps.ts runningStep).
 // A finished step stays named ("Ran npm test") until the next one starts, so a fast tool does not flash by.
 fun runningStep(items: List<Item>, cwd: String = ""): String {
     for (it in items.asReversed()) {
@@ -526,7 +616,8 @@ fun newReplies(items: List<Item>, lastSeenId: String): Int {
     return if (i < 0) 0 else items.drop(i + 1).count { it is Item.Assistant && !it.streaming }
 }
 
-// Slack-style New line: the first reply or step that arrived after this phone last showed the chat and before it was opened.
+// Slack-style New line: the first reply or step that arrived after this phone last showed the chat and before it was
+// opened.
 fun newMarker(items: List<Item>, ats: Map<String, Long>, seen: Long, openedAt: Long): String? {
     if (seen <= 0) return null
     return items.firstOrNull { it !is Item.User && (ats[it.id] ?: 0L).let { at -> at > seen && at <= openedAt } }?.id
@@ -571,8 +662,16 @@ fun exploreLabelOf(names: List<String>): String {
 // Runs of at least min finished Read, Grep, Glob and LS steps in a row, keyed by the first step's id, so the
 // transcript folds each into one Explored row like Slack's compact message groups.
 fun exploreRuns(items: List<Item>, min: Int = 3): Map<String, List<Item.Step>> {
-    val rows = items.map { (it as? Item.Step)?.use?.name to (it is Item.Step && it.result != null && !it.result.isError) }
+    val rows = items.map {
+        (it as? Item.Step)?.use?.name to (it is Item.Step && it.result != null && !it.result.isError)
+    }
     return exploreRunsOf(rows, min).associate { items[it.first].id to items.slice(it).filterIsInstance<Item.Step>() }
 }
 
 fun exploreLabel(steps: List<Item.Step>) = exploreLabelOf(steps.map { it.use.name })
+
+private const val SECOND_MS = 1000L
+private const val MINUTE_MS = 60_000L
+private const val HOUR_MS = 3_600_000L
+private const val MINUTES_PER_HOUR = 60
+private const val MINUTES_PER_DAY = 1440

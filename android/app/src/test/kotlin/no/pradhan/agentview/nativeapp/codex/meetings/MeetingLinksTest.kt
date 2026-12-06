@@ -15,7 +15,10 @@ class MeetingLinksTest {
                 "cal:1",
                 WORK,
                 f = mapOf(
-                    "links" to JsonPrimitive("""[{"title":"AIE-1 Fix","url":"https://www.linear.app/x"},{"title":"Bad","url":"javascript:x"},{"url":"https://a.b"}]""")
+                    "links" to JsonPrimitive(
+                        """[{"title":"AIE-1 Fix","url":"https://www.linear.app/x"},""" +
+                            """{"title":"Bad","url":"javascript:x"},{"url":"https://a.b"}]"""
+                    )
                 )
             )
         assertEquals(listOf("AIE-1 Fix"), linksOf(m).map { it.title })

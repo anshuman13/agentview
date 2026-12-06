@@ -40,6 +40,8 @@ import no.pradhan.agentview.nativeapp.workspace.Hint
 import java.text.NumberFormat
 import java.util.Locale
 
+private const val PRICE_W_STEPS = 21
+
 // Watchlist (web/src/finance/Watchlist.tsx): Finance's Watchlist view with sort chips, remove and the add-symbol sheet.
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private val NUM = NumberFormat.getNumberInstance(Locale.forLanguageTag("nb-NO")).apply {
@@ -53,7 +55,7 @@ private val SORT_LABEL =
 const val HELD_NOTE = "Held in your portfolio"
 
 // Fixed price column, so the sparklines line up when a row has no day change.
-private val PRICE_W = Tokens.sp2 * 21
+private val PRICE_W = Tokens.sp2 * PRICE_W_STEPS
 
 @Composable
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg

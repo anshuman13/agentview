@@ -54,7 +54,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// One symbol's page (web/src/finance/Stock.tsx): price chart with my trades, key numbers, earnings, options and Ask Claude.
+private const val QTY_DECIMALS = 4
+private const val SYNC_POLL_MS = 5000L
+private const val LABEL_WEIGHT = 1.4f
+
+// One symbol's page (web/src/finance/Stock.tsx): price chart with my trades, key numbers, earnings, options and Ask
+// Claude.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun num(n: Double): String = NumberFormat.getNumberInstance(NB).apply {
@@ -65,7 +70,7 @@ private fun sign(n: Double) = "${if (n > 0) "+" else ""}${num(n)}"
 private fun pct(n: Double?) = if (n == null) "-" else "${sign(n)}%"
 private fun plainPct(n: Double?) = if (n == null) "-" else "${num(n)}%"
 private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
-private fun qty(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = 4 }.format(n)
+private fun qty(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = QTY_DECIMALS }.format(n)
 private val LONG_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private fun longDay(day: String) = runCatching { LocalDate.parse(day).format(LONG_DAY) }.getOrDefault(day)
 internal fun tradeGapNote(
@@ -122,7 +127,7 @@ fun StockScreen(
     // A fresh watchlist symbol has no bars until its backfill is done.
     LaunchedEffect(stock) {
         if (stock != null && stock.bars.isEmpty()) {
-            delay(5000)
+            delay(SYNC_POLL_MS)
             reload()
         }
     }
@@ -329,7 +334,11 @@ private fun KeyBlock(k: KeyNumbers, currency: String) {
                 Stat(
                     "Volatility",
                     "${plainPct(k.hv)} / ${plainPct(k.iv)}",
-                    note = if (k.ivFromOptions) "Historical 30 days / implied from options" else "Historical 30 days / implied"
+                    note = if (k.ivFromOptions) {
+                        "Historical 30 days / implied from options"
+                    } else {
+                        "Historical 30 days / implied"
+                    }
                 )
                 k.position?.let { p ->
                     val gain = p.gainNok?.let { g ->
@@ -426,7 +435,11 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: 
         val s = snap
         if (s == null) {
             Hint(
-                if (done) "No options" else if (busy) "Loading options from IB" else "Refresh loads the ATM call and put about 3 months out"
+                when {
+                    done -> "No options"
+                    busy -> "Loading options from IB"
+                    else -> "Refresh loads the ATM call and put about 3 months out"
+                }
             )
         } else {
             Group {
@@ -448,7 +461,7 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: 
 @Composable
 private fun OptionLine(label: String, call: String, put: String, color: androidx.compose.ui.graphics.Color) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(1.4f), style = Type.subheadline, color = av.fgMuted)
+        Text(label, Modifier.weight(LABEL_WEIGHT), style = Type.subheadline, color = av.fgMuted)
         Text(call, Modifier.weight(1f), style = Type.subheadline.merge(tnum), color = color, textAlign = TextAlign.End)
         Text(put, Modifier.weight(1f), style = Type.subheadline.merge(tnum), color = color, textAlign = TextAlign.End)
     }

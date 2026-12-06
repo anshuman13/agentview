@@ -22,8 +22,7 @@ export function lines(sock: Socket, on: (v: unknown) => void) {
   sock.setEncoding('utf8');
   sock.on('data', (chunk: string) => {
     buf += chunk;
-    let i: number;
-    while ((i = buf.indexOf('\n')) >= 0) {
+    for (let i = buf.indexOf('\n'); i >= 0; i = buf.indexOf('\n')) {
       const line = buf.slice(0, i);
       buf = buf.slice(i + 1);
       if (!line) continue;
@@ -34,5 +33,9 @@ export function lines(sock: Socket, on: (v: unknown) => void) {
       }
     }
   });
-  return (v: unknown) => sock.writable && (sock.write(`${JSON.stringify(v)}\n`), true);
+  return (v: unknown) => {
+    if (!sock.writable) return false;
+    sock.write(`${JSON.stringify(v)}\n`);
+    return true;
+  };
 }

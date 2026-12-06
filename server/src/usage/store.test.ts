@@ -72,7 +72,7 @@ describe('usage store', () => {
         { name: 'Fable', pct: 60, resetsAt: at('2026-11-29T00:00:00Z') },
       ]),
     });
-    expect(latestSample('main')!.models).toHaveLength(2);
+    expect(latestSample('main')?.models).toHaveLength(2);
     expect(latestSample('alt')).toBe(null);
     expect(samplesSince('main', 1500)).toEqual([{ at: 2000, fiveHour: 42.4, week: 17.6 }]);
   });

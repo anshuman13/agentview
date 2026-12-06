@@ -28,6 +28,6 @@ export async function savePaste(req: Body, name: string, dir = PASTES) {
     `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${randomUUID().slice(0, 6)}-${safe}`,
   );
   await writeFile(file, body);
-  void prunePastes(dir).catch(() => {});
+  void prunePastes(dir).catch(() => undefined);
   return file;
 }

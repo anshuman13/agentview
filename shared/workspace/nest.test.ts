@@ -25,7 +25,7 @@ describe('nest', () => {
 
   it('groups nested chats under listed parents, newest first', () => {
     const under = nestedRows([chat('a'), chat('b', 'a', 1), chat('c', 'a', 2), chat('d', 'gone')]);
-    expect(under.get('a')!.map((c) => c.sessionId)).toEqual(['c', 'b']);
+    expect(under.get('a')?.map((c) => c.sessionId)).toEqual(['c', 'b']);
     expect(under.has('gone')).toBe(false);
   });
 });

@@ -53,7 +53,8 @@ class TaskRowBoardTest {
         rule.waitForIdle()
         val t = rule.onNodeWithText("Send the", substring = true, useUnmergedTree = true).getBoundsInRoot()
         val b = rule.onNodeWithText("Overdue", useUnmergedTree = true).getBoundsInRoot()
-        return Rect(t.left.value, t.top.value, t.right.value, t.bottom.value) to Rect(b.left.value, b.top.value, b.right.value, b.bottom.value)
+        return Rect(t.left.value, t.top.value, t.right.value, t.bottom.value) to
+            Rect(b.left.value, b.top.value, b.right.value, b.bottom.value)
     }
 
     @Test fun stackedPutsTheBadgeUnderAFullWidthTitle() {

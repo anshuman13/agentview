@@ -223,8 +223,9 @@ describe('importPayslips from PDF', () => {
       ),
       '2026-06.txt',
     );
+    if (!fromText) throw new Error('The payslip fixture did not parse');
     const stored = (await personal.personalData()).payslips[0];
-    expect({ ...stored, source: '' }).toEqual({ ...fromText!, source: '' });
+    expect({ ...stored, source: '' }).toEqual({ ...fromText, source: '' });
     expect(JSON.stringify(r)).not.toContain(PASSWORD);
     expect(fs.readFileSync(file(), 'utf8')).not.toContain(PASSWORD);
     expect(

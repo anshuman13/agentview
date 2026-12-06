@@ -41,7 +41,8 @@ private val SUPERVISED = ModeOption("supervised", "Supervised", "Auto, and revie
 
 class MenuModes(val list: List<ModeOption>, val checked: String, val label: String)
 
-// The mode list the pick menus show: Supervised (auto with review each turn) follows Auto. The palette and new chats use providerModes.
+// The mode list the pick menus show: Supervised (auto with review each turn) follows Auto. The palette and new chats
+// use providerModes.
 fun menuModes(p: String?, mode: String, review: Boolean): MenuModes {
     val modes = providerModes(p)
     val at = modes.indexOfFirst { it.value == "auto" } + 1
@@ -76,7 +77,8 @@ private fun newerVersion(a: String, b: String): Boolean {
     return false
 }
 
-// shared/workspace/providers.ts newestModels: the newest version of each family, names without a version, and the current model.
+// shared/workspace/providers.ts newestModels: the newest version of each family, names without a version, and the
+// current model.
 fun newestModels(models: List<ModelInfo>, current: String?): List<ModelInfo> {
     val top = HashMap<String, String>()
     for (m in models) {
@@ -86,6 +88,7 @@ fun newestModels(models: List<ModelInfo>, current: String?): List<ModelInfo> {
     }
     return models.filter { m ->
         val p = MODEL_VERSION.find(m.displayName)
-        p == null || m.value == current || versionParts(p.groupValues[2]) == versionParts(top.getValue(p.groupValues[1]))
+        p == null || m.value == current ||
+            versionParts(p.groupValues[2]) == versionParts(top.getValue(p.groupValues[1]))
     }
 }

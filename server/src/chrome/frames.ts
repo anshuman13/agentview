@@ -9,7 +9,9 @@ export const viewers = new Set<Peer>();
 export const viewport = { w: 0, h: 0 };
 
 export const hooks = {
-  ack: (_: Ack) => {},
+  ack: (_: Ack) => {
+    /* set by chrome.ts */
+  },
 };
 
 export function forgetViewer(ws: Peer) {
@@ -43,7 +45,8 @@ export function frame(data: string, ack?: Ack) {
     left++;
     unflushed.set(v, (unflushed.get(v) ?? 0) + 1);
     v.send(s, () => {
-      if (unflushed.has(v)) unflushed.set(v, unflushed.get(v)! - 1);
+      const n = unflushed.get(v);
+      if (n !== undefined) unflushed.set(v, n - 1);
       settle();
       releaseHeld();
     });

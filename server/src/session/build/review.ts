@@ -26,6 +26,19 @@ function readText(abs: string): Before {
   }
 }
 
+// The card entry for one file the turn touched, with the text kept to undo it; null when nothing changed.
+function changeOf(rel: string, b: Before, now: Before): { file: ReviewFile; text?: string } | null {
+  if (b.binary || now.binary) return { file: { path: rel, hunks: [], binary: true } };
+  if (now.text === null) return null;
+  if (b.text === null) return { file: { path: rel, hunks: [], created: true }, text: now.text };
+  if (b.text === now.text) return null;
+  const hunks = hunksOf(b.text, now.text);
+  // A change too large to show line by line is kept or reviewed in Changes.
+  if (hunks.reduce((n, h) => n + h.del.length + h.add.length, 0) > MAX_LINES)
+    return { file: { path: rel, hunks: [], binary: true, large: true }, text: b.text };
+  return { file: hunks.length ? { path: rel, hunks } : { path: rel, hunks, binary: true }, text: b.text };
+}
+
 // The runs of changed lines turning `before` into `now`.
 export function hunksOf(before: string, now: string): ReviewHunk[] {
   const out: ReviewHunk[] = [];
@@ -37,7 +50,10 @@ export function hunksOf(before: string, now: string): ReviewHunk[] {
       line++;
       continue;
     }
-    if (!open) out.push((open = { line: line + 1, del: [], add: [] }));
+    if (!open) {
+      open = { line: line + 1, del: [], add: [] };
+      out.push(open);
+    }
     if (mark === '-') open.del.push(text);
     else {
       open.add.push(text);
@@ -101,20 +117,10 @@ export class Review {
     const files: ReviewFile[] = [];
     const texts = new Map<string, string>();
     for (const [rel, b] of before) {
-      const now = readText(path.resolve(this.s.cwd, rel));
-      if (b.binary || now.binary) files.push({ path: rel, hunks: [], binary: true });
-      else if (now.text === null) continue;
-      else if (b.text === null) {
-        files.push({ path: rel, hunks: [], created: true });
-        texts.set(rel, now.text);
-      } else if (b.text !== now.text) {
-        const hunks = hunksOf(b.text, now.text);
-        // A change too large to show line by line is kept or reviewed in Changes.
-        if (hunks.reduce((n, h) => n + h.del.length + h.add.length, 0) > MAX_LINES)
-          files.push({ path: rel, hunks: [], binary: true, large: true });
-        else files.push(hunks.length ? { path: rel, hunks } : { path: rel, hunks, binary: true });
-        texts.set(rel, b.text);
-      }
+      const change = changeOf(rel, b, readText(path.resolve(this.s.cwd, rel)));
+      if (!change) continue;
+      files.push(change.file);
+      if (change.text !== undefined) texts.set(rel, change.text);
     }
     if (!files.length) return;
     const id = randomUUID();
@@ -133,16 +139,17 @@ export class Review {
   private async apply(id: string, action: 'keep' | 'undo', file?: string, hunk?: number) {
     const ev = this.s.eventById(id);
     if (ev?.kind !== 'review') return;
-    for (const f of ev.files) {
-      if (file && f.path !== file) continue;
-      for (const [k, m] of marks(f).entries()) {
-        if (m.state || (hunk !== undefined && hunk !== k)) continue;
-        if (action === 'undo' && !(await this.undo(f, k, this.saved.get(id)?.get(f.path)))) continue;
-        m.state = action === 'keep' ? 'kept' : 'undone';
-      }
-    }
+    for (const f of ev.files) if (!file || f.path === file) await this.applyFile(id, f, action, hunk);
     if (ev.files.every((f) => marks(f).every((m) => m.state))) ev.result = summary(ev.files);
     this.s.emit({ type: 'event', event: ev });
+  }
+
+  private async applyFile(id: string, f: ReviewFile, action: 'keep' | 'undo', hunk?: number) {
+    for (const [k, m] of marks(f).entries()) {
+      if (m.state || (hunk !== undefined && hunk !== k)) continue;
+      if (action === 'undo' && !(await this.undo(f, k, this.saved.get(id)?.get(f.path)))) continue;
+      m.state = action === 'keep' ? 'kept' : 'undone';
+    }
   }
 
   // For a created file `text` is what Claude left in it, for any other file what it was before the turn.

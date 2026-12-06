@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { applyChanges, exchange, pullChanges } from './sync.js';
+import { applyChanges, exchange, pullChanges, type Change } from './sync.js';
 import { openDb, TABLES } from './db.js';
 import { Database } from 'bun:sqlite';
-import fs from 'fs';
+import fs from 'node:fs';
 
 let db: ReturnType<typeof openDb>;
 
@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 
 const ch = (o: Record<string, unknown>) =>
-  ({ table: 'items', id: 'item1', profile: 'work' as const, updated_at: 1000, fields: {}, ...o }) as any;
+  ({ table: 'items', id: 'item1', profile: 'work' as const, updated_at: 1000, fields: {}, ...o }) as Change;
 const item = (id = 'item1') => pullChanges(db, 0).changes.find((c) => c.id === id);
 
 describe('sync', () => {
@@ -132,8 +132,10 @@ describe('openDb', () => {
     expect((db.prepare('PRAGMA table_info(jobs)').all() as { name: string }[]).map((c) => c.name)).toContain('repo');
   });
   it('adds new columns to an existing table', () => {
-    fs.mkdirSync(process.env.AGENTVIEW_LIMITS_DIR!, { recursive: true });
-    const file = `${process.env.AGENTVIEW_LIMITS_DIR}/migrate.db`;
+    const dir = process.env.AGENTVIEW_LIMITS_DIR;
+    if (!dir) throw new Error('AGENTVIEW_LIMITS_DIR is not set');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = `${dir}/migrate.db`;
     const old = new Database(file);
     old.exec(`CREATE TABLE facts (id TEXT NOT NULL, profile TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', text, item_id, superseded_by, PRIMARY KEY (profile, id))`);

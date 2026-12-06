@@ -11,10 +11,13 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 val BACKOFF_SECONDS = listOf(1, 2, 4, 8, 15)
-fun backoffMs(attempt: Int, random: () -> Double = Math::random) =
-    (BACKOFF_SECONDS[minOf(attempt, BACKOFF_SECONDS.lastIndex)] * 1000L * (1 + (random() * 2 - 1) * 0.2)).toLong()
+fun backoffMs(attempt: Int, random: () -> Double = Math::random): Long {
+    val base = BACKOFF_SECONDS[minOf(attempt, BACKOFF_SECONDS.lastIndex)] * MS_PER_SECOND
+    return (base * (1 + (random() * 2 - 1) * JITTER)).toLong()
+}
 
-// Feeds SSE lines to `onData`: `data:` lines of an unnamed event; named events such as ping only mark the link as alive.
+// Feeds SSE lines to `onData`: `data:` lines of an unnamed event; named events such as ping only mark the link as
+// alive.
 // An event's id is reported at its blank line, so a drop mid-event leaves the last applied id.
 class SseParser(private val onId: (String) -> Unit, private val onData: (String) -> Unit) {
     private val data = StringBuilder()
@@ -30,11 +33,11 @@ class SseParser(private val onId: (String) -> Unit, private val onData: (String)
                 named = false
                 id = null
             }
-            l.startsWith("id:") -> id = l.substring(3).trim()
+            l.startsWith("id:") -> id = l.substring("id:".length).trim()
             l.startsWith("event:") -> named = true
             l.startsWith("data:") -> {
                 if (data.isNotEmpty()) data.append('\n')
-                data.append(l.substring(5).removePrefix(" "))
+                data.append(l.substring("data:".length).removePrefix(" "))
             }
         }
     }
@@ -62,7 +65,7 @@ class EventStream(
     onConnected: (Boolean) -> Unit,
     private val onData: (String) -> Unit,
 ) {
-    private val http = sharedHttp.newBuilder().readTimeout(45, TimeUnit.SECONDS).build()
+    private val http = sharedHttp.newBuilder().readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
     private var job: Job? = null
 
     @Volatile private var call: Call? = null
@@ -78,7 +81,8 @@ class EventStream(
             var attempt = 0
             while (isActive) {
                 try {
-                    val c = http.newCall(Request.Builder().url(url(lastId)).header("accept", "text/event-stream").build())
+                    val request = Request.Builder().url(url(lastId)).header("accept", "text/event-stream").build()
+                    val c = http.newCall(request)
                     call = c
                     c.execute().use { r ->
                         if (!r.isSuccessful) error("status ${r.code}")
@@ -114,3 +118,7 @@ class EventStream(
 
     fun resetResume() { lastId = "" }
 }
+
+private const val READ_TIMEOUT_S = 45L
+private const val MS_PER_SECOND = 1000L
+private const val JITTER = 0.2

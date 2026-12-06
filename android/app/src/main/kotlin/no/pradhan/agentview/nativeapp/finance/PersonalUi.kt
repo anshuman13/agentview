@@ -39,6 +39,8 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private const val YEAR_CHARS = 4
+
 // My finances (web/src/finance/Personal.tsx): income, cash, mortgage, budget, pension and net worth.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
@@ -93,7 +95,7 @@ fun LazyListScope.personal(load: Loaded<PersonalPage?>, now: Long, onRetry: () -
     }
     item(key = "personal-error") { ErrorHint(load.error) }
     val data = page.data
-    income(data, localDay(now).take(4).toInt(), onEdit)
+    income(data, localDay(now).take(YEAR_CHARS).toInt(), onEdit)
     cash(data, onEdit)
     mortgage(data, onEdit)
     budget(data, onEdit)

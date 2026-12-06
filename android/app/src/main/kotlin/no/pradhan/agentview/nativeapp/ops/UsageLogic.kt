@@ -3,20 +3,56 @@ package no.pradhan.agentview.nativeapp.ops
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
+private const val ROUND4_SCALE = 10000
+private const val ROUND4_SCALE_D = 10000.0
+private const val MINUTE_MS_D = 60_000.0
+private const val MINUTES_PER_DAY = 1440
+private const val MINUTES_PER_HOUR = 60
+private const val DAY_OF_MONTH_INDEX = 8
+private const val TENTHS = 10
+private const val TENTHS_D = 10.0
+private const val BILLION = 1e9
+private const val MILLION = 1e6
+private const val THOUSAND = 1e3
+
 // shared/protocol.ts UsageReport, read by web/src/ops/usageLogic.ts.
 @Serializable data class UsageWindow(val pct: Double = 0.0, val resetsAt: Long? = null)
 
 @Serializable data class UsageModel(val name: String = "", val pct: Double = 0.0, val resetsAt: Long? = null)
 
-@Serializable data class UsageExtra(val enabled: Boolean = false, val limit: Double? = null, val used: Double? = null, val pct: Double? = null, val currency: String? = null)
+@Serializable data class UsageExtra(
+    val enabled: Boolean = false,
+    val limit: Double? = null,
+    val used: Double? = null,
+    val pct: Double? = null,
+    val currency: String? = null
+)
 
-@Serializable data class UsageLatest(val at: Long = 0, val fiveHour: UsageWindow? = null, val week: UsageWindow? = null, val models: List<UsageModel> = emptyList(), val extra: UsageExtra? = null)
+@Serializable data class UsageLatest(
+    val at: Long = 0,
+    val fiveHour: UsageWindow? = null,
+    val week: UsageWindow? = null,
+    val models: List<UsageModel> = emptyList(),
+    val extra: UsageExtra? = null
+)
 
 @Serializable data class UsagePoint(val at: Long = 0, val fiveHour: Double? = null, val week: Double? = null)
 
-@Serializable data class UsageDay(val day: String = "", val input: Long = 0, val output: Long = 0, val cacheWrite: Long = 0, val cacheRead: Long = 0)
+@Serializable data class UsageDay(
+    val day: String = "",
+    val input: Long = 0,
+    val output: Long = 0,
+    val cacheWrite: Long = 0,
+    val cacheRead: Long = 0
+)
 
-@Serializable data class UsageAccount(val account: String = "", val name: String = "", val latest: UsageLatest? = null, val series: List<UsagePoint> = emptyList(), val days: List<UsageDay> = emptyList())
+@Serializable data class UsageAccount(
+    val account: String = "",
+    val name: String = "",
+    val latest: UsageLatest? = null,
+    val series: List<UsagePoint> = emptyList(),
+    val days: List<UsageDay> = emptyList()
+)
 
 @Serializable data class UsageReport(val accounts: List<UsageAccount> = emptyList())
 
@@ -30,7 +66,7 @@ val TOKEN_LABEL =
 private val MODEL_LABEL =
     mapOf("seven_day_opus" to "Opus", "seven_day_sonnet" to "Sonnet", "seven_day_oauth_apps" to "OAuth apps")
 
-private fun round4(n: Double) = Math.round(n * 10000) / 10000.0
+private fun round4(n: Double) = Math.round(n * ROUND4_SCALE) / ROUND4_SCALE_D
 private fun num(n: Double) = if (n == Math.floor(n) && !n.isInfinite()) n.toLong().toString() else n.toString()
 
 data class LimitRow(val label: String, val pct: Int, val text: String)
@@ -46,10 +82,10 @@ fun UsageDay.kind(k: String): Long = when (k) { "input" -> input
 // "resets in 2h 30m", "resets in 3d 20h"; empty when the reset time is unknown.
 fun resetText(resetsAt: Long?, now: Long): String {
     if (resetsAt == null) return ""
-    val m = maxOf(0L, Math.round((resetsAt - now) / 60_000.0))
-    val d = m / 1440
-    val h = (m % 1440) / 60
-    val min = m % 60
+    val m = maxOf(0L, Math.round((resetsAt - now) / MINUTE_MS_D))
+    val d = m / MINUTES_PER_DAY
+    val h = (m % MINUTES_PER_DAY) / MINUTES_PER_HOUR
+    val min = m % MINUTES_PER_HOUR
     val text = if (d > 0) "${d}d ${h}h" else if (h > 0) "${h}h ${min}m" else "${min}m"
     return "resets in $text"
 }
@@ -104,7 +140,7 @@ fun dayBars(days: List<UsageDay>): List<DayBar> {
     return days.map { d ->
         DayBar(
             d.day,
-            (d.day.drop(8).toIntOrNull() ?: 0).toString(),
+            (d.day.drop(DAY_OF_MONTH_INDEX).toIntOrNull() ?: 0).toString(),
             dayTotal(d),
             TOKEN_KINDS.map { if (max > 0) round4(d.kind(it).toDouble() / max) else 0.0 }
         )
@@ -114,11 +150,11 @@ fun dayBars(days: List<UsageDay>): List<DayBar> {
 fun tokenTotals(days: List<UsageDay>): Map<String, Long> = TOKEN_KINDS.associateWith { k -> days.sumOf { it.kind(k) } }
 
 fun tokens(n: Long): String {
-    fun short(v: Double, unit: String) = num(Math.round(v * 10) / 10.0) + unit
-    return if (n >= 1e9) {
+    fun short(v: Double, unit: String) = num(Math.round(v * TENTHS) / TENTHS_D) + unit
+    return if (n >= BILLION) {
         short(
-            n / 1e9,
+            n / BILLION,
             "B"
         )
-    } else if (n >= 1e6) short(n / 1e6, "M") else if (n >= 1e3) short(n / 1e3, "k") else n.toString()
+    } else if (n >= MILLION) short(n / MILLION, "M") else if (n >= THOUSAND) short(n / THOUSAND, "k") else n.toString()
 }

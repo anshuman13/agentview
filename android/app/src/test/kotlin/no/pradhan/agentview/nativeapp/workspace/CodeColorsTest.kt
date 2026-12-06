@@ -16,8 +16,9 @@ class CodeColorsTest {
     ) = Json.parseToJsonElement(File("../../shared/fixtures/$name").readText()).jsonArray
 
     private val kinds = mapOf(
-        "keyword" to Syn.Keyword, "string" to Syn.Str, "number" to Syn.Num, "comment" to Syn.Comment, "type" to Syn.Type,
-        "property" to Syn.Property, "definition" to Syn.Definition, "operator" to Syn.Operator, "invalid" to Syn.Invalid,
+        "keyword" to Syn.Keyword, "string" to Syn.Str, "number" to Syn.Num, "comment" to Syn.Comment,
+        "type" to Syn.Type, "property" to Syn.Property, "definition" to Syn.Definition, "operator" to Syn.Operator,
+        "invalid" to Syn.Invalid,
     )
 
     @Test fun languageIdsMatchTheSharedFixture() {

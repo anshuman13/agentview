@@ -17,7 +17,9 @@ export function remember(chat: AgentSession) {
   const sessionId = chat.state.session.sessionId;
   if (!sessionId || sessionId === remembered) return;
   remembered = sessionId;
-  writeFile(LAST, JSON.stringify({ sessionId, cwd: chat.cwd })).catch(() => {});
+  writeFile(LAST, JSON.stringify({ sessionId, cwd: chat.cwd })).catch(() => {
+    /* best effort: the last chat is only a hint for the next start */
+  });
 }
 
 export function saveAndExit() {
@@ -35,7 +37,9 @@ export function saveAndExit() {
   runs.flush();
   try {
     unlinkSync(SOCK);
-  } catch {}
+  } catch {
+    /* the socket file may already be gone */
+  }
   process.exit(0);
 }
 
@@ -44,7 +48,8 @@ export function saveAndExit() {
 const persisted = new WeakSet<AgentSession>();
 let saveTimer: NodeJS.Timeout | null = null;
 export function saveSoon() {
-  saveTimer ??= setTimeout(() => {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
     saveTimer = null;
     if (!hub.serving || hub.restarting) return;
     const chats = crashSaved(
@@ -52,7 +57,9 @@ export function saveSoon() {
       runs,
     );
     const kept = hub.unrestored.filter((u) => !chats.some((c) => c.sessionId === u.sessionId));
-    writeJson(RESTORE, { view: hub.lastViewed?.state.session.sessionId, chats: [...chats, ...kept] }).catch(() => {});
+    writeJson(RESTORE, { view: hub.lastViewed?.state.session.sessionId, chats: [...chats, ...kept] }).catch(() => {
+      /* best effort: saveAndExit writes the file again on a clean exit */
+    });
   }, 1000);
 }
 

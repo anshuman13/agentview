@@ -22,8 +22,8 @@ const one = (r: MorningRow) => (r.meta ? `${r.title} (${r.meta})` : r.title);
 
 export function taskRows(rows: MorningRow[], section: string) {
   return rows
-    .filter((r) => r.section === section && r.item)
-    .map((r) => ({ title: r.title, meta: r.meta, item: r.item! }));
+    .filter((r): r is MorningRow & { item: string } => r.section === section && !!r.item)
+    .map((r) => ({ title: r.title, meta: r.meta, item: r.item }));
 }
 
 export function morningLines(rows: MorningRow[]) {

@@ -107,38 +107,32 @@ const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 // URL that gh reports as merged (one call per URL; a failing call leaves the task for the model). Returns the rest.
 export async function closeShipped(db: Database, tasks: CheckTask[], now: number, gh: GhRunner = ghPr, dry?: DryRow[]) {
   const prs = new Map<string, { title: string; url: string }[]>();
-  const shipped = (p: Profile) =>
-    prs.get(p) ??
-    prs
-      .set(
-        p,
-        db.prepare('SELECT title, url FROM shipped_prs WHERE profile = ?').all(p) as { title: string; url: string }[],
-      )
-      .get(p)!;
+  const shipped = (p: Profile) => {
+    let list = prs.get(p);
+    if (!list) {
+      list = db.prepare('SELECT title, url FROM shipped_prs WHERE profile = ?').all(p) as {
+        title: string;
+        url: string;
+      }[];
+      prs.set(p, list);
+    }
+    return list;
+  };
   const states = new Map<string, Promise<PrState | null>>();
-  const stateOf = (url: string) =>
-    states.get(url) ??
-    states
-      .set(
-        url,
-        gh(url).catch(() => null),
-      )
-      .get(url)!;
+  const stateOf = (url: string) => {
+    let state = states.get(url);
+    if (!state) {
+      state = gh(url).catch(() => null);
+      states.set(url, state);
+    }
+    return state;
+  };
   const rest: CheckTask[] = [];
   for (const t of tasks) {
     const hay = `${t.source_url ?? ''} ${t.text ?? ''}`;
-    let pr = shipped(t.profile).find((p) =>
-      new RegExp(`${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(hay),
-    );
-    if (!pr) {
-      for (const url of new Set(hay.match(PR_URL) ?? [])) {
-        const s = await stateOf(url);
-        if (s?.state === 'MERGED') {
-          pr = { title: s.title, url };
-          break;
-        }
-      }
-    }
+    const pr =
+      shipped(t.profile).find((p) => new RegExp(`${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(hay)) ??
+      (await mergedPr(hay, stateOf));
     if (pr && dry)
       dry.push({
         id: t.id,
@@ -154,6 +148,15 @@ export async function closeShipped(db: Database, tasks: CheckTask[], now: number
     } else rest.push(t);
   }
   return rest;
+}
+
+// The first GitHub PR URL in hay that gh reports as merged, asked in order of appearance.
+async function mergedPr(hay: string, stateOf: (url: string) => Promise<PrState | null>) {
+  for (const url of new Set(hay.match(PR_URL) ?? [])) {
+    const s = await stateOf(url);
+    if (s?.state === 'MERGED') return { title: s.title, url };
+  }
+  return undefined;
 }
 
 const READ_TOOLS = [
@@ -256,33 +259,57 @@ export function saveChecks(
     const t = byId.get(v.id);
     if (!t) continue;
     const url = trimUrl(v.url?.trim() ?? '');
-    const kept =
-      v.verdict === 'done' &&
-      /^https?:\/\/\S+$/.test(url) &&
-      (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url))) &&
-      !(t.source === 'action' && url === trimUrl(t.source_url ?? ''));
+    const kept = v.verdict === 'done' && linkShown(url, seen, shown, shownSlack) && !ownSource(t, url);
     if (dry) dry.push({ id: t.id, title: shownTitle(t), verdict: v.verdict, url: v.url, reason: v.reason, kept });
     if (v.verdict === 'done' && !kept) {
       rejected.add(t.id);
-      console.error(`donecheck rejected ${t.id}: ${url || 'no link'} (${v.reason?.trim() || 'no reason'})`);
+      logRejected(t.id, url, v.reason);
     }
     if (!kept || dry) continue;
     closeTask(db, t, v.reason?.trim() || 'done', url, now);
     closed++;
   }
-  if (dry) {
-    const answered = new Set(verdicts.map((v) => v.id));
-    for (const t of tasks)
-      if (!answered.has(t.id)) dry.push({ id: t.id, title: shownTitle(t), verdict: 'unsaved', kept: false });
-  } else {
-    const capped = keepRejected(db, tasks, verdicts, rejected, now);
-    markChecked(
-      db,
-      tasks.filter((t) => !rejected.has(t.id) || capped.has(t.id)).map((t) => t.id),
-      now,
-    );
-  }
+  finishPass(db, tasks, verdicts, rejected, now, dry);
   return { closed, rejected: rejected.size };
+}
+
+function logRejected(id: string, url: string, reason: string | undefined) {
+  console.error(`donecheck rejected ${id}: ${url || 'no link'} (${reason?.trim() || 'no reason'})`);
+}
+
+// A dry run lists the tasks no verdict answered; a real pass keeps the rejections and marks the rest checked.
+function finishPass(
+  db: Database,
+  tasks: CheckTask[],
+  verdicts: Verdict[],
+  rejected: Set<string>,
+  now: number,
+  dry: DryRow[] | undefined,
+) {
+  if (dry) {
+    listUnsaved(tasks, verdicts, dry);
+    return;
+  }
+  const capped = keepRejected(db, tasks, verdicts, rejected, now);
+  markChecked(
+    db,
+    tasks.filter((t) => !rejected.has(t.id) || capped.has(t.id)).map((t) => t.id),
+    now,
+  );
+}
+
+// A link counts when a tool result returned it, named its Gmail thread or showed the same Slack message.
+function linkShown(url: string, seen: string, shown: Set<string>, shownSlack: Set<string | undefined>) {
+  return /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url)));
+}
+
+// A meeting action's own source link is not proof that it was done.
+const ownSource = (t: CheckTask, url: string) => t.source === 'action' && url === trimUrl(t.source_url ?? '');
+
+function listUnsaved(tasks: CheckTask[], verdicts: Verdict[], dry: DryRow[]) {
+  const answered = new Set(verdicts.map((v) => v.id));
+  for (const t of tasks)
+    if (!answered.has(t.id)) dry.push({ id: t.id, title: shownTitle(t), verdict: 'unsaved', kept: false });
 }
 
 // Keeps each rejected verdict's link, reason, time and run of rejections, and drops a task's entry once a pass gives
@@ -298,24 +325,50 @@ function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rej
     const before = new Set(Object.keys(kept));
     const row = (id: string) =>
       rowOf.get(profile, id) as { text: string | null; tags: string | null; field_times: string | null } | null;
-    for (const id of before) {
-      const r = row(id);
-      if (!r || !maybeDone(r.tags, r.text)) delete kept[id];
-    }
+    dropUntagged(kept, before, row);
     for (const v of verdicts) {
       if (byId.get(v.id)?.profile !== profile) continue;
-      const r = row(v.id);
-      if (rejected.has(v.id) && r && !keptOpen(r, now)) {
-        const count = kept[v.id] ? (kept[v.id].count ?? 1) + 1 : 1;
-        kept[v.id] = { url: trimUrl(v.url?.trim() ?? ''), reason: v.reason?.trim() ?? '', at: now, count };
-        if (count >= MAX_REJECTS) capped.add(v.id);
-      } else delete kept[v.id];
+      if (noteVerdict(kept, v, rejected.has(v.id), row(v.id), now)) capped.add(v.id);
     }
-    for (const [id, r] of Object.entries(kept)) if (r.at < now - 30 * DAY) delete kept[id];
+    dropOld(kept, now);
     setMeta(db, rejectedKey(profile), JSON.stringify(kept));
     for (const id of new Set([...before, ...Object.keys(kept)])) markMaybe(db, profile, id, kept[id], now);
   }
   return capped;
+}
+
+// Drops the entries whose task is gone or no longer carries the maybe-done tag.
+function dropUntagged(
+  kept: Record<string, Rejected>,
+  ids: Set<string>,
+  row: (id: string) => { text: string | null; tags: string | null } | null,
+) {
+  for (const id of ids) {
+    const r = row(id);
+    if (!r || !maybeDone(r.tags, r.text)) delete kept[id];
+  }
+}
+
+function dropOld(kept: Record<string, Rejected>, now: number) {
+  for (const [id, r] of Object.entries(kept)) if (r.at < now - 30 * DAY) delete kept[id];
+}
+
+// Counts one more rejection of v in kept, or drops its entry when the pass gave it another verdict or the task is kept
+// open. Returns whether it has now been rejected MAX_REJECTS or more times in a row.
+function noteVerdict(
+  kept: Record<string, Rejected>,
+  v: Verdict,
+  rejectedNow: boolean,
+  r: { tags: string | null; field_times: string | null } | null,
+  now: number,
+) {
+  if (!rejectedNow || !r || keptOpen(r, now)) {
+    delete kept[v.id];
+    return false;
+  }
+  const count = kept[v.id] ? (kept[v.id].count ?? 1) + 1 : 1;
+  kept[v.id] = { url: trimUrl(v.url?.trim() ?? ''), reason: v.reason?.trim() ?? '', at: now, count };
+  return count >= MAX_REJECTS;
 }
 
 function markMaybe(db: Database, profile: Profile, id: string, entry: Rejected | undefined, now: number) {

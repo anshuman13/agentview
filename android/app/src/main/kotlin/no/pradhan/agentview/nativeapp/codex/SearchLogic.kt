@@ -14,7 +14,8 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 
-// web shared/tasks/taskSearch.ts parseQuery: plain words, #tags, @people and the is:/due: filters; an unknown is:/due: value stays a word.
+// web shared/tasks/taskSearch.ts parseQuery: plain words, #tags, @people and the is:/due: filters; an unknown is:/due:
+// value stays a word.
 class Query(
     val words: List<String>,
     val tags: List<String>,
@@ -43,14 +44,15 @@ fun parseQuery(query: String): Query {
     for (w in queryWords(query)) when {
         w.startsWith("#") -> if (w.length > 1) tags += w.drop(1)
         w.startsWith("@") -> if (w.length > 1) people += w.drop(1)
-        w.startsWith("is:") && w.drop(3) in IS -> isOf += w.drop(3)
-        w.startsWith("due:") && w.drop(4) in DUE -> due += w.drop(4)
+        w.startsWith("is:") && w.removePrefix("is:") in IS -> isOf += w.removePrefix("is:")
+        w.startsWith("due:") && w.removePrefix("due:") in DUE -> due += w.removePrefix("due:")
         else -> words += w
     }
     return Query(words, tags, people, isOf, due)
 }
 
-// web shared/tasks/taskSearch.ts matchHits: indexes of every occurrence of each plain word, #tag and @person word, case-insensitive, sorted.
+// web shared/tasks/taskSearch.ts matchHits: indexes of every occurrence of each plain word, #tag and @person word,
+// case-insensitive, sorted.
 fun matchHits(text: String?, query: String): List<Int> {
     val q = parseQuery(query)
     val t = (text ?: "").lowercase()
@@ -67,15 +69,16 @@ fun matchHits(text: String?, query: String): List<Int> {
 
 fun searchPlain(query: String) = parseQuery(query).words.joinToString(" ")
 
-// web shared/tasks/taskSearch.ts hitSnippet: a meeting, wiki page or job hit's snippet only when its title has none of the plain words.
+// web shared/tasks/taskSearch.ts hitSnippet: a meeting, wiki page or job hit's snippet only when its title has none of
+// the plain words.
 fun hitSnippet(title: String, words: List<String>, vararg texts: String?): String =
     if (matchHits(title, words.joinToString(" ")).isNotEmpty()) "" else snippet(words, *texts)
 
 class Snip(val text: String, val hits: List<Int>)
 class Marks(val title: List<Int>, val snip: Snip?)
 
-// web shared/tasks/taskSearch.ts searchMarks: the plain words marked in the title the row shows; when it has none, the marked
-// snippet of notes, people, source or #tags. #tag, @person and is:/due: tokens are never marked.
+// web shared/tasks/taskSearch.ts searchMarks: the plain words marked in the title the row shows; when it has none, the
+// marked snippet of notes, people, source or #tags. #tag, @person and is:/due: tokens are never marked.
 fun searchMarks(row: Row, query: String, title: String = shownTitle(row)): Marks {
     val words = parseQuery(query).words
     val plain = words.joinToString(" ")
@@ -94,9 +97,11 @@ fun searchMarks(row: Row, query: String, title: String = shownTitle(row)): Marks
     return Marks(hits, if (text.isEmpty()) null else Snip(text, matchHits(text, plain)))
 }
 
+private const val SHOWN_TITLE_MAX = 120
+
 // web shared/util.ts shownTitle: the trimmed title, else the first non-blank text line cut to 120, else Untitled.
 fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
-    ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(120) ?: UNTITLED
+    ?: row.text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(SHOWN_TITLE_MAX) ?: UNTITLED
 
 fun meetingTitle(m: Row) = m.title?.trim()?.ifEmpty { null } ?: UNTITLED
 fun pageTitle(p: Row) = p.title?.trim()?.ifEmpty { null } ?: UNTITLED
@@ -119,12 +124,13 @@ fun searchSnip(row: Row, query: String): String = searchMarks(row, query).snip?.
 private fun dueBefore(due: String, now: Long): Long =
     java.time.Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate()
         .plusDays(
-            when (due) { "week" -> 7L
+            when (due) { "week" -> DAYS_PER_WEEK.toLong()
                 "today" -> 1L
                 else -> 0L }
         ).atStartOfDay(codexZone).toInstant().toEpochMilli()
 
-// web shared/tasks/taskSearch.ts overdue: the rule of the Tasks Overdue section, open and due before the start of today.
+// web shared/tasks/taskSearch.ts overdue: the rule of the Tasks Overdue section, open and due before the start of
+// today.
 fun overdue(
     r: Row,
     now: Long
@@ -137,9 +143,14 @@ private fun passes(q: Query, r: Row, now: Long): Boolean {
     return r.status == "open" && q.due.all { if (it == "overdue") overdue(r, now) else at < dueBefore(it, now) }
 }
 
-// web shared/tasks/taskSearch.ts searchTasks: the filters, then every word in title, notes, people, source or tags (a #word in
-// tags only, an @word in people); open and suggested first, then unassigned, then notes, then done; every word in the title (text when untitled)
-// before some before none; open and unassigned rows by due time (undated last), notes and done rows newest first.
+// web shared/tasks/taskSearch.ts searchTasks: the filters, then every word in title, notes, people, source or tags (a
+// #word in tags only, an @word in people); open and suggested first, then unassigned, then notes, then done; every word
+// in the title (text when untitled) before some before none; open and unassigned rows by due time (undated last), notes
+// and done rows newest first.
+// Search rank groups and tiers past the plain ones: done tasks, and undated meetings.
+private const val DONE_GROUP = 3
+private const val UNDATED_TIER = 3
+
 fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMillis()): List<Row> {
     val q = parseQuery(query)
     if (q.empty) return emptyList()
@@ -163,7 +174,7 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
         val inTitle = plain.count { title.contains(it) }
         val group = when (r.status) { "unassigned" -> 1
             "note" -> 2
-            "done" -> 3
+            "done" -> DONE_GROUP
             else -> 0 }
         Hit(r, group, if (inTitle == plain.size) 0 else if (inTitle > 0) 1 else 2)
     }
@@ -180,10 +191,16 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
     ).map { it.row }
 }
 
-// The rows Tasks search and Search rank: every live task and note of the shown profile (web isTask), not only those on screen.
+// The rows Tasks search and Search rank: every live task and note of the shown profile (web isTask), not only those on
+// screen.
 private fun isTask(r: Row) = !r.deleted && r.status !in listOf("dismissed", "point", "raised", GOAL)
 
-fun taskSearchRows(items: List<Row>, profile: String?, query: String, now: Long = System.currentTimeMillis()): List<Row> =
+fun taskSearchRows(
+    items: List<Row>,
+    profile: String?,
+    query: String,
+    now: Long = System.currentTimeMillis()
+): List<Row> =
     searchTasks(items.filter { isTask(it) && matchesProfile(profile, it) }, query, now)
 
 // web shared/tasks/taskSearch.ts hitState: what a search hit is, in the task row's words.
@@ -200,10 +217,10 @@ fun hitState(
     else -> row.at?.let { if (overdue(row, now)) "Overdue" else "Due ${due(it)}" }
 }
 
-// web shared/tasks/meetingSearch.ts searchMeetings: every word in the title, people, notes, summary or decisions, and every
-// @person in the people. Every word in
-// the title first, then some, then the rest; within a tier today by start, upcoming soonest, past newest, then undated.
-// shared/tasks/meetingSearch.ts attends: every @person is in the meeting's people.
+// web shared/tasks/meetingSearch.ts searchMeetings: every word in the title, people, notes, summary or decisions, and
+// every @person in the people. Every word in the title first, then some, then the rest; within a tier today by start,
+// upcoming soonest, past newest, then undated. shared/tasks/meetingSearch.ts attends: every @person is in the meeting's
+// people.
 fun attends(
     row: Row,
     people: List<String>
@@ -232,7 +249,7 @@ fun searchMeetings(rows: List<Row>, words: List<String>, now: Long, people: List
         Scored(
             row,
             if (inTitle == ws.size) 0 else if (inTitle > 0) 1 else 2,
-            if (at == null) 3 else if (at < start) 2 else if (at < end) 0 else 1,
+            if (at == null) UNDATED_TIER else if (at < start) 2 else if (at < end) 0 else 1,
             at ?: 0
         )
     }
@@ -241,12 +258,18 @@ fun searchMeetings(rows: List<Row>, words: List<String>, now: Long, people: List
     ).map { it.row }
 }
 
-// web shared/wiki/wikiJobSearch.ts searchWikiJobs: every word in the title or body of the rows the caller may show; every word
-// in the title first, then some, then none; newest first within a tier. Page title over summary, claim text over source
-// labels, job name over prompt.
+// web shared/wiki/wikiJobSearch.ts searchWikiJobs: every word in the title or body of the rows the caller may show;
+// every word in the title first, then some, then none; newest first within a tier. Page title over summary, claim text
+// over source labels, job name over prompt.
 class WikiJobHits(val pages: List<Row>, val claims: List<Row>, val jobs: List<Row>)
 
-private fun rankRows(rows: List<Row>, words: List<String>, title: (Row) -> String?, body: (Row) -> String, at: (Row) -> Long): List<Row> {
+private fun rankRows(
+    rows: List<Row>,
+    words: List<String>,
+    title: (Row) -> String?,
+    body: (Row) -> String,
+    at: (Row) -> Long
+): List<Row> {
     if (words.isEmpty()) return emptyList()
     class Scored(val row: Row, val tier: Int, val at: Long)
     return rows.mapNotNull { r ->
@@ -258,7 +281,13 @@ private fun rankRows(rows: List<Row>, words: List<String>, title: (Row) -> Strin
     }.sortedWith(compareBy<Scored>({ it.tier }, { -it.at })).map { it.row }
 }
 
-fun searchWikiJobs(pages: List<Row>, claims: List<Row>, jobs: List<Row>, words: List<String>, people: List<String> = emptyList()): WikiJobHits {
+fun searchWikiJobs(
+    pages: List<Row>,
+    claims: List<Row>,
+    jobs: List<Row>,
+    words: List<String>,
+    people: List<String> = emptyList()
+): WikiJobHits {
     val ws = (words + people).map { it.lowercase() }.filter { it.isNotEmpty() }
     return WikiJobHits(
         rankRows(pages, ws, { it.title }, { it.str("summary").orEmpty() }, { it.updatedAt }),
@@ -294,7 +323,8 @@ val SEARCH_SCOPES = listOf(
 )
 const val SCOPE_PAGE = 50
 
-// web shared/tasks/taskSearch.ts TASK_CHIPS: the filter chips under the Tasks search field and on the Search start, in order.
+// web shared/tasks/taskSearch.ts TASK_CHIPS: the filter chips under the Tasks search field and on the Search start, in
+// order.
 val TASK_CHIPS = listOf(
     "is:open" to "Open",
     "due:today" to "Due today",
@@ -332,13 +362,15 @@ fun scopeChips(groups: List<ScopeGroup>): List<Triple<String, String, Int>> = SE
 // web filterChipsShown: the filter chips row sits under the scope chips in All and Tasks, and whenever nothing matches.
 fun filterChipsShown(scope: String, total: Int = 1) = scope == "all" || scope == "tasks" || total == 0
 
-// The groups a scope shows with the rows on screen: every group 5 at a time under All, the scoped group alone up to shown.
+// The groups a scope shows with the rows on screen: every group 5 at a time under All, the scoped group alone up to
+// shown.
 fun scopeHits(groups: List<ScopeGroup>, scope: String, shown: Int = SCOPE_PAGE): List<Pair<ScopeGroup, List<Hit>>> =
     groups.filter {
         it.hits.isNotEmpty() && (scope == "all" || it.key == scope)
     }.map { it to it.hits.take(if (scope == "all") GROUP_CAP else shown) }
 
-// web shared/text/searchRecent.ts: the Search page start state, the last 5 queries and the last 5 opened hits, newest first, per device.
+// web shared/text/searchRecent.ts: the Search page start state, the last 5 queries and the last 5 opened hits, newest
+// first, per device.
 const val RECENT_CAP = 5
 const val SEARCH_RECENT_KEY = "search:recent"
 data class SearchRecent(val queries: List<String> = emptyList(), val opened: List<String> = emptyList())
@@ -355,11 +387,13 @@ fun rememberOpen(list: List<String>, key: String) = remember(list, key)
 
 // web rememberFound: a task opened from the Tasks search counts as a Search page open; key is "<profile>:<id>".
 // A blank Tasks / field lists the last stored queries under the chips.
+private const val RECENT_QUERIES = 5
+
 fun blankQueries(
     queries: List<String>,
     query: String,
     picking: Boolean
-) = if (picking || query.isNotBlank()) emptyList() else queries.take(5)
+) = if (picking || query.isNotBlank()) emptyList() else queries.take(RECENT_QUERIES)
 
 // Clear on Recent searches: drops the queries, keeps the opened hits.
 fun clearQueries(r: SearchRecent) = r.copy(queries = emptyList())
@@ -387,6 +421,9 @@ fun encodeRecent(r: SearchRecent): String =
         )
     ).toString()
 
+// A remembered hit key is kind:profile:id.
+private const val KEY_PARTS = 3
+
 // web data/ask/search.ts openedHits: the remembered keys read back live from the store; a gone row is dropped.
 fun openedHits(
     keys: List<String>,
@@ -394,8 +431,8 @@ fun openedHits(
     profile: String?,
     now: Long = System.currentTimeMillis()
 ): List<Pair<String, Hit>> = keys.mapNotNull { k ->
-    val parts = k.split(":", limit = 3)
-    if (parts.size < 3 || (profile != null && profile != parts[1])) return@mapNotNull null
+    val parts = k.split(":", limit = KEY_PARTS)
+    if (parts.size < KEY_PARTS || (profile != null && profile != parts[1])) return@mapNotNull null
     val key = "${parts[1]}:${parts[2]}"
     fun find(rows: List<Row>) = rows.find { it.key == key }
     val kind = parts[0]

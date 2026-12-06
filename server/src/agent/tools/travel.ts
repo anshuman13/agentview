@@ -72,13 +72,15 @@ function change(
       return a.text?.trim()
         ? { checklist: [...checklist, { id: '', text: a.text, done: false }] }
         : 'text is required.';
-    case 'check_set':
+    case 'check_set': {
+      const done = a.done;
       return (
         known(checklist) ??
-        (a.done === undefined
+        (done === undefined
           ? 'done is required.'
-          : { checklist: checklist.map((c) => (c.id === a.item ? { ...c, done: a.done! } : c)) })
+          : { checklist: checklist.map((c) => (c.id === a.item ? { ...c, done } : c)) })
       );
+    }
     case 'check_remove':
       return known(checklist) ?? { checklist: checklist.filter((c) => c.id !== a.item) };
     default:

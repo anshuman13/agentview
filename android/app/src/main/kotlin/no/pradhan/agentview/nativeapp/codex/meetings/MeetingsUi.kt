@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.resolveQuestion
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -63,6 +64,9 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
+
+private const val SEARCH_SETTLE_MS = 300L
+private const val QUESTIONS_SHOWN = 3
 
 private const val PAGE_SIZE = 50
 
@@ -187,10 +191,10 @@ fun MeetingsListPage(
     val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var shown by rememberSaveable(query, chips.joinToString(), decisions) { mutableIntStateOf(PAGE_SIZE) }
-    val minute = now / 60_000
+    val minute = now / MINUTE_MS
     val mine = remember(st.meetings, profile) { liveRows(st.meetings.filter { matchesProfile(profile, it) }) }
     val marks = remember(query) { meetingSearchWords(query) }
-    val settled = rememberSettled(marks, 300)
+    val settled = rememberSettled(marks, SEARCH_SETTLE_MS)
     val hits by produceState(emptyMap<String, String>(), settled, profile) {
         value = emptyMap()
         if (settled.isNotEmpty()) {
@@ -242,11 +246,13 @@ fun MeetingsListPage(
                 item { SectionHeader("Open questions", questions.size.toString()) }
                 item {
                     QuestionList(
-                        if (allQuestions) questions else questions.take(3),
+                        if (allQuestions) questions else questions.take(QUESTIONS_SHOWN),
                         now,
                         onOpen
                     ) { hub.resolveQuestion(it, st.meetings, now) }
-                    if (!allQuestions && questions.size > 3) ShowAll(questions.size, { allQuestions = true })
+                    if (!allQuestions && questions.size > QUESTIONS_SHOWN) {
+                        ShowAll(questions.size, { allQuestions = true })
+                    }
                 }
             }
             comingSections(coming, now, showProfile, onNotes, onOpen)
@@ -360,7 +366,13 @@ private fun PersonPicker(people: List<String>, who: String, onPerson: (String) -
     })
 }
 
-private fun LazyListScope.comingSections(coming: List<MeetingGroup>, now: Long, showProfile: Boolean, onNotes: (Row) -> Unit, onOpen: (Row) -> Unit) {
+private fun LazyListScope.comingSections(
+    coming: List<MeetingGroup>,
+    now: Long,
+    showProfile: Boolean,
+    onNotes: (Row) -> Unit,
+    onOpen: (Row) -> Unit
+) {
     coming.forEach { g ->
         item { SectionHeader(g.label, g.rows.size.toString()) }
         item {
@@ -418,7 +430,11 @@ private fun NoMeetings(chips: Set<String>, query: String, onChip: (String) -> Un
     } else {
         EmptyState(
             if (query.isNotEmpty()) "No meetings match" else "No past meetings yet",
-            if (query.isNotEmpty()) "Search covers titles, people, notes, summaries and decisions" else "Coming meetings are listed by day",
+            if (query.isNotEmpty()) {
+                "Search covers titles, people, notes, summaries and decisions"
+            } else {
+                "Coming meetings are listed by day"
+            },
             icon = "calendar",
             small = false,
             hue = av.cMeeting

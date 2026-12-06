@@ -20,7 +20,10 @@ describe('pushQueued', () => {
     );
     const sent: string[] = [];
     let ok = false;
-    const send = async (a: { id: string }) => (sent.push(a.id), ok);
+    const send = async (a: { id: string }) => {
+      sent.push(a.id);
+      return ok;
+    };
     const scan = (t: number, found: typeof urgent) => pushQueued(db, 'k', found, pushHours({}, t), send);
 
     await scan(at(27, 18), urgent);
@@ -57,7 +60,10 @@ describe('reviewed asks', () => {
     await pushQueued(db, 'k', urgent, false, async () => true);
     db.prepare("UPDATE items SET status = 'done' WHERE id = ?").run(askId('u1'));
     const sent: string[] = [];
-    await pushQueued(db, 'k', [] as { id: string }[], true, async (a) => (sent.push(a.id), true));
+    await pushQueued(db, 'k', [] as { id: string }[], true, async (a) => {
+      sent.push(a.id);
+      return true;
+    });
     expect(sent).toEqual([]);
     expect(db.prepare("SELECT 1 FROM meta WHERE key = 'k'").get()).toBeNull();
   });
@@ -74,14 +80,14 @@ describe('reviewed asks', () => {
     item.run('b', 'Ask B');
     const pushes: { title: string; body: string; actions?: string }[] = [];
     process.env.AGENTVIEW_NTFY = 'https://ntfy.test/t';
-    globalThis.fetch = (async (_url: unknown, init: RequestInit) => (
+    globalThis.fetch = (async (_url: unknown, init: RequestInit) => {
       pushes.push({
         title: (init.headers as Record<string, string>).Title,
         body: String(init.body),
         actions: (init.headers as Record<string, string>).Actions,
-      }),
-      new Response('ok')
-    )) as unknown as typeof fetch;
+      });
+      return new Response('ok');
+    }) as unknown as typeof fetch;
     await pushOrHold(
       db,
       'Ask A',
@@ -115,10 +121,10 @@ describe('reviewed asks', () => {
     for (const n of [1, 2, 3, 4]) await pushOrHold(db, `Ask ${n}`, '#ai', 'q', '', '', at(28, 10, n), undefined);
     const pushes: { title: string; body: string }[] = [];
     process.env.AGENTVIEW_NTFY = 'https://ntfy.test/t';
-    globalThis.fetch = (async (_url: unknown, init: RequestInit) => (
-      pushes.push({ title: (init.headers as Record<string, string>).Title, body: String(init.body) }),
-      new Response('ok')
-    )) as unknown as typeof fetch;
+    globalThis.fetch = (async (_url: unknown, init: RequestInit) => {
+      pushes.push({ title: (init.headers as Record<string, string>).Title, body: String(init.body) });
+      return new Response('ok');
+    }) as unknown as typeof fetch;
     await flushHeld(db, at(28, 11, 1));
     expect(pushes).toEqual([
       { title: '4 urgent while you were in Sync', body: '- Ask 1 (#ai)\n- Ask 2 (#ai)\n- Ask 3 (#ai)\n- Ask 4 (#ai)' },

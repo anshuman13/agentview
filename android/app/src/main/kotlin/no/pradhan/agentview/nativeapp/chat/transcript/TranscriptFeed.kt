@@ -44,7 +44,13 @@ class ChatView(
     val rows: List<Item> = items.asReversed()
     val foldRows: List<FoldRow> = folds.asReversed()
 
-    fun withItem(events: List<ChatEvent>, items: List<Item>, item: Item, answers: Set<String> = this.answers, openAnswer: String? = this.openAnswer) =
+    fun withItem(
+        events: List<ChatEvent>,
+        items: List<Item>,
+        item: Item,
+        answers: Set<String> = this.answers,
+        openAnswer: String? = this.openAnswer
+    ) =
         ChatView(
             chat, events, items, agents, cost, changed, rewinds, runs, days, dayOf, ats, sent, checklist, docCards,
             folds.map {
@@ -93,7 +99,8 @@ fun buildView(chat: String, events: List<ChatEvent>, now: Long, prev: ChatView?)
     )
 }
 
-private fun openAnswerOf(items: List<Item>, answers: Set<String>) = (answers - turnAnswers(items, running = true)).firstOrNull()
+private fun openAnswerOf(items: List<Item>, answers: Set<String>) =
+    (answers - turnAnswers(items, running = true)).firstOrNull()
 
 private fun FoldRow.with(item: Item): FoldRow = when (this) {
     is FoldRow.Row -> if (it.id == item.id) FoldRow.Row(item) else this
@@ -117,7 +124,8 @@ private fun patched(prev: ChatView, events: List<ChatEvent>): ChatView? {
     if (at < 0) return prev
     val old = prev.events[at]
     val new = events[at]
-    if (old.kind != "assistant" || new.kind != "assistant" || new.parent != null || new.id != old.id || new.at != old.at) return null
+    val sameRow = new.parent == null && new.id == old.id && new.at == old.at
+    if (old.kind != "assistant" || new.kind != "assistant" || !sameRow) return null
     val text = stripRound(new.text)
     val row = prev.items.indexOfFirst { it.id == new.id }
     if (text.isBlank() || row < 0 || prev.items[row] !is Item.Assistant) return null
@@ -131,7 +139,8 @@ private fun patched(prev: ChatView, events: List<ChatEvent>): ChatView? {
 fun nextView(prev: ChatView, chat: String, events: List<ChatEvent>, now: Long): ChatView =
     (if (prev.chat == chat) patched(prev, events) else null) ?: buildView(chat, events, now, prev)
 
-// Builds the view of the shown chat off the main thread. Updates of a chat that is already showing rows are batched to one per TOKEN_BATCH_MS.
+// Builds the view of the shown chat off the main thread. Updates of a chat that is already showing rows are batched to
+// one per TOKEN_BATCH_MS.
 class TranscriptFeed(
     source: Flow<Pair<String, List<ChatEvent>>>,
     scope: CoroutineScope,

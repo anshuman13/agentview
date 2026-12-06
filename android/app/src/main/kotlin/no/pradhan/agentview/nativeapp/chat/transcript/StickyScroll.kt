@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -44,7 +45,8 @@ internal fun HideNavOnScroll(hub: Hub, listState: LazyListState, atBottom: Boole
     LaunchedEffect(atBottom) { if (atBottom) hub.shell.navHidden.value = false }
 }
 
-// Puts the row at the top of the list; reversed, that is its far edge, so the offset is how much of it is taller than the screen.
+// Puts the row at the top of the list; reversed, that is its far edge, so the offset is how much of it is taller than
+// the screen.
 private suspend fun LazyListState.scrollToTop(index: Int) {
     scrollToItem(index)
     val size = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size ?: return
@@ -55,7 +57,8 @@ private suspend fun LazyListState.scrollToTop(index: Int) {
 }
 
 // Keeps the newest row in view while the user is at the bottom, and jumps to a turn or a just-sent message.
-// A chat opens once with the New line (the row `open`) at the top, held there while the row grows until the reader drags.
+// A chat opens once with the New line (the row `open`) at the top, held there while the row grows until the reader
+// drags.
 @Composable
 internal fun FollowNewest(
     hub: Hub,
@@ -91,7 +94,9 @@ internal fun FollowNewest(
         val at = list.indexOfFirst { it.key == open }
         val info = listState.layoutInfo
         val row = info.visibleItemsInfo.firstOrNull { it.index == at + lead }
-        if (at < 0 || !stick.value || turn != null || hub.findRequest.value != null || (row != null && row.offset + row.size <= info.viewportEndOffset)) {
+        val inView = row != null && row.offset + row.size <= info.viewportEndOffset
+        val skip = at < 0 || !stick.value || turn != null
+        if (skip || hub.findRequest.value != null || inView) {
             opened = true
             return@LaunchedEffect
         }
@@ -99,7 +104,7 @@ internal fun FollowNewest(
         stick.value = false
         pin.value = true
         listState.scrollToTop(at + lead)
-        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 80) {
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < TOP_SLACK_PX) {
             stick.value = true
             pin.value = false
         }
@@ -128,7 +133,8 @@ internal fun FollowNewest(
     }
 }
 
-// Loads earlier messages while the chat shows too few replies, up to three pages, and not again at a hidden count that failed to load; returns whether a load is due.
+// Loads earlier messages while the chat shows too few replies, up to three pages, and not again at a hidden count that
+// failed to load; returns whether a load is due.
 @Composable
 internal fun rememberEarlierDue(
     hub: Hub,
@@ -139,7 +145,7 @@ internal fun rememberEarlierDue(
     settled: Boolean
 ): Boolean {
     var tried by remember(chatId) { mutableStateOf(-1) }
-    var autoLoads by remember(chatId) { mutableStateOf(0) }
+    var autoLoads by remember(chatId) { mutableIntStateOf(0) }
     val due = settled && !loading && earlier != tried && needsEarlier(replies, earlier, autoLoads)
     LaunchedEffect(due, earlier) {
         if (due) {
@@ -150,3 +156,5 @@ internal fun rememberEarlierDue(
     }
     return due
 }
+
+private const val TOP_SLACK_PX = 80

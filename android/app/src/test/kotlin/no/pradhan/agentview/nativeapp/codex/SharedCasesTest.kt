@@ -310,7 +310,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-// The cases in shared/fixtures also run in web/src/sharedCases.test.ts, so a case added there is checked against both implementations.
+// The cases in shared/fixtures also run in web/src/sharedCases.test.ts, so a case added there is checked against both
+// implementations.
 class SharedCasesTest {
     @Before fun zone() { codexZone = ZoneId.of("UTC") }
 
@@ -403,7 +404,9 @@ class SharedCasesTest {
         for (c in cases("edit-count")) {
             val expected = c["expected"]?.takeIf {
                 it !is JsonNull
-            }?.jsonObject?.let { it.getValue("add").jsonPrimitive.long.toInt() to it.getValue("del").jsonPrimitive.long.toInt() }
+            }?.jsonObject?.let {
+                it.getValue("add").jsonPrimitive.long.toInt() to it.getValue("del").jsonPrimitive.long.toInt()
+            }
             assertEquals(c.str("name"), expected, editCount(c.str("tool"), c.getValue("input").jsonObject))
         }
     }
@@ -438,7 +441,9 @@ class SharedCasesTest {
                 c.getValue(
                     "runs"
                 ).jsonArray.map {
-                    it.jsonObject.let { r -> r.getValue("start").jsonPrimitive.int until r.getValue("end").jsonPrimitive.int }
+                    it.jsonObject.let { r ->
+                        r.getValue("start").jsonPrimitive.int until r.getValue("end").jsonPrimitive.int
+                    }
                 },
                 runs
             )
@@ -716,7 +721,9 @@ class SharedCasesTest {
                 assertEquals(
                     c.str("name"),
                     expected.jsonArray.map {
-                        it.jsonObject.let { e -> e.getValue("add").jsonPrimitive.int to e.getValue("del").jsonPrimitive.int }
+                        it.jsonObject.let { e ->
+                            e.getValue("add").jsonPrimitive.int to e.getValue("del").jsonPrimitive.int
+                        }
                     },
                     rows.filterIsInstance<FoldRow.Fold>().map { it.work.add to it.work.del }
                 )
@@ -1544,7 +1551,8 @@ class SharedCasesTest {
         for (c in cases("job-tasks")) {
             val job = c.getValue("job").jsonObject
             val profile = job.str("profile")
-            val f = SYNCED_FIELDS.getValue("jobs").associateWith { JsonNull as JsonElement } + ("name" to job.getValue("name"))
+            val f = SYNCED_FIELDS.getValue("jobs").associateWith { JsonNull as JsonElement } +
+                ("name" to job.getValue("name"))
             val items = c.getValue("items").jsonArray.map { it.jsonObject }.map { i ->
                 val fields = SYNCED_FIELDS.getValue("items").associateWith { JsonNull as JsonElement } + mapOf(
                     "status" to i.getValue("status"),
@@ -2011,7 +2019,8 @@ class SharedCasesTest {
                     want.getValue(
                         "sections"
                     ).jsonArray.map {
-                        it.jsonObject.str("title") to it.jsonObject.getValue("claims").jsonArray.map { id -> id.jsonPrimitive.content }
+                        it.jsonObject.str("title") to
+                            it.jsonObject.getValue("claims").jsonArray.map { id -> id.jsonPrimitive.content }
                     },
                     v.sections.map { s -> s.title to s.claims.map { it.id } }
                 )
@@ -2847,7 +2856,9 @@ class SharedCasesTest {
                     k: String
                 ) = n.getValue(
                     k
-                ).jsonArray.map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.content.toInt() }
+                ).jsonArray.map {
+                    it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.content.toInt()
+                }
                 assertEquals(c.str("name"), McpMenu(pairs("show"), pairs("where")), menu)
             }
         }
@@ -2906,7 +2917,8 @@ class SharedCasesTest {
             assertEquals(
                 c.str("name"),
                 expected.map {
-                    it.getValue("today").jsonPrimitive.boolean to it.getValue("ids").jsonArray.map { id -> id.jsonPrimitive.content }
+                    it.getValue("today").jsonPrimitive.boolean to
+                        it.getValue("ids").jsonArray.map { id -> id.jsonPrimitive.content }
                 },
                 groups.map { (it.label == "Today") to it.rows.map { m -> m.id } }
             )
@@ -3031,7 +3043,9 @@ class SharedCasesTest {
                     it.nullable("at")?.jsonPrimitive?.content,
                     it.getValue(
                         "spans"
-                    ).jsonArray.map { s -> s.jsonArray[0].jsonPrimitive.long.toInt() to s.jsonArray[1].jsonPrimitive.long.toInt() },
+                    ).jsonArray.map { s ->
+                        s.jsonArray[0].jsonPrimitive.long.toInt() to s.jsonArray[1].jsonPrimitive.long.toInt()
+                    },
                     it.str("stripped")
                 )
             }
@@ -3212,7 +3226,8 @@ class SharedCasesTest {
 
     @Test fun capabilities() {
         for (c in cases("capabilities")) {
-            val caps = c.nullable("capabilities")?.let { protocolJson.decodeFromJsonElement<Capabilities>(it) } ?: Capabilities()
+            val caps = c.nullable("capabilities")?.let { protocolJson.decodeFromJsonElement<Capabilities>(it) }
+                ?: Capabilities()
             for ((k, v) in c.getValue(
                 "can"
             ).jsonObject) assertEquals(c.str("name") + ": " + k, v.jsonPrimitive.booleanOrNull, caps.can(k))
@@ -3383,7 +3398,9 @@ class SharedCasesTest {
                 c.str("name"),
                 c.getValue(
                     "expected"
-                ).jsonArray.map { e -> e.jsonObject.let { it.str("key") to it.getValue("selected").jsonPrimitive.boolean } },
+                ).jsonArray.map { e ->
+                    e.jsonObject.let { it.str("key") to it.getValue("selected").jsonPrimitive.boolean }
+                },
                 chips
             )
         }

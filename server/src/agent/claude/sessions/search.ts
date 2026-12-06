@@ -1,4 +1,3 @@
-import os from 'node:os';
 import path from 'node:path';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { configDir, loggedInAccounts } from '../accounts.js';
@@ -78,7 +77,7 @@ export async function searchMessages(query: string, dir = CLAUDE_DIR, max = 50):
   for (const f of files) {
     const s = await readFile(f, 'utf8').catch(() => '');
     const re = new RegExp(longest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-    for (let m; (m = re.exec(s)); ) {
+    for (let m = re.exec(s); m; m = re.exec(s)) {
       const end = s.indexOf('\n', m.index);
       const hit = lineHit(s.slice(s.lastIndexOf('\n', m.index) + 1, end < 0 ? s.length : end), words);
       if (hit) hits.push(hit);
@@ -217,13 +216,13 @@ export async function searchChats(
       newest = '',
       best: IndexedLine | null = null,
       bestWords: string[] = [];
-    const { text: summary, at: summaryAt } = summaries[chat.sessionId] ?? {};
-    for (const l of summary
-      ? [...chat.lines, { text: summary, low: summary.toLowerCase(), at: new Date(summaryAt!).toISOString() }]
+    const summary = summaries[chat.sessionId];
+    for (const l of summary?.text
+      ? [...chat.lines, { text: summary.text, low: summary.text.toLowerCase(), at: new Date(summary.at).toISOString() }]
       : chat.lines) {
       const hit = words.filter((w) => l.low.includes(w));
       if (!hit.length) continue;
-      hit.forEach((w) => all.add(w));
+      for (const w of hit) all.add(w);
       lines++;
       if (l.at > newest) newest = l.at;
       if (!best || hit.length > bestWords.length || (hit.length === bestWords.length && l.at > best.at)) {

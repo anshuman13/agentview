@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from 'bun:test';
 import type { Database } from 'bun:sqlite';
 import { openDb } from './db.js';
-import { applyChanges } from './sync.js';
+import { applyChanges, type Change } from './sync.js';
 import { sameAsk, seenItems } from './seen.js';
 import { DAY } from '../../../shared/time.js';
 
@@ -13,7 +13,13 @@ beforeEach(() => {
 
 const item = (id: string, fields: Record<string, unknown>, age = 0) =>
   applyChanges(db, [
-    { table: 'items', id, profile: 'work', updated_at: NOW - age * DAY, fields: { status: 'open', ...fields } } as any,
+    {
+      table: 'items',
+      id,
+      profile: 'work',
+      updated_at: NOW - age * DAY,
+      fields: { status: 'open', ...fields },
+    } as Change,
   ]);
 
 test('sameAsk needs two shared words that cover most of the shorter title', () => {
@@ -51,7 +57,7 @@ test('skips other profiles and remembers added items', () => {
       profile: 'personal',
       updated_at: NOW,
       fields: { status: 'open', title: 'Send the budget sheet' },
-    } as any,
+    } as Change,
   ]);
   const seen = seenItems(db, 'work', NOW);
   expect(seen.known('slack:x', 'Send the budget sheet', null)).toBe(false);
@@ -69,7 +75,7 @@ test('matches unassigned meeting actions however old, not long-deleted ones', ()
       updated_at: NOW - 40 * DAY,
       deleted: true,
       fields: { status: 'unassigned', title: 'Book the offsite venue' },
-    } as any,
+    } as Change,
   ]);
   const seen = seenItems(db, 'work', NOW);
   expect(seen.known('slack:x', 'Create Slack channel for prompts', 'Kim')).toBe(true);

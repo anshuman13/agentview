@@ -32,5 +32,7 @@ export const connection = (handle: (req: HostRequest) => Promise<unknown>) => (s
     // Without an API server nobody is watching; stale counts would hold back the phone notifications.
     if (!apis.size) hub.counts = {};
   });
-  sock.on('error', () => {});
+  sock.on('error', () => {
+    /* the close handler drops the API server */
+  });
 };

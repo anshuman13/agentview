@@ -215,7 +215,11 @@ export function startCalendar(db: () => Database, every = MIN) {
     every,
     async () => {
       for (const p of Object.keys(ACCOUNT_OF) as Profile[]) {
-        const retry = retries.get(p) ?? retries.set(p, backoff()).get(p)!;
+        let retry = retries.get(p);
+        if (!retry) {
+          retry = backoff();
+          retries.set(p, retry);
+        }
         if (
           !(importDue(lastAttempt(db(), p)) || retry.due(Date.now())) ||
           (await scanPaused(db(), ACCOUNT_OF[p], 'calendar'))

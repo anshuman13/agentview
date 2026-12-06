@@ -155,7 +155,8 @@ private fun ReviewClaimRow(
     }
 }
 
-// The bar over a claim selection (tasks SelectionBar): the count, Select all, Approve, Reject with its reasons, and an X that clears it.
+// The bar over a claim selection (tasks SelectionBar): the count, Select all, Approve, Reject with its reasons, and an
+// X that clears it.
 @Composable
 private fun ReviewSelectionBar(
     count: Int,
@@ -189,7 +190,8 @@ private fun ReviewSelectionBar(
     }
 }
 
-// Every proposed claim of the profile filter, by page, with source chips and a selection to decide many at once (web ReviewList).
+// Every proposed claim of the profile filter, by page, with source chips and a selection to decide many at once (web
+// ReviewList).
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReviewListPage(

@@ -46,22 +46,21 @@ export function headInfo(head: string): Head {
 }
 
 type Listed = { sessionId: string; cwd?: string; gitBranch?: string | null; lastModified: number };
+const hasCwd = (x: Listed): x is Listed & { cwd: string } => Boolean(x.cwd);
 
 // The scan input from the listing; a /clear session takes the branch it was on when the /clear ran.
 export function scanInput(list: Listed[], heads: Map<string, Head>): ScanSession[] {
-  return list
-    .filter((x) => x.cwd)
-    .map((x) => {
-      const h = heads.get(x.sessionId);
-      return {
-        sessionId: x.sessionId,
-        cwd: x.cwd!,
-        branch: h?.branch ?? x.gitBranch ?? null,
-        account: h?.account ?? '',
-        lastAt: x.lastModified,
-        ...(h?.clearAt && { clearAt: h.clearAt }),
-      };
-    });
+  return list.filter(hasCwd).map((x) => {
+    const h = heads.get(x.sessionId);
+    return {
+      sessionId: x.sessionId,
+      cwd: x.cwd,
+      branch: h?.branch ?? x.gitBranch ?? null,
+      account: h?.account ?? '',
+      lastAt: x.lastModified,
+      ...(h?.clearAt && { clearAt: h.clearAt }),
+    };
+  });
 }
 
 // When the chat queued each /clear, from the queue entries Claude writes to the old transcript.
@@ -99,14 +98,14 @@ async function readHead(cwd: string, sessionId: string) {
 
 // Sessions that could have sent an unlinked /clear: same cwd, begun before it and active up to 2 minutes before it or later.
 export function maybeParents(input: ScanSession[], links: SubLinks, heads: Map<string, Head>) {
-  const clears = input.filter((c) => c.clearAt && !links[c.sessionId]);
+  const clears = input.filter((c): c is ScanSession & { clearAt: number } => Boolean(c.clearAt) && !links[c.sessionId]);
   return input.filter((s) =>
     clears.some(
       (c) =>
         c !== s &&
         c.cwd === s.cwd &&
-        (heads.get(s.sessionId)?.startAt ?? 0) <= c.clearAt! &&
-        s.lastAt >= c.clearAt! - SUB_GAP_MS,
+        (heads.get(s.sessionId)?.startAt ?? 0) <= c.clearAt &&
+        s.lastAt >= c.clearAt - SUB_GAP_MS,
     ),
   );
 }
@@ -135,9 +134,10 @@ const RUNS = path.join(os.homedir(), '.agentview', 'runs.json');
 export async function scanPass(list: Listed[]) {
   await Promise.all(
     list
-      .filter((x) => x.cwd && !heads.has(x.sessionId))
+      .filter(hasCwd)
+      .filter((x) => !heads.has(x.sessionId))
       .map(async (x) => {
-        const h = headInfo(await readHead(x.cwd!, x.sessionId));
+        const h = headInfo(await readHead(x.cwd, x.sessionId));
         if (h.done) heads.set(x.sessionId, h);
       }),
   );

@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -256,9 +257,9 @@ private fun PermissionBody(p: Pending.Permission) {
         }
         "WebSearch" -> Text(input.s("query"), style = Mono, color = av.fg)
         else -> {
-            val rows = input.entries.map { (k, v) -> k to (if (v is JsonPrimitive && v.isString) v.content else v.toString()) }.filter {
-                it.second.isNotEmpty()
-            }
+            val rows = input.entries
+                .map { (k, v) -> k to (if (v is JsonPrimitive && v.isString) v.content else v.toString()) }
+                .filter { it.second.isNotEmpty() }
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) { rows.forEach { (k, v) -> KeyValue(k, v) } }
         }
     }
@@ -267,10 +268,15 @@ private fun PermissionBody(p: Pending.Permission) {
 @Composable
 private fun KeyValue(k: String, v: String) {
     var open by rememberSaveable(k, v) { mutableStateOf(false) }
-    val long = v.length > 160 || v.lines().size > 3
+    val long = v.length > LONG_VALUE_CHARS || v.lines().size > LONG_VALUE_LINES
     Column {
         Text(k, style = Mono, color = av.fgMuted)
-        Text(v, style = Type.subheadline, color = av.fg, maxLines = if (long && !open) 3 else Int.MAX_VALUE)
+        Text(
+            v,
+            style = Type.subheadline,
+            color = av.fg,
+            maxLines = if (long && !open) LONG_VALUE_LINES else Int.MAX_VALUE
+        )
         if (long) {
             Button(if (open) "Show less" else "Show more", {
                 open = !open
@@ -302,7 +308,7 @@ fun DiffView(lines: List<DiffLine>, lang: Lang = Lang.Plain, modifier: Modifier 
 
 @Composable
 private fun QuestionCard(q: Pending.Question, hub: Hub) {
-    var step by remember(q.id) { mutableStateOf(0) }
+    var step by remember(q.id) { mutableIntStateOf(0) }
     var answers by remember(q.id) { mutableStateOf(emptyMap<String, String>()) }
     var picked by remember(q.id) { mutableStateOf(emptyList<String>()) }
     var other by remember(q.id) { mutableStateOf<String?>(null) }
@@ -447,3 +453,6 @@ fun BlockedCard(ev: ChatEvent, hub: Hub) {
         }
     }
 }
+
+private const val LONG_VALUE_CHARS = 160
+private const val LONG_VALUE_LINES = 3

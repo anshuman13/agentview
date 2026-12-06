@@ -61,7 +61,7 @@ describe('appUpdater', () => {
     mkdirSync(app);
     const notes: string[] = [];
     const spawns: { cmd: string[]; jobs?: string }[] = [];
-    let finish = (_code: number) => {};
+    let finish: (code: number) => void = () => undefined;
     const deps = {
       run: git({ 'rev-parse HEAD': 'head1\n', 'diff --name-only': diff }),
       spawn: (cmd: string[], o: { env: Record<string, string | undefined> }) => {

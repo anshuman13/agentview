@@ -19,8 +19,10 @@ val protocolJson = Json {
     isLenient = true
 }
 
-// shared/protocol.ts ChatEvent: one flat class covering the kinds this client reads (user, assistant, tool_use, agent, result, system).
-// Fields not present on a kind keep their defaults. For tool_use, `summary` is the one-line description; for agent it is `description`.
+// shared/protocol.ts ChatEvent: one flat class covering the kinds this client reads (user, assistant, tool_use, agent,
+// result, system).
+// Fields not present on a kind keep their defaults. For tool_use, `summary` is the one-line description; for agent it
+// is `description`.
 @Immutable
 @Serializable
 data class ChatEvent(
@@ -63,7 +65,8 @@ data class ChatEvent(
     val from: String? = null,
 )
 
-// A file of a review event: hunks are the runs of changed lines; a created or binary file has none and is decided whole. state is kept or undone once decided.
+// A file of a review event: hunks are the runs of changed lines; a created or binary file has none and is decided
+// whole. state is kept or undone once decided.
 @Immutable
 @Serializable
 data class ReviewFile(
@@ -360,7 +363,8 @@ data class ContextUsageRow(val id: String = "", val name: String = "", val token
 @Serializable
 data class TurnMeter(val startedAt: Long = 0, val tokens: Long = 0)
 
-// shared/protocol.ts BackgroundShell: a shell command the agent left running in the background; endedAt, command and output once it has finished.
+// shared/protocol.ts BackgroundShell: a shell command the agent left running in the background; endedAt, command and
+// output once it has finished.
 @Serializable
 data class BackgroundShell(
     val toolUseId: String,
@@ -537,7 +541,8 @@ fun parseMessage(data: String): ServerMessage {
 }
 
 private fun events(state: JsonObject): List<ChatEvent> =
-    state["events"]?.let { protocolJson.decodeFromJsonElement(ListSerializer(ChatEvent.serializer()), it) } ?: emptyList()
+    state["events"]?.let { protocolJson.decodeFromJsonElement(ListSerializer(ChatEvent.serializer()), it) }
+        ?: emptyList()
 
 // The body of /api/chat/events: older rows and how many are still left before them.
 fun parseEarlier(body: String): Pair<List<ChatEvent>, Int> {

@@ -46,10 +46,22 @@ import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 import no.pradhan.agentview.nativeapp.workspace.PageBody
 
+private const val USAGE_DAYS = 30
+private const val LABEL_WIDTH_SCALE = 1.5f
+private const val WARN_PCT = 90
+private const val FULL_PCT = 100
+private const val FULL_PCT_F = 100f
+private const val GRID_QUARTER = 0.25f
+private const val GRID_HALF = 0.5f
+private const val GRID_THREE_QUARTERS = 0.75f
+private const val FULL_PCT_D = 100.0
+private const val BAR_INSET = 0.15f
+private const val BAR_WIDTH = 0.7f
+
 // Usage (web/src/ops/Usage.tsx): one card per Claude account with its limits, a 7-day line chart and 30-day token bars.
 @Composable
 fun UsageScreen(hub: Hub, onBack: () -> Unit) {
-    val (load, reload) = rememberLoad("usage") { hub.usage(30) }
+    val (load, reload) = rememberLoad("usage") { hub.usage(USAGE_DAYS) }
     val now = remember(load.data) { System.currentTimeMillis() }
     val accounts = load.data?.accounts ?: emptyList()
     Column(Modifier.fillMaxSize()) {
@@ -124,7 +136,7 @@ private fun Limits(rows: List<LimitRow>) {
                 Meter(r.pct, Modifier.weight(1f))
                 Text(
                     "${r.pct}%",
-                    Modifier.width(Tokens.size2xl * 1.5f),
+                    Modifier.width(Tokens.size2xl * LABEL_WIDTH_SCALE),
                     style = Type.subheadline,
                     color = av.fg,
                     textAlign = TextAlign.End
@@ -137,7 +149,7 @@ private fun Limits(rows: List<LimitRow>) {
 
 @Composable
 private fun Meter(pct: Int, modifier: Modifier) {
-    val fill = if (pct >= 90) av.warn else av.accentFill
+    val fill = if (pct >= WARN_PCT) av.warn else av.accentFill
     Box(
         modifier.height(
             Tokens.sp3
@@ -145,7 +157,7 @@ private fun Meter(pct: Int, modifier: Modifier) {
     ) {
         Box(
             Modifier.fillMaxWidth(
-                pct.coerceIn(0, 100) / 100f
+                pct.coerceIn(0, FULL_PCT) / FULL_PCT_F
             ).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)).background(fill)
         )
     }
@@ -178,16 +190,16 @@ private fun Lines(lines: UsageLines, colors: UsageColors) {
         ) {
             val stroke = Tokens.stroke.toPx()
             for (y in listOf(
-                0.25f,
-                0.5f,
-                0.75f
+                GRID_QUARTER,
+                GRID_HALF,
+                GRID_THREE_QUARTERS
             )) drawLine(grid, Offset(0f, size.height * y), Offset(size.width, size.height * y), 1f)
             fun line(pts: List<UsagePt>, color: Color) {
                 if (pts.isEmpty()) return
                 val path = Path()
                 pts.forEachIndexed { i, p ->
-                    val o =
-                        Offset((p.x * size.width).toFloat(), ((1 - minOf(100.0, p.y) / 100) * size.height).toFloat())
+                    val y = (1 - minOf(FULL_PCT_D, p.y) / FULL_PCT) * size.height
+                    val o = Offset((p.x * size.width).toFloat(), y.toFloat())
                     if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
                 }
                 drawPath(path, color, style = Stroke(stroke, join = StrokeJoin.Round))
@@ -217,7 +229,7 @@ private fun Bars(days: List<UsageDay>, colors: UsageColors) {
                 b.parts.forEachIndexed { k, p ->
                     val h = (p * size.height).toFloat()
                     y -= h
-                    if (h > 0) drawRect(colors.kinds[k], Offset(i * w + w * 0.15f, y), Size(w * 0.7f, h))
+                    if (h > 0) drawRect(colors.kinds[k], Offset(i * w + w * BAR_INSET, y), Size(w * BAR_WIDTH, h))
                 }
             }
         }

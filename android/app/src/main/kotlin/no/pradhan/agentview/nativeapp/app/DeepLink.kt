@@ -4,7 +4,18 @@ import no.pradhan.agentview.nativeapp.finance.FINANCE_VIEWS
 import java.net.URI
 import java.net.URLDecoder
 
-data class DeepLink(val view: String? = null, val page: String? = null, val chat: String? = null, val session: String? = null, val action: String? = null, val slug: String? = null, val codexRoute: String? = null, val term: String? = null, val symbol: String? = null, val financeView: String? = null)
+data class DeepLink(
+    val view: String? = null,
+    val page: String? = null,
+    val chat: String? = null,
+    val session: String? = null,
+    val action: String? = null,
+    val slug: String? = null,
+    val codexRoute: String? = null,
+    val term: String? = null,
+    val symbol: String? = null,
+    val financeView: String? = null
+)
 
 val PAGE_IDS = listOf("sketches", "travel", "finance", "usage", "deploy", "mcp", "settings")
 

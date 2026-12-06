@@ -11,6 +11,16 @@ let client: ServerWebSocket | null = null;
 const attaching = new Set<number>();
 const sessions = new Set<string>();
 
+// Keeps the session of an attach the client asked for, so release can detach it.
+function noteAttached(data: string) {
+  try {
+    const m = JSON.parse(data);
+    if (attaching.delete(m.id) && m.result?.sessionId) sessions.add(m.result.sessionId);
+  } catch {
+    /* not a reply we can read: pass it on untracked */
+  }
+}
+
 function open(): Promise<WebSocket> {
   if (chrome?.readyState === WebSocket.OPEN) return Promise.resolve(chrome);
   opening ??= (async () => {
@@ -21,19 +31,26 @@ function open(): Promise<WebSocket> {
         reject(new Error('Opening Chrome timed out'));
         ws.close();
       }, 60_000);
-      ws.addEventListener('open', () => (clearTimeout(timer), resolve()), { once: true });
-      ws.addEventListener('error', (e) => (clearTimeout(timer), reject(new Error((e as ErrorEvent).message))), {
-        once: true,
-      });
+      ws.addEventListener(
+        'open',
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        { once: true },
+      );
+      ws.addEventListener(
+        'error',
+        (e) => {
+          clearTimeout(timer);
+          reject(new Error((e as ErrorEvent).message));
+        },
+        { once: true },
+      );
     });
     ws.addEventListener('message', (e) => {
       const data = e.data as string | ArrayBuffer;
-      if (attaching.size && typeof data === 'string' && data.startsWith('{"id":')) {
-        try {
-          const m = JSON.parse(data);
-          if (attaching.delete(m.id) && m.result?.sessionId) sessions.add(m.result.sessionId);
-        } catch {}
-      }
+      if (attaching.size && typeof data === 'string' && data.startsWith('{"id":')) noteAttached(data);
       if (client?.readyState === WebSocket.OPEN) client.send(data);
     });
     ws.addEventListener('close', () => {
@@ -52,9 +69,8 @@ function open(): Promise<WebSocket> {
 
 function release() {
   let id = 1_000_000_000;
-  sessions.forEach((sessionId) =>
-    chrome?.send(JSON.stringify({ id: id++, method: 'Target.detachFromTarget', params: { sessionId } })),
-  );
+  for (const sessionId of sessions)
+    chrome?.send(JSON.stringify({ id: id++, method: 'Target.detachFromTarget', params: { sessionId } }));
   sessions.clear();
   attaching.clear();
 }
@@ -72,11 +88,15 @@ function relay(data: string | Buffer) {
   if (s.includes('"Target.attachToTarget"')) {
     try {
       attaching.add(JSON.parse(s).id);
-    } catch {}
+    } catch {
+      /* not JSON: relay it untracked */
+    }
   } else if (s.includes('"Target.detachFromTarget"')) {
     try {
       sessions.delete(JSON.parse(s).params?.sessionId);
-    } catch {}
+    } catch {
+      /* not JSON: relay it untracked */
+    }
   }
   chrome?.send(data);
 }

@@ -47,7 +47,10 @@ function failedTools(events: ChatEvent[]) {
 const counts = new WeakMap<object, EditCount | null>();
 const countOf = (e: { name: string; input: Record<string, unknown> }) => {
   let c = counts.get(e);
-  if (c === undefined) counts.set(e, (c = editCount(e.name, e.input)));
+  if (c === undefined) {
+    c = editCount(e.name, e.input);
+    counts.set(e, c);
+  }
   return c;
 };
 

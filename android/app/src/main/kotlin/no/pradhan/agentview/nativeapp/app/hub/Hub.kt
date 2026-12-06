@@ -99,8 +99,13 @@ import java.util.UUID
 const val DEFAULT_ORIGIN = "http://localhost:7777"
 const val WORKSPACE_MIN_AGE_MS = 30_000L
 const val BUILD_RETRY_MS = 3_000L
+const val DEFAULT_CODE_FONT = 13
 private const val CHAT_KEY = "chat"
 private const val FLUSH_RETRY_MS = 15_000L
+private const val MINUTE_TICK_MS = 60_000L
+private const val LIVE_WAIT_MS = 10_000L
+private const val SWITCH_WAIT_MS = 15_000L
+private const val STALE_STREAM_MS = 25_000L
 
 class Undoable(val text: String, val ms: Long, val undo: (() -> Unit)?) {
     constructor(text: String, undo: (() -> Unit)?) : this(text, SNACK_MS, undo)
@@ -181,10 +186,12 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (undo == null) notice.value = text else undoable.tryEmit(Undoable(text, undo))
     }
 
-    // A pending server restart (its waitingOn list, null from an older server); cleared when the link drops or it is cancelled.
+    // A pending server restart (its waitingOn list, null from an older server); cleared when the link drops or it is
+    // cancelled.
     val restart = MutableStateFlow<ServerMessage.Restarting?>(null)
 
-    // Elements picked in the Browser screen, shown as chips in the composer and added to the next prompt (web agentview:element).
+    // Elements picked in the Browser screen, shown as chips in the composer and added to the next prompt (web
+    // agentview:element).
     val elements = MutableStateFlow<List<no.pradhan.agentview.nativeapp.workspace.PickedElement>>(emptyList())
 
     val link = MutableStateFlow<DeepLink?>(null)
@@ -215,7 +222,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val loadingEarlier = MutableStateFlow(false)
 
-    // The Codex ask bar's draft and uploads live here, so a photo that finishes after the bar left (camera, page switch) still lands in it.
+    // The Codex ask bar's draft and uploads live here, so a photo that finishes after the bar left (camera, page
+    // switch) still lands in it.
     val codexDraft = saved.getStateFlow("codexDraft", "")
 
     fun setCodexDraft(text: String) { saved["codexDraft"] = text }
@@ -255,7 +263,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         get() = foregroundNow.value
         set(v) { foregroundNow.value = v }
 
-    // In the background the stream still carries the open chat's tokens; the transcript is rebuilt only while the app shows.
+    // In the background the stream still carries the open chat's tokens; the transcript is rebuilt only while the app
+    // shows.
     val transcript = TranscriptFeed(
         foregroundNow.flatMapLatest { up -> if (up) store.state.map { it.shownId to it.events } else emptyFlow() }
             .distinctUntilChanged { a, b -> a.first == b.first && a.second === b.second },
@@ -280,7 +289,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             }.getOrDefault(emptyMap())
         )
     val transcriptWidth = MutableStateFlow(prefs.getString("transcriptWidth", null) ?: "narrow")
-    val codeFont = MutableStateFlow(prefs.getInt("codeFont", 13).also { codeFontSize = it })
+    val codeFont = MutableStateFlow(prefs.getInt("codeFont", DEFAULT_CODE_FONT).also { codeFontSize = it })
 
     // When this phone last showed each chat, for the New line.
     fun leftAt(chat: String) = prefs.getLong("seen:$chat", 0L)
@@ -304,7 +313,10 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         viewModelScope,
         url = { last ->
             val chat = store.wanted
-            "${origin.value}/api/events?cid=$cid&client=phone" + (if (readOnly) "&readonly=1" else "") + (if (chat.isNotEmpty()) "&chat=${enc(chat)}" else "") + (if (last.isNotEmpty()) "&last=$last" else "")
+            "${origin.value}/api/events?cid=$cid&client=phone" +
+                (if (readOnly) "&readonly=1" else "") +
+                (if (chat.isNotEmpty()) "&chat=${enc(chat)}" else "") +
+                (if (last.isNotEmpty()) "&last=$last" else "")
         },
         onConnected = { up ->
             _connected.value = up
@@ -355,7 +367,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                             emit(
                                 Unit
                             )
-                            delay(60_000)
+                            delay(MINUTE_TICK_MS)
                         }
                     }
                 } else {
@@ -452,16 +464,19 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (m is ServerMessage.Live) {
             liveLoaded.value = true
             // A build chat that just started: the saved list is read again until it holds the chat.
-            if (unlistedBuild(m.chats, workspace.value.saved) && System.currentTimeMillis() - workspaceAt >= BUILD_RETRY_MS) {
+            val retryDue = System.currentTimeMillis() - workspaceAt >= BUILD_RETRY_MS
+            if (unlistedBuild(m.chats, workspace.value.saved) && retryDue) {
                 refreshWorkspace(
                     force = true
                 )
             }
-            if (outbox.items.value.isNotEmpty() && System.currentTimeMillis() - flushFailedAt > FLUSH_RETRY_MS) flushOutbox()
+            val flushDue = System.currentTimeMillis() - flushFailedAt > FLUSH_RETRY_MS
+            if (outbox.items.value.isNotEmpty() && flushDue) flushOutbox()
         }
     }
 
-    // The server picked this phone for an alarm. Android 10+ blocks a start from the background, so then the user gets a notification to tap.
+    // The server picked this phone for an alarm. Android 10+ blocks a start from the background, so then the user gets
+    // a notification to tap.
     private fun setPhoneAlarm(m: ServerMessage.PhoneAlarm) {
         if (readOnly) return
         val plan = alarmPlan(m.time, m.day, ZonedDateTime.now())
@@ -530,8 +545,11 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         }
     }
 
-    // Keeps a stream that had a ping in the last 25 s when the app comes back, so it does not download everything again.
-    fun connect() { if (!_connected.value || System.currentTimeMillis() - stream.lastSeen > 25_000) stream.start() }
+    // Keeps a stream that had a ping in the last 25 s when the app comes back, so it does not download everything
+    // again.
+    fun connect() {
+        if (!_connected.value || System.currentTimeMillis() - stream.lastSeen > STALE_STREAM_MS) stream.start()
+    }
 
     fun disconnect() {
         liveLoaded.value = false
@@ -551,7 +569,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     suspend fun openSaved(sessionId: String): Boolean {
         val live = store.state.value.live
         val rows = rowsById(workspace.value.saved)
-        val chat = live.firstOrNull { it.sessionId == sessionId } ?: live.firstOrNull { rows.rowId(it.sessionId) == sessionId }
+        val chat = live.firstOrNull { it.sessionId == sessionId }
+            ?: live.firstOrNull { rows.rowId(it.sessionId) == sessionId }
         if (chat != null) {
             open(chat.id)
             return true
@@ -566,13 +585,13 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     // Sends a command that makes the server show another chat and waits for that chat's init.
     internal suspend fun switchTo(body: String): String? {
-        if (withTimeoutOrNull(10_000) { liveLoaded.first { it } } == null) return null
+        if (withTimeoutOrNull(LIVE_WAIT_MS) { liveLoaded.first { it } } == null) return null
         val from = store.wanted
         store.expectSwitch()
         post(body, from)
         val s =
             withTimeoutOrNull(
-                15_000
+                SWITCH_WAIT_MS
             ) { store.state.first { s -> store.wanted != from && s.settled && s.shownId == store.wanted } }
         if (s == null) {
             store.cancelSwitch()

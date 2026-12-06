@@ -184,7 +184,7 @@ private fun rememberCodexNav(kv: KeyValue) = CodexNav(
 @Composable
 private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(st.items, st.meetings, now / 60_000) {
+    LaunchedEffect(st.items, st.meetings, now / MINUTE_MS) {
         if (!hub.readOnly) {
             withContext(
                 Dispatchers.Default
@@ -201,7 +201,7 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(60_000)
+            delay(MINUTE_MS)
             now = System.currentTimeMillis()
         }
     }
@@ -209,7 +209,8 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     return now
 }
 
-// The Codex tab (web/src/hub): Overview and Tasks of the work profile, the personal profile or both, with Goals, Search and tag pages.
+// The Codex tab (web/src/hub): Overview and Tasks of the work profile, the personal profile or both, with Goals,
+// Search and tag pages.
 @Composable
 fun CodexScreen(hub: Hub) {
     val st by hub.codex.state.collectAsStateWithLifecycle()
@@ -263,7 +264,8 @@ fun CodexScreen(hub: Hub) {
     }
     BackHandler(enabled = nav.picked != null || nav.sub || nav.searching || nav.page != Overview) { nav.back() }
     val drawerState = rememberSideDrawer()
-    // Back, a row pick and the scrim tap all close through DrawerState.close(), which DrawerMotion makes the token tween.
+    // Back, a row pick and the scrim tap all close through DrawerState.close(), which DrawerMotion makes the token
+    // tween.
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
     val refresh = {
         scope.launch {
@@ -492,10 +494,25 @@ private fun CodexBody(
         extra != null -> pages.SaveableStateProvider(
             extra
         ) {
-            ExtraContent(extra, hub, st, profile, now, actions, ops, nav.chips, nav.decisions, nav::toggleChip, nav::push, nav::pop, {
-                nav.pop()
-                openNeeds()
-            }, nav::openRow)
+            ExtraContent(
+                extra,
+                hub,
+                st,
+                profile,
+                now,
+                actions,
+                ops,
+                nav.chips,
+                nav.decisions,
+                nav::toggleChip,
+                nav::push,
+                nav::pop,
+                {
+                    nav.pop()
+                    openNeeds()
+                },
+                nav::openRow
+            )
         }
         page == Overview -> OverviewPage(hub, st, profile, now, actions, ops.replies, nav::openRow, openNeeds, {
             nav.page = Goals
@@ -563,7 +580,7 @@ private fun CodexSheetsHost(
             remember(
                 st.meetings,
                 row.key,
-                now / 60_000
+                now / MINUTE_MS
             ) { recentPeople(st.meetings, row.profile, from, now) }
         } else {
             emptyList()

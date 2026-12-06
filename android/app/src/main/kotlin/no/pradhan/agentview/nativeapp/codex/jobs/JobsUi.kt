@@ -24,6 +24,8 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
@@ -59,6 +61,8 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import androidx.compose.foundation.layout.Row as LayoutRow
+
+private const val DAY_ABBR = 3
 
 @Composable
 internal fun StateBadge(state: JobState) = when (state) {
@@ -146,17 +150,10 @@ internal fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -> Uni
             if (s.kind == "weekly") {
                 FieldLabel("Day")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    listOf(
-                        1,
-                        2,
-                        3,
-                        4,
-                        5,
-                        6,
-                        0
-                    ).forEach { i ->
+                    // Monday first, Sunday (0) last.
+                    List(DAYS_PER_WEEK) { (it + 1) % DAYS_PER_WEEK }.forEach { i ->
                         Chip(
-                            DAY_NAMES[i].take(3),
+                            DAY_NAMES[i].take(DAY_ABBR),
                             { if (DAYS[i] != s.day) write("weekly", DAYS[i], s.time) },
                             on = DAYS[i] == s.day
                         )
@@ -186,7 +183,8 @@ internal fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -> Uni
     }
 }
 
-// JobTools of web/src/hub/jobs/JobParts.tsx: Chrome, each MCP server, then any other saved entry; a tap adds or removes it.
+// JobTools of web/src/hub/jobs/JobParts.tsx: Chrome, each MCP server, then any other saved entry; a tap adds or
+// removes it.
 @Composable
 internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Boolean, onDismiss: () -> Unit) {
     val groups by hub.mcpGroups.collectAsStateWithLifecycle()
@@ -222,7 +220,8 @@ internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Bo
         }
         if (failed) Footnote("Could not load the MCP servers")
         Footnote(
-            "Connectors it may use beyond reading, with no one watching. Chrome is AgentView's own browser; a server lets it use every tool that server has."
+            "Connectors it may use beyond reading, with no one watching. Chrome is AgentView's own browser; " +
+                "a server lets it use every tool that server has."
         )
     }
 }
@@ -281,7 +280,8 @@ internal fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     }
 }
 
-// JobProvider of web/src/hub/jobs/JobParts.tsx: the enabled providers (and the current one); a tap sets the job's provider, Claude saved as null.
+// JobProvider of web/src/hub/jobs/JobParts.tsx: the enabled providers (and the current one); a tap sets the job's
+// provider, Claude saved as null.
 @Composable
 internal fun JobProviderSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     val current = jobProvider(j)
@@ -368,7 +368,7 @@ fun JobsListPage(
     val waiting = remember(
         st.items,
         profile,
-        now / 60_000
+        now / MINUTE_MS
     ) { replyQueue(split(st.items, profile, now).asks, profile, now).size }
     LazyColumn(Modifier.fillMaxWidth()) {
         if (!hub.readOnly) {

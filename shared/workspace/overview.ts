@@ -20,10 +20,13 @@ export const hasTime = (at: number | null) =>
 // undated open task in input order takes the task's place. Date-only and overdue tasks never show.
 export function upNext(meetings: PlainRow[], tasks: PlainRow[], now: number): UpNextPick {
   const open = tasks.filter((t) => (t.status ?? 'open') === 'open');
-  const meeting = meetings.filter((m) => m.at != null && (m.ends_at ?? m.at) > now).sort((a, b) => a.at! - b.at!)[0];
-  const timed = open.filter((t) => hasTime(t.at) && t.at! >= now).sort((a, b) => a.at! - b.at!)[0];
+  const meeting = meetings
+    .filter((m) => m.at != null && (m.ends_at ?? m.at) > now)
+    .sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0];
+  const timed = open.filter((t) => hasTime(t.at) && (t.at ?? 0) >= now).sort((a, b) => (a.at ?? 0) - (b.at ?? 0))[0];
   const task = timed ?? open.find((t) => t.at == null);
-  const lead = meeting && (meeting.at! - now <= SOON || !task) ? 'meeting' : timed ? 'task' : task ? 'undated' : null;
+  const lead =
+    meeting && ((meeting.at ?? 0) - now <= SOON || !task) ? 'meeting' : timed ? 'task' : task ? 'undated' : null;
   return { meeting: meeting?.key ?? null, task: task?.key ?? null, lead };
 }
 
@@ -55,10 +58,10 @@ export function todayRows(
   const rest = [
     ...meetings
       .filter((m) => m.at != null && m.key !== pick.meeting && (m.ends_at ?? m.at) > now)
-      .map((m) => ({ kind: 'meeting' as const, key: m.key, at: m.at! })),
+      .map((m) => ({ kind: 'meeting' as const, key: m.key, at: m.at ?? 0 })),
     ...tasks
       .filter((t) => open(t) && hasTime(t.at) && t.key !== pick.task)
-      .map((t) => ({ kind: 'task' as const, key: t.key, at: t.at! })),
+      .map((t) => ({ kind: 'task' as const, key: t.key, at: t.at ?? 0 })),
   ]
     .sort((a, b) => a.at - b.at)
     .map(({ kind, key }): TodayEntry => ({ kind, key }));

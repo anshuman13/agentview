@@ -82,7 +82,8 @@ fun chartColor(i: Int) = listOf(
     av.chart6
 ).getOrElse(i) { av.fgMuted }
 
-// Plot geometry as fractions of the plot (x 0..1 by time, y 0.05..0.95 with the high at the top), the same as web's linePlot.
+// Plot geometry as fractions of the plot (x 0..1 by time, y 0.05..0.95 with the high at the top), the same as web's
+// linePlot.
 // On log, equal vertical distances are equal percentage moves; a series with a value at or below zero stays linear.
 class LinePlot(val days: List<String>, val lo: Double, val hi: Double, log: Boolean = false) {
     private val t0 = days.firstOrNull()?.let(::epochDay) ?: 0L
@@ -458,9 +459,8 @@ fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> S
                 }
                 if (open == r.key) {
                     Text(
-                        series.mapIndexed { i, s -> "${s.label} ${r.values.getOrNull(i)?.let(format) ?: "-"}" }.joinToString(
-                            " · "
-                        ),
+                        series.mapIndexed { i, s -> "${s.label} ${r.values.getOrNull(i)?.let(format) ?: "-"}" }
+                            .joinToString(" · "),
                         Modifier.padding(start = Tokens.leadWidth * 3 + Tokens.sp3),
                         style = Type.caption.merge(tnum),
                         color = av.fgMuted,
@@ -589,7 +589,14 @@ fun CurveChart(points: List<CurvePoint>, lines: List<CurveLine>, format: (Double
     }
 }
 
-data class HeatTile(val key: String, val value: Double, val symbol: String, val pct: String, val step: Int, val title: String)
+data class HeatTile(
+    val key: String,
+    val value: Double,
+    val symbol: String,
+    val pct: String,
+    val step: Int,
+    val title: String
+)
 data class HeatRect(
     val key: String,
     val x: Double,
@@ -610,7 +617,8 @@ fun tileLabel(w: Double, h: Double, symbol: String, pct: String): String = when 
     else -> "none"
 }
 
-// Lays the tiles out one gap larger than the box and trims a gap off each tile's right and bottom, so tiles sit GAP apart and flush with the box.
+// Lays the tiles out one gap larger than the box and trims a gap off each tile's right and bottom, so tiles sit GAP
+// apart and flush with the box.
 fun heatLayout(tiles: List<HeatTile>, width: Double, height: Double): List<HeatRect> {
     val by = tiles.associateBy { it.key }
     return treemap(tiles.map { Tile(it.key, it.value) }, width + GAP, height + GAP).map { r ->

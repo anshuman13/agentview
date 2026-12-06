@@ -497,7 +497,7 @@ describe('finance tool, personal', () => {
     expect(text).toStartWith('Imported payslips: 4 added, 0 replaced, 0 kept as edited by hand, 2 annual statements.');
     expect(text).toContain('Income per year:');
     expect(await run({ action: 'import_payslips', path: folder, password: 'secret-pw' })).toBe(
-      'No payslip PDF files in ' + folder,
+      `No payslip PDF files in ${folder}`,
     );
     expect(fs.readFileSync(path.join(home, '.agentview', 'finance', 'personal.json'), 'utf8')).not.toContain(
       'secret-pw',

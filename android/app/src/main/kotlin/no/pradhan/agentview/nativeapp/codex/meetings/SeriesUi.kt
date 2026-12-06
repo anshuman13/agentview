@@ -19,6 +19,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.notesTemplatePicks
 import no.pradhan.agentview.nativeapp.app.hub.rememberNotesTemplate
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.clock
@@ -43,12 +44,14 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
 import androidx.compose.foundation.layout.Row as LRow
 
+private const val ROWS_SHOWN = 5
+
 // A recurring series: open actions across the occurrences, then the occurrences newest first.
 @Composable
 fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit) {
     val readOnly = hub.readOnly
     val (profile, title) = remember(key) { parseSeriesKey(key) }
-    val minute = now / 60_000
+    val minute = now / MINUTE_MS
     val members = remember(st.meetings, key, minute) { seriesMeetings(st.meetings, profile, title, now) }
     val open = remember(members, st.items) { openAcrossSeries(st.items, members) }
     val next = remember(st.meetings, key, minute) { nextInSeries(st.meetings, profile, title, now) }
@@ -121,7 +124,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
                             open
                         } else {
                             open.take(
-                                5
+                                ROWS_SHOWN
                             )
                         }
                         ).forEachIndexed { i, (m, r) ->
@@ -136,7 +139,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
                         )
                     }
                 }
-                if (!allOpen && open.size > 5) {
+                if (!allOpen && open.size > ROWS_SHOWN) {
                     ShowAll(open.size, { allOpen = true })
                 }
             }
@@ -144,7 +147,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
         item { SectionHeader("Occurrences", members.size.toString()) }
         item {
             Group {
-                (if (allOcc) members else members.take(5)).forEachIndexed { i, m ->
+                (if (allOcc) members else members.take(ROWS_SHOWN)).forEachIndexed { i, m ->
                     if (i > 0) Hairline()
                     val decisions = jsonList(m.str("decisions")).size
                     val left = open.count { it.first.key == m.key }
@@ -160,7 +163,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
                     )
                 }
             }
-            if (!allOcc && members.size > 5) {
+            if (!allOcc && members.size > ROWS_SHOWN) {
                 ShowAll(members.size, { allOcc = true })
             }
             Spacer(Modifier.padding(bottom = Tokens.sp16))

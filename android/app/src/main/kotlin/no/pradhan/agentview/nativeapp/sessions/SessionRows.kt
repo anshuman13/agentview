@@ -177,7 +177,7 @@ private fun NestSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
     val chats by hub.workspace.collectAsStateWithLifecycle()
     Sheet(onDismiss, "Nest under") {
         SearchField(query, { query = it }, "Search chats")
-        nestTargets(chats.saved, id, query).take(50).forEach { c ->
+        nestTargets(chats.saved, id, query).take(NEST_TARGETS_MAX).forEach { c ->
             ListRow(
                 c.title.ifBlank { "Untitled" },
                 AnnotatedString(c.cwd.substringAfterLast('/')),
@@ -297,7 +297,8 @@ class ChatRows(
         val builds = buildsState(live, s?.buildMembers, s?.ownIds().orEmpty())
         val state = chatState(c, s, seen, builds)
         val id = saved.rowId(c.sessionId)
-        // Claude.app's hover card on a waiting row, as a sheet: a tap on the ask line answers it without opening the chat.
+        // Claude.app's hover card on a waiting row, as a sheet: a tap on the ask line answers it without opening the
+        // chat.
         val asked = c.asked?.takeIf { !hub.readOnly && c.id != shownId }
         var asking by remember(c.id) { mutableStateOf(false) }
         if (asking && asked != null) {
@@ -335,7 +336,7 @@ class ChatRows(
     ): AnnotatedString {
         draftSnippet(hub.draft(c.id))?.let { return draftMeta(it) }
         val line = c.edits?.takeIf { !c.running && c.pending == 0 && (it.add > 0 || it.del > 0) }
-        val when_ = when {
+        val stateText = when {
             c.pending > 0 -> metaLine(c.ask, since(c.lastActive))
             c.stalled -> "No activity for 10 min"
             c.running -> c.status.ifBlank { "Working" }
@@ -347,7 +348,7 @@ class ChatRows(
             s?.subs,
             c.model?.let(::shortModel),
             providerMark(c.provider),
-            when_,
+            stateText,
             pr?.text,
             c.todos?.let { "${it.done}/${it.total}" }
         )
@@ -686,3 +687,5 @@ internal fun ChatListRow(
         },
     )
 }
+
+private const val NEST_TARGETS_MAX = 50

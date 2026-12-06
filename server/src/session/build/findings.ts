@@ -12,8 +12,9 @@ let cache: Stored | null = null;
 
 async function load(): Promise<Stored> {
   if (cache) return cache;
-  cache = await readJson<Stored>(FILE, {});
-  return cache!;
+  const loaded = await readJson<Stored>(FILE, {});
+  cache = loaded;
+  return loaded;
 }
 
 async function save() {
@@ -49,7 +50,8 @@ export function parseFindings(input: unknown): Finding[] {
 export async function saveFindings(repo: string, target: string, findings: Finding[]): Promise<ReviewFindings> {
   const all = await load();
   const dismissed = all[repo]?.[target]?.dismissed ?? [];
-  (all[repo] ??= {})[target] = { at: Date.now(), findings, dismissed };
+  all[repo] ??= {};
+  all[repo][target] = { at: Date.now(), findings, dismissed };
   await save();
   return view(repo, target, all[repo][target]);
 }

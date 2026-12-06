@@ -42,6 +42,9 @@ import no.pradhan.agentview.nativeapp.ui.nameHue
 import no.pradhan.agentview.nativeapp.ui.tinted
 import androidx.compose.foundation.layout.Row as LayoutRow
 
+private const val FEED_SHOWN = 5
+private const val REMEMBER_MAX = 400
+
 @Composable
 private fun NoteTile() = Box(
     Modifier.size(
@@ -203,7 +206,7 @@ internal fun FeedSheet(facts: List<Row>, pages: List<Row>, now: Long, onDismiss:
             )
         } else {
             Group {
-                entries.take(5).forEachIndexed { i, e ->
+                entries.take(FEED_SHOWN).forEachIndexed { i, e ->
                     if (i > 0) Hairline()
                     ListRow(
                         e.fact.str("text") ?: "",
@@ -266,5 +269,7 @@ internal fun ProposeClaim(page: Row?, filter: String?, actions: TaskActions) {
 internal fun RememberClaim(onRemember: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Button("Remember", { open = true }, variant = ButtonVariant.Filled, icon = "add")
-    if (open) ClaimTextSheet("Remember", "", "Save", { open = false }, "What to remember", 400, onSave = onRemember)
+    if (open) {
+        ClaimTextSheet("Remember", "", "Save", { open = false }, "What to remember", REMEMBER_MAX, onSave = onRemember)
+    }
 }

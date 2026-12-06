@@ -4,7 +4,8 @@ import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.net.SavedSession
 
-// shared/chat/subChats.ts: a chat that sends /clear goes on in a new session, linked to the chat's first (root) session.
+// shared/chat/subChats.ts: a chat that sends /clear goes on in a new session, linked to the chat's first (root)
+// session.
 // The cases in shared/fixtures/sub-chats.json run in SubChatsTest. linkOlder stays on the server.
 
 @Serializable
@@ -12,7 +13,16 @@ data class SubLink(val parent: String, val via: String, val at: Long)
 
 data class OpenSession(val sessionId: String?, val parentId: String? = null, val lastActive: Long = 0)
 
-data class ParentRow(val root: SavedSession, val latest: String, val count: Int, val label: String, val lastModified: Long, val members: List<String>, val builds: Int = 0, val buildMembers: List<String> = emptyList())
+data class ParentRow(
+    val root: SavedSession,
+    val latest: String,
+    val count: Int,
+    val label: String,
+    val lastModified: Long,
+    val members: List<String>,
+    val builds: Int = 0,
+    val buildMembers: List<String> = emptyList()
+)
 
 data class HitRow(val hit: MessageHit, val session: String, val sub: String?)
 
@@ -39,7 +49,13 @@ fun rowSessions(row: ParentRow) = row.members + row.buildMembers
 
 private fun startOf(s: SavedSession) = s.startedAt ?: s.lastModified
 
-private class Group(val root: SavedSession, val count: Int, val allBuild: Boolean, val lastModified: Long, val members: List<String>)
+private class Group(
+    val root: SavedSession,
+    val count: Int,
+    val allBuild: Boolean,
+    val lastModified: Long,
+    val members: List<String>
+)
 
 // One row per chat: sub-chats fold into their root's row. A sub-chat whose root is not in the list stands on its own.
 // An open chat whose current session is a sub-chat not yet saved joins its root's row as the latest member.
@@ -50,7 +66,9 @@ fun groupSessions(saved: List<SavedSession>, open: List<OpenSession> = emptyList
     fun isSub(s: SavedSession) = s.parentId != null && s.parentId in ids
     val roots = saved.filterNot(::isSub)
     val subs = saved.filter(::isSub).groupBy { it.parentId!! }
-    val live = open.filter { it.sessionId != null && it.sessionId !in ids && it.parentId != null }.groupBy { it.parentId!! }
+    val live = open
+        .filter { it.sessionId != null && it.sessionId !in ids && it.parentId != null }
+        .groupBy { it.parentId!! }
     val groups = roots.map { root ->
         val ss = subs[root.sessionId].orEmpty().sortedBy(::startOf)
         val ls = live[root.sessionId].orEmpty().sortedBy { it.lastActive }

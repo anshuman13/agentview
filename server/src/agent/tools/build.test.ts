@@ -5,7 +5,7 @@ const ctx = (startBuild?: (cwd: string, line: string, from?: string | null) => P
   cwd: '/repo',
   chatId: 'c',
   provider: 'claude' as const,
-  host: { setStatus() {}, openFile() {}, phoneAlarm: async () => '', startBuild },
+  host: { setStatus: () => undefined, openFile: () => undefined, phoneAlarm: async () => '', startBuild },
 });
 
 describe('start_build', () => {
@@ -14,7 +14,10 @@ describe('start_build', () => {
     const out = await callTool(
       'start_build',
       { request: 'add  dark\nmode', auto: true, until: '6:30' },
-      ctx(async (cwd, line) => (calls.push([cwd, line]), 'n1')),
+      ctx(async (cwd, line) => {
+        calls.push([cwd, line]);
+        return 'n1';
+      }),
     );
     expect(calls).toEqual([['/repo', '/build auto until 6:30 add dark mode']]);
     expect(out).toContain('new chat (n1)');
@@ -40,13 +43,19 @@ describe('start_build', () => {
     await callTool(
       'start_build',
       { request: 'x' },
-      ctx(async (_, __, from) => ((caller = from), 'n')),
+      ctx(async (_, __, from) => {
+        caller = from;
+        return 'n';
+      }),
     );
     expect(caller).toBe('c');
   });
   it('takes a spec relative to the folder or absolute', async () => {
     const lines: string[] = [];
-    const host = ctx(async (_, line) => (lines.push(line), 'n'));
+    const host = ctx(async (_, line) => {
+      lines.push(line);
+      return 'n';
+    });
     await callTool('start_build', { spec: '/p/.agentview/specs/x.md', folder: '/p' }, host);
     await callTool('start_build', { spec: 'notes.txt' }, host);
     expect(lines).toEqual(['/build .agentview/specs/x.md']);

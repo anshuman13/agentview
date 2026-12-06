@@ -27,7 +27,8 @@ export class Prompts {
     const { state, waiting } = this.s;
     if (this.known(id)) return;
     if (state.session.running) return waiting.queue(text, id, voice);
-    await (this.gate = this.gate.then(() => this.s.mcp.pickUpConnectors()));
+    this.gate = this.gate.then(() => this.s.mcp.pickUpConnectors());
+    await this.gate;
     if (this.known(id)) return;
     if (this.s.state.session.running) return waiting.queue(text, id, voice);
     this.s.sendPrompt(text, id, voice);
@@ -35,7 +36,7 @@ export class Prompts {
 
   async retryLast() {
     const last = this.s.state.events.filter((e): e is UserEvent => e.kind === 'user').at(-1);
-    if (!last || !last.text.trim() || last.text.trim().startsWith('/') || this.s.state.session.running)
+    if (!last?.text.trim() || last.text.trim().startsWith('/') || this.s.state.session.running)
       throw new Error('Nothing to retry');
     return this.prompt(last.text);
   }
@@ -78,7 +79,7 @@ export class Prompts {
       waiting.release();
       approvals.denyAll('The user sent a new message instead of answering.');
       turn.start();
-      await driver.interrupt().catch(() => {});
+      await driver.interrupt().catch(() => undefined);
       turn.finish();
       ev.stopping = false;
       this.s.emit({ type: 'event', event: ev });

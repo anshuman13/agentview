@@ -53,6 +53,46 @@ export const proposalHistory = (db: Database, profile: Profile) => decisionHisto
 export const alreadyKnown = (rows: { text: string; state: string | null }[]) =>
   rows.filter((f) => f.state === null || f.state === 'live' || f.state === 'proposed').map((f) => f.text);
 
+// The id of a decision's wiki page. A title no page has adds a proposed page to pages and changes; with no title or
+// section there is no page, and null.
+function decisionPage(profile: Profile, page: Decision, pages: Page[], changes: Change[], now: number) {
+  const title = page.page.trim().toLowerCase();
+  const found = pages.find((p) => p.id === page.page)?.id ?? samePage(page.page, pages)?.id ?? null;
+  if (found) return found;
+  if (!title || !page.section?.trim()) return null;
+  const id = `learn:page:${hashId(`${profile}:${title}`)}`;
+  pages.push({ id, title: page.page.trim() });
+  changes.push({
+    table: 'pages',
+    id,
+    profile,
+    updated_at: now,
+    fields: { title: page.page.trim(), section: page.section.trim(), summary: null, sort: now, state: 'proposed' },
+  });
+  return id;
+}
+
+// A claim learned from the chat as a proposed fact, citing the chat as its source.
+function learnedFact(c: Chat, text: string, page_id: string | null, why: string | undefined, now: number): Change {
+  return {
+    table: 'facts',
+    id: `learn:${hashId(norm(text))}`,
+    profile: c.profile,
+    updated_at: now,
+    fields: {
+      text,
+      page_id,
+      heading: null,
+      at: now,
+      state: 'proposed',
+      replaces: null,
+      added_by: `claude:${c.chat}`,
+      why: why?.trim().slice(0, 200) || null,
+      sources: JSON.stringify([{ kind: 'chat', label: c.title, ...(c.folder && { folder: c.folder }) }]),
+    },
+  };
+}
+
 // Saves each claim as a proposed claim from the chat, unless a claim with the same text exists in any state, it looks like a secret or the proposal gate skips it. Preferences go to memory; a decision goes to its wiki page, which a new title creates as a proposed page.
 function saveLearned(db: Database, c: Chat, claims: Taught[], decisions: Decision[], now = Date.now()) {
   const rows = known(db, c.profile);
@@ -70,51 +110,17 @@ function saveLearned(db: Database, c: Chat, claims: Taught[], decisions: Decisio
   const add = ({ text: raw, why }: Taught, page: Decision | null) => {
     const text = raw.trim().replace(/\s+/g, ' ');
     if (!text || SECRET.test(text) || seen.has(norm(text)) || gate.skip(text, page != null)) return false;
-    // A restatement of any claim, live, proposed or rejected, adds nothing.
-    if (!page && similarClaim(text, rows)) return false;
-    if (!page && today >= DAILY_MEMORY) return false;
-    if (!page) today++;
     let page_id: string | null = null;
     if (page) {
-      const title = page.page.trim().toLowerCase();
-      page_id = pages.find((p) => p.id === page.page)?.id ?? samePage(page.page, pages)?.id ?? null;
-      if (!page_id) {
-        if (!title || !page.section?.trim()) return false;
-        page_id = `learn:page:${hashId(`${c.profile}:${title}`)}`;
-        pages.push({ id: page_id, title: page.page.trim() });
-        changes.push({
-          table: 'pages',
-          id: page_id,
-          profile: c.profile,
-          updated_at: now,
-          fields: {
-            title: page.page.trim(),
-            section: page.section.trim(),
-            summary: null,
-            sort: now,
-            state: 'proposed',
-          },
-        });
-      }
+      page_id = decisionPage(c.profile, page, pages, changes, now);
+      if (!page_id) return false;
+    } else {
+      // A restatement of any claim, live, proposed or rejected, adds nothing.
+      if (similarClaim(text, rows) || today >= DAILY_MEMORY) return false;
+      today++;
     }
     seen.add(norm(text));
-    changes.push({
-      table: 'facts',
-      id: `learn:${hashId(norm(text))}`,
-      profile: c.profile,
-      updated_at: now,
-      fields: {
-        text,
-        page_id,
-        heading: null,
-        at: now,
-        state: 'proposed',
-        replaces: null,
-        added_by: `claude:${c.chat}`,
-        why: why?.trim().slice(0, 200) || null,
-        sources: JSON.stringify([{ kind: 'chat', label: c.title, ...(c.folder && { folder: c.folder }) }]),
-      },
-    });
+    changes.push(learnedFact(c, text, page_id, why, now));
     return true;
   };
   let n = 0;

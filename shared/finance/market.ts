@@ -542,7 +542,10 @@ const parseInsightSearch: ToolParser = (acc, res, input, conids) => {
     if (conids[Number(id)]) acc.searched.add(conids[Number(id)]);
   for (const r of Array.isArray(res.insights) ? res.insights : []) {
     const symbol = conids[Number(r?.contract_id)];
-    if (symbol) (acc.rows[symbol] ??= []).push(r);
+    if (symbol) {
+      acc.rows[symbol] ??= [];
+      acc.rows[symbol].push(r);
+    }
   }
 };
 
@@ -580,7 +583,7 @@ function earningsOf(acc: Collected, now: number): Record<string, Earnings> {
     const next =
       list
         .filter((r) => r.type === 'preview' && (dayOf(r.reporting_date) ?? '') >= today)
-        .map((r) => dayOf(r.reporting_date)!)
+        .map((r) => dayOf(r.reporting_date) ?? '')
         .sort()[0] ?? null;
     const latest = [acc.insights[symbol], ...list]
       .filter(Boolean)
@@ -1259,9 +1262,9 @@ function quoteNumbers(k: KeyNumbers): string[] {
     );
   if (k.ytdPct !== null) nums.push(`YTD ${signed(k.ytdPct)}%`);
   if (k.high52 !== null)
-    nums.push(`52-week high ${fix2(k.high52)}` + (k.fromHighPct !== null ? ` (${signed(k.fromHighPct)}%)` : ''));
+    nums.push(`52-week high ${fix2(k.high52)}${k.fromHighPct !== null ? ` (${signed(k.fromHighPct)}%)` : ''}`);
   if (k.low52 !== null)
-    nums.push(`52-week low ${fix2(k.low52)}` + (k.fromLowPct !== null ? ` (${signed(k.fromLowPct)}%)` : ''));
+    nums.push(`52-week low ${fix2(k.low52)}${k.fromLowPct !== null ? ` (${signed(k.fromLowPct)}%)` : ''}`);
   if (k.divYield !== null) nums.push(`dividend yield ${fix2(k.divYield)}%`);
   if (k.hv !== null) nums.push(`historical volatility ${fix2(k.hv)}%`);
   if (k.iv !== null) nums.push(`implied volatility ${fix2(k.iv)}%${k.ivFromOptions ? ' (from options)' : ''}`);
@@ -1272,7 +1275,7 @@ function positionParts(p: Position): string {
   const parts = [`${qty(p.quantity)} shares`];
   if (p.valueNok !== null) parts.push(`value ${fix2(p.valueNok)} NOK`);
   if (p.gainNok !== null)
-    parts.push(`gain ${signed(p.gainNok)} NOK` + (p.gainPct !== null ? ` (${signed(p.gainPct)}%)` : ''));
+    parts.push(`gain ${signed(p.gainNok)} NOK${p.gainPct !== null ? ` (${signed(p.gainPct)}%)` : ''}`);
   return parts.join(', ');
 }
 
@@ -1366,7 +1369,7 @@ export function stockText(
 const quoteLine = (q: Pick<Quote, 'last' | 'dayAbs' | 'dayPct' | 'ytdPct'> | null | undefined) => {
   if (!q || q.last === null) return 'no quote';
   const parts = [fix2(q.last)];
-  if (q.dayAbs !== null) parts.push(`day ${signed(q.dayAbs)}` + (q.dayPct !== null ? ` (${signed(q.dayPct)}%)` : ''));
+  if (q.dayAbs !== null) parts.push(`day ${signed(q.dayAbs)}${q.dayPct !== null ? ` (${signed(q.dayPct)}%)` : ''}`);
   if (q.ytdPct !== null) parts.push(`YTD ${signed(q.ytdPct)}%`);
   return parts.join(', ');
 };
@@ -1380,7 +1383,7 @@ export function marketText(
 ): string {
   const t = vixTerm(market.gauges, history);
   const vix = t.points.map(
-    (p) => `${p.label} ${p.symbol} ${price(p.last)}` + (p.dayAbs !== null ? ` (${signed(p.dayAbs)})` : ''),
+    (p) => `${p.label} ${p.symbol} ${price(p.last)}${p.dayAbs !== null ? ` (${signed(p.dayAbs)})` : ''}`,
   );
   const lines = [`VIX term structure${t.at !== null ? ` at ${iso(t.at)}` : ''}: ${vix.join(', ')}`];
   lines.push(t.stress ? `${STRESS_NOTE}.` : 'No stress: short end at or below 3M.');

@@ -170,7 +170,9 @@ export async function detectDeployUrl() {
       const [nodes] = await history(app.dir, repo, [app.envs[0].name]);
       const base = nodes.map((n) => n.latestStatus?.logUrl?.match(/^(https?:\/\/[^/]+)\/repo\//)?.[1]).find(Boolean);
       if (base) return base;
-    } catch {}
+    } catch {
+      // This app's repo may be unreachable or have no deployments: try the next one.
+    }
   }
   return '';
 }
@@ -186,6 +188,19 @@ export async function deployWatch(cwd: string) {
 
 const jobs = new Map<string, DeployJob>();
 
+// Adds the statuses not seen yet to the job, oldest first, and ends the job on a final state.
+function addStatuses(job: DeployJob, seen: Set<number>, statuses: Status[]) {
+  for (const s of statuses.reverse()) {
+    if (seen.has(s.id)) continue;
+    seen.add(s.id);
+    job.lines.push(
+      `${new Date(s.created_at).toLocaleTimeString()} ${s.state}${s.description ? `: ${s.description}` : ''}`,
+    );
+    if (s.log_url) job.url = s.log_url;
+    if (FINAL.includes(s.state)) Object.assign(job, { done: true, ok: s.state === 'success' });
+  }
+}
+
 export async function follow(cwd: string, repo: string, id: number, job: DeployJob) {
   const seen = new Set<number>();
   const until = Date.now() + 60 * 60_000;
@@ -194,17 +209,12 @@ export async function follow(cwd: string, repo: string, id: number, job: DeployJ
       await new Promise((r) => setTimeout(r, 5000));
       const statuses: unknown = await run('gh', ['api', `repos/${repo}/deployments/${id}/statuses?per_page=100`], cwd)
         .then(JSON.parse)
-        .catch((err: Error) => (job.lines.push(err.message), []));
+        .catch((err: Error) => {
+          job.lines.push(err.message);
+          return [];
+        });
       if (!Array.isArray(statuses)) throw new Error('GitHub returned an unexpected deployment status');
-      for (const s of (statuses as Status[]).reverse()) {
-        if (seen.has(s.id)) continue;
-        seen.add(s.id);
-        job.lines.push(
-          `${new Date(s.created_at).toLocaleTimeString()} ${s.state}${s.description ? `: ${s.description}` : ''}`,
-        );
-        if (s.log_url) job.url = s.log_url;
-        if (FINAL.includes(s.state)) Object.assign(job, { done: true, ok: s.state === 'success' });
-      }
+      addStatuses(job, seen, statuses as Status[]);
     }
     if (!job.done)
       Object.assign(job, {

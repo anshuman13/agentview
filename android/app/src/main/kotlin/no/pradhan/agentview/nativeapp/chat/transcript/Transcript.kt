@@ -102,7 +102,12 @@ import androidx.compose.foundation.lazy.items as lazyItems
 
 internal fun Modifier.gap(d: Dp?) = if (d == null) this else padding(top = d)
 
-private val WIDE_MAX = Tokens.sp20 * 30
+private const val WIDE_MAX_STEPS = 30
+private const val TOP_SLACK_PX = 80
+private const val REWIND_TITLE_CHARS = 80
+private const val BADGE_MAX = 9
+private const val HIT_WAIT_MS = 2000L
+private val WIDE_MAX = Tokens.sp20 * WIDE_MAX_STEPS
 
 @Composable
 fun Transcript(
@@ -132,7 +137,8 @@ fun Transcript(
     val bill by hub.store.state.select { billing(it.session?.provider) }
     val list = remember(view.items, view.folds) {
         view.foldRows.filter {
-            it is FoldRow.Row || (it is FoldRow.Fold && (it.steps.isNotEmpty() || it.work.tools > 0 || it.thought.isNotEmpty()))
+            it is FoldRow.Row ||
+                (it is FoldRow.Fold && (it.steps.isNotEmpty() || it.work.tools > 0 || it.thought.isNotEmpty()))
         }
     }
     val folded = remember(view.runs) { view.runs.values.flatMap { r -> r.drop(1).map { it.id } }.toSet() }
@@ -159,7 +165,7 @@ fun Transcript(
     val scope = rememberCoroutineScope()
     val stick = rememberSaveable(chatId) { mutableStateOf(true) }
     val atBottom by remember {
-        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 80 }
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < TOP_SLACK_PX }
     }
     HideNavOnScroll(hub, listState, atBottom)
     DisposableEffect(atBottom, finding) {
@@ -182,13 +188,15 @@ fun Transcript(
         pin.value = false
         val index = lead + list.size + (if (earlier > 0) 1 else 0)
         listState.scrollToItem(index)
-        val y = withTimeoutOrNull(2000) { snapshotFlow { subChats.hitY }.first { it != null } }
+        val y = withTimeoutOrNull(HIT_WAIT_MS) { snapshotFlow { subChats.hitY }.first { it != null } }
         subChats.hit = null
-        val size = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size ?: return@LaunchedEffect
+        val size = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size
+            ?: return@LaunchedEffect
         val info = listState.layoutInfo
         listState.scrollToItem(
             index,
-            size - (y?.toInt() ?: 0) - (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding) + margin
+            size - (y?.toInt() ?: 0) -
+                (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding) + margin
         )
     }
 
@@ -230,7 +238,22 @@ fun Transcript(
                     }
                 }
             }
-            transcriptRows(hub, view, list, bill, newKey, folded, chatId, cwd, running, canRewind, canFork, fresh, onOpenAgent, onOpenWork)
+            transcriptRows(
+                hub,
+                view,
+                list,
+                bill,
+                newKey,
+                folded,
+                chatId,
+                cwd,
+                running,
+                canRewind,
+                canFork,
+                fresh,
+                onOpenAgent,
+                onOpenWork
+            )
             if (earlier > 0) {
                 item(key = "earlier") {
                     Box(
@@ -300,7 +323,19 @@ private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<Fo
                         run != null -> ExploredRow(hub, it.id, run, cwd, !running)
                         else -> {
                             val born = remember(it.id) { fresh.take(it.id) }
-                            ItemRow(hub, it, chatId, cwd, !running, onOpenAgent, if (!running && canRewind) rewinds[it.id] else null, card = it.id in docCards, answer = it.id in answers && (!running || it.id != openAnswer), fork = canFork && !running && it.id in answers, fresh = born)
+                            ItemRow(
+                                hub,
+                                it,
+                                chatId,
+                                cwd,
+                                !running,
+                                onOpenAgent,
+                                if (!running && canRewind) rewinds[it.id] else null,
+                                card = it.id in docCards,
+                                answer = it.id in answers && (!running || it.id != openAnswer),
+                                fork = canFork && !running && it.id in answers,
+                                fresh = born
+                            )
                         }
                     }
                 }
@@ -373,7 +408,11 @@ private fun NewLine() {
 
 @Composable
 private fun JumpButton(replies: Int, modifier: Modifier, onClick: () -> Unit) {
-    val label = if (replies > 0) "Jump to latest · ${plural(replies, "new reply", "new replies")}" else "Jump to latest"
+    val label = if (replies > 0) {
+        "Jump to latest · ${plural(replies, "new reply", "new replies")}"
+    } else {
+        "Jump to latest"
+    }
     Box(modifier) {
         val shape = RoundedCornerShape(Tokens.radiusPill)
         Box(
@@ -386,7 +425,13 @@ private fun JumpButton(replies: Int, modifier: Modifier, onClick: () -> Unit) {
                 .semantics { contentDescription = label }.clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) { AvIcon("arrow-down", null, Tokens.icon, tint = av.fg) }
-        if (replies > 0) Badge(if (replies > 9) "9+" else "$replies", BadgeTone.Quiet, Modifier.align(Alignment.TopEnd))
+        if (replies > 0) {
+            Badge(
+                if (replies > BADGE_MAX) "$BADGE_MAX+" else "$replies",
+                BadgeTone.Quiet,
+                Modifier.align(Alignment.TopEnd)
+            )
+        }
     }
 }
 
@@ -480,13 +525,19 @@ private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.Use
         val canFork = hub.store.state.value.session?.capabilities?.forkAt ?: true
         val plan = restorePlan(choice, canFork, before != null)
         val label = providerLabel(hub.store.state.value.session?.provider)
-        val first = rewind.text.lineSequence().first().take(80)
+        val first = rewind.text.lineSequence().first().take(REWIND_TITLE_CHARS)
         ConfirmDialog(
             "Rewind to this message?",
             when {
-                !plan.fork -> "Puts every file $label changed back to how it was before \"$first\" and puts that prompt back in the composer. Edits from later turns are undone too; the conversation stays."
-                !plan.files -> "Opens a new chat from before \"$first\" with that prompt in its composer. Files stay as they are and this chat stays as it is."
-                else -> "Puts every file $label changed back to how it was before \"$first\" and opens a new chat from before that prompt with it in the composer. This chat stays as it is."
+                !plan.fork ->
+                    "Puts every file $label changed back to how it was before \"$first\" and puts that prompt back " +
+                        "in the composer. Edits from later turns are undone too; the conversation stays."
+                !plan.files ->
+                    "Opens a new chat from before \"$first\" with that prompt in its composer. " +
+                        "Files stay as they are and this chat stays as it is."
+                else ->
+                    "Puts every file $label changed back to how it was before \"$first\" and opens a new chat from " +
+                        "before that prompt with it in the composer. This chat stays as it is."
             },
             "Rewind",
             {

@@ -57,7 +57,7 @@ const READ = /^(get|list|search|read|query|fetch|find)/i;
 export function canRead(name: string) {
   const m = /^mcp__(.+?)__(.+)$/.exec(name);
   if (!m) return false;
-  const server = m[1].split('_').pop()!.toLowerCase();
+  const server = (m[1].split('_').pop() ?? '').toLowerCase();
   const action = m[2].toLowerCase().startsWith(`${server}_`) ? m[2].slice(server.length + 1) : m[2];
   return READ.test(action);
 }
@@ -260,7 +260,10 @@ export async function runDue(
 ) {
   const queue = dueJobs(db, now);
   const worker = async () => {
-    for (let due = queue.shift(); due; due = queue.shift()) await runOne(db, due, run, notify, reply).catch(() => {});
+    for (let due = queue.shift(); due; due = queue.shift())
+      await runOne(db, due, run, notify, reply).catch(() => {
+        // One job's failure must not stop the worker from taking the next due job.
+      });
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
 }
@@ -310,32 +313,7 @@ async function runOne(
       fields: { job_id: job.id, started_at: started, status: 'running' },
     },
   ]);
-  let status = 'ok';
-  let output = '';
-  let notified = false;
-  let cost: number | null = null;
-  let skipped = false;
-  let nothingNew = false;
-  try {
-    if (job.repo) {
-      const started = await startCoding(job, job.repo);
-      skipped = started == null;
-      output = started ?? 'Skipped: the last run is still open';
-    } else {
-      // Two jobs on AgentView's one Chrome would fight over its tabs, so browser jobs take turns.
-      const go = () => run(db, job, notify);
-      const { result, added, ...r } = await (jobAllows(job.tools).browser ? serial('job-browser', go) : go());
-      notified = r.notified;
-      cost = r.cost;
-      nothingNew = !!job.quiet && /^NOTHING NEW/i.test(result);
-      output =
-        [result, added.length ? `Added: ${added.join('; ')}` : ''].filter(Boolean).join('\n\n') ||
-        'Finished with nothing to report';
-    }
-  } catch (err) {
-    status = 'error';
-    output = errText(err);
-  }
+  const { status, output, notified, cost, skipped, nothingNew } = await execute(db, job, run, notify);
   const done = Date.now();
   // A skipped tick leaves no row, so it cannot push the run it waited on out of the kept history.
   const changes: Change[] = [
@@ -349,22 +327,8 @@ async function runOne(
           fields: { finished_at: done, status, output, cost },
         },
   ];
-  // An edit made during the run (Off, a new schedule, Run now) set next_run_at itself, so it is kept. Its field time
-  // comes from the client's clock, so only whether it changed is compared.
-  const cur = db
-    .prepare('SELECT schedule, enabled, field_times FROM jobs WHERE id = ? AND profile = ?')
-    .get(job.id, job.profile) as { schedule: string | null; enabled: number | null; field_times: string } | null;
-  if (cur && JSON.parse(cur.field_times).next_run_at === planned) {
-    // A schedule with no run left (a one-off) turns the job off.
-    const next = cur.enabled ? nextRun(cur.schedule, done) : null;
-    changes.push({
-      table: 'jobs',
-      id: job.id,
-      profile: job.profile,
-      updated_at: done,
-      fields: next == null ? { next_run_at: null, enabled: 0 } : { next_run_at: next },
-    });
-  }
+  const reschedule = nextRunChange(db, job, planned, done);
+  if (reschedule) changes.push(reschedule);
   applyChanges(db, changes);
   prune(db, job, done);
   await reply(db, job.id, status === 'ok', output);
@@ -374,7 +338,62 @@ async function runOne(
       '',
       output.slice(0, 500),
       '',
-    ).catch(() => {});
+    ).catch(() => {
+      // A push that fails is not retried; the run's status and output are already saved.
+    });
+}
+
+type Outcome = {
+  status: string;
+  output: string;
+  notified: boolean;
+  cost: number | null;
+  skipped: boolean;
+  nothingNew: boolean;
+};
+
+// Runs the job's prompt, or starts its coding chat when it names a repo, and turns a failure into an error status.
+async function execute(db: Database, job: Job, run: typeof runJob, notify: typeof pushNtfy): Promise<Outcome> {
+  const out: Outcome = { status: 'ok', output: '', notified: false, cost: null, skipped: false, nothingNew: false };
+  try {
+    if (job.repo) {
+      const started = await startCoding(job, job.repo);
+      out.skipped = started == null;
+      out.output = started ?? 'Skipped: the last run is still open';
+    } else {
+      // Two jobs on AgentView's one Chrome would fight over its tabs, so browser jobs take turns.
+      const go = () => run(db, job, notify);
+      const { result, added, ...r } = await (jobAllows(job.tools).browser ? serial('job-browser', go) : go());
+      out.notified = r.notified;
+      out.cost = r.cost;
+      out.nothingNew = !!job.quiet && /^NOTHING NEW/i.test(result);
+      out.output =
+        [result, added.length ? `Added: ${added.join('; ')}` : ''].filter(Boolean).join('\n\n') ||
+        'Finished with nothing to report';
+    }
+  } catch (err) {
+    out.status = 'error';
+    out.output = errText(err);
+  }
+  return out;
+}
+
+// An edit made during the run (Off, a new schedule, Run now) set next_run_at itself, so it is kept. Its field time
+// comes from the client's clock, so only whether it changed is compared.
+function nextRunChange(db: Database, job: Job, planned: unknown, done: number): Change | null {
+  const cur = db
+    .prepare('SELECT schedule, enabled, field_times FROM jobs WHERE id = ? AND profile = ?')
+    .get(job.id, job.profile) as { schedule: string | null; enabled: number | null; field_times: string } | null;
+  if (!cur || JSON.parse(cur.field_times).next_run_at !== planned) return null;
+  // A schedule with no run left (a one-off) turns the job off.
+  const next = cur.enabled ? nextRun(cur.schedule, done) : null;
+  return {
+    table: 'jobs',
+    id: job.id,
+    profile: job.profile,
+    updated_at: done,
+    fields: next == null ? { next_run_at: null, enabled: 0 } : { next_run_at: next },
+  };
 }
 
 // A run cut off by a hub restart is marked failed; its job runs again at the next tick.

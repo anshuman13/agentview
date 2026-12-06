@@ -112,11 +112,14 @@ fun SketchesScreen(hub: Hub, onBack: () -> Unit) {
     val still = motionOff()
     val scroll = rememberScrollState()
     // The list stays composed under the open sketch, so its thumbnail WebViews are not destroyed (which restarted the
-    // renderer and left the sketch blank and headerless for a second). Zoom in on open and out on back (web: the sk-zoom
+    // renderer and left the sketch blank and headerless for a second). Zoom in on open and out on back (web: the
+    // sk-zoom
     // view transition), instant at animator scale 0.
     Box(Modifier.fillMaxSize()) {
         Box(if (file != null) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {
-            SketchList(hub, sketches, scroll, load.error, reload, all, { all = true }, query, { query = it }, onBack) { open = it }
+            SketchList(hub, sketches, scroll, load.error, reload, all, { all = true }, query, { query = it }, onBack) {
+                open = it
+            }
         }
         AnimatedContent(
             file,
@@ -264,9 +267,10 @@ private fun rememberSketchDownload(hub: Hub): (SketchFile) -> Unit {
             val ok = runCatching {
                 val f = hub.readFile(file.path)
                 check(!f.binary && f.error == null) { f.error ?: "not text" }
-                withContext(
-                    Dispatchers.IO
-                ) { context.contentResolver.openOutputStream(uri)?.use { it.write(f.content.toByteArray()) } ?: error("no file") }
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(f.content.toByteArray()) }
+                        ?: error("no file")
+                }
             }.isSuccess
             hub.notify(if (ok) "Saved ${file.name}" else "Not downloaded")
         }
@@ -286,7 +290,8 @@ private fun newSketch(hub: Hub) {
     hub.link.value = DeepLink(chat = hub.pageChat)
 }
 
-// The card cover: the sketch at desktop width in a script-free WebView, live only while the card is on screen, so a long list keeps a few WebViews. The overlay takes the taps.
+// The card cover: the sketch at desktop width in a script-free WebView, live only while the card is on screen, so a
+// long list keeps a few WebViews. The overlay takes the taps.
 @Composable
 private fun SketchThumb(hub: Hub, file: SketchFile, onClick: () -> Unit) {
     var seen by remember { mutableStateOf(false) }

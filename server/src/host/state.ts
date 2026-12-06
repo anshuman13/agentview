@@ -7,7 +7,9 @@ export const PORT = Number(process.env.PORT ?? 7777);
 export const PROJECT = path.resolve(process.argv[2] ?? process.env.PROJECT_DIR ?? process.cwd());
 
 export const apis = new Set<(v: unknown) => void>();
-export const push = (v: unknown) => apis.forEach((send) => send(v));
+export const push = (v: unknown) => {
+  for (const send of apis) send(v);
+};
 export const broadcast = (m: ServerMessage, chat?: AgentSession) => push({ chat: chat?.id ?? null, m });
 
 export const live = new Map<string, { chat: AgentSession; watcher: { close(): void } }>();

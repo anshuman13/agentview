@@ -47,11 +47,13 @@ export function post(title: string, subtitle: string, body: string, url = `${APP
   try {
     const fd = fs.openSync(FIFO, fs.constants.O_WRONLY | fs.constants.O_NONBLOCK);
     try {
-      fs.writeSync(fd, JSON.stringify({ title, subtitle, body, url }) + '\n');
+      fs.writeSync(fd, `${JSON.stringify({ title, subtitle, body, url })}\n`);
     } finally {
       fs.closeSync(fd);
     }
-  } catch {}
+  } catch {
+    // The notifier app may not be running or its pipe may be missing: the ntfy push above still goes out.
+  }
 }
 
 export const STALL_MS = 10 * 60_000;

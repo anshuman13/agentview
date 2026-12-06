@@ -119,7 +119,11 @@ class WorldLogicTest {
     @Test fun parseWorldReadsTheRoutePayload() {
         val w =
             parseWorld(
-                """{"syncing":true,"macro":{"rows":[{"key":"TNX.CBOE","name":"US 10Y yield","kind":"rate","status":"ok","last":4.21,"changes":{"day":-0.5},"spark":{"closes":[4.1,4.21],"up":true}}],"asOf":1},"regions":[{"name":"US","rows":[{"key":"SPX.CBOE","status":"unavailable","reason":"IB has no contract","spark":{"closes":[],"up":null}}],"error":"boom"}],"companies":{"rows":[]},"sectors":{"rows":[]}}"""
+                """{"syncing":true,"macro":{"rows":[{"key":"TNX.CBOE","name":"US 10Y yield","kind":"rate",""" +
+                    """"status":"ok","last":4.21,"changes":{"day":-0.5},"spark":{"closes":[4.1,4.21],"up":true}}],""" +
+                    """"asOf":1},"regions":[{"name":"US","rows":[{"key":"SPX.CBOE","status":"unavailable",""" +
+                    """"reason":"IB has no contract","spark":{"closes":[],"up":null}}],"error":"boom"}],""" +
+                    """"companies":{"rows":[]},"sectors":{"rows":[]}}"""
             )
         assertEquals(true, w.syncing)
         assertEquals(4.21, w.macro.rows[0].last)

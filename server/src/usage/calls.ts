@@ -1,4 +1,5 @@
 import type { TurnTokens } from '../../../shared/finance/prices.js';
+import { log } from '../log.js';
 import { type CallRow, saveCall, type UsageKey } from './store.js';
 
 export type CallMessage = {
@@ -57,7 +58,7 @@ export function storeCall(row: CallRow) {
   try {
     return saveCall(row);
   } catch (e) {
-    console.error('[usage] could not store call', e);
+    log('usage', 'could not store call', e);
     return false;
   }
 }

@@ -65,6 +65,9 @@ import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import kotlin.coroutines.cancellation.CancellationException
 
+private const val SEARCH_DEBOUNCE_MS = 250L
+private const val MAX_INDENT_DEPTH = 6
+
 // Files (web/src/workspace/files/Explorer.tsx and CodePane.tsx): the repo tree of the chat's folder and a file view.
 @Composable
 fun FilesScreen(hub: Hub, onBack: () -> Unit) {
@@ -93,7 +96,11 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
                         dirs[p] = it
                         error = ""
                     }
-                    .onFailure { if (it !is CancellationException && p.isEmpty()) error = it.message ?: "Could not list the files" }
+                    .onFailure {
+                        if (it !is CancellationException && p.isEmpty()) {
+                            error = it.message ?: "Could not list the files"
+                        }
+                    }
             } finally { loading[p] = false }
         }
     }
@@ -103,7 +110,7 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
     val q = fileQuery(query)
     LaunchedEffect(q, chat) {
         if (q == null) return@LaunchedEffect
-        delay(250)
+        delay(SEARCH_DEBOUNCE_MS)
         val r = runCatching { hub.searchFiles(q) }
         if (r.exceptionOrNull() !is CancellationException) found = q to r
     }
@@ -176,7 +183,7 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
                     Box {
                         ListRow(
                             r.name,
-                            modifier = Modifier.padding(start = Tokens.sp6 * minOf(r.depth, 6)),
+                            modifier = Modifier.padding(start = Tokens.sp6 * minOf(r.depth, MAX_INDENT_DEPTH)),
                             muted = r.hidden,
                             leading = {
                                 AvIcon(

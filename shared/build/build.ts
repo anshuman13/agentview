@@ -21,7 +21,15 @@ export type BuildArgs = { auto: boolean; until: string | null; spec: string | nu
 export function parseBuild(text: string): BuildArgs | 'usage' | null {
   const m = /^\/build(?:\s+([\s\S]*))?$/.exec(text.trim());
   if (!m) return null;
-  let rest = (m[1] ?? '').trim();
+  const { auto, until, rest } = leadingFlags((m[1] ?? '').trim());
+  if (!rest) return until && !auto ? { auto, until, spec: null, request: '' } : 'usage';
+  const spec = !/\s/.test(rest) && isSpecPath(rest) ? rest : null;
+  return { auto, until, spec, request: spec ? '' : rest };
+}
+
+// The auto and until HH:MM words at the start of the text, in any order, and the text after them.
+function leadingFlags(text: string) {
+  let rest = text;
   let auto = false;
   let until: string | null = null;
   for (;;) {
@@ -35,9 +43,7 @@ export function parseBuild(text: string): BuildArgs | 'usage' | null {
       rest = rest.slice(u[0].length);
     } else break;
   }
-  if (!rest) return until && !auto ? { auto, until, spec: null, request: '' } : 'usage';
-  const spec = !/\s/.test(rest) && isSpecPath(rest) ? rest : null;
-  return { auto, until, spec, request: spec ? '' : rest };
+  return { auto, until, rest };
 }
 
 // The next time the clock shows hh:mm, today or tomorrow.

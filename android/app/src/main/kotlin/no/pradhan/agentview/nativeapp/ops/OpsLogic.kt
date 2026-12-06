@@ -34,22 +34,46 @@ import no.pradhan.agentview.nativeapp.ui.plural
     val url: String = ""
 )
 
-@Serializable data class DeployEnv(val name: String, val label: String = name, val defaultBranchOnly: Boolean = false, val deployed: DeployRecord? = null, val latest: DeployRecord? = null, val rollbackTo: DeployRecord? = null, val history: List<DeployRecord> = emptyList())
+@Serializable data class DeployEnv(
+    val name: String,
+    val label: String = name,
+    val defaultBranchOnly: Boolean = false,
+    val deployed: DeployRecord? = null,
+    val latest: DeployRecord? = null,
+    val rollbackTo: DeployRecord? = null,
+    val history: List<DeployRecord> = emptyList()
+)
 
 @Serializable data class DeployHead(val sha: String = "", val branch: String = "")
 
-@Serializable data class DeployStatus(val apps: List<String> = emptyList(), val app: String = "", val repo: String = "", val serviceUrl: String = "", val head: DeployHead = DeployHead(), val envs: List<DeployEnv> = emptyList())
+@Serializable data class DeployStatus(
+    val apps: List<String> = emptyList(),
+    val app: String = "",
+    val repo: String = "",
+    val serviceUrl: String = "",
+    val head: DeployHead = DeployHead(),
+    val envs: List<DeployEnv> = emptyList()
+)
 
-@Serializable data class DeployJob(val id: String = "", val lines: List<String> = emptyList(), val done: Boolean = false, val ok: Boolean = false, val url: String = "")
+@Serializable data class DeployJob(
+    val id: String = "",
+    val lines: List<String> = emptyList(),
+    val done: Boolean = false,
+    val ok: Boolean = false,
+    val url: String = ""
+)
 
 fun parseDeploy(body: String): DeployStatus = protocolJson.decodeFromString(DeployStatus.serializer(), body)
 fun parseDeployJob(body: String): DeployJob = protocolJson.decodeFromString(DeployJob.serializer(), body)
 
-fun shortSha(sha: String) = sha.take(7)
+private const val SHORT_SHA_LENGTH = 7
+
+fun shortSha(sha: String) = sha.take(SHORT_SHA_LENGTH)
 
 fun envMeta(env: DeployEnv, s: DeployStatus, now: Long): String {
     val d = env.deployed ?: return "Nothing deployed"
-    return "${d.ref.ifEmpty { s.head.branch }} · ${agoShort(isoMillis(d.at), now, " ago")}" + (if (d.by.isNotEmpty()) " by ${d.by}" else "") + (if (d.sha == s.head.sha) " · HEAD" else "")
+    return "${d.ref.ifEmpty { s.head.branch }} · ${agoShort(isoMillis(d.at), now, " ago")}" +
+        (if (d.by.isNotEmpty()) " by ${d.by}" else "") + (if (d.sha == s.head.sha) " · HEAD" else "")
 }
 
 // The badge of an env whose latest deploy is not the one running: Deployed, Failed or Deploying.
@@ -134,7 +158,8 @@ fun mergeMcp(probed: List<McpServer>, live: List<McpServer>): List<McpRow> {
 }
 
 fun mcpState(r: McpRow): Pair<String, BadgeTone> = when {
-    r.status == "needs-auth" && !r.live && r.account == null && r.connector == null -> "OAuth via Claude" to BadgeTone.Quiet
+    r.status == "needs-auth" && !r.live && r.account == null && r.connector == null ->
+        "OAuth via Claude" to BadgeTone.Quiet
     else -> when (r.status) {
         "connected" -> "Connected" to BadgeTone.Done
         "failed" -> "Failed" to BadgeTone.Failed
@@ -188,7 +213,8 @@ fun mcpStatusGroup(r: McpRow) = when (r.status) {
     else -> "Off"
 }
 
-// The filter menu (web McpFilter): Show is all, connected, not-connected or hidden; Source is "servers", an account id, "apps" or "all".
+// The filter menu (web McpFilter): Show is all, connected, not-connected or hidden; Source is "servers", an account id,
+// "apps" or "all".
 data class McpFilter(val show: String = "all", val where: String = "all")
 data class McpMenu(val show: List<Pair<String, Int>>, val where: List<Pair<String, Int>>)
 
@@ -200,7 +226,11 @@ val MCP_SHOWS = listOf(
 )
 private val MCP_WHERES get() = listOf("servers") + ACCOUNT_LABEL.keys + "apps"
 
-fun mcpWhere(r: McpRow) = if (r.server.type == "claudeai" && r.account != null) r.account else if (r.connector != null) "apps" else "servers"
+fun mcpWhere(r: McpRow) = when {
+    r.server.type == "claudeai" && r.account != null -> r.account
+    r.connector != null -> "apps"
+    else -> "servers"
+}
 fun mcpWhereLabel(
     w: String
 ) = when (w) { "all" -> "All sources"
@@ -209,9 +239,11 @@ fun mcpWhereLabel(
     else -> ACCOUNT_LABEL[w] ?: w }
 
 // The Type and Source of a row, like Claude's Connectors page (web typeOf, tagOf, sourceOf).
-fun mcpType(
-    r: McpRow
-) = if (r.connector != null || r.server.type in listOf("claudeai", "http", "sse") || r.server.command?.startsWith("http") == true) "Web" else "Local"
+fun mcpType(r: McpRow): String {
+    val web = r.connector != null || r.server.type in listOf("claudeai", "http", "sse") ||
+        r.server.command?.startsWith("http") == true
+    return if (web) "Web" else "Local"
+}
 fun mcpTag(
     r: McpRow
 ) = when (r.server.scope) { "plugin" -> "Plugin"
@@ -230,16 +262,22 @@ fun mcpSource(
 }
 
 private fun mcpShows(r: McpRow, show: String, hidden: Boolean) =
-    if (show == "hidden") hidden else !hidden && (show == "all" || (show == "connected") == (mcpStatusGroup(r) == "Connected"))
+    if (show == "hidden") {
+        hidden
+    } else {
+        !hidden && (show == "all" || (show == "connected") == (mcpStatusGroup(r) == "Connected"))
+    }
 
-// The rows the filter lets through, by name; the same name from several accounts follows the Source order (web mcpList).
+// The rows the filter lets through, by name; the same name from several accounts follows the Source order (web
+// mcpList).
 fun mcpList(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Boolean): List<McpRow> {
     val order = MCP_WHERES
     return rows.filter { mcpShows(it, f.show, isHidden(it)) && (f.where == "all" || mcpWhere(it) == f.where) }
         .sortedWith(compareBy({ mcpShortName(it.name).lowercase() }, { order.indexOf(mcpWhere(it)) }))
 }
 
-// Menu counts: the Show items count the rows the Source lets through, and the other way round; empty sources are left out (web filterCounts).
+// Menu counts: the Show items count the rows the Source lets through, and the other way round; empty sources are left
+// out (web filterCounts).
 fun mcpFilterCounts(rows: List<McpRow>, f: McpFilter, isHidden: (McpRow) -> Boolean) = McpMenu(
     MCP_SHOWS.map { (k) ->
         k to rows.count {
@@ -295,14 +333,16 @@ fun mcpDot(r: McpRow): DotState = if (r.status == "pending" || r.status == "prob
     }
 }
 
-// One line under the name (web rowNote): the error or reason when not connected; connected rows need none, their section says where they come from.
+// One line under the name (web rowNote): the error or reason when not connected; connected rows need none, their
+// section says where they come from.
 fun mcpNote(r: McpRow): String? = when {
     r.status == "failed" && r.server.error != null -> r.server.error
     r.status != "connected" -> mcpState(r).first
     else -> null
 }
 
-// A row matches when every word of the query is in its name, account, Type or Source, or its status note (web mcpMatches).
+// A row matches when every word of the query is in its name, account, Type or Source, or its status note (web
+// mcpMatches).
 fun mcpMatches(r: McpRow, query: String): Boolean {
     val text = listOfNotNull(
         r.name,
@@ -377,7 +417,8 @@ fun connectorToggled(
     protocolJson.parseToJsonElement(body).jsonObject["ok"]?.jsonPrimitive?.booleanOrNull
 }.getOrNull() == true
 
-// The provider's connector groups as rows (web connectorRows): a Claude account's claude.ai connectors, or a provider's own apps (Codex's ChatGPT apps).
+// The provider's connector groups as rows (web connectorRows): a Claude account's claude.ai connectors, or a provider's
+// own apps (Codex's ChatGPT apps).
 fun connectorRows(groups: List<ConnectorGroup>): List<McpRow> = groups.flatMap { g ->
     g.connectors.map { c ->
         if (g.account != null) {
@@ -388,7 +429,8 @@ fun connectorRows(groups: List<ConnectorGroup>): List<McpRow> = groups.flatMap {
     }
 }
 
-// The chat's rows with its claude.ai connectors tagged with its account, then the other accounts' connectors and the provider's apps as rows not loaded here.
+// The chat's rows with its claude.ai connectors tagged with its account, then the other accounts' connectors and the
+// provider's apps as rows not loaded here.
 fun mcpWithGroups(rows: List<McpRow>, account: String?, groups: List<ConnectorGroup>): List<McpRow> {
     val mine = rows.map { if (it.server.type == "claudeai" && account != null) it.copy(account = account) else it }
     val other = connectorRows(
@@ -417,7 +459,8 @@ fun setupPrompt(kind: String, repo: String, mcpCommand: String) = when (kind) {
     else -> "Help me add an MCP server: run `$mcpCommand` with the right arguments, then check the list again."
 }
 
-// Claude's connector page splits tools into Interactive and Read-only; a server without read-only hints keeps one Tools list (web toolGroups).
+// Claude's connector page splits tools into Interactive and Read-only; a server without read-only hints keeps one Tools
+// list (web toolGroups).
 fun mcpToolGroups(tools: List<McpTool>): List<Pair<String, List<McpTool>>> =
     if (tools.none { it.readOnly }) {
         listOf("Tools" to tools)
@@ -433,13 +476,16 @@ fun mcpNoMatchText(
     query: String
 ) = if (query.isNotBlank()) "No results match \u201c${query.trim()}\u201d" else "No servers match these filters"
 
+private const val MCP_INPUTS_SHOWN = 3
+
 fun mcpToolInputs(schema: JsonObject?): String? {
     val names = (schema?.get("properties") as? JsonObject)?.keys?.toList().orEmpty()
     if (names.isEmpty()) return null
-    val shown = names.take(3)
+    val shown = names.take(MCP_INPUTS_SHOWN)
     val list = when {
-        names.size > 3 -> "${shown.joinToString(", ")}, and ${names.size - 3} more"
-        shown.size > 1 -> shown.dropLast(1).joinToString(", ") + (if (shown.size > 2) "," else "") + " and ${shown.last()}"
+        names.size > MCP_INPUTS_SHOWN -> "${shown.joinToString(", ")}, and ${names.size - MCP_INPUTS_SHOWN} more"
+        shown.size > 1 ->
+            shown.dropLast(1).joinToString(", ") + (if (shown.size > 2) "," else "") + " and ${shown.last()}"
         else -> shown[0]
     }
     return "Takes ${names.size} input${if (names.size > 1) "s" else ""}: $list"

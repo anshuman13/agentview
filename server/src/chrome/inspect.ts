@@ -57,7 +57,9 @@ async function hover(s: string, x: number, y: number) {
         s,
         3000,
       );
-    } catch {}
+    } catch {
+      /* no node under the pointer or the page moved on: skip this outline */
+    }
   }
   hovers.delete(s);
 }
@@ -80,7 +82,9 @@ async function crop(s: string, r: { x: number; y: number; w: number; h: number }
 
 async function pickAt(ws: Peer, s: string, x: number, y: number) {
   const backendNodeId = await nodeAt(s, x, y);
-  await call('Overlay.hideHighlight', {}, s).catch(() => {});
+  await call('Overlay.hideHighlight', {}, s).catch(() => {
+    /* the outline may already be gone */
+  });
   const { object } = await call('DOM.resolveNode', { backendNodeId }, s, 3000);
   const { result } = await call(
     'Runtime.callFunctionOn',
@@ -88,7 +92,9 @@ async function pickAt(ws: Peer, s: string, x: number, y: number) {
     s,
     3000,
   );
-  void call('Runtime.releaseObject', { objectId: object.objectId }, s).catch(() => {});
+  void call('Runtime.releaseObject', { objectId: object.objectId }, s).catch(() => {
+    /* the page frees it on navigation anyway */
+  });
   const el = result?.value;
   if (!el?.tag) return;
   const url = (view.watching && tabs.get(view.watching.target)?.url) ?? '';
@@ -103,15 +109,19 @@ async function pickAt(ws: Peer, s: string, x: number, y: number) {
 }
 
 // Pick mode: the viewer's pointer outlines the element under it with its tag, and a click sends the element back.
-export async function inspect(m: any, ws: Peer, s: string) {
+export async function inspect(m: Record<string, unknown>, ws: Peer, s: string) {
   switch (m.t) {
     case 'pick':
       if (m.on === true) {
         await call('DOM.enable', {}, s);
         return call('Overlay.enable', {}, s);
       }
-      await call('Overlay.hideHighlight', {}, s).catch(() => {});
-      return call('Overlay.disable', {}, s).catch(() => {});
+      await call('Overlay.hideHighlight', {}, s).catch(() => {
+        /* the outline may already be gone */
+      });
+      return call('Overlay.disable', {}, s).catch(() => {
+        /* the page may already be gone */
+      });
     case 'pickHover':
       return hover(s, num(m.x), num(m.y));
     case 'pickAt':

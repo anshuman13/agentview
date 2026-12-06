@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Checkbox as M3Checkbox
 import androidx.compose.material3.Switch as M3Switch
 
+private const val CHOICE_SM_SCALE = 0.8f
+private const val DISABLED_ALPHA = 0.5f
+
 private const val CARET_BAND = 120f
 
 // Text field (web input): sunken fill, radius 8, hairline border only on focus.
@@ -73,11 +76,17 @@ fun TextField(
 ) {
     if (label != null || hint != null || error != null) {
         FieldColumn(label, hint, error, modifier, enabled) {
-            TextField(value, onValueChange, Modifier, placeholder, singleLine, minLines, maxLines, keyboardOptions, keyboardActions, leading, trailing, pill, style, enabled, size = size, invalid = error != null)
+            TextField(
+                value, onValueChange, Modifier, placeholder, singleLine, minLines, maxLines, keyboardOptions,
+                keyboardActions, leading, trailing, pill, style, enabled, size = size, invalid = error != null
+            )
         }
         return
     }
-    TextField(value, onValueChange, modifier, placeholder, singleLine, minLines, maxLines, keyboardOptions, keyboardActions, leading, trailing, pill, style, enabled, size = size, invalid = false)
+    TextField(
+        value, onValueChange, modifier, placeholder, singleLine, minLines, maxLines, keyboardOptions,
+        keyboardActions, leading, trailing, pill, style, enabled, size = size, invalid = false
+    )
 }
 
 @Composable
@@ -103,7 +112,8 @@ private fun TextField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val bring = remember { BringIntoViewRequester() }
-    // The field keeps its own caret so a multi-line field can bring the caret line into view while typing, above the keyboard.
+    // The field keeps its own caret so a multi-line field can bring the caret line into view while typing, above the
+    // keyboard.
     var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -125,7 +135,11 @@ private fun TextField(
         singleLine = singleLine, minLines = minLines, maxLines = maxLines,
         keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
         interactionSource = interaction,
-        decorationBox = { inner -> FieldFrame(value.isEmpty(), focused, placeholder, singleLine, pill, style, leading, trailing, inner, size, invalid) },
+        decorationBox = { inner ->
+            FieldFrame(
+                value.isEmpty(), focused, placeholder, singleLine, pill, style, leading, trailing, inner, size, invalid
+            )
+        },
     )
 }
 
@@ -149,7 +163,9 @@ fun TextField(
         cursorBrush = SolidColor(c.accent),
         singleLine = singleLine, minLines = minLines,
         interactionSource = interaction,
-        decorationBox = { inner -> FieldFrame(value.text.isEmpty(), focused, placeholder, singleLine, false, Type.body, null, null, inner) },
+        decorationBox = { inner ->
+            FieldFrame(value.text.isEmpty(), focused, placeholder, singleLine, false, Type.body, null, null, inner)
+        },
     )
 }
 
@@ -220,7 +236,7 @@ fun FieldLabel(text: String) = Text(text, style = Type.label, color = av.fgMuted
 enum class FieldSize(val height: Dp) { Sm(Tokens.controlSm), Md(Tokens.touch), Lg(Tokens.controlLg) }
 
 // Choice sizes (web Checkbox, Switch, Radio sm, md): sm draws the control smaller, the row keeps its 48dp target.
-enum class ChoiceSize(val scale: Float) { Sm(0.8f), Md(1f) }
+enum class ChoiceSize(val scale: Float) { Sm(CHOICE_SM_SCALE), Md(1f) }
 
 // The field border: err when invalid, borderStrong while focused, none at rest.
 fun fieldBorder(focused: Boolean, invalid: Boolean, c: AvColors): Color = when {
@@ -240,7 +256,7 @@ private fun FieldColumn(
     content: @Composable () -> Unit
 ) {
     Column(
-        modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f),
+        modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
         if (label != null) FieldLabel(label)
@@ -334,7 +350,7 @@ private fun ChoiceLine(
     trailing: Boolean,
     control: @Composable () -> Unit
 ) {
-    Column(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f)) {
+    Column(modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Tokens.touch).then(action),
             verticalAlignment = Alignment.CenterVertically,

@@ -30,6 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+private const val COVER_RATIO_W = 16f
+private const val COVER_RATIO_H = 10f
+
 // Grey list card (web ui/Card.tsx) for Travel trips and Sketches: 16:10 cover on top, title and caption below.
 @Composable
 fun Card(
@@ -55,7 +58,7 @@ fun Card(
         ).border(ring, shape).semantics { this.selected = selected }.then(click)
     ) {
         if (cover != null) {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).background(av.groupCard)) { cover() }
+            Box(Modifier.fillMaxWidth().aspectRatio(COVER_RATIO_W / COVER_RATIO_H).background(av.groupCard)) { cover() }
             HorizontalDivider(color = av.border, thickness = Tokens.hairline)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

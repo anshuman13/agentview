@@ -5,6 +5,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+private const val TENTHS = 10
+private const val TENTHS_D = 10.0
+private const val STROKE_DIVISOR = 160.0
+private const val MIN_TEXT_SIZE = 12
+private const val TEXT_DIVISOR = 28.0
+private const val MIN_PEN_COORDS = 4
+
 // Web shared/text/markup.ts: marks drawn over the browser frame, with points as fractions of the frame (0 to 1).
 sealed interface Mark {
     val c: String
@@ -39,16 +46,16 @@ sealed interface MarkOp {
     data class Text(override val color: String, val size: Int, val x: Double, val y: Double, val text: String) : MarkOp
 }
 
-private fun r1(n: Double) = (n * 10).roundToInt() / 10.0
+private fun r1(n: Double) = (n * TENTHS).roundToInt() / TENTHS_D
 
 fun markOps(marks: List<Mark>, w: Int, h: Int): List<MarkOp> {
     val side = min(w, h)
-    val width = max(2, (side / 160.0).roundToInt())
-    val size = max(12, (side / 28.0).roundToInt())
+    val width = max(2, (side / STROKE_DIVISOR).roundToInt())
+    val size = max(MIN_TEXT_SIZE, (side / TEXT_DIVISOR).roundToInt())
     return marks.mapNotNull { m ->
         val color = markHex(m.c)
         when (m) {
-            is Mark.Pen -> if (m.pts.size < 4) {
+            is Mark.Pen -> if (m.pts.size < MIN_PEN_COORDS) {
                 null
             } else {
                 MarkOp.Pen(

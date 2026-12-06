@@ -3,17 +3,19 @@ package no.pradhan.agentview.nativeapp.chat
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.BackgroundShell
 
-// The composer's background list: running shells, then the finished ones, each with a muted duration ("Failed" in danger colour for a failed one, a muted "Stopped" for a stopped one) and opening to its command and output (web shared/chat/backgroundShells.ts).
+// The composer's background list: running shells, then the finished ones, each with a muted duration ("Failed" in
+// danger colour for a failed one, a muted "Stopped" for a stopped one) and opening to its command and output (web
+// shared/chat/backgroundShells.ts).
 data class ShellRow(val toolUseId: String, val label: String, val time: String, val failed: Boolean, val detail: String)
 
 data class ShellRows(val running: List<ShellRow>, val finished: List<ShellRow>)
 
 fun shellDuration(ms: Long): String {
-    val s = maxOf(0L, Math.round(ms / 1000.0))
+    val s = maxOf(0L, Math.round(ms / MS_PER_SECOND))
     return when {
-        s < 60 -> "${s}s"
-        s < 3600 -> "${s / 60}m ${(s % 60).toString().padStart(2, '0')}s"
-        else -> "${s / 3600}h ${((s % 3600) / 60).toString().padStart(2, '0')}m"
+        s < SECONDS_PER_MINUTE -> "${s}s"
+        s < SECONDS_PER_HOUR -> "${s / SECONDS_PER_MINUTE}m ${(s % SECONDS_PER_MINUTE).toString().padStart(2, '0')}s"
+        else -> "${s / SECONDS_PER_HOUR}h ${((s % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE).toString().padStart(2, '0')}m"
     }
 }
 
@@ -32,3 +34,7 @@ fun shellRows(shells: List<BackgroundShell>, now: Long): ShellRows {
     )
     return ShellRows(shells.filter { it.endedAt == null }.map(::row), shells.filter { it.endedAt != null }.map(::row))
 }
+
+private const val MS_PER_SECOND = 1000.0
+private const val SECONDS_PER_MINUTE = 60
+private const val SECONDS_PER_HOUR = 3600

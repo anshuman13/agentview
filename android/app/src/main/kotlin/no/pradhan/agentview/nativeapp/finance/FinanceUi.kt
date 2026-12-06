@@ -61,12 +61,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Finance (web/src/finance/Finance.tsx): header, then the Markets / Portfolio / Watchlist view chips. Portfolio holds the IB portfolio in NOK: total, accounts, value, holdings, portfolio, transactions, dividends and fees.
+private const val HUNDRED = 100
+private const val QTY_DECIMALS = 4
+private const val SYNC_POLL_MS = 2500L
+
+// Finance (web/src/finance/Finance.tsx): header, then the Markets / Portfolio / Watchlist view chips. Portfolio holds
+// the IB portfolio in NOK: total, accounts, value, holdings, portfolio, transactions, dividends and fees.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun nok(n: Double) = "${NumberFormat.getIntegerInstance(NB).format(Math.round(n))} NOK"
-private fun pct(share: Double) = "${Math.round(share * 100)}%"
-private fun qty(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = 4 }.format(n)
+private fun pct(share: Double) = "${Math.round(share * HUNDRED)}%"
+private fun qty(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = QTY_DECIMALS }.format(n)
 private fun money(n: Double, currency: String) = "${NumberFormat.getNumberInstance(
     NB
 ).apply { maximumFractionDigits = 2 }.format(n)} $currency"
@@ -118,19 +123,19 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val upload = rememberStatementUpload(hub, reload)
     LaunchedEffect(data) {
         if (data?.syncing == true) {
-            delay(2500)
+            delay(SYNC_POLL_MS)
             reload()
         }
     }
     LaunchedEffect(marketLoad.data) {
         if (marketLoad.data?.syncing == true) {
-            delay(2500)
+            delay(SYNC_POLL_MS)
             reloadMarket()
         }
     }
     LaunchedEffect(worldLoad.data) {
         if (worldLoad.data?.syncing == true) {
-            delay(2500)
+            delay(SYNC_POLL_MS)
             reloadWorld()
         }
     }
@@ -383,7 +388,12 @@ private fun LazyListScope.accounts(data: FinanceData, s: Summary, mine: Boolean,
     }
 }
 
-private fun LazyListScope.holdings(data: FinanceData, sort: String, onOpen: (String) -> Unit, onSort: (String) -> Unit) {
+private fun LazyListScope.holdings(
+    data: FinanceData,
+    sort: String,
+    onOpen: (String) -> Unit,
+    onSort: (String) -> Unit
+) {
     val rows = holdingRows(data, sort)
     val many = data.accounts.size > 1
     item(
@@ -437,7 +447,8 @@ private fun LazyListScope.holdings(data: FinanceData, sort: String, onOpen: (Str
 private fun LazyListScope.transactions(data: FinanceData, f: TxnFilter, limit: Int, onFilter: (TxnFilter) -> Unit, onMore: () -> Unit) {
     val rows = filterTxns(data.txns, f)
     val many = data.accounts.size > 1
-    val filtered = f.account.isNotEmpty() || f.type.isNotEmpty() || f.text.isNotBlank() || f.from.isNotEmpty() || f.to.isNotEmpty()
+    val filtered =
+        f.account.isNotEmpty() || f.type.isNotEmpty() || f.text.isNotBlank() || f.from.isNotEmpty() || f.to.isNotEmpty()
     item(key = "txns-h") {
         SectionHeader(
             "Transactions",

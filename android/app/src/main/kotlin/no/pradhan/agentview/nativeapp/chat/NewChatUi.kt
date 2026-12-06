@@ -38,7 +38,8 @@ import no.pradhan.agentview.nativeapp.ui.select
 
 class RepoChoice(val key: String?, val name: String, val detail: String? = null)
 
-// The sheet behind the new chat buttons: the repo when none is fixed (the open chat's repo first), and the model, which starts on the last one used.
+// The sheet behind the new chat buttons: the repo when none is fixed (the open chat's repo first), and the model, which
+// starts on the last one used.
 @Composable
 fun NewChatSheet(
     hub: Hub,

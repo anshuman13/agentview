@@ -50,7 +50,19 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Markets view (web/src/finance/Markets.tsx): the macro strip, one section per index region with day, 1M, YTD, 1Y and a 3-month sparkline, biggest companies, movers and US sectors.
+private const val SMALL_PRICE = 10
+private const val SMALL_PRICE_DECIMALS = 4
+private const val TILE_W_STEPS = 28
+private const val PRICE_W_STEPS = 19
+private const val MOVERS_SHOWN = 5
+private const val SECTOR_NAME_STEPS = 3
+private const val BAR_H_STEPS = 5
+private const val MIN_BAR_SCALE = 0.01
+private const val TRILLION = 1e12
+private const val BILLION = 1e9
+
+// Markets view (web/src/finance/Markets.tsx): the macro strip, one section per index region with day, 1M, YTD, 1Y and a
+// 3-month sparkline, biggest companies, movers and US sectors.
 private val NB = Locale.forLanguageTag("nb-NO")
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private fun fmt(
@@ -60,7 +72,7 @@ private fun fmt(
     minimumFractionDigits = d
     maximumFractionDigits = d
 }.format(n)
-private fun num(n: Double) = fmt(n, if (Math.abs(n) < 10) 4 else 2)
+private fun num(n: Double) = fmt(n, if (Math.abs(n) < SMALL_PRICE) SMALL_PRICE_DECIMALS else 2)
 private fun pctText(n: Double?) = if (n == null) "-" else "${if (n > 0) "+" else ""}${fmt(n, 2)}%"
 private fun lastText(r: WorldRow) = r.last?.let { if (r.kind == "rate") "${fmt(it, 2)}%" else num(it) } ?: "-"
 private fun noData(r: WorldRow) = if (r.status == "unavailable") "No data from IB" else "Not synced yet"
@@ -73,15 +85,22 @@ private fun whenText(
     t
 ).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 private fun shown(r: WorldRow) = r.status == "ok" && r.last != null
-private val TILE_W = Tokens.sp2 * 28
-private val PRICE_W = Tokens.sp2 * 19
+private val TILE_W = Tokens.sp2 * TILE_W_STEPS
+private val PRICE_W = Tokens.sp2 * PRICE_W_STEPS
 
 @Composable
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
     n > 0 -> av.gain
     else -> av.loss }
 
-fun LazyListScope.markets(world: WorldView?, error: String, companiesView: String, onCompaniesView: (String) -> Unit, watchlist: List<WorldRow>, onOpen: (String) -> Unit) {
+fun LazyListScope.markets(
+    world: WorldView?,
+    error: String,
+    companiesView: String,
+    onCompaniesView: (String) -> Unit,
+    watchlist: List<WorldRow>,
+    onOpen: (String) -> Unit
+) {
     item(
         key = "world-error"
     ) { ErrorHint(error.takeIf { it.isNotEmpty() }?.let { "Could not load markets: $it" } ?: "") }
@@ -98,7 +117,7 @@ fun LazyListScope.markets(world: WorldView?, error: String, companiesView: Strin
 
 // Movers: top 5 gainers and losers by day % among the biggest companies and watchlist stocks.
 private fun LazyListScope.moversSection(world: WorldView, watchlist: List<WorldRow>, onOpen: (String) -> Unit) {
-    val m = movers(world, 5, watchlist)
+    val m = movers(world, MOVERS_SHOWN, watchlist)
     item(key = "movers-h") { Head("Movers", world.companies) }
     listOf("gainers" to ("Top gainers" to m.gainers), "losers" to ("Top losers" to m.losers)).forEach { (id, p) ->
         val (label, rows) = p
@@ -144,15 +163,15 @@ private fun MoverRow(r: WorldRow, onOpen: (String) -> Unit) = ListRow(
 )
 
 private val SECTOR_RANGES = listOf("day" to "Day", "m1" to "1M", "ytd" to "YTD")
-private val SECTOR_NAME_W = Tokens.sp20 * 3
-private val BAR_H = Tokens.sp1 * 5
+private val SECTOR_NAME_W = Tokens.sp20 * SECTOR_NAME_STEPS
+private val BAR_H = Tokens.sp1 * BAR_H_STEPS
 
 // US sectors: signed bars from a centre line, scaled to the largest change in the chosen range; a row opens the ETF.
 @Composable
 private fun Sectors(world: WorldView, onOpen: (String) -> Unit) {
     var range by rememberSaveable { mutableStateOf("day") }
     val rows = sectorRows(world, range)
-    val max = maxOf(rows.maxOfOrNull { Math.abs(it.value ?: 0.0) } ?: 0.0, 0.01)
+    val max = maxOf(rows.maxOfOrNull { Math.abs(it.value ?: 0.0) } ?: 0.0, MIN_BAR_SCALE)
     val gain = av.gain
     val loss = av.loss
     val axis = av.border
@@ -211,8 +230,9 @@ private fun Sectors(world: WorldView, onOpen: (String) -> Unit) {
 
 private fun capText(n: Double?) = when {
     n == null -> "-"
-    n >= 1e12 -> "$" + NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = 2 }.format(n / 1e12) + "T"
-    else -> "$" + NumberFormat.getNumberInstance(NB).format(Math.round(n / 1e9)) + "B"
+    n >= TRILLION ->
+        "$" + NumberFormat.getNumberInstance(NB).apply { maximumFractionDigits = 2 }.format(n / TRILLION) + "T"
+    else -> "$" + NumberFormat.getNumberInstance(NB).format(Math.round(n / BILLION)) + "B"
 }
 private fun shortDate(
     day: String?

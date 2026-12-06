@@ -49,6 +49,11 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import java.time.LocalDate
 
+private const val TIME_CHARS = 5
+private const val FULL_PX = 1600
+private const val CURRENCY_CHARS = 3
+private const val CURRENCY_W_STEPS = 22
+
 internal fun idJson(id: String) = buildJsonObject { put("id", id) }.toString()
 
 internal fun checkJson(trip: String, id: String, done: Boolean) = buildJsonObject {
@@ -254,7 +259,7 @@ fun PlanItemSheet(hub: Hub, trip: Trip, item: PlanItem?, today: String, onDismis
                 TextField(
                     start,
                     {
-                        start = it.take(5)
+                        start = it.take(TIME_CHARS)
                     },
                     Modifier.weight(
                         1f
@@ -268,7 +273,7 @@ fun PlanItemSheet(hub: Hub, trip: Trip, item: PlanItem?, today: String, onDismis
                 TextField(
                     end,
                     {
-                        end = it.take(5)
+                        end = it.take(TIME_CHARS)
                     },
                     Modifier.weight(
                         1f
@@ -381,7 +386,7 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
         motion = true
     ) {
         if (isImage(r)) {
-            val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, 1600) }
+            val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, FULL_PX) }
             img?.let {
                 Image(
                     it,
@@ -417,8 +422,8 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
                     )
                 )
                 TextField(currency, {
-                    currency = it.uppercase().take(3)
-                }, Modifier.width(Tokens.sp2 * 22), placeholder = "NOK", singleLine = true)
+                    currency = it.uppercase().take(CURRENCY_CHARS)
+                }, Modifier.width(Tokens.sp2 * CURRENCY_W_STEPS), placeholder = "NOK", singleLine = true)
             }
         }
         DateRow("Date", date) { date = it }

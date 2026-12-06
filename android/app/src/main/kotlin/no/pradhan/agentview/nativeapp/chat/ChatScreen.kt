@@ -218,12 +218,24 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
                     null
                 }
                 Transcript(
-                    hub, view, earlier, settled, live.id, cwd, running, panels.find, onOpenAgent, onOpenWork, Modifier.fillMaxSize(),
+                    hub,
+                    view,
+                    earlier,
+                    settled,
+                    live.id,
+                    cwd,
+                    running,
+                    panels.find,
+                    onOpenAgent,
+                    onOpenWork,
+                    Modifier.fillMaxSize(),
                     remember(
                         queued,
                         live.id
                     ) { queued.filter { it.chat == live.id } },
-                    failed, live.sessionId, subFind
+                    failed,
+                    live.sessionId,
+                    subFind
                 )
             }
         }

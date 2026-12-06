@@ -76,7 +76,9 @@ async function writeWhole(real: string, text: string, fresh = false) {
     await writeFile(tmp, text, { encoding: 'utf8', flag: 'wx' });
     await (fresh ? link(tmp, real) : rename(tmp, real));
   } finally {
-    await unlink(tmp).catch(() => {});
+    await unlink(tmp).catch(() => {
+      // After a rename the temp file is already gone.
+    });
   }
 }
 
@@ -94,7 +96,8 @@ export async function saveMemory(files: MemoryFile[], file: string, text: string
   const raw = await readFile(real, 'utf8');
   const head = frontOf(raw)?.[0] ?? '';
   const body = raw.slice(head.length);
-  await writeWhole(real, `${head}${/^\s*/.exec(body)![0]}${text.trim()}\n`);
+  const lead = body.slice(0, body.length - body.trimStart().length);
+  await writeWhole(real, `${head}${lead}${text.trim()}\n`);
   return { previous: body.trim() };
 }
 
@@ -109,9 +112,9 @@ export async function removeMemory(files: MemoryFile[], file: string): Promise<{
   const lines = text.split('\n').filter((l) => linksTo(l, name));
   await unlink(real);
   try {
-    if (lines.length)
+    if (index && lines.length)
       await writeWhole(
-        index!,
+        index,
         text
           .split('\n')
           .filter((l) => !linksTo(l, name))

@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
+import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
+import no.pradhan.agentview.nativeapp.codex.NOON
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayHeading
@@ -30,7 +32,8 @@ class Split(
     val asks get() = review
 }
 
-// shared/tasks/taskOrigin.ts: the meeting's title when the meeting is known, "Slack · <person>" for a Slack task, where the person is people up to the first " · "; otherwise "".
+// shared/tasks/taskOrigin.ts: the meeting's title when the meeting is known, "Slack · <person>" for a Slack task,
+// where the person is people up to the first " · "; otherwise "".
 fun taskOrigin(meeting: String?, source: String?, people: String?, meetingTitle: (String) -> String?): String {
     if (meeting != null) meetingTitle(meeting)?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
     val person = if (source == "slack") (people ?: "").split(" · ")[0].trim() else ""
@@ -103,11 +106,14 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
 class Day(val key: String, val label: String, val day: Long?, val rows: List<Row>)
 
 const val UPCOMING_DAYS = 7
+private const val RANK_LAST = 1_000_000_000_000_000L
+private const val AFTERNOON_END = 17
+private const val EVENING_PART = 3
 
 // Rows keep the order they were dragged into; the rest follow by due time.
 fun ranked(rows: List<Row>) = rows.sortedWith(
     compareBy<Row> {
-        it.rank ?: 1_000_000_000_000_000L
+        it.rank ?: RANK_LAST
     }.thenBy { it.at ?: 0L }
 )
 
@@ -115,12 +121,13 @@ fun ranked(rows: List<Row>) = rows.sortedWith(
 fun partOf(r: Row): Int {
     val at = r.at ?: return 0
     val h = hourOf(at)
-    return if (h < 12) 1 else if (h < 17) 2 else 3
+    return if (h < NOON) 1 else if (h < AFTERNOON_END) 2 else EVENING_PART
 }
 
 fun dueToday(s: Split, now: Long) = s.today + s.later.filter { it.at!! < dayEnd(now) }
 
-// shared/tasks/taskDays.ts: "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days, then "later".
+// shared/tasks/taskDays.ts: "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days,
+// then "later".
 fun taskDay(at: Long?, now: Long): String = when {
     at == null -> "nodate"
     at < dayStart(now) -> "overdue"
@@ -132,11 +139,12 @@ fun taskDay(at: Long?, now: Long): String = when {
 data class BoardColumn(val day: Long, val tasks: List<String>, val meetings: List<String>)
 data class WeekBoard(val columns: List<BoardColumn>, val later: Int, val nodate: Int)
 
-private val byRank = compareBy<PlainRow> { it.rank ?: 1_000_000_000_000_000L }.thenBy { it.at ?: 0L }
+private val byRank = compareBy<PlainRow> { it.rank ?: RANK_LAST }.thenBy { it.at ?: 0L }
 
-// shared/tasks/taskDays.ts weekBoard: today then the next 6 days, overdue open tasks first in Today, each day's open tasks in rank order, meetings in start order.
+// shared/tasks/taskDays.ts weekBoard: today then the next 6 days, overdue open tasks first in Today, each day's open
+// tasks in rank order, meetings in start order.
 fun weekBoard(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): WeekBoard {
-    val days = (0L until 7L).map { dayPlus(now, it) }
+    val days = (0L until DAYS_PER_WEEK.toLong()).map { dayPlus(now, it) }
     val late = mutableListOf<PlainRow>()
     val due = days.map { mutableListOf<PlainRow>() }
     var later = 0
@@ -212,7 +220,8 @@ fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<
         now
     ).columns.map { WeekCell(it.day, it.tasks.size, it.meetings.size) }
 
-// web stripTarget: the shown group a week strip tap scrolls to, the day's own, else the next one after it, ending at No date.
+// web stripTarget: the shown group a week strip tap scrolls to, the day's own, else the next one after it, ending at No
+// date.
 fun stripTarget(days: List<Day>, day: Long): String? = days.firstOrNull {
     it.rows.isNotEmpty() && (it.day ?: Long.MAX_VALUE) >= day
 }?.key
@@ -234,7 +243,8 @@ fun taskDays(s: Split, now: Long): List<Day> {
         }
         val key = if (g == "today" || g == "overdue") "today" else g
         groups.getOrPut(key) {
-            ((if (g == "later") "Later" else dayHeading(r.at!!, now)) to (if (g == "later") null else g.toLong())) to ArrayList()
+            val later = g == "later"
+            ((if (later) "Later" else dayHeading(r.at!!, now)) to (if (later) null else g.toLong())) to ArrayList()
         }.second.add(r)
     }
     val days = groups.map { (key, g) ->
@@ -255,7 +265,7 @@ fun takeTags(typed: String): Pair<String, List<String>> =
     }.toList()
 
 // Due time, undated last, then rank.
-val byDue = compareBy<Row> { it.at ?: Long.MAX_VALUE }.thenBy { it.rank ?: 1_000_000_000_000_000L }
+val byDue = compareBy<Row> { it.at ?: Long.MAX_VALUE }.thenBy { it.rank ?: RANK_LAST }
 
 fun tagTasks(items: List<Row>, tag: String): List<Row> {
     val t = tag.lowercase()

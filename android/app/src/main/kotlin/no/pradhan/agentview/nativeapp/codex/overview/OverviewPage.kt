@@ -49,6 +49,8 @@ import no.pradhan.agentview.nativeapp.codex.CheckCircle
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.DEFAULT_RECIPES
 import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
+import no.pradhan.agentview.nativeapp.codex.NOON
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -188,12 +190,20 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
     }
 }
 
-private class OverviewData(val profile: String?, val s: Split, val mt: Meetings, val needs: List<Need>, val queue: List<Row>, val today: Today, val risk: Map<String, String>)
+private class OverviewData(
+    val profile: String?,
+    val s: Split,
+    val mt: Meetings,
+    val needs: List<Need>,
+    val queue: List<Row>,
+    val today: Today,
+    val risk: Map<String, String>
+)
 
 @Composable
 private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now: Long): OverviewData {
-    val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
-    val mt = remember(st.meetings, profile, now / 60_000) { meetingsOf(st.meetings, profile, now) }
+    val s = remember(st.items, profile, now / MINUTE_MS) { split(st.items, profile, now) }
+    val mt = remember(st.meetings, profile, now / MINUTE_MS) { meetingsOf(st.meetings, profile, now) }
     val needsView by hub.needed.collectAsStateWithLifecycle()
     val needs = needsView.list
     val today = remember(s, mt, st.meetings) {
@@ -221,8 +231,8 @@ fun OverviewPage(
     onNotes: (Row) -> Unit
 ) {
     val d = rememberOverviewData(hub, st, profile, now)
-    val goals = remember(st.items, profile, now / 60_000) { goalsOf(st.items, now, profile) }
-    val free = remember(st.meetings, profile, now / 60_000) {
+    val goals = remember(st.items, profile, now / MINUTE_MS) { goalsOf(st.items, now, profile) }
+    val free = remember(st.meetings, profile, now / MINUTE_MS) {
         weekFreeMinutes(timedMeetings(st.meetings, profile).map { it.startsAt!! to it.endsAt!! }, now)
     }
     var plan by remember { mutableStateOf<List<PlanSlot>?>(null) }
@@ -535,7 +545,14 @@ private fun NeedRow(
     }
 }
 
-private class AskState(val key: String?, val busy: Boolean, val error: String, val open: (String) -> Unit, val cancel: () -> Unit, val send: (Row) -> Unit)
+private class AskState(
+    val key: String?,
+    val busy: Boolean,
+    val error: String,
+    val open: (String) -> Unit,
+    val cancel: () -> Unit,
+    val send: (Row) -> Unit
+)
 
 // web needButton: the sheet row's main action as a small plain button, only for the kind needAction names.
 private fun needButton(
@@ -561,12 +578,13 @@ private fun needKind(n: Need) = when (n) { is Need.JustEnded -> "justEnded"
     is Need.Slack -> "slack"
     is Need.Dm -> "dm" }
 
-// Today's briefs in one folding Morning brief section: a live headline, the stored text as a muted "At HH:MM" line, then one "Topic: status" line each without ended meetings and done tasks; Close hides one for the day.
+// Today's briefs in one folding Morning brief section: a live headline, the stored text as a muted "At HH:MM" line,
+// then one "Topic: status" line each without ended meetings and done tasks; Close hides one for the day.
 private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: String?, now: Long, onOpen: (Row) -> Unit) {
     item(key = "morning") {
         var hidden by remember { mutableStateOf(hub.prefs.getStringSet(MORNING_HIDDEN, emptySet()).orEmpty()) }
         var choice by remember { mutableStateOf(hub.prefs.getString(MORNING_OPEN, null)) }
-        val all = remember(st.briefs, profile, now / 60_000) { morningBriefs(st.briefs, profile, now) }
+        val all = remember(st.briefs, profile, now / MINUTE_MS) { morningBriefs(st.briefs, profile, now) }
         val rows = remember(all) { all.associate { it.key to parseMorningRows(it.str("rows")) } }
         val shown = all.filter { it.key !in hidden }
         if (shown.isEmpty()) return@item
@@ -596,14 +614,16 @@ private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: Stri
                         Modifier.padding(start = Tokens.sp8, end = Tokens.sp2, top = Tokens.sp2, bottom = Tokens.sp6)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            val where = if (b.profile == "work") "Work" else "Personal"
                             Text(
-                                (if (profile == null) "${if (b.profile == "work") "Work" else "Personal"} · " else "") + live.headline,
+                                (if (profile == null) "$where · " else "") + live.headline,
                                 style = Type.headline,
                                 color = av.fg,
                                 modifier = Modifier.weight(1f)
                             )
                             IconBtn("close", "Close brief", {
-                                hidden = morningBriefs(st.briefs, null, now).map { it.key }.filter { it in hidden }.toSet() + b.key
+                                hidden = morningBriefs(st.briefs, null, now).map { it.key }.filter { it in hidden }
+                                    .toSet() + b.key
                                 hub.prefs.edit().putStringSet(MORNING_HIDDEN, hidden).apply()
                             })
                         }
@@ -679,8 +699,10 @@ private fun LazyListScope.morningSection(hub: Hub, st: CodexState, profile: Stri
 private const val MORNING_HIDDEN = "morning:hidden"
 private const val MORNING_OPEN = "morning:open"
 private const val IDEAS_HIDDEN = "ideas:hidden:list"
+private const val IDEAS_HIDDEN_KEPT = 50
 
-// Muse's Ideas: up to three open tasks an agent could take on, each as "I can help: …"; Start asks Codex about it, Not now hides it.
+// Muse's Ideas: up to three open tasks an agent could take on, each as "I can help: …"; Start asks Codex about it,
+// Not now hides it.
 private fun LazyListScope.ideasSection(hub: Hub, st: CodexState, d: OverviewData, now: Long) {
     item(key = "ideas") {
         var hidden by remember {
@@ -709,7 +731,7 @@ private fun LazyListScope.ideasSection(hub: Hub, st: CodexState, d: OverviewData
                         )
                     }
                     IconBtn("close", "Not now", {
-                        hidden = (hidden - r.key + r.key).takeLast(50)
+                        hidden = (hidden - r.key + r.key).takeLast(IDEAS_HIDDEN_KEPT)
                         hub.prefs.edit().putString(IDEAS_HIDDEN, hidden.joinToString("\n")).apply()
                     })
                 })
@@ -798,9 +820,12 @@ private fun LazyListScope.todaySection(d: OverviewData, now: Long, actions: Task
                         trailing = { Chevron() },
                         onClick = { onTasks("nodate") }
                     )
-                    x.kind == "unassigned" -> ListRow("${x.count} from recent meetings", "Take or drop in Tasks", trailing = {
-                        Chevron()
-                    }, onClick = { onTasks("unassigned") })
+                    x.kind == "unassigned" -> ListRow(
+                        "${x.count} from recent meetings",
+                        "Take or drop in Tasks",
+                        trailing = { Chevron() },
+                        onClick = { onTasks("unassigned") }
+                    )
                     row == null -> {}
                     x.kind == "meeting" -> MeetingRow(row, now, upNext = false) { onMeeting(row) }
                     else -> TaskRowView(
@@ -840,12 +865,13 @@ private fun LazyListScope.planDaySection(
     }
     if (plan == null) {
         // The offer shows in the morning only (web PlanDay).
-        if (java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY) >= 12) return
+        val hour = java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY)
+        if (hour >= NOON) return
         if (tasks.none { !hasTime(it.at) && estimateMinutes(shownTitle(it)) != null }) return
         item(key = "plan:button") {
             Button("Plan my day", {
                 val busy = d.mt.today.filter {
-                    it.endsAt != null && it.endsAt!! > it.startsAt!! && it.endsAt!! - it.startsAt!! < 20 * 3_600_000L
+                    it.endsAt != null && it.endsAt!! > it.startsAt!! && it.endsAt!! - it.startsAt!! < ALL_DAY_MS
                 }.map { it.startsAt!! to it.endsAt!! }
                 val slots = planToday(plans(), busy, now)
                 if (slots.isNotEmpty()) onPlan(slots) else actions.say("No estimated task fits the free time today")
@@ -926,7 +952,8 @@ private fun LazyListScope.goalsSection(st: CodexState, profile: String?, goals: 
     }
 }
 
-// The Up next meeting has Prep (null in read-only mode), Open calendar and Notes in its More menu; a Today meeting about to start has Join.
+// The Up next meeting has Prep (null in read-only mode), Open calendar and Notes in its More menu; a Today meeting
+// about to start has Join.
 @Composable
 private fun MeetingRow(
     m: Row,

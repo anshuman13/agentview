@@ -163,10 +163,8 @@ private fun PrState(pr: PullRequest) {
 private fun PrRow(pr: PullRequest, now: Long, onClick: () -> Unit) {
     ListRow(
         pr.title,
-        "#${pr.number} · ${pr.author} · ${pr.branch}${if (pr.autoMerge != null) " · Auto-merge" else ""} · ${agoShort(
-            isoMillis(pr.updatedAt),
-            now
-        )}",
+        "#${pr.number} · ${pr.author} · ${pr.branch}" + (if (pr.autoMerge != null) " · Auto-merge" else "") +
+            " · ${agoShort(isoMillis(pr.updatedAt), now)}",
         leading = { StatusDot(checkDot(pr.checks)) },
         trailing = { PrState(pr) },
         onClick = onClick,
@@ -179,7 +177,13 @@ private class PullUi {
     val idle get() = busy.isEmpty()
 }
 
-private class PullCtx(val hub: Hub, val pr: PullRequest, val ui: PullUi, private val reload: () -> Unit, private val onChanged: () -> Unit) {
+private class PullCtx(
+    val hub: Hub,
+    val pr: PullRequest,
+    val ui: PullUi,
+    private val reload: () -> Unit,
+    private val onChanged: () -> Unit
+) {
     fun act(label: String, path: String, body: String, done: () -> Unit = {}) {
         ui.busy = label
         hub.actOnPull(pr.number, path, body, "Could not $label") { ok ->
@@ -381,9 +385,13 @@ private fun LazyListScope.pullChecks(pc: PullCtx, d: PullRequestDetail) {
                     StatusDot(checkDot(c.state))
                 }, onClick = if (c.url.isNotEmpty()) ({ link(c.url) }) else null, trailing = {
                     if (c.state == "failure") {
-                        Button("Fix with Claude", {
-                            pc.fix(c)
-                        }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm, enabled = pc.ui.idle && !pc.hub.readOnly)
+                        Button(
+                            "Fix with Claude",
+                            { pc.fix(c) },
+                            variant = ButtonVariant.Tinted,
+                            size = ButtonSize.Sm,
+                            enabled = pc.ui.idle && !pc.hub.readOnly
+                        )
                     }
                 })
             }
@@ -428,7 +436,13 @@ private fun LazyListScope.pullCommits(d: PullRequestDetail) {
     }
 }
 
-private fun LazyListScope.pullFiles(d: PullRequestDetail, rows: List<PatchRow>, openFile: String?, scroll: ScrollState, onOpenFile: (String?) -> Unit) {
+private fun LazyListScope.pullFiles(
+    d: PullRequestDetail,
+    rows: List<PatchRow>,
+    openFile: String?,
+    scroll: ScrollState,
+    onOpenFile: (String?) -> Unit
+) {
     if (d.files.isEmpty()) return
     item { SectionHeader("Files changed", d.files.size.toString()) }
     lazyDiffFiles(rows, openFile, scroll, onOpenFile)

@@ -162,9 +162,9 @@ describe('world store', () => {
     await world.saveQuotes({ XLK: { last: 250, change: 5, priorClose: 245, at: NOW } }, NOW);
     await world.saveWorldBars('XLK', [{ day: '2026-11-27', close: 245 }]);
     const view = await world.worldPayload(NOW);
-    const row = view.sectors.rows.find((r) => r.key === 'XLK')!;
+    const row = view.sectors.rows.find((r) => r.key === 'XLK');
     expect(row).toMatchObject({ status: 'ok', last: 250 });
-    expect(row.changes.day).toBe(2.04);
-    expect(row.spark.closes.length).toBeGreaterThan(0);
+    expect(row?.changes.day).toBe(2.04);
+    expect(row?.spark.closes.length).toBeGreaterThan(0);
   });
 });

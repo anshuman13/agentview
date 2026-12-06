@@ -35,13 +35,18 @@ export function loggedIn(a: Account) {
   let mtime = 0;
   try {
     mtime = statSync(file).mtimeMs;
-  } catch {}
-  if (mtime !== seen.get(a)?.mtime)
-    seen.set(a, {
+  } catch {
+    // No file yet: the account is not logged in.
+  }
+  let entry = seen.get(a);
+  if (mtime !== entry?.mtime) {
+    entry = {
       mtime,
       value: Boolean(mtime && readJsonSync<{ oauthAccount?: unknown } | null>(file, null)?.oauthAccount),
-    });
-  return seen.get(a)!.value;
+    };
+    seen.set(a, entry);
+  }
+  return entry.value;
 }
 
 export const loggedInAccounts = () => ORDER.filter(loggedIn);
@@ -53,7 +58,9 @@ const usable = (a: Account, now: number) => loggedIn(a) && limitedUntil(a) <= no
 const save = (file: string, data: unknown) => {
   try {
     writeJsonSync(file, data);
-  } catch {}
+  } catch {
+    // A failed write keeps the mark in memory only.
+  }
 };
 
 export function markLimited(a: Account, until: number) {
@@ -94,7 +101,9 @@ const free = (r: Windows | null | undefined) =>
 // The account's live usage, read from a CLI that gets no prompt, so the check itself uses none.
 export async function liveUsage(a: Account) {
   const dir = configDir(a);
-  let stop = () => {};
+  let stop = () => {
+    // Replaced by the resolve of the promise below.
+  };
   const stopped = new Promise<void>((r) => (stop = r));
   async function* noPrompt() {
     await stopped;
@@ -137,7 +146,9 @@ export function verifyLimit(a: Account, check: (a: Account) => Promise<LiveUsage
     .then((u) => {
       if (free(u.rate_limits) && limitedUntil(a) === until) clearLimit(a);
     })
-    .catch(() => {})
+    .catch(() => {
+      // A failed check keeps the mark.
+    })
     .then(() => isLimited(a))
     .finally(() => checking.delete(a));
   checking.set(a, run);

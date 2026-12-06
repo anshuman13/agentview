@@ -49,6 +49,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.R
 
+private const val DISABLED_ALPHA = 0.38f
+private const val ICON_GRID = 20f
+private const val DASH_STROKES = 3
+
 enum class ButtonVariant { Filled, Tinted, Gray, Plain, Danger }
 
 enum class ButtonSize { Sm, Md, Lg }
@@ -85,7 +89,7 @@ fun Button(
     Row(
         modifier.minimumInteractiveComponentSize().then(
             if (fill) Modifier.fillMaxWidth() else Modifier
-        ).height(h).alpha(if (enabled) 1f else 0.38f).clip(shape).background(bg)
+        ).height(h).alpha(if (enabled) 1f else DISABLED_ALPHA).clip(shape).background(bg)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = pad),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
@@ -136,7 +140,7 @@ private fun LineIcon(d: String, fill: Boolean, desc: String?, size: Dp, modifier
             size
         ).then(if (desc != null) Modifier.semantics { contentDescription = desc } else Modifier.clearAndSetSemantics {})
     ) {
-        val k = this.size.minDimension / 20f
+        val k = this.size.minDimension / ICON_GRID
         scale(k, pivot = Offset.Zero) {
             if (fill) {
                 drawPath(path, tint)
@@ -172,14 +176,15 @@ fun IconBtn(
             enabled = enabled,
             onClickLabel = label,
             onClick = onClick
-        ).alpha(if (enabled) 1f else 0.38f),
+        ).alpha(if (enabled) 1f else DISABLED_ALPHA),
         contentAlignment = Alignment.Center,
     ) { AvIcon(icon, label, iconSize, tint = tint ?: if (on) av.accentText else av.fgMuted) }
 }
 
 enum class ChipTone { Default, Work, Personal }
 
-// Chip (web Chip): quiet by default, neutral selected fill when on, red when late, warn-coloured when warn, dashed-quiet for an unset value. A profile tone adds a leading dot.
+// Chip (web Chip): quiet by default, neutral selected fill when on, red when late, warn-coloured when warn,
+// dashed-quiet for an unset value. A profile tone adds a leading dot.
 @Composable
 fun Chip(
     text: String,
@@ -234,7 +239,7 @@ fun Modifier.dashedBorder(width: Dp, color: Color, radius: Dp) = drawBehind {
         Offset(w / 2, w / 2),
         Size(size.width - w, size.height - w),
         CornerRadius(r, r),
-        Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 3, w * 3)))
+        Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * DASH_STROKES, w * DASH_STROKES)))
     )
 }
 
@@ -253,5 +258,6 @@ fun Fab(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = M
     }
 }
 
-// A switch row (ListRow toggle): the whole row toggles and reads title, meta and state as one item; the switch only shows it.
+// A switch row (ListRow toggle): the whole row toggles and reads title, meta and state as one item; the switch only
+// shows it.
 class Toggle(val checked: Boolean, val enabled: Boolean = true, val onChange: (Boolean) -> Unit)

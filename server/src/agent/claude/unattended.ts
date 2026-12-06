@@ -48,7 +48,9 @@ export function toolDenied(tool: string, input: Record<string, unknown>, u: Unat
     let host = '';
     try {
       host = new URL(String(input.url ?? '')).hostname.toLowerCase();
-    } catch {}
+    } catch {
+      // No valid URL leaves host empty, which no listed domain matches.
+    }
     const listed = u.domains.some((d) => host === d || host.endsWith(`.${d}`));
     return listed ? null : `This unattended run may only fetch ${u.domains.join(', ')}`;
   }

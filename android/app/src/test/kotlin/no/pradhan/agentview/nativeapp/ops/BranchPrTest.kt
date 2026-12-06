@@ -33,7 +33,8 @@ class BranchPrTest {
             reviews = listOf(PrReview("ana", "CHANGES_REQUESTED"), PrReview("bo", "APPROVED")),
         )
         assertEquals(
-            "PR #7: fix the failing checks (lint, build) and the changes ana requested. Read the logs and review comments with gh, push the fix, and tell me what changed.",
+            "PR #7: fix the failing checks (lint, build) and the changes ana requested. Read the logs and review " +
+                "comments with gh, push the fix, and tell me what changed.",
             fixPrPrompt(7, d)
         )
         assertNull(fixPrPrompt(7, PullRequestDetail(checks = listOf(PrCheck("test", "success")))))
@@ -42,9 +43,8 @@ class BranchPrTest {
     @Test fun readsTheBranchDiff() {
         val diff = "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n x\n+y\n"
         val b = parseBranchDiff(
-            """{"base":"main","files":[{"path":"README.md","additions":1,"deletions":0}],"diff":${kotlinx.serialization.json.JsonPrimitive(
-                diff
-            )}}"""
+            """{"base":"main","files":[{"path":"README.md","additions":1,"deletions":0}],""" +
+                """"diff":${kotlinx.serialization.json.JsonPrimitive(diff)}}"""
         )
         assertEquals("main", b.base)
         assertEquals(1, b.files.single().additions)
@@ -60,7 +60,8 @@ class BranchPrTest {
 
     @Test fun readsTheBranchCommits() {
         val b = parseBranchDiff(
-            """{"base":"main","files":[],"diff":"","commits":[{"hash":"abc1234","subject":"Add one","at":1700000000000}]}"""
+            """{"base":"main","files":[],"diff":"","commits":[{"hash":"abc1234","subject":"Add one",""" +
+                """"at":1700000000000}]}"""
         )
         assertEquals("abc1234", b.commits.single().hash)
         assertEquals(1700000000000, b.commits.single().at)

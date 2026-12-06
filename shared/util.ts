@@ -1,12 +1,12 @@
 export const clock = (t: number) => new Date(t).toTimeString().slice(0, 5);
 export const span = (ms: number) => (ms % 3_600_000 === 0 ? `${ms / 3_600_000}h` : `${Math.round(ms / 60_000)}m`);
-export const inside = (cwd: string, dir: string) => cwd === dir || cwd.startsWith(dir + '/');
+export const inside = (cwd: string, dir: string) => cwd === dir || cwd.startsWith(`${dir}/`);
 // The keys in their held order; keys not held come first in the order given, held keys no longer present are dropped.
 export function heldOrder(held: readonly string[] | null, keys: readonly string[]) {
   const slot = new Map((held ?? []).map((k, i) => [k, i]));
   return [
     ...keys.filter((k) => !slot.has(k)),
-    ...keys.filter((k) => slot.has(k)).sort((a, b) => slot.get(a)! - slot.get(b)!),
+    ...keys.filter((k) => slot.has(k)).sort((a, b) => (slot.get(a) ?? 0) - (slot.get(b) ?? 0)),
   ];
 }
 export const blockId = (itemId: string) => `block:${itemId}`;

@@ -187,7 +187,7 @@ export function planToday<T extends { title: string | null; due: number | null; 
   now: number,
 ) {
   const set = tasks.filter((t) => t.timed && t.due != null);
-  const held = set.map((t) => [t.due!, t.due! + taskMin(t.title) * 60_000] as Span);
+  const held = set.flatMap((t) => (t.due == null ? [] : [[t.due, t.due + taskMin(t.title) * 60_000] as Span]));
   return packDay(
     tasks.filter((t) => !set.includes(t) && estimateMin(t.title) != null),
     workGaps([...busy, ...held], now),

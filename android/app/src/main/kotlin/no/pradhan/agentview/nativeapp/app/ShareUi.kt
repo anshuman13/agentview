@@ -26,7 +26,9 @@ fun ShareSheet(hub: Hub, item: SharedItem) {
             SectionHeader("Codex")
             Group {
                 ListRow("Add as task", profileLabel(hub.codexProfile), onClick = {
-                    if (hub.writes.allowed() && hub.shareToTask(item, hub.codexProfile)) hub.link.value = DeepLink(view = "assistant")
+                    if (hub.writes.allowed() && hub.shareToTask(item, hub.codexProfile)) {
+                        hub.link.value = DeepLink(view = "assistant")
+                    }
                     done()
                 })
             }

@@ -22,6 +22,7 @@ import no.pradhan.agentview.nativeapp.app.hub.resolveQuestion
 import no.pradhan.agentview.nativeapp.codex.AddPoint
 import no.pradhan.agentview.nativeapp.codex.CodexOps
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PinList
 import no.pradhan.agentview.nativeapp.codex.PointList
 import no.pradhan.agentview.nativeapp.codex.QuestionList
@@ -59,6 +60,8 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LRow
 
+private const val ROWS_SHOWN = 5
+
 @Composable
 fun PersonPage(
     hub: Hub,
@@ -92,7 +95,9 @@ fun PersonPage(
     val points = remember(st.items, name) { pointsOf(st.items, name) }
     val pins = remember(st.items, mine) { pinsOf(st.items, mine) }
     val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
-    val questions = remember(mine, resolved, now / 60_000) { visibleQuestions(openQuestions(mine, now), resolved) }
+    val questions = remember(mine, resolved, now / MINUTE_MS) {
+        visibleQuestions(openQuestions(mine, now), resolved)
+    }
     LazyColumn(Modifier.fillMaxWidth()) {
         item {
             PersonHead(shown, email, mine.size) {
@@ -257,14 +262,19 @@ private fun <T> LazyListScope.foldedSection(
     foldedRows(rows, all, onAll, row)
 }
 
-private fun <T> LazyListScope.foldedRows(rows: List<T>, all: Boolean, onAll: () -> Unit, row: @Composable (T) -> Unit) = item {
+private fun <T> LazyListScope.foldedRows(
+    rows: List<T>,
+    all: Boolean,
+    onAll: () -> Unit,
+    row: @Composable (T) -> Unit
+) = item {
     Group {
-        (if (all) rows else rows.take(5)).forEachIndexed { i, r ->
+        (if (all) rows else rows.take(ROWS_SHOWN)).forEachIndexed { i, r ->
             if (i > 0) Hairline()
             row(r)
         }
     }
-    if (!all && rows.size > 5) ShowAll(rows.size, onAll)
+    if (!all && rows.size > ROWS_SHOWN) ShowAll(rows.size, onAll)
 }
 
 internal fun LazyListScope.seriesRows(prior: List<Row>, repeats: Repeats?, decisions: List<Pair<Row, String>>, undone: List<Pair<Row, Row>>, onMeeting: (Row) -> Unit) {

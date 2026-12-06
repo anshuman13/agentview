@@ -241,7 +241,8 @@ private fun ContestSheet(
     }
 }
 
-// The page's proposed claims with Reject all and Approve all, then what was decided until the page is left (web PendingBanner).
+// The page's proposed claims with Reject all and Approve all, then what was decided until the page is left (web
+// PendingBanner).
 @Composable
 internal fun PendingBanner(
     page: Row,

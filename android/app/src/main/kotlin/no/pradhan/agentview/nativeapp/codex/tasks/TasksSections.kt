@@ -48,9 +48,12 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
+private const val OPEN_DEGREES = 90f
+
 // The sections of TasksPage (CodexPages.kt), each a run of LazyColumn items.
 
-// Search mode: the field, filter chips, recent searches, then results. True when results showed, so the page stops there.
+// Search mode: the field, filter chips, recent searches, then results. True when results showed, so the page stops
+// there.
 internal fun LazyListScope.taskSearchSection(
     query: String,
     setQuery: (String) -> Unit,
@@ -129,7 +132,14 @@ internal fun LazyListScope.tagsRow(tags: List<String>, onTag: (String) -> Unit) 
     }
 }
 
-internal fun LazyListScope.overdueSection(rows: List<Row>, now: Long, actions: TaskActions, selecting: Boolean, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit) {
+internal fun LazyListScope.overdueSection(
+    rows: List<Row>,
+    now: Long,
+    actions: TaskActions,
+    selecting: Boolean,
+    pick: (Row) -> RowPick?,
+    onOpen: (Row) -> Unit
+) {
     if (rows.isEmpty()) return
     item {
         SectionHeader(
@@ -164,7 +174,14 @@ internal fun LazyListScope.olderReviewSection(rows: List<Row>, open: Boolean, on
     if (open) reviewSection(null, rows, meetings, now, actions, showProfile, onOpen, onMeeting)
 }
 
-internal fun LazyListScope.doneSection(rows: List<Row>, open: Boolean, onToggle: () -> Unit, now: Long, actions: TaskActions, onOpen: (Row) -> Unit) {
+internal fun LazyListScope.doneSection(
+    rows: List<Row>,
+    open: Boolean,
+    onToggle: () -> Unit,
+    now: Long,
+    actions: TaskActions,
+    onOpen: (Row) -> Unit
+) {
     if (rows.isEmpty()) return
     item {
         SectionHeader(
@@ -195,7 +212,14 @@ internal fun LazyListScope.doneSection(rows: List<Row>, open: Boolean, onToggle:
     }
 }
 
-internal fun LazyListScope.daySection(d: Day, now: Long, actions: TaskActions, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit, done: String? = null) {
+internal fun LazyListScope.daySection(
+    d: Day,
+    now: Long,
+    actions: TaskActions,
+    pick: (Row) -> RowPick?,
+    onOpen: (Row) -> Unit,
+    done: String? = null
+) {
     item(key = "tasks-${d.key}") {
         SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } })
     }
@@ -210,7 +234,8 @@ internal fun LazyListScope.daySection(d: Day, now: Long, actions: TaskActions, p
 }
 
 // Meeting actions nobody took, one card per meeting (newest first) with Take it, Not mine and Not mine for all.
-// Groups from meetings over a week old sit in a closed "Older than a week" fold, then rows the hub dropped this week in a "Dropped after 14 days" fold.
+// Groups from meetings over a week old sit in a closed "Older than a week" fold, then rows the hub dropped this week in
+// a "Dropped after 14 days" fold.
 internal fun LazyListScope.unassignedSection(
     rows: List<Row>,
     dropped: List<Row>,
@@ -238,7 +263,7 @@ internal fun LazyListScope.unassignedSection(
                         "chevron-right",
                         null,
                         Tokens.icon,
-                        Modifier.rotate(if (droppedOpen) 90f else 0f),
+                        Modifier.rotate(if (droppedOpen) OPEN_DEGREES else 0f),
                         tint = av.fgMuted
                     )
                 },
@@ -281,7 +306,15 @@ internal fun LazyListScope.unassignedSection(
     }
 }
 
-private fun LazyListScope.unassignedOld(old: List<Pair<UnassignedGroup, List<Row>>>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit, oldOpen: Boolean, onOldToggle: () -> Unit) {
+private fun LazyListScope.unassignedOld(
+    old: List<Pair<UnassignedGroup, List<Row>>>,
+    meetings: List<Row>,
+    now: Long,
+    actions: TaskActions,
+    onMeeting: (Row) -> Unit,
+    oldOpen: Boolean,
+    onOldToggle: () -> Unit
+) {
     val oldRows = old.flatMap { it.second }
     item(key = "unassigned-old") {
         Group {
@@ -293,7 +326,7 @@ private fun LazyListScope.unassignedOld(old: List<Pair<UnassignedGroup, List<Row
                         "chevron-right",
                         null,
                         Tokens.icon,
-                        Modifier.rotate(if (oldOpen) 90f else 0f),
+                        Modifier.rotate(if (oldOpen) OPEN_DEGREES else 0f),
                         tint = av.fgMuted
                     )
                 },
@@ -313,7 +346,14 @@ private fun LazyListScope.unassignedOld(old: List<Pair<UnassignedGroup, List<Row
     if (oldOpen) old.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
 }
 
-private fun LazyListScope.unassignedGroup(g: UnassignedGroup, rs: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit) {
+private fun LazyListScope.unassignedGroup(
+    g: UnassignedGroup,
+    rs: List<Row>,
+    meetings: List<Row>,
+    now: Long,
+    actions: TaskActions,
+    onMeeting: (Row) -> Unit
+) {
     item(key = "unassigned-${g.meeting ?: "none"}") {
         val m = g.meeting?.let { k -> meetings.firstOrNull { it.key == k } }
         Group {

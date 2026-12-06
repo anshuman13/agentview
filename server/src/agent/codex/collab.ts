@@ -108,7 +108,8 @@ export class CodexCollab {
         ...(parent && { parent }),
       });
       this.bind(item.agentThreadId, item.id);
-      this.children.get(item.agentThreadId)!.activity = true;
+      const child = this.children.get(item.agentThreadId);
+      if (child) child.activity = true;
     } else if (c?.toolUseId && (item.kind === 'interrupted' || item.kind === 'completed')) {
       this.end(c.toolUseId, item.kind === 'interrupted' ? 'stopped' : 'done', c.last ?? '', at);
     }
@@ -205,8 +206,12 @@ export class CodexCollab {
 
   private states(item: CollabItem, at: number) {
     for (const [threadId, state] of Object.entries(item.agentsStates ?? {})) {
-      if (!this.children.has(threadId)) this.children.set(threadId, { toolUseId: null, early: [], turnId: null });
-      const toolUseId = this.children.get(threadId)!.toolUseId;
+      let child = this.children.get(threadId);
+      if (!child) {
+        child = { toolUseId: null, early: [], turnId: null };
+        this.children.set(threadId, child);
+      }
+      const { toolUseId } = child;
       const status = ENDED[state.status];
       if (status && toolUseId) this.end(toolUseId, status, state.message ?? '', at);
     }

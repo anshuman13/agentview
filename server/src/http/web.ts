@@ -45,15 +45,25 @@ const bytes = (b: Buffer) => new Uint8Array(b.buffer as ArrayBuffer, b.byteOffse
 export const webPath = (pathname: string) =>
   pathname === '/' ? 'index.html' : pathname.replace(/^\/design(?=\/(?:assets\/)?[^/]+\.[a-z0-9]+$)/i, '');
 
+const devRedirect = (req: Request, url: URL, port: string) =>
+  new Response(null, {
+    status: 302,
+    headers: {
+      location: `http://${new URL(`http://${req.headers.get('host') ?? 'localhost'}`).hostname}:${port}${url.pathname}${url.search}`,
+    },
+  });
+
+// Brotli or gzip for a compressible file of 1 KB or more, when the client takes it.
+function encodingFor(ext: string, size: number, accept: string) {
+  if (!COMPRESS.has(ext) || size < 1024) return null;
+  if (/\bbr\b/.test(accept)) return 'br';
+  if (/\bgzip\b/.test(accept)) return 'gzip';
+  return null;
+}
+
 // Serves web/dist, or redirects to the dev server; null when there is no build.
 export async function serveWeb(req: Request, url: URL) {
-  if (DEV_WEB)
-    return new Response(null, {
-      status: 302,
-      headers: {
-        location: `http://${new URL(`http://${req.headers.get('host') ?? 'localhost'}`).hostname}:${DEV_WEB}${url.pathname}${url.search}`,
-      },
-    });
+  if (DEV_WEB) return devRedirect(req, url, DEV_WEB);
   let file = path.join(WEB_DIST, webPath(url.pathname));
   let info = await stat(file).catch(() => null);
   if (!info?.isFile()) {
@@ -71,15 +81,7 @@ export async function serveWeb(req: Request, url: URL) {
       : 'no-cache',
     ...(COMPRESS.has(ext) && { vary: 'accept-encoding' }),
   };
-  const accept = req.headers.get('accept-encoding') ?? '';
-  const encoding =
-    !COMPRESS.has(ext) || body.length < 1024
-      ? null
-      : /\bbr\b/.test(accept)
-        ? 'br'
-        : /\bgzip\b/.test(accept)
-          ? 'gzip'
-          : null;
+  const encoding = encodingFor(ext, body.length, req.headers.get('accept-encoding') ?? '');
   if (!encoding) return new Response(bytes(body), { headers });
   const out = (await compressed(file, body, info.mtimeMs))[encoding];
   return new Response(bytes(out), { headers: { ...headers, 'content-encoding': encoding } });

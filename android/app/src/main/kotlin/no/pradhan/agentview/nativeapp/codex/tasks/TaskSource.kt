@@ -20,7 +20,8 @@ private val SOURCES = mapOf(
     "chat" to SourceLink("sparkle", "Chat"),
 )
 
-// channelOf, sourceOf and sourceLink of web/src/hub/tasks/taskSource.ts; shared/fixtures/task-source.json holds the cases.
+// channelOf, sourceOf and sourceLink of web/src/hub/tasks/taskSource.ts; shared/fixtures/task-source.json holds the
+// cases.
 fun channelOf(r: Row) = SOURCES[r.source ?: "capture"] ?: SourceLink("circle-small", r.source ?: "")
 
 fun sourceOf(r: Row) = if (isSaid(r)) SourceLink("reply", "You said") else channelOf(r)
@@ -41,8 +42,12 @@ fun linksIn(notes: String, limit: Int = LINK_LIMIT) =
 
 fun linkDomain(url: String) = url.toHttpUrlOrNull()?.host?.removePrefix("www.") ?: url
 
+// A longer link path is cut to this many characters.
+private const val PATH_MAX = 40
+
 fun linkPath(url: String): String {
     val u = url.toHttpUrlOrNull() ?: return ""
-    val path = if (u.encodedPath == "/") "" else u.encodedPath + (u.encodedQuery?.ifEmpty { null }?.let { "?$it" } ?: "")
-    return if (path.length > 40) "${path.take(40)}..." else path
+    val query = u.encodedQuery?.ifEmpty { null }?.let { "?$it" } ?: ""
+    val path = if (u.encodedPath == "/") "" else u.encodedPath + query
+    return if (path.length > PATH_MAX) "${path.take(PATH_MAX)}..." else path
 }

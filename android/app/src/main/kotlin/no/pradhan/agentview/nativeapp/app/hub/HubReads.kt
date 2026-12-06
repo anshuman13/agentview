@@ -63,9 +63,10 @@ suspend fun Hub.runDiff(run: String) = parseRunDiff(read("/api/runs/diff?run=${e
 suspend fun Hub.runCommits(run: ChatRun) = parseGitLog(api.get("/api/git/log?since=${run.startedAt}", run.chatId))
 
 private val linkTitles = ConcurrentHashMap<String, Deferred<String?>>()
-private val linkSlots = Semaphore(3)
+private val linkSlots = Semaphore(LINK_FETCHES)
 
-// linkTitle of web/src/hub/ask/data/links.ts: one request per URL per app run, at most 3 at once; a failed request stays null.
+// linkTitle of web/src/hub/ask/data/links.ts: one request per URL per app run, at most 3 at once; a failed request
+// stays null.
 suspend fun Hub.linkTitle(url: String): String? = linkTitles.computeIfAbsent(url) {
     viewModelScope.async {
         linkSlots.withPermit {
@@ -77,3 +78,5 @@ suspend fun Hub.linkTitle(url: String): String? = linkTitles.computeIfAbsent(url
         }
     }
 }.await()
+
+private const val LINK_FETCHES = 3

@@ -13,11 +13,11 @@ import org.junit.Test
 // Mirrors web chat/transcript/rows/subChatsLogic.test.ts.
 class SubChatsLogicTest {
     private val spec = ".claude/specs/x.md"
-    private val md = "Goal: x\n\n## Requirements\n\n- [ ] not a task\n\n## Tasks\n\n- [x] Add the store\n- [~] Wire it up (blocked)\n- [ ] Write docs\n\n## After\n- [ ] no"
-    private fun brief(
-        n: Int,
-        of: Int
-    ) = "Build run, task $n of $of. Read $spec and .claude/specs/x.notes.md if it exists, then do only the first unchecked task."
+    private val md = "Goal: x\n\n## Requirements\n\n- [ ] not a task\n\n## Tasks\n\n- [x] Add the store\n" +
+        "- [~] Wire it up (blocked)\n- [ ] Write docs\n\n## After\n- [ ] no"
+    private fun brief(n: Int, of: Int) =
+        "Build run, task $n of $of. Read $spec and .claude/specs/x.notes.md if it exists, then do only the first " +
+            "unchecked task."
 
     @Test fun titleReadsTheBuildBrief() {
         assertEquals(Brief(2, 3, spec), parseBrief(brief(2, 3)))

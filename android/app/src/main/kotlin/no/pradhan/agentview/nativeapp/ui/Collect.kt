@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.cancellation.CancellationException
 
-// One field of a state flow, so the screen recomposes only when that field changes. Pass `keys` when `pick` reads anything besides the state.
+// One field of a state flow, so the screen recomposes only when that field changes. Pass `keys` when `pick` reads
+// anything besides the state.
 @Composable
 fun <T, R> StateFlow<T>.select(vararg keys: Any?, pick: (T) -> R): State<R> {
     val flow = remember(this, *keys) { map(pick).distinctUntilChanged() }
@@ -35,6 +36,8 @@ fun WhileStarted(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
     LaunchedEffect(owner, *keys) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED, block) }
 }
 
+private const val NOW_TICK_MS = 1000L
+
 // The time, ticking every second while `active`; read it only in the small composables that show elapsed time.
 @Composable
 fun rememberNow(active: Boolean): State<Long> {
@@ -42,7 +45,7 @@ fun rememberNow(active: Boolean): State<Long> {
     LaunchedEffect(active) {
         while (active) {
             now.longValue = System.currentTimeMillis()
-            delay(1000)
+            delay(NOW_TICK_MS)
         }
     }
     return now

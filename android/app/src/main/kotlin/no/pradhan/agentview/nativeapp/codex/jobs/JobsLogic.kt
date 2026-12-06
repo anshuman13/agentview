@@ -28,14 +28,19 @@ private val SCHEDULE = Regex(
 
 class Schedule(val kind: String, val day: String, val time: String)
 
-// parseSchedule and scheduleOf of web/src/hub/jobs/schedule.tsx; shared/fixtures/job-schedule.json holds the cases. A cron line or a one-off is "custom".
+// The regex group of a schedule's time, padded to "HH:mm".
+private const val TIME_GROUP = 3
+private const val CLOCK_CHARS = 5
+
+// parseSchedule and scheduleOf of web/src/hub/jobs/schedule.tsx; shared/fixtures/job-schedule.json holds the cases. A
+// cron line or a one-off is "custom".
 fun parseSchedule(s: String?): Schedule {
     val t = (s ?: "").trim().lowercase()
     val m = SCHEDULE.find(t)
     return Schedule(
         m?.groupValues?.get(1) ?: if (t.isNotEmpty()) "custom" else "weekdays",
         m?.groupValues?.get(2)?.ifEmpty { null } ?: "mon",
-        m?.groupValues?.get(3)?.ifEmpty { null }?.padStart(5, '0') ?: "08:00"
+        m?.groupValues?.get(TIME_GROUP)?.ifEmpty { null }?.padStart(CLOCK_CHARS, '0') ?: "08:00"
     )
 }
 
@@ -61,7 +66,7 @@ fun describeSchedule(s: String?): String {
         return if (t.isEmpty()) "Weekdays at 08:00" else "Cron ${(s ?: "").trim()}"
     }
     val kind = m.groupValues[1]
-    val time = m.groupValues[3].ifEmpty { "08:00" }.padStart(5, '0')
+    val time = m.groupValues[TIME_GROUP].ifEmpty { "08:00" }.padStart(CLOCK_CHARS, '0')
     return when (kind) {
         "hourly" -> "Every hour"
         "daily" -> "Every day at $time"
@@ -76,25 +81,37 @@ class JobPreset(val name: String, val schedule: String, val prompt: String)
 val WEEKLY_DIGEST = JobPreset(
     "Weekly digest",
     "weekly fri 16:00",
-    "Use mcp__agentview__data_find to read this past week: meetings (with their summary and decisions) and items (tasks opened, tasks done, and tasks still open). Write a digest with these sections: Meetings this week, Decisions, Tasks opened, Tasks closed, Stale tasks (open over 14 days). Keep each section to a few short lines and skip a section that has nothing. Save it with mcp__agentview__data_write as a new item with status note and the title \"Weekly digest\".",
+    "Use mcp__agentview__data_find to read this past week: meetings (with their summary and decisions) and items " +
+        "(tasks opened, tasks done, and tasks still open). Write a digest with these sections: Meetings this week, " +
+        "Decisions, Tasks opened, Tasks closed, Stale tasks (open over 14 days). Keep each section to a few short " +
+        "lines and skip a section that has nothing. Save it with mcp__agentview__data_write as a new item with " +
+        "status note and the title \"Weekly digest\".",
 )
 
 val MORNING_BRIEFING = JobPreset(
     "Morning briefing",
     "weekdays 07:30",
-    "Use mcp__agentview__data_find to read today's meetings and my open tasks that are due today or overdue. Write a short briefing with these sections: Meetings today (time and title), Due today, Overdue. Skip a section that has nothing. Send it to me with notify.",
+    "Use mcp__agentview__data_find to read today's meetings and my open tasks that are due today or overdue. " +
+        "Write a short briefing with these sections: Meetings today (time and title), Due today, Overdue. " +
+        "Skip a section that has nothing. Send it to me with notify.",
 )
 
 val PR_REVIEW_DIGEST = JobPreset(
     "PR review digest",
     "weekdays 08:00",
-    "List the open pull requests that wait on my review and the ones I opened that have new review comments, using the GitHub tools this job allows. For each one give the repo, the title, the author and how long it has waited, oldest first. Add a task for each pull request that waited over 2 days. Send me the list with notify, or reply NOTHING NEW when there is none.",
+    "List the open pull requests that wait on my review and the ones I opened that have new review comments, " +
+        "using the GitHub tools this job allows. For each one give the repo, the title, the author and how long " +
+        "it has waited, oldest first. Add a task for each pull request that waited over 2 days. Send me the list " +
+        "with notify, or reply NOTHING NEW when there is none.",
 )
 
 val DEPENDENCY_CHECK = JobPreset(
     "Dependency check",
     "weekly mon 09:00",
-    "Check the repo for outdated and vulnerable dependencies with its package manager's own commands (for example bun outdated, npm audit or pip list --outdated). List the security fixes first, then major version updates, each with the current and latest version. Do not change any files. Reply NOTHING NEW when everything is up to date.",
+    "Check the repo for outdated and vulnerable dependencies with its package manager's own commands (for " +
+        "example bun outdated, npm audit or pip list --outdated). List the security fixes first, then major " +
+        "version updates, each with the current and latest version. Do not change any files. Reply NOTHING NEW " +
+        "when everything is up to date.",
 )
 
 val JOB_PRESETS = mapOf(
@@ -144,13 +161,15 @@ fun isQueued(j: Row, own: List<Row>, now: Long): Boolean {
 
 fun isEnabled(j: Row) = j.long("enabled") == 1L
 
-fun canRunNow(j: Row, own: List<Row>, now: Long) = !j.str("prompt").isNullOrBlank() && own.firstOrNull()?.str("status") != "running" && !isQueued(j, own, now)
+fun canRunNow(j: Row, own: List<Row>, now: Long) =
+    !j.str("prompt").isNullOrBlank() && own.firstOrNull()?.str("status") != "running" && !isQueued(j, own, now)
 
 const val FAILED_JOB_MS = 24 * 3_600_000L
 
 class FailedJob(val job: Row, val run: Row)
 
-// failedJobs of shared/tasks/jobRuns.ts; shared/fixtures/failed-jobs.json holds the cases. The enabled jobs whose newest run ended in error in the last 24 h and that are not queued.
+// failedJobs of shared/tasks/jobRuns.ts; shared/fixtures/failed-jobs.json holds the cases. The enabled jobs whose
+// newest run ended in error in the last 24 h and that are not queued.
 fun failedJobs(jobs: List<Row>, runs: List<Row>, now: Long): List<FailedJob> {
     val byJob = runsByJob(runs)
     return jobs.filter { !it.deleted && isEnabled(it) }.mapNotNull { job ->
@@ -189,7 +208,8 @@ fun jobEdits(j: Row, name: String, prompt: String): Map<String, Any?> = buildMap
     if (prompt != (j.str("prompt") ?: "")) put("prompt", prompt)
 }
 
-// PROFILE_ACCOUNT of shared/protocol.ts, and pickedAccount, jobAccount and jobScan of shared/tasks/jobRuns.ts: the account picked on the job's page (null for Auto), the one it runs on, and the pause it waits under.
+// PROFILE_ACCOUNT of shared/protocol.ts, and pickedAccount, jobAccount and jobScan of shared/tasks/jobRuns.ts: the
+// account picked on the job's page (null for Auto), the one it runs on, and the pause it waits under.
 fun profileAccount(profile: String) = if (profile == "work") "alt" else "main"
 fun pickedAccount(j: Row) = j.str("account")?.takeIf { it in ACCOUNT_LABEL }
 fun jobAccount(j: Row) = pickedAccount(j) ?: profileAccount(j.profile)
@@ -216,19 +236,30 @@ fun jobMeta(j: Row, own: List<Row>, paused: List<SyncPaused>, now: Long): String
     return listOfNotNull(describeSchedule(j.str("schedule")), extra).joinToString(" · ")
 }
 
-fun money(n: Double, billing: String = "usd") = unbilledText(billing) ?: if (n > 0 && n < 0.005) "<$0.01" else if (n < 10) "$" + String.format(java.util.Locale.ENGLISH, "%.2f", n) else "$" + Math.round(n)
+// An amount under half a cent shows as "<$0.01"; one under ten dollars keeps its cents.
+private const val HALF_CENT = 0.005
+private const val WHOLE_DOLLARS_FROM = 10
+
+fun money(n: Double, billing: String = "usd") = unbilledText(billing) ?: when {
+    n > 0 && n < HALF_CENT -> "<$0.01"
+    n < WHOLE_DOLLARS_FROM -> "$" + String.format(java.util.Locale.ENGLISH, "%.2f", n)
+    else -> "$" + Math.round(n)
+}
 
 fun runTime(r: Row, now: Long): String? = r.long("started_at")?.let { nextText(it, now) }
+
+private const val MS_PER_SECOND = 1000.0
+private const val SECONDS_PER_MINUTE = 60
 
 // A run's second line: "Nothing new" for a quiet run that found nothing, then the duration and cost.
 fun runMeta(r: Row): String {
     if (r.str("status") == "running") return "Running"
     val start = r.long("started_at")
     val end = r.long("finished_at")
-    val secs = if (start != null && end != null) maxOf(1L, Math.round((end - start) / 1000.0)) else 0L
+    val secs = if (start != null && end != null) maxOf(1L, Math.round((end - start) / MS_PER_SECOND)) else 0L
     val dur = when { secs == 0L -> ""
-        secs < 60 -> "$secs s"
-        else -> "${secs / 60} min ${secs % 60} s" }
+        secs < SECONDS_PER_MINUTE -> "$secs s"
+        else -> "${secs / SECONDS_PER_MINUTE} min ${secs % SECONDS_PER_MINUTE} s" }
     val cost = r.str("cost")?.toDoubleOrNull()?.takeIf { it > 0 }?.let { money(it) }
     val quiet = r.str("status") == "ok" && r.str("output")?.startsWith("NOTHING NEW", ignoreCase = true) == true
     return listOfNotNull(if (quiet) "Nothing new" else null, dur.ifEmpty { null }, cost).joinToString(" · ")
@@ -236,7 +267,8 @@ fun runMeta(r: Row): String {
 
 private const val RUN_OUTPUT_MAX = 6000
 
-// runAsk of web/src/hub/ask/data/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.
+// runAsk of web/src/hub/ask/data/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a
+// job run sends.
 fun runAsk(name: String, startedAt: Long, output: String): String {
     val cut = if (output.length > RUN_OUTPUT_MAX) {
         "${output.take(
@@ -257,7 +289,8 @@ fun repoLabel(repo: String?): String? = repo?.trimEnd('/')?.substringAfterLast('
 
 fun toolIds(tools: String) = tools.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
-// toggleConnector of web/src/ops/mcpHelpers.ts; shared/fixtures/toggle-connector.json holds the cases. Adds or removes one entry of a job's tools.
+// toggleConnector of web/src/ops/mcpHelpers.ts; shared/fixtures/toggle-connector.json holds the cases. Adds or removes
+// one entry of a job's tools.
 fun toggleConnector(tools: String, id: String): String {
     val list = toolIds(tools).distinct()
     return (if (id in list) list - id else list + id).joinToString(", ")
@@ -269,7 +302,8 @@ fun toolLabels(tools: String, servers: List<String> = emptyList()): List<String>
     if (id == "browser") "Chrome" else servers.firstOrNull { mcpToolId(it) == id } ?: id
 }
 
-// Which settings rows a job page shows: Provider only for coding jobs, Account unless a coding job runs off Claude, Quiet and Tools only for plain jobs.
+// Which settings rows a job page shows: Provider only for coding jobs, Account unless a coding job runs off Claude,
+// Quiet and Tools only for plain jobs.
 data class JobFields(val provider: Boolean, val account: Boolean, val quiet: Boolean, val tools: Boolean)
 fun jobFields(j: Row): JobFields {
     val coding = j.str("repo") != null
@@ -306,6 +340,7 @@ fun jobFootnotes(j: Row): List<String> {
             )}"
         }}. Nothing is pushed until you approve it."
     }
-    val codex = "Codex can write only in the worktree and reach only the allowed domains, but it can read every folder, including the secret ones Claude blocks."
+    val codex = "Codex can write only in the worktree and reach only the allowed domains, but it can read every " +
+        "folder, including the secret ones Claude blocks."
     return listOfNotNull(where, codex.takeIf { provider == "codex" })
 }

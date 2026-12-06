@@ -13,7 +13,9 @@ mkdirSync(path.join(home, '.agentview'), { recursive: true });
 mkdirSync(cwd);
 const chat = { id: 'c1', sessionId: 's1', cwd, title: 'Test', running: false, pending: 0, status: '', lastActive: 0 };
 const asked: Record<string, unknown>[] = [];
-let toServer: ((v: unknown) => void) | null = null;
+let toServer: (v: unknown) => void = () => {
+  throw new Error('The server has not connected to the fake host yet');
+};
 let server: Bun.Subprocess;
 let port = 0;
 let base = '';
@@ -26,6 +28,14 @@ const freePort = () =>
     });
   });
 
+// The fake host's reply to a request.
+const answer = (req: Record<string, unknown>) =>
+  req.op === 'hello'
+    ? { last: 'c1', restarting: false, chats: [chat], runs: [] }
+    : req.op === 'state'
+      ? { rows: [], id: req.id, pad: 'x'.repeat(4000) }
+      : null;
+
 // Answers the server like the agent host does: newline-delimited JSON over a unix socket.
 function fakeHost() {
   const sock = path.join(home, '.agentview', `host-${port}.sock`);
@@ -36,18 +46,11 @@ function fakeHost() {
       toServer = (v) => s.write(`${JSON.stringify(v)}\n`);
       s.on('data', (chunk: string) => {
         buf += chunk;
-        for (let i; (i = buf.indexOf('\n')) >= 0; ) {
+        for (let i = buf.indexOf('\n'); i >= 0; i = buf.indexOf('\n')) {
           const req = JSON.parse(buf.slice(0, i));
           buf = buf.slice(i + 1);
           asked.push(req);
-          if (!req.n) continue;
-          const r =
-            req.op === 'hello'
-              ? { last: 'c1', restarting: false, chats: [chat], runs: [] }
-              : req.op === 'state'
-                ? { rows: [], id: req.id, pad: 'x'.repeat(4000) }
-                : null;
-          toServer!({ n: req.n, ok: true, r });
+          if (req.n) toServer({ n: req.n, ok: true, r: answer(req) });
         }
       });
     })
@@ -81,10 +84,17 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
+const bodyOf = (res: Response) => {
+  if (!res.body) throw new Error('The response has no body');
+  return res.body;
+};
+
+type Sse = { id?: string; data: Record<string, unknown> };
+
 // Reads server-sent events until `until` holds for the events so far.
-async function readEvents(res: Response, until: (events: { id?: string; data: any }[]) => boolean) {
-  const reader = res.body!.getReader();
-  const events: { id?: string; data: any }[] = [];
+async function readEvents(res: Response, until: (events: Sse[]) => boolean) {
+  const reader = bodyOf(res).getReader();
+  const events: Sse[] = [];
   let buf = '';
   const text = new TextDecoder();
   const deadline = Date.now() + 5_000;
@@ -93,7 +103,7 @@ async function readEvents(res: Response, until: (events: { id?: string; data: an
     const { value, done } = await reader.read();
     if (done) break;
     buf += text.decode(value, { stream: true });
-    for (let i; (i = buf.indexOf('\n\n')) >= 0; ) {
+    for (let i = buf.indexOf('\n\n'); i >= 0; i = buf.indexOf('\n\n')) {
       const block = buf.slice(0, i);
       buf = buf.slice(i + 2);
       const id = block.match(/^id: (.*)$/m)?.[1];
@@ -105,11 +115,11 @@ async function readEvents(res: Response, until: (events: { id?: string; data: an
   return events;
 }
 
-const types = (events: { data: any }[]) => events.map((e) => e.data.type);
+const types = (events: Sse[]) => events.map((e) => e.data.type);
 
 function openWs(query: string, headers: Record<string, string> = {}) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?${query}`, { headers } as never);
-  const got: any[] = [];
+  const got: string[] = [];
   const closed = new Promise<number>((ok) => ws.addEventListener('close', (e) => ok(e.code)));
   ws.addEventListener('message', (e) => got.push(typeof e.data === 'string' ? e.data : String(e.data)));
   const opened = new Promise<void>((ok, fail) => {
@@ -172,17 +182,17 @@ describe('event stream', () => {
     expect(first.headers.get('content-type')).toBe('text/event-stream');
     const greeting = await readEvents(first, (e) => types(e).includes('init'));
     expect(types(greeting)).toEqual(expect.arrayContaining(['live', 'runs', 'attention', 'init']));
-    toServer!({ chat: 'c1', m: { type: 'status', text: 'one' } });
-    toServer!({ chat: 'c1', m: { type: 'status', text: 'two' } });
+    toServer({ chat: 'c1', m: { type: 'status', text: 'one' } });
+    toServer({ chat: 'c1', m: { type: 'status', text: 'two' } });
     const relayed = await readEvents(first, (e) => e.length >= 2);
     expect(relayed.map((e) => e.data.text)).toEqual(['one', 'two']);
-    await first.body!.cancel();
+    await bodyOf(first).cancel();
 
     const again = await fetch(`${base}/api/events?chat=c1&cid=a`, { headers: { 'last-event-id': relayed[0].id! } });
     const replay = await readEvents(again, (e) => e.some((x) => x.data.text === 'two'));
     expect(replay[0].data).toEqual({ type: 'status', text: 'two' });
     expect(types(replay)).not.toContain('init');
-    await again.body!.cancel();
+    await bodyOf(again).cancel();
   });
 
   it('counts a stream as a viewer and drops it when the client goes', async () => {
@@ -191,7 +201,7 @@ describe('event stream', () => {
     const viewers = () =>
       asked.filter((r) => r.op === 'viewers').at(-1) as { counts: Record<string, number> } | undefined;
     await waitFor(() => expect(viewers()?.counts.c1).toBe(1));
-    await res.body!.cancel();
+    await bodyOf(res).cancel();
     await waitFor(() => expect(viewers()?.counts.c1).toBeUndefined());
   });
 });

@@ -17,6 +17,7 @@ import no.pradhan.agentview.nativeapp.workspace.Findings
 
 const val ROW_WINDOW = 150
 const val CACHED_CHATS = 8
+private const val HOLD_WINDOWS = 4
 
 // The last rows of the most recently viewed chats (web/src/app/store.ts cache).
 class RecentChats(private val size: Int = CACHED_CHATS) {
@@ -107,7 +108,7 @@ class ChatStore(
                 if (s.earlier > 0 && s.events.isNotEmpty() && m.event.at < s.events.first().at) return@update s
                 val next = s.events + m.event
                 if (!atLatest) return@update s.copy(events = next)
-                val (events, earlier) = trimHeld(next, s.earlier, 4 * ROW_WINDOW, 2 * ROW_WINDOW)
+                val (events, earlier) = trimHeld(next, s.earlier, HOLD_WINDOWS * ROW_WINDOW, 2 * ROW_WINDOW)
                 s.copy(events = events, earlier = earlier)
             }
             is ServerMessage.Append -> state.update { s ->
@@ -148,7 +149,9 @@ class ChatStore(
                     s
                 }
             }
-            is ServerMessage.Error, is ServerMessage.Findings, is ServerMessage.FileChanged, is ServerMessage.PhoneAlarm, is ServerMessage.Restarting, is ServerMessage.RestartCancelled, is ServerMessage.Other -> {
+            is ServerMessage.Error, is ServerMessage.Findings, is ServerMessage.FileChanged,
+            is ServerMessage.PhoneAlarm, is ServerMessage.Restarting, is ServerMessage.RestartCancelled,
+            is ServerMessage.Other -> {
             }
         }
     }
@@ -193,7 +196,8 @@ class ChatStore(
         }
     }
 
-    // Older rows fetched for `chat` from the row `first`; dropped when the view moved on, or an init changed the first row, while they loaded.
+    // Older rows fetched for `chat` from the row `first`; dropped when the view moved on, or an init changed the first
+    // row, while they loaded.
     fun prepend(chat: String, first: String, older: List<ChatEvent>, earlier: Int) {
         state.update { s ->
             if (s.shownId != chat || s.events.firstOrNull()?.id != first) return@update s
@@ -227,9 +231,14 @@ class ChatStore(
     }
 }
 
-// A chat left open at its latest row keeps only the last `keep` events once it holds more than `max`; the dropped count joins `earlier`.
+// A chat left open at its latest row keeps only the last `keep` events once it holds more than `max`; the dropped count
+// joins `earlier`.
 fun trimHeld(events: List<ChatEvent>, earlier: Int, max: Int, keep: Int): Pair<List<ChatEvent>, Int> =
-    if (events.size <= max || keep >= events.size) events to earlier else events.takeLast(keep) to earlier + events.size - keep
+    if (events.size <= max || keep >= events.size) {
+        events to earlier
+    } else {
+        events.takeLast(keep) to earlier + events.size - keep
+    }
 
 fun merged(held: SessionInfo?, m: ServerMessage.SessionUpdate): SessionInfo =
     if (held == null) {
@@ -242,7 +251,8 @@ fun merged(held: SessionInfo?, m: ServerMessage.SessionUpdate): SessionInfo =
     }
 
 // A tail init for the chat on screen keeps the older events already held before the init's first id.
-// They are kept only while the count before that id still adds up; a removed or moved event ahead of it breaks the count and the init alone stands.
+// They are kept only while the count before that id still adds up; a removed or moved event ahead of it breaks the
+// count and the init alone stands.
 fun mergeTail(
     held: List<ChatEvent>,
     heldEarlier: Int,

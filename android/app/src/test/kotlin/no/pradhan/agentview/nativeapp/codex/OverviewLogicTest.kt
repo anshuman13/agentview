@@ -180,7 +180,9 @@ class OverviewLogicTest {
             val needs = c.getValue(
                 "needs"
             ).jsonArray.map {
-                it.jsonObject.let { n -> n.getValue("key").jsonPrimitive.content to n.getValue("kind").jsonPrimitive.content }
+                it.jsonObject.let { n ->
+                    n.getValue("key").jsonPrimitive.content to n.getValue("kind").jsonPrimitive.content
+                }
             }
             val queue = c.getValue("queue").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
             val o = c.getValue("out").jsonObject
@@ -204,7 +206,9 @@ class OverviewLogicTest {
             val needs = c.getValue(
                 "needs"
             ).jsonArray.map {
-                it.jsonObject.let { n -> n.getValue("key").jsonPrimitive.content to n.getValue("kind").jsonPrimitive.content }
+                it.jsonObject.let { n ->
+                    n.getValue("key").jsonPrimitive.content to n.getValue("kind").jsonPrimitive.content
+                }
             }
             val queue = c.getValue("queue").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
             val p = c.getValue("pick").jsonObject
@@ -284,7 +288,8 @@ class OverviewLogicTest {
         ).jsonArray.map { it.jsonObject }) assertEquals(s(c, "status"), s(c, "out"), sentMessage(s(c, "status")!!))
     }
 
-    // web Overview.test.tsx: a blank Today task is Untitled, an overdue row's meta is its due text and its badge Overdue.
+    // web Overview.test.tsx: a blank Today task is Untitled, an overdue row's meta is its due text and its badge
+    // Overdue.
     @Test fun todayTaskTextTitlesAndOverdueMeta() {
         codexZone = ZoneId.of("Europe/Oslo")
         val now = LocalDateTime.parse("2026-12-04T12:00").atZone(codexZone).toInstant().toEpochMilli()

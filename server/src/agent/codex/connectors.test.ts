@@ -59,7 +59,7 @@ describe('codex connectors', () => {
       if (method === 'app/list') throw new Error('failed to list apps: Failed to send request');
       return installed;
     });
-    const hanging = stub((method) => (method === 'app/list' ? new Promise(() => {}) : installed));
+    const hanging = stub((method) => (method === 'app/list' ? new Promise(() => undefined) : installed));
     const gmail = [
       {
         label: 'ChatGPT apps',

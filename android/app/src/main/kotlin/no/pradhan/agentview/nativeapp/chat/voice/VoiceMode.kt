@@ -56,7 +56,8 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
     val level: StateFlow<Float> = _level
     private val main = Handler(Looper.getMainLooper())
 
-    // One recognizer for voice mode's lifetime: destroying one while the next binds drops the new session with no callback.
+    // One recognizer for voice mode's lifetime: destroying one while the next binds drops the new session with no
+    // callback.
     private var rec: SpeechRecognizer? = null
     private var session = 0
     private var tts: TextToSpeech? = null
@@ -118,7 +119,10 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
     private fun ask(question: String) {
         _state.value = VoiceState(VoicePhase.Thinking, question)
         job = scope.launch {
-            hub.askAnswer(question, hub.codexProfile).fold({ speak(question, it) }, { fail(it.message ?: "No answer came back") })
+            hub.askAnswer(question, hub.codexProfile).fold(
+                { speak(question, it) },
+                { fail(it.message ?: "No answer came back") }
+            )
         }
     }
 
@@ -151,7 +155,9 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
         override fun onDone(id: String?) {
             if (id?.toIntOrNull() == chunks.lastIndex) {
                 main.post {
-                    if (_state.value?.phase == VoicePhase.Speaking) _state.value = VoiceState(VoicePhase.Done, question, answer)
+                    if (_state.value?.phase == VoicePhase.Speaking) {
+                        _state.value = VoiceState(VoicePhase.Done, question, answer)
+                    }
                 }
             }
         }
@@ -223,7 +229,9 @@ fun VoiceHost(hub: Hub, modifier: Modifier = Modifier) {
     DisposableEffect(Unit) { onDispose { voice.release() } }
     LaunchedEffect(Unit) {
         hub.voiceRequest.collect {
-            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            val granted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            if (granted) {
                 voice.start()
             } else {
                 permission.launch(Manifest.permission.RECORD_AUDIO)

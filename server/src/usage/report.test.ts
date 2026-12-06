@@ -14,7 +14,11 @@ const reset = () => {
   closeStore();
   for (const f of ['usage.db', 'usage.db-wal', 'usage.db-shm']) rmSync(path.join(STATE_DIR, f), { force: true });
 };
-const logins = (['alt', 'alt2'] as const).map((a) => configDir(a)!);
+const logins = (['alt', 'alt2'] as const).map((a) => {
+  const dir = configDir(a);
+  if (!dir) throw new Error(`no config dir for ${a}`);
+  return dir;
+});
 beforeAll(() => {
   for (const dir of logins) {
     mkdirSync(dir, { recursive: true });
@@ -98,13 +102,14 @@ describe('usage report', () => {
     expect(main.days.at(-2)).toEqual({ day: '2026-11-25', input: 0, output: 0, cacheWrite: 0, cacheRead: 0 });
     expect(main.days.reduce((s, d) => s + d.input, 0)).toBe(7);
 
-    expect(alt.latest!.week!.pct).toBe(15);
+    expect(alt.latest?.week?.pct).toBe(15);
     expect(alt.days.every((d) => d.input + d.output + d.cacheWrite + d.cacheRead === 0)).toBe(true);
 
-    expect(ent.latest!.fiveHour).toBeUndefined();
-    expect(ent.latest!.extra).toEqual({ enabled: true, limit: 500, used: 125, pct: 25, currency: 'USD' });
+    if (!ent.latest) throw new Error('no latest sample for alt2');
+    expect(ent.latest.fiveHour).toBeUndefined();
+    expect(ent.latest.extra).toEqual({ enabled: true, limit: 500, used: 125, pct: 25, currency: 'USD' });
     expect(ent.series).toEqual([{ at: now }]);
-    expect(ent.days.at(-1)!.input).toBe(16);
+    expect(ent.days.at(-1)?.input).toBe(16);
   });
 
   it('adds a Codex section with its limits and tokens when Codex is signed in', async () => {
@@ -126,7 +131,8 @@ describe('usage report', () => {
       now,
       claudeKeys().then((k) => [...k, 'codex' as const]),
     );
-    const codex = signedIn.accounts.at(-1)!;
+    const codex = signedIn.accounts.at(-1);
+    if (!codex) throw new Error('no accounts');
     expect([codex.account, codex.name]).toEqual(['codex', 'Codex']);
     expect(codex.latest).toMatchObject({ fiveHour: { pct: 12 }, week: { pct: 34 } });
     expect(codex.days.at(-1)).toEqual({ day: '2026-11-26', input: 5, output: 7, cacheWrite: 0, cacheRead: 50 });
@@ -154,6 +160,8 @@ describe('usage report', () => {
       expect(a.name).toBe(a.account === 'codex' ? 'Codex' : ACCOUNT_NAME[a.account]);
       for (const d of a.days) expect(keys(d)).toEqual(keys(real.days[0]));
     }
-    expect(keys(fixture.report.accounts[0].latest!)).toEqual(keys(real.latest!));
+    const [want, got] = [fixture.report.accounts[0].latest, real.latest];
+    if (!want || !got) throw new Error('no latest sample');
+    expect(keys(want)).toEqual(keys(got));
   });
 });

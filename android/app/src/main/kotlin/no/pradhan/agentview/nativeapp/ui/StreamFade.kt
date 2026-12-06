@@ -13,6 +13,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 
+private const val NANOS_PER_MS = 1_000_000
+
 data class Tail(val start: Int, val at: Long)
 data class FadeRange(val start: Int, val end: Int, val alpha: Float)
 
@@ -34,13 +36,14 @@ fun fadeRanges(tails: List<Tail>, len: Int, now: Long): List<FadeRange> =
 // True inside a streaming reply when motion is on; set by Markdown.
 val LocalStreamFade = staticCompositionLocalOf { false }
 
-// True for a block that appeared after its message was on screen: its first chunk fades too. Set per block index by Markdown.
+// True for a block that appeared after its message was on screen: its first chunk fades too. Set per block index by
+// Markdown.
 val LocalFreshBlock = staticCompositionLocalOf { false }
 
 private class FadeState { var tails = emptyList<Tail>()
     var len: Int? = null }
 
-private fun nowMs() = System.nanoTime() / 1_000_000
+private fun nowMs() = System.nanoTime() / NANOS_PER_MS
 
 // Fades in the text added since the last render; returns `text` as is outside a streaming reply.
 @Composable

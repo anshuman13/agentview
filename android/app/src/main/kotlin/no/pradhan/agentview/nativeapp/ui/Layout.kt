@@ -71,11 +71,13 @@ fun Text(
     textDecoration: TextDecoration? = null,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) = M3Text(
-    text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, minLines = minLines,
-    fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign, textDecoration = textDecoration, onTextLayout = onTextLayout,
+    text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap,
+    minLines = minLines, fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign,
+    textDecoration = textDecoration, onTextLayout = onTextLayout,
 )
 
-// Text in a slot that sets its own style and colour (a PageHeader subtitle, a toolbar label); color overrides the slot's.
+// Text in a slot that sets its own style and colour (a PageHeader subtitle, a toolbar label); color overrides the
+// slot's.
 @Composable
 fun SlotText(
     text: String,
@@ -104,8 +106,9 @@ fun Text(
     inlineContent: Map<String, InlineTextContent> = emptyMap(),
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) = M3Text(
-    text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, minLines = minLines,
-    fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign, inlineContent = inlineContent, onTextLayout = onTextLayout,
+    text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap,
+    minLines = minLines, fontWeight = fontWeight, fontStyle = fontStyle, textAlign = textAlign,
+    inlineContent = inlineContent, onTextLayout = onTextLayout,
 )
 
 @Composable

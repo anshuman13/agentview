@@ -56,14 +56,15 @@ data class CodexState(
     val lastSync: Long = 0,
 )
 
-// When the shown data last synced (shared/text/syncText.ts): the time today, "yesterday", the weekday within a week, else the date.
+// When the shown data last synced (shared/text/syncText.ts): the time today, "yesterday", the weekday within a week,
+// else the date.
 fun syncedAt(last: Long, now: Long): String {
     if (last == 0L) return "Never synced"
     val days = -daysFrom(last, now)
     val at = when {
         days == 0L -> clock(last)
         days == 1L -> "yesterday ${clock(last)}"
-        days < 7 -> "${DateTimeFormatter.ofPattern(
+        days < DAYS_PER_WEEK -> "${DateTimeFormatter.ofPattern(
             "EEE",
             Locale.ENGLISH
         ).format(Instant.ofEpochMilli(last).atZone(codexZone))} ${clock(last)}"
@@ -89,18 +90,33 @@ private const val PARK_AFTER = 3
 // A row is parked after its third reject under one key; editing it gives it a new key (web engine.ts rejectKey).
 private fun rejectKey(r: Row) = "${r.table}|${r.profile}|${r.id}|${r.updatedAt}|${r.times}"
 
-private fun parkedNotice(count: Int) = if (count == 1) "1 change not synced, edit it to retry" else "$count changes not synced, edit them to retry"
+private fun parkedNotice(count: Int) =
+    if (count == 1) "1 change not synced, edit it to retry" else "$count changes not synced, edit them to retry"
 
-private val RETRY_AFTER_MS = listOf(2_000L, 5_000L, 15_000L)
+private const val RETRY_FIRST_MS = 2_000L
+private const val RETRY_SECOND_MS = 5_000L
+private const val RETRY_THIRD_MS = 15_000L
+private val RETRY_AFTER_MS = listOf(RETRY_FIRST_MS, RETRY_SECOND_MS, RETRY_THIRD_MS)
 
-// The wait before the next retry of a sync that failed because the hub could not be reached, null when the error shows (web hubRetry).
+// Gateway statuses (502, 503, 504) mean the hub could not be reached.
+private const val BAD_GATEWAY = 502
+private const val UNAVAILABLE = 503
+private const val GATEWAY_TIMEOUT = 504
+private val HUB_DOWN = listOf(BAD_GATEWAY, UNAVAILABLE, GATEWAY_TIMEOUT)
+
+// The wait before the next retry of a sync that failed because the hub could not be reached, null when the error shows
+// (web hubRetry).
 fun hubRetry(failures: Int, error: Throwable): Long? {
     val status = (error as? ApiError)?.code ?: if (error is IOException) 0 else return null
-    return if (status in listOf(0, 502, 503, 504)) RETRY_AFTER_MS.getOrNull(failures) else null
+    return if (status == 0 || status in HUB_DOWN) RETRY_AFTER_MS.getOrNull(failures) else null
 }
 
 private fun syncErrorText(error: Throwable) =
-    if (error is IOException || (error as? ApiError)?.code in listOf(502, 503, 504)) "Can't reach the hub" else error.message ?: "Sync failed"
+    if (error is IOException || (error as? ApiError)?.code in HUB_DOWN) {
+        "Can't reach the hub"
+    } else {
+        error.message ?: "Sync failed"
+    }
 
 // The hub's items, meetings and chats (web/src/hub/data/remote.ts RemoteStore without the on-device cache): pulled over
 // /api/assistant/changes, edited here with per-column times and pushed over /api/assistant/sync.
@@ -186,8 +202,8 @@ class CodexStore(
 
     private fun parked(r: Row) = (rejects[rejectKey(r)] ?: 0) >= PARK_AFTER
 
-    // Nothing is stored while a row has an edit still to send, so the copy never holds that edit as synced. A parked row is
-    // not waiting to be sent, so it is stored as it is: its edit stays visible after a restart.
+    // Nothing is stored while a row has an edit still to send, so the copy never holds that edit as synced. A parked
+    // row is not waiting to be sent, so it is stored as it is: its edit stays visible after a restart.
     private suspend fun save() {
         val file = cache ?: return
         val rows = tables.mapValues { it.value.values.toList() }
@@ -223,11 +239,29 @@ class CodexStore(
         }
     }
 
-    private fun publish(error: String? = state.value.error, loaded: Boolean = state.value.loaded, reconnecting: Boolean = state.value.reconnecting, lastSync: Long = state.value.lastSync) {
+    private fun publish(
+        error: String? = state.value.error,
+        loaded: Boolean = state.value.loaded,
+        reconnecting: Boolean = state.value.reconnecting,
+        lastSync: Long = state.value.lastSync
+    ) {
         fun rows(t: String) = tables.getValue(t).values.toList()
         state.value = CodexState(
-            rows("items"), rows("meetings"), rows("chats"), rows("pages"), rows("facts"), rows("jobs"), rows("runs"), rows("briefs"),
-            loaded, error, tables.values.sumOf { t -> t.values.count { it.dirty } }, scans, paused, reconnecting, lastSync,
+            rows("items"),
+            rows("meetings"),
+            rows("chats"),
+            rows("pages"),
+            rows("facts"),
+            rows("jobs"),
+            rows("runs"),
+            rows("briefs"),
+            loaded,
+            error,
+            tables.values.sumOf { t -> t.values.count { it.dirty } },
+            scans,
+            paused,
+            reconnecting,
+            lastSync,
         )
     }
 
@@ -244,11 +278,20 @@ class CodexStore(
     private fun prune() {
         val cutoff = now() - DONE_KEEP_MS
         for ((table, map) in tables) map.values.removeAll { r ->
-            !r.dirty && ((r.deleted && r.version > 0) || (table == "items" && r.str("status") in DONE_STATES && r.updatedAt <= cutoff))
+            val old = table == "items" && r.str("status") in DONE_STATES && r.updatedAt <= cutoff
+            !r.dirty && ((r.deleted && r.version > 0) || old)
         }
     }
 
-    private data class Page(val version: Long, val changes: List<Row?>, val hasMore: Boolean, val refused: List<JsonObject>, val scans: List<SyncScan>?, val paused: List<SyncPaused>?, val hub: String?)
+    private data class Page(
+        val version: Long,
+        val changes: List<Row?>,
+        val hasMore: Boolean,
+        val refused: List<JsonObject>,
+        val scans: List<SyncScan>?,
+        val paused: List<SyncPaused>?,
+        val hub: String?
+    )
 
     private suspend fun parse(body: String): Page = withContext(parsing) {
         val reply = protocolJson.parseToJsonElement(body).jsonObject
@@ -279,8 +322,8 @@ class CodexStore(
         )
     }
 
-    // A sync that cannot reach the hub waits here between retries, outside the lock, so the 30 s timer, an edit's sync or
-    // a manual sync wakes it instead of starting another.
+    // A sync that cannot reach the hub waits here between retries, outside the lock, so the 30 s timer, an edit's sync
+    // or a manual sync wakes it instead of starting another.
     private var retryWait: CompletableDeferred<Unit>? = null
 
     // One sync owns the retry loop; a sync that starts meanwhile asks it to go round once more and returns.
@@ -336,7 +379,8 @@ class CodexStore(
                 if (held != null) paused = held
                 for (r in refused) {
                     val sent = batch.find {
-                        it.table == r["table"]?.jsonPrimitive?.contentOrNull && it.id == r["id"]?.jsonPrimitive?.contentOrNull
+                        it.table == r["table"]?.jsonPrimitive?.contentOrNull &&
+                            it.id == r["id"]?.jsonPrimitive?.contentOrNull
                     }
                     val count = if (sent == null) 0 else (rejects[rejectKey(sent)] ?: 0) + 1
                     if (sent != null) rejects[rejectKey(sent)] = count
@@ -344,7 +388,8 @@ class CodexStore(
                 }
                 for (sent in batch) {
                     if (refused.any {
-                            it["table"]?.jsonPrimitive?.contentOrNull == sent.table && it["id"]?.jsonPrimitive?.contentOrNull == sent.id
+                            it["table"]?.jsonPrimitive?.contentOrNull == sent.table &&
+                                it["id"]?.jsonPrimitive?.contentOrNull == sent.id
                         }
                     ) {
                         continue
@@ -352,7 +397,9 @@ class CodexStore(
                     rejects.remove(rejectKey(sent))
                     val map = tables.getValue(sent.table)
                     val cur = map[sent.key]
-                    if (cur != null && cur.updatedAt == sent.updatedAt && cur.times == sent.times) map[sent.key] = cur.copy(dirty = false)
+                    if (cur != null && cur.updatedAt == sent.updatedAt && cur.times == sent.times) {
+                        map[sent.key] = cur.copy(dirty = false)
+                    }
                 }
                 if (queue.isNotEmpty()) continue
                 if (from != null && from != hub) {
@@ -364,8 +411,8 @@ class CodexStore(
                         continue
                     }
                 }
-                // A full pull, or a hub behind the cached version (another hub, or this one restored), sends all the hub's
-                // rows, so the cached ones it lacks are dropped (unsent edits stay).
+                // A full pull, or a hub behind the cached version (another hub, or this one restored), sends all the
+                // hub's rows, so the cached ones it lacks are dropped (unsent edits stay).
                 if (since == 0L || version < since) {
                     tables.values.forEach { t -> t.values.removeAll { !it.dirty } }
                     saved.clear()
@@ -378,9 +425,8 @@ class CodexStore(
             publish(lastSync = System.currentTimeMillis())
             save()
             if (rejected.isNotEmpty()) {
-                error(
-                    "${rejected.size} change${if (rejected.size > 1) "s" else ""} rejected: ${rejected[0]["reason"]?.jsonPrimitive?.contentOrNull}"
-                )
+                val reason = rejected[0]["reason"]?.jsonPrimitive?.contentOrNull
+                error("${rejected.size} change${if (rejected.size > 1) "s" else ""} rejected: $reason")
             }
             publish(error = null, loaded = true, reconnecting = false)
             null
@@ -422,7 +468,13 @@ class CodexStore(
         return true
     }
 
-    fun capture(text: String, status: String, profile: String, at: Long? = null, extra: Map<String, Any?> = emptyMap()): Row? {
+    fun capture(
+        text: String,
+        status: String,
+        profile: String,
+        at: Long? = null,
+        extra: Map<String, Any?> = emptyMap()
+    ): Row? {
         if (!writable()) return null
         val row = newCapture(text, status, profile, now(), at, extra)
         tables.getValue("items")[row.key] = row

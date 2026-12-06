@@ -17,12 +17,14 @@ data class UnassignedGroup(
 
 private const val WEEK_MS = 7 * 86_400_000L
 
-// shared/tasks/unassigned.ts recentDrops: rows the hub dropped (dismissed, tag aged-out) in the last 7 days, newest drop first.
+// shared/tasks/unassigned.ts recentDrops: rows the hub dropped (dismissed, tag aged-out) in the last 7 days, newest
+// drop first.
 data class DroppedRow(val key: String, val status: String?, val tags: String?, val since: Long?)
 
 fun recentDrops(rows: List<DroppedRow>, now: Long): List<String> =
     rows.filter {
-        it.status == "dismissed" && "aged-out" in it.tags.orEmpty().split(" ") && it.since != null && it.since >= now - WEEK_MS
+        it.status == "dismissed" && "aged-out" in it.tags.orEmpty().split(" ") &&
+            it.since != null && it.since >= now - WEEK_MS
     }
         .sortedByDescending { it.since }.map { it.key }
 

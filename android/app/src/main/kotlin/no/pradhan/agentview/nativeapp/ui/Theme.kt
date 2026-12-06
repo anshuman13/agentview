@@ -23,6 +23,12 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import no.pradhan.agentview.nativeapp.R
 
+private const val FONT_LIGHT = 300
+private const val FONT_REGULAR = 400
+private const val FONT_MEDIUM = 500
+private const val FONT_SEMIBOLD = 600
+private const val FONT_BOLD = 700
+
 val LocalAv = staticCompositionLocalOf { DarkColors }
 val av: AvColors @Composable get() = LocalAv.current
 
@@ -34,8 +40,8 @@ private fun variable(res: Int, vararg weights: Int) = FontFamily(
         Font(res, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
     }
 )
-val AppFont = variable(R.font.space_grotesk, 300, 400, 500, 600, 700)
-val MonoFont = variable(R.font.jetbrains_mono, 400, 500, 700)
+val AppFont = variable(R.font.space_grotesk, FONT_LIGHT, FONT_REGULAR, FONT_MEDIUM, FONT_SEMIBOLD, FONT_BOLD)
+val MonoFont = variable(R.font.jetbrains_mono, FONT_REGULAR, FONT_MEDIUM, FONT_BOLD)
 val ReadingFont = FontFamily.Serif
 val SerifTitle = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal)
 val SerifHeading = SerifTitle.copy(fontSize = 20.sp, lineHeight = 26.sp)
@@ -56,13 +62,18 @@ fun AgentViewTheme(theme: String = "", content: @Composable () -> Unit) {
     val c = if (dark) DarkColors else LightColors
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
-        primary = c.accent, onPrimary = c.onAccent, primaryContainer = c.primaryContainer, onPrimaryContainer = c.onPrimaryContainer,
-        secondary = c.fgMuted, onSecondary = c.bg, secondaryContainer = c.accentSoft, onSecondaryContainer = c.onSecondaryContainer,
-        tertiary = c.agent, onTertiary = c.onAgent, tertiaryContainer = c.agentContainer, onTertiaryContainer = c.onAgentContainer,
+        primary = c.accent, onPrimary = c.onAccent,
+        primaryContainer = c.primaryContainer, onPrimaryContainer = c.onPrimaryContainer,
+        secondary = c.fgMuted, onSecondary = c.bg,
+        secondaryContainer = c.accentSoft, onSecondaryContainer = c.onSecondaryContainer,
+        tertiary = c.agent, onTertiary = c.onAgent,
+        tertiaryContainer = c.agentContainer, onTertiaryContainer = c.onAgentContainer,
         error = c.err, onError = c.onErr, errorContainer = c.errContainer, onErrorContainer = c.onErrContainer,
-        background = c.bg, onBackground = c.fg, surface = c.bg, onSurface = c.fg, surfaceVariant = c.sunken, onSurfaceVariant = c.fgMuted,
+        background = c.bg, onBackground = c.fg, surface = c.bg, onSurface = c.fg,
+        surfaceVariant = c.sunken, onSurfaceVariant = c.fgMuted,
         surfaceContainerLowest = c.containerLowest, surfaceContainerLow = c.containerLow, surfaceContainer = c.surface,
-        surfaceContainerHigh = c.raised, surfaceContainerHighest = c.sunken, surfaceBright = c.raised, surfaceDim = c.bg,
+        surfaceContainerHigh = c.raised, surfaceContainerHighest = c.sunken,
+        surfaceBright = c.raised, surfaceDim = c.bg,
         inverseSurface = c.inverseSurface, inverseOnSurface = c.inverseOnSurface, inversePrimary = c.inversePrimary,
         outline = c.borderStrong, outlineVariant = c.border, scrim = c.scrim, surfaceTint = Color.Transparent,
     )

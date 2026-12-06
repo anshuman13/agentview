@@ -39,7 +39,9 @@ export function loadStatus(json: string | null) {
   let next: NetbirdStatus | null = null;
   try {
     next = json ? (JSON.parse(json) as NetbirdStatus) : null;
-  } catch {}
+  } catch {
+    // Unreadable JSON leaves next null, which is handled below like a failed fetch.
+  }
   if (!next) {
     // A failed fetch must not lock out peers that were listed a moment ago.
     fetched = Date.now() - (TTL - RETRY);

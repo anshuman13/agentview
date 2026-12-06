@@ -43,8 +43,6 @@ describe('editPairs', () => {
     ]);
     expect(editPairs('Bash', { command: 'ls' })).toBeNull();
   });
-  describe('editMarks', () => {});
-
   const cases = JSON.parse(readFileSync(new URL('../fixtures/edit-marks.json', import.meta.url), 'utf8')) as {
     name: string;
     count: EditCount;

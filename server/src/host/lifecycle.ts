@@ -67,8 +67,10 @@ export function restart(now: boolean, force: boolean, timeoutMs = WAIT_MS): Rest
       const waiting = busyList();
       if (!waiting.length) saveAndExit();
       else if (Date.now() >= deadline) cancelRestart(waiting, timeoutMs);
-      else if (JSON.stringify(waiting) !== JSON.stringify(sent))
-        broadcast({ type: 'restarting', waitingOn: (sent = waiting) });
+      else if (JSON.stringify(waiting) !== JSON.stringify(sent)) {
+        sent = waiting;
+        broadcast({ type: 'restarting', waitingOn: waiting });
+      }
     }, 1000);
   }
   return restartStatus();

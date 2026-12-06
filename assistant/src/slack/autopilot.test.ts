@@ -30,11 +30,12 @@ import { closedByCodex } from '../../../shared/build/autoDone.js';
 
 const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime();
 const url = (u: string) => (u.startsWith('http') ? u : `https://x.slack.com/archives/C1/${u}`);
+const awayDates = { from: '2026-12-20', to: '2027-01-05', backup: 'Kim' };
 const away: AutopilotInput = {
   enabled: true,
   auto_send: true,
   dry_run: false,
-  away: { from: '2026-12-20', to: '2027-01-05', backup: 'Kim' },
+  away: awayDates,
   escalate: ['Mia'],
 };
 const ask = (u: string, over: Partial<NewAsk> = {}): NewAsk => ({
@@ -83,13 +84,13 @@ describe('modeOf', () => {
   });
 
   test('texts name the return date and the backup', () => {
-    expect(marker(away.away!, 'Sam')).toBe(
+    expect(marker(awayDates, 'Sam')).toBe(
       "(auto-reply from Sam's assistant: away until 5 January, Kim covers meanwhile)",
     );
     expect(holdNote({ from: '2026-12-20', to: '2027-01-05' }, 'Sam')).toBe(
       'Hi, this is an auto-reply: Sam is away until 5 January and will see this on return.',
     );
-    expect(marker(away.away!)).toContain("the owner's assistant");
+    expect(marker(awayDates)).toContain("the owner's assistant");
   });
 });
 
@@ -112,15 +113,9 @@ test('every new ask is pushed unless someone else answered it; away mode pushes 
     ask('u5', { chat: '#tmp-x' }),
   ];
   const names = (xs: NewAsk[]) => xs.map((a) => a.title);
-  expect(names(toPush('off', away, ['ai-help'], asks))).toEqual([
-    'Answer u1',
-    'Answer u2',
-    'Answer u3',
-    'Answer u4',
-    'Answer u5',
-  ]);
-  expect(names(toPush('away', away, ['ai-help'], asks))).toEqual(['Answer u2', 'Answer u3', 'Answer u4']);
-  expect(names(toPush('assist', away, ['ai-help'], [...asks, ask('e1', { answered_by_other: true })]))).toEqual([
+  expect(names(toPush('off', away, asks))).toEqual(['Answer u1', 'Answer u2', 'Answer u3', 'Answer u4', 'Answer u5']);
+  expect(names(toPush('away', away, asks))).toEqual(['Answer u2', 'Answer u3', 'Answer u4']);
+  expect(names(toPush('assist', away, [...asks, ask('e1', { answered_by_other: true })]))).toEqual([
     'Answer u1',
     'Answer u2',
     'Answer u3',
@@ -170,7 +165,7 @@ describe('afterScan', () => {
       url('u1') +
         ": (auto-reply from the owner's assistant: away until 5 January, Kim covers meanwhile) Use the guide.",
     );
-    expect(posts[1]).toContain(url('u2') + ': Hi, this is an auto-reply');
+    expect(posts[1]).toContain(`${url('u2')}: Hi, this is an auto-reply`);
     const item = (u: string) =>
       db.prepare('SELECT status, text FROM items WHERE id = ?').get(askId(url(u))) as { status: string; text: string };
     expect(item('u1').status).toBe('done');
@@ -178,7 +173,7 @@ describe('afterScan', () => {
     expect(item('u2').status).toBe('suggested');
     expect(db.prepare('SELECT status, url FROM replies WHERE id = ?').get(askId(url('u1')))).toEqual({
       status: 'sent',
-      url: url('u1') + '/reply',
+      url: `${url('u1')}/reply`,
     });
     expect(db.prepare('SELECT status FROM replies WHERE id = ?').get(askId(url('u4')))).toEqual({ status: 'held' });
     expect(holdDue(db, 'ann', now + HOUR)).toBe(false);
@@ -196,7 +191,7 @@ describe('afterScan', () => {
       why: 'someone else answered',
     });
     expect(db.prepare('SELECT status FROM items WHERE id = ?').get(askId(url('u2')))).toEqual({ status: 'suggested' });
-    expect(toPush('assist', {}, ['ai-help'], asks).map((a) => a.title)).toEqual(['Answer u2']);
+    expect(toPush('assist', {}, asks).map((a) => a.title)).toEqual(['Answer u2']);
   });
 
   test('keeps the ask open with a note when the thread changed since the draft', async () => {
@@ -228,7 +223,7 @@ describe('afterScan', () => {
     const r2 = await afterScan(db, away, ['ai-help'], [follow], now + HOUR, post);
     expect(r2.skipped).toEqual(['Answer u3']);
     expect(r2.followups).toEqual([follow.id]);
-    expect(toPush('away', away, ['ai-help'], [follow], r2.followups).map((a) => a.id)).toEqual([follow.id]);
+    expect(toPush('away', away, [follow], r2.followups).map((a) => a.id)).toEqual([follow.id]);
     expect(posts.length).toBe(2);
     expect(threadKey('https://x.slack.com/archives/C9/p1700000000123456')).toBe('C9/1700000000.123456');
   });
@@ -253,10 +248,7 @@ describe('afterScan', () => {
       status: 'skipped',
       why: 'second ask within 3 days of a holding note',
     });
-    expect(toPush('away', away, ['ai-help'], asks, r.followups).map((a) => a.title)).toEqual([
-      'Answer u1',
-      'Answer u3',
-    ]);
+    expect(toPush('away', away, asks, r.followups).map((a) => a.title)).toEqual(['Answer u1', 'Answer u3']);
   });
 
   test('a dry run logs instead of sending and leaves the task open', async () => {
@@ -367,7 +359,7 @@ test('an answer Codex sent itself closes as Closed by Codex; a kept-open ask kee
   expect(closedByCodex(item('u1').tags, item('u1').text)).toEqual({
     label: 'Closed by Codex',
     reason: 'Autopilot replied',
-    url: url('u1') + '/reply',
+    url: `${url('u1')}/reply`,
   });
   expect(item('u2').status).toBe('suggested');
   expect(item('u2').tags).toBe('keep-open');
@@ -401,9 +393,9 @@ describe('replyNow', () => {
     posts.length = 0;
     expect(await replyNow(db, { enabled: true, dry_run: false }, askId(url('u1')), now, post)).toEqual({
       status: 'sent',
-      url: url('u1') + '/reply',
+      url: `${url('u1')}/reply`,
     });
-    expect(posts).toEqual([url('u1') + ': Will look at it.']);
+    expect(posts).toEqual([`${url('u1')}: Will look at it.`]);
     expect(db.prepare('SELECT tier FROM replies WHERE id = ?').get(askId(url('u1')))).toEqual({ tier: 'hold' });
     expect(db.prepare('SELECT status FROM items WHERE id = ?').get(askId(url('u1')))).toEqual({ status: 'done' });
     expect(await replyNow(db, { enabled: true, dry_run: false }, askId(url('u1')), now, post)).toEqual({
@@ -419,8 +411,8 @@ describe('replyNow', () => {
     posts.length = 0;
     expect(
       await replyNow(db, { enabled: true, dry_run: true }, askId(url('u1')), now, post, true, 'Edited on the phone.'),
-    ).toEqual({ status: 'sent', url: url('u1') + '/reply' });
-    expect(posts).toEqual([url('u1') + ': Edited on the phone.']);
+    ).toEqual({ status: 'sent', url: `${url('u1')}/reply` });
+    expect(posts).toEqual([`${url('u1')}: Edited on the phone.`]);
     expect(db.prepare('SELECT status, draft FROM items WHERE id = ?').get(askId(url('u1')))).toEqual({
       status: 'done',
       draft: 'Edited on the phone.',
@@ -615,7 +607,7 @@ describe('replyHistory', () => {
     put(db, 'f', { sent: 60, who: 'Other', text: 'other' });
     const r = replyHistory(db, 'PER');
     expect(r.map((x) => x.at)).toEqual([40, 30, 20]);
-    expect(r[0]!.line).toBe(`${'x'.repeat(119)}…`);
-    expect(r[1]!.line).toBe('first');
+    expect(r[0]?.line).toBe(`${'x'.repeat(119)}…`);
+    expect(r[1]?.line).toBe('first');
   });
 });

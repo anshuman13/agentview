@@ -124,7 +124,7 @@ export function matchHits(text: string | null | undefined, query: string): numbe
   for (const w of [...q.words, ...q.tags, ...q.people]) {
     const word = [...w];
     for (let i = 0; i + word.length <= chars.length; i++) {
-      if (word.every((c, j) => chars[i + j] === c)) word.forEach((_, j) => hits.add(i + j));
+      if (word.every((c, j) => chars[i + j] === c)) for (let j = 0; j < word.length; j++) hits.add(i + j);
     }
   }
   return [...hits].sort((a, b) => a - b);

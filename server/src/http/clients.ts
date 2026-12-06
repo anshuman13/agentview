@@ -57,7 +57,8 @@ export function createClients(host: Host, live: Live, ring: Ring, boot: number, 
 
   let viewersTimer: NodeJS.Timeout | null = null;
   function reportViewers() {
-    viewersTimer ??= setTimeout(() => {
+    if (viewersTimer) return;
+    viewersTimer = setTimeout(() => {
       viewersTimer = null;
       const counts: Record<string, number> = {};
       for (const c of clients) counts[c.view] = (counts[c.view] ?? 0) + 1;
@@ -75,7 +76,10 @@ export function createClients(host: Host, live: Live, ring: Ring, boot: number, 
     live.lastViewed = id;
     reportViewers();
     // No chat open: the client gets the live list and opens one through a command.
-    if (!id) return void (client.waiting = false);
+    if (!id) {
+      client.waiting = false;
+      return;
+    }
     host.call({ op: 'state', id, limit: ROW_WINDOW }, (err, state) => {
       if (client.view !== id) return;
       client.waiting = false;
@@ -91,7 +95,7 @@ export function createClients(host: Host, live: Live, ring: Ring, boot: number, 
     if (wanted && live.chats.get(chat)?.sessionId !== wanted)
       host.req<string>({ op: 'open', sessionId: wanted }).then(
         (c) => client.view === chat && view(client, c),
-        () => {},
+        () => undefined,
       );
     client.send({ type: 'live', chats: [...live.chats.values()] });
     client.send(runsMessage());

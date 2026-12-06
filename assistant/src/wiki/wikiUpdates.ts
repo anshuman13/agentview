@@ -250,25 +250,29 @@ async function decide(profile: Profile, o: Origin, found: Candidate[], examples:
 // one that fails otherwise is tried again on the next runs, up to MAX_TRIES in all.
 export async function proposeWikiUpdates(db: Database, now = Date.now(), ask = decide) {
   let saved = 0;
-  for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) {
-    // An origin is marked done after it happened, so a mark older than the window is never looked up again.
-    pruneMeta(db, `wikiupdate:${profile}:`, now - WITHIN);
-    const history = proposalHistory(db, profile);
-    const examples = examplesFor(history, 'update');
-    const gate = proposalRun(history, 'update');
-    for (const o of pendingOrigins(db, profile, now).slice(0, 5)) {
-      const found = candidates(db, profile, o);
-      try {
-        if (found.length)
-          saved += saveUpdates(db, profile, o, found, await ask(profile, o, found, examples), gate, now);
-      } catch (err) {
-        console.error(`wiki updates ${profile}:`, errText(err));
-        if (isLimited(ACCOUNT_OF[profile])) break;
-        if (failed(db, profile, o.id) < MAX_TRIES) continue;
-      }
-      markDone(db, profile, o, now);
+  for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) saved += await proposeForProfile(db, profile, now, ask);
+  return saved;
+}
+
+// One profile's turn of proposeWikiUpdates, returning how many updates it saved.
+async function proposeForProfile(db: Database, profile: Profile, now: number, ask: typeof decide) {
+  let saved = 0;
+  // An origin is marked done after it happened, so a mark older than the window is never looked up again.
+  pruneMeta(db, `wikiupdate:${profile}:`, now - WITHIN);
+  const history = proposalHistory(db, profile);
+  const examples = examplesFor(history, 'update');
+  const gate = proposalRun(history, 'update');
+  for (const o of pendingOrigins(db, profile, now).slice(0, 5)) {
+    const found = candidates(db, profile, o);
+    try {
+      if (found.length) saved += saveUpdates(db, profile, o, found, await ask(profile, o, found, examples), gate, now);
+    } catch (err) {
+      console.error(`wiki updates ${profile}:`, errText(err));
+      if (isLimited(ACCOUNT_OF[profile])) break;
+      if (failed(db, profile, o.id) < MAX_TRIES) continue;
     }
-    gate.log();
+    markDone(db, profile, o, now);
   }
+  gate.log();
   return saved;
 }

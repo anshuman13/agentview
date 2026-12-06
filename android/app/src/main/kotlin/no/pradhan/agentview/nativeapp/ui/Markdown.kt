@@ -54,16 +54,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+private const val PARSED_CACHE_SIZE = 64
+
 // Opens a file path named in inline code or a link, at its line; set by a chat, so file paths elsewhere stay plain.
 val LocalOpenFile = staticCompositionLocalOf<((String, Int?) -> Unit)?> { null }
 
-// Types a shell command into the chat's terminal; set by a chat outside read-only mode, so code blocks elsewhere offer only Copy.
+// Types a shell command into the chat's terminal; set by a chat outside read-only mode, so code blocks elsewhere offer
+// only Copy.
 val LocalRunShell = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 // Colours a code block's text by its language; the app shell provides it so ui needs no feature code.
 val LocalCodeColors = staticCompositionLocalOf<(@Composable (text: String, lang: String) -> AnnotatedString)?> { null }
 
-// Shows a closed mermaid block as a diagram card; set by a chat for assistant replies, so other Markdown keeps the code block.
+// Shows a closed mermaid block as a diagram card; set by a chat for assistant replies, so other Markdown keeps the code
+// block.
 val LocalDiagramCard = staticCompositionLocalOf<(@Composable (src: String) -> Unit)?> { null }
 
 // Shows a snack naming what was done, such as "Code copied"; set once by the app shell.
@@ -110,10 +114,12 @@ fun inlineText(inlines: List<Inline>): AnnotatedString {
 }
 
 const val MARKDOWN_STREAM_MS = 100L
-private val parsed = LruCache<String, List<MdBlock>>(64)
+private val parsed = LruCache<String, List<MdBlock>>(PARSED_CACHE_SIZE)
 
-// Parses off the main thread. While `streaming` the text is re-parsed at most every MARKDOWN_STREAM_MS; a finished message is parsed once.
-// `fresh` marks a message that arrived while its chat was showing: all its blocks count as new, so its opening words fade.
+// Parses off the main thread. While `streaming` the text is re-parsed at most every MARKDOWN_STREAM_MS; a finished
+// message is parsed once.
+// `fresh` marks a message that arrived while its chat was showing: all its blocks count as new, so its opening words
+// fade.
 @Composable
 fun Markdown(
     text: String,
@@ -129,7 +135,8 @@ fun Markdown(
             if (live) delay(last + MARKDOWN_STREAM_MS - System.currentTimeMillis())
             val (t, still) = latest
             last = System.currentTimeMillis()
-            value = parsed.get(t) ?: withContext(Dispatchers.Default) { parseMarkdown(t) }.also { if (!still) parsed.put(t, it) }
+            value = parsed.get(t)
+                ?: withContext(Dispatchers.Default) { parseMarkdown(t) }.also { if (!still) parsed.put(t, it) }
         }
     }
     val fade = streaming && !motionOff()

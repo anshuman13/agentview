@@ -21,7 +21,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// The VIX page's term structure (web/src/finance/Market.tsx): 9 days to 6 months, today and previous close, with the stress note.
+// The VIX page's term structure (web/src/finance/Market.tsx): 9 days to 6 months, today and previous close, with the
+// stress note.
 private val tnum = TextStyle(fontFeatureSettings = "tnum")
 private val NUM = NumberFormat.getNumberInstance(Locale.forLanguageTag("nb-NO")).apply {
     minimumFractionDigits = 2

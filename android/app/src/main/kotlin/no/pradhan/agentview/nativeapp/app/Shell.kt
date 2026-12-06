@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -136,7 +135,14 @@ private const val EXPANDED_MIN_DP = 840
 
 fun isExpanded(widthDp: Int) = widthDp >= EXPANDED_MIN_DP
 
-private class Dest(val label: String, val icon: String, val selected: Boolean, val badge: Int, val dot: Boolean = false, val onClick: () -> Unit)
+private class Dest(
+    val label: String,
+    val icon: String,
+    val selected: Boolean,
+    val badge: Int,
+    val dot: Boolean = false,
+    val onClick: () -> Unit
+)
 
 @Composable
 private fun DestIcon(d: Dest) = BadgedIcon(
@@ -174,7 +180,6 @@ private fun NavHostController.goTab(route: String) {
 private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
     val notice by hub.notice.collectAsStateWithLifecycle()
     val link by hub.link.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
     LaunchedEffect(notice) {
         notice?.let {
@@ -184,7 +189,8 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
     }
     LaunchedEffect(Unit) {
         hub.undoable.collectLatest { u ->
-            if (show(u.text, if (u.undo != null) "Undo" else null, u.ms) == ToastResult.ActionPerformed) u.undo?.invoke()
+            val action = if (u.undo != null) "Undo" else null
+            if (show(u.text, action, u.ms) == ToastResult.ActionPerformed) u.undo?.invoke()
         }
     }
     LaunchedEffect(link) {
@@ -233,7 +239,8 @@ private fun rememberDests(
             Tab.Sessions -> counts.chats
             else -> 0
         }
-        Dest(t.label, icon(t), (route == t.route || (t == Tab.Chat && inAgent)) && !more, badge, dot = t == Tab.Codex && counts.needsYou > 0) {
+        val selected = (route == t.route || (t == Tab.Chat && inAgent)) && !more
+        Dest(t.label, icon(t), selected, badge, dot = t == Tab.Codex && counts.needsYou > 0) {
             onMore(false)
             hub.track("tab:${t.name.lowercase()}")
             nav.goTab(t.route)
@@ -394,9 +401,9 @@ private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Un
         }
         SectionHeader("Workspace")
         Group {
-            moreTools(hidden).forEachIndexed { i, it ->
+            moreTools(hidden).forEachIndexed { i, tool ->
                 if (i > 0) Hairline(lead = true)
-                ListRow(it.label, leading = icon(it.icon, it.route), onClick = { go("more/${it.route}") })
+                ListRow(tool.label, leading = icon(tool.icon, tool.route), onClick = { go("more/${tool.route}") })
             }
         }
         SectionHeader("Tools")
@@ -445,14 +452,18 @@ fun App(hub: Hub) {
         AppScaffold(
             snack,
             bottomBar = {
-                // While writing in a chat the bar goes without animating once the keyboard covers it, and comes back the same way,
-                // so the chat's bottom edge follows the keyboard alone instead of the bar and the keyboard moving it in turn.
+                // While writing in a chat the bar goes without animating once the keyboard covers it, and comes back
+                // the same way,
+                // so the chat's bottom edge follows the keyboard alone instead of the bar and the keyboard moving it in
+                // turn.
                 if (!rail && !barUnderKeyboard) {
                     AnimatedVisibility(
                         visible = !navHidden && !isAgent(route),
                         modifier = Modifier.onSizeChanged { barHeight = it.height },
-                        enter = slideInVertically(tween(Tokens.dur * 2)) { it } + expandVertically(tween(Tokens.dur * 2)),
-                        exit = slideOutVertically(tween(Tokens.dur * 2)) { it } + shrinkVertically(tween(Tokens.dur * 2)),
+                        enter = slideInVertically(tween(Tokens.dur * 2)) { it } +
+                            expandVertically(tween(Tokens.dur * 2)),
+                        exit = slideOutVertically(tween(Tokens.dur * 2)) { it } +
+                            shrinkVertically(tween(Tokens.dur * 2)),
                     ) { PillTabBar(dests) }
                 }
             },
@@ -497,7 +508,7 @@ private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(2f).fillMaxHeight()) { SessionsScreen(hub, onOpen = {}) }
         Box(Modifier.width(Tokens.hairline).fillMaxHeight().background(av.border))
-        Box(Modifier.weight(3f).fillMaxHeight()) { ChatScreen(hub, onOpenAgent, onOpenWork) }
+        Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) { ChatScreen(hub, onOpenAgent, onOpenWork) }
     }
 }
 
@@ -543,3 +554,5 @@ private fun MorePage(m: MoreItem, hub: Hub, onBack: () -> Unit, onOrigin: () -> 
     "usage" -> UsageScreen(hub, onBack)
     else -> SettingsScreen(hub, onBack, onOrigin)
 }
+
+private const val CHAT_PANE_WEIGHT = 3f

@@ -23,10 +23,16 @@ fun drafted(r: Row) = !r.draft.isNullOrBlank()
 // assistant/src/jobs/rollover.ts STALE: a task rolled this often went back to review, and stays in Tasks.
 private const val ROLLED = 3
 
-// An ask is a Slack or Gmail row waiting for review; it lives in the reply queue only, so Up next, Today, Tasks and Needs you leave it out.
+// "Later today, 16:00" is offered until 15:00.
+private const val LATER_TODAY_HOUR = 16
+private const val LATER_TODAY_UNTIL = 15
+
+// An ask is a Slack or Gmail row waiting for review; it lives in the reply queue only, so Up next, Today, Tasks and
+// Needs you leave it out.
 fun queued(
     r: Row
-) = (r.source == "slack" || r.source == "gmail") && r.status == "suggested" && !r.deleted && !isSaid(r) && (r.rolls ?: 0) < ROLLED
+) = (r.source == "slack" || r.source == "gmail") && r.status == "suggested" && !r.deleted && !isSaid(r) &&
+    (r.rolls ?: 0) < ROLLED
 
 data class Check(val done: Boolean, val label: String)
 data class AskParts(val quote: String, val steps: List<Check>)
@@ -68,7 +74,8 @@ fun askParts(text: String?): AskParts {
     return AskParts(if (first < 0) t else lines.take(first).joinToString("\n").trim(), checkItems(t))
 }
 
-// What an ask row shows: the status line, the primary button and the More menu entries ("Snooze" stands for the snooze options).
+// What an ask row shows: the status line, the primary button and the More menu entries ("Snooze" stands for the snooze
+// options).
 fun askStatus(r: Row) = if (needsMine(r)) "Needs you" else if (drafted(r)) "Reply ready" else "No draft"
 private fun sendable(r: Row) = r.source == "slack" && drafted(r)
 fun askPrimary(r: Row) = if (sendable(r)) (if (needsMine(r)) "Approve" else "Send") else "Open"
@@ -148,10 +155,10 @@ fun snoozeOptions(now: Long, profile: String): List<SnoozeOption> {
     ).format(Instant.ofEpochMilli(next).atZone(codexZone))
     return listOfNotNull(
         SnoozeOption(SNOOZES[0].label, SNOOZES[0].at(now, profile)),
-        if (hourOf(now) < 15) {
+        if (hourOf(now) < LATER_TODAY_UNTIL) {
             SnoozeOption(
                 "Later today, 16:00",
-                atHour(Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate(), 16)
+                atHour(Instant.ofEpochMilli(now).atZone(codexZone).toLocalDate(), LATER_TODAY_HOUR)
             )
         } else {
             null
@@ -245,7 +252,8 @@ fun ymd(t: Long): String = DateTimeFormatter.ISO_LOCAL_DATE.format(Instant.ofEpo
 
 fun ignoredToday(briefs: List<Row>, profile: String?, now: Long): List<Ignored> {
     val day = ymd(now)
-    return briefs.filter { !it.deleted && it.str("kind") == "slack-ignored" && matchesProfile(profile, it) }.flatMap { b ->
+    val ignored = briefs.filter { !it.deleted && it.str("kind") == "slack-ignored" && matchesProfile(profile, it) }
+    return ignored.flatMap { b ->
         try { protocolJson.decodeFromString(ListSerializer(Ignored.serializer()), b.str("rows") ?: "[]") } catch (
             e: Exception
         ) { emptyList() }

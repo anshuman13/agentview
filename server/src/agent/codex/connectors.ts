@@ -23,7 +23,7 @@ export function appConnector(app: AppInfo, installed?: InstalledApp): Connector 
     name: app.name,
     status,
     enabled,
-    ...(needsAuth && { signInUrl: app.installUrl! }),
+    ...(needsAuth && app.installUrl && { signInUrl: app.installUrl }),
     ...(app.logoUrl && { icon: app.logoUrl }),
   };
 }

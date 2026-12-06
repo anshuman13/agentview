@@ -71,20 +71,30 @@ export function parseFlowchart(src: string): Flowchart | null {
   for (const statement of lines.slice(1).flatMap((l) => l.split(';'))) {
     const line = statement.trim();
     if (!line || SKIP.test(line)) continue;
-    let node = readNode(line);
-    if (!node) continue;
-    seen(node);
-    for (;;) {
-      const arrow = readArrow(node.rest);
-      if (!arrow) break;
-      const next = readNode(arrow.rest);
-      if (!next) break;
-      seen(next);
-      edges.push({ from: node.id, to: next.id, label: arrow.label });
-      node = next;
-    }
+    const chain = readChain(line);
+    for (const n of chain.nodes) seen(n);
+    edges.push(...chain.edges);
   }
   return { nodes: [...labels].map(([id, label]) => ({ id, label })), edges };
+}
+
+// The nodes, in order, and edges of one statement such as "A --> B -- text --> C"; none when it does not start with a node.
+function readChain(line: string) {
+  const nodes: { id: string; label?: string }[] = [];
+  const edges: DiagramEdge[] = [];
+  let node = readNode(line);
+  if (!node) return { nodes, edges };
+  nodes.push(node);
+  for (;;) {
+    const arrow = readArrow(node.rest);
+    if (!arrow) break;
+    const next = readNode(arrow.rest);
+    if (!next) break;
+    nodes.push(next);
+    edges.push({ from: node.id, to: next.id, label: arrow.label });
+    node = next;
+  }
+  return { nodes, edges };
 }
 
 const edgeKey = (e: DiagramEdge) => `${e.from}\u0000${e.to}\u0000${e.label}`;
@@ -100,9 +110,10 @@ export function diagramChanges(before: string, after: string): DiagramChanges | 
   return {
     removedNodes: a.nodes.filter((n) => !now.has(n.id)),
     addedNodes: b.nodes.filter((n) => !was.has(n.id)),
-    renamedNodes: b.nodes
-      .filter((n) => was.has(n.id) && was.get(n.id) !== n.label)
-      .map((n) => ({ id: n.id, from: was.get(n.id)!, to: n.label })),
+    renamedNodes: b.nodes.flatMap((n) => {
+      const from = was.get(n.id);
+      return from !== undefined && from !== n.label ? [{ id: n.id, from, to: n.label }] : [];
+    }),
     removedEdges: a.edges.filter((e) => !newEdges.has(edgeKey(e))),
     addedEdges: b.edges.filter((e) => !oldEdges.has(edgeKey(e))),
   };
@@ -116,8 +127,8 @@ export function diagramEditPrompt(before: string, after: string) {
   const c = diagramChanges(before, after);
   if (!c || !hasDiagramChanges(c))
     return `Here is the diagram as I want it. Change the code to match it.\n\n${block(after)}`;
-  const was = new Map(parseFlowchart(before)!.nodes.map((n) => [n.id, n.label]));
-  const now = new Map(parseFlowchart(after)!.nodes.map((n) => [n.id, n.label]));
+  const was = new Map((parseFlowchart(before)?.nodes ?? []).map((n) => [n.id, n.label]));
+  const now = new Map((parseFlowchart(after)?.nodes ?? []).map((n) => [n.id, n.label]));
   const removed = new Set(c.removedNodes.map((n) => n.id));
   const used = new Set<DiagramEdge>();
   const lines = [

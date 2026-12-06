@@ -139,6 +139,59 @@ export const actionId = (meeting: string, title: string) =>
 
 const STATUS = { me: 'open', maybe: 'suggested', nobody: 'unassigned' } as const;
 
+// What saving notes shares between meetings: the item lookup, the items seen before and the changes so far.
+type NotesSave = {
+  profile: Profile;
+  now: number;
+  has: ReturnType<Database['prepare']>;
+  seen: ReturnType<typeof seenItems>;
+  changes: Change[];
+};
+
+// Adds one action of a meeting: a task that exists only becomes mine when it waited and the read is sure; a new one is
+// added unless it matches a task already tracked.
+function addAction(s: NotesSave, n: MeetingNotes, people: string | null, a: MeetingNotes['actions'][number]) {
+  const { profile, now } = s;
+  const id = actionId(n.id, a.title);
+  const old = s.has.get(profile, id) as { status: string | null } | null;
+  if (old) {
+    if (a.owner === 'me' && (old.status === 'suggested' || old.status === 'unassigned'))
+      s.changes.push({ table: 'items', id, profile, updated_at: now, fields: { status: 'open' } });
+    return;
+  }
+  if (s.seen.known(id, a.title, null)) return;
+  const status = STATUS[a.owner] ?? 'suggested';
+  if (status !== 'unassigned') s.seen.add(id, a.title, null);
+  const due = dueAt(a.due);
+  s.changes.push({
+    table: 'items',
+    id,
+    profile,
+    updated_at: now,
+    fields: {
+      title: a.title.trim(),
+      text: a.context.trim() || null,
+      source: 'action',
+      source_url: n.doc_url || null,
+      people,
+      at: Number.isFinite(due) ? due : null,
+      status,
+      meeting_id: n.id,
+    },
+  });
+}
+
+// The meeting fields one read writes; the transcript waits while the meeting has not ended.
+function notesFields(n: MeetingNotes, endsAt: number | null, now: number) {
+  return {
+    summary: n.summary.trim(),
+    room: n.room?.trim() || null,
+    others: JSON.stringify(n.others ?? []),
+    transcript: (endsAt ?? 0) <= now ? 'done' : 'waiting',
+    ...(n.decisions && { decisions: JSON.stringify(n.decisions.map((d) => d.trim()).filter(Boolean)) }),
+  };
+}
+
 // Writes the summary and adds the actions as tasks linked to the meeting: mine go to Today, probable ones wait for me
 // to keep or dismiss them, and ones nobody took stay on the meeting. A task that exists is left alone, so one I finished
 // or dismissed does not come back; a suggested or unassigned one becomes mine when a later read is sure. A new action that
@@ -151,53 +204,13 @@ export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[],
   );
   const has = db.prepare('SELECT status FROM items WHERE profile = ? AND id = ? AND deleted = 0');
   const changes: Change[] = [];
+  const save: NotesSave = { profile, now, has, seen, changes };
   for (const n of found) {
     const m = row.get(profile, n.id) as { title: string | null; ends_at: number | null; twin: number } | null;
     if (!m || !n.summary.trim()) continue;
-    changes.push({
-      table: 'meetings',
-      id: n.id,
-      profile,
-      updated_at: now,
-      fields: {
-        summary: n.summary.trim(),
-        room: n.room?.trim() || null,
-        others: JSON.stringify(n.others ?? []),
-        transcript: (m.ends_at ?? 0) <= now ? 'done' : 'waiting',
-        ...(n.decisions && { decisions: JSON.stringify(n.decisions.map((d) => d.trim()).filter(Boolean)) }),
-      },
-    });
+    changes.push({ table: 'meetings', id: n.id, profile, updated_at: now, fields: notesFields(n, m.ends_at, now) });
     if (m.twin) continue;
-    for (const a of n.actions) {
-      if (!a.title.trim()) continue;
-      const id = actionId(n.id, a.title);
-      const old = has.get(profile, id) as { status: string | null } | null;
-      if (old) {
-        if (a.owner === 'me' && (old.status === 'suggested' || old.status === 'unassigned'))
-          changes.push({ table: 'items', id, profile, updated_at: now, fields: { status: 'open' } });
-        continue;
-      }
-      if (seen.known(id, a.title, null)) continue;
-      const status = STATUS[a.owner] ?? 'suggested';
-      if (status !== 'unassigned') seen.add(id, a.title, null);
-      const due = dueAt(a.due);
-      changes.push({
-        table: 'items',
-        id,
-        profile,
-        updated_at: now,
-        fields: {
-          title: a.title.trim(),
-          text: a.context.trim() || null,
-          source: 'action',
-          source_url: n.doc_url || null,
-          people: m.title,
-          at: Number.isFinite(due) ? due : null,
-          status,
-          meeting_id: n.id,
-        },
-      });
-    }
+    for (const a of n.actions) if (a.title.trim()) addAction(save, n, m.title, a);
   }
   return applyChanges(db, changes).applied;
 }
@@ -302,7 +315,9 @@ export function saveTranscripts(
   const put = db.prepare(
     'INSERT OR REPLACE INTO transcripts (profile, id, doc, text, folded, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
   );
-  db.transaction(() => found.forEach((t) => put.run(profile, t.id, t.doc, t.text, t.text.toLowerCase(), now)))();
+  db.transaction(() => {
+    for (const t of found) put.run(profile, t.id, t.doc, t.text, t.text.toLowerCase(), now);
+  })();
 }
 
 export function transcriptText(db: Database, profile: Profile, id: string) {
@@ -331,18 +346,22 @@ export function searchTranscripts(db: Database, query: string, profile?: Profile
 // Transcript markdown as read: links keep their text, and emphasis, heading and list marks go.
 const plain = (text: string) => text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+|^#+\s*|^\s*[-*]\s+/gm, '');
 
+// readable() swaps each escaped character for its index between NUL marks while the other rules run, then puts it back.
+const KEPT_MARK = String.fromCharCode(0);
+const KEPT_INDEX = new RegExp(`${KEPT_MARK}(\\d+)${KEPT_MARK}`, 'g');
+
 // Transcript markdown for reading: links keep their text, list marks become bullets, emphasis, heading marks and
 // backslash escapes go, and runs of blank lines shrink to one.
 export function readable(text: string) {
   const kept: string[] = [];
   return text
-    .replace(/\\([\\`*_{}[\]()#+\-.!&>|~])/g, (_, c: string) => `\u0000${kept.push(c) - 1}\u0000`)
+    .replace(/\\([\\`*_{}[\]()#+\-.!&>|~])/g, (_, c: string) => `${KEPT_MARK}${kept.push(c) - 1}${KEPT_MARK}`)
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^(\s*)[-*+]\s+/gm, '$1• ')
     .replace(/\*+|^#+\s*/gm, '')
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
-    .replace(/\u0000(\d+)\u0000/g, (_, i: string) => kept[Number(i)]);
+    .replace(KEPT_INDEX, (_, i: string) => kept[Number(i)]);
 }
 
 const formatLines = (instructions: string) =>

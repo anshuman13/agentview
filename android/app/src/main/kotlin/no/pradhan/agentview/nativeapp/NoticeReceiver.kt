@@ -29,7 +29,8 @@ class NoticeReceiver : BroadcastReceiver() {
         val chat = intent.getStringExtra(EXTRA_CHAT) ?: return
         val id = intent.getIntExtra(EXTRA_NOTICE_ID, 0)
         val channel = intent.getStringExtra(EXTRA_CHANNEL) ?: NoticeKind.Approval.channel
-        val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_REPLY)?.toString() ?: intent.getStringExtra(EXTRA_ANSWER).orEmpty()
+        val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_REPLY)?.toString()
+            ?: intent.getStringExtra(EXTRA_ANSWER).orEmpty()
         val requestId = intent.getStringExtra(EXTRA_REQUEST).orEmpty()
         val readOnly = AppState.readOnly || intent.getBooleanExtra(EXTRA_READONLY, false)
         val origin = context.getSharedPreferences("agentview", 0).getString("origin", null) ?: DEFAULT_ORIGIN

@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { log } from '../log.js';
 import type { AgentSession } from './session.js';
 
 export type Hook = { name: string; on: 'save' | 'stop'; glob?: string; prompt: string };
@@ -16,19 +17,23 @@ export function globMatch(glob: string, rel: string) {
   return new RegExp(`^${source}$`).test(rel);
 }
 
-export function parseHooks(raw: unknown, repo: string, bad: (line: string) => void = console.error): Hook[] {
+const isHook = (h: Partial<Hook> | null): h is Hook =>
+  typeof h?.name === 'string' &&
+  h.name !== '' &&
+  typeof h.prompt === 'string' &&
+  h.prompt !== '' &&
+  (h.on === 'save' || h.on === 'stop') &&
+  (h.glob === undefined || typeof h.glob === 'string');
+
+export function parseHooks(raw: unknown, repo: string, bad = (line: string) => log('hooks', line)): Hook[] {
   const list = (raw as Record<string, unknown> | null)?.[repo];
   if (!Array.isArray(list)) return [];
   return list.flatMap((h: Partial<Hook> | null, i) => {
-    const ok =
-      typeof h?.name === 'string' &&
-      h.name &&
-      typeof h.prompt === 'string' &&
-      h.prompt &&
-      (h.on === 'save' || h.on === 'stop') &&
-      (h.glob === undefined || typeof h.glob === 'string');
-    if (!ok) bad(`hooks.json: skipped invalid hook ${i} for ${repo}`);
-    return ok ? [{ name: h.name!, on: h.on!, prompt: h.prompt!, ...(h.glob !== undefined && { glob: h.glob }) }] : [];
+    if (!isHook(h)) {
+      bad(`hooks.json: skipped invalid hook ${i} for ${repo}`);
+      return [];
+    }
+    return [{ name: h.name, on: h.on, prompt: h.prompt, ...(h.glob !== undefined && { glob: h.glob }) }];
   });
 }
 

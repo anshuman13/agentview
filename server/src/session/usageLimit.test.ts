@@ -8,8 +8,8 @@ const fake = (build: { state: string } | undefined) => {
     id: 'c',
     runs: { buildFor: () => build },
     driver: { account: 'main', limitHit: () => 'alt', accounts: () => ['main', 'alt'] },
-    setSession: () => {},
-    system: () => {},
+    setSession: () => undefined,
+    system: () => undefined,
     sendPrompt: (t: string) => sent.push(t),
   };
   return { u: new UsageLimit(s as unknown as AgentSession), sent };

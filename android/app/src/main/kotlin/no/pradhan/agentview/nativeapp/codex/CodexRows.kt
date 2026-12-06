@@ -82,7 +82,8 @@ fun toJson(v: Any?): JsonElement = when (v) {
 }
 
 private fun timesOf(o: JsonElement?): Map<String, Long> =
-    (o as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.longOrNull?.let { k to it } }?.toMap() ?: emptyMap()
+    (o as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.longOrNull?.let { k to it } }?.toMap()
+        ?: emptyMap()
 
 fun parseRow(c: JsonObject): Row? {
     val table = c["table"]?.jsonPrimitive?.contentOrNull ?: return null
@@ -153,12 +154,14 @@ fun edited(row: Row, patch: Map<String, Any?>, now: Long): Row {
     return row.copy(f = f, times = times, deleted = deleted, updatedAt = maxOf(row.updatedAt, now), dirty = true)
 }
 
+private const val SPLIT_TITLE_MAX = 120
+
 fun splitTitle(text: String): Pair<String, String?> {
     val first = text.substringBefore('\n')
     val rest = text.substringAfter('\n', "")
-    if (first.length <= 120) return first to rest.trim().ifEmpty { null }
-    val space = first.lastIndexOf(' ', 120)
-    val cut = if (space > 0) space else 120
+    if (first.length <= SPLIT_TITLE_MAX) return first to rest.trim().ifEmpty { null }
+    val space = first.lastIndexOf(' ', SPLIT_TITLE_MAX)
+    val cut = if (space > 0) space else SPLIT_TITLE_MAX
     return first.substring(0, cut) to (first.substring(cut).trim() + "\n" + rest).trim().ifEmpty { null }
 }
 

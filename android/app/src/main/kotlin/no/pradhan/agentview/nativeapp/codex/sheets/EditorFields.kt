@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PRIORITIES
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SNOOZES
@@ -54,12 +55,18 @@ import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 
-// The field sections of the task editor sheet (EditorSheet in CodexSheets.kt); the logic they show lives in CodexLogic.kt.
+private const val QUARTER_HOUR = 15L
+private const val HALF_HOUR = 30L
+private const val HOUR = 60L
+private const val TWO_HOURS = 120L
+
+// The field sections of the task editor sheet (EditorSheet in CodexSheets.kt); the logic they show lives in
+// CodexLogic.kt.
 
 @Composable
 internal fun RelatedSection(items: List<Row>, meetings: List<Row>, row: Row, now: Long, onMeeting: (Row) -> Unit) {
     val uri = LocalUriHandler.current
-    val related = remember(items, meetings, row.key, row.title, row.text, row.people, now / 60_000) {
+    val related = remember(items, meetings, row.key, row.title, row.text, row.people, now / MINUTE_MS) {
         relatedToTask(items, meetings, row, now)
     }
     if (related.isNotEmpty()) {
@@ -116,7 +123,7 @@ internal fun DueField(row: Row, now: Long, readOnly: Boolean, actions: TaskActio
 internal fun SnoozeField(row: Row, meetings: List<Row>, now: Long, actions: TaskActions) {
     FieldLabel("Snooze")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        val free = remember(meetings, row.profile, now / 60_000) { freeTimes(meetings, row.profile, now) }
+        val free = remember(meetings, row.profile, now / MINUTE_MS) { freeTimes(meetings, row.profile, now) }
         free.forEach { (label, at) -> Chip("$label · ${whenText(at, now)}", { actions.snooze(row, at) }) }
         SNOOZES.forEach { s ->
             val at = s.at(now, row.profile)
@@ -170,7 +177,7 @@ internal fun EstimateField(row: Row, title: String, items: List<Row>, onTitle: (
                 onTitle(withEstimateText(title, suggested))
             }, on = true)
         }
-        listOf(15L, 30L, 60L, 120L).forEach { n ->
+        listOf(QUARTER_HOUR, HALF_HOUR, HOUR, TWO_HOURS).forEach { n ->
             Chip(
                 minutesText(n),
                 if (title.isBlank()) {
@@ -261,7 +268,7 @@ internal fun TimeSpentField(row: Row, actions: TaskActions) {
     val spent = row.long("spent") ?: 0L
     FieldLabel(if (spent > 0) "Time spent · ${minutesText(spent)}" else "Time spent")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        listOf(15L, 30L, 60L).forEach { n -> Chip("+${minutesText(n)}", { actions.logTime(row, n) }) }
+        listOf(QUARTER_HOUR, HALF_HOUR, HOUR).forEach { n -> Chip("+${minutesText(n)}", { actions.logTime(row, n) }) }
     }
 }
 

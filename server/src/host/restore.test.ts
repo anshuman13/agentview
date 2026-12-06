@@ -1,9 +1,11 @@
 import { expect, it } from 'bun:test';
+import type { ChatEvent } from '../../../shared/protocol.js';
+import type { AgentSession } from '../session/session.js';
 import { resumePrompt } from '../session/resume.js';
 import { Runs } from '../session/build/runs.js';
 import { busyWhy, crashSaved, parseSaved, runningAgents, stoppedOf } from './restore.js';
 
-const events: any[] = [
+const events: ChatEvent[] = [
   { id: 'w1', kind: 'tool_use', name: 'Workflow', input: { scriptPath: '/p/build.js' }, summary: '', at: 0 },
   { id: 'r1', kind: 'tool_result', toolUseId: 'w1', text: 'Started.\nRun ID: wf_abc', isError: false, at: 0 },
 ];
@@ -65,12 +67,12 @@ it('lists running agents oldest first and leaves out ended ones', () => {
   });
   const chat = {
     state: { events: [agent('b', 'running', 20, 'build'), agent('x', 'done', 5), agent('a', 'running', 10)] },
-  } as any;
+  } as unknown as AgentSession;
   expect(runningAgents(chat)).toEqual([
     { id: 'a', description: 'a', type: 'implementer', startedAt: 10 },
     { id: 'b', description: 'b', type: 'implementer', group: 'build', startedAt: 20 },
   ]);
-  expect(runningAgents({ state: { events: [agent('x', 'done', 5)] } } as any)).toEqual([]);
+  expect(runningAgents({ state: { events: [agent('x', 'done', 5)] } } as unknown as AgentSession)).toEqual([]);
 });
 
 it('returns null for input that is not a saved chat list', () => {
@@ -101,7 +103,10 @@ it('says why a busy chat holds a restart', () => {
     events = [] as unknown[],
     tasks = [] as unknown[],
   } = {}) =>
-    ({ state: { session: { running, compacting }, pending, events }, driver: { runningTasks: () => tasks } }) as any;
+    ({
+      state: { session: { running, compacting }, pending, events },
+      driver: { runningTasks: () => tasks },
+    }) as unknown as AgentSession;
   expect(busyWhy(chat(), false)).toBeUndefined();
   expect(busyWhy(chat({ running: true }), false)).toBe('turn running');
   expect(busyWhy(chat({ compacting: true }), false)).toBe('turn running');

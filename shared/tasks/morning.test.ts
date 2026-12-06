@@ -52,6 +52,6 @@ for (const c of live.cases) {
       starts_at: at(m.starts_at),
       ends_at: at(m.ends_at),
     }));
-    expect(liveMorning(parseMorningRows(JSON.stringify(c.rows)), c.items, meetings, at(c.now)!)).toEqual(c.out);
+    expect(liveMorning(parseMorningRows(JSON.stringify(c.rows)), c.items, meetings, at(c.now) ?? 0)).toEqual(c.out);
   });
 }

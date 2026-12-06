@@ -22,7 +22,8 @@ import java.io.File
 import kotlin.coroutines.EmptyCoroutineContext
 
 private fun change(id: String, title: String, status: String, t: Long, version: Int, table: String = "items") =
-    """{"table":"$table","id":"$id","profile":"work","deleted":false,"updated_at":$t,"version":$version,"fields":{"title":"$title","status":"$status","at":null},"field_times":{"title":$t,"status":$t,"at":$t}}"""
+    """{"table":"$table","id":"$id","profile":"work","deleted":false,"updated_at":$t,"version":$version,""" +
+        """"fields":{"title":"$title","status":"$status","at":null},"field_times":{"title":$t,"status":$t,"at":$t}}"""
 
 private fun reply(version: Int, vararg changes: String, more: Boolean = false, rejected: String = "[]") =
     """{"version":$version,"hasMore":$more,"rejected":$rejected,"changes":[${changes.joinToString(",")}]}"""
@@ -149,7 +150,10 @@ class CodexStoreTest {
         advanceUntilIdle()
         s.sync()
         s.update(s.state.value.items[1], mapOf("title" to "y"))
-        fake.pushReply = reply(6, rejected = """[{"table":"items","id":"a","reason":"no a"},{"table":"items","id":"b","reason":"no b"}]""")
+        fake.pushReply = reply(
+            6,
+            rejected = """[{"table":"items","id":"a","reason":"no a"},{"table":"items","id":"b","reason":"no b"}]"""
+        )
         advanceUntilIdle()
         assertEquals(listOf("1 change not synced, edit it to retry"), notices)
         assertEquals("1 change rejected: no b", s.state.value.error)

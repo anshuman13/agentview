@@ -4,6 +4,29 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
+private const val BRIGHT_OFFSET = 8
+private const val CSI_PARAM_FIRST = 0x20
+private const val TAB_WIDTH = 8
+private const val FIRST_PRINTABLE = 0x20
+private const val SGR_DEFAULT_FG = 39
+private const val SGR_FG_FIRST = 30
+private const val SGR_FG_LAST = 37
+private const val SGR_BRIGHT_FG_FIRST = 90
+private const val SGR_BRIGHT_FG_LAST = 97
+private const val SGR_FG_EXTENDED = 38
+private const val SGR_BG_EXTENDED = 48
+private const val SGR_EXT_INDEXED = 5
+private const val INDEXED_BASIC_COLORS = 16
+private const val SGR_EXT_RGB_ARGS = 4
+private const val CSI_PARAM_LAST = 0x3f
+private const val DEL_CODE = 0x7f
+private const val TERM_GONE_CODE = 4404
+private const val TERM_RETRY_1_MS = 1000L
+private const val TERM_RETRY_2_MS = 2000L
+private const val TERM_RETRY_3_MS = 4000L
+private const val TERM_RETRY_4_MS = 8000L
+private const val TERM_RETRY_MAX_MS = 10000L
+
 // A read view of a shell: enough of a VT100 to show prompts, output, colours and line edits.
 // A colour is -1 for the default or 0..15 for the ANSI palette.
 data class TermRun(val start: Int, val end: Int, val color: Int)
@@ -87,20 +110,26 @@ class TermScreen(private val max: Int = 3000) {
         val ps = params.ifEmpty { listOf(0) }
         while (i < ps.size) {
             when (val p = ps[i]) {
-                0, 39 -> color = -1
-                in 30..37 -> color = p - 30
-                in 90..97 -> color = p - 90 + 8
-                38 -> {
-                    if (ps.getOrNull(i + 1) == 5) {
+                0, SGR_DEFAULT_FG -> color = -1
+                in SGR_FG_FIRST..SGR_FG_LAST -> color = p - SGR_FG_FIRST
+                in SGR_BRIGHT_FG_FIRST..SGR_BRIGHT_FG_LAST -> color = p - SGR_BRIGHT_FG_FIRST + BRIGHT_OFFSET
+                SGR_FG_EXTENDED -> {
+                    if (ps.getOrNull(i + 1) == SGR_EXT_INDEXED) {
                         val n = ps.getOrNull(i + 2) ?: 0
-                        color = if (n < 16) n else -1
+                        color = if (n < INDEXED_BASIC_COLORS) n else -1
                         i += 2
                     } else if (ps.getOrNull(i + 1) == 2) {
                         color = -1
-                        i += 4
+                        i += SGR_EXT_RGB_ARGS
                     }
                 }
-                48 -> i += if (ps.getOrNull(i + 1) == 5) 2 else if (ps.getOrNull(i + 1) == 2) 4 else 0
+                SGR_BG_EXTENDED -> i += if (ps.getOrNull(i + 1) == SGR_EXT_INDEXED) {
+                    2
+                } else if (ps.getOrNull(i + 1) == 2) {
+                    SGR_EXT_RGB_ARGS
+                } else {
+                    0
+                }
             }
             i++
         }
@@ -194,7 +223,7 @@ class TermScreen(private val max: Int = 3000) {
                     when (s[i + 1]) {
                         '[' -> {
                             var j = i + 2
-                            while (j < s.length && s[j].code in 0x20..0x3f) j++
+                            while (j < s.length && s[j].code in CSI_PARAM_FIRST..CSI_PARAM_LAST) j++
                             if (j >= s.length) {
                                 pending = s.substring(i)
                                 return
@@ -204,7 +233,11 @@ class TermScreen(private val max: Int = 3000) {
                         }
                         ']', 'P', '_', '^' -> {
                             var j = i + 2
-                            while (j < s.length && s[j] != '\u0007' && !(s[j] == '\u001b' && s.getOrNull(j + 1) == '\\')) j++
+                            while (j < s.length && s[j] != '\u0007' &&
+                                !(s[j] == '\u001b' && s.getOrNull(j + 1) == '\\')
+                            ) {
+                                j++
+                            }
                             if (j >= s.length) {
                                 pending = s.substring(i)
                                 return
@@ -223,8 +256,8 @@ class TermScreen(private val max: Int = 3000) {
                 }
                 c == '\r' -> col = 0
                 c == '\b' -> col = maxOf(0, col - 1)
-                c == '\t' -> repeat(8 - col % 8) { put(' ') }
-                c.code < 0x20 || c.code == 0x7f -> Unit
+                c == '\t' -> repeat(TAB_WIDTH - col % TAB_WIDTH) { put(' ') }
+                c.code < FIRST_PRINTABLE || c.code == DEL_CODE -> Unit
                 else -> put(c)
             }
             i++
@@ -271,7 +304,8 @@ fun parseTerms(body: String): List<TermTab> = protocolJson.decodeFromString(
 
 fun wsOrigin(origin: String) = origin.replaceFirst(Regex("^http"), "ws")
 
-// web/src/workspace/terminal/termReconnect.ts: 4404 means the terminal is gone, anything else retries with a growing delay.
-fun termGone(code: Int) = code == 4404
-private val DELAYS = listOf(1000L, 2000L, 4000L, 8000L, 10000L)
+// web/src/workspace/terminal/termReconnect.ts: 4404 means the terminal is gone, anything else retries with a growing
+// delay.
+fun termGone(code: Int) = code == TERM_GONE_CODE
+private val DELAYS = listOf(TERM_RETRY_1_MS, TERM_RETRY_2_MS, TERM_RETRY_3_MS, TERM_RETRY_4_MS, TERM_RETRY_MAX_MS)
 fun termDelay(attempt: Int) = DELAYS[minOf(attempt, DELAYS.size - 1)]

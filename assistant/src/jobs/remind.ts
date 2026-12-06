@@ -43,23 +43,26 @@ const clip = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n - 1)}…` : 
 // Same rule as the web: sentences ending in "?" and bullets under a "Questions" heading.
 function questionsIn(...texts: (string | null)[]) {
   const out: string[] = [];
-  for (const text of texts) {
-    let under = false;
-    for (const raw of (text ?? '').split('\n')) {
-      const line = raw.trim();
-      if (!line) continue;
-      const bullet = /^([-*\u2022]|\d+[.)])\s+/.test(line);
-      const plain = line
-        .replace(/^([-*\u2022]|\d+[.)]|#+)\s+/, '')
-        .replace(/\*+/g, '')
-        .replace(/\S+:\/\/\S+/g, '')
-        .trim();
-      if (!bullet) under = /^(open )?questions:?$/i.test(plain);
-      const found = under && bullet ? [plain] : plain.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((x) => x.endsWith('?'));
-      for (const q of found.map((x) => x.trim()).filter((x) => x.length > 1)) if (!out.includes(q)) out.push(q);
-    }
-  }
+  for (const text of texts) addQuestions(text, out);
   return out;
+}
+
+// Adds the questions of one text to out, skipping ones already there; a "Questions" heading applies within its text.
+function addQuestions(text: string | null, out: string[]) {
+  let under = false;
+  for (const raw of (text ?? '').split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    const bullet = /^([-*\u2022]|\d+[.)])\s+/.test(line);
+    const plain = line
+      .replace(/^([-*\u2022]|\d+[.)]|#+)\s+/, '')
+      .replace(/\*+/g, '')
+      .replace(/\S+:\/\/\S+/g, '')
+      .trim();
+    if (!bullet) under = /^(open )?questions:?$/i.test(plain);
+    const found = under && bullet ? [plain] : plain.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((x) => x.endsWith('?'));
+    for (const q of found.map((x) => x.trim()).filter((x) => x.length > 1)) if (!out.includes(q)) out.push(q);
+  }
 }
 
 // The app makes the next copy of a repeating task when it is done, so a reminder offers no Done for one.
@@ -94,6 +97,12 @@ export function snoozeTask(db: Database, profile: Profile, id: string, now = Dat
 // has left me actions, and one when a task falls due. A meeting with nothing for me gets no nudge.
 export function dueReminders(db: Database, now = Date.now()): Reminder[] {
   const sent = (key: string) => getMeta(db, `remind:${key}`) != null;
+  return [...meetingReminders(db, now, sent), ...actionReminders(db, now, sent), ...taskReminders(db, now, sent)];
+}
+
+type Sent = (key: string) => boolean;
+
+function meetingReminders(db: Database, now: number, sent: Sent): Reminder[] {
   const out: Reminder[] = [];
   const soon = (
     db
@@ -107,48 +116,59 @@ export function dueReminders(db: Database, now = Date.now()): Reminder[] {
     const key = `start:${m.id}:${m.starts_at}`;
     if (seen.has(key) || sent(key)) continue;
     seen.add(key);
-    const mins = Math.round((m.starts_at! - now) / 60_000);
-    const open = db
-      .prepare(
-        "SELECT title, text FROM items WHERE deleted = 0 AND status = 'open' AND profile = ? AND meeting_id IN (SELECT id FROM meetings WHERE profile = ? AND title = ? AND id != ?)",
-      )
-      .all(m.profile, m.profile, m.title, m.id) as { title: string | null; text: string | null }[];
-    const people = (() => {
-      try {
-        return (JSON.parse(m.people ?? '[]') as string[]).join(', ');
-      } catch {
-        return m.people;
-      }
-    })();
-    const prev = db
-      .prepare(
-        'SELECT summary, notes, decisions FROM meetings WHERE deleted = 0 AND profile = ? AND title = ? AND id != ? AND starts_at < ? ORDER BY starts_at DESC LIMIT 1',
-      )
-      .get(m.profile, m.title, m.id, m.starts_at) as {
-      summary: string | null;
-      notes: string | null;
-      decisions: string | null;
-    } | null;
-    const decided = prev ? textList(prev.decisions) : [];
-    const questions = prev ? questionsIn(prev.summary, prev.notes) : [];
-    const url = webUrl(m.calendar_url);
-    if (!open.length && !decided.length && !questions.length && !url) continue;
-    const body = [
-      people && `With ${people}`,
-      section('Open from last time', open.map(shownTitle)),
-      section('Decided last time', decided),
-      section('Open questions', questions),
-    ]
-      .filter(Boolean)
-      .join('\n');
-    out.push({
-      key,
-      title: `${m.title ?? 'Meeting'} ${mins < 1 ? 'starts now' : `in ${mins} min`}`,
-      body,
-      url: url ?? '',
-      actions: url ? `view, Open, ${url}` : '',
-    });
+    const reminder = meetingReminder(db, m, key, now);
+    if (reminder) out.push(reminder);
   }
+  return out;
+}
+
+// The heads-up for one meeting, or null when it has nothing to prep.
+function meetingReminder(db: Database, m: Meeting, key: string, now: number): Reminder | null {
+  const mins = Math.round(((m.starts_at ?? 0) - now) / 60_000);
+  const open = db
+    .prepare(
+      "SELECT title, text FROM items WHERE deleted = 0 AND status = 'open' AND profile = ? AND meeting_id IN (SELECT id FROM meetings WHERE profile = ? AND title = ? AND id != ?)",
+    )
+    .all(m.profile, m.profile, m.title, m.id) as { title: string | null; text: string | null }[];
+  const people = (() => {
+    try {
+      return (JSON.parse(m.people ?? '[]') as string[]).join(', ');
+    } catch {
+      return m.people;
+    }
+  })();
+  const prev = db
+    .prepare(
+      'SELECT summary, notes, decisions FROM meetings WHERE deleted = 0 AND profile = ? AND title = ? AND id != ? AND starts_at < ? ORDER BY starts_at DESC LIMIT 1',
+    )
+    .get(m.profile, m.title, m.id, m.starts_at) as {
+    summary: string | null;
+    notes: string | null;
+    decisions: string | null;
+  } | null;
+  const decided = prev ? textList(prev.decisions) : [];
+  const questions = prev ? questionsIn(prev.summary, prev.notes) : [];
+  const url = webUrl(m.calendar_url);
+  if (!open.length && !decided.length && !questions.length && !url) return null;
+  const body = [
+    people && `With ${people}`,
+    section('Open from last time', open.map(shownTitle)),
+    section('Decided last time', decided),
+    section('Open questions', questions),
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return {
+    key,
+    title: `${m.title ?? 'Meeting'} ${mins < 1 ? 'starts now' : `in ${mins} min`}`,
+    body,
+    url: url ?? '',
+    actions: url ? `view, Open, ${url}` : '',
+  };
+}
+
+function actionReminders(db: Database, now: number, sent: Sent): Reminder[] {
+  const out: Reminder[] = [];
   const read = db
     .prepare(
       "SELECT * FROM meetings WHERE deleted = 0 AND transcript = 'done' AND ends_at > ? AND CAST(json_extract(field_times, '$.transcript') AS INTEGER) > ?",
@@ -171,6 +191,11 @@ export function dueReminders(db: Database, now = Date.now()): Reminder[] {
       url: '',
     });
   }
+  return out;
+}
+
+// Tasks falling due, one push per task, or one per profile when two or more fall due together.
+function taskReminders(db: Database, now: number, sent: Sent): Reminder[] {
   const tasks = db
     .prepare(
       `SELECT id, profile, title, text, at FROM items WHERE deleted = 0 AND status = 'open' AND COALESCE(source, '') NOT IN ('calendar', 'meeting') AND ${EARLY} >= 0 AND ((${ALERT} > ?1 AND ${ALERT} <= ?2) OR (?4 AND rolled_from IS NOT NULL AND ${ALERT} - ?3 > ?1 AND ${ALERT} - ?3 <= ?2))`,
@@ -207,6 +232,11 @@ export function dueReminders(db: Database, now = Date.now()): Reminder[] {
       },
     ]);
   }
+  return groupTasks(byProfile);
+}
+
+function groupTasks(byProfile: Map<string, Reminder[]>): Reminder[] {
+  const out: Reminder[] = [];
   for (const [profile, group] of byProfile) {
     if (group.length < 2) {
       out.push(...group);

@@ -58,7 +58,8 @@ export class SessionSettings {
 
   // A mode the provider does not offer becomes its Default, whichever client sent it.
   async setPermissionMode(asked: string) {
-    const mode = startModeFor(asked, this.s.driver.provider)!;
+    // A string mode always maps to a string, so the fallback never applies.
+    const mode = startModeFor(asked, this.s.driver.provider) ?? 'default';
     await this.s.driver.setPermissionMode(mode);
     this.s.setSession({ permissionMode: mode });
     this.s.system(`Permission mode: ${mode}`);

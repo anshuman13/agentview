@@ -18,7 +18,8 @@ class PersonLogicTest {
             id,
             WORK,
             f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as JsonElement } +
-                ("title" to JsonPrimitive(id)) + ("starts_at" to JsonPrimitive(1000L)) + ("people" to JsonPrimitive(people)) +
+                ("title" to JsonPrimitive(id)) + ("starts_at" to JsonPrimitive(1000L)) +
+                ("people" to JsonPrimitive(people)) +
                 ("decisions" to (decisions?.let { JsonPrimitive(it) } ?: JsonNull))
         )
 

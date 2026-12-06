@@ -117,11 +117,13 @@ export function newestModels<T extends { value: string; displayName: string }>(
   const top = new Map<string, string>();
   for (const m of models) {
     const p = parse(m);
-    if (p && (!top.has(p[1]) || newer(p[2], top.get(p[1])!))) top.set(p[1], p[2]);
+    if (!p) continue;
+    const best = top.get(p[1]);
+    if (best === undefined || newer(p[2], best)) top.set(p[1], p[2]);
   }
   return models.filter((m) => {
     const p = parse(m);
-    return !p || m.value === current || num(p[2]).join('.') === num(top.get(p[1])!).join('.');
+    return !p || m.value === current || num(p[2]).join('.') === num(top.get(p[1]) ?? '').join('.');
   });
 }
 
@@ -134,5 +136,5 @@ export function modelRow(shown: { value: string; displayName: string }[], model?
 
 // The model row the new chat sheet checks: the picked or last model when shown, else the first shown, which the chat gets when none is sent.
 export function checkedModel(shown: { value: string }[], model?: string | null): string | null {
-  return shown.some((m) => m.value === model) ? model! : (shown[0]?.value ?? null);
+  return shown.find((m) => m.value === model)?.value ?? shown[0]?.value ?? null;
 }

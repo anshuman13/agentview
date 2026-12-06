@@ -10,7 +10,9 @@ export function isPhone(client: string | null | undefined, userAgent: string | u
 export function createPresence(now: () => number = Date.now) {
   let last = 0;
   return {
-    touch: () => void (last = now()),
+    touch: () => {
+      last = now();
+    },
     at: () => last,
   };
 }

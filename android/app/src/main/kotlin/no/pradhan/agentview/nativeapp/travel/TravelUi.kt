@@ -99,10 +99,16 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private const val DOT_STEPS = 3
+private const val COVER_PX = 720
+private const val PILL_PERCENT = 50
+private const val THUMB_PX = 160
+
 private const val FOLD = 5
 private const val POLL_MS = 2500L
 
-// A write to the Mac; false after a failure (shown as a notice, after lead when given, and passed to onError) or in a read-only run.
+// A write to the Mac; false after a failure (shown as a notice, after lead when given, and passed to onError) or in a
+// read-only run.
 internal suspend fun Hub.travelWrite(
     failure: String? = null,
     onError: (String) -> Unit = {},
@@ -262,22 +268,32 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
                 }
                 Box(Modifier.fillMaxSize().background(av.bg)) {
                     when {
-                        data == null && load.error.isNotEmpty() -> EmptyState("Could not load trips", load.error, icon = "briefcase", action = {
-                            Button("Retry", reload, size = ButtonSize.Sm)
-                        })
+                        data == null && load.error.isNotEmpty() -> EmptyState(
+                            "Could not load trips",
+                            load.error,
+                            icon = "briefcase",
+                            action = {
+                                Button("Retry", reload, size = ButtonSize.Sm)
+                            }
+                        )
                         data == null -> Loading("Loading trips…")
                         data.trips.isEmpty() -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                            EmptyState("No trips yet. Add one, or start with a receipt", icon = "briefcase", hue = av.cTravel, action = {
-                                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                                    Button(
-                                        if (finding) "Reading calendar…" else "Find in calendar",
-                                        find,
-                                        size = ButtonSize.Sm,
-                                        enabled = !finding
-                                    )
-                                    Button("New trip", { adding = true }, size = ButtonSize.Sm, icon = "add")
+                            EmptyState(
+                                "No trips yet. Add one, or start with a receipt",
+                                icon = "briefcase",
+                                hue = av.cTravel,
+                                action = {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+                                        Button(
+                                            if (finding) "Reading calendar…" else "Find in calendar",
+                                            find,
+                                            size = ButtonSize.Sm,
+                                            enabled = !finding
+                                        )
+                                        Button("New trip", { adding = true }, size = ButtonSize.Sm, icon = "add")
+                                    }
                                 }
-                            })
+                            )
                             CaptureRow(attach)
                         }
                         else -> Column(Modifier.fillMaxSize().verticalScroll(listScroll)) {
@@ -513,7 +529,7 @@ private fun TripSubtitle(trip: Trip, dates: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         SlotText("$dates · ")
         if (tripState(trip, day) == "now") {
-            Box(Modifier.size(Tokens.sp1 * 3).background(av.accentFill, CircleShape))
+            Box(Modifier.size(Tokens.sp1 * DOT_STEPS).background(av.accentFill, CircleShape))
             Spacer(Modifier.width(Tokens.sp2))
             SlotText(tripStateText(trip, day), color = av.accentText)
         } else {
@@ -680,7 +696,7 @@ private fun Notes(hub: Hub, trip: Trip, reload: () -> Unit) {
 private fun TripCardView(hub: Hub, t: Trip, c: TripCard, onClick: () -> Unit) {
     Card(t.name, meta = tripMeta(t, c), onClick = onClick, cover = {
         val img by produceState<ImageBitmap?>(null, c.cover) {
-            value = if (c.cover.isEmpty()) null else receiptImage(hub, c.cover, 720)
+            value = if (c.cover.isEmpty()) null else receiptImage(hub, c.cover, COVER_PX)
         }
         img?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             ?: Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -689,7 +705,7 @@ private fun TripCardView(hub: Hub, t: Trip, c: TripCard, onClick: () -> Unit) {
     }) {
         if (c.stateText.isNotEmpty()) {
             val now = c.state == "now"
-            val shape = RoundedCornerShape(50)
+            val shape = RoundedCornerShape(PILL_PERCENT)
             Text(
                 c.stateText,
                 style = Type.meta,
@@ -724,7 +740,7 @@ private fun Thumb(hub: Hub, r: Receipt) {
             AvIcon(if (r.mime == "application/pdf") "file-pdf" else "file", tint = av.cTravel)
         }
     }
-    val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, 160) }
+    val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, THUMB_PX) }
     Box(mod) { img?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
 }
 

@@ -65,6 +65,8 @@ class LiveSocket(
     fun close() {
         closed = true
         main.removeCallbacksAndMessages(null)
-        ws?.close(1000, null)
+        ws?.close(NORMAL_CLOSE, null)
     }
 }
+
+private const val NORMAL_CLOSE = 1000

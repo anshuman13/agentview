@@ -33,7 +33,8 @@ fun pathsBody(files: List<GitFile>) = buildJsonObject {
 }.toString()
 fun commitBody(message: String) = buildJsonObject { put("message", message) }.toString()
 
-fun discardTitle(files: List<GitFile>) = if (files.size == 1) "Discard changes in ${files[0].path}?" else "Discard changes in ${files.size} files?"
+fun discardTitle(files: List<GitFile>) =
+    if (files.size == 1) "Discard changes in ${files[0].path}?" else "Discard changes in ${files.size} files?"
 fun discardDetail(files: List<GitFile>) = if (files.any { it.status == "?" }) {
     "Untracked files are deleted, other files go back to their last staged or committed version. This cannot be undone."
 } else {
@@ -53,13 +54,16 @@ fun fileDiff(original: String, content: String): List<DiffLine> {
         b.subList(head, b.size - tail).joinToString("\n")
     )
         .let { if (head < a.size - tail || head < b.size - tail) it else emptyList() }
-    return a.subList(0, head).map { DiffLine(' ', it) } + mid + a.subList(a.size - tail, a.size).map { DiffLine(' ', it) }
+    return a.subList(0, head).map { DiffLine(' ', it) } + mid +
+        a.subList(a.size - tail, a.size).map { DiffLine(' ', it) }
 }
 
 // Unchanged runs longer than twice the context fold to one '@' line saying how many lines it hides.
 fun changesOnly(lines: List<DiffLine>, context: Int = 3): List<DiffLine> {
     val near = BooleanArray(lines.size)
-    lines.forEachIndexed { i, l -> if (l.mark != ' ') for (k in maxOf(0, i - context)..minOf(lines.size - 1, i + context)) near[k] = true }
+    lines.forEachIndexed { i, l ->
+        if (l.mark != ' ') for (k in maxOf(0, i - context)..minOf(lines.size - 1, i + context)) near[k] = true
+    }
     val out = mutableListOf<DiffLine>()
     var hidden = 0
     lines.forEachIndexed { i, l ->
@@ -102,7 +106,8 @@ fun diffMark(line: String) = when {
     else -> ' '
 }
 
-// A diff line with its line number: in the new file for kept and added lines, in the old file for removed ones, 0 for a fold.
+// A diff line with its line number: in the new file for kept and added lines, in the old file for removed ones, 0 for a
+// fold.
 data class DiffRow(val line: DiffLine, val no: Int)
 
 fun diffRows(lines: List<DiffLine>, onlyChanges: Boolean, context: Int = 3): List<DiffRow> {
@@ -230,8 +235,10 @@ fun encodeViewed(m: Map<String, String>): String = protocolJson.encodeToString(v
 // One commit's files and patch, from /api/git/show; base and commits stay empty.
 fun parseCommitDiff(body: String): BranchDiff = parseBranchDiff(body)
 
-// web/src/workspace/changes/Changes.tsx Committed: on the default branch itself the commits are what origin does not have yet.
-// The Changes ⋯ menu, as web/src/workspace/changes/diffView.ts: unfolded diffs, and ws=0 to hide whitespace-only changes.
+// web/src/workspace/changes/Changes.tsx Committed: on the default branch itself the commits are what origin does not
+// have yet.
+// The Changes ⋯ menu, as web/src/workspace/changes/diffView.ts: unfolded diffs, and ws=0 to hide whitespace-only
+// changes.
 fun toggledOpen(open: List<String>, path: String) = if (path in open) open - path else open + path
 fun diffPath(route: String, params: Map<String, String?>, hideWs: Boolean): String {
     val q = (params + ("ws" to if (hideWs) "0" else null)).filterValues {
@@ -245,4 +252,8 @@ const val HIDE_WS_KEY = "hideWhitespace"
 const val SCOPE_KEY = "diffScope"
 const val UNCOMMITTED = "uncommitted"
 
-fun committedLabel(branch: String?, base: String, scope: String = "") = if (scope == UNCOMMITTED) "Uncommitted changes" else if (branch == base) "Not pushed" else "Committed since $base"
+fun committedLabel(branch: String?, base: String, scope: String = "") = when {
+    scope == UNCOMMITTED -> "Uncommitted changes"
+    branch == base -> "Not pushed"
+    else -> "Committed since $base"
+}

@@ -83,7 +83,10 @@ import no.pradhan.agentview.nativeapp.workspace.sketchTitle
 
 private val pretty = Json { prettyPrint = true }
 
-private val bitmaps = LruCache<String, Bitmap>(24)
+private const val BITMAP_CACHE_SIZE = 24
+private const val IMAGE_MAX_PX = 1080
+private const val SHOWN_STEPS = 3
+private val bitmaps = LruCache<String, Bitmap>(BITMAP_CACHE_SIZE)
 
 @Composable
 fun ChatImage(hub: Hub, chat: String, path: String) {
@@ -91,7 +94,7 @@ fun ChatImage(hub: Hub, chat: String, path: String) {
     val bmp by produceState(bitmaps.get(key), key) {
         if (value == null) {
             value = withContext(Dispatchers.Default) {
-                hub.image(chat, path)?.let { decodeSampled(it, 1080) }?.also { bitmaps.put(key, it) }
+                hub.image(chat, path)?.let { decodeSampled(it, IMAGE_MAX_PX) }?.also { bitmaps.put(key, it) }
             }
         }
     }
@@ -261,7 +264,11 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
     }
 }
 
-private fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleColor(color: androidx.compose.ui.graphics.Color, mono: Boolean = false, block: () -> Unit) {
+private fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleColor(
+    color: androidx.compose.ui.graphics.Color,
+    mono: Boolean = false,
+    block: () -> Unit
+) {
     withStyle(androidx.compose.ui.text.SpanStyle(color = color, fontFamily = if (mono) MonoFont else null)) { block() }
 }
 
@@ -435,12 +442,18 @@ private fun docTitle(path: String) = path.substringAfterLast(
     '/'
 ).replace(Regex("\\.(md|markdown|mdx)$", RegexOption.IGNORE_CASE), "").replace(Regex("[-_]+"), " ")
 
-// web DocCard.tsx: a Markdown file the agent wrote, opened rendered in a sheet where a block can be edited or asked about.
+// web DocCard.tsx: a Markdown file the agent wrote, opened rendered in a sheet where a block can be edited or asked
+// about.
 @Composable
 internal fun DocCard(hub: Hub, it: Item.File, cwd: String) {
     var open by rememberSaveable(it.id) { mutableStateOf(false) }
     val rel = relPath(it.path, cwd)
-    val meta = if (it.pending) "Updating\u2026" else "${if (it.uses.size == 1 && it.uses.first().name == "Write") "Written" else "Edited \u00B7 +${it.add} -${it.del}"} \u00B7 $rel"
+    val verb = if (it.uses.size == 1 && it.uses.first().name == "Write") {
+        "Written"
+    } else {
+        "Edited \u00B7 +${it.add} -${it.del}"
+    }
+    val meta = if (it.pending) "Updating\u2026" else "$verb \u00B7 $rel"
     var copying by remember(it.id) { mutableStateOf(false) }
     Box {
         TranscriptBox(hub, "doc:${it.id}", docTitle(rel), meta, icon = "markdown", onOpen = {
@@ -535,7 +548,7 @@ internal fun AgentRow(hub: Hub, it: Item.Agent, chat: String, cwd: String, onOpe
     val dur = if (result != null && !it.running) duration(result.at - it.use.at) else ""
     val steps = if (it.steps.isNotEmpty()) plural(it.steps.size, "step") else ""
     val canStop by hub.store.state.select { it.session?.capabilities?.stopTask ?: true }
-    val shown = it.steps.takeLast(3)
+    val shown = it.steps.takeLast(SHOWN_STEPS)
     val running = it.running
     TranscriptBox(
         hub, "agent:${it.use.id}", it.use.input.s("description").ifEmpty { "Sub-agent" },

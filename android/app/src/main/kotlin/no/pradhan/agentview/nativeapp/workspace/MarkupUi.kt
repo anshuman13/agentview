@@ -53,12 +53,15 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import java.io.ByteArrayOutputStream
 
+private const val PNG_QUALITY = 100
+
 enum class MarkTool(val icon: String, val label: String) { Pen(
     "edit",
     "Pen"
 ), Box("primitive-square", "Box"), Text("text-size", "Text") }
 
-// Markup state for the browser frame (web workspace/docs/Markup.tsx): the marks so far, the one being drawn and the tool.
+// Markup state for the browser frame (web workspace/docs/Markup.tsx): the marks so far, the one being drawn and the
+// tool.
 class MarkupState {
     var tool by mutableStateOf(MarkTool.Pen)
     var colour by mutableStateOf("Clay")
@@ -112,7 +115,7 @@ fun markedPng(frame: ImageBitmap, marks: List<Mark>): ByteArray {
     val bmp = frame.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
     val c = android.graphics.Canvas(bmp)
     markOps(marks, bmp.width, bmp.height).forEach { drawOp(c, it) }
-    return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }.toByteArray()
 }
 
 // The layer over the frame: draws the marks and, while markup is on, takes the touches instead of Chrome.
@@ -129,7 +132,8 @@ fun BoxScope.MarkupLayer(s: MarkupState, frame: ImageBitmap) {
                     s.textAt = x to y
                     return@awaitEachGesture
                 }
-                s.draft = if (s.tool == MarkTool.Pen) Mark.Pen(s.colour, listOf(x, y)) else Mark.Box(s.colour, x, y, x, y)
+                s.draft =
+                    if (s.tool == MarkTool.Pen) Mark.Pen(s.colour, listOf(x, y)) else Mark.Box(s.colour, x, y, x, y)
                 while (true) {
                     val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                     c.consume()

@@ -36,11 +36,12 @@ export class InputQueue {
 
   private async *read(gen: number): AsyncGenerator<SDKUserMessage> {
     while (!this.isClosed() && gen === this.gen) {
-      if (this.queue.length === 0) {
+      const next = this.queue.shift();
+      if (next === undefined) {
         await new Promise<void>((r) => (this.wake = r));
         continue;
       }
-      yield this.queue.shift()!;
+      yield next;
     }
   }
 }

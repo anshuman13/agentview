@@ -1,7 +1,8 @@
 package no.pradhan.agentview.nativeapp.chat.transcript
 
 private val SHAPES = listOf(
-    "((" to "))", "([" to "])", "[[" to "]]", "[(" to ")]", "{{" to "}}", "[" to "]", "(" to ")", "{" to "}", ">" to "]",
+    "((" to "))", "([" to "])", "[[" to "]]", "[(" to ")]", "{{" to "}}",
+    "[" to "]", "(" to ")", "{" to "}", ">" to "]",
 )
 private val SKIP = Regex("^(subgraph|end|classDef|class|style|linkStyle|click|direction)\\b")
 private val ID = Regex("^\\s*([A-Za-z0-9_][\\w-]*)")
@@ -52,7 +53,7 @@ fun flowchartLabels(src: String): List<String>? {
 
 fun diagramSummary(src: String): String {
     val labels = (flowchartLabels(src) ?: emptyList()).take(
-        3
+        SUMMARY_LABELS
     ).map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() }
     return if (labels.isEmpty()) "Mermaid diagram" else labels.joinToString(" → ")
 }
@@ -62,3 +63,5 @@ fun diagramRenderJs(src: String, dark: Boolean): String =
     "(function go(){if(typeof window.render==='function')window.render(${kotlinx.serialization.json.JsonPrimitive(
         src
     )},$dark);else setTimeout(go,50)})()"
+
+private const val SUMMARY_LABELS = 3

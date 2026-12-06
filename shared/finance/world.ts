@@ -318,9 +318,9 @@ export type Resolved =
 const norm = (s: string) => s.toUpperCase().replace(/ /g, '.');
 
 // The row for an entry: exact symbol and security type, on its exchange, else in its country (US for a US-listed line).
-function matchRow(rows: ContractRow[], e: WorldEntry): ContractRow | undefined {
+function matchRow(rows: ContractRow[], e: WorldEntry): (ContractRow & { underlying_contract_id: number }) | undefined {
   const hits = rows.filter(
-    (r) =>
+    (r): r is ContractRow & { underlying_contract_id: number } =>
       r.underlying_contract_id != null &&
       r.symbol != null &&
       norm(r.symbol) === norm(e.symbol) &&
@@ -336,12 +336,12 @@ export const NO_CONTRACT = 'IB has no contract';
 export function resolveWorld(rows: ContractRow[], e: WorldEntry, proxy?: WorldEntry): Resolved {
   if (e.conid != null) return { status: 'ok', conid: e.conid, exchange: e.exchange };
   const own = matchRow(rows, e);
-  if (own) return { status: 'ok', conid: own.underlying_contract_id!, exchange: own.exchange ?? e.exchange };
+  if (own) return { status: 'ok', conid: own.underlying_contract_id, exchange: own.exchange ?? e.exchange };
   if (proxy) {
     if (proxy.conid != null) return { status: 'ok', conid: proxy.conid, exchange: proxy.exchange, via: proxy.key };
     const p = matchRow(rows, proxy);
     if (p)
-      return { status: 'ok', conid: p.underlying_contract_id!, exchange: p.exchange ?? proxy.exchange, via: proxy.key };
+      return { status: 'ok', conid: p.underlying_contract_id, exchange: p.exchange ?? proxy.exchange, via: proxy.key };
   }
   return { status: 'unavailable', reason: NO_CONTRACT };
 }
@@ -495,8 +495,8 @@ function tradingDaysBefore(day: string, n: number): string {
 // trading day. Its history is labelled "front month, rolled" because it joins the stored closes of earlier contracts.
 export function rollBrent(contracts: FutureRow[], today: string): FrontMonth | null {
   const rows = contracts
-    .filter((c) => c.last_trading_date)
-    .map((c) => ({ c, lastTrading: isoDay(c.last_trading_date!) }))
+    .filter((c): c is FutureRow & { last_trading_date: string } => !!c.last_trading_date)
+    .map((c) => ({ c, lastTrading: isoDay(c.last_trading_date) }))
     .sort((a, b) => a.lastTrading.localeCompare(b.lastTrading));
   for (const { c, lastTrading } of rows) {
     const rollOn = tradingDaysBefore(lastTrading, ROLL_DAYS);
@@ -532,8 +532,10 @@ const pct = (last: number, ref: number | undefined) => (ref ? Math.round(((last 
 export function changes(bars: Bar[], quote: ChangeQuote | null, today: string): Changes {
   const rows = bars.filter((b) => b.day <= today).sort((a, b) => a.day.localeCompare(b.day));
   const top = rows[rows.length - 1];
-  const fresh = quote?.last != null && quote.day && quote.day <= today && (!top || quote.day >= top.day);
-  const series = fresh ? [...rows.filter((b) => b.day < quote.day!), { day: quote.day!, close: quote.last! }] : rows;
+  const quoteDay = quote?.day;
+  const quoteLast = quote?.last;
+  const fresh = quoteLast != null && quoteDay && quoteDay <= today && (!top || quoteDay >= top.day);
+  const series = fresh ? [...rows.filter((b) => b.day < quoteDay), { day: quoteDay, close: quoteLast }] : rows;
   const none = { day: null, m1: null, ytd: null, y1: null, y5: null, y10: null };
   if (!series.length) return quote?.dayPct != null ? { ...none, day: quote.dayPct } : none;
   const end = series[series.length - 1];
@@ -816,8 +818,8 @@ export function movers(view: Pick<WorldView, 'companies'>, n: number, watchlist:
   });
   const by = (sign: number) =>
     rows
-      .filter((r) => sign * r.changes.day! > 0)
-      .sort((a, b) => sign * (b.changes.day! - a.changes.day!))
+      .filter((r) => sign * (r.changes.day ?? 0) > 0)
+      .sort((a, b) => sign * ((b.changes.day ?? 0) - (a.changes.day ?? 0)))
       .slice(0, n);
   return { gainers: by(1), losers: by(-1) };
 }
@@ -915,8 +917,8 @@ export function treemap(tiles: Tile[], width: number, height: number): Rect[] {
 export const PORTFOLIO_PREF = 'av.finance.portfolio';
 export const portfolioShown = (pref: string | null | undefined): boolean => pref === 'shown';
 
-const askLine = (r: WorldRow) =>
-  `- ${r.name}: ${fix2(r.last!)}` +
+const askLine = (r: WorldRow & { last: number }) =>
+  `- ${r.name}: ${fix2(r.last)}` +
   (r.changes.day !== null ? `, day ${signed(r.changes.day)}%` : '') +
   (r.changes.ytd !== null ? `, YTD ${signed(r.changes.ytd)}%` : '');
 
@@ -931,7 +933,7 @@ export function marketsAsk(view: WorldView | null): string {
     ['US sectors', view.sectors],
   ];
   for (const [title, s] of sections) {
-    const rows = s.rows.filter((r) => r.status === 'ok' && r.last !== null);
+    const rows = s.rows.filter((r): r is WorldRow & { last: number } => r.status === 'ok' && r.last !== null);
     if (rows.length) lines.push('', `${title}:`, ...rows.map(askLine));
   }
   return lines.join('\n');
@@ -950,7 +952,10 @@ function textLine(r: WorldRow, cap = false): string {
     ['YTD', c.ytd],
     ['1Y', c.y1],
   ];
-  const parts = [fix2(r.last), ...nums.filter(([, v]) => v !== null).map(([l, v]) => `${l} ${signed(v!)}%`)];
+  const parts = [
+    fix2(r.last),
+    ...nums.filter((n): n is [string, number] => n[1] !== null).map(([l, v]) => `${l} ${signed(v)}%`),
+  ];
   if (cap && r.cap !== null) parts.push(`cap ${capText(r.cap)}`);
   if (r.stale && r.day) parts.push(`quote from ${r.day}`);
   return `- ${name}: ${parts.join(', ')}`;
@@ -973,7 +978,7 @@ export function worldText(view: WorldView): string {
   const sized = `; shares as of ${c.sharesAsOf}${c.notSized ? `, ${c.notSized} not sized` : ''}`;
   lines.push('', ...sectionLines('Biggest companies by market cap', byCap, true, sized));
   const m = movers(view, 5);
-  const mover = (r: WorldRow) => `${r.name} ${signed(r.changes.day!)}%`;
+  const mover = (r: WorldRow) => `${r.name} ${signed(r.changes.day ?? 0)}%`;
   if (m.gainers.length || m.losers.length)
     lines.push(
       '',

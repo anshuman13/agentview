@@ -4,7 +4,8 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'bun:test';
 import { setSystemTime } from '../../../../testing.js';
 
-const dir = (process.env.AGENTVIEW_LIMITS_DIR ??= mkdtempSync(path.join(os.tmpdir(), 'accounts-')));
+const dir = process.env.AGENTVIEW_LIMITS_DIR ?? mkdtempSync(path.join(os.tmpdir(), 'accounts-'));
+process.env.AGENTVIEW_LIMITS_DIR = dir;
 const HOME = `${os.homedir()}/workspace_personal/app`;
 const WORK = `${os.homedir()}/workspace/app`;
 

@@ -23,9 +23,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import kotlinx.serialization.encodeToString
+import no.pradhan.agentview.nativeapp.app.SESSIONS_LINK
 import no.pradhan.agentview.nativeapp.app.WaitingSnapshot
 import no.pradhan.agentview.nativeapp.app.chatLink
-import no.pradhan.agentview.nativeapp.app.sessionsLink
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.AvColors
@@ -59,7 +59,7 @@ class WaitingWidget : GlanceAppWidget() {
 
 @Composable
 private fun WaitingContent(context: Context, snap: WaitingSnapshot) {
-    val open = Intent(Intent.ACTION_VIEW, Uri.parse(sessionsLink), context, MainActivity::class.java)
+    val open = Intent(Intent.ACTION_VIEW, Uri.parse(SESSIONS_LINK), context, MainActivity::class.java)
     Column(
         GlanceModifier.fillMaxSize().background(
             pick {

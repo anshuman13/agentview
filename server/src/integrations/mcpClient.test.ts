@@ -66,7 +66,7 @@ describe('mcpClient', { timeout: 20_000 }, () => {
         "process.stdin.once('data', () => { const c = 'x'.repeat(1 << 20); for (let i = 0; i < 10; i++) process.stdout.write(c); }); setInterval(() => {}, 1000)",
       ],
     };
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await expect(listTools('flood', flood, 15000)).rejects.toThrow(/stopped/);
   });
 

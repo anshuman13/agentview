@@ -10,10 +10,12 @@ import java.io.File
 class TokenGenTest {
     private val css = """
         /* comment { with braces } */
-        :root { --sp-4: 8px; --fs-md: 13px; --list-pad: var(--sp-4); --hairline: 1px solid var(--border); --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.45); --lh: 1.5; --z-sheet: 50; }
+        :root { --sp-4: 8px; --fs-md: 13px; --list-pad: var(--sp-4); --hairline: 1px solid var(--border);
+          --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.45); --lh: 1.5; --z-sheet: 50; }
         :root, :root[data-theme='dark'] { --bg: #000000; --border: rgba(84, 84, 88, 0.6); --accent-text: #409cff; }
         :root[data-theme='light'] { --bg: #ffffff; --border: #e5e5ea; --accent-text: #007aff; }
-        :root { --accent-soft: color-mix(in srgb, var(--accent-text) 18%, transparent); --hover2: color-mix(in oklch, var(--bg) 50%, white);
+        :root { --accent-soft: color-mix(in srgb, var(--accent-text) 18%, transparent);
+          --hover2: color-mix(in oklch, var(--bg) 50%, white);
           --type-body-size: var(--fs-md); --type-body-weight: 400; --type-body-line: var(--lh); }
         @media (pointer: coarse) { :root { --fs-md: 16px; } input { font-size: 16px !important; } }
         @media (max-width: 900px) { :root { --sp-4: 99px; } }
@@ -84,12 +86,14 @@ class TokenGenTest {
         assertTrue(out.contains("    val pageMax = 760.dp"))
         assertTrue(
             out.contains(
-                "    val body = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(400))"
+                "    val body = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = " +
+                    "FontWeight(400))"
             )
         )
         assertTrue(
             out.contains(
-                "    val reading = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(400))"
+                "    val reading = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight " +
+                    "= FontWeight(400))"
             )
         )
     }

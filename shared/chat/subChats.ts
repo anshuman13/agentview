@@ -86,7 +86,12 @@ export function groupSessions<T extends GroupSession>(saved: T[], open: OpenSess
     const host = r.root.spawnedBy ? rowOf.get(r.root.spawnedBy) : undefined;
     return host && host !== r ? host : undefined;
   };
-  const folded = rows.filter((r) => hostOf(r) && !hostOf(hostOf(r)!)).sort((a, b) => startOf(a.root) - startOf(b.root));
+  const folded = rows
+    .filter((r) => {
+      const host = hostOf(r);
+      return host && !hostOf(host);
+    })
+    .sort((a, b) => startOf(a.root) - startOf(b.root));
   const shown = rows
     .filter((r) => !folded.includes(r))
     .map(({ allBuild, ...r }) => {
@@ -128,6 +133,34 @@ export type ScanSession = {
 };
 export type ScanRun = { sessionId: string; cwd: string; kind: string; startedAt: number; endedAt: number | null };
 
+// The one unused session that the /clear starting c at `at` follows, or undefined when none or several are left.
+function clearedFrom(
+  c: ScanSession,
+  at: number,
+  sessions: ScanSession[],
+  used: Set<string>,
+  runs: ScanRun[],
+  all: SubLinks,
+): ScanSession | undefined {
+  const same = sessions.filter(
+    (s) =>
+      s.sessionId !== c.sessionId &&
+      !used.has(s.sessionId) &&
+      s.cwd === c.cwd &&
+      s.branch === c.branch &&
+      s.account === c.account,
+  );
+  const sent = same.filter((s) => s.clearedAt != null && Math.abs(s.clearedAt - at) <= SENT_MS);
+  let cands = sent.length === 1 ? sent : same.filter((s) => s.lastAt <= at && at - s.lastAt <= SUB_GAP_MS);
+  if (cands.length > 1) {
+    const chatRuns = runs.filter((r) => r.kind === 'build' && r.cwd === c.cwd);
+    cands = cands.filter((s) =>
+      chatRuns.some((r) => r.sessionId === s.sessionId || r.sessionId === rootOf(all, s.sessionId)),
+    );
+  }
+  return cands.length === 1 ? cands[0] : undefined;
+}
+
 // Links each session that starts with /clear (clearAt) to the session in the same cwd, branch and account whose last
 // entry is at most 2 minutes before the /clear, or to the one session that queued that /clear (clearedAt, within 5
 // seconds), even when it was resumed later. A session already followed by a /clear is used up. When several are left,
@@ -154,28 +187,15 @@ export function linkOlder(
     for (const m of ordered.slice(0, -1)) used.add(m.sessionId);
   }
   const clears = sessions
-    .filter((s) => s.clearAt != null && !links[s.sessionId] && !starts.includes(s.sessionId))
-    .sort((a, b) => a.clearAt! - b.clearAt!);
+    .filter(
+      (s): s is ScanSession & { clearAt: number } =>
+        s.clearAt != null && !links[s.sessionId] && !starts.includes(s.sessionId),
+    )
+    .sort((a, b) => a.clearAt - b.clearAt);
   for (const c of clears) {
-    const at = c.clearAt!;
-    const same = sessions.filter(
-      (s) =>
-        s.sessionId !== c.sessionId &&
-        !used.has(s.sessionId) &&
-        s.cwd === c.cwd &&
-        s.branch === c.branch &&
-        s.account === c.account,
-    );
-    const sent = same.filter((s) => s.clearedAt != null && Math.abs(s.clearedAt - at) <= SENT_MS);
-    let cands = sent.length === 1 ? sent : same.filter((s) => s.lastAt <= at && at - s.lastAt <= SUB_GAP_MS);
-    if (cands.length > 1) {
-      const chatRuns = runs.filter((r) => r.kind === 'build' && r.cwd === c.cwd);
-      cands = cands.filter((s) =>
-        chatRuns.some((r) => r.sessionId === s.sessionId || r.sessionId === rootOf(all, s.sessionId)),
-      );
-    }
-    if (cands.length !== 1) continue;
-    const prev = cands[0];
+    const at = c.clearAt;
+    const prev = clearedFrom(c, at, sessions, used, runs, all);
+    if (!prev) continue;
     const build = runs.some(
       (r) => r.kind === 'build' && r.cwd === c.cwd && r.startedAt <= at && (r.endedAt == null || at <= r.endedAt),
     );

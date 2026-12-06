@@ -45,6 +45,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 import java.time.Instant
 import java.time.LocalDate
 
+private const val REPLIES_SHOWN = 5
+
 // The settings of replying on my behalf in Slack (web/src/hub/jobs/Autopilot.tsx and AutopilotPage.tsx).
 private class Autopilot(val ops: AutopilotOps) {
     var state by mutableStateOf<AutopilotState?>(null)
@@ -189,13 +191,13 @@ private fun InfoSheet(s: AutopilotState?, onReplies: () -> Unit, close: () -> Un
     val a = s?.config?.away
     Sheet(close, "How it works", padded = false) {
         val text = if (a != null && s.config.auto_send && a.from.isNotEmpty() && a.to.isNotEmpty()) {
-            "From ${autopilotDay(
-                a.from
-            )} to ${autopilotDay(
-                a.to
-            )} it answers simple questions itself when the thread or your wiki has the answer, and sends one holding note${if (a.backup.isNotEmpty()) ", naming ${a.backup}" else ""}.\nUrgent asks and people on the never-answer list always come to you."
+            val naming = if (a.backup.isNotEmpty()) ", naming ${a.backup}" else ""
+            "From ${autopilotDay(a.from)} to ${autopilotDay(a.to)} it answers simple questions itself when the " +
+                "thread or your wiki has the answer, and sends one holding note$naming.\nUrgent asks and people " +
+                "on the never-answer list always come to you."
         } else {
-            "Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.\nNothing goes out on its own."
+            "Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.\n" +
+                "Nothing goes out on its own."
         }
         Text(
             text,
@@ -312,12 +314,13 @@ private fun ActivitySheet(s: AutopilotState, items: List<Row>, now: Long, onTask
         if (s.replies.isNotEmpty()) {
             SectionHeader("Seen", s.replies.size.toString())
             Group {
-                (if (all) s.replies else s.replies.take(5)).forEachIndexed { i, r ->
+                (if (all) s.replies else s.replies.take(REPLIES_SHOWN)).forEachIndexed { i, r ->
                     if (i > 0) Hairline()
                     val (label, kind) = replyBadge(r, items)
                     val link = safeHref(r.url)
                     val task = items.firstOrNull {
-                        !it.deleted && ((r.id.isNotEmpty() && it.id == r.id) || (r.url != null && it.sourceUrl == r.url))
+                        !it.deleted &&
+                            ((r.id.isNotEmpty() && it.id == r.id) || (r.url != null && it.sourceUrl == r.url))
                     }
                     ListRow(
                         "${r.who ?: ""}${if (r.chat != null) " · ${r.chat}" else ""}",
@@ -346,7 +349,7 @@ private fun ActivitySheet(s: AutopilotState, items: List<Row>, now: Long, onTask
                     )
                 }
             }
-            if (!all && s.replies.size > 5) ShowAll(s.replies.size, { all = true })
+            if (!all && s.replies.size > REPLIES_SHOWN) ShowAll(s.replies.size, { all = true })
         }
         if (spend.isNotEmpty()) {
             SectionHeader(

@@ -8,7 +8,7 @@ import { deleteMeta, getMeta, setMeta } from '../core/db.js';
 import { PROFILE, webUrl } from './slackSave.js';
 import { applyChanges } from '../core/sync.js';
 import { voiceLines } from './voice.js';
-import { run, slackConfig, type RunUsage } from './slack.js';
+import { run, slackConfig, type RunUsage } from './run.js';
 import { slotStart, workSlotDue } from '../core/time.js';
 import { DAY, MIN } from '../../../shared/time.js';
 import { loop } from '../core/once.js';
@@ -88,9 +88,13 @@ export async function replyToCommand(
   try {
     const posted = await post(url, text);
     if (posted === ANSWERED || posted === CHANGED)
-      await notify('Slack command done', '', output.slice(0, 500), url).catch(() => {});
+      await notify('Slack command done', '', output.slice(0, 500), url).catch(() => {
+        // The reply is posted; a lost push needs no retry.
+      });
   } catch (err) {
-    await notify('Slack command done, reply not posted', '', output.slice(0, 500), url).catch(() => {});
+    await notify('Slack command done, reply not posted', '', output.slice(0, 500), url).catch(() => {
+      // The error below is logged either way.
+    });
     console.error('command reply:', err);
   }
 }

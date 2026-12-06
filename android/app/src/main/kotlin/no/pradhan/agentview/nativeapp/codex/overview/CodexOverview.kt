@@ -3,7 +3,10 @@ package no.pradhan.agentview.nativeapp.codex.overview
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
+import no.pradhan.agentview.nativeapp.codex.HOUR_MS
+import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.STALE_DAYS
 import no.pradhan.agentview.nativeapp.codex.TaskMetaParts
@@ -64,7 +67,8 @@ import java.util.Locale
 // The hub's scans and jobs held at a Claude usage limit from a sync reply (web Paused).
 @Serializable class SyncPaused(val scan: String = "", val until: Long = 0)
 
-// web/src/hub/nav.tsx scanText: a scan that failed at least as recently as it succeeded, or has stalled since its last success.
+// web/src/hub/nav.tsx scanText: a scan that failed at least as recently as it succeeded, or has stalled since its
+// last success.
 val SyncScan.bad get() = !missing && ((error != null && (failed ?: 0) >= (ok ?: 0)) || ((stalled ?: 0) > (ok ?: 0)))
 
 fun failedCalendars(scans: List<SyncScan>) = scans.filter { it.scan.startsWith("calendar:") && it.bad }
@@ -99,7 +103,8 @@ fun meetingsOf(meetings: List<Row>, profile: String?, now: Long): Meetings {
     )
 }
 
-// The Overview's "Nothing today. Next:" hint: the earlier of the next dated task and the next meeting, a meeting by its clock time.
+// The Overview's "Nothing today. Next:" hint: the earlier of the next dated task and the next meeting, a meeting by its
+// clock time.
 fun overviewNextText(none: String, later: Row?, meeting: Row?, now: Long) = when {
     later != null && (meeting == null || later.at!! < meeting.startsAt!!) -> "$none. Next: ${whenText(
         later.at!!,
@@ -131,7 +136,8 @@ sealed class Need(val keys: List<String>, val marks: List<String> = emptyList())
     class Wiki(val count: Int) : Need(listOf("wiki-claims"))
 }
 
-// web needsYou.ts groupNeeds: Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then one row per just-ended meeting with open actions.
+// web needsYou.ts groupNeeds: Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then one row per
+// just-ended meeting with open actions.
 fun groupNeeds(needs: List<Need>) = listOf(
     "Asks" to needs.filter {
         it !is Need.JustEnded
@@ -142,7 +148,8 @@ fun groupNeeds(needs: List<Need>) = listOf(
 // Dismissed bullets are stored on the brief row, so every device hides them.
 fun dismissedOf(brief: Row) = dismissedKeys(brief.str("dismissed"))
 
-// shared/chat/dismissed.ts: one line per dismissal ("+key\tat") or undo ("-key\tat"), merged as a set; the latest line per key decides.
+// shared/chat/dismissed.ts: one line per dismissal ("+key\tat") or undo ("-key\tat"), merged as a set; the latest line
+// per key decides.
 private const val DISMISSED_KEEP = 100
 
 private class DismissLine(val key: String, val on: Boolean, val at: Long, val raw: String)
@@ -173,7 +180,8 @@ fun withDismissal(v: String?, key: String, on: Boolean, at: Long) = mergeDismiss
     "${if (on) "+" else "-"}$key\t$at"
 )
 
-// web needsYou.ts untracked: a Slack summary bullet whose link is the source of a live item of that profile is already tracked in Tasks.
+// web needsYou.ts untracked: a Slack summary bullet whose link is the source of a live item of that profile is already
+// tracked in Tasks.
 fun untracked(bullets: List<Bullet>, items: List<Row>, profile: String): List<Bullet> {
     val tracked = items.filter { !it.deleted && it.profile == profile }.mapNotNull { it.str("source_url") }.toSet()
     return bullets.filter { it.url == null || it.url !in tracked }
@@ -202,7 +210,8 @@ fun needsYou(
     }.sortedByDescending { it.long("last_at") ?: 0L }
     // A Slack summary older than the stale-ask age is out of date; its bullets are not shown.
     val brief = briefs.filter {
-        !it.deleted && it.str("kind") == "slack" && matchesProfile(profile, it) && now - (it.long("to_at") ?: 0L) <= STALE_DAYS * DAY_MS
+        !it.deleted && it.str("kind") == "slack" && matchesProfile(profile, it) &&
+            now - (it.long("to_at") ?: 0L) <= STALE_DAYS * DAY_MS
     }.maxByOrNull { it.long("to_at") ?: 0L }
     val bullets = brief?.str("text")?.let(::briefBullets)?.filter {
         it.key !in dismissedOf(brief)
@@ -232,7 +241,8 @@ fun needsYou(
     }
 }
 
-fun needsList(st: CodexState, profile: String?, now: Long) = needsYou(st.items, st.meetings, st.chats, profile, now, st.facts, st.briefs, st.jobs, st.runs)
+fun needsList(st: CodexState, profile: String?, now: Long) =
+    needsYou(st.items, st.meetings, st.chats, profile, now, st.facts, st.briefs, st.jobs, st.runs)
 
 class NeedsView(val list: List<Need>, val queue: List<Row>) { val total get() = list.size + queue.size }
 
@@ -254,8 +264,8 @@ fun todayDone(s: Split, now: Long) = doneCount(
     (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size
 )
 
-// Up next and the Today list for the Overview from upNext and todayRows (shared/workspace/overview.ts), with each entry's row by key;
-// allMeetings match the unassigned rows, of which only those from recent meetings are counted.
+// Up next and the Today list for the Overview from upNext and todayRows (shared/workspace/overview.ts), with each
+// entry's row by key; allMeetings match the unassigned rows, of which only those from recent meetings are counted.
 class Today(
     val upNextTask: Row?,
     val todo: List<Row>,
@@ -295,15 +305,17 @@ fun overviewToday(s: Split, meetings: List<Row>, now: Long, allMeetings: List<Ro
     )
 }
 
-// web TodayList riskNotes: "At risk · due ... · N short" for each dated task the free time before its due time cannot cover,
-// keyed by row key. A task whose meeting block is still ahead is planned, so it is left out.
+// web TodayList riskNotes: "At risk · due ... · N short" for each dated task the free time before its due time cannot
+// cover, keyed by row key. A task whose meeting block is still ahead is planned, so it is left out.
 fun riskNotes(s: Split, meetings: List<Row>, profile: String?, now: Long): Map<String, String> {
     val timed = timedMeetings(meetings, profile)
-    val minute = now / 60_000 * 60_000
+    val minute = now / MINUTE_MS * MINUTE_MS
     val blocked = timed.filter { isBlock(it) && it.endsAt!! > minute }.map { "${it.profile}:${it.id}" }.toSet()
     val dated = (s.overdue + s.today + s.later).filter { it.at != null && "${it.profile}:block:${it.id}" !in blocked }
     return atRisk(dated.map { it to it.at!! }, timed.map { it.startsAt!! to it.endsAt!! }, minute)
-        .associate { (row, short) -> row.key to "At risk · due ${whenText(row.at!!, minute)} · ${minutesText(short)} short" }
+        .associate { (row, short) ->
+            row.key to "At risk · due ${whenText(row.at!!, minute)} · ${minutesText(short)} short"
+        }
 }
 
 // A weekly goal is an item with status goal whose at is a time in its week; a task links to it by its goal column.
@@ -312,9 +324,10 @@ const val MAX_GOALS = 3
 
 fun goalsOf(items: List<Row>, now: Long, profile: String? = null): List<Row> {
     val start = weekStart(now)
-    val end = dayPlus(start, 7)
+    val end = dayPlus(start, DAYS_PER_WEEK.toLong())
     return items.filter {
-        !it.deleted && it.status == GOAL && it.at != null && it.at!! >= start && it.at!! < end && matchesProfile(profile, it)
+        !it.deleted && it.status == GOAL && it.at != null && it.at!! >= start && it.at!! < end &&
+            matchesProfile(profile, it)
     }.sortedBy { it.madeAt }
 }
 
@@ -323,7 +336,7 @@ fun goalToLink(
     items: List<Row>,
     id: String?,
     now: Long
-): Row? = (goalsOf(items, now) + goalsOf(items, dayPlus(weekStart(now), 7))).firstOrNull {
+): Row? = (goalsOf(items, now) + goalsOf(items, dayPlus(weekStart(now), DAYS_PER_WEEK.toLong()))).firstOrNull {
     it.id == id
 }
 
@@ -365,13 +378,14 @@ fun goalTasks(items: List<Row>, goal: Row): List<Row> = linkedTo(items, goal).so
 class Week(val start: Long, val label: String, val goals: List<Row>)
 
 const val GOAL_WEEKS = 8
+private const val MIDDAY_MS = 12 * HOUR_MS
 
 // Goals of next week, this week and the 7 before it, newest first; weeks without goals are left out.
 fun goalHistory(items: List<Row>, now: Long, profile: String? = null): List<Week> {
     val monday = weekStart(now)
     val out = ArrayList<Week>()
     for (i in -1 until GOAL_WEEKS) {
-        val day = dayPlus(monday, -7L * i) + 12 * 3_600_000L
+        val day = dayPlus(monday, -DAYS_PER_WEEK.toLong() * i) + MIDDAY_MS
         val goals = goalsOf(items, day, profile)
         if (goals.isEmpty()) continue
         val label = when (i) {
@@ -392,12 +406,14 @@ fun titleKey(t: String?) = (t ?: "").trim().lowercase()
 
 // Why a goal of this week cannot move to next week, if it cannot.
 fun moveBlock(items: List<Row>, goal: Row, now: Long): String? {
-    val mine = goalsOf(items, dayPlus(weekStart(now), 7), goal.profile)
+    val mine = goalsOf(items, dayPlus(weekStart(now), DAYS_PER_WEEK.toLong()), goal.profile)
     if (mine.size >= MAX_GOALS) return "Next week is full ($MAX_GOALS goals)"
-    return if (mine.any { titleKey(it.title) == titleKey(goal.title) }) "Already a goal next week with this title" else null
+    val taken = mine.any { titleKey(it.title) == titleKey(goal.title) }
+    return if (taken) "Already a goal next week with this title" else null
 }
 
-// Item, meeting, wiki and job hits of the search (web codex/data/ask/search.ts): every word of the query must appear in the row. route is the Codex route a wiki or job hit opens.
+// Item, meeting, wiki and job hits of the search (web codex/data/ask/search.ts): every word of the query must appear in
+// the row. route is the Codex route a wiki or job hit opens.
 class Hit(
     val row: Row,
     val title: String,
@@ -424,7 +440,8 @@ fun saidOf(route: String): String? = route.substringAfter('#', "").takeIf {
 // A meeting whose stored transcript matches the query, as the hub's transcripts/search answers it.
 class TranscriptHit(val profile: String, val id: String, val snippet: String)
 
-// The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile that have every @person (web search.ts).
+// The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile that have every
+// @person (web search.ts).
 fun transcriptHits(
     meetings: List<Row>,
     said: List<TranscriptHit>,
@@ -452,12 +469,14 @@ fun snippet(words: List<String>, vararg texts: String?): String {
         val i = words.map { low.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: continue
         val from = maxOf(0, i - SNIPPET)
         val to = minOf(t.length, i + SNIPPET)
-        return (if (from > 0) "..." else "") + t.substring(from, to).replace(SPACES, " ").trim() + (if (to < t.length) "..." else "")
+        return (if (from > 0) "..." else "") + t.substring(from, to).replace(SPACES, " ").trim() +
+            (if (to < t.length) "..." else "")
     }
     return ""
 }
 
 private const val SNIPPET = 48
+private const val CLAIM_HITS = 30
 private val SPACES = Regex("\\s+")
 
 fun searchAll(st: CodexState, query: String, profile: String?, now: Long = System.currentTimeMillis()): Hits {
@@ -509,7 +528,7 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
     val wiki = ranked.pages.map {
         Hit(it, pageTitle(it), hitSnippet(pageTitle(it), words, it.str("summary")), "wiki:${it.key}")
     } +
-        ranked.claims.take(30).map { Hit(it, it.str("text") ?: "", "", claimRoute(it)) }
+        ranked.claims.take(CLAIM_HITS).map { Hit(it, it.str("text") ?: "", "", claimRoute(it)) }
     val jobs = ranked.jobs.map {
         Hit(
             it,
@@ -526,7 +545,8 @@ const val OVERDUE = "Overdue"
 // An Overview Today task row: overdue (late) and its risk note, if any.
 data class TodayRowText(val late: Boolean, val risk: String?)
 
-// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its risk note or time, extra and origin; an overdue row has the Overdue badge.
+// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its risk note or time, extra and
+// origin; an overdue row has the Overdue badge.
 data class TodayTaskText(val title: String, val due: String?, val meta: String?, val badge: String? = null)
 
 fun todayTaskText(r: Row, late: Boolean, risk: String?, parts: TaskMetaParts, now: Long): TodayTaskText {

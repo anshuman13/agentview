@@ -103,7 +103,13 @@ import no.pradhan.agentview.nativeapp.workspace.WorkspaceHeader
 import no.pradhan.agentview.nativeapp.workspace.openLink
 import no.pradhan.agentview.nativeapp.workspace.pageRepo
 
-// MCP Servers (web/src/ops/McpStatus.tsx): the probed servers with the chat's live state, grouped by where they come from, with status and source filter chips, and a detail page.
+private const val LOGO_CACHE_SIZE = 128
+private const val LOGIN_POLLS = 120
+private const val LOGIN_POLL_MS = 5000L
+private const val TOOL_FILTER_MIN = 6
+
+// MCP Servers (web/src/ops/McpStatus.tsx): the probed servers with the chat's live state, grouped by where they come
+// from, with status and source filter chips, and a detail page.
 @Composable
 fun McpScreen(hub: Hub, onBack: () -> Unit) {
     val chat by hub.store.state.select { it.shownId }
@@ -208,7 +214,12 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
                     hub,
                     "MCP servers",
                     onBack,
-                    sub = if (probe.data != null) "${mcp.connected} connected of ${mcp.total}" + if (mcp.needsYou > 0) " · ${mcp.needsYou} need you" else "" else null
+                    sub = if (probe.data != null) {
+                        "${mcp.connected} connected of ${mcp.total}" +
+                            if (mcp.needsYou > 0) " · ${mcp.needsYou} need you" else ""
+                    } else {
+                        null
+                    }
                 ) {
                     IconBtn("refresh", "Check", {
                         refresh = true
@@ -364,7 +375,8 @@ private fun McpAddMenu(hub: Hub, claudeAi: Boolean, account: String?) {
     }
 }
 
-// The filter menu (web FilterMenu): Show, then Source when rows come from more than one place, with a check on the current one.
+// The filter menu (web FilterMenu): Show, then Source when rows come from more than one place, with a check on the
+// current one.
 @Composable
 private fun McpFilterMenu(menu: McpMenu, filter: McpFilter, onChange: (McpFilter) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -402,7 +414,8 @@ private fun McpFilterMenu(menu: McpMenu, filter: McpFilter, onChange: (McpFilter
     }
 }
 
-// One row per server, by name (web ServiceRow): Web or Local icon, name, Type and Source under it, and the status at the end; Off rows are greyed.
+// One row per server, by name (web ServiceRow): Web or Local icon, name, Type and Source under it, and the status at
+// the end; Off rows are greyed.
 @Composable
 private fun McpGroup(hub: Hub, rows: List<McpRow>, personal: Set<String>, onOpen: (McpRow) -> Unit) {
     Group {
@@ -454,9 +467,10 @@ private fun McpIcon(hub: Hub, r: McpRow) {
     }
 }
 
-private val mcpLogos = LruCache<String, Bitmap>(128)
+private val mcpLogos = LruCache<String, Bitmap>(LOGO_CACHE_SIZE)
 
-// The status at the end of a row (web StatusCell): a check when connected, a pulsing dot while connecting, else the reason.
+// The status at the end of a row (web StatusCell): a check when connected, a pulsing dot while connecting, else the
+// reason.
 @Composable
 private fun McpStatus(r: McpRow) {
     val (label, tone) = mcpState(r)
@@ -477,14 +491,15 @@ private fun McpStatus(r: McpRow) {
 private fun McpLoginRow(hub: Hub, r: McpRow, kind: McpLogin, recheck: () -> Unit) {
     var opened by remember(r.name, r.account) { mutableStateOf(false) }
     var busy by remember(r.name, r.account) { mutableStateOf(false) }
-    // web ClaudeAiLogin: after Connect opens claude.ai, fresh connector lists every 5 s for up to 10 min until the login shows up.
+    // web ClaudeAiLogin: after Connect opens claude.ai, fresh connector lists every 5 s for up to 10 min until the
+    // login shows up.
     if (kind == McpLogin.ClaudeAi && opened) {
         LaunchedEffect(
             r.name,
             r.account
         ) {
-            repeat(120) {
-                delay(5000)
+            repeat(LOGIN_POLLS) {
+                delay(LOGIN_POLL_MS)
                 recheck()
             }
         }
@@ -516,7 +531,8 @@ private fun McpLoginRow(hub: Hub, r: McpRow, kind: McpLogin, recheck: () -> Unit
     })
 }
 
-// The detail page composes its sections like web ops/McpDetailSections.tsx: the More menu, the action buttons, the info list and the tools.
+// The detail page composes its sections like web ops/McpDetailSections.tsx: the More menu, the action buttons, the info
+// list and the tools.
 @Composable
 private fun McpDetail(
     hub: Hub,
@@ -537,9 +553,14 @@ private fun McpDetail(
     val use = { tool: String? -> hub.draftPrompt(useText(r.name, tool)) }
     var q by rememberSaveable(r.name) { mutableStateOf("") }
     val link = openLink()
-    val group = if (r.account != null) (if (r.account == "main") "personal" else "work") else if (groups[mcpGroupKey(r)] == "personal") "personal" else "work"
+    val group = when {
+        r.account != null -> if (r.account == "main") "personal" else "work"
+        groups[mcpGroupKey(r)] == "personal" -> "personal"
+        else -> "work"
+    }
     val tools = (r.server.tools ?: emptyList()).filter {
-        q.isEmpty() || it.name.contains(q, true) || it.title?.contains(q, true) == true || it.description.contains(q, true)
+        q.isEmpty() || it.name.contains(q, true) || it.title?.contains(q, true) == true ||
+            it.description.contains(q, true)
     }
     val url = r.server.command?.startsWith("http") == true
     var toolSheet by remember(r.name) { mutableStateOf<McpTool?>(null) }
@@ -708,7 +729,11 @@ private fun McpDetailInfo(
         Hairline()
         ListRow(
             if (r.account != null) "Account" else "Group",
-            if (r.account != null) ACCOUNT_LABEL[r.account] ?: r.account else if (group == "work") "Work" else "Personal"
+            when {
+                r.account != null -> ACCOUNT_LABEL[r.account] ?: r.account
+                group == "work" -> "Work"
+                else -> "Personal"
+            }
         )
         if (!canEdit && r.connector == null) {
             Hairline()
@@ -723,7 +748,7 @@ private fun McpDetailInfo(
 
 private fun LazyListScope.mcpDetailTools(r: McpRow, tools: List<McpTool>, q: String, setQ: (String) -> Unit, st: McpDetailState, canUse: Boolean, use: (String?) -> Unit, onOpen: (McpTool) -> Unit) {
     val all = r.server.tools?.size ?: 0
-    if (all > 6) item { SearchField(q, setQ, "Filter tools") }
+    if (all > TOOL_FILTER_MIN) item { SearchField(q, setQ, "Filter tools") }
     if (tools.isEmpty()) {
         item {
             SectionHeader("Tools", all.toString())
