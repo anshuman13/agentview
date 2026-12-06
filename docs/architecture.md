@@ -16,7 +16,8 @@ too. `app/menubar/check.sh` tests that verdict with a small `swiftc` main and ch
 it when `app/menubar` changes.
 
 The API server starts a fourth process, the agent host (`server/src/host/main.ts`), in its own process group. The
-host owns every chat and its Claude CLI process and listens on `~/.agentview/host-<port>.sock`; its log is
+host owns every chat and its Claude CLI process and listens on `~/.agentview/host-<port>.sock` (a stale socket file is
+only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves); its log is
 `~/.agentview/logs/host.log`, moved to `host.log.1` at start once it passes 20 MB (the menu bar app does the same for its server and relay logs). Requests and broadcasts travel as newline-delimited JSON (`server/src/host/protocol.ts`, framing in `server/src/socket.ts`).
 
 ## Restarts

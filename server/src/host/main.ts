@@ -28,6 +28,7 @@ import { startMorningDigest } from '../integrations/morningDigest.js';
 import { LAST, remember, saveAndExit } from './persist.js';
 import { restoreChats } from './restoreChats.js';
 import { SOCK } from '../socket.js';
+import { pidLock, takeOver } from './takeover.js';
 import { PORT, PROJECT, bySession, get, hub, live, viewers } from './state.js';
 import type { Hello, HostRequest } from './protocol.js';
 import { readJson } from '../../../shared/node/json.js';
@@ -174,25 +175,23 @@ let markReady!: () => void;
 const ready = new Promise<void>((ok) => (markReady = ok));
 const host = net.createServer(connection(handle));
 // Two hosts can start at once; the one that loses the socket leaves before it opens any chat.
-await new Promise<void>((ok) => {
-  let retried = false;
-  host
-    .on('listening', () => {
-      hub.serving = true;
-      ok();
-    })
-    .on('error', async (err: NodeJS.ErrnoException) => {
-      if (retried || err.code !== 'EADDRINUSE' || (await served())) process.exit(0);
-      retried = true;
-      try {
-        unlinkSync(SOCK);
-      } catch {
-        /* the stale socket may already be gone */
-      }
-      host.listen(SOCK);
-    })
-    .listen(SOCK);
+const socketLock = pidLock(`${SOCK}.lock`);
+const won = await takeOver({
+  listen: () =>
+    new Promise((ok) => {
+      const onError = (err: NodeJS.ErrnoException) => ok(err);
+      host.once('error', onError).listen(SOCK, () => {
+        host.off('error', onError);
+        ok(null);
+      });
+    }),
+  served,
+  unlink: () => unlinkSync(SOCK),
+  lock: socketLock.lock,
+  unlock: socketLock.unlock,
 });
+if (!won) process.exit(0);
+hub.serving = true;
 console.log(`agent host on ${SOCK} for ${PROJECT}`);
 
 void hubRows('facts').catch(() => undefined);

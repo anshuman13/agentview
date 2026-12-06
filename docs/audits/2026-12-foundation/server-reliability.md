@@ -97,16 +97,18 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-07: two hosts starting together on a stale socket can both end up serving
 
-- Status: `suspicion`, code read; the race was not reproduced.
+- Status: `confirmed` (unit test), fixed. `server/src/host/takeover.test.ts` runs two takeovers at once on a temp
+  socket path holding a stale file: before the fix both hosts listened (the second unlinked the first one's socket).
 - Harm: `wrong result`. Both get `EADDRINUSE`, both probe and find nobody, both unlink and listen; the second unlink
   removes the first host's fresh socket file, so the first keeps running with no way to reach it, after restoring the
   same chats and resuming the same sessions in its own CLI processes. Needs two spawners on one port (the menu bar app
   and `bun run dev`, say); one API server throttles its own spawns to one per 30 s.
 - Frozen: no.
 - Where: `server/src/host/main.ts:184`.
-- Reproduce: start two hosts on one port within a few milliseconds after leaving a stale socket file, then count
-  processes holding `restore.json` chats.
+- Reproduce: the unit test above.
 - Fix: take an exclusive lock (an `O_EXCL` pid file next to the socket, checked for a live pid) before unlinking.
+  Done: `takeOver` in `server/src/host/takeover.ts` takes `host-<port>.sock.lock` (a dead pid is stale and removed),
+  probes once more under it, unlinks and listens, then lets go; the loser leaves before opening any chat.
 
 ### SR-08: the host writes to the API server with no backpressure
 
