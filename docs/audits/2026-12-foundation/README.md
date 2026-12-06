@@ -114,7 +114,7 @@ one commit with a test, or gets an open reason here.
   retry a 503 three times with a short backoff instead of failing.
 - HUB-11 (new, data loss) fixed d1b529322: a merged PR's shipped note retries a 503 like the other hub calls instead of
   being lost.
-- SR-05 (wrong result) fixed: Stop arms its 15 s kill before asking the CLI to interrupt, so a request that never
+- SR-05 (wrong result) fixed 5513b5f05: Stop arms its 15 s kill before asking the CLI to interrupt, so a request that never
   answers still ends in a kill.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
