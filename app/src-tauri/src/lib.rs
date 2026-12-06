@@ -52,9 +52,27 @@ fn data_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     Ok(dir)
 }
 
+/// Opens the local hub copy; answers the name an unreadable old copy was kept under, if any.
 #[tauri::command]
-fn assistant_open(app: tauri::AppHandle, store: State<Store>, key: String) -> Result<(), String> {
-    store.open(&data_dir(&app)?.join("assistant.db"), &key)
+fn assistant_open(app: tauri::AppHandle, store: State<Store>, key: String) -> Result<Option<String>, String> {
+    store.open_or_set_aside(&data_dir(&app)?.join("assistant.db"), &key, &stamp())
+}
+
+/// The local time as YYYYMMDD-HHMMSS, from `date` so no time zone crate is needed.
+fn stamp() -> String {
+    std::process::Command::new("date")
+        .arg("+%Y%m%d-%H%M%S")
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| {
+            let secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            secs.to_string()
+        })
 }
 
 #[tauri::command]

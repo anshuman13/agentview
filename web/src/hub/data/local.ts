@@ -107,7 +107,11 @@ export class LocalStore extends BaseStore implements AssistantStore {
   private async open() {
     this.set({ phase: 'unlocking', message: 'Unlocking' });
     try {
-      await this.invoke('assistant_open', { key: await this.getKey() });
+      const kept = await this.invoke<string | null>('assistant_open', { key: await this.getKey() });
+      // The old copy did not open with the key: the desktop app kept it aside and opened an empty one to sync again.
+      if (typeof kept === 'string' && kept) {
+        toast(`The local copy did not open, so it was kept as ${kept} and a fresh copy is syncing from the hub.`);
+      }
       // Rows of a table this app did not know yet were skipped by earlier pulls, as were columns below.
       const known = new Set(
         (await this.query<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table'`)).map((t) => t.name),

@@ -32,6 +32,8 @@ fn from_sql(v: ValueRef) -> Value {
     }
 }
 
+const UNREADABLE: &str = "wrong key or damaged database";
+
 fn valid_key(key: &str) -> bool {
     key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit())
 }
@@ -49,7 +51,7 @@ impl Store {
         conn.execute_batch(&format!("PRAGMA key = \"x'{key}'\";"))
             .map_err(|e| e.to_string())?;
         conn.query_row("select count(*) from sqlite_master", [], |r| r.get::<_, i64>(0))
-            .map_err(|_| "wrong key or damaged database".to_string())?;
+            .map_err(|_| UNREADABLE.to_string())?;
         let mode: String = conn
             .query_row("PRAGMA journal_mode", [], |r| r.get(0))
             .map_err(|e| e.to_string())?;
@@ -61,6 +63,27 @@ impl Store {
             .map_err(|e| e.to_string())?;
         *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(conn);
         Ok(())
+    }
+
+    /// Opens the database, or, when the key does not open it, moves it aside (kept, dated) and opens a fresh one.
+    /// The file is only a synced copy of the hub, and a file the key cannot open holds no unsent changes that can be
+    /// read, so the next sync fills the fresh copy. Returns the name the old file was kept under.
+    pub fn open_or_set_aside(&self, path: &Path, key: &str, stamp: &str) -> Result<Option<String>, String> {
+        match self.open(path, key) {
+            Err(e) if e == UNREADABLE && path.exists() => {
+                let name = format!("assistant-unreadable-{stamp}.db");
+                let aside = path.with_file_name(&name);
+                for ext in ["", "-wal", "-shm"] {
+                    let from = std::path::PathBuf::from(format!("{}{ext}", path.display()));
+                    if from.exists() {
+                        std::fs::rename(&from, format!("{}{ext}", aside.display())).map_err(|e| e.to_string())?;
+                    }
+                }
+                self.open(path, key)?;
+                Ok(Some(name))
+            }
+            r => r.map(|_| None),
+        }
     }
 
     pub fn close(&self) {
@@ -277,6 +300,26 @@ mod tests {
         assert!(s2.query("select 1", &[]).is_err());
         assert!(s2.open(&file, "short").is_err());
         s2.open(&file, KEY).unwrap();
+    }
+
+    #[test]
+    fn unreadable_database_is_kept_aside_and_a_fresh_one_opens() {
+        let d = tmp("aside");
+        let file = d.join("assistant.db");
+        let s = Store::new();
+        s.open(&file, KEY).unwrap();
+        s.batch("create table t(a)").unwrap();
+        s.close();
+        let s = Store::new();
+        let kept = s.open_or_set_aside(&file, OTHER, "20261206-1530").unwrap();
+        assert_eq!(kept.as_deref(), Some("assistant-unreadable-20261206-1530.db"));
+        assert!(s.query("select * from t", &[]).is_err());
+        s.batch("create table u(a)").unwrap();
+        s.close();
+        Store::new()
+            .open(&d.join("assistant-unreadable-20261206-1530.db"), KEY)
+            .unwrap();
+        assert_eq!(Store::new().open_or_set_aside(&file, OTHER, "x").unwrap(), None);
     }
 
     #[test]

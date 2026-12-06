@@ -171,7 +171,10 @@ Keychain reads it back unchanged; if the Keychain fails or takes longer than 3 s
 used, so existing data still opens. Only a definite "not found" creates a new key: a read that fails or times out (a
 Keychain prompt still open) with no key file is an error, so the real key is never replaced. The locked page then
 shows the reason and Retry within seconds, and says what to do (choose Always Allow in the Keychain prompt, then
-Retry) instead of staying on "Unlocking" while the prompt is open.
+Retry) instead of staying on "Unlocking" while the prompt is open. When the key is read but the local copy does not open with it
+(a wrong key or a damaged file), the app moves the file aside as `assistant-unreadable-<date>-<time>.db` in the app
+data folder, opens an empty copy, syncs everything from the hub and says so in one toast. Nothing unsent is lost that
+could be read: a file the key cannot open holds no readable changes, and the kept file still opens with its old key.
 
 ## One app
 
