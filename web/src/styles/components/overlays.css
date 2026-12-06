@@ -228,6 +228,7 @@
   font-size: var(--text-small);
   line-height: 16px;
   font-weight: 400;
+  white-space: pre-line;
   pointer-events: none;
 }
 .ui-tooltip:popover-open {

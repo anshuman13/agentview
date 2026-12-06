@@ -39,6 +39,7 @@ export function ListRow({
   menu,
   selected,
   tip,
+  tipAlways,
   href,
   disabled,
   onClick: click,
@@ -60,6 +61,7 @@ export function ListRow({
   menu?: ReactNode;
   selected?: boolean;
   tip?: string;
+  tipAlways?: boolean;
   href?: string;
   disabled?: boolean;
   onClick?: (e: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>) => void;
@@ -127,7 +129,11 @@ export function ListRow({
     >
       {expanded !== undefined && <Twistie expanded={expanded} loading={loading} />}
       {icon !== undefined && <span className="lr-icon">{typeof icon === 'string' ? <Icon name={icon} /> : icon}</span>}
-      <Tooltip text={tip ?? (typeof label === 'string' ? label : undefined)} whenTruncated describe={false}>
+      <Tooltip
+        text={tip ?? (typeof label === 'string' ? label : undefined)}
+        whenTruncated={!tipAlways}
+        describe={false}
+      >
         <span className="lr-label">{label}</span>
       </Tooltip>
       {description != null && description !== false && <span className="lr-desc">{description}</span>}

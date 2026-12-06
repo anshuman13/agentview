@@ -81,6 +81,7 @@ type ChatRowProps = {
   live?: LiveChat;
   opening?: boolean;
   meta: ReactNode;
+  summary?: string;
   state: ChatState | null;
   selected?: boolean;
   pinned?: boolean;
@@ -202,6 +203,7 @@ function ChatRow({
   live,
   opening,
   meta,
+  summary,
   state,
   selected,
   pinned,
@@ -267,7 +269,8 @@ function ChatRow({
       data-chat-row
       onKeyDown={rowKey}
       label={opening ? `Opening… ${title}` : title}
-      tip={title}
+      tip={summary ? `${title}\n${summary}` : title}
+      tipAlways={!!summary}
       description={meta}
       selected={selected}
       icon={<StateDot state={shown} />}
@@ -483,10 +486,9 @@ export function SavedRow({
         meta={
           draft
             ? draftMeta(draft)
-            : s.summary
-              ? metaLine(since(s.lastModified), s.subs, s.summary)
-              : metaLine(repo, chatBranch(s.gitBranch, branch), s.subs, providerMark(s.provider), since(s.lastModified))
+            : metaLine(repo, chatBranch(s.gitBranch, branch), s.subs, providerMark(s.provider), since(s.lastModified))
         }
+        summary={s.summary}
         state={chatState({ saved: s, builds }, seen)}
         pinned={pinned}
         actions={actions}
