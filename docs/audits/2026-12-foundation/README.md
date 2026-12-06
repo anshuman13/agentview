@@ -67,7 +67,7 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 | 27 | [DESK-05](desktop.md#desk-05-building-the-desktop-app-wipes-webdist-the-folder-the-live-server-is-serving) | wrong result | building the desktop app wipes the `web/dist` the live server serves | each desktop update | fixed 6240d6e79 |
 | 28 | [SR-03](server-reliability.md#sr-03-a-hello-that-fails-leaves-the-api-server-stuck-on-restarting-with-a-stale-chat-list) | wrong result | a failed hello leaves the API server stuck on "restarting" | slow restores over 60 s | fixed 9e530e26c |
 | 29 | [DS-04](data-safety.md#ds-04-two-processes-rewrite-the-same-json-files-with-only-an-in-process-lock) | wrong result | server and host rewrite the same JSON files with per-process locks | rare lost update | open (spec) |
-| 30 | [TEST-01](tests.md#test-01-plain-bun-test-fails-195-server-tests-only---parallel-passes) | wrong result | plain `bun test` in `server/` fails 195 tests; only `--parallel` passes | each agent following `AGENTS.md` | open (spec) |
+| 30 | [TEST-01](tests.md#test-01-plain-bun-test-fails-195-server-tests-only---parallel-passes) | wrong result | plain `bun test` in `server/` fails 195 tests; only `--parallel` passes | each agent following `AGENTS.md` | fixed in part (leak hunt in spec) |
 
 Notes on the data loss fixes: PERF-06 covers every SDK query outside the frozen paths; the summaries query in
 `server/src/agent/claude/sessions/summaries.ts` (frozen) still starts without `KEEP_TRANSCRIPTS` and goes to the data
@@ -76,7 +76,7 @@ SEC-02 leaves out the short-topic warning; DS-03 leaves out the stale-backup not
 
 Notes on the wrong result fixes: PROV-01 and PROV-02 share one fix in `stopOnOverage` (the name stays, as the frozen
 summaries query calls it). HUB-01 caps device times at the hub clock instead of rejecting them, so a phone with a fast
-clock still syncs. SR-03 retries the hello every 2 s while connected; the 60 s request limit stays. TEST-01 needs the
+clock still syncs. SR-03 retries the hello every 2 s while connected; the 60 s request limit stays. TEST-01 now has `bun run test` (with `--parallel`) in `AGENTS.md`; plain `bun test` needs the
 state leak fixed per test file, which is the tests spec. SEC-03 keeps reading absolute paths anywhere (the viewer
 opens files from any folder) and grows the deny list instead of an allow list.
 

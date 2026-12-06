@@ -60,8 +60,9 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 
 ### TEST-01: plain `bun test` fails 195 server tests; only `--parallel` passes
 
-- Status: `confirmed`, measured.
-- Harm: `wrong result`: `AGENTS.md` tells agents to run `bun test` from the root or `server/`, and that run reports
+- Status: `fixed in part`: `server` and `web` have a `test` script of `bun test --parallel` and `AGENTS.md` says
+  `bun run test` (`cd server && bun run test`: 902 pass, 0 fail, 1.6 s); the leak hunt stays open in the spec.
+- Harm: `wrong result`: `AGENTS.md` told agents to run `bun test` from the root or `server/`, and that run reports
   195 failures that are not real, so a real failure is hidden in the noise or a green fix is taken as broken.
 - Frozen: no.
 - Where: `package.json:17` (only the `test` script passes `--parallel`), `AGENTS.md:23`.
@@ -124,7 +125,7 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 | Rule (source) | Test or guard | Gap |
 | --- | --- | --- |
 | Run `bun test` only from the listed folders (`AGENTS.md`) | none | TEST-02 |
-| Plain `bun test` passes in those folders (`AGENTS.md`) | none | TEST-01 |
+| `bun run test` passes in those folders (`AGENTS.md`) | the `test` scripts pass `--parallel` | plain `bun test` still leaks (TEST-01) |
 | Lint baseline only shrinks (`AGENTS.md`) | `scripts/lint.ts` checks rises only | TEST-03 |
 | Commit subject 50 characters, no body, no trailers (`AGENTS.md`) | `scripts/commit-msg`, no test of the hook | low: a broken hook lets bad subjects in silently |
 | No private names in added lines (`AGENTS.md`) | `scripts/pre-commit`, no test | low, same shape |

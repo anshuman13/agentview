@@ -11,6 +11,9 @@ A plain `bun test` in `server/` fails 195 tests because test files leak module s
 looked at (TEST-04). The session tests print 39 `loadUsage failed` errors per run, so real errors drown in the output
 (TEST-05).
 
+Done so far: `server/` and `web/` have a `test` script of `bun test --parallel` and `AGENTS.md` says `bun run test`,
+so agents no longer see the 195 false failures. What is left is the leak itself, so a plain `bun test` passes too.
+
 ## Behaviour
 
 - Every test file in `server/` resets the module state it changes, so a plain `bun test` passes in each test root.
