@@ -3,7 +3,6 @@ import { errText } from '../../../shared/util.js';
 import type { AgentSession } from '../session/session.js';
 import { openTries, firstSentence } from '../session/build/runs.js';
 import { ROUND_INSTRUCTION } from '../session/build/runs.js';
-import { removeChat } from '../agent/claude/sessions/pins.js';
 import { startTries, TRIES_USAGE, type parseTries } from '../workspace/tries.js';
 import { closeByUser, openSaved, prompt } from './chats.js';
 import { runs } from './listing.js';
@@ -62,7 +61,6 @@ export async function keepTry(runId: string, n: number) {
   for (const t of openTries(run).filter((t) => t.n !== n && t.sessionId)) {
     const chat = bySession(t.sessionId);
     if (chat) await closeByUser(chat);
-    await removeChat(t.sessionId, false, true);
   }
   runs.keep(runId, n);
 }

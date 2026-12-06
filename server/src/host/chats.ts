@@ -10,7 +10,6 @@ import {
   rememberProvider,
   transcriptPath,
 } from '../agent/registry.js';
-import { removeChat } from '../agent/claude/sessions/pins.js';
 import { AgentSession } from '../session/session.js';
 import { phoneAlarm } from './phoneAlarm.js';
 import { READY, firstSentence } from '../session/build/runs.js';
@@ -322,7 +321,7 @@ export async function reviewJob(_chat: AgentSession, id: string, failed: boolean
   }
 }
 
-// Ends a job run and removes its chat and worktree. The run ends first, since closing the chat would end it as closed. The worktree goes last, once no chat has it open, and a replacement chat opens in the main checkout.
+// Ends a job run and removes its worktree; the chat stays in Sessions. The run ends first, since closing the chat would end it as closed. The worktree goes last, once no chat has it open, and a replacement chat opens in the main checkout.
 export async function dropJobRun(id: string, why: string) {
   const run = runs.get(id);
   if (run?.kind !== 'job') throw new Error('The run is not open');
@@ -332,7 +331,6 @@ export async function dropJobRun(id: string, why: string) {
   }
   const chat = live.get(run.chatId)?.chat ?? (run.sessionId ? bySession(run.sessionId) : undefined);
   if (chat) await closeByUser(chat, run.repo);
-  if (run.sessionId) await removeChat(run.sessionId, false, true);
   await removeRunWorktree(run);
 }
 

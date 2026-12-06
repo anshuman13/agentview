@@ -244,21 +244,6 @@ function DetailSettings({
           </Button>
         }
       />
-      <ListRow
-        size="nav"
-        label="Archive chat when merged or closed"
-        description={pr.archiveChat ? 'Moves its chats to the bin' : 'Off'}
-        trailing={
-          <Button
-            small
-            variant="ghost"
-            disabled={busy}
-            onClick={() => act('archive', 'archive', { on: !pr.archiveChat })}
-          >
-            {pr.archiveChat ? 'Turn off' : 'Turn on'}
-          </Button>
-        }
-      />
     </div>
   );
 }

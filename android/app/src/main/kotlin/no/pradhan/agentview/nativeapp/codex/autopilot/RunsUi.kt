@@ -143,7 +143,7 @@ private fun TriesSheet(hub: Hub, run: ChatRun, live: List<LiveChat>, onDismiss: 
     keep?.let { n ->
         ConfirmDialog(
             "Keep try $n?",
-            "Archive the other ${open - 1} chats? Their worktrees stay on disk.",
+            "Close the other ${open - 1} chats? They stay in Sessions and their worktrees stay on disk.",
             "Keep try $n",
             { hub.triesKeep(run, n) },
             onDismiss = { keep = null }

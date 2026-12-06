@@ -42,7 +42,7 @@ cost so far. The status bar usage tooltip adds a Spend block with today's and th
   Each try's prompt ends with the ROUND instruction, and the parent chat gets a `tries` run: every try's report is a round
   ("Try 2: ..."). The Open board button in the parent's run head (Agents rail on the web, Agents sheet on the phone) shows the tries board: a
   column per try (stacked on the phone) with its branch, state, last report, diff size and cost, Open (reopens an idle-closed
-  chat) and Keep try N, which asks "Archive the other N chats? Their worktrees stay on disk." The web board also has a
+  chat) and Keep try N, which asks "Close the other N chats? They stay in Sessions and their worktrees stay on disk." The web board also has a
   Send to all field that messages every try still in the run, reopening closed ones. When every try has reported, the
   parent chat gets one turn ("All N tries reported") that compares them and recommends one with a ROUND line, and the run
   ends ("all tries reported"); it also ends when the parent chat closes or on Keep
@@ -218,11 +218,6 @@ and confirm. The server (`integrations/automerge.ts`, entries in `~/.agentview/a
 60 s and runs `gh pr merge --match-head-commit <head>` once nothing is draft, conflicting or waiting for review, no check
 failed or is pending and at least one check passed. A new commit or a re-run is picked up by the next poll. The row shows
 why it waits, a merge posts "Merged in <repo>", and a failed merge posts "Auto-merge failed" and stops until you turn it on again.
-
-Archive chat when merged or closed is a second per-PR switch beside it (web Row, phone More menu, like Claude.app's
-"Auto-archive on merge or close"). The server (`integrations/archiveOnClose.ts`, entries in `~/.agentview/pr-archive.json`)
-remembers the open chats whose PR it is when you turn it on and at each 60 s poll, and once the PR merges or closes moves
-them to the bin, skipping pinned chats and chats that are running or wait on you, then drops the entry.
 
 ## Context
 

@@ -75,7 +75,7 @@ export function TriesBoard({ runId, onClose }: { runId: string; onClose: () => v
   const keep = (n: number) =>
     setAsk({
       title: `Keep try ${n}?`,
-      detail: `Archive the other ${open - 1} chats? Their worktrees stay on disk.`,
+      detail: `Close the other ${open - 1} chats? They stay in Sessions and their worktrees stay on disk.`,
       action: `Keep try ${n}`,
       run: async () => send({ type: 'tries_keep', run: run.id, n }),
     });

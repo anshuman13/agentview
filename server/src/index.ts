@@ -11,9 +11,7 @@ import { post } from './integrations/notify.js';
 import { ntfyTopic } from '../../shared/node/ntfy.js';
 import { ASK_FOLDER } from './workspace/files.js';
 import { createAutoMerge } from './integrations/automerge.js';
-import { forgetPrs, gh, onPrsChanged, repoKey, useArchiveOnClose, useAutoMerge } from './integrations/github.js';
-import { createArchiveOnClose } from './integrations/archiveOnClose.js';
-import { listPins, removeChat } from './agent/claude/sessions/pins.js';
+import { forgetPrs, gh, onPrsChanged, useAutoMerge } from './integrations/github.js';
 import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
 import { startBackupPull } from './integrations/backupPull.js';
@@ -170,12 +168,6 @@ startSelfUpdate(
 );
 startFinanceSync();
 startSampler();
-const busySessions = () =>
-  new Set([...live.chats.values()].flatMap((c) => ((c.running || c.pending > 0) && c.sessionId ? [c.sessionId] : [])));
-const closeSession = async (sessionId: string) => {
-  const id = bySession(sessionId);
-  if (id) await closeByUser(id);
-};
 startChatUpkeep(
   () => new Set([...live.chats.values()].flatMap((c) => (c.running && c.sessionId ? [c.sessionId] : []))),
 );
@@ -190,21 +182,6 @@ const autoMerge = createAutoMerge({
 });
 useAutoMerge(autoMerge);
 autoMerge.start();
-const archiveOnClose = createArchiveOnClose({
-  gh,
-  file: path.join(os.homedir(), '.agentview/pr-archive.json'),
-  linked: (cwd, number) =>
-    [...live.chats.values()].flatMap((c) =>
-      c.pr === number && c.sessionId && repoKey(c.cwd) === repoKey(cwd) ? [c.sessionId] : [],
-    ),
-  keep: async () => new Set([...busySessions(), ...(await listPins())]),
-  archive: async (sessionId) => {
-    await closeSession(sessionId);
-    await removeChat(sessionId, false, true);
-  },
-});
-useArchiveOnClose(archiveOnClose);
-archiveOnClose.start();
 
 const { dispatch } = createRoutes({
   host,

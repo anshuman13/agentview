@@ -32,7 +32,7 @@ is an assistant, and every send is logged and reversible by me.
   one (an optional `account` in the post; any other value than `main`, `alt` or `alt2` is a 400), else the folder's. The run shows in its chat's run head as
   "Job · <branch>"; a permission prompt pauses it as Needs you, a restart keeps it, and a job whose last run is still
   open is skipped. When its turn ends the server checks the worktree: a run with nothing changed ends "No changes" and its
-  chat and worktree go (a failed one ends "Failed" and keeps its chat); a run with changes waits as "Ready for review"
+  worktree goes while its chat stays in Sessions (a failed one ends "Failed"); a run with changes waits as "Ready for review"
   (Needs you), with a review card above its chat's composer. `GET /api/runs/diff?run=` shows the diff, `POST /api/runs/approve?run=` commits, pushes the branch and
   opens a PR (the only route that pushes), `/api/runs/revise?run=` sends a note back to the chat and
   `/api/runs/discard?run=` deletes the chat, worktree and branch. Before running git there the server checks that the

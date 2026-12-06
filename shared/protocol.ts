@@ -269,7 +269,7 @@ export type Round = {
   sessionId?: string;
 };
 
-// One chat of a /tries run: its Claude session, and the worktree branch it works on. A kept try archives the others.
+// One chat of a /tries run: its Claude session, and the worktree branch it works on.
 export type Try = { n: number; chatId: string; sessionId: string; branch: string; dropped?: boolean };
 
 // One /tries or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
@@ -668,8 +668,6 @@ export type PullRequest = {
   // The repository the PR list was read in (repoKey), to match it with a chat's prRepo.
   repo?: string;
   autoMerge?: { note: string; error?: string };
-  // The chats linked to this PR move to the bin when it merges or closes.
-  archiveChat?: boolean;
 };
 
 export type PullRequestDetail = {

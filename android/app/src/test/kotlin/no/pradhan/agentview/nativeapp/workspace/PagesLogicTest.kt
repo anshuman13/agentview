@@ -21,7 +21,6 @@ import no.pradhan.agentview.nativeapp.ops.agentGroups
 import no.pradhan.agentview.nativeapp.ops.agentMeta
 import no.pradhan.agentview.nativeapp.ops.agentRowMeta
 import no.pradhan.agentview.nativeapp.ops.agentTrailing
-import no.pradhan.agentview.nativeapp.ops.archiveBody
 import no.pradhan.agentview.nativeapp.ops.autoMergeBody
 import no.pradhan.agentview.nativeapp.ops.autoMergeMeta
 import no.pradhan.agentview.nativeapp.ops.autoMergeOn
@@ -186,7 +185,6 @@ class PagesLogicTest {
             armed.take(2).map { it.autoMerge!!.autoMergeMeta() }
         )
         assertEquals("""{"on":true,"method":"squash"}""", autoMergeBody(true, "squash"))
-        assertEquals("""{"on":false}""", archiveBody(false))
         assertNull(reviewLabel("WHATEVER"))
         assertEquals(DotState.Ok, checkDot(prs[0].checks))
         val diff = "diff --git a/x.kt b/x.kt\nindex 1..2\n--- a/x.kt\n+++ b/x.kt\n@@ -1 +1 @@\n-a\n+b\n" +

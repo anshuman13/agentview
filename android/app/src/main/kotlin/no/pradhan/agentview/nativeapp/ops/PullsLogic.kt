@@ -30,7 +30,6 @@ data class PullRequest(
     val mine: Boolean = false,
     val reviewRequested: Boolean = false,
     val autoMerge: PrAutoMerge? = null,
-    val archiveChat: Boolean = false,
 )
 
 // Armed and not stopped by a failed merge.
@@ -121,7 +120,6 @@ fun reviewBody(event: String, text: String) = buildJsonObject {
     put("body", text)
 }.toString()
 fun mergeBody(method: String) = buildJsonObject { put("method", method) }.toString()
-fun archiveBody(on: Boolean) = buildJsonObject { put("on", on) }.toString()
 
 fun autoMergeBody(on: Boolean, method: String) = buildJsonObject {
     put("on", on)
