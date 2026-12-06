@@ -95,13 +95,13 @@
 .ib:disabled { opacity: 0.4; }
 
 /* TextField and TextArea: 26px, 4px radius, 1px accent ring on focus. */
-.ui-text.ui-text {
+.ui-textfield.ui-text {
   min-height: var(--h-control); padding: var(--space-4) var(--space-6); border: 1px solid var(--border); border-radius: var(--r-control);
   background: var(--field); color: var(--fg); font-family: var(--font-ui); font-size: var(--text-body); line-height: 16px;
 }
-.ui-text.ui-text:focus-visible { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
-.ui-text::placeholder { color: var(--fg-muted); }
-input.ui-text.ui-text { height: var(--h-control); }
+.ui-textfield.ui-text:focus-visible { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
+.ui-textfield.ui-text::placeholder { color: var(--fg-muted); }
+input.ui-textfield.ui-text { height: var(--h-control); }
 .lr-point { position: fixed; width: 0; height: 0; pointer-events: none; }
 
 /* SegmentedControl: a 26px track; the picked option sits on the thumb. */
