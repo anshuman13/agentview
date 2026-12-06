@@ -77,8 +77,10 @@ export function ChatPr({
   checks,
   cwd,
   className = 'chat-pr',
+  short,
 }: {
   n: number;
+  short?: boolean;
   checks?: CheckState;
   cwd: string;
   className?: string;
@@ -88,7 +90,7 @@ export function ChatPr({
   const icon = state && state !== 'none' && <CheckIcon state={state} />;
   return pr ? (
     <a className={className} href={pr.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-      {prText(n, pr)}
+      {short ? `#${n}` : prText(n, pr)}
       {icon}
     </a>
   ) : (

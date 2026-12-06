@@ -1,7 +1,7 @@
 import { Suspense, useState } from 'react';
 import type { LiveChat } from '../../../../shared/protocol';
 import { REVIEW_LOCAL } from '../../ops/Findings';
-import { ChatPr } from '../../ops/pulls';
+import { ChatPr, prText, usePullRequests } from '../../ops/pulls';
 import { AgentsPane, Loading } from '../../app/lazy';
 import { askChat } from '../../chat/chatActions';
 import { Tooltip } from '../../ui';
@@ -28,9 +28,11 @@ export function BriefHead({
 }) {
   const [renaming, setRenaming] = useState(false);
   const startRename = savedId ? () => setRenaming(true) : undefined;
+  const pr = usePullRequests(cwd ?? '').find((p) => p.number === live?.pr);
+  const tip = [title, cwd, pr && prText(pr.number, pr)].filter(Boolean).join('\n');
   return (
     <div className="timeline-head">
-      <Tooltip text={cwd ? `${title}\n${cwd}` : title}>
+      <Tooltip text={tip}>
         <span className="tl-name">
           {renaming ? (
             <RenameInput
@@ -50,7 +52,7 @@ export function BriefHead({
             <small>
               {cwd?.split('/').pop()}
               {cwd && live?.pr && ' · '}
-              {live?.pr && <ChatPr n={live.pr} checks={live.prChecks} cwd={cwd ?? ''} className="tl-pr" />}
+              {live?.pr && <ChatPr n={live.pr} checks={live.prChecks} cwd={cwd ?? ''} className="tl-pr" short />}
             </small>
           )}
         </span>

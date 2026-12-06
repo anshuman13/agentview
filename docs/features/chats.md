@@ -213,8 +213,8 @@ lines of its `gh run view --log-failed` log and the instruction to fix it, run t
 A pull request Claude opened with `gh pr create` stays linked to its chat: the pull request row shows "Open chat"
 while that chat is open. The row matches a chat by PR number and repository: the server gives each listed PR and each
 chat with a PR the `repoKey` of its folder (`repo`, `prRepo`), which a linked worktree shares with its repo (`prChat`
-in `web/src/ops/githubLogic.ts`), so two repos with the same PR number never open each other's chat. The chat header shows that PR beside the folder name: "#6 · Draft" with its check icon (pending,
-passed, failed), a link that opens the PR on GitHub (`ChatPr` in `web/src/ops/pulls.tsx`). The phone shows the chat's
+in `web/src/ops/githubLogic.ts`), so two repos with the same PR number never open each other's chat. The chat header shows that PR beside the folder name: "#6" with its check icon (pending,
+passed, failed), a link that opens the PR on GitHub (`ChatPr` in `web/src/ops/pulls.tsx`); its review state ("#6 · Draft") is in the title tooltip. The phone shows the chat's
 PR, else its branch's open PR, as a row under the header with the title, number and checks, which opens the PR pane.
 
 Merge when checks pass is a per-PR switch in the pull request pane (web Row, phone More menu), off until you turn it on
