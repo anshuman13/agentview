@@ -23,6 +23,19 @@ class UsageLogicTest {
         assertEquals(listOf(1.0, 2.0), segmentHeights(listOf(1.0, 2.0), 4.0))
     }
 
+    @Test fun chartsSummariseTheirValuesForTalkBack() {
+        val lines = UsageLines(listOf(UsagePt(0.0, 10.0), UsagePt(1.0, 42.4)), listOf(UsagePt(1.0, 61.6)))
+        assertEquals("5-hour and weekly use over the last 7 days, now 5-hour 42%, weekly 62%", linesSummary(lines))
+        val days = listOf(
+            UsageDay("2026-11-07", input = 1_200, output = 300, cacheWrite = 0, cacheRead = 2_000_000),
+            UsageDay("2026-12-06", input = 800, output = 200, cacheWrite = 5_000, cacheRead = 1_500_000)
+        )
+        assertEquals(
+            "Tokens per day from 7 Nov to 6 Dec: Input 2k, Output 500, Cache write 5k, Cache read 3.5M",
+            barsSummary(days)
+        )
+    }
+
     @Test fun axisEndsNameTheDayAndMonth() {
         assertEquals("7 Nov", axisDay("2026-11-07"))
         assertEquals("", axisDay(null))

@@ -189,7 +189,7 @@ private fun LinesPlot(lines: UsageLines, colors: UsageColors, modifier: Modifier
             Tokens.rowThree
         ).clip(
             RoundedCornerShape(Tokens.radiusSm)
-        ).background(av.sunken).semantics { contentDescription = "5-hour and weekly use over the last 7 days" }
+        ).background(av.sunken).semantics { contentDescription = linesSummary(lines) }
     ) {
         val stroke = Tokens.stroke.toPx()
         for (y in listOf(
@@ -216,6 +216,7 @@ private fun LinesPlot(lines: UsageLines, colors: UsageColors, modifier: Modifier
 private fun Bars(days: List<UsageDay>, colors: UsageColors) {
     val bars = remember(days) { dayBars(days) }
     val totals = remember(days) { tokenTotals(days) }
+    val summary = remember(days) { barsSummary(days) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         Text("Tokens per day, last ${days.size} days", style = Type.caption, color = av.fgMuted)
         Canvas(
@@ -223,7 +224,7 @@ private fun Bars(days: List<UsageDay>, colors: UsageColors) {
                 Tokens.spark
             ).clip(
                 RoundedCornerShape(Tokens.radiusSm)
-            ).background(av.sunken).semantics { contentDescription = "Tokens per day" }
+            ).background(av.sunken).semantics { contentDescription = summary }
         ) {
             val w = size.width / maxOf(1, bars.size)
             val minPart = Tokens.sp2.toPx()

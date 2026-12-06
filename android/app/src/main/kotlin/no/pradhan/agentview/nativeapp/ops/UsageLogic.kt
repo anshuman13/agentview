@@ -181,3 +181,20 @@ fun axisDay(day: String?): String = day?.let {
         LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
     }.getOrDefault(it)
 }.orEmpty()
+
+// What TalkBack reads for the 7-day line chart: the newest 5-hour and weekly values.
+fun linesSummary(lines: UsageLines): String {
+    val now = listOfNotNull(
+        lines.fiveHour.lastOrNull()?.let { "5-hour ${Math.round(it.y)}%" },
+        lines.week.lastOrNull()?.let { "weekly ${Math.round(it.y)}%" }
+    )
+    return "5-hour and weekly use over the last 7 days, now ${now.joinToString(", ")}"
+}
+
+// What TalkBack reads for the day bars: the period, then each kind's total, as the legend under them shows.
+fun barsSummary(days: List<UsageDay>): String {
+    val totals = tokenTotals(days)
+    val period = if (days.isEmpty()) "" else " from ${axisDay(days.first().day)} to ${axisDay(days.last().day)}"
+    val kinds = TOKEN_KINDS.joinToString(", ") { "${TOKEN_LABEL[it]} ${tokens(totals[it] ?: 0)}" }
+    return "Tokens per day$period: $kinds"
+}
