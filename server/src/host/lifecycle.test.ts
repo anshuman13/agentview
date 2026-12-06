@@ -12,6 +12,7 @@ const real = {
 };
 afterAll(() => {
   for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+  post.mockRestore();
 });
 vi.mock('./persist.js', () => ({ saveAndExit, remember: vi.fn() }));
 const runs = { holdSteps: false, buildFor: () => undefined, activeFor: () => undefined };
