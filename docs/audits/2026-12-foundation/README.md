@@ -141,6 +141,8 @@ one commit with a test, or gets an open reason here.
   pid, so a pid reused after a reboot no longer blocks every update of that store.
 - DS-13 (new, wrong result) fixed a0a792e3c: a stale lock is renamed aside and removed only if it is still the one judged
   stale, so two processes taking over the same dead lock no longer both hold it.
+- DS-14 (new, wrong result) fixed 202f535b6: `unlock()` removes the lock only if it still holds this taker's token, so a
+  holder that ran past 30 s no longer deletes the lock that replaced its own.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - SR-08 (suspicion) not reproduced: with the API server stopped for 60 s during a 100 KB/s turn from a fake API

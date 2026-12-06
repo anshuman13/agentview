@@ -205,6 +205,20 @@ Mac pulls the hub Mac's dated copies.
 - Fix: rename aside and compare, above. A third taker that links a new lock in the microseconds between A's rename and
   its link back still wins alongside B; that window needs three takers racing one stale lock.
 
+### DS-14: a holder that outlives the stale age deletes its successor's lock
+
+- Status: `fixed 202f535b6`. The new test in `shared/node/pidLock.test.ts` failed first: A took the lock, it aged
+  past 30 s, B took it over, and A's `unlock()` deleted B's lock. Each take now writes the pid and a random token, and
+  `unlock()` removes the file only if it still holds that token (and leaves the `held` set alone otherwise).
+- Harm: `wrong result`. `unlock()` unlinked the lock whatever it held. A holder that ran past `STALE_LOCK_MS` (a large
+  `emptyBin` or `listBin` update inside `jsonFile.update`, or a process stopped by sleep or `kill -STOP`) lost the lock
+  to B, then deleted B's lock on unlock, so C got in beside B and one update was lost.
+- Frozen: no (the long holders live in the frozen `server/src/agent/claude/sessions/bin.ts`; the fix is in the lock).
+- Where: `shared/node/pidLock.ts` `unlock()`.
+- Reproduce: the takeover test (age the lock with `utimes`, take it over, unlock the first holder).
+- Fix: the token check above. The read and unlink in `unlock()` are two calls, so a takeover landing between them still
+  loses its lock; that needs the holder to finish at the very moment its 30 s lock is taken over.
+
 ## Checked and fine
 
 - Atomic writes: `writeJson` and `writeJsonSync` write a temp file and rename; memory files and backup pulls do the
