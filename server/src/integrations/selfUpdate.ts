@@ -78,7 +78,7 @@ type AppDeps = {
   now: () => number;
 };
 
-// The installed desktop app: whether it is older than the UI, a notification once per new HEAD, and a build the user starts.
+// The installed desktop app: whether it is older than the UI, a notification once per installed build, and a build the user starts.
 export function appUpdater(over: Partial<AppDeps> = {}) {
   const d: AppDeps = {
     run: sh,
@@ -102,12 +102,13 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     return cached.stale ? 'ready' : 'current';
   }
 
-  // Says "Desktop app update ready" once per HEAD; the notified commit survives restarts.
+  // Says "Desktop app update ready" once per installed app, not once per new commit; the build it was said for
+  // survives restarts.
   async function notifyReady() {
     if ((await state()) !== 'ready') return;
-    const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
-    if (existsSync(d.notified) && readFileSync(d.notified, 'utf8').trim() === head) return;
-    writeFileSync(d.notified, head);
+    const built = existsSync(d.stamp) ? readFileSync(d.stamp, 'utf8').trim() : 'none';
+    if (existsSync(d.notified) && readFileSync(d.notified, 'utf8').trim() === built) return;
+    writeFileSync(d.notified, built);
     await d.notify('Desktop app update ready');
   }
 

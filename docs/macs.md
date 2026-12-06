@@ -74,7 +74,7 @@ Other Macs follow the main Mac (the one running the hub). When the main Mac's `o
 `POST /api/update` to every other Mac on NetBird; each Mac also checks once when its server starts. The update
 fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than the UI code (web, shared or app
 changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
-update ready" per new commit (kept in `~/.agentview/app-notified.sha`), then restarts the server, which rebuilds the web
+update ready" per installed app build, not per commit (kept in `~/.agentview/app-notified.sha`), then restarts the server, which rebuilds the web
 app. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
 
 The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 'ready' | 'building' | 'current' | 'none' }`

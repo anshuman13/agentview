@@ -79,11 +79,17 @@ describe('appUpdater', () => {
     return { deps, notes, spawns, finish: (c: number) => finish(c) };
   };
 
-  it('notifies once per HEAD, across restarts, and never builds', async () => {
+  it('notifies once per installed app, across restarts and new commits, and never builds', async () => {
     const t = setup('web/a.ts\n');
+    writeFileSync(t.deps.stamp, 'built1');
     await appUpdater(t.deps).notifyReady();
     await appUpdater(t.deps).notifyReady();
+    const later = { ...t.deps, run: git({ 'rev-parse HEAD': 'head2\n', 'diff --name-only': 'web/a.ts\n' }) };
+    await appUpdater(later).notifyReady();
     expect(t.notes).toEqual(['Desktop app update ready']);
+    writeFileSync(t.deps.stamp, 'built2');
+    await appUpdater(later).notifyReady();
+    expect(t.notes).toHaveLength(2);
     expect(t.spawns).toEqual([]);
   });
 
