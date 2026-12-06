@@ -1,0 +1,118 @@
+# Performance findings
+
+Scope: the server measured in the audit sandbox (`scripts/audit/sandbox.sh --seed`, 150 generated chats) for cold
+start, every read-only GET route, the session list and search, and memory under a simulated hour of an open web app;
+the web app measured on the e2e stub for first paint and script bytes per screen; the production bundle built into a
+temp folder. Left out: restoring open chats at start (it needs SDK calls that reach the API, so the sandbox has no open
+chats), the hub (area 4) and Android (area 5). `~/.agentview` was listed before and after: only `attention.json`,
+`restore.json`, `runs.json` and `usage.db` changed, all written by the live server's own use during the run.
+
+Machine: Mac16,8, Apple M4 Pro, 48 GB, macOS 27.0.1, Bun 1.4.5.
+
+## Measurements
+
+Route times are medians of 9 calls after one warm-up call (`scripts/audit/measure.ts`), so they show the cached path.
+"Large" means the 150 seeded transcripts grown to 116 MB in total (about 800 KB each), close to the 121 MB in
+`~/.claude/projects` on this Mac, which was only sized with `du`, never read.
+
+| What | Number | Command | Notes |
+| --- | --- | --- | --- |
+| Server cold start, first HTTP answer | 0.16 to 0.21 s | `scripts/audit/cold-start.sh <dir> 5` | 8 runs, 150 chats |
+| Server cold start, agent host ready (`/api/state` 200) | 0.66 s (0.66 to 0.78) | same script | 8 runs; the same with 3 MB and 116 MB of chats |
+| `/api/sessions`, 150 chats | 1.7 ms, 80.6 KB | `bun scripts/audit/measure.ts routes <url> 9` | listing is cached by stat signature |
+| `/api/sessions` after one transcript changed | 32 to 39 ms | `curl -w %{time_total}` after appending a line | 3 runs, large |
+| `/api/sessions/search?q=server queue`, 3 MB | 10.8 ms | `measure.ts routes` | 22 KB reply |
+| `/api/sessions/search?q=server queue`, large | 190 ms | `measure.ts routes <url> 5` | PERF-01 |
+| `/api/sessions/search?q=zzznomatch`, large | 30 ms | same | no hits, still reads every file |
+| `/api/dev-servers` | 69 ms | `measure.ts routes` | three `lsof`/`ps` spawns, PERF-05 |
+| `/api/search?q=index` (files) | 12.5 ms | `measure.ts routes` | empty demo folder |
+| `/api/files` | 6.1 ms | `measure.ts routes` | empty demo folder |
+| The other 19 GET routes | 0.1 to 0.9 ms each | `measure.ts routes` | state, settings, pins, seen, bin, runs, usage and so on |
+| Server RSS, simulated hour | 91 MB at start, 436 MB at 10 min, 515 MB at 60 min | `bun scripts/audit/measure.ts memory <url> <pid> 60` | large; one tick is 48 polls and 1 search; PERF-02 |
+| Server RSS, 180 more ticks | 635 to 655 MB, 670 MB after 20 s idle | `measure.ts memory <url> <pid> 180` | growth slows to about 0.1 MB per tick |
+| Server RSS, 300 list and state polls only | 89 to 232 MB | curl loop on a fresh server | large |
+| Server RSS, then 10 and 40 searches | 559 MB, then 723 MB | curl loop | large |
+| Agent host RSS with the API server killed | 99 to 102 MB, 0 % CPU after 3.5 min | `ps -o etime=,rss=,%cpu=` | SR-08 not reproduced in that time |
+| Web build | 8.1 s, 280 assets, 9.3 MB | `bunx --bun vite build --outDir /tmp/...` in `web/` | not `web/dist`, which the live server serves |
+| Entry files (`index.html`) | main.js 287 KB (93 KB gzip), main.css 128 KB (24 KB gzip), util.js 4 KB | `wc -c`, `gzip -9c \| wc -c` | |
+| Largest lazy chunks | elk 1.52 MB (465 KB gzip), mermaid.core 696 KB, mermaid-parser 657 KB, cytoscape 451 KB | `ls -S` of the build | diagram pane only |
+| First paint, `/` (chat view) | 389 ms; load event 41 ms; 96 files, 1380 KB js and css | `scripts/audit/firstPaint.e2e.ts` (run line in the file) | median of 5, WebKit, e2e stub; PERF-03, PERF-04 |
+| First paint, `/?chat=c1` | 394 ms; 96 files, 1380 KB | same | |
+| First paint, `/?chat=c3` (mermaid reply) | 376 ms; 109 files, 3543 KB | same | |
+| First paint, `/?view=assistant` | 393 ms; 101 files, 1513 KB | same | |
+| First paint, `/?page=usage` | 393 ms; 101 files, 1715 KB | same | |
+| First paint, `/?page=mcp` | 397 ms; 101 files, 1436 KB | same | |
+| First paint, `/?page=sketches` | 399 ms; 100 files, 1725 KB | same | |
+
+## Findings
+
+### PERF-01: chat search reads every transcript in full on every query
+
+- Status: `confirmed`, measured (190 ms at 116 MB, 10.8 ms at 3 MB) and code read end to end.
+- Harm: `slow`
+- Frozen: yes
+- Where: `server/src/agent/claude/sessions/search.ts:58` (the loop at :76 reads each file with `readFile`)
+- Reproduce: seed the sandbox, grow the transcripts, run `measure.ts routes`. The sidebar search fires 300 ms after the
+  last key (`web/src/sessions/OpenChatsParts.tsx:123`) and an earlier request is never aborted, so typing a word sends
+  several full scans. Time grows linearly with the bytes in `~/.claude/projects`.
+- Fix: serve `/api/sessions/search` from the mtime and size keyed index that `searchChats` already keeps in the same
+  file (`refreshIndex`, :151) instead of rereading every file.
+
+### PERF-02: server memory climbs to about 650 MB under normal polling and search
+
+- Status: `confirmed` growth (measured); the cause is a `suspicion`: each search reads about 116 MB of strings and Bun
+  keeps the heap high afterwards, rather than a reference that is never released.
+- Harm: `slow`
+- Frozen: yes (the search code of PERF-01 is the main driver)
+- Where: `server/src/agent/claude/sessions/search.ts:78`
+- Reproduce: `bun scripts/audit/measure.ts memory <url> <pid> 60` on the large sandbox: 91 MB to 515 MB in 60 ticks,
+  655 MB after 240. Searches alone took a fresh server from 232 MB to 723 MB in 40 calls; list and state polls alone
+  reached 232 MB.
+- Fix: the PERF-01 index removes the per-search reads; then rerun the memory command to see whether the list polls
+  still grow, and add a heap snapshot route behind a debug flag if they do.
+
+### PERF-03: the chat view loads 96 script and style files, including the code highlighter
+
+- Status: `confirmed`, measured on the e2e stub (the list of files loaded by `/`).
+- Harm: `slow`
+- Frozen: partly: the highlighter is `web/src/ui/code/codeHighlight.ts` (frozen); its static importers are not.
+- Where: `web/src/chat/Chat.tsx:10`, `web/src/chat/transcript/rows/StepRows.tsx:2`, `web/src/chat/cards/Pending.tsx:24`
+- Reproduce: open `/` on the stub and list responses: the highlighter chunk (283 KB) and about 90 other chunks load
+  before first paint, 1380 KB in all.
+- Fix: import the highlighter lazily where a code block first renders, and check the chunk graph so the first screen
+  pulls only the shell, the list and the transcript.
+
+### PERF-04: first paint comes about 340 ms after the load event on every screen
+
+- Status: `suspicion` about the cause; the gap itself is measured (load event 41 ms, first paint 376 to 399 ms).
+- Harm: `slow`
+- Frozen: no
+- Where: `web/src/app/main.tsx:16` (the whole app is one `lazy` import, so nothing paints until its chunk graph and
+  first data are in)
+- Reproduce: `scripts/audit/firstPaint.e2e.ts` on the stub. On the live server, with real data and the desktop
+  window, the gap is likely larger.
+- Fix: paint the shell skeleton from the entry chunk before `App` resolves, then measure with the same script.
+
+### PERF-05: the dev servers list spawns three processes per call
+
+- Status: `confirmed`, measured (69 ms) and code read.
+- Harm: `slow`
+- Frozen: no
+- Where: `server/src/workspace/devServers.ts:127`
+- Reproduce: `measure.ts routes`. It is only called when the browser pane's servers menu opens, so a user waits on it
+  once per open.
+- Fix: none needed now; cache the result for a few seconds if the menu gains polling.
+
+### PERF-06: Claude Code deletes transcripts older than 30 days when the agent host starts the SDK
+
+- Status: `confirmed`, measured: a sandbox seeded with 150 chats dated 29 to 35 days back kept 18 after the server
+  started, and `~/.claude/.last-cleanup` appeared at the same second. The SDK's own cleanup removes them
+  (`cleanupPeriodDays`, default 30).
+- Harm: `data loss`
+- Frozen: no
+- Where: `server/src/agent/claude/options.ts:152` (sessions load the user's settings, where `cleanupPeriodDays` is
+  not set on this Mac); no AgentView code sets or warns about it. Chats in the bin or pinned are deleted the same way.
+- Reproduce: seed a sandbox with dates older than 30 days (the previous `seed-chats.ts` did), start it, count files in
+  `.claude/projects`.
+- Fix: set `cleanupPeriodDays` to a large value in the settings AgentView passes to the SDK, or show a setting for it;
+  data-safety.md should take this into its backed-up table. `seed-chats.ts` now dates chats within the last 10 days.

@@ -41,7 +41,8 @@ function seedChats(count: number) {
   const cwd = path.join(home, 'workspace', 'demo');
   const project = path.join(home, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));
   fs.mkdirSync(project, { recursive: true });
-  const start = Date.parse('2026-11-01T08:00:00Z');
+  // Recent dates: Claude Code deletes transcripts older than cleanupPeriodDays (30 by default) when it starts.
+  const start = Math.floor(Date.now() / 86_400_000 - 10) * 86_400_000;
   for (let c = 0; c < count; c++) {
     const sessionId = uuid();
     let t = start + c * 3_600_000;
