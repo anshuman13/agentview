@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import {
   allowedPeer,
   allowedRequest,
@@ -9,6 +12,7 @@ import {
   loadStatus,
   peerName,
   requester,
+  setPeersFile,
 } from './access.js';
 
 const status = JSON.stringify({
@@ -27,7 +31,12 @@ const status = JSON.stringify({
   },
 });
 
-beforeEach(() => loadStatus(status));
+// A temp allow list, so no test reads ~/.agentview/peers.json; absent unless a test writes it.
+const file = path.join(mkdtempSync(path.join(tmpdir(), 'peers-')), 'peers.json');
+beforeEach(() => {
+  setPeersFile(file);
+  loadStatus(status);
+});
 
 let fresh = 0;
 async function freshAccess() {
@@ -72,6 +81,32 @@ describe('allowedPeer', () => {
     expect(fresh.allowedPeer('100.70.26.124')).toBe(false);
     fresh.loadStatus('not json');
     expect(fresh.allowedPeer('100.70.26.124')).toBe(false);
+  });
+});
+
+describe('peers allow list', () => {
+  afterEach(() => rmSync(file, { force: true }));
+
+  it('allows every listed NetBird peer when the file is missing', () => {
+    expect(allowedPeer('100.70.111.164')).toBe(true);
+    expect(allowedPeer('100.70.26.124')).toBe(true);
+  });
+
+  it('allows only the named peers when set, read on each call', () => {
+    writeFileSync(file, JSON.stringify(['laptop']));
+    expect(allowedPeer('100.70.26.124')).toBe(true);
+    expect(allowedPeer('100.70.111.164')).toBe(false);
+    expect(allowedPeer('127.0.0.1')).toBe(true);
+    expect(allowedPeer('100.70.198.21')).toBe(true);
+    writeFileSync(file, JSON.stringify(['phone']));
+    expect(allowedPeer('100.70.26.124')).toBe(false);
+    expect(allowedPeer('100.70.111.164')).toBe(true);
+  });
+
+  it('refuses every other peer when the file cannot be read as a list', () => {
+    writeFileSync(file, '{not json');
+    expect(allowedPeer('100.70.26.124')).toBe(false);
+    expect(allowedPeer('::1')).toBe(true);
   });
 });
 

@@ -11,7 +11,10 @@ Files and text shared to the phone app open a Share sheet: images and PDFs can g
 not attach them again. The desktop window app opens mailto and vscode links in the Mac apps that handle them.
 
 AgentView only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
-websockets from other websites, including other servers on localhost.
+websockets from other websites, including other servers on localhost. On a shared NetBird network, list the devices
+that may connect by NetBird name in `~/.agentview/peers.json`, such as `["laptop", "phone"]`; the server and the hub
+read it on every request, so an edit applies at once. Without the file every listed peer may connect; a file that is
+not a list of names lets in only this Mac.
 
 ## Native Android app
 

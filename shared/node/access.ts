@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { exec, execSync } from './exec.js';
 
 const NETBIRD = ['/opt/homebrew/bin/netbird', '/usr/local/bin/netbird'].find((p) => existsSync(p)) ?? 'netbird';
@@ -81,11 +83,43 @@ setInterval(() => void netbirdStatus(), TTL).unref();
 
 const loopback = (a: string) => a === '127.0.0.1' || a === '::1';
 
+// Optional allow list of NetBird names, such as ["laptop", "phone"], in ~/.agentview/peers.json, read on every call so
+// an edit applies without a restart. Missing: every listed peer may connect. Present but not a list of names: only
+// this Mac, so a typo never opens access to the whole network.
+let peersFile = path.join(os.homedir(), '.agentview/peers.json');
+// Tests point the list at a temp file.
+export const setPeersFile = (file: string) => {
+  peersFile = file;
+};
+function namedPeers(): Set<string> | null {
+  let text: string;
+  try {
+    text = readFileSync(peersFile, 'utf8');
+  } catch {
+    return null;
+  }
+  try {
+    const list: unknown = JSON.parse(text);
+    if (Array.isArray(list)) return new Set(list.filter((x): x is string => typeof x === 'string'));
+  } catch {
+    // Unreadable JSON falls through to the empty list below.
+  }
+  return new Set();
+}
+
+const self = (a: string) => a === canon(status?.netbirdIp ?? '') || a === canon(status?.netbirdIpv6 ?? '');
+
 export const allowedPeer = (addr = '') => {
   const a = canon(addr);
-  if (loopback(a) || peers.has(a)) return true;
-  void netbirdStatus();
-  return false;
+  if (loopback(a)) return true;
+  if (!peers.has(a)) {
+    void netbirdStatus();
+    return false;
+  }
+  const named = namedPeers();
+  if (!named || self(a)) return true;
+  const name = peerName(a);
+  return !!name && named.has(name);
 };
 
 const short = (fqdn?: string) => fqdn?.split('.')[0] || undefined;

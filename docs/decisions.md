@@ -51,3 +51,5 @@ dialog does not come back.
 **The hub's launch agent marks the hub Mac.** The server reaches the hub on localhost only where `~/Library/LaunchAgents/no.pradhan.assistant.plist` is installed, else through `hubUrl`; a hub database alone stays behind where the hub once ran, so it no longer decides (6 Dec 2026).
 
 **The desktop app runs one copy.** `tauri-plugin-single-instance` is registered first in `app/src-tauri/src/lib.rs`, so a second copy (`open -n`, the binary run directly, a bundle at another path) raises the first window and exits instead of opening the same `assistant.db`, whose sync cursor two copies would share and whose writes fail with "database is locked" while the other copy holds a transaction (DESK-10, 7 Dec 2026).
+
+**Peer allow list is a file, not a setting.** `~/.agentview/peers.json` lists the NetBird names that may connect to the server and the hub, read on every request; missing means every NetBird peer, unreadable means only this Mac. A file keeps it out of the frozen settings UI and lets the hub, which has no settings, share it (SEC-04, 7 Dec 2026).
