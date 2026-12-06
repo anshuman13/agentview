@@ -193,17 +193,19 @@ Mac pulls the hub Mac's dated copies.
 
 ### DS-13: two takers of one stale lock can both win
 
-- Status: `fixed a0a792e3c`. The new race test in `shared/node/pidLock.test.ts` failed first: a hook ran B's whole takeover
-  after A read the dead pid, and both `lock()` calls returned true. The takeover now renames the lock to a unique name
-  and deletes it only if its pid, inode and mtime still match what was judged stale; otherwise it links the fresh lock
-  back and returns false.
+- Status: `fixed a0a792e3c`, remainder `fixed f3e5f6b39`. The first race test in `shared/node/pidLock.test.ts` failed
+  first: a hook ran B's whole takeover after A read the dead pid, and both `lock()` calls returned true. a0a792e3c
+  renamed the lock aside and linked a fresh one back; the three-taker test (C links a lock the moment A moves the file)
+  then failed with two winners. f3e5f6b39 drops the rename: only the taker holding the O_EXCL `<file>.takeover` guard
+  judges and removes a stale lock, and a guard older than 5 s is removed as abandoned.
 - Harm: `wrong result`. `lock()` read the pid, then unlinked, then took. When A and B both read the same dead pid, B
   could unlink and take, then A unlinked B's fresh lock and took: both held it and DS-04's lost update came back.
 - Frozen: no.
 - Where: `shared/node/pidLock.ts` `lock()`.
-- Reproduce: the race test (the `afterRead` hook in `pidLock`).
-- Fix: rename aside and compare, above. A third taker that links a new lock in the microseconds between A's rename and
-  its link back still wins alongside B; that window needs three takers racing one stale lock.
+- Reproduce: the two- and three-taker race tests (the `afterRead` hook and a `renameSync`/`unlinkSync` spy).
+- Fix: the takeover guard, above. Under the guard nobody else removes the lock, so the file removed is the one judged
+  stale, and any taker may link a new lock once it is gone: the link decides the single winner. Left: a taker stalled
+  over 5 s inside the guard can lose it to a second guard holder, and both may then remove locks they judged.
 
 ### DS-14: a holder that outlives the stale age deletes its successor's lock
 
