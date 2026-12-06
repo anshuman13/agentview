@@ -16,6 +16,7 @@ type Props = {
   done: { id: string; text: string }[];
   next: string[];
   cwd: string;
+  build?: string | null;
 };
 
 function StepList({ done, next }: { done: Props['done']; next: string[] }) {
@@ -73,7 +74,7 @@ const markIcon = (state: Props['state']) => (
 
 // The chat's state at the right of its header, with the time of the last reply while idle; a click opens what it is doing: the tool running, the steps done this turn (checked) and the next steps.
 export function HeadState(p: Props) {
-  const { state, lastReply, lastTool, done, next, cwd } = p;
+  const { state, lastReply, lastTool, done, next, cwd, build } = p;
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const step =
@@ -82,9 +83,10 @@ export function HeadState(p: Props) {
       : '';
   const text = nowText(p, step);
   const count = done.length + next.length;
+  const tip = [text, count > 0 && `${done.length} of ${count} steps`, build].filter(Boolean).join(' · ');
   return (
     <span className="tl-more">
-      <Tooltip text={text}>
+      <Tooltip text={tip}>
         <Pressable
           ref={btn}
           className={`tl-state ${state}`}
@@ -98,11 +100,6 @@ export function HeadState(p: Props) {
             <Tooltip text={new Date(lastReply.at).toLocaleString()}>
               <span className="when">{time(lastReply.at)}</span>
             </Tooltip>
-          )}
-          {count > 0 && (
-            <span className="count">
-              {done.length} of {count}
-            </span>
           )}
           <Icon name={open ? 'chevron-up' : 'chevron-down'} small />
         </Pressable>

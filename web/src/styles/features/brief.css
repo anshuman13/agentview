@@ -9,7 +9,7 @@
   font-family: var(--font-ui);
 }
 /* No card: the chat fills its pane; header lines run full width with var(--space-16) insets. */
-.brief-status > :is(.timeline-head, .tl-from, .tl-line, .tl-build) {
+.brief-status > :is(.timeline-head, .tl-from, .tl-line) {
   padding-inline: var(--space-16);
 }
 .brief-status > .timeline-head {
@@ -239,21 +239,6 @@ button.rail-s {
   color: var(--fg);
   text-decoration: underline;
 }
-/* The build task shares the status line and gives way first when the column is narrow. */
-.tl-build {
-  flex: 0 1 auto;
-  min-width: 0;
-  background: var(--brief-bg);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: var(--text-small);
-  color: var(--fg-muted);
-}
-.tl-build::before {
-  content: '\00b7';
-  margin-right: var(--space-6);
-}
 .tl-pr {
   color: inherit;
   display: inline-flex;
@@ -295,10 +280,6 @@ a.tl-pr:hover {
 .tl-state:hover {
   background: var(--list-hover);
   color: var(--fg);
-}
-.tl-state .count {
-  flex: none;
-  font-variant-numeric: tabular-nums;
 }
 .tl-more:has(> .tl-state) {
   min-width: 0;

@@ -5,7 +5,7 @@ import { Composer } from '../../chat/Chat';
 import { Transcript } from '../../chat/transcript/Transcript';
 import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
-import { EmptyState, Pressable, Tooltip } from '../../ui';
+import { EmptyState, Pressable } from '../../ui';
 import { agentBack, agentsOf } from '../agents';
 import { agentChipCount, buildHead } from '../runs/runLogic';
 import { useChatRun } from '../runs/useChatRun';
@@ -71,7 +71,6 @@ export function Brief() {
     setRailClosed(true);
   }, [sessionId]);
   const title = briefTitle(live?.title, turns);
-  const head = run && buildHead(run);
 
   return (
     <div className="brief-row">
@@ -102,12 +101,8 @@ export function Brief() {
               done={doneSteps}
               next={next}
               cwd={cwd ?? ''}
+              build={run && (buildHead(run, true) ?? buildHead(run))}
             />
-            {head && (
-              <Tooltip text={buildHead(run, true) ?? head}>
-                <span className="tl-build">{head}</span>
-              </Tooltip>
-            )}
             {side && railClosed && (
               <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>
                 {agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}

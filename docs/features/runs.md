@@ -42,7 +42,7 @@ refreshed when the chat's events change and every 30 s until the build ends. A c
 tool's result text. While a build the chat started is open (not Done or Stopped), a bar pinned under the chat header
 (`BuildBar.tsx`, `BuildBar.kt`, rows from `buildRows`) shows its spec, "Task n of N", the last round and the state; a
 tap opens the build chat. The build chat's header shows "Started from <parent title>" under the title, and a tap opens the
-parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`). Under its status line it shows what the build is doing
+parent chat (`startedFrom.ts`, `startedFrom` in `Folders.kt`). On Android under its status line, and on web in the status tooltip, it shows what the build is doing
 now: "Task n of N · <task title> · until HH:MM" (the title is the first open task's text before its first "(" or ":", one
 line with an ellipsis; hover on web or a tap on Android shows the full task), or Writing the spec, Finding more work,
 Writing the recap, All N tasks done. The line closes the header block with its own background and the border under it,
