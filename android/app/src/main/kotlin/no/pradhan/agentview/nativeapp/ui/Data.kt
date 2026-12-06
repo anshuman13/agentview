@@ -26,16 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text as M3Text
 
-// Tabs, Table, Avatar, Progress and Spinner: the web ui/Data.tsx twins (docs/design-system.md).
+// Tabs, Table, Progress and Spinner: the web ui/Data.tsx twins (docs/design-system.md).
 
 data class TabItem(val id: String, val label: String)
 
@@ -120,30 +117,6 @@ fun Table(columns: List<TableColumn>, rows: List<List<String>>, modifier: Modifi
             if (i < rows.lastIndex) HorizontalDivider(thickness = Tokens.hairline, color = c.border)
         }
     }
-}
-
-enum class AvatarSize(val dp: Dp) { Sm(Tokens.avatarSm), Md(Tokens.avatarMd), Lg(Tokens.avatarLg) }
-
-// Up to two initials, like the web initials().
-fun initials(name: String): String {
-    val words = name.trim().split(Regex("[\\s._@-]+")).filter { it.isNotEmpty() }
-    if (words.isEmpty()) return "?"
-    return (if (words.size == 1) words[0].take(2) else "${words.first()[0]}${words.last()[0]}").uppercase()
-}
-
-// A person: initials on a 22% tint of their name hue.
-@Composable
-fun Avatar(name: String, size: AvatarSize = AvatarSize.Md, modifier: Modifier = Modifier) {
-    val hue = nameHue(name, av)
-    val style = when (size) { AvatarSize.Sm -> Type.caption
-        AvatarSize.Md -> Type.label
-        AvatarSize.Lg -> Type.headline }
-    Box(
-        modifier.size(
-            size.dp
-        ).clip(CircleShape).background(hue.copy(alpha = 0.22f)).semantics { contentDescription = name },
-        contentAlignment = Alignment.Center,
-    ) { M3Text(initials(name), style = style.copy(fontWeight = FontWeight.SemiBold), color = hue, maxLines = 1) }
 }
 
 enum class ProgressTone { Accent, Ok, Neutral }

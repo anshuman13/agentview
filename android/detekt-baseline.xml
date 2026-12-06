@@ -258,7 +258,6 @@
     <ID>ComposableParamOrder:Components.kt$ChoiceRow</ID>
     <ID>ComposableParamOrder:Components.kt$ListRow</ID>
     <ID>ComposableParamOrder:Components.kt$WordClamp</ID>
-    <ID>ComposableParamOrder:Data.kt$Avatar</ID>
     <ID>ComposableParamOrder:Data.kt$Spinner</ID>
     <ID>ComposableParamOrder:Markdown.kt$CodeBlock</ID>
     <ID>ComposableParamOrder:MeetingsUi.kt$MeetingListRow</ID>
@@ -2740,8 +2739,6 @@
     <ID>ModifierMissing:Sheets.kt$MenuLabel</ID>
     <ID>ModifierMissing:Sheets.kt$MenuSeparator</ID>
     <ID>ModifierMissing:Sheets.kt$MoreButton</ID>
-    <ID>ModifierMissing:Sheets.kt$Popover</ID>
-    <ID>ModifierMissing:Sheets.kt$Tooltip</ID>
     <ID>ModifierMissing:Shell.kt$App</ID>
     <ID>ModifierMissing:SketchesUi.kt$SketchesScreen</ID>
     <ID>ModifierMissing:StockUi.kt$StockScreen</ID>

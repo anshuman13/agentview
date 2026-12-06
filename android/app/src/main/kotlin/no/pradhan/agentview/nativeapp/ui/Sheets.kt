@@ -33,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -43,11 +42,8 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -427,41 +423,6 @@ fun ConfirmDialog(
             }, variant = if (danger) ButtonVariant.Danger else ButtonVariant.Filled)
         },
         content = extra?.let { { it() } },
-    )
-}
-
-// Popover (web Popover): a non-modal raised card beside its anchor for a few settings that apply at once; a tap
-// outside or Back dismisses. Place it in a Box with its trigger, like Menu.
-@Composable
-fun Popover(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    DropdownMenu(
-        expanded,
-        onDismiss,
-        modifier = Modifier.widthIn(min = Tokens.menuMin).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
-        shape = RoundedCornerShape(Tokens.radiusLg),
-        containerColor = av.raised,
-        tonalElevation = 0.dp,
-        shadowElevation = Tokens.elev3,
-    ) { Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) { content() } }
-}
-
-// Tooltip (web Tooltip): one caption line on the inverse surface, shown on long press (and hover with a mouse).
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun Tooltip(text: String, content: @Composable () -> Unit) {
-    TooltipBox(
-        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-        tooltip = {
-            PlainTooltip(
-                containerColor = av.inverseSurface,
-                contentColor = av.inverseOnSurface,
-                shape = RoundedCornerShape(Tokens.radius)
-            ) {
-                Text(text, style = Type.caption)
-            }
-        },
-        state = rememberTooltipState(),
-        content = content,
     )
 }
 

@@ -1,7 +1,8 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
@@ -17,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// Toast cards, a Popover and the Dialog with ConfirmDialog's actions; images in src/test/screenshots.
+// Toast cards and the Dialog with ConfirmDialog's actions; images in src/test/screenshots.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
@@ -28,16 +29,12 @@ class OverlaysScreenshotTest {
         var theme by mutableStateOf("light")
         rule.setContent {
             AgentViewTheme(theme) {
-                Stack(Modifier.fillMaxSize().background(av.bg).padding(Tokens.listPad), gap = Gap.S6) {
+                Column(
+                    Modifier.fillMaxSize().background(av.bg).padding(Tokens.listPad),
+                    verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
+                ) {
                     ToastCard("Task done", "Undo")
                     ToastCard("Copied")
-                    Box {
-                        Button("Filters", {})
-                        Popover(true, {}) {
-                            Text("Show", role = TextRole.Label)
-                            Checkbox(true, {}, "Done tasks")
-                        }
-                    }
                 }
                 Dialog("Delete this list?", {
                 }, detail = "Its 4 tasks move to Inbox", icon = "warning", tone = DialogTone.Warn, actions = {

@@ -1,11 +1,15 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -16,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// TextField, Select, Checkbox, Switch and RadioGroup in every size and state; images in src/test/screenshots.
+// TextField, Checkbox and Switch in every size and state; images in src/test/screenshots.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h1100dp-hdpi")
@@ -27,7 +31,10 @@ class FormsScreenshotTest {
         var theme by mutableStateOf("light")
         rule.setContent {
             AgentViewTheme(theme) {
-                Stack(Modifier.fillMaxSize().background(av.bg).padding(Tokens.listPad), gap = Gap.S6) {
+                Column(
+                    Modifier.fillMaxSize().background(av.bg).padding(Tokens.listPad),
+                    verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
+                ) {
                     TextField(
                         "",
                         {},
@@ -46,13 +53,10 @@ class FormsScreenshotTest {
                         size = FieldSize.Lg
                     )
                     TextField("Locked", {}, singleLine = true, label = "Disabled", enabled = false)
-                    Select(
-                        "week",
-                        listOf(SelectOption("day", "Every day"), SelectOption("week", "Every week")),
-                        {},
-                        label = "Repeat"
-                    )
-                    Inline(gap = Gap.S8) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp8),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Checkbox(true, {}, "Notes", Modifier.weight(1f))
                         Checkbox(false, {}, "Done", Modifier.weight(1f), size = ChoiceSize.Sm)
                     }
@@ -60,16 +64,6 @@ class FormsScreenshotTest {
                     Switch(true, {}, "Autopilot", hint = "Replies while you are away")
                     Switch(false, {}, "Quiet hours", size = ChoiceSize.Sm)
                     Switch(true, {}, "Backups", enabled = false)
-                    RadioGroup(
-                        "week",
-                        listOf(
-                            RadioOption("day", "Today"),
-                            RadioOption("week", "This week", hint = "Monday to Sunday"),
-                            RadioOption("all", "All", enabled = false)
-                        ),
-                        {},
-                        label = "Show"
-                    )
                 }
             }
         }
