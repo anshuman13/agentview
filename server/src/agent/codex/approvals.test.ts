@@ -13,7 +13,7 @@ import {
   readOnlyCommand,
   unwrapShell,
 } from './approvals.js';
-import { planUsage } from './usage.js';
+import { limitUntil, planUsage } from './usage.js';
 
 describe('policyFor', () => {
   it('asks for edits and untrusted commands by default, never asks in Auto, and only reads in Plan', () => {
@@ -234,5 +234,16 @@ describe('planUsage', () => {
     expect(
       planUsage({ primary: { usedPercent: 5, windowDurationMins: 10080, resetsAt: null }, secondary: null }),
     ).toEqual({ fiveHour: null, week: { pct: 5, resetsAt: null } });
+  });
+});
+
+describe('limitUntil', () => {
+  const t = 1_000_000;
+  it('names the latest reset among the full windows', () => {
+    const fiveHour = { pct: 100, resetsAt: t + 2 * 3600_000 };
+    const week = { pct: 100, resetsAt: t + 3 * 86_400_000 };
+    expect(limitUntil({ fiveHour, week }, t)).toBe(week.resetsAt);
+    expect(limitUntil({ fiveHour, week: { ...week, pct: 40 } }, t)).toBe(fiveHour.resetsAt);
+    expect(limitUntil(null, t)).toBe(t + 5 * 3600_000);
   });
 });

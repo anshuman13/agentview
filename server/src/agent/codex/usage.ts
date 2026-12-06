@@ -22,10 +22,13 @@ export function planUsage(r: RateLimits): PlanUsage {
   };
 }
 
-// When the plan has usage again: the reset of the most used window, or five hours on when no window says.
+// When the plan has usage again: the reset of the most used window (the later one when both are full), or five hours on
+// when no window says.
 export function limitUntil(u: PlanUsage | null | undefined, now = Date.now()) {
   const windows = [u?.fiveHour, u?.week].filter((w): w is UsageWindow => Boolean(w?.resetsAt));
-  const fullest = windows.sort((a, b) => b.pct - a.pct)[0];
+  const fullest = windows.sort(
+    (a, b) => Math.min(b.pct, 100) - Math.min(a.pct, 100) || (b.resetsAt ?? 0) - (a.resetsAt ?? 0),
+  )[0];
   return fullest?.resetsAt ?? now + FIVE_HOURS * 60_000;
 }
 
