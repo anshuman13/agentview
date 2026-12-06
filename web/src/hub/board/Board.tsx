@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   COLUMNS,
   COLUMN_LABEL,
@@ -117,8 +117,22 @@ function dropTarget(d: Drop): { col: Column; index: number; repo?: string | null
 }
 
 type Shape = 'columns' | 'lanes' | 'list';
-const shape = (view: BoardView): Shape =>
-  view.layout === 'list' ? 'list' : view.rows === 'repo' ? 'lanes' : 'columns';
+// Under 700px of pane width (beside an open chat) the board shows as the List; the saved layout stays as it is.
+const NARROW = 700;
+const shape = (view: BoardView, narrow: boolean): Shape =>
+  narrow || view.layout === 'list' ? 'list' : view.rows === 'repo' ? 'lanes' : 'columns';
+
+function usePaneUnder(ref: RefObject<HTMLElement | null>, px: number) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const watch = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < px));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [ref, px]);
+  return narrow;
+}
 
 function BoardBody({
   shape,
@@ -162,6 +176,8 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
   const info = useCardInfo(all);
   const act = useBoardActions(view, all, filter);
   const scroller = useRef<HTMLDivElement>(null);
+  const pane = useRef<HTMLDivElement>(null);
+  const narrow = usePaneUnder(pane, NARROW);
   const [sheet, setSheet] = useState<string | null>(null);
   const [adding, setAdding] = useState<Column | null>(null);
   const [limitFor, setLimitFor] = useState<Column | null>(null);
@@ -215,19 +231,19 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
   const editing = sheet ? all.find((c) => c.id === sheet) : undefined;
   const empty = !all.length && !adding;
   return (
-    <div className="wk bd">
+    <div className="wk bd" ref={pane}>
       <CodexHead
         title="Board"
         onMenu={onMenu}
-        action={<Display view={view} save={saveView} />}
+        action={<Display view={view} save={saveView} compact={narrow} />}
         menu={<RepoFilter repos={repos} value={view.repo} onChange={(repo) => saveView({ repo })} />}
       />
       {gate.loading && <LoadingBar />}
       {empty && !gate.loading ? (
         <EmptyBoard onAdd={() => setAdding('ideas')} />
       ) : (
-        <div className={cx('bd-scroll', `bd-scroll-${shape(view)}`)} ref={scroller}>
-          <BoardBody shape={shape(view)} columns={columns} shown={shown} x={x} />
+        <div className={cx('bd-scroll', `bd-scroll-${shape(view, narrow)}`)} ref={scroller}>
+          <BoardBody shape={shape(view, narrow)} columns={columns} shown={shown} x={x} />
           {railCols.length > 0 && (
             <HiddenRail
               cols={railCols}

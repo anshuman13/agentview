@@ -52,11 +52,11 @@ const states: Record<string, (page: Page) => Promise<void>> = {
   },
 };
 
-for (const width of [1440, 1100, 900]) {
+for (const width of [1920, 1440, 1100, 900]) {
   for (const theme of ['dark', 'light']) {
     test.describe(`board shots ${width} ${theme}`, () => {
       test.skip(!OUT, 'BOARD_SHOTS is not set');
-      test.use({ viewport: { width: 1440, height: 900 } });
+      test.use({ viewport: { width: Math.max(width, 1440), height: 900 } });
       for (const [name, open] of Object.entries(states)) {
         test(name, async ({ page }) => {
           await open(page);

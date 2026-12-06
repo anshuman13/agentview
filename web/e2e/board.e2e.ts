@@ -50,9 +50,33 @@ function measure(page: Page) {
   });
 }
 
+// The pane is wider than 700px beside an open chat from about 1600 wide; below that the board shows as the List.
+const WIDE = { width: 1920, height: 900 };
+
+async function overflow(page: Page) {
+  return page.evaluate(() => {
+    const root = document.scrollingElement ?? document.documentElement;
+    const pane = document.querySelector('.wk.bd')?.getBoundingClientRect();
+    const scroll = document.querySelector('.bd-scroll')?.getBoundingClientRect();
+    return { sideways: root.scrollWidth - root.clientWidth, over: (scroll?.right ?? 0) - (pane?.right ?? 0) };
+  });
+}
+
 for (const width of [1440, 1100, 900]) {
+  test(`beside a chat at ${width} the board is the list and fits`, async ({ page }) => {
+    await boardPage(page);
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator('.bd-list-sec').first()).toBeVisible();
+    await expect(page.locator('.bd-col')).toHaveCount(0);
+    const o = await overflow(page);
+    expect(o.sideways).toBeLessThanOrEqual(0);
+    expect(o.over).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const width of [1920, 1600]) {
   test.describe(`board ${width}`, () => {
-    test.use({ viewport: { width: 1440, height: 900 } });
+    test.use({ viewport: WIDE });
 
     test('columns line up and nothing overflows', async ({ page }) => {
       // The Lists nav shows only in a wide window; the board opens there, then the window narrows.
@@ -67,12 +91,8 @@ for (const width of [1440, 1100, 900]) {
         expect(col.baselines.every((n) => n <= 1)).toBe(true);
         expect(col.cut).toEqual([]);
       }
-      const page_ = await page.evaluate(() => {
-        const root = document.scrollingElement ?? document.documentElement;
-        const pane = document.querySelector('.wk.bd')?.getBoundingClientRect();
-        const scroll = document.querySelector('.bd-scroll')?.getBoundingClientRect();
-        return { sideways: root.scrollWidth - root.clientWidth, over: (scroll?.right ?? 0) - (pane?.right ?? 0) };
-      });
+      await expect(page.locator('.bd-col').first()).toBeVisible();
+      const page_ = await overflow(page);
       expect(page_.sideways).toBeLessThanOrEqual(0);
       expect(page_.over).toBeLessThanOrEqual(0);
     });
@@ -80,7 +100,7 @@ for (const width of [1440, 1100, 900]) {
 }
 
 test.describe('board keyboard', () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
+  test.use({ viewport: WIDE });
 
   test('arrows move focus, Alt with an arrow moves the card and says where', async ({ page }) => {
     await boardPage(page);
@@ -115,43 +135,47 @@ test.describe('board keyboard', () => {
   });
 });
 
-// Rows by repo: every lane's columns sit under their header, at the same left edge and width.
-test('lanes line up with the column headers', async ({ page }) => {
-  await boardPage(page, [...board, boardView({ rows: 'repo' })]);
-  await expect(page.locator('.bd-lane').first()).toBeVisible();
-  const cols = await page.evaluate(() => {
-    const edges = (sel: string) =>
-      [...document.querySelectorAll(sel)].map((el) => {
-        const r = el.getBoundingClientRect();
-        return `${Math.round(r.left)}:${Math.round(r.width)}`;
-      });
-    return {
-      heads: edges('.bd-heads > .bd-head-col'),
-      lanes: [...document.querySelectorAll('.bd-lane')].map((_, i) =>
-        edges(`.bd-lane:nth-of-type(${i + 1}) .bd-lane-col`),
-      ),
-    };
+test.describe('board layouts', () => {
+  test.use({ viewport: WIDE });
+
+  // Rows by repo: every lane's columns sit under their header, at the same left edge and width.
+  test('lanes line up with the column headers', async ({ page }) => {
+    await boardPage(page, [...board, boardView({ rows: 'repo' })]);
+    await expect(page.locator('.bd-lane').first()).toBeVisible();
+    const cols = await page.evaluate(() => {
+      const edges = (sel: string) =>
+        [...document.querySelectorAll(sel)].map((el) => {
+          const r = el.getBoundingClientRect();
+          return `${Math.round(r.left)}:${Math.round(r.width)}`;
+        });
+      return {
+        heads: edges('.bd-heads > .bd-head-col'),
+        lanes: [...document.querySelectorAll('.bd-lane')].map((_, i) =>
+          edges(`.bd-lane:nth-of-type(${i + 1}) .bd-lane-col`),
+        ),
+      };
+    });
+    expect(cols.lanes.length).toBe(4);
+    for (const lane of cols.lanes) expect(lane).toEqual(cols.heads);
+    await expect(page.locator('.bd-lane').filter({ hasText: 'search' }).locator('[data-card="c4"]')).toBeVisible();
   });
-  expect(cols.lanes.length).toBe(4);
-  for (const lane of cols.lanes) expect(lane).toEqual(cols.heads);
-  await expect(page.locator('.bd-lane').filter({ hasText: 'search' }).locator('[data-card="c4"]')).toBeVisible();
-});
 
-// The List layout: a section per column, a row per card, and the row menu on Shift+F10.
-test('list shows a row per card', async ({ page }) => {
-  await boardPage(page, [...board, boardView({ layout: 'list' })]);
-  await expect(page.locator('.bd-list-sec')).toHaveCount(5);
-  await expect(page.locator('.bd-row')).toHaveCount(8);
-  await page.locator('[data-card="c1"]').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('[data-card="c2"]')).toBeFocused();
-});
+  // The List layout: a section per column, a row per card, and the row menu on Shift+F10.
+  test('list shows a row per card', async ({ page }) => {
+    await boardPage(page, [...board, boardView({ layout: 'list' })]);
+    await expect(page.locator('.bd-list-sec')).toHaveCount(5);
+    await expect(page.locator('.bd-row')).toHaveCount(8);
+    await page.locator('[data-card="c1"]').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('[data-card="c2"]')).toBeFocused();
+  });
 
-// The Display menu saves the layout in the view: List swaps the columns for sections.
-test('display switches to the list', async ({ page }) => {
-  await boardPage(page);
-  await page.getByRole('button', { name: 'Display' }).click();
-  await page.getByRole('dialog', { name: 'Display' }).getByRole('radio', { name: 'List' }).click();
-  await expect(page.locator('.bd-list-sec').first()).toBeVisible();
-  await expect(page.locator('.bd-col')).toHaveCount(0);
+  // The Display menu saves the layout in the view: List swaps the columns for sections.
+  test('display switches to the list', async ({ page }) => {
+    await boardPage(page);
+    await page.getByRole('button', { name: 'Display' }).click();
+    await page.getByRole('dialog', { name: 'Display' }).getByRole('radio', { name: 'List' }).click();
+    await expect(page.locator('.bd-list-sec').first()).toBeVisible();
+    await expect(page.locator('.bd-col')).toHaveCount(0);
+  });
 });

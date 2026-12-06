@@ -12,6 +12,7 @@ import {
   Button,
   FilterChip,
   FormRow,
+  IconButton,
   Menu,
   MenuItem,
   MenuSeparator,
@@ -33,7 +34,16 @@ const FIELD_LABEL: Record<Field, string> = {
 const FIELD_ORDER: Field[] = ['repo', 'priority', 'spec', 'tokens', 'pr', 'tags', 'created'];
 
 // One Display menu holds every view choice; each change saves the view for every device.
-export function Display({ view, save }: { view: BoardView; save: (patch: Partial<BoardView>) => void }) {
+// In a narrow pane the trigger is an icon button, so the header keeps room for the title and the repo filter.
+export function Display({
+  view,
+  save,
+  compact,
+}: {
+  view: BoardView;
+  save: (patch: Partial<BoardView>) => void;
+  compact?: boolean;
+}) {
   const toggle = (f: Field) =>
     save({ fields: view.fields.includes(f) ? view.fields.filter((x) => x !== f) : [...view.fields, f] });
   return (
@@ -42,11 +52,15 @@ export function Display({ view, save }: { view: BoardView; save: (patch: Partial
       placement="bottom-end"
       width={320}
       className="bd-display"
-      trigger={(t) => (
-        <Button {...t} small variant="ghost" icon="settings">
-          Display
-        </Button>
-      )}
+      trigger={(t) =>
+        compact ? (
+          <IconButton {...t} icon="settings" label="Display" />
+        ) : (
+          <Button {...t} small variant="ghost" icon="settings">
+            Display
+          </Button>
+        )
+      }
     >
       <SegmentedControl<Layout>
         block

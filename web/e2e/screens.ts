@@ -591,7 +591,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   goals: (page) => codexList(page, 'Goals'),
   board: async (page) => {
     await boardPage(page);
-    await expect(page.locator('.bd-card').first()).toBeVisible();
+    await expect(page.locator('[data-card]').first()).toBeVisible();
   },
   'board-empty': (page) => boardPage(page, wiki),
   'board-list': async (page) => {
@@ -600,7 +600,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   },
   'board-lanes': async (page) => {
     await boardPage(page, [...board, boardView({ rows: 'repo' })]);
-    await expect(page.locator('.bd-lane').first()).toBeVisible();
+    await expect(page.locator('[data-card]').first()).toBeVisible();
   },
   'board-display': async (page) => {
     await boardPage(page);
