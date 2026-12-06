@@ -51,8 +51,10 @@ const markdown = (files: boolean) =>
         return `<div class="md-code"><div class="md-acts">${files && lang && runsInTerminal(lang) ? '<button class="md-copy" data-run="" title="Run in terminal">Run</button>' : ''}<button class="md-copy ib" data-copy="" aria-label="Copy code" title="Copy code">${iconHtml('copy')}</button></div>${lang ? `<span class="md-lang">${escapeHtml(lang)}</span>` : ''}<pre><code${lang ? ` data-lang="${escapeHtml(lang)}"` : ''}>${escapeHtml(text)}</code></pre></div>`;
       },
       codespan({ text }) {
-        const f = files && filePath(text.replace(/&amp;/g, '&'));
-        return f ? `<a class="md-file" ${openAttrs(f)}><code>${text}</code></a>` : `<code>${text}</code>`;
+        // marked hands over the raw text, so it is escaped here.
+        const f = files && filePath(text);
+        const code = `<code>${escapeHtml(text)}</code>`;
+        return f ? `<a class="md-file" ${openAttrs(f)}>${code}</a>` : code;
       },
       link({ href, tokens }) {
         const f = files && filePath(decoded(href), true);

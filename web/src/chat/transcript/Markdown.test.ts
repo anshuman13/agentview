@@ -29,6 +29,11 @@ describe('Markdown blocks', () => {
     expect(full('```\nplain\n```')).not.toContain('md-lang');
   });
 
+  it('escapes HTML in inline code', () => {
+    const html = md.parse('a `<img src=x onerror=alert(1)>` and `docs/a<b>.md`') as string;
+    expect(html).toContain('<code>&lt;img src=x onerror=alert(1)&gt;</code>');
+    expect(html).not.toContain('<b>');
+  });
   it('shows images as links so their URL is not fetched', () => {
     const html = full('![chart](https://x.test/a.png?q=secret)');
     expect(html).not.toContain('<img');
