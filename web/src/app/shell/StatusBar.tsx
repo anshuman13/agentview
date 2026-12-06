@@ -1,7 +1,7 @@
 import { setUi, useStore } from '../store';
 import { Icon } from '../../ui/Icon';
 import { Pressable, Tooltip } from '../../ui';
-import { CacheItem, McpItem, RunsItem, UsageItem } from './StatusItems';
+import { AppUpdateItem, CacheItem, McpItem, RunsItem, UsageItem } from './StatusItems';
 import { canNotify, toggleNotify, useNotify } from '../runtime/notify';
 import { headerState } from '../../sessions/runLogic';
 import { THEME_NAMES, type Theme } from '../theme';
@@ -26,6 +26,7 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
         <Icon name={ICON[state.tone]} small spin={state.tone === 'running'} /> {state.text}
       </span>
       <span className="spacer" />
+      <AppUpdateItem />
       <RunsItem />
       <McpItem />
       <UsageItem />

@@ -42,29 +42,87 @@ export async function appStale(run: Run = sh, stamp = STAMP) {
   return Boolean((await run(['git', 'diff', '--name-only', built, 'HEAD', '--', 'web', 'shared', 'app']).catch(() => 'unknown')).trim());
 }
 
-// Builds the desktop window app and replaces the installed copy; it takes effect on the next launch. Log in ~/.agentview.
-async function buildApp() {
-  const log = openSync(path.join(os.homedir(), '.agentview/app-update.log'), 'w');
-  const script = `bun run --cwd app build && rm -rf "${APP}" && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${APP}"`;
-  const head = (await sh(['git', 'rev-parse', 'HEAD'])).trim();
-  if ((await Bun.spawn(['sh', '-c', script], { cwd: REPO, stdout: log, stderr: log }).exited) !== 0) return false;
-  writeFileSync(STAMP, head);
-  return true;
+export type AppState = 'ready' | 'building' | 'current' | 'none';
+export type Spawn = (cmd: string[], opts: { cwd: string; env: Record<string, string | undefined>; log: string }) => Promise<number>;
+
+const spawnLogged: Spawn = (cmd, { cwd, env, log }) => {
+  const fd = openSync(log, 'w');
+  return Bun.spawn(cmd, { cwd, env, stdout: fd, stderr: fd }).exited;
+};
+
+const notifyMac = (text: string) => sh(['osascript', '-e', `display notification "${text}" with title "AgentView"`]).then(() => {}, () => {});
+
+const off = () => Boolean(process.env.AGENTVIEW_NO_SELF_UPDATE);
+
+type AppDeps = { run: Run; spawn: Spawn; notify: (text: string) => unknown; app: string; stamp: string; notified: string; log: string; off: () => boolean; now: () => number };
+
+// The installed desktop app: whether it is older than the UI, a notification once per new HEAD, and a build the user starts.
+export function appUpdater(over: Partial<AppDeps> = {}) {
+  const d: AppDeps = {
+    run: sh, spawn: spawnLogged, notify: notifyMac, app: APP, stamp: STAMP, notified: path.join(os.homedir(), '.agentview/app-notified.sha'),
+    log: path.join(os.homedir(), '.agentview/app-update.log'), off, now: Date.now, ...over,
+  };
+  let cached: { at: number; stale: boolean } | null = null;
+  let building: Promise<boolean> | null = null;
+
+  async function state(): Promise<AppState> {
+    if (d.off() || !existsSync(d.app)) return 'none';
+    if (building) return 'building';
+    if (!cached || d.now() - cached.at > 60_000) cached = { at: d.now(), stale: await appStale(d.run, d.stamp) };
+    return cached.stale ? 'ready' : 'current';
+  }
+
+  // Says "Desktop app update ready" once per HEAD; the notified commit survives restarts.
+  async function notifyReady() {
+    if ((await state()) !== 'ready') return;
+    const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
+    if (existsSync(d.notified) && readFileSync(d.notified, 'utf8').trim() === head) return;
+    writeFileSync(d.notified, head);
+    await d.notify('Desktop app update ready');
+  }
+
+  // Builds the desktop app at low priority and replaces the installed copy; one build at a time.
+  function build() {
+    building ??= (async () => {
+      const script = `bun run --cwd app build && rm -rf "${d.app}" && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${d.app}"`;
+      const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
+      const ok = (await d.spawn(['nice', '-n', '15', 'sh', '-c', script], { cwd: REPO, env: { ...process.env, CARGO_BUILD_JOBS: '2' }, log: d.log })) === 0;
+      if (ok) writeFileSync(d.stamp, head);
+      await d.notify(ok ? 'New desktop app installed: reopen AgentView.' : 'Desktop app build failed, see ~/.agentview/app-update.log.');
+      return ok;
+    })()
+      .catch((err) => (console.error('app build:', errText(err)), false))
+      .finally(() => {
+        building = null;
+        cached = null;
+      });
+    return building;
+  }
+
+  // POST /api/update?app=1: starts a build when the app is stale and answers at once.
+  async function request(): Promise<AppState> {
+    const s = await state();
+    if (s !== 'ready') return s;
+    void build();
+    return 'building';
+  }
+
+  return { state, notifyReady, build, request };
 }
 
-const notify = (text: string) => sh(['osascript', '-e', `display notification "${text}" with title "AgentView"`]).catch(() => {});
+export const desktopApp = appUpdater();
 
 const isMain = () => new URL(HUB).hostname === 'localhost';
-const off = () => Boolean(process.env.AGENTVIEW_NO_SELF_UPDATE);
 let updating: Promise<void> | null = null;
 
-// On a Mac that uses another Mac's hub: take new commits from main, rebuild the desktop app when it is older than the UI and say
-// so, then restart the server (the host waits for busy chats). Runs when the main Mac announces a push, and once at start.
-export function selfUpdate(restart: () => unknown) {
+// On a Mac that uses another Mac's hub: take new commits from main, say when the desktop app is older than the UI (the user
+// starts the build), then restart the server (the host waits for busy chats). Runs when the main Mac announces a push, and
+// once at start.
+export function selfUpdate(restart: () => unknown, app: Pick<ReturnType<typeof appUpdater>, 'notifyReady'> = desktopApp) {
   if (isMain() || off()) return Promise.resolve();
   updating ??= (async () => {
     const files = await pullMain();
-    if (existsSync(APP) && (await appStale())) await notify((await buildApp()) ? 'New desktop app installed: reopen AgentView.' : 'Desktop app build failed, see ~/.agentview/app-update.log.');
+    await app.notifyReady();
     if (needsRestart(files)) restart();
   })()
     .catch((err) => console.error('self update:', errText(err)))

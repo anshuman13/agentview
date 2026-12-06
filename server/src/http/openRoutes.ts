@@ -20,7 +20,7 @@ import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
 import { otherMacs } from './macs.js';
-import { selfUpdate } from '../integrations/selfUpdate.js';
+import { desktopApp, selfUpdate } from '../integrations/selfUpdate.js';
 import { hideableIds } from '../../../shared/featureUse.js';
 import { ACCOUNT_LABEL, type Account, type BuildCardState, type ChatRun, type SavedSession, type SpawnedBuild } from '../../../shared/protocol.js';
 import { APPROVE } from '../../../shared/build.js';
@@ -299,11 +299,13 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const now = q.has('force') || q.has('now');
       return d.restart(now, now || q.has('full'), minutes && minutes * 60_000);
     }),
-    // Sent by the main Mac after a push; the update runs in the background.
-    'POST /api/update': entry(() => {
+    // Sent by the main Mac after a push; the update runs in the background. With ?app=1 the desktop window app asks for its rebuild.
+    'POST /api/update': entry(async ({ url }) => {
+      if (url.searchParams.has('app')) return { app: await desktopApp.request() };
       void selfUpdate(() => d.restart(false, false));
       return { ok: true };
     }),
+    'GET /api/update': entry(async () => ({ app: await desktopApp.state() })),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
     'ANY /api/app.apk': entry(async () => new Response(await readFile(d.APK), { headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="AgentView.apk"' } })),

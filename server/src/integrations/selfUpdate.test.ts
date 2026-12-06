@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { appStale, needsRestart, pullMain, type Run } from './selfUpdate';
+import { appStale, appUpdater, needsRestart, pullMain, type Run } from './selfUpdate';
 
 const git = (answers: Record<string, string>, calls: string[] = []): Run => async (cmd) => {
   const key = cmd.slice(1, 3).join(' ');
@@ -44,5 +44,70 @@ describe('appStale', () => {
     writeFileSync(stamp, 'abc\n');
     expect(await appStale(git({ 'diff --name-only': 'web/src/x.tsx\n' }), stamp)).toBe(true);
     expect(await appStale(git({ 'diff --name-only': '' }), stamp)).toBe(false);
+  });
+});
+
+describe('appUpdater', () => {
+  const setup = (diff: string) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'app-update-'));
+    const app = path.join(dir, 'AgentView.app');
+    mkdirSync(app);
+    const notes: string[] = [];
+    const spawns: { cmd: string[]; jobs?: string }[] = [];
+    let finish = (_code: number) => {};
+    const deps = {
+      run: git({ 'rev-parse HEAD': 'head1\n', 'diff --name-only': diff }),
+      spawn: (cmd: string[], o: { env: Record<string, string | undefined> }) => {
+        spawns.push({ cmd, jobs: o.env.CARGO_BUILD_JOBS });
+        return new Promise<number>((r) => (finish = r));
+      },
+      notify: (t: string) => notes.push(t),
+      app, stamp: path.join(dir, 'built'), notified: path.join(dir, 'notified'), log: path.join(dir, 'log'), off: () => false, now: () => 0,
+    };
+    return { deps, notes, spawns, finish: (c: number) => finish(c) };
+  };
+
+  it('notifies once per HEAD, across restarts, and never builds', async () => {
+    const t = setup('web/a.ts\n');
+    await appUpdater(t.deps).notifyReady();
+    await appUpdater(t.deps).notifyReady();
+    expect(t.notes).toEqual(['Desktop app update ready']);
+    expect(t.spawns).toEqual([]);
+  });
+
+  it('reports none, current and ready', async () => {
+    const t = setup('');
+    writeFileSync(t.deps.stamp, 'abc');
+    expect(await appUpdater(t.deps).state()).toBe('current');
+    expect(await appUpdater({ ...t.deps, off: () => true }).state()).toBe('none');
+    expect(await appUpdater({ ...t.deps, app: '/nonexistent/AgentView.app' }).state()).toBe('none');
+    expect(await appUpdater({ ...setup('web/a.ts\n').deps }).state()).toBe('ready');
+  });
+
+  it('starts one low-priority build on request and stamps it', async () => {
+    const t = setup('web/a.ts\n');
+    const app = appUpdater(t.deps);
+    expect(await app.request()).toBe('building');
+    expect(await app.request()).toBe('building');
+    expect(await app.state()).toBe('building');
+    await Bun.sleep(0);
+    expect(t.spawns).toHaveLength(1);
+    expect(t.spawns[0].cmd.slice(0, 4)).toEqual(['nice', '-n', '15', 'sh']);
+    expect(t.spawns[0].jobs).toBe('2');
+    t.finish(0);
+    await Bun.sleep(0);
+    await Bun.sleep(0);
+    expect(readFileSync(t.deps.stamp, 'utf8')).toBe('head1');
+    expect(t.notes).toEqual(['New desktop app installed: reopen AgentView.']);
+  });
+
+  it('says so when the build fails', async () => {
+    const t = setup('web/a.ts\n');
+    const app = appUpdater(t.deps);
+    const done = app.build();
+    await Bun.sleep(0);
+    t.finish(1);
+    expect(await done).toBe(false);
+    expect(t.notes).toEqual(['Desktop app build failed, see ~/.agentview/app-update.log.']);
   });
 });

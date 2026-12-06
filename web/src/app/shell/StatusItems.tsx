@@ -7,6 +7,7 @@ import { command, spendLines, weekPace } from '../../ui/util';
 import { mcpDot, useCounts } from './counts';
 import { Pressable, Tooltip } from '../../ui';
 import { restartText } from './restartBanner';
+import { useAppUpdate } from './appUpdate';
 
 export function Restarting() {
   const restarting = useStore((s) => s.ui.restarting && s.ui.connected);
@@ -105,4 +106,12 @@ export function CacheItem() {
       <Icon name="database" small /> {left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Expired'}
     </span></Tooltip>
   );
+}
+
+export function AppUpdateItem() {
+  const { item, build } = useAppUpdate();
+  if (!item) return null;
+  const label = <><Icon name={item.icon} small spin={!item.click} /> {item.text}</>;
+  if (!item.click) return <span className="item">{label}</span>;
+  return <Tooltip text="Rebuild the desktop app on this Mac at low priority"><Pressable className="item" onClick={build}>{label}</Pressable></Tooltip>;
 }

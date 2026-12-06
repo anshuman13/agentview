@@ -69,9 +69,15 @@ localhost.
 Other Macs follow the main Mac (the one running the hub). When the main Mac's `origin/main` moves after a push, it sends
 `POST /api/update` to every other Mac on NetBird; each Mac also checks once when its server starts. The update
 fast-forwards a clean `main`. When `/Applications/AgentView.app` exists and is older than the UI code (web, shared or app
-changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it rebuilds the desktop app,
-replaces it and shows a macOS notification to reopen it (log in `~/.agentview/app-update.log`), then restarts the server,
-which rebuilds the web app. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
+changed since the commit in `~/.agentview/app-built.sha`, or no build yet), it shows one macOS notification "Desktop app
+update ready" per new commit (kept in `~/.agentview/app-notified.sha`), then restarts the server, which rebuilds the web
+app. Local commits or edits stop the update. `AGENTVIEW_NO_SELF_UPDATE=1` turns it off.
+
+The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 'ready' | 'building' | 'current' | 'none' }`
+('none' without `/Applications/AgentView.app` or with self-update off). In the desktop window app the status bar asks
+localhost and shows "Desktop update ready"; clicking it sends `POST /api/update?app=1`, which starts one build
+(`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.agentview/app-update.log`), and the item reads "Building desktop app"
+until it finishes. The build replaces the installed app, writes `app-built.sha` and notifies you to reopen AgentView.
 
 ## Another Mac
 
