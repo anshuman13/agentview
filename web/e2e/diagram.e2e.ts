@@ -49,7 +49,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
     await expect(flow().locator('.md-dia-svg svg')).toBeVisible();
-    await expect(flow().locator('svg')).toContainText('Check password');
+    await expect(flow().locator('.md-dia-svg svg')).toContainText('Check password');
     await expect(wide().locator('.md-dia-svg svg')).toBeVisible();
     expect(await noSideScroll()).toBe(true);
     const col = (await page.locator('.brief .tr .tr-rows').boundingBox())!;
@@ -79,17 +79,17 @@ test('a broken block shows its code and the parse error, and the rest renders', 
   const err = broken().locator('.md-dia-err');
   await expect(err).toBeVisible();
   expect((await err.innerText()).split('\n').length).toBe(1);
-  await expect(broken().getByRole('button', { name: 'Source' })).toHaveCount(0);
+  await expect(broken().getByRole('button', { name: 'Source', exact: true })).toHaveCount(0);
   await expect(reply().getByText('The end.')).toBeVisible();
 });
 
 test('Source toggles the text and Copy copies it', async () => {
-  const source = flow().getByRole('button', { name: 'Source' });
+  const source = flow().getByRole('button', { name: 'Source', exact: true });
   await source.click();
   await expect(flow().locator('pre code')).toContainText('A[Open login] --> B[Check password]');
   await source.click();
   await expect(flow().locator('.md-dia-svg svg')).toBeVisible();
-  await flow().getByRole('button', { name: 'Copy' }).click();
+  await flow().getByRole('button', { name: 'Copy diagram source' }).click();
   await expect(flow().getByRole('button', { name: 'Copied' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('flowchart TD');
 });

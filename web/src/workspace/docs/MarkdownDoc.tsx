@@ -8,13 +8,14 @@ import { track } from '../../app/featureUse';
 import { Button, SectionHeader, toast } from '../../ui';
 import { DocAsk, BlockEditor, useSelectionAsk } from './DocEdit';
 import { replaceBlock } from '../../../../shared/wiki/docEdit';
-import { copyText } from '../../codex/view';
+import { copyText } from '../../ui/util';
+import { flashCopied } from '../../ui/Button';
 import { headingsOf, renderDoc, toHtml, type Block, type Heading } from './markdownRender';
 import '../../styles/features/doc.css';
 
 export function copyCode(t: Element) {
-  const copy = t.closest('[data-copy]');
-  if (copy) copyText(copy.closest('.doc-code')?.querySelector('code')?.textContent ?? '', 'Code copied');
+  const copy = t.closest<HTMLElement>('[data-copy]');
+  if (copy) void copyText(copy.closest('.doc-code')?.querySelector('code')?.textContent ?? '').then(() => flashCopied(copy), () => toast('Copy failed'));
   return Boolean(copy);
 }
 

@@ -2,6 +2,7 @@ import { Marked } from 'marked';
 import { diagramPlaceholder } from '../../chat/transcript/md';
 import { imageUrl } from '../../chat/chatApi';
 import { escapeHtml } from '../../ui/util';
+import { iconHtml } from '../../ui/Icon';
 import type { SpecTask } from '../../../../shared/build/specTasks';
 
 // The markdown preview's render pipeline: markdown to block-wrapped HTML, then sanitize and decorate the DOM.
@@ -9,7 +10,7 @@ export type Heading = { id: string; text: string; depth: number };
 
 const ALERTS: Record<string, string> = { note: 'info', tip: 'lightbulb', important: 'report', warning: 'warning', caution: 'error' };
 const TAGS = new Set('a abbr b blockquote br button code dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img input kbd li mark ol p pre s small span strong sub summary sup table tbody td tfoot th thead tr u ul'.split(' '));
-const ATTRS = new Set('id class href src alt title width height align open colspan rowspan start type checked disabled data-lang data-copy data-b data-src aria-hidden'.split(' '));
+const ATTRS = new Set('id class href src alt title width height align open colspan rowspan start type checked disabled data-lang data-copy data-b data-src aria-hidden aria-label'.split(' '));
 
 const external = (u: string) => /^[a-z][a-z0-9+.-]*:/i.test(u) || u.startsWith('//');
 
@@ -49,7 +50,7 @@ export function toHtml(text: string) {
         const diagram = diagramPlaceholder(code, lang, raw);
         if (diagram) return diagram;
         const name = (lang ?? '').split(/\s/)[0];
-        return `<div class="doc-code"><div class="doc-code-bar"><span>${escapeHtml(name)}</span><button class="doc-copy" data-copy="">Copy</button></div><pre><code data-lang="${escapeHtml(name)}">${escapeHtml(code)}</code></pre></div>`;
+        return `<div class="doc-code"><div class="doc-code-bar"><span>${escapeHtml(name)}</span><button class="doc-copy ib" data-copy="" aria-label="Copy code" title="Copy code"></button></div><pre><code data-lang="${escapeHtml(name)}">${escapeHtml(code)}</code></pre></div>`;
       },
     },
   });
@@ -164,6 +165,7 @@ export function renderDoc(html: string, path: string, tasks: SpecTask[], editabl
   const tpl = document.createElement('template');
   tpl.innerHTML = html;
   clean(tpl.content, path);
+  for (const b of tpl.content.querySelectorAll('.doc-copy')) b.innerHTML = iconHtml('copy');
   if (editable) addEditPens(tpl.content);
   addStartButtons(tpl.content, tasks);
   return tpl.content;

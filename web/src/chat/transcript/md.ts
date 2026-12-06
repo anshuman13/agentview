@@ -1,5 +1,6 @@
 import { Marked, type Token } from 'marked';
 import { escapeHtml } from '../../ui/util';
+import { iconHtml } from '../../ui/Icon';
 
 export type { Token };
 
@@ -42,7 +43,7 @@ const markdown = (files: boolean) => new Marked({
     code({ text, lang, raw }) {
       const diagram = diagramPlaceholder(text, lang, raw);
       if (diagram) return diagram;
-      return `<div class="md-code"><div class="md-acts">${files && lang && runsInTerminal(lang) ? '<button class="md-copy" data-run="" title="Run in terminal">Run</button>' : ''}<button class="md-copy" data-copy="">Copy</button></div>${lang ? `<span class="md-lang">${escapeHtml(lang)}</span>` : ''}<pre><code${lang ? ` data-lang="${escapeHtml(lang)}"` : ''}>${escapeHtml(text)}</code></pre></div>`;
+      return `<div class="md-code"><div class="md-acts">${files && lang && runsInTerminal(lang) ? '<button class="md-copy" data-run="" title="Run in terminal">Run</button>' : ''}<button class="md-copy ib" data-copy="" aria-label="Copy code" title="Copy code">${iconHtml('copy')}</button></div>${lang ? `<span class="md-lang">${escapeHtml(lang)}</span>` : ''}<pre><code${lang ? ` data-lang="${escapeHtml(lang)}"` : ''}>${escapeHtml(text)}</code></pre></div>`;
     },
     codespan({ text }) {
       const f = files && filePath(text.replace(/&amp;/g, '&'));

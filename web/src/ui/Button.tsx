@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentPropsWithRef, type MouseEventHandler, type ReactNode } from 'react';
-import { Icon } from './Icon';
+import { Icon, iconHtml } from './Icon';
 import { Menu } from './overlays/Menu';
 import { Tooltip } from './overlays/Tooltip';
 import { toast } from './overlays/Toast';
@@ -75,6 +75,26 @@ export function CopyButton({ text, label = 'Copy', ...rest }: Omit<Native, 'onCl
       <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>
     </>
   );
+}
+
+const flashing = new WeakMap<HTMLElement, { label: string; timer: ReturnType<typeof setTimeout> }>();
+
+// CopyButton's check for a copy button built in rendered markdown: the icon turns to a check labelled Copied for
+// COPIED_MS, then back.
+export function flashCopied(btn: HTMLElement) {
+  const was = flashing.get(btn);
+  const label = was?.label ?? btn.getAttribute('aria-label') ?? 'Copy';
+  clearTimeout(was?.timer);
+  const show = (icon: string, text: string) => {
+    btn.innerHTML = iconHtml(icon);
+    btn.setAttribute('aria-label', text);
+    btn.title = text;
+  };
+  show('check', 'Copied');
+  flashing.set(btn, { label, timer: setTimeout(() => {
+    show('copy', label);
+    flashing.delete(btn);
+  }, COPIED_MS) });
 }
 
 // A primary Button with a chevron that opens a Menu of more actions; menu holds MenuItems and gets close().

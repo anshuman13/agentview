@@ -205,6 +205,7 @@ a.tr-obj:hover { text-decoration: underline; }
 .tr .md-acts { top: var(--space-4); right: var(--space-4); }
 .tr .md-copy { height: var(--h-control-sm); padding: 0 var(--space-6); border-radius: var(--r-control); background: var(--surf-overlay); font-family: var(--font-ui); font-size: var(--text-small); cursor: default; transition: opacity var(--t-quick) var(--curve); }
 .tr .md-copy:hover { background: var(--overlay-hover); }
+.tr .md-copy.ib { width: var(--h-control-sm); padding: 0; }
 
 /* An empty chat centres its one line in the transcript, as Claude desktop centres a new chat. */
 .tr:has(> .tr-rows > .ui-empty-line) { display: flex; }

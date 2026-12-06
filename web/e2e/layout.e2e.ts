@@ -593,3 +593,29 @@ test.describe('long code and terminal', () => {
     }
   }
 });
+
+// Every inline copy button answers with CopyButton's check: a chat code block, a diagram and a reply.
+test('copy buttons show the check', async ({ page }, info) => {
+  test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
+  // CSS locators, since the accessible name changes to Copied.
+  const check = async (btn: ReturnType<Page['locator']>, name: string) => {
+    await expect(btn).toHaveAccessibleName(name);
+    await btn.hover();
+    await btn.click();
+    await expect(btn.locator('.codicon-check')).toBeVisible();
+    await expect(btn).toHaveAccessibleName('Copied');
+  };
+  // Headless WebKit denies clipboard writes, so the copy resolves without one.
+  await page.addInitScript(() => Object.defineProperty(navigator.clipboard, 'writeText', { value: () => Promise.resolve() }));
+  await page.goto('/?chat=c1');
+  const code = page.locator('.brief .tr [id="turn-a1"] .md-code');
+  await code.hover();
+  await check(code.locator('[data-copy]'), 'Copy code');
+  await page.goto('/?chat=c3');
+  const reply = page.locator('.brief .tr [id="turn-ad"]');
+  await expect(reply.getByText('The end.')).toBeVisible();
+  const dia = reply.locator('.md-dia').first();
+  await dia.hover();
+  await check(dia.locator('.md-acts .ib'), 'Copy diagram source');
+  await check(reply.locator('.tr-acts .ib').first(), 'Copy reply');
+});

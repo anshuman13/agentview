@@ -67,6 +67,8 @@ pre.wrap { white-space: pre-wrap; word-break: break-word; font-family: inherit; 
 .md-copy:focus-visible { opacity: 1; }
 .md-code:hover .md-copy { opacity: 1; }
 .md-copy:hover { background: var(--list-hover); color: var(--fg); }
+.md-copy.ib, .doc-copy.ib { width: var(--h-tree); padding: 0; color: var(--fg-muted); }
+.md-copy.ib:hover, .doc-copy.ib:hover { color: var(--fg); }
 .md a { color: var(--link); text-decoration: none; }
 .md a:hover { text-decoration: underline; }
 .md table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-family: var(--font-ui); }
