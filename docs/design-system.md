@@ -668,7 +668,8 @@ Three web tests and one Android test hold the line. A baseline only shrinks, so 
 - `web/src/styles/typeLadder.test.ts`, `contrast.test.ts`, `tokens.test.ts`, `desktopOnly.test.ts` (no phone media
   rules, touch tokens or sheets) and `motion.test.ts` (the reduced-motion override).
 - Android, `nativeapp/ui/EnforceTest.kt` (baseline `android/app/src/test/resources/enforce-baseline.json`, `{}`),
-  outside `ui/`: `material3-import`, `raw-dp` and `raw-sp`. Write sizes as `Tokens` values or multiples.
+  outside `ui/`: `material3-import`, `material3-qualified` (a call such as `androidx.compose.material3.Text(...)`),
+  `raw-dp` and `raw-sp`. Write sizes as `Tokens` values or multiples.
 
 `web/e2e/screens.ts` is the list of design screens: `bun run e2e` runs the layout
 and contrast checks of `layout.e2e.ts` over each one in WebKit. There are no screenshot tests.

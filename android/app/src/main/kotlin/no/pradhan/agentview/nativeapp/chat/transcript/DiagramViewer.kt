@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
@@ -35,7 +36,7 @@ fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
     val summary = remember(src) { diagramSummary(src) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
-            PageHeader("Diagram", onClose, subtitle = { androidx.compose.material3.Text(summary, maxLines = 1) }) {
+            PageHeader("Diagram", onClose, subtitle = { SlotText(summary, maxLines = 1) }) {
                 IconBtn(
                     "copy",
                     "Copy diagram source",

@@ -141,7 +141,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   Keyboard and focus behaviour lives once in `web/src/ui/a11y/` (`useRovingFocus`, `useTypeahead`, `useDismiss`,
   `useReturnFocus`, `useAnchor`, `useFieldIds`), used by RowList, Menu, Dialog, Popover, Tabs, RadioGroup and QuickPick.
   `web/src/ui/enforce.test.ts` and Android `ui/EnforceTest.kt` fail on raw controls, inline styles, `title=`, ARIA roles,
-  raw CSS values, material3 imports and raw dp/sp outside `ui/`; their baselines are empty.
+  raw CSS values, material3 imports or fully qualified material3 names and raw dp/sp outside `ui/`; their baselines are empty.
 - Styles: `styles/index.css` holds only what the first screen needs; a feature's CSS is imported by the views that use it. The build keeps only the codicon rules for icon names that appear as string literals in `web/src` (`web/codicons.ts`), so name an icon as a literal, never from a template; a test fails otherwise.
 - Format and lint are Biome's job (`biome.json`: 120 columns, the recommended rules, cognitive complexity at most 15), for
   TypeScript and CSS. `bun run check` runs the format check, `scripts/lint.ts`, the type checks and the unit tests;
@@ -210,7 +210,7 @@ Paths are under `android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
   Android folder.
 - Checks: `android/check.sh` runs detekt (with its ktlint formatting rules and compose-rules) against
   `android/detekt-baseline.xml`, then the unit tests. `ui/EnforceTest.kt` counts its rules per file against
-  `android/app/src/test/resources/enforce-baseline.json` (`material3-import`, `raw-dp`, `raw-sp`, `old-space-token`,
+  `android/app/src/test/resources/enforce-baseline.json` (`material3-import`, `material3-qualified`, `raw-dp`, `raw-sp`, `old-space-token`,
   `server-call`, `swallowed-cancel`, `package-direction`, `collect-as-state`). Both baselines only shrink: a new
   finding is fixed in the code, and a fixed one has its entry lowered.
 

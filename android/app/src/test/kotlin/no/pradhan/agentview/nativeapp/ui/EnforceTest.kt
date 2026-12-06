@@ -12,8 +12,8 @@ import java.io.File
 
 /**
  * Structure rules for the app source, each applied to the files its scope matches (path relative to nativeapp/):
- * - feature packages (everything outside ui/) build UI from ui/ composables and Tokens: no material3 imports and no
- *   numeric .dp / .sp literals other than 0.dp and 1.dp;
+ * - feature packages (everything outside ui/) build UI from ui/ composables and Tokens: no material3 imports, no
+ *   fully qualified androidx.compose.material3 names and no numeric .dp / .sp literals other than 0.dp and 1.dp;
  * - the old spacing tokens sp1/sp3/sp5/sp7 appear only in the generated ui/Tokens.kt;
  * - server calls (hub.api. or "/api/) live in net/, app/hub/ and *Api.kt files;
  * - suspend calls use attempt, not runCatching, which would swallow cancellation;
@@ -35,6 +35,7 @@ class EnforceTest {
     )
     private val swallowedCancel = Regex("""\brunCatching \{ (?:hub\.api|api|writes)\.""")
     private val collectAsState = Regex("""\bcollectAsState\(""")
+    private val material3Name = Regex("""\bandroidx\.compose\.material3\.""")
 
     /** One rule: the files it applies to (path relative to nativeapp/) and its violations in one line. */
     private class Rule(val name: String, val applies: (String) -> Boolean, val count: (String) -> Int)
@@ -55,6 +56,9 @@ class EnforceTest {
 
     private val rules = listOf(
         Rule("material3-import", feature) { lineHas(it.trimStart().startsWith("import androidx.compose.material3")) },
+        Rule("material3-qualified", feature) {
+            if (it.trimStart().startsWith("import ")) 0 else material3Name.findAll(it).count()
+        },
         Rule("raw-dp", feature) { rawUnits(it, sp = false) },
         Rule("raw-sp", feature) { rawUnits(it, sp = true) },
         Rule("old-space-token", notTokens) { oldSpace.findAll(it).count() },
@@ -116,6 +120,7 @@ class EnforceTest {
             val g = hub.api.get("/api/repos"); val h = myhub.api.x
             runCatching { writes.send(x) }; runCatching { parse(x) }
             val i by flow.collectAsState(); val j by flow.collectAsStateWithLifecycle()
+            PageHeader("Diagram", subtitle = { androidx.compose.material3.Text(summary, maxLines = 1) })
             import no.pradhan.agentview.nativeapp.chat.ROW_WINDOW
             import no.pradhan.agentview.nativeapp.net.Api
         """.trimIndent()
@@ -123,6 +128,7 @@ class EnforceTest {
             mapOf(
                 "collect-as-state" to 1,
                 "material3-import" to 1,
+                "material3-qualified" to 1,
                 "old-space-token" to 1,
                 "raw-dp" to 2,
                 "raw-sp" to 1,
