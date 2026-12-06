@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { IconButton, ListRow, SectionHeader } from '../ui';
+import { IconButton, ListRow, SectionHeader, StateCount } from '../ui';
+import { Icon } from '../ui/Icon';
 import { ago, markSegments } from '../ui/util';
 import { queryWords } from '../hub/ask/data/match';
 import type { ChatSession, RepoGroup } from './pickers/folders';
@@ -22,15 +23,23 @@ type GroupProps = {
   onNew: () => void;
 };
 
-// One project in Sessions: its head with New chat, then open chats and the recent saved ones.
+// One project in Sessions: its head (folder icon and name; collapsed, the count of chats working or waiting) with New
+// chat, then open chats and the recent saved ones.
 export function RepoGroupView({ g, open, full, filter, row, savedRow, onToggle, onFull, onNew }: GroupProps) {
+  const busy = g.running + g.waiting;
   return (
     <div>
       <SectionHeader
         className="repo-head"
-        label={g.name}
+        label={
+          <>
+            <Icon name={open ? 'folder-opened' : 'folder'} />
+            {g.name}
+          </>
+        }
         open={open}
         onToggle={onToggle}
+        meta={open ? undefined : <StateCount n={busy} label={`${busy} working or waiting`} />}
         actions={<IconButton icon="add" label={`New chat in ${g.name}`} onClick={onNew} />}
       />
       {open && g.open.filter((c) => !c.pending).map((c) => row(c))}
