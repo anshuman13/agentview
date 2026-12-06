@@ -5,7 +5,7 @@ import { linkDomain } from '../ask/data/links';
 import { meetingEmpty, type MeetingState } from './data/meetings';
 import { Button, EmptyState, ListRow, sectionCount, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { ActionRow, confirmAll } from './ActionRow';
+import { ActionApproval, ActionRow, confirmAll } from './ActionRow';
 import { PinList, PinnableSummary } from './Pins';
 import { AddAction } from './MeetingPageParts';
 import { RaiseWith } from './Raise';
@@ -84,9 +84,9 @@ export function ToReview({ m, review }: { m: Meeting; review: ItemRow[] }) {
           )
         }
       />
-      <div className="mt-tasks">
+      <div className="mt-approvals">
         {review.map((r) => (
-          <ActionRow key={r.profile + r.id} row={r} meeting={m} />
+          <ActionApproval key={r.profile + r.id} row={r} meeting={m} />
         ))}
       </div>
     </section>

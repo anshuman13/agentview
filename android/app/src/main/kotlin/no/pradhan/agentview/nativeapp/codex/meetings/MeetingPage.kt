@@ -64,7 +64,10 @@ import no.pradhan.agentview.nativeapp.codex.recentPeople
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.stripWhen
 import no.pradhan.agentview.nativeapp.codex.theirActions
+import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.sessions.queryWords
+import no.pradhan.agentview.nativeapp.ui.ApprovalCard
+import no.pradhan.agentview.nativeapp.ui.ApprovalFact
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -474,7 +477,7 @@ private fun LazyListScope.meetingActions(c: MeetingCtx, all: List<Row>, state: M
                 }
             )
         }
-        actionGroup(review, c)
+        review.forEach { r -> item(key = "review:${r.key}") { ActionApproval(r, c) } }
     }
 }
 
@@ -917,4 +920,26 @@ private fun LazyListScope.meetingTranscript(
             }
         }
     }
+}
+
+// web ActionRow ActionApproval: a suggested meeting action as an ApprovalCard, the task exactly as it will be added;
+// Not now moves it to Not mine, Create adds it to Today, the pencil changes its title first.
+@Composable
+private fun ActionApproval(r: Row, c: MeetingCtx) {
+    val title = shownTitle(r) ?: UNTITLED
+    val owner = r.str("assignee")?.let { displayName(it) } ?: "Me"
+    ApprovalCard(
+        title = "Task from ${shownTitle(c.m) ?: "the meeting"}",
+        text = title,
+        act = "Create",
+        onAct = { t ->
+            if (t.isNotEmpty() && t != title) c.actions.edit(r, mapOf("title" to t))
+            c.actions.accept(r)
+        },
+        modifier = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
+        facts = listOfNotNull(ApprovalFact("Owner", owner), r.at?.let { ApprovalFact("Due", whenText(it, c.now)) }),
+        onNotNow = { c.actions.dismiss(r, "Moved to Not mine") }.takeUnless { c.hub.readOnly },
+        onEdit = { t -> if (t.isNotEmpty()) c.actions.edit(r, mapOf("title" to t)) },
+        busy = c.hub.readOnly,
+    )
 }

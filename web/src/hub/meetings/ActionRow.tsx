@@ -12,7 +12,18 @@ import { PickTime, when } from '../tasks/week/time';
 import { taskTitle } from '../tasks/taskMeta';
 import { snoozeText, snoozes } from '../AskBar';
 import { Icon } from '../../ui/Icon';
-import { Badge, cssVars, Button, IconButton, ListRow, Menu, MenuItem, MenuSeparator, toast } from '../../ui';
+import {
+  ApprovalCard,
+  Badge,
+  cssVars,
+  Button,
+  IconButton,
+  ListRow,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  toast,
+} from '../../ui';
 import { copyText, openTask } from '../view';
 import { actionMenu } from '../../../../shared/chat/actionMenu';
 import { safeHref } from '../../ui/util';
@@ -150,7 +161,6 @@ function ActionMenus({
               New Linear issue
             </MenuItem>
           )}
-          {/* Approval card hook (assistant-streamline task 16): it shows draftFor(row, meeting) as the exact text, with Not now and Send, in place of this copy. */}
           {meeting && (
             <MenuItem icon="copy" onClick={close(() => copyText(draftFor(row, meeting), 'Message copied'))}>
               Copy as message
@@ -305,4 +315,28 @@ export function ActionRow({
     />
   );
   return el;
+}
+
+// A suggested meeting action as an approval: the task exactly as it will be added, Not now moves it to Not mine,
+// Create adds it to Today, the pencil changes its title first.
+export function ActionApproval({ row, meeting }: { row: ItemRow; meeting: Meeting }) {
+  const store = useAssistantStore();
+  const change = (patch: Patch, text: string) => {
+    const prev = before(row, patch);
+    void store.update(row, patch);
+    toast(text, { undo: () => void store.update(row, prev) });
+  };
+  const at = atTime(row.at);
+  const owner = row.assignee ? displayName(row.assignee) : 'Me';
+  return (
+    <ApprovalCard
+      title={`Task from ${meeting.title ?? 'the meeting'}`}
+      facts={[{ label: 'Owner', value: owner }, ...(at != null ? [{ label: 'Due', value: when(at) }] : [])]}
+      text={taskTitle(row)}
+      act="Create"
+      onEdit={(t) => t && void store.update(row, { title: t })}
+      onAct={(t) => change({ ...acceptPatch(row), ...(t && t !== taskTitle(row) && { title: t }) }, 'Added to Today')}
+      onNotNow={() => change({ status: 'dismissed' }, 'Moved to Not mine')}
+    />
+  );
 }

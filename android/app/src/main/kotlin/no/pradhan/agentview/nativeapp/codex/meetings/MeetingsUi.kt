@@ -605,8 +605,6 @@ fun ColumnScope.ActionMenuItems(
                 uri.openUri(linearIssue(r, m))
             })
         }
-        // Approval card hook (assistant-streamline task 16): it shows draftFor(r, m) as the exact text, with Not now
-        // and Send, in place of this copy.
         MenuItem(
             "Copy as message",
             "copy",

@@ -716,3 +716,8 @@
 .mt-detail :is(.mt-meta, .mt-people, .mt-chips) {
   padding-inline: 0;
 }
+.mt-approvals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
