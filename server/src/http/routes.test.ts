@@ -410,6 +410,8 @@ describe('routes', () => {
     const r = await call('POST', '/api/travel/check', '{"trip":"t","id":1,"done":true}');
     expect(r.code).toBe(400);
     expect((r.json as { error: string }).error).toContain('id');
+    for (const body of ['{}', '{"type":"drop_tables"}'])
+      expect((await call('POST', '/api/cmd?chat=c1', body)).code).toBe(400);
   });
 
   describe('POST /api/jobs/start', () => {

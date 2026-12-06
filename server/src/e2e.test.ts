@@ -135,15 +135,14 @@ describe('http', () => {
     expect(JSON.parse(gunzipSync(Buffer.from(await r.arrayBuffer())).toString()).pad).toHaveLength(4000);
   });
 
-  it('reads a JSON body and turns a thrown error into a 500', async () => {
-    const ok = await fetch(`${base}/api/cmd?chat=c1`, { method: 'POST', body: JSON.stringify({ type: 'stop' }) });
+  it('reads a JSON body and answers 400 for an unknown command', async () => {
+    const ok = await fetch(`${base}/api/cmd?chat=c1`, { method: 'POST', body: JSON.stringify({ type: 'interrupt' }) });
     expect(await ok.json()).toEqual({ ok: true });
     await waitFor(() =>
-      expect(asked.some((r) => r.op === 'cmd' && (r.msg as { type: string }).type === 'stop')).toBe(true),
+      expect(asked.some((r) => r.op === 'cmd' && (r.msg as { type: string }).type === 'interrupt')).toBe(true),
     );
     const bad = await fetch(`${base}/api/cmd?chat=c1`, { method: 'POST', body: JSON.stringify({}) });
-    expect(bad.status).toBe(500);
-    expect(await bad.json()).toEqual({ error: 'Bad command' });
+    expect(bad.status).toBe(400);
   });
 
   it('refuses a foreign Host or a cross-site Origin with 403', async () => {

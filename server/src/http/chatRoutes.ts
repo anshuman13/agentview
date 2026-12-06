@@ -33,6 +33,47 @@ const MAX_FILE_BODY = 5_000_000;
 const refused = (err: unknown) => failed(400, err instanceof Error ? err.message : String(err));
 
 // The stream and commands work with no chat open: a new chat is opened through them.
+// Every ClientMessage type, so tsc fails when one is added to the protocol and not here. The handler checks the fields.
+const COMMANDS: Record<ClientMessage['type'], true> = {
+  prompt: true,
+  queue: true,
+  send_now: true,
+  steer: true,
+  answer: true,
+  permission: true,
+  allow_blocked: true,
+  set_model: true,
+  set_effort: true,
+  set_output_style: true,
+  set_account: true,
+  set_permission_mode: true,
+  set_review: true,
+  set_dirs: true,
+  review: true,
+  run: true,
+  tries_send: true,
+  tries_keep: true,
+  interrupt: true,
+  rewind: true,
+  stop_task: true,
+  clear_shells: true,
+  view: true,
+  retry: true,
+  close: true,
+  open_session: true,
+  new_session: true,
+  mcp_status: true,
+  phone_alarm_result: true,
+  usage: true,
+  context_usage: true,
+  mcp_reconnect: true,
+  mcp_toggle: true,
+  restart: true,
+};
+const commandBody = z.looseObject({
+  type: z.string().refine((t) => Object.hasOwn(COMMANDS, t), 'Unknown command'),
+});
+
 export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   const current = (url: URL) => currentChat(d, url);
   return {
@@ -47,7 +88,6 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'POST /api/cmd': entry(({ req, url, body }) => {
       const msg = body as ClientMessage;
-      if (typeof msg?.type !== 'string') throw new Error('Bad command');
       const client = d.streams.get(url.searchParams.get('cid') ?? '');
       if (
         !client &&
@@ -70,7 +110,7 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         url.searchParams.get('chat') || undefined,
       );
       return { ok: true };
-    }, true),
+    }, commandBody),
   };
 }
 
