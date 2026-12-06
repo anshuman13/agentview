@@ -29,6 +29,10 @@ import Progress from './progress';
 import Spinner from './spinner';
 import ListRow from './listrow';
 import SectionHeader from './sectionheader';
+import Pane from './pane';
+import PageHeader from './pageheader';
+import Toolbar from './toolbar';
+import FormRow from './formrow';
 import SegmentedControl from './forms/segmentedcontrol';
 import FilterBar from './forms/filterbar';
 
@@ -64,6 +68,10 @@ export const DEMOS: Record<string, ComponentType> = {
   spinner: Spinner,
   listrow: ListRow,
   sectionheader: SectionHeader,
+  pane: Pane,
+  pageheader: PageHeader,
+  toolbar: Toolbar,
+  formrow: FormRow,
   segmentedcontrol: SegmentedControl,
   filterbar: FilterBar,
 };

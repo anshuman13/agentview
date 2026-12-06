@@ -58,26 +58,19 @@
   letter-spacing: 0;
   color: var(--fg);
 }
-.codex-head {
-  container: chead / inline-size;
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  width: 100%;
-  padding: var(--space-16) var(--space-16) var(--space-12);
-}
-.tasks .codex-head {
-  padding: var(--space-16) var(--tk-pad) var(--space-12);
-}
 /* Home lines up with Tasks: same side padding and width. */
 .assistant.home {
   --tk-pad: calc(var(--space-16) * 2);
   max-width: calc(calc(var(--page-w) - var(--h-nav)) + 2 * var(--tk-pad));
 }
-.home .codex-head {
-  padding: var(--space-16) var(--tk-pad) var(--space-12);
+/* Home, Tasks and the wiki pages put their header on the body's column edge. */
+:is(.home, .tasks) > .ph {
+  --pane-inset: var(--tk-pad);
+}
+.wk > .ph {
+  --pane-inset: var(--wk-pad);
+  max-width: calc(var(--wk-max) + 2 * var(--wk-pad));
+  margin: 0 auto;
 }
 .home .as-scroll {
   padding: 0 var(--tk-pad) var(--space-16);
@@ -85,39 +78,7 @@
 .home .as-composer {
   padding: var(--space-8) var(--tk-pad) var(--space-16);
 }
-.wk .codex-head {
-  max-width: calc(var(--wk-max) + 2 * var(--wk-pad));
-  margin: 0 auto;
-  padding: var(--space-16) var(--wk-pad) var(--space-12);
-}
-/* The title keeps its first word; past that the search shrinks first, then collapses to its icon, then the title cuts. */
-.codex-head [role='heading'] {
-  display: grid;
-  grid-template-columns: auto minmax(0, max-content);
-  white-space: nowrap;
-  font-family: var(--font-ui);
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: var(--h-control);
-  color: var(--fg);
-}
-.codex-head [role='heading'] > .ch-rest {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-}
-.codex-head > .muted {
-  flex: none;
-}
-.codex-head-end {
-  flex: 1 1000 auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-6);
-}
-.codex-head-end .as-search {
+.ph-end .as-search {
   flex: 1;
   margin: 0;
 }
@@ -139,8 +100,8 @@
     min-width: 0;
   }
 }
-@container chead (max-width: 400px) {
-  .codex-head:has(.hs-field:focus-within) > :is([role='heading'], .muted) {
+@container ph (max-width: 400px) {
+  .ph:has(.hs-field:focus-within) > :is(.ph-title, .muted) {
     display: none;
   }
 }

@@ -240,7 +240,7 @@ test.describe('Codex head in a 200px editor', () => {
         const range = document.createRange();
         range.setStart(node, 0);
         range.setEnd(node, word.length);
-        const end = el.querySelector('.codex-head-end')!.getBoundingClientRect();
+        const end = el.querySelector('.ph-end')!.getBoundingClientRect();
         const right = Math.min(h.getBoundingClientRect().right, end.left);
         return range.getBoundingClientRect().right - right;
       });

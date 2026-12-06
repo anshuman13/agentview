@@ -1,16 +1,4 @@
-.sessions {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1;
-}
-.sessions-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: 0 var(--pane-inset) var(--space-6);
-}
-.sessions-bar input {
+.sessions .ph input {
   flex: 1;
   min-width: 0;
   height: var(--icon-xl);
@@ -36,9 +24,6 @@
 
 .side-switch {
   margin-bottom: var(--space-8);
-}
-.sessions .group-head {
-  margin-top: var(--space-6);
 }
 
 .sessions .row {

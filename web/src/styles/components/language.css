@@ -666,3 +666,117 @@ input.ui-textfield.ui-text {
     animation: none;
   }
 }
+
+/* Groups: one section gap between a list and the next SectionHeader. */
+:where(.pane-body) :where(* + .sh, * + :has(> .sh:first-child)) {
+  margin-top: var(--section-gap);
+}
+
+/* Pane (ui/Pane.tsx): header outside the one scroll area; the pane responds to its own width. */
+.pane {
+  container-type: inline-size;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pane-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+:where(.pane-body > *) {
+  flex-shrink: 0;
+}
+
+/* PageHeader: title, search and actions on one 35px line that never wraps. */
+.ph {
+  container: ph / inline-size;
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  height: var(--h-header);
+  padding: 0 var(--pane-inset);
+  white-space: nowrap;
+}
+.ph-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content);
+  min-width: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--h-control);
+  color: var(--fg);
+}
+.ph-rest {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.ph > .muted {
+  flex: none;
+}
+.ph-end {
+  flex: 1 1000 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-6);
+}
+
+/* Toolbar: up to 3 icon actions, then More. */
+.tb {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* FormRow: label and hint on the inset, value and control at the end. */
+.fr {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: calc(var(--h-control) + var(--space-8));
+  padding: 0 var(--pane-inset);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  color: var(--fg);
+}
+.fr-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+.fr-label {
+  flex: none;
+}
+.fr-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
+.fr-value {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.fr > .ui-choice {
+  flex: none;
+}

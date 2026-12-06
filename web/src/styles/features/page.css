@@ -6,78 +6,34 @@
   flex-direction: column;
   position: relative;
   color: var(--fg);
-  background: var(--surf-overlay);
+  background: var(--surf-bg);
 }
-.page-hero {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-24);
-  flex-wrap: wrap;
-  padding: var(--space-24) var(--space-24) var(--space-16);
-}
-.page-hero h1 {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--text-title);
-  font-weight: 600;
-  letter-spacing: 0;
+.page-extra {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
 .page-extra:empty {
   display: none;
 }
-.page-body {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+.page-settings .pane-body {
+  padding-bottom: var(--space-24);
 }
-:where(.page-body > *) {
-  flex-shrink: 0;
-}
-/* Settings and Usage: a 16px sans title, flat groups under SectionHeaders, no boxes or dividers. */
-.page {
-  background: var(--surf-bg);
-}
-.page .page-hero {
-  padding: var(--space-16) var(--space-16) var(--space-8);
-}
-.page .page-hero h1 {
-  font-family: var(--font-ui);
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: var(--h-control);
-}
-.page-settings :is(.page-hero, .page-body) {
+.page-settings :is(.ph, .pane-body > *) {
   width: 100%;
-  max-width: calc(40 * var(--space-16) + 2 * var(--space-16));
-  margin: 0 auto;
-  box-sizing: border-box;
-}
-.page-settings .page-body {
-  padding: 0 var(--space-16) var(--space-24);
+  max-width: calc(40 * var(--space-16) + 2 * var(--space-12));
+  margin-inline: auto;
 }
 /* Finance and Travel: the title and the body share one centred column and one 16px left edge; section headers and
    row icons sit on that edge. */
 :is(.page-finance, .page-travel) {
   --page-col: calc(28 * calc(var(--space-24) + var(--space-16)) + 2 * var(--space-16));
 }
-:is(.page-finance, .page-travel) :is(.page-hero, .mt-page) {
+:is(.page-finance, .page-travel) :is(.ph, .mt-page) {
   width: 100%;
   max-width: var(--page-col);
   margin-inline: auto;
   box-sizing: border-box;
-}
-:is(.page-finance, .page-travel) .page-hero {
-  align-items: center;
-  min-height: calc(var(--h-control) + var(--space-24));
 }
 :is(.page-finance, .page-travel) .mt-page {
   display: flex;
@@ -90,54 +46,9 @@
 :is(.page-finance, .page-travel) .mt-page .ui-group {
   margin-inline: calc(-1 * var(--pane-inset));
 }
-.st-group {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: var(--space-16);
-}
-.st-group > .sh {
-  margin-bottom: var(--space-4);
-}
-/* Settings and Usage: section headers and row labels sit on the title edge, like VS Code settings. */
-:is(.page-settings, .page-usage) .sh {
+/* Usage: section headers sit on the title edge. */
+.page-usage .sh {
   --pane-inset: 0;
-}
-.st-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  min-height: calc(var(--h-control) + var(--space-8));
-  padding: 0;
-  font-family: var(--font-ui);
-  font-size: var(--text-body);
-  color: var(--fg);
-}
-.st-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-8);
-}
-.st-label {
-  flex: none;
-}
-.st-hint {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg-muted);
-  font-size: var(--text-small);
-}
-.st-value {
-  flex: none;
-  color: var(--fg-muted);
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
-}
-.st-row .ui-choice {
-  flex: none;
 }
 .st-form {
   display: flex;
@@ -147,8 +58,8 @@
   padding-left: var(--space-12);
   border-left: 1px solid var(--border);
 }
-.st-form .st-row {
-  padding-left: 0;
+.st-form .fr {
+  --pane-inset: 0;
 }
 .st-actions {
   display: flex;

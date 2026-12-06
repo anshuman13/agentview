@@ -3,7 +3,16 @@ import { deleteRequest } from './sessionApi';
 import { send, setUi, useStore } from '../app/store';
 import { appSettings } from '../app/appSettings';
 import { Icon } from '../ui/Icon';
-import { Confirm, type ConfirmRequest, IconButton, EmptyState, SectionHeader, SegmentedControl } from '../ui';
+import {
+  Confirm,
+  type ConfirmRequest,
+  IconButton,
+  EmptyState,
+  PageHeader,
+  Pane,
+  SectionHeader,
+  SegmentedControl,
+} from '../ui';
 import type { LiveChat, SavedSession, Worktree } from '../../../shared/protocol';
 import { inside } from '../../../shared/util';
 import { save, stored } from '../ui/util';
@@ -180,17 +189,25 @@ export function Sessions() {
   );
 
   return (
-    <div className="sessions workspace">
-      <div className="sessions-bar">
-        <FilterInput value={filter} set={setFilter} />
-        <IconButton
-          icon="folder-opened"
-          label="Start a chat"
-          aria-keyshortcuts={ariaKeys('⌘O')}
-          onClick={() => setUi({ repoPicker: true })}
+    <Pane
+      className="sessions workspace"
+      header={
+        <PageHeader
+          search={<FilterInput value={filter} set={setFilter} />}
+          actions={
+            <>
+              <IconButton
+                icon="folder-opened"
+                label="Start a chat"
+                aria-keyshortcuts={ariaKeys('⌘O')}
+                onClick={() => setUi({ repoPicker: true })}
+              />
+              <IconButton icon="add" label={`New chat in ${repoName(folders, cwd)}`} onClick={() => start(cwd)} />
+            </>
+          }
         />
-        <IconButton icon="add" label={`New chat in ${repoName(folders, cwd)}`} onClick={() => start(cwd)} />
-      </div>
+      }
+    >
       {error && (
         <div className="hint error" onClick={() => setError(null)}>
           <Icon name="error" small /> {error}
@@ -235,6 +252,6 @@ export function Sessions() {
         {!groups.length && <EmptyState look="line" title={filter ? 'No repo or chat matches' : 'No repos here'} />}
       </div>
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
-    </div>
+    </Pane>
   );
 }

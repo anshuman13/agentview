@@ -15,7 +15,7 @@
 .page-mcp {
   background: var(--surf-bg);
 }
-.page-mcp .page-hero {
+.page-mcp .ph {
   display: none;
 }
 .page-mcp .wk-scroll {

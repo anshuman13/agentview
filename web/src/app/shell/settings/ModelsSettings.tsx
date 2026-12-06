@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog, Button, IconButton, SectionHeader, SegmentedControl, TextField } from '../../../ui';
-import { SettingRow } from './SettingRow';
+import { Dialog, Button, IconButton, FormRow, SectionHeader, SegmentedControl, TextField } from '../../../ui';
 import type { Provider } from '../../../../../shared/protocol';
 import {
   MODEL_SLOTS,
@@ -80,9 +79,9 @@ export function ModelsSettings() {
           onChange={(e) => setModels({ ...models, [s]: e.target.value })}
         />
       ))}
-      <SettingRow label="Default model">
+      <FormRow label="Default model">
         <SegmentedControl label="Default model" options={SLOT_OPTIONS} value={main} onChange={setMain} />
-      </SettingRow>
+      </FormRow>
       <div className="st-actions">
         <Button onClick={close}>Cancel</Button>
         <Button variant="primary" loading={busy} onClick={save}>
@@ -98,7 +97,7 @@ export function ModelsSettings() {
         label="Models"
         actions={<IconButton icon="info" label="About models" onClick={() => setInfo(true)} />}
       />
-      <SettingRow label="OpenRouter" hint={value}>
+      <FormRow label="OpenRouter" hint={value}>
         <Button
           small
           aria-expanded={open}
@@ -107,15 +106,15 @@ export function ModelsSettings() {
         >
           {open ? 'Close' : 'Edit'}
         </Button>
-      </SettingRow>
+      </FormRow>
       {open && form}
-      {codex && <SettingRow label="Codex" hint={codex.enabled ? 'Logged in' : codex.note} />}
+      {codex && <FormRow label="Codex" hint={codex.enabled ? 'Logged in' : codex.note} />}
       {enabled.length > 1 && current ? (
-        <SettingRow label="New chats">
+        <FormRow label="New chats">
           <SegmentedControl label="New chats" options={choices} value={current} onChange={(id) => void pick(id)} />
-        </SettingRow>
+        </FormRow>
       ) : (
-        enabled[0] && <SettingRow label="New chats" value={enabled[0].label} />
+        enabled[0] && <FormRow label="New chats" value={enabled[0].label} />
       )}
       {info && (
         <Dialog

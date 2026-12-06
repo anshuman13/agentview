@@ -5,6 +5,7 @@ import {
   Dialog,
   Button,
   IconButton,
+  FormRow,
   SectionHeader,
   SegmentedControl,
   Switch,
@@ -15,7 +16,6 @@ import { saveFeatureUse } from '../../featureUseApi';
 import { notice } from '../../store';
 import { hubDebug } from '../../runtime/hubDebug';
 import { THEME_NAMES, useTheme, type Theme } from '../../theme';
-import { SettingRow } from './SettingRow';
 import { FeatureUseSheet } from './FeatureUseSheet';
 import { ModelsSettings } from './ModelsSettings';
 import { VIEWS } from '../ActivityBar';
@@ -54,15 +54,15 @@ export function PrivacyGroup({
         label="Privacy"
         actions={<IconButton icon="info" label="About feature analytics" onClick={onInfo} />}
       />
-      <SettingRow label="Feature analytics">
+      <FormRow label="Feature analytics">
         <Switch size="sm" aria-label="Feature analytics" checked={on} onChange={onToggle} />
-      </SettingRow>
+      </FormRow>
       {(on || anyHidden) && (
-        <SettingRow label="Feature use">
+        <FormRow label="Feature use">
           <Button small onClick={onOpen}>
             Show
           </Button>
-        </SettingRow>
+        </FormRow>
       )}
     </section>
   );
@@ -117,14 +117,14 @@ function ActivityBarSettings() {
     <section className="st-group">
       <SectionHeader label="Activity bar" />
       {VIEWS.filter((v) => canHideView(v.id)).map((v) => (
-        <SettingRow key={v.id} label={v.title}>
+        <FormRow key={v.id} label={v.title}>
           <Switch
             size="sm"
             aria-label={`Show ${v.title}`}
             checked={!hidden.includes(v.id)}
             onChange={() => toggleHiddenView(v.id)}
           />
-        </SettingRow>
+        </FormRow>
       ))}
     </section>
   );
@@ -146,33 +146,33 @@ function AppearanceSettings() {
   return (
     <section className="st-group">
       <SectionHeader label="Appearance" />
-      <SettingRow label="Theme">
+      <FormRow label="Theme">
         <SegmentedControl
           label="Theme"
           options={THEME_OPTIONS}
           value={theme}
           onChange={(t) => t !== theme && toggleTheme()}
         />
-      </SettingRow>
-      <SettingRow label="Transcript view">
+      </FormRow>
+      <FormRow label="Transcript view">
         <SegmentedControl label="Transcript view" options={VIEW_OPTIONS} value={view} onChange={setTranscriptView} />
-      </SettingRow>
-      <SettingRow label="Transcript width">
+      </FormRow>
+      <FormRow label="Transcript width">
         <SegmentedControl
           label="Transcript width"
           options={WIDTH_OPTIONS}
           value={width}
           onChange={setTranscriptWidth}
         />
-      </SettingRow>
-      <SettingRow label="Code font size" hint="13 is the default">
+      </FormRow>
+      <FormRow label="Code font size" hint="13 is the default">
         <SegmentedControl
           label="Code font size"
           options={SIZE_OPTIONS}
           value={String(size)}
           onChange={(px) => setCodeFontSize(Number(px))}
         />
-      </SettingRow>
+      </FormRow>
     </section>
   );
 }
@@ -182,25 +182,25 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
     <div className="st-page">
       <section className="st-group">
         <SectionHeader label="About" />
-        <SettingRow label="App version" value={versionText()} />
-        {phoneVersion && <SettingRow label="Desktop app" value={phoneVersion} />}
+        <FormRow label="App version" value={versionText()} />
+        {phoneVersion && <FormRow label="Desktop app" value={phoneVersion} />}
         {showDesign && (
-          <SettingRow label="Design" hint="Primitives and states">
+          <FormRow label="Design" hint="Primitives and states">
             <Button small onClick={() => location.assign('/design')}>
               Open
             </Button>
-          </SettingRow>
+          </FormRow>
         )}
       </section>
       <AppearanceSettings />
       <ActivityBarSettings />
       <section className="st-group">
         <SectionHeader label="Tools" />
-        <SettingRow label="MCP servers">
+        <FormRow label="MCP servers">
           <Button small onClick={() => command('page:mcp')}>
             Open
           </Button>
-        </SettingRow>
+        </FormRow>
       </section>
       <ModelsSettings />
       <PrivacySettings />

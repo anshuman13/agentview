@@ -228,6 +228,25 @@ handler.
 it folds (instantly), `meta` always on the right (a branch, a base picker, a total), a count badge (`sectionCount`),
 and `actions` on hover or focus. It is the only group separator: no boxes, no dividers.
 
+### Pane
+`<Pane header bodyRef>` (`ui/Pane.tsx`, `.pane`): every sidebar pane and page. The header (a PageHeader) sits outside
+the one scroll area (`.pane-body`); parts inside apply `--pane-inset` themselves, so the pane has no padding of its
+own. It sets `container-type: inline-size`, so container queries answer to the pane width, never the window. Between
+groups, a SectionHeader after other content gets `--section-gap` (12px) above it.
+
+### PageHeader
+`<PageHeader title lead search actions>` (`.ph`): title (16px 600), search and actions on one 35px (`--h-header`)
+line on the pane inset. It never wraps: the search shrinks first, then the title cuts with an ellipsis. `lead` holds a
+control before the title (the Lists menu on the phone width).
+
+### Toolbar
+`<Toolbar actions label>` (`.tb`): header actions from a list of `{ icon, label, onClick, disabled }`; the first 3
+show as 22px IconButtons, the rest go in a More menu in list order.
+
+### FormRow
+`<FormRow label hint value>` (`.fr`): one settings or form line on the pane inset, at least 34px: label and a
+one-line dimmed hint on the left, a value and the control (children) at the end.
+
 ### Button
 `<Button variant small icon loading href target>` (`ui/Button.tsx`, `.bt`): `primary` (`--accent-fill`), `secondary`
 (`--list-selected`, the default), `ghost` or `danger`; 26px with 12px text and 4px 8px padding, 22px `small`. Hover

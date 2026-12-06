@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { IconButton } from '../ui';
+import { IconButton, PageHeader } from '../ui';
 import { HeadLayer, HeadSearch, useHeadSearch } from './HeadSearch';
 import { FILTER_LABEL, headQuery, showHeadSearch, useView } from './view';
 
@@ -18,7 +18,6 @@ export function CodexHead({ title, onMenu, search, action, menu }: Props) {
   const searchable = !search && list !== 'search';
   const hs = { state, send, field, layer };
   const asked = headQuery.use();
-  const [first, ...rest] = title.split(' ');
   useEffect(() => (searchable ? showHeadSearch() : undefined), [searchable]);
   useEffect(() => {
     if (!asked || !searchable) return;
@@ -28,20 +27,26 @@ export function CodexHead({ title, onMenu, search, action, menu }: Props) {
   }, [asked, searchable]);
   return (
     <>
-      <header className="codex-head" ref={head}>
-        <IconButton icon="menu" label="Lists" className="as-menu" onClick={onMenu} />
-        <span role="heading" aria-level={1}>
-          <span>{first}</span>
-          {rest.length > 0 && <span className="ch-rest">{` ${rest.join(' ')}`}</span>}
-        </span>
+      <PageHeader
+        className="codex-head"
+        ref={head}
+        lead={<IconButton icon="menu" label="Lists" className="as-menu" onClick={onMenu} />}
+        title={title}
+        search={
+          <>
+            {searchable && <HeadSearch {...hs} />}
+            {search}
+          </>
+        }
+        actions={
+          <>
+            {action}
+            {menu}
+          </>
+        }
+      >
         {filter !== 'all' && <span className="muted">{FILTER_LABEL[filter]}</span>}
-        <div className="codex-head-end">
-          {searchable && <HeadSearch {...hs} />}
-          {search}
-          {action}
-          {menu}
-        </div>
-      </header>
+      </PageHeader>
       {searchable && state.open && <HeadLayer {...hs} top={below(head.current)} />}
     </>
   );
