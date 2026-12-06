@@ -1,5 +1,5 @@
-import { expect, test, type Page } from './test';
-import { codexList, jobs, meetings, openExplorer, screens, tasks, wiki } from './screens';
+import { expect, test, type Locator, type Page } from './test';
+import { codexList, jobs, meetings, openCode, openExplorer, screens, tasks, wiki } from './screens';
 
 // Keyboard and focus on each main screen: Tab reaches rows and buttons that show the focus ring, a mouse click shows
 // none, Esc in an overlay returns focus to its trigger and Up/Down move through lists.
@@ -148,5 +148,31 @@ for (const [list, rows] of Object.entries(lists)) {
   test(`Up and Down move through the Codex ${list} list`, async ({ page }) => {
     await codexList(page, list, rows);
     await arrows(page, page.locator(list === 'Tasks' ? '.tasks [data-row]' : '.as-editor .lr-list .lr').first(), '.as-editor .lr');
+  });
+}
+
+// Right-click on a row opens the same Menu as its ⋯ button, at the pointer, instead of the browser menu.
+const rowMenus: Record<string, [(page: Page) => Promise<void>, (page: Page) => Locator]> = {
+  chats: [screens.sidebar, (p) => p.locator('.sidebar .chat-row').filter({ hasText: 'Fix the login bug' }).first()],
+  builds: [screens.sidebar, (p) => p.locator('.sidebar .chat-build').first()],
+  explorer: [openExplorer, (p) => p.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]')],
+  'open-editors': [async (p) => { await openCode(p); await openExplorer(p); }, (p) => p.getByRole('tree', { name: 'Open editors' }).locator('.lr').first()],
+  'source-control': [screens['source-control'], (p) => p.locator('.scm-file').filter({ hasText: 'login.ts' }).first()],
+  tasks: [(p) => codexList(p, 'Tasks'), (p) => p.locator('.tasks [data-row]').first()],
+  meetings: [(p) => codexList(p, 'Meetings', [...wiki, ...tasks, ...meetings]), (p) => p.locator('.as-editor .lr-list .lr').first()],
+  jobs: [(p) => codexList(p, 'Jobs', [...wiki, ...tasks, ...jobs]), (p) => p.locator('.as-editor .lr-list .lr').first()],
+  wiki: [screens.wiki, (p) => p.locator('.wk-rows .lr').filter({ hasText: 'Release process' })],
+  ideas: [screens.home, (p) => p.getByRole('treeitem', { name: /^I can help/ }).first()],
+};
+for (const [name, [open, row]] of Object.entries(rowMenus)) {
+  test(`right-click opens the row menu in ${name}`, async ({ page }, info) => {
+    await open(page);
+    await row(page).click({ button: 'right' });
+    const menu = page.locator('[role=menu]');
+    await expect(menu).toBeVisible();
+    await menu.evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished)));
+    await page.screenshot({ path: `e2e/shots/${info.project.name}/context-${name}.png`, animations: 'disabled', caret: 'hide' });
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
   });
 }

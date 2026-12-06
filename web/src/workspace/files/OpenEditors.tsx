@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { setUi, useStore } from '../../app/store';
 import { setOpened, useOpened } from './opened';
-import { IconButton, EmptyState, ListRow, RowList, SectionHeader } from '../../ui';
+import { IconButton, EmptyState, ListRow, MenuItem, MenuSeparator, RowList, SectionHeader } from '../../ui';
+import { CopyPathItems } from './CopyPathItems';
 import { save, stored } from '../../ui/util';
 import { FileIcon } from './FileIcon';
 import { parentOf } from './useFileTree';
 
-export function OpenEditors() {
+export function OpenEditors({ cwd }: { cwd: string }) {
   const openFile = useStore((s) => s.ui.openFile);
   const recent = useStore((s) => s.recentFiles);
   const opened = useOpened();
@@ -51,6 +52,12 @@ export function OpenEditors() {
                     close(f);
                   }} />
                 }
+                menu={<>
+                  <MenuItem icon="close" onClick={() => close(f)}>Close</MenuItem>
+                  <MenuItem icon="close-all" disabled={opened.length < 2} onClick={() => { setOpened([f]); if (openFile !== f) setUi({ openFile: f, follow: false }); }}>Close Others</MenuItem>
+                  <MenuSeparator />
+                  <CopyPathItems path={f} cwd={cwd} />
+                </>}
                 onClick={() => setUi({ openFile: f, follow: false })}
               />
             );

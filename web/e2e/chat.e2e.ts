@@ -260,7 +260,7 @@ test('Changes menus open beside their button without scrolling the page', async 
     await expect(menu).toBeHidden();
   };
   await row.hover();
-  const more = row.getByRole('button', { name: 'More Actions' });
+  const more = row.getByRole('button', { name: 'More', exact: true });
   await more.click();
   await near(more);
   await p.locator('.sh').filter({ hasText: 'Files' }).hover();

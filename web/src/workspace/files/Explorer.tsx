@@ -70,7 +70,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
 
   return (
     <div className="explorer ex">
-      <OpenEditors />
+      <OpenEditors cwd={cwd} />
       <SectionHeader label="Files" actions={menu} />
       <ListRow
         size="nav"
