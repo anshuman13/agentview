@@ -89,7 +89,7 @@ function applyValid(db: Database, changes: Change[]): { version: number; applied
   const rejected: Rejected[] = [];
   for (const change of changes) {
     const reason = invalid(change);
-    if (reason === null) good.push(change);
+    if (reason === null) good.push(capTimes(change, Date.now()));
     else rejected.push({ table: String(change?.table), id: String(change?.id), reason });
   }
   return { ...write(db, good), rejected };
@@ -179,6 +179,15 @@ function withMergedDismissed(db: Database, change: Change, row: StoredRow | null
   const storedAt = (row.field_times ? JSON.parse(row.field_times) : {}).dismissed ?? 0;
   const at = Math.max(change.field_times?.dismissed ?? change.updated_at, storedAt + 1);
   return { ...change, fields: { ...rest, dismissed: merged }, field_times: { ...change.field_times, dismissed: at } };
+}
+
+// A device's times come from its own clock. One that runs ahead would win every field until that time came, so no
+// device time is taken later than the hub's clock. The hub's own writes go through applyChanges with its clock.
+function capTimes(change: Change, now: number): Change {
+  const cap = (t: number) => Math.min(t, now);
+  const times =
+    change.field_times && Object.fromEntries(Object.entries(change.field_times).map(([f, t]) => [f, cap(t)]));
+  return { ...change, updated_at: cap(change.updated_at), ...(times && { field_times: times }) };
 }
 
 // Returns the new row version, or null when every field of the change is older than what is stored.

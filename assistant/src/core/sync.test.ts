@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, setSystemTime } from 'bun:test';
 import { applyChanges, exchange, pullChanges, type Change } from './sync.js';
 import { openDb, TABLES } from './db.js';
 import { Database } from 'bun:sqlite';
@@ -15,6 +15,16 @@ const ch = (o: Record<string, unknown>) =>
 const item = (id = 'item1') => pullChanges(db, 0).changes.find((c) => c.id === id);
 
 describe('sync', () => {
+  it('caps a field time from a clock that runs ahead at the hub clock, so later edits still win', () => {
+    setSystemTime(new Date(1_000_000));
+    exchange(db, 0, [ch({ updated_at: 1_000_000 + 3600_000, fields: { title: 'Fast' } })]);
+    exchange(db, 0, [ch({ updated_at: 1e300, fields: { text: 'Far' }, field_times: { text: 1e300 } })]);
+    setSystemTime(new Date(1_001_000));
+    exchange(db, 0, [ch({ updated_at: 1_001_000, fields: { title: 'Later', text: 'Later' } })]);
+    setSystemTime();
+    expect(item()?.fields).toMatchObject({ title: 'Later', text: 'Later' });
+  });
+
   it('keeps the dismissals of two devices on a brief, whichever syncs last', () => {
     const brief = (o: Record<string, unknown>) => ch({ table: 'briefs', id: 'slack:1', ...o });
     applyChanges(db, [brief({ fields: { kind: 'slack', dismissed: null } })]);
