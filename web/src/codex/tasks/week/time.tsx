@@ -13,11 +13,7 @@ export { hasTime } from '../../../../../shared/workspace/overview';
 const slot = (now: Date, days: number, hour: number) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour).getTime();
 
-// Mirrors the hub's quiet hours (assistant/src/jobs/remind.ts): no reminders from 17:00 to 08:00.
-export const muted = (at: number) => {
-  const h = new Date(at).getHours();
-  return h >= 17 || h < 8;
-};
+export { quiet as muted } from '../../../../../shared/tasks/rules';
 
 export function slots(now = new Date()): { label: string; at: number }[] {
   const h = now.getHours();

@@ -10,6 +10,7 @@ import { loop } from '../core/once.js';
 import { applyChanges } from '../core/sync.js';
 import { inWeekHours } from '../core/time.js';
 import { DAY } from '../../../shared/time.js';
+import { QUIET, quiet } from '../../../shared/tasks/rules.js';
 
 const BEFORE = 10 * 60_000;
 // A task's remind is minutes before its due time to push; none is at the due time and a negative one is never.
@@ -19,11 +20,6 @@ const LATE = 5 * 60_000;
 const FRESH = 2 * 3600_000;
 // No pushes from 17:00 to 08:00; tasks that fell due in that time go out with the first check of the morning, also when
 // the midnight rollover has already moved them to the same time today.
-const QUIET = { from: 17, to: 8 };
-export const quiet = (now: number) => {
-  const h = new Date(now).getHours();
-  return h >= QUIET.from || h < QUIET.to;
-};
 function taskSince(now: number) {
   const morning = new Date(now).setHours(QUIET.to, 0, 0, 0);
   return now - morning < FRESH

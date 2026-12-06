@@ -6,6 +6,7 @@ import { errorText, reviewedSince } from '../data/tasks/engine';
 import { isSaid, type ItemRow } from '../data/sync';
 import { tagList } from '../tasks/AddSheet';
 import { SectionHead } from '../sections';
+import { STALE_ROLLS } from '../../../../shared/tasks/rules';
 import {
   Badge,
   Button,
@@ -43,15 +44,13 @@ export const adminList = (rows: ItemRow[]) =>
     .map((r) => `- ${replyTo(r)}: ${taskTitle(r)}${r.source_url ? ` ${r.source_url}` : ''}`)
     .join('\n');
 
-// Matches STALE in assistant/src/jobs/rollover.ts: a task rolled this often went back to review, and stays in Tasks.
-const ROLLED = 3;
 // An ask is a Slack or Gmail row waiting for review; it lives in the reply queue only, so Up next, Today, Tasks and Needs you leave it out.
 export const queued = (r: ItemRow) =>
   (r.source === 'slack' || r.source === 'gmail') &&
   r.status === 'suggested' &&
   !r.deleted &&
   !isSaid(r) &&
-  (r.rolls ?? 0) < ROLLED;
+  (r.rolls ?? 0) < STALE_ROLLS;
 // Asks with a draft first, the ones that need me first, then FAQ answers, then oldest first, so a day's asks clear from one screen.
 // A snoozed ask is left out until its time passes; a missing snoozed_until counts as not snoozed.
 export const replyQueue = (review: ItemRow[], now: number) =>

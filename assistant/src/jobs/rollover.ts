@@ -2,10 +2,9 @@ import { dayStart } from '../../../shared/time.js';
 import type { Database } from 'bun:sqlite';
 import type { Profile } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
+import { STALE_ROLLS } from '../../../shared/tasks/rules.js';
 
-const STALE = 3;
-
-// Open tasks from an earlier day move to today at the same time. Moves on weekdays count toward STALE; after STALE a task goes back to review.
+// Open tasks from an earlier day move to today at the same time. Moves on weekdays count toward STALE_ROLLS; after STALE_ROLLS a task goes back to review.
 export function rollOver(db: Database, now = Date.now()) {
   const today = dayStart(now);
   const weekday = new Date(now).getDay() % 6 !== 0;
@@ -32,7 +31,7 @@ export function rollOver(db: Database, now = Date.now()) {
       const stored = JSON.parse(r.field_times ?? '{}') as Record<string, number>;
       const after = {
         ...Object.fromEntries(['at', 'rolls', 'rolled_from'].map((f) => [f, (stored[f] ?? 0) + 1])),
-        ...(rolls >= STALE && { status: now }),
+        ...(rolls >= STALE_ROLLS && { status: now }),
       };
       return {
         table: 'items',
@@ -44,7 +43,7 @@ export function rollOver(db: Database, now = Date.now()) {
           at,
           rolls,
           rolled_from: r.rolled_from ?? Number(r.at),
-          ...(rolls >= STALE && { status: 'suggested' }),
+          ...(rolls >= STALE_ROLLS && { status: 'suggested' }),
         },
       };
     }),

@@ -20,8 +20,7 @@ import { UNROLL, useActions } from '../useActions';
 import { reopenPatch, restoreToast } from '../../../../shared/build/autoDone';
 import { DROPPED, hasTag } from '../../../../shared/tasks/unassigned';
 
-// Matches STALE in assistant/src/jobs/rollover.ts: at this many rolls a task goes back to review.
-const STALE_ROLLS = 3;
+import { STALE_ROLLS } from '../../../../shared/tasks/rules';
 
 const before = (row: ItemRow, patch: Patch) =>
   Object.fromEntries(Object.keys(patch).map((k) => [k, row[k as keyof ItemRow]])) as Patch;
