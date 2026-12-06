@@ -128,3 +128,45 @@ describe('fixture parity', () => {
     expect(fixtureParity(names, web, android, WEB_ONLY_FIXTURES)).toEqual([]);
   });
 });
+
+function protocolParity(protocolTs: string, protocolKt: string): string[] {
+  const union = protocolTs.slice(protocolTs.indexOf('export type ServerMessage =')).split('\n\n')[0];
+  const sent = new Set([...union.matchAll(/type: '(\w+)'/g)].map((m) => m[1]));
+  const start = protocolKt.indexOf('fun parseMessage(');
+  const body = protocolKt.slice(start, protocolKt.indexOf('\n}\n', start));
+  const branches = [...body.matchAll(/^\s*"(\w+)" ->/gm)].map((m) => m[1]);
+  const ignoredList = protocolKt.match(/IGNORED = setOf\(([^)]*)\)/)?.[1] ?? '';
+  const ignored = [...ignoredList.matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const out: string[] = [];
+  for (const t of sent)
+    if (!branches.includes(t) && !ignored.includes(t)) out.push(`${t} has no parseMessage branch or IGNORED entry`);
+  for (const t of branches)
+    if (!sent.has(t)) out.push(`parseMessage has a branch for ${t}, which the server never sends`);
+  for (const t of ignored) {
+    if (!sent.has(t)) out.push(`IGNORED lists ${t}, which the server never sends`);
+    if (branches.includes(t)) out.push(`${t} is in IGNORED and has a branch`);
+  }
+  return out;
+}
+
+describe('protocol parity', () => {
+  const ts =
+    "export type ServerMessage =\n  | { type: 'a' }\n  | { type: 'b'; x: 'tool' | 'watcher' };\n\nexport type X = { type: 'c' };";
+  const kt = (ignored: string, branches: string) =>
+    `internal val IGNORED = setOf(${ignored})\n\nfun parseMessage(data: String): ServerMessage {\n    return when (t) {\n${branches}        else -> Other\n    }\n}\n`;
+  it('passes when branches and IGNORED cover the union', () => {
+    expect(protocolParity(ts, kt('"b"', '        "a" -> A\n'))).toEqual([]);
+  });
+  it('fails a missing type, a stale IGNORED entry and a stale branch', () => {
+    expect(protocolParity(ts, kt('', '        "a" -> A\n'))).toHaveLength(1);
+    expect(protocolParity(ts, kt('"b", "gone"', '        "a" -> A\n'))).toHaveLength(1);
+    expect(protocolParity(ts, kt('"b"', '        "a" -> A\n        "gone" -> G\n'))).toHaveLength(1);
+  });
+  it('holds for shared/protocol.ts and net/Protocol.kt', () => {
+    const kotlin = readFileSync(
+      join(root, 'android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/net/Protocol.kt'),
+      'utf8',
+    );
+    expect(protocolParity(readFileSync(join(root, 'shared/protocol.ts'), 'utf8'), kotlin)).toEqual([]);
+  });
+});

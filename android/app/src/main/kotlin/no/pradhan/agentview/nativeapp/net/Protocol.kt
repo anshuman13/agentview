@@ -464,6 +464,10 @@ sealed interface ServerMessage {
     data class Other(val type: String) : ServerMessage
 }
 
+// ServerMessage types the phone reads as Other on purpose.
+// shared/parity.test.ts checks these plus the branches below equal shared/protocol.ts ServerMessage.
+internal val IGNORED = setOf("attention", "status", "open_file")
+
 fun parseMessage(data: String): ServerMessage {
     val o = protocolJson.parseToJsonElement(data).jsonObject
     return when (val type = o["type"]?.jsonPrimitive?.contentOrNull ?: "") {
@@ -527,6 +531,7 @@ fun parseMessage(data: String): ServerMessage {
             }
         )
         "restart_cancelled" -> ServerMessage.RestartCancelled(o["text"]?.jsonPrimitive?.contentOrNull ?: "")
+        in IGNORED -> ServerMessage.Other(type)
         else -> ServerMessage.Other(type)
     }
 }
