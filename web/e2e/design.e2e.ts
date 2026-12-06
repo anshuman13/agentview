@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from './test';
 import { shoot, type State } from './shots';
 import { codexList, jobs, meetings, openCode, openExplorer, screens, tasks, tree, wiki } from './screens';
 
-// The design screens, captured in light and dark by the desktop (Chrome) and webkit projects into e2e/shots/<engine>/.
+// The design screens, captured in light and dark by the webkit project into e2e/shots/webkit/.
 
 // Interactive states shot after a screen opens, as <screen>-<state>-<scheme>.png.
 const states: Record<string, State[]> = {

@@ -15,7 +15,7 @@ Read the doc for the area before searching the code: `docs/architecture.md` (ove
 ## Checks
 - Run `bun test` only from the root or `server/`, `web/`, `shared/`, `assistant/`: elsewhere tests delete live state in `~/.agentview`.
 - Always: `bun run test` from the root, `cd assistant && bun test`, and `bunx --bun tsc --noEmit -p .` in `server/`, `web/`, `assistant/`.
-- `bun run e2e` only when web layout, CSS or components change (one file while working: `bun run e2e -- e2e/<file>`; `bun run e2e:full` for UI builds); Android tests only when `android/` changes.
+- `bun run e2e` (layout and screenshots, WebKit) only when web layout, CSS or components change; Android tests only when `android/` changes.
 - Checks never leave chats on the live server: use the e2e stub or the emulator's readonly mode.
 
 ## Time
