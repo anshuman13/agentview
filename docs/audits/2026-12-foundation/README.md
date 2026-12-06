@@ -99,5 +99,6 @@ one commit with a test, or gets an open reason here.
 - Cosmetic: TEST-05 fixed (the session tests no longer print 44 `loadUsage failed` lines per check).
 - TEST-06 (new, wrong result) fixed: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
+- DEP-03 (cosmetic) fixed: six dead exports outside frozen paths deleted; the two finance ones are frozen.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - Suspicions not fixed in this run: SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

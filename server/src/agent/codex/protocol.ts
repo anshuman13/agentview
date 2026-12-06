@@ -119,9 +119,6 @@ export type ReasoningDeltaNotification = {
   contentIndex?: number;
 };
 
-export type TurnSteerParams = { threadId: string; input: UserInput[]; expectedTurnId: string };
-export type TurnSteerResponse = { turnId: string };
-
 export type TurnStatus = 'completed' | 'interrupted' | 'failed' | 'inProgress';
 export type Turn = {
   id: string;

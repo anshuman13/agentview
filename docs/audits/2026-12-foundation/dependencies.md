@@ -103,6 +103,9 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   only the definition.
 - Fix: delete the six outside frozen paths in one commit (`AddFolderPick` with its imports, which may let the file's
   `importGuard.baseline.json` entry shrink); the two finance ones go to a theme spec.
+- Fixed: the six outside frozen paths deleted in one commit after the grep was rerun (`.claude` excluded, Android
+  checked: only its own Kotlin `AppCounts`); `AddFolder.tsx` lost its `sessions` import, so the import guard baseline
+  shrank. The two finance ones stay open (frozen).
 
 ### DEP-04: two versions of `marked` ship in the web bundle
 

@@ -241,7 +241,6 @@ export const hideKey = (s: { name: string }) => `hide:${s.name}`;
 export const groupKey = (r: Row) => splitName(r.name)[0];
 
 export type StatusGroup = 'Connected' | 'Needs login' | 'Failed' | 'Off';
-export const STATUS_GROUPS: StatusGroup[] = ['Connected', 'Needs login', 'Failed', 'Off'];
 export const statusGroup = (r: Row): StatusGroup =>
   r.status === 'connected' || r.status === 'pending' || r.status === 'probing'
     ? 'Connected'
