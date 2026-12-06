@@ -72,6 +72,6 @@ it('matches shared/fixtures/series-audit.json', () => {
       actions: r.actions,
       latest: r.latest.id,
     }));
-    expect(got, c.name).toEqual(c.expected);
+    expect(got, c.name).toEqual(c.expected as never);
   }
 });

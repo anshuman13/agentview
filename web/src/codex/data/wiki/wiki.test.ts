@@ -77,6 +77,11 @@ const fact = (id: string, pageId: string, heading: string, text: string, extra: 
   state: null,
   replaces: null,
   added_by: null,
+  used_count: null,
+  used_at: null,
+  why: null,
+  decided_at: null,
+  reject_reason: null,
   ...extra,
 });
 
@@ -157,7 +162,9 @@ describe('wiki', () => {
     const a = fact('a', 'p1', 'One', 'First', { state: 'proposed', replaces: 'x' });
     const b = fact('b', 'p1', 'One', 'Second', { state: 'proposed', replaces: 'x' });
     const supersedes = (changes: ReturnType<typeof approveChanges>) =>
-      changes.filter((c) => 'superseded_by' in c.patch).map((c) => [c.row.id, c.patch.superseded_by]);
+      changes
+        .filter((c) => 'superseded_by' in c.patch)
+        .map((c) => [c.row.id, (c.patch as { superseded_by?: string }).superseded_by]);
     expect(supersedes(approveAllChanges([a, b], [], [x, a, b]))).toEqual([
       ['x', 'a'],
       ['a', 'b'],

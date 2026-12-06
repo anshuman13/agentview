@@ -69,6 +69,11 @@ const fact = (id: string, pageId: string | null, text: string, extra: Partial<Fa
   state: null,
   replaces: null,
   added_by: null,
+  used_count: null,
+  used_at: null,
+  why: null,
+  decided_at: null,
+  reject_reason: null,
   ...extra,
 });
 const job = (id: string, name: string, prompt: string): Job => ({
@@ -80,6 +85,9 @@ const job = (id: string, name: string, prompt: string): Job => ({
   next_run_at: null,
   tools: null,
   repo: null,
+  quiet: null,
+  account: null,
+  provider: null,
 });
 
 const data = {
@@ -204,7 +212,13 @@ describe('search', () => {
 
   it('relates a task to meetings and Slack chats by title words and people', () => {
     const slack = { source: 'slack', source_url: 'https://chat.example/x' };
-    const task = { id: 't', profile: 'work' as const, title: 'Gateway migration', people: 'Ann Lee, Bo Ek' };
+    const task = {
+      id: 't',
+      profile: 'work' as const,
+      title: 'Gateway migration',
+      text: null,
+      people: 'Ann Lee, Bo Ek',
+    };
     const data = {
       meetings: [
         meeting('m1', 'Gateway migration sync', { starts_at: 5 }),

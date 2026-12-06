@@ -9,8 +9,8 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "types": ["node"]
+    "types": ["node", "bun"]
   },
   "include": ["src", "../shared"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/design/storyMocks.ts", "../shared/**/*.test.ts", "../shared/node"]
+  "exclude": ["../shared/**/*.test.ts", "../shared/node"]
 }

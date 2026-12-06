@@ -12,7 +12,7 @@ group('job schedules', () => {
   const shared: {
     name: string;
     schedule: string | null;
-    kind: string;
+    kind: ReturnType<typeof parseSchedule>['kind'];
     day: string;
     time: string;
     written: string | null;

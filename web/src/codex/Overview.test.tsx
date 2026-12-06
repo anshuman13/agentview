@@ -119,7 +119,7 @@ const render = (
     unassigned: [],
     ...over,
   };
-  return renderToStaticMarkup(<Overview s={s as never} dueToday={dueToday} onPrep={() => {}} />);
+  return renderToStaticMarkup(<Overview s={s as never} dueToday={dueToday} onPrep={() => {}} onAsk={vi.fn()} />);
 };
 
 describe('Overview', () => {

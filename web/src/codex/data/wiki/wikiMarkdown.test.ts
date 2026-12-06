@@ -21,6 +21,11 @@ const fact = (id: string, heading: string | null, text: string, extra: Partial<F
   state: null,
   replaces: null,
   added_by: null,
+  used_count: null,
+  used_at: null,
+  why: null,
+  decided_at: null,
+  reject_reason: null,
   ...extra,
 });
 const src = (...labels: string[]) => JSON.stringify(labels.map((label) => ({ kind: 'doc', label })));

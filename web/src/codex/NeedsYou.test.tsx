@@ -56,7 +56,7 @@ vi.mock('./meetings/ActionRow', () => ({
 const { NeedsYou, useNeedsYou } = await import('./NeedsYou');
 
 const dm = { profile: 'work', id: 'c', name: 'Ada', last_at: 1, summary: 'FYI', url: null };
-const split = { overdue: [], today: [], later: [], review: [], asks: [], meetingsToday: [] };
+const split: Record<string, unknown[]> = { overdue: [], today: [], later: [], review: [], asks: [], meetingsToday: [] };
 
 const rendered = (s = split) => {
   let n!: ReturnType<typeof useNeedsYou>;

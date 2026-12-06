@@ -56,7 +56,7 @@ it('shows nothing without unassigned rows', () => {
 
 it('Not mine for all dismisses the meeting rows with one snack', () => {
   const rows = [row('a', 'm1'), row('b', 'm1'), row('c', 'm1')];
-  const update = vi.fn(async () => {});
+  const update = vi.fn(async (_r: unknown, _p: unknown) => {});
   snacks.length = 0;
   notMineAll({ update, snapshot: () => ({ items: rows }) as never }, rows);
   expect(update.mock.calls).toEqual(rows.map((r) => [r, { status: 'dismissed' }]));
@@ -79,7 +79,7 @@ it('puts groups older than a week in a closed fold with one Not mine for all', (
   expect(html).not.toContain('Mgmt ai training');
   expect(html).not.toContain('Action o0');
   expect(html.match(/Not mine for all/g)).toHaveLength(2);
-  const update = vi.fn(async () => {});
+  const update = vi.fn(async (_r: unknown, _p: unknown) => {});
   snacks.length = 0;
   notMineAll({ update, snapshot: () => ({ items: old }) as never }, old);
   expect(update).toHaveBeenCalledTimes(11);
@@ -128,7 +128,7 @@ it('shows the Dropped after 14 days fold, also with no unassigned rows', () => {
 
 it('Restore all sends one patch per row back to unassigned with one snack', () => {
   const rows = [dropped('d0', 'o2'), dropped('d1', null)];
-  const update = vi.fn(async () => {});
+  const update = vi.fn(async (_r: unknown, _p: unknown) => {});
   snacks.length = 0;
   restoreAll({ update, snapshot: () => ({ items: rows }) as never }, rows);
   expect(update.mock.calls).toEqual(rows.map((r) => [r, { status: 'unassigned', tags: 'keep-open' }]));

@@ -150,7 +150,7 @@ describe('ask rows shared with the phone', () => {
       expect(queued(c.row)).toBe(c.queued);
       expect(replyQueue([c.row], c.now).length === 1).toBe(c.inQueue);
       if (c.status)
-        expect([askStatus(c.row), askPrimary(c.row), askMenu(c.row)]).toEqual([c.status, c.primary, c.menu]);
+        expect([askStatus(c.row), askPrimary(c.row), askMenu(c.row)]).toEqual([c.status, c.primary, c.menu] as never);
     });
   }
 });
