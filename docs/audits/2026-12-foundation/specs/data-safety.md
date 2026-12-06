@@ -16,8 +16,9 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 - Each shared JSON store has one writer at a time across processes: a lock file next to the store, taken in
   `jsonFile.update` and `clear`, stale when its pid is dead, waited on up to 5 s (DS-04, done; the test runs two
   module instances in one process, not two processes).
-- `limits.json` marks go through the same locked update. The per-process copy now holds only marks whose write failed,
-  and each write changes one key (PROV-06, 6ed1362d2); the lock is what remains.
+- `limits.json` marks go through the same lock file. The per-process copy holds only marks whose write failed, each
+  write changes one key (PROV-06, 6ed1362d2), and the read and write hold `limits.json.lock`, waiting up to 500 ms
+  since the callers are sync (PROV-06, done; the test runs two module instances in one process).
 - A deleted Codex chat goes to the bin like a Claude chat and is archived when it expires; a failed archive keeps the
   thread entry and shows the error.
 - Every Mac writes a daily state and transcripts backup into `~/.agentview/backups`, kept by the same rules as pulled
@@ -27,7 +28,8 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 
 1. A unit test runs two processes that each apply 200 updates to one `jsonFile` store; all 400 land.
 2. A stale lock older than the timeout is taken over, shown by a unit test.
-3. `markLimited` from two processes keeps both marks (unit test).
+3. `markLimited` from two processes keeps both marks (unit test; done with two module instances in
+   `accounts.test.ts`).
 4. Deleting a Codex chat puts it in the bin; restoring it brings it back to the list (unit test).
 5. A failed `codexArchive` keeps the thread entry and returns the error (unit test with a failing archive stub).
 6. On a sandbox Mac with no hub, one backup run writes a dated state and transcripts file under

@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'bun:test';
+import { describe, expect, it, spyOn, vi } from 'bun:test';
+import * as json from '../../../../shared/node/json.js';
 import { setSystemTime } from '../../../../testing.js';
 
 const dir = process.env.AGENTVIEW_LIMITS_DIR ?? mkdtempSync(path.join(os.tmpdir(), 'accounts-'));
@@ -137,5 +138,27 @@ describe('limits shared by two processes', () => {
     const rate_limits = { five_hour: { utilization: 10 }, seven_day: { utilization: 20 } };
     expect(await b.verifyLimit('alt2', async () => ({ rate_limits }))).toBe(false);
     expect(isLimited('alt2')).toBe(false);
+  });
+
+  it('keeps a mark the other process writes between its read and write', async () => {
+    const b = (await import('./accounts.js?lock' as string)) as typeof import('./accounts.js');
+    const until = Date.now() + 3_600_000;
+    const write = json.writeJsonSync;
+    let first = true;
+    const spy = spyOn(json, 'writeJsonSync').mockImplementation((file, data) => {
+      // A has read the file and is about to write it; B marks an account now.
+      if (first) {
+        first = false;
+        b.markLimited('alt', until);
+      }
+      write(file, data);
+    });
+    try {
+      markLimited('main', until);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(isLimited('main')).toBe(true);
+    expect(b.isLimited('alt')).toBe(true);
   });
 });

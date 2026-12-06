@@ -1,10 +1,11 @@
 import os from 'node:os';
 import { KEEP_TRANSCRIPTS } from '../../../../shared/node/transcripts.js';
 import path from 'node:path';
-import { statSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { ACCOUNT_NOTE, type Account } from '../../../../shared/protocol.js';
 import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
+import { pidLock } from '../../../../shared/node/pidLock.js';
 import { STATE_DIR } from '../../config.js';
 import { profileOf } from '../../settings.js';
 
@@ -66,10 +67,30 @@ const save = (file: string, data: unknown) => {
   }
 };
 
-// Each write rereads the file and changes one key, so a mark the other process wrote in between survives.
+const LOCK_WAIT_MS = 500;
+const pause = new Int32Array(new SharedArrayBuffer(4));
+
+// Each write holds `limits.json.lock` (as jsonFile updates do), rereads the file and changes one key, so a mark the
+// other process writes meanwhile survives. The callers are sync, so the wait is too; a lock still held after it
+// counts as a failed write and the mark stays in memory.
 const saveLimit = (a: Account, until: number | undefined) => {
-  const { [a]: _, ...rest } = limits();
-  return save(LIMITS, until === undefined ? rest : { ...rest, [a]: until });
+  const lock = pidLock(`${LIMITS}.lock`);
+  const end = Date.now() + LOCK_WAIT_MS;
+  try {
+    mkdirSync(STATE_DIR, { recursive: true });
+    while (!lock.lock()) {
+      if (Date.now() > end) return false;
+      Atomics.wait(pause, 0, 0, 5);
+    }
+  } catch {
+    return false;
+  }
+  try {
+    const { [a]: _, ...rest } = limits();
+    return save(LIMITS, until === undefined ? rest : { ...rest, [a]: until });
+  } finally {
+    lock.unlock();
+  }
 };
 
 export function markLimited(a: Account, until: number) {
