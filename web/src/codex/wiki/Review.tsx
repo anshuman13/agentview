@@ -48,11 +48,7 @@ export function useReview() {
 export function ToReview({ facts }: { facts: Fact[] }) {
   const n = proposals(facts).length;
   if (!n) return null;
-  return (
-    <RowList label="To review" className="wk-rows">
-      <ListRow size="nav" icon="checklist" label={`${plural(n, 'claim')} to review`} onClick={() => setView({ open: REVIEW, anchor: null })} />
-    </RowList>
-  );
+  return <ListRow size="nav" icon="checklist" label={`${plural(n, 'claim')} to review`} onClick={() => setView({ open: REVIEW, anchor: null })} />;
 }
 
 const LOOK_CAP = 3;

@@ -71,7 +71,7 @@ export const Claim = memo(function Claim({ fact, old, page, flash, mentions, sta
               {c && <span>Contested by {c.by} - {ago(c.at, ' ago')}</span>}
               {sources[0] && <SourceChip s={sources[0]} />}
             </>
-          )} trailing={buttons.map((b) => button[b])} />
+          )} {...(buttons.every((b) => b === 'more') ? { actions: buttons.map((b) => button[b]) } : { trailing: buttons.map((b) => button[b]) })} />
       {contesting && (
         <div className="wk-contest-form">
           <TextField multiline autoFocus rows={2} value={note} aria-label="Why this claim is wrong" placeholder="What is wrong or out of date? Link a source if you have one." onChange={(e) => setNote(e.target.value)}

@@ -664,3 +664,15 @@ test('Settings, Usage and MCP share one left edge', async ({ page }) => {
   expect(await left(page.locator('.mcp-bar h2'))).toBe(edge);
   expect(await left(page.locator('.mcp-tr:not(.mcp-th) .c-name'))).toBe(edge);
 });
+
+test('wiki shows a search field and claim rows show More only on hover', async ({ page }) => {
+  await screens.wiki(page);
+  await expect(page.getByRole('textbox', { name: 'Search the wiki' })).toBeVisible();
+  await page.locator('.wk-rows .lr').filter({ hasText: 'Release process' }).click();
+  const claim = page.locator('.wk-item .lr').filter({ hasText: 'The release owner posts' });
+  await page.mouse.move(0, 0);
+  await expect(claim.getByRole('button', { name: 'More' })).toBeHidden();
+  await claim.hover();
+  await expect(claim.getByRole('button', { name: 'More' })).toBeVisible();
+  await expect(page.locator('.wk-item .lr').filter({ hasText: 'A hotfix' }).getByRole('button', { name: 'Approve' })).toBeVisible();
+});

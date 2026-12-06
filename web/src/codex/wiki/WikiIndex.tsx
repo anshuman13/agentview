@@ -3,7 +3,7 @@ import { useAssistantStore, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
-import { Dialog, Button, IconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator, RowList, sectionCount, SectionHeader, TextField, toast } from '../../ui';
+import { Dialog, Button, IconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator, RowList, sectionCount, SectionHeader, TextField, TokenField, toast } from '../../ui';
 import { ShowMore, useWindow } from '../../ui/useWindow';
 import { setView, useFocusBack, useSpotBack, useView } from '../view';
 import { AskBar } from './AskBar';
@@ -155,11 +155,8 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
     <div className="wk">
       <CodexHead title="Wiki" onMenu={onMenu}
         search={(
-          <label className="wk-search">
-            <Icon name="search" small />
-            <TextField bare enterKeyHint="search" value={query} placeholder="Search" aria-label="Search the wiki" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
-            {query && <IconButton icon="close" label="Clear" onClick={() => setQuery('')} />}
-          </label>
+          <TokenField className="hs-field wk-search" tokens={[]} onRemove={() => {}} enterKeyHint="search" value={query} placeholder="Search" aria-label="Search the wiki" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+            end={query && <IconButton icon="close" label="Clear" onClick={() => setQuery('')} />} />
         )}
         action={<IconButton ref={add} icon="add" label="New page" disabled={adding} onClick={() => setAdding(true)} />}
         menu={(
@@ -181,8 +178,8 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
             {adding && <NewPageField sort={sort} onDone={() => setAdding(false)} />}
             {query.trim() ? <><Results pages={pages} facts={facts} stats={stats} query={query} /><Notes query={query} /></> : (
               <>
-                <ToReview facts={facts} />
                 <RowList label="Wiki" className="wk-rows">
+                  <ToReview facts={facts} />
                   {overview && <Overview page={overview} />}
                   <ListRow size="nav" icon="database" label="Memory" description={plural(stats.get(null)?.claims ?? 0, 'claim')} onClick={() => setView({ open: MEMORY, anchor: null })} />
                 </RowList>
