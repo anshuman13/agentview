@@ -22,6 +22,7 @@ const db = {
         if (failed) return --open === 0 ? tx.onerror?.() : undefined;
         try {
           req.result = run();
+          req.onsuccess?.();
         } catch (e) {
           failed = true;
           tx.error = req.error = e;
@@ -288,6 +289,41 @@ describe('RemoteStore save', () => {
     const internal = store as unknown as Internal & { loaded: Promise<void> };
     await internal.loaded;
     expect(internal.since).toBe(0);
+    store.dispose();
+  });
+
+  it('never writes a clean row over a dirty one another tab stored', async () => {
+    const stored = fakeIndexedDb([]);
+    fakeDom();
+    const store = await freshStore();
+    const internal = store as unknown as Internal & { loaded: Promise<void>; applySynced(c: unknown): void };
+    await internal.loaded;
+    await internal.saving;
+    const theirs = { ...taskRow('a'), dirty: 1, updated_at: 5, title: 'offline edit' };
+    stored.set('row:items:work:a', theirs);
+    internal.applySynced({ table: 'items', ...taskRow('a'), version: 2 });
+    internal.flush();
+    await internal.saving;
+    expect(rowsOf(stored, 'items')).toEqual([theirs]);
+    store.dispose();
+  });
+
+  it('writes its own synced row over the dirty copy it stored', async () => {
+    const stored = fakeIndexedDb([]);
+    fakeDom();
+    const store = await freshStore();
+    const internal = store as unknown as Internal & { loaded: Promise<void> };
+    await internal.loaded;
+    const row = await store.capture('one', 'task', 'work');
+    internal.flush();
+    await internal.saving;
+    expect(rowsOf(stored, 'items')[0].dirty).toBe(1);
+    const key = `work:${row.id}`;
+    internal.tables.items.set(key, { ...internal.tables.items.get(key), dirty: 0 });
+    internal.save('items', key);
+    internal.flush();
+    await internal.saving;
+    expect(rowsOf(stored, 'items')[0].dirty).toBe(0);
     store.dispose();
   });
 

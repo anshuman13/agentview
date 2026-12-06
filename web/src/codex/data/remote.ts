@@ -157,13 +157,7 @@ export class RemoteStore extends BaseStore implements AssistantStore {
       // Rows, deletions and the version commit together; on failure the rows stay queued and a reload never skips them.
       try {
         await cacheWrite((s) => {
-          for (const [table, keys] of pending) {
-            for (const key of keys) {
-              const row = this.tables[table].get(key);
-              if (row) s.put(row, rowId(table, key));
-              else s.delete(rowId(table, key));
-            }
-          }
+          for (const [table, keys] of pending) writeRows(s, table, this.tables[table], keys);
           stale.forEach((k) => s.delete(k));
           s.put({ since, columns: COLUMNS, layout: 2, synced: this.synced }, META_KEY);
         });
@@ -397,4 +391,24 @@ export class RemoteStore extends BaseStore implements AssistantStore {
 
   transcript = async (m: { profile: Profile; id: string }) =>
     transcriptOf(await fetch(`/api/assistant${transcriptPath(m)}`));
+}
+
+// Another tab may have stored an offline edit of this row; a clean copy never replaces it, only this tab's own edit.
+function keepTheirs(s: IDBObjectStore, id: string, row: SyncRow) {
+  const req = s.get(id);
+  req.onsuccess = () => {
+    const stored = req.result as SyncRow | undefined;
+    const theirs = stored?.dirty && (stored.updated_at !== row.updated_at || stored.field_times !== row.field_times);
+    if (!theirs) s.put(row, id);
+  };
+}
+
+function writeRows(s: IDBObjectStore, table: string, rows: Map<string, SyncRow>, keys: Iterable<string>) {
+  for (const key of keys) {
+    const row = rows.get(key);
+    const id = rowId(table, key);
+    if (row?.dirty) s.put(row, id);
+    else if (row) keepTheirs(s, id, row);
+    else s.delete(id);
+  }
 }
