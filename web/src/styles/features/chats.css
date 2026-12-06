@@ -6,6 +6,17 @@
   font-size: var(--text-body);
   line-height: var(--h-tree);
 }
+/* Sessions: the search alone across the top, then the Projects label with its icon actions always shown. */
+.sessions-head .ph-end {
+  flex: 1;
+  min-width: 0;
+}
+.sessions-head .ph-end > * {
+  flex: 1;
+}
+.projects-head .sh-meta {
+  overflow: visible;
+}
 .sessions .hint {
   padding: 0 var(--pane-inset) var(--space-6);
   font-size: var(--text-meta);

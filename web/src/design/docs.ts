@@ -743,9 +743,10 @@ export const COMPONENTS: ComponentDoc[] = [
       'A sidebar pane or page: its header outside the one scroll area, --pane-inset for the parts inside, and container-type inline-size so it responds to its own width.',
     props: [
       p('header', 'ReactNode', 'Usually a PageHeader; stays put while the body scrolls'),
+      p('footer', 'ReactNode', 'One row of icon buttons under the scroll area (the Sessions Settings and Help)'),
       p('bodyRef', 'Ref<HTMLDivElement>', 'The scroll area, for scroll state'),
     ],
-    keys: keysOf<PaneProps, NativeDiv>()('header', 'bodyRef'),
+    keys: keysOf<PaneProps, NativeDiv>()('header', 'footer', 'bodyRef'),
     variants: ['header and body'],
     do: 'One Pane per sidebar view or page; parts inside apply the inset',
     dont: 'A second scroll area inside the body, or padding on the pane itself',

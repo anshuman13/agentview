@@ -12,7 +12,7 @@ import {
   toast,
 } from '../ui';
 import type { LiveChat } from '../../../shared/protocol';
-import { plural, save, stored } from '../ui/util';
+import { command, plural, save, stored } from '../ui/util';
 import { Bin } from './Bin';
 import { chatOrder, nextUnread, stepChat } from './chatNav';
 import {
@@ -44,7 +44,7 @@ import { NeedsYou } from './NeedsYou';
 import { NewChatSheet } from './pickers/NewChatSheet';
 import { groupIdle } from '../../../shared/chat/sessionRow';
 import { requestFind, takeFind } from '../chat/transcript/FindBar';
-import { MAC } from '../app/shell/workbench/keys';
+import { MAC, ariaKeys } from '../app/shell/workbench/keys';
 
 const KEY = 'agentview.chats.collapsed';
 const PEEK_MS = 8000;
@@ -280,19 +280,35 @@ export function OpenChats() {
   return (
     <Pane
       className="sessions chats"
-      header={
-        <PageHeader
-          title="Sessions"
-          search={<FilterInput value={filter} set={setFilter} />}
-          actions={
-            <>
-              {done.length > 0 && <IconButton toolbar icon="check-all" label="Mark all read" onClick={markAllRead} />}
-              <IconButton toolbar icon="add" label="New session in a repo" onClick={() => setNewIn({})} />
-            </>
-          }
-        />
+      aria-label="Sessions"
+      header={<PageHeader className="sessions-head" search={<FilterInput value={filter} set={setFilter} />} />}
+      footer={
+        <>
+          <IconButton icon="settings-gear" label="Settings" onClick={() => command('page:settings')} />
+          <IconButton
+            icon="question"
+            label="Keyboard shortcuts"
+            onClick={() => window.dispatchEvent(new Event('agentview:shortcuts'))}
+          />
+        </>
       }
     >
+      <SectionHeader
+        className="projects-head"
+        label="Projects"
+        meta={
+          <>
+            {done.length > 0 && <IconButton icon="check-all" label="Mark all read" onClick={markAllRead} />}
+            <IconButton icon="add" label="New session in a repo" onClick={() => setNewIn({})} />
+            <IconButton
+              icon="new-folder"
+              label="Start a chat in a folder"
+              aria-keyshortcuts={ariaKeys('⌘O')}
+              onClick={() => setUi({ repoPicker: true })}
+            />
+          </>
+        }
+      />
       <RowList label="Sessions" className="sessions-list">
         <NeedsYou n={shownWaiting.length} filter={filter}>
           {shownWaiting.map((c) => row(c, repoName(folders, c.cwd)))}

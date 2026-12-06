@@ -715,6 +715,15 @@ input.ui-textfield.ui-text {
 :where(.pane-body > *) {
   flex-shrink: 0;
 }
+/* Pane footer: one row of icon buttons under the scroll area. */
+.pane-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--h-header);
+  padding: 0 calc(var(--pane-inset) - var(--space-4));
+}
 
 /* PageHeader: title, search and actions on one 35px line that never wraps. */
 .ph {

@@ -4,16 +4,18 @@ import { Icon } from './Icon';
 import { MenuItem, MoreMenu } from './overlays/Menu';
 import { cx } from './util';
 
-// A sidebar pane or page: the header outside the one scroll area, `--pane-inset` for the parts inside, and a size
-// container so the pane responds to its own width.
+// A sidebar pane or page: the header and an optional footer outside the one scroll area, `--pane-inset` for the parts
+// inside, and a size container so the pane responds to its own width.
 export function Pane({
   header,
+  footer,
   bodyRef,
   className,
   children,
   ...rest
 }: {
   header?: ReactNode;
+  footer?: ReactNode;
   bodyRef?: Ref<HTMLDivElement>;
 } & ComponentPropsWithoutRef<'div'>) {
   return (
@@ -22,6 +24,7 @@ export function Pane({
       <div className="pane-body" ref={bodyRef}>
         {children}
       </div>
+      {footer != null && <footer className="pane-foot">{footer}</footer>}
     </div>
   );
 }
