@@ -947,6 +947,108 @@ export const COMPONENTS: ComponentDoc[] = [
     do: 'Close <Kbd>Esc</Kbd>, with keyText so the Mac and other keyboards read right',
     dont: 'A raw <kbd> or a feature class that sets its own font, border or colour',
   },
+  {
+    name: 'LineChart',
+    slug: 'linechart',
+    exports: ['LineChart', 'CurveChart'],
+    summary:
+      'Change over time: one quiet baseline, high and low on the axis, start and end dates, end labels for up to 3 series, a legend row above for more, and a readout on hover. area fills under a single series. CurveChart spaces categories evenly (term curves).',
+    props: [
+      p('series', 'LineSeries[]', 'One line per series: key, label, colour from chartColor, points by day'),
+      p('format', '(n: number) => string', 'Formats axis and readout values'),
+      p('label', 'string', 'Accessible name of the plot'),
+      p('markers', 'ChartMarker[]', 'Buy and sell triangles on the first series', '[]'),
+      p('baseline', 'number', 'Value of the baseline (100 for rebased lines)'),
+      p('log', 'boolean', 'Log scale, for prices over long ranges', 'false'),
+      p('area', 'boolean', 'Fills under a single series', 'false'),
+    ],
+    variants: [
+      'one series',
+      'area',
+      'three series, end labels',
+      'more than three, legend',
+      'markers',
+      'curve',
+      'empty',
+      'loading',
+    ],
+    do: 'One LineChart above the fold with the number it explains beside it, ranges in a SegmentedControl',
+    dont: 'Two line charts on one screen, a raw <svg> plot in a feature, or an area fill under three series',
+  },
+  {
+    name: 'BarChart',
+    slug: 'barchart',
+    exports: ['BarChart', 'PairBars'],
+    summary:
+      'A comparison of amounts as horizontal bars from one zero line, gains and losses on either side with the signed value. PairBars puts one thin bar per series in each row (gross and net per month).',
+    props: [
+      p('rows', 'BarRow[]', 'key, label and signed value per bar'),
+      p('format', '(n: number) => string', 'Formats the value'),
+      p('label', 'string', 'Accessible name of the list'),
+    ],
+    variants: ['signed', 'pairs', 'empty', 'loading'],
+    do: 'Gain per holding, largest first, each with "+1 240" or "-520"',
+    dont: 'Vertical columns, a bar per day (use a line), or red and green without a sign',
+  },
+  {
+    name: 'ShareBar',
+    slug: 'sharebar',
+    exports: ['ShareBar'],
+    summary:
+      'Shares of a whole as one split bar and a row per share with swatch, name, value and percent. Replaces a donut or pie.',
+    props: [
+      p('label', 'string', 'What is split, such as "Currencies"'),
+      p('rows', 'ShareSlice[]', 'key, label, value and share (0..1), biggest first'),
+      p('format', '(n: number) => string', 'Formats the value'),
+      p('min', 'number', 'Fewest rows that show the bar', '2'),
+    ],
+    variants: ['shares', 'empty', 'loading'],
+    do: 'Up to 6 shares, the rest folded into "Other"',
+    dont: 'A donut, or more than 6 colours (the 7th turns muted)',
+  },
+  {
+    name: 'Sparkline',
+    slug: 'sparkline',
+    exports: ['Sparkline'],
+    summary:
+      'A small trend line in a row: no axis or labels, gain or loss by the period direction, muted when unknown.',
+    props: [
+      p('closes', 'number[]', 'Values oldest first; under 2 draws nothing'),
+      p('up', 'boolean | null', 'Direction of the period'),
+    ],
+    variants: ['up', 'down', 'unknown', 'in a row', 'empty'],
+    do: 'A sparkline beside the signed change it shows',
+    dont: 'A sparkline as the only sign of direction, or one with axis labels',
+  },
+  {
+    name: 'Treemap',
+    slug: 'treemap',
+    exports: ['Treemap', 'HeatLegend'],
+    summary:
+      'Tiles sized by value and coloured on the seven heat steps, with the HeatLegend row above. A tile opens its detail; labels drop when they do not fit.',
+    props: [
+      p('tiles', 'HeatTile[]', 'key, value, symbol, signed percent, heat step and readout title'),
+      p('label', 'string', 'Accessible name of the group'),
+      p('onOpen', '(key: string) => void', 'Opens the tile detail'),
+    ],
+    variants: ['legend', 'heatmap', 'empty', 'loading'],
+    do: 'A Heatmap / Table toggle above, the table as the accessible view',
+    dont: 'A treemap without the legend, or one where colour is the only signal',
+  },
+  {
+    name: 'Axis',
+    slug: 'chartparts',
+    exports: ['Axis', 'Legend', 'ChartTooltip', 'ChartEmpty', 'ChartLoading', 'Swatch'],
+    summary:
+      'The parts every chart is built from: Axis (two end labels), Legend (swatch and name per series), ChartTooltip (the hover readout), ChartEmpty and ChartLoading (one line in place of the plot) and Swatch.',
+    props: [
+      p('dir', "'x' | 'y'", 'Dates under the plot or high and low beside it'),
+      p('ends', '[ReactNode, ReactNode]', 'The two end labels'),
+    ],
+    variants: ['axis', 'legend', 'tooltip', 'empty', 'loading'],
+    do: 'ChartEmpty with "No values in this range" where the plot would be',
+    dont: 'An empty axis, gridlines, or a readout that covers the line it explains',
+  },
 ];
 
 export const docBySlug = (slug: string) => COMPONENTS.find((c) => c.slug === slug);

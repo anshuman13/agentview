@@ -82,6 +82,7 @@ export { Button, CopyButton, IconButton, Pressable, ShowAll, ShowToggle, SplitBu
 export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { FilterBar, FilterChip, joinFilters, splitFilters, TokenField, type Filter } from './FilterBar';
 export * from './a11y';
+export * from './charts';
 
 export type BadgeProps = ComponentProps<typeof Badge>;
 export type ButtonProps = ComponentProps<typeof Button>;

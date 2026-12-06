@@ -17,6 +17,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.ui.Rect
+import no.pradhan.agentview.nativeapp.ui.Tile
+import no.pradhan.agentview.nativeapp.ui.treemap
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

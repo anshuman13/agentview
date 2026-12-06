@@ -20,7 +20,7 @@
     <ID>CognitiveComplexMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun BarChart(rows: List&lt;BarRow&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun CurveChart(points: List&lt;CurvePoint&gt;, lines: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
-    <ID>CognitiveComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false )</ID>
+    <ID>CognitiveComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
     <ID>CognitiveComplexMethod:Charts.kt$@Composable fun PairBars(rows: List&lt;PairRow&gt;, series: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CognitiveComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
     <ID>CognitiveComplexMethod:ChatSheets.kt$@Composable internal fun ChatSheets( hub: Hub, live: LiveChat, session: SessionInfo?, agents: List&lt;Agent&gt;, panels: ChatPanels, cwd: String, onOpenAgent: (String) -&gt; Unit, run: ChatRun? )</ID>
@@ -209,7 +209,7 @@
     <ID>CognitiveComplexMethod:WorkFold.kt$private fun foldGroups( items: List&lt;Item&gt;, events: List&lt;ChatEvent&gt;, cards: Set&lt;String&gt;, endsChat: Boolean ): List&lt;FoldRow&gt;</ID>
     <ID>CognitiveComplexMethod:WorkFold.kt$private fun workOf(items: List&lt;Item&gt;, span: Span): Work</ID>
     <ID>CognitiveComplexMethod:WorldLogic.kt$fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers</ID>
-    <ID>CognitiveComplexMethod:WorldLogic.kt$fun treemap(tiles: List&lt;Tile&gt;, width: Double, height: Double): List&lt;Rect&gt;</ID>
+    <ID>CognitiveComplexMethod:Charts.kt$fun treemap(tiles: List&lt;Tile&gt;, width: Double, height: Double): List&lt;Rect&gt;</ID>
     <ID>ComplexCondition:AutopilotUi.kt$a != null &amp;&amp; s.config.auto_send &amp;&amp; a.from.isNotEmpty() &amp;&amp; a.to.isNotEmpty()</ID>
     <ID>ComplexCondition:CodexOverview.kt$words.isEmpty() &amp;&amp; q.people.isEmpty() &amp;&amp; found.isEmpty() &amp;&amp; metRows.isEmpty()</ID>
     <ID>ComplexCondition:CodexRows.kt$local == null || idt &gt; ldt || (idt == ldt &amp;&amp; inc.times.containsKey("deleted"))</ID>
@@ -280,7 +280,7 @@
     <ID>CyclomaticComplexMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
     <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun BarChart(rows: List&lt;BarRow&gt;, format: (Double) -&gt; String, label: String)</ID>
     <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun CurveChart(points: List&lt;CurvePoint&gt;, lines: List&lt;CurveLine&gt;, format: (Double) -&gt; String, label: String)</ID>
-    <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false )</ID>
+    <ID>CyclomaticComplexMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
     <ID>CyclomaticComplexMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
     <ID>CyclomaticComplexMethod:ChatSheets.kt$@Composable internal fun ChatSheets( hub: Hub, live: LiveChat, session: SessionInfo?, agents: List&lt;Agent&gt;, panels: ChatPanels, cwd: String, onOpenAgent: (String) -&gt; Unit, run: ChatRun? )</ID>
     <ID>CyclomaticComplexMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
@@ -463,7 +463,7 @@
     <ID>LongMethod:ChangesUi.kt$@Composable fun ChangesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:ChangesUi.kt$@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable fun ChangesPager( hub: Hub, paths: List&lt;String&gt;, start: Int, reviewed: Set&lt;String&gt;, onKeep: (String) -&gt; Unit, onReverted: (String) -&gt; Unit, onBack: () -&gt; Unit )</ID>
     <ID>LongMethod:ChangesUi.kt$private fun LazyListScope.committedSection( b: BranchDiff, branch: String?, onBases: () -&gt; Unit, picked: Picked, shownPatch: MutableState&lt;List&lt;String&gt;&gt;, menu: DiffMenu )</ID>
-    <ID>LongMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false )</ID>
+    <ID>LongMethod:Charts.kt$@Composable fun LineChart( series: List&lt;ChartSeries&gt;, format: (Double) -&gt; String, label: String, markers: List&lt;ChartMarker&gt; = emptyList(), baseline: Double? = null, log: Boolean = false, area: Boolean = false )</ID>
     <ID>LongMethod:ChatScreen.kt$@Composable fun ChatScreen(hub: Hub, onOpenAgent: (String) -&gt; Unit, onOpenWork: (String) -&gt; Unit, onChats: (() -&gt; Unit)? = null)</ID>
     <ID>LongMethod:ChatSheets.kt$@Composable internal fun ChatSheets( hub: Hub, live: LiveChat, session: SessionInfo?, agents: List&lt;Agent&gt;, panels: ChatPanels, cwd: String, onOpenAgent: (String) -&gt; Unit, run: ChatRun? )</ID>
     <ID>LongMethod:ChatStore.kt$ChatStore$fun handle(m: ServerMessage)</ID>
@@ -1016,7 +1016,6 @@
     <ID>ModifierMissing:Charts.kt$HeatLegend</ID>
     <ID>ModifierMissing:Charts.kt$LineChart</ID>
     <ID>ModifierMissing:Charts.kt$PairBars</ID>
-    <ID>ModifierMissing:Charts.kt$ShareBars</ID>
     <ID>ModifierMissing:Charts.kt$Treemap</ID>
     <ID>ModifierMissing:ChatFixture.kt$ChatHost$Content</ID>
     <ID>ModifierMissing:ChatScreen.kt$ChatScreen</ID>
@@ -1133,7 +1132,6 @@
     <ID>ModifierWithoutDefault:UsageUi.kt$modifier</ID>
     <ID>MultipleEmitters:Badges.kt$Chevron</ID>
     <ID>MultipleEmitters:BuildRows.kt$BuildRows</ID>
-    <ID>MultipleEmitters:Charts.kt$ShareBars</ID>
     <ID>MultipleEmitters:ChatHeader.kt$ChatHeader</ID>
     <ID>MultipleEmitters:CodexSheets.kt$StatusButtons</ID>
     <ID>MultipleEmitters:Composer.kt$ShellLine</ID>

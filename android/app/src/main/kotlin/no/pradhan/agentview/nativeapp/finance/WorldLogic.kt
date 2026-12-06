@@ -7,7 +7,6 @@ import java.time.ZoneId
 
 private const val PCT_SCALE = 10000
 private const val HUNDRED_D = 100.0
-private const val HUNDRED = 100
 private const val REF_GRACE_DAYS = 7L
 private const val DAYS_1M = 30L
 private const val DAYS_1Y = 365L
@@ -303,69 +302,6 @@ fun sectorRows(view: WorldView, range: String): List<SectorBar> = view.sectors.r
             else -> it.changes.day }
     )
 }.sortedWith(compareBy<SectorBar> { it.value == null }.thenByDescending { it.value ?: 0.0 })
-
-@Serializable
-data class Tile(val key: String, val value: Double)
-
-@Serializable
-data class Rect(val key: String, val x: Double, val y: Double, val w: Double, val h: Double)
-
-private fun r2(n: Double) = Math.round(n * HUNDRED) / HUNDRED_D
-
-private fun worst(row: List<Double>, side: Double): Double {
-    val s = row.fold(0.0) { a, b -> a + b }
-    return maxOf(side * side * row.max() / (s * s), s * s / (side * side * row.min()))
-}
-
-// Squarified treemap: tiles with a positive value, biggest first, laid out in rows along the shorter side.
-fun treemap(tiles: List<Tile>, width: Double, height: Double): List<Rect> {
-    val items = tiles.filter { it.value > 0 }.sortedByDescending { it.value }
-    val total = items.fold(0.0) { a, t -> a + t.value }
-    if (total == 0.0 || width <= 0 || height <= 0) return emptyList()
-    val areas = items.map { it.value * width * height / total }
-    val out = mutableListOf<Rect>()
-    var x = 0.0
-    var y = 0.0
-    var w = width
-    var h = height
-    var i = 0
-    while (i < items.size) {
-        val side = minOf(w, h)
-        val row = mutableListOf(areas[i])
-        var j = i + 1
-        while (j < items.size && worst(row + areas[j], side) <= worst(row, side)) row.add(areas[j++])
-        val thick = row.fold(0.0) { a, b -> a + b } / side
-        val across = w >= h
-        var at = if (across) y else x
-        row.forEachIndexed { k, area ->
-            val len = area / thick
-            val key = items[i + k].key
-            out.add(
-                if (across) {
-                    Rect(
-                        key,
-                        r2(x),
-                        r2(at),
-                        r2(thick),
-                        r2(len)
-                    )
-                } else {
-                    Rect(key, r2(at), r2(y), r2(len), r2(thick))
-                }
-            )
-            at += len
-        }
-        if (across) {
-            x += thick
-            w -= thick
-        } else {
-            y += thick
-            h -= thick
-        }
-        i = j
-    }
-    return out
-}
 
 // The per-device portfolio switch, the same as web's portfolioShown: only "shown" shows it.
 const val PORTFOLIO_PREF = "av.finance.portfolio"

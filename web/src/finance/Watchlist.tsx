@@ -11,7 +11,7 @@ import {
 import { loadErrorText } from '../../../shared/chat/loadError';
 import { EmptyState, Button, IconButton, Pressable, SectionHeader, toast, Tooltip } from '../ui';
 import { cx } from '../ui/util';
-import { Sparkline } from './charts';
+import { Sparkline } from '../ui';
 import { removeWatch, type MarketPage } from './marketApi';
 import { AddSymbolSheet } from './SearchSheet';
 import { errText, ymd } from '../../../shared/util';

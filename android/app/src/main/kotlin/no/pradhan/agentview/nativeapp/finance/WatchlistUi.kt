@@ -30,6 +30,7 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.Sparkline
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -84,7 +85,7 @@ private fun WatchItem(
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SparkChart(sparkline(market.closes[r.symbol].orEmpty(), today))
+                sparkline(market.closes[r.symbol].orEmpty(), today).let { Sparkline(it.closes, it.up) }
                 Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
                     Text(r.last?.let(::num) ?: "-", style = Type.subheadline.merge(tnum), color = av.fg)
                     Text(

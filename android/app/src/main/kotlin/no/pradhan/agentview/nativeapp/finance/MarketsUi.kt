@@ -35,11 +35,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
+import no.pradhan.agentview.nativeapp.ui.HeatLegend
+import no.pradhan.agentview.nativeapp.ui.HeatTile
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.Sparkline
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Treemap
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
@@ -496,7 +500,7 @@ private fun IndexRow(r: WorldRow, onOpen: (String) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SparkChart(r.spark, Modifier.semantics { contentDescription = "${r.name}, 3 months" })
+                Sparkline(r.spark.closes, r.spark.up, Modifier.semantics { contentDescription = "${r.name}, 3 months" })
                 Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
                     Text(lastText(r), style = Type.subheadline.merge(tnum), color = av.fg)
                     Text(pctText(c.day), style = Type.caption.merge(tnum), color = tone(c.day))

@@ -38,6 +38,12 @@ import FilterBar from './forms/filterbar';
 import Token from './forms/token';
 import Banner from './banner';
 import Kbd from './kbd';
+import LineChart from './charts/linechart';
+import BarChart from './charts/barchart';
+import ShareBar from './charts/sharebar';
+import Sparkline from './charts/sparkline';
+import Treemap from './charts/treemap';
+import ChartParts from './charts/chartparts';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -80,4 +86,10 @@ export const DEMOS: Record<string, ComponentType> = {
   token: Token,
   banner: Banner,
   kbd: Kbd,
+  linechart: LineChart,
+  barchart: BarChart,
+  sharebar: ShareBar,
+  sparkline: Sparkline,
+  treemap: Treemap,
+  chartparts: ChartParts,
 };

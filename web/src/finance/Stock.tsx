@@ -20,7 +20,7 @@ import {
 import { ask } from '../hub/ask/data/ask';
 import { EmptyState, Button, IconButton, Loading, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
 import { cx, readText, saveText } from '../ui/util';
-import { LineChart, chartColor } from './charts';
+import { LineChart, chartColor } from '../ui';
 import { addWatch, refreshOptions } from './marketApi';
 
 import { loadErrorText } from '../../../shared/chat/loadError';

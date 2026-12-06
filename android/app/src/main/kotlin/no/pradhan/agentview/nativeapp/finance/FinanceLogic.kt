@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.finance
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.ui.ShareSlice
 import java.time.LocalDate
 
 private const val HUNDRED = 100
@@ -104,6 +105,8 @@ fun tradeGap(data: FinanceData, symbol: String): String? {
 
 @Serializable
 data class Share(val key: String, val label: String, val valueNok: Double, val share: Double)
+
+fun List<Share>.slices() = map { ShareSlice(it.key, it.label, it.valueNok, it.share) }
 data class Summary(
     val totalNok: Double,
     val byAccount: List<Share>,

@@ -3,7 +3,7 @@ import { priceSeries } from '../../../shared/finance/market';
 import { detailPage, instrumentNumbers, noDataText } from '../../../shared/finance/world';
 import { EmptyState, Button, IconButton, Loading, SectionHeader } from '../ui';
 import { cx } from '../ui/util';
-import { LineChart, chartColor } from './charts';
+import { LineChart, chartColor } from '../ui';
 import { pct } from './financeLogic';
 import { VixTerm } from './Market';
 import type { MarketPage } from './marketApi';

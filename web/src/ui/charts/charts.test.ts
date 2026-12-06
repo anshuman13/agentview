@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { heatLayout, linePlot, nearestDay, spreadLabels, tileLabel, valueOn, type HeatTile } from './charts';
+import { heatLayout, linePlot, nearestDay, spreadLabels, tileLabel, valueOn, type HeatTile } from './plot';
 
 const pts = [
   { day: '2026-01-01', value: 10 },

@@ -95,9 +95,6 @@
     "codex/meetings/MeetingParts.kt": {
         "old-space-token": 6
     },
-    "finance/Charts.kt": {
-        "old-space-token": 24
-    },
     "finance/FinanceUi.kt": {
         "old-space-token": 2
     },
@@ -145,6 +142,9 @@
     },
     "ui/Buttons.kt": {
         "old-space-token": 2
+    },
+    "ui/Charts.kt": {
+        "old-space-token": 24
     },
     "ui/Cards.kt": {
         "old-space-token": 2

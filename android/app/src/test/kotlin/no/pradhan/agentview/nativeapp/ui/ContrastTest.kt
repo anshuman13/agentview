@@ -1,8 +1,14 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.ui.graphics.Color
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import kotlin.math.pow
 
 class ContrastTest {
@@ -60,6 +66,26 @@ class ContrastTest {
                     c.synDefinition, c.synInvalid
                 )
             check("$name syn", 4.5, syn.flatMap { t -> listOf(c.bg, c.containerLowest, c.surface).map { t to it } })
+        }
+    }
+
+    // shared/fixtures/chart-colours.json: the series order and hex per theme, and 3:1 on bg for the line marks.
+    @Test fun chartSeriesFollowTheFixture() {
+        val fx = Json.parseToJsonElement(File("../../shared/fixtures/chart-colours.json").readText()).jsonObject
+        fun hex(s: String) = Color(("FF" + s.removePrefix("#")).toLong(16))
+        for ((name, c) in listOf("dark" to DarkColors, "light" to LightColors)) {
+            val surface = hex(fx["surface"]!!.jsonObject[name]!!.jsonPrimitive.content)
+            assertEquals(surface, c.bg)
+            val series = listOf(c.chart1, c.chart2, c.chart3, c.chart4, c.chart5, c.chart6)
+            val rows = fx["series"]!!.jsonArray.map { it.jsonObject }
+            assertEquals(series.size, rows.size)
+            rows.forEachIndexed { i, s ->
+                val token = s["token"]!!.jsonPrimitive.content
+                assertEquals("$token in $name", hex(s[name]!!.jsonPrimitive.content), series[i])
+                if (s["line"]!!.jsonArray.any { it.jsonPrimitive.content == name }) {
+                    assertTrue("$token line in $name", ratio(series[i], surface) >= 3.0)
+                }
+            }
         }
     }
 }

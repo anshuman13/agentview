@@ -1,0 +1,13 @@
+{
+  "note": "Chart series order on web (tokens.css) and Android (Tokens.kt): chart-1..6, then fg-muted for the 7th row on. line lists the themes where the series is drawn as a line mark and must reach 3:1 against the surface; the others are direct-labelled or listed with their value (docs/design-system.md, Charts).",
+  "surface": { "dark": "#191919", "light": "#ffffff" },
+  "series": [
+    { "token": "chart-1", "dark": "#3987e5", "light": "#2a78d6", "line": ["dark", "light"] },
+    { "token": "chart-2", "dark": "#d95926", "light": "#eb6834", "line": ["dark", "light"] },
+    { "token": "chart-3", "dark": "#199e70", "light": "#1baf7a", "line": ["dark"] },
+    { "token": "chart-4", "dark": "#c98500", "light": "#eda100", "line": ["dark"] },
+    { "token": "chart-5", "dark": "#d55181", "light": "#e87ba4", "line": ["dark"] },
+    { "token": "chart-6", "dark": "#9085e9", "light": "#6250d6", "line": ["dark", "light"] }
+  ],
+  "fallback": "fg-muted"
+}

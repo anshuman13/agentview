@@ -18,9 +18,9 @@ import {
   sectorShares,
   taxEstimate,
 } from '../../../shared/finance/market';
-import { Pressable, SectionHeader, SegmentedControl } from '../ui';
+import { BarChart, LineChart, Pressable, SectionHeader, SegmentedControl, ShareBar, chartColor } from '../ui';
+import { slices } from './financeLogic';
 import { cx } from '../ui/util';
-import { BarChart, LineChart, ShareBars, chartColor } from './charts';
 import type { MarketPage } from './marketApi';
 import { useStock } from './useMarket';
 import { ymd } from '../../../shared/util';
@@ -202,8 +202,8 @@ export function Portfolio({
         label="Gain per holding in NOK"
       />
       <div className="fn-allocation">
-        <ShareBars label="Currencies" rows={summary(data).byCurrency} format={nok} min={1} />
-        <ShareBars label="Sectors" rows={sectorShares(data, market ?? {})} format={nok} min={1} />
+        <ShareBar label="Currencies" rows={slices(summary(data).byCurrency)} format={nok} min={1} />
+        <ShareBar label="Sectors" rows={slices(sectorShares(data, market ?? {}))} format={nok} min={1} />
       </div>
       <div className="fn-sub-head">
         <span className="fn-split-label">Drawdown</span>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import CHART from '../../../shared/fixtures/chart-colours.json';
+import { chartColor } from '../ui';
 
 // WCAG contrast of the text, focus and outline roles in both themes of tokens.css (docs/design/accessibility.md).
 const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8').replace(
@@ -56,6 +58,16 @@ describe('token contrast', () => {
 
   for (const name of ['dark', 'light'] as const) {
     const color = theme(name);
+    it(`chart series follow shared/fixtures/chart-colours.json in ${name}`, () => {
+      expect(color('--surf-bg')).toBe(CHART.surface[name]);
+      CHART.series.forEach((s, i) => {
+        expect(color(`--${s.token}`), s.token).toBe(s[name]);
+        expect(chartColor(i)).toBe(`var(--${s.token})`);
+        if (s.line.includes(name))
+          expect(contrast(s[name], CHART.surface[name]), `${s.token} line in ${name}`).toBeGreaterThanOrEqual(3);
+      });
+      expect(chartColor(CHART.series.length)).toBe(`var(--${CHART.fallback})`);
+    });
     it(`text roles reach 4.5:1 on every surface in ${name}`, () => {
       for (const fg of TEXT)
         for (const bg of SURFACES)

@@ -1,3 +1,6 @@
+import type { Share } from '../../../shared/finance/finance';
+import type { ShareSlice } from '../ui';
+
 export const pct = (n: number | null) =>
   n === null
     ? '-'
@@ -12,3 +15,5 @@ export const newestAsOf = (times: (number | null)[]) => {
 };
 export const ownAsOf = (asOf: number | null, at: number | null) =>
   asOf !== null && at !== null && Math.abs(at - asOf) > HOUR;
+
+export const slices = (rows: Share[]): ShareSlice[] => rows.map((r) => ({ ...r, value: r.valueNok }));

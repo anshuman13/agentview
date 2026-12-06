@@ -457,6 +457,31 @@ muted, label 12px 600, reading 15/21px; tones default, muted, danger, ok. Danger
 `external` opens a new tab with `rel="noopener noreferrer"`; `quiet` inherits the text colour with a `--border-strong`
 underline. A Link goes somewhere; an action is a Button.
 
+### LineChart
+`<LineChart series format label markers baseline log area>` (`ui/charts/LineChart.tsx`, Android `ui/Charts.kt`):
+change over time, with `CurveChart` for evenly spaced categories. `area` fills under a single series (the AreaChart).
+Rules in [Charts](#charts).
+
+### BarChart
+`<BarChart rows format label>` (`ui/charts/BarChart.tsx`): signed horizontal bars from one zero line; `PairBars` puts
+one thin bar per series in each row. Rules in [Charts](#charts).
+
+### ShareBar
+`<ShareBar label rows format min>` (`ui/charts/ShareBar.tsx`): shares of a whole as one split bar and a row per share;
+used in place of a donut.
+
+### Sparkline
+`<Sparkline closes up>` (`ui/charts/Sparkline.tsx`): a small trend line in a row, gain or loss by direction.
+
+### Treemap
+`<Treemap tiles label onOpen>` with `<HeatLegend>` above (`ui/charts/Treemap.tsx`): tiles sized by value on the heat
+steps. Rules under Heat scale and Treemap in [Charts](#charts).
+
+### Axis (chart parts)
+`<Axis dir ends>`, `<Legend items>`, `<ChartTooltip x title rows>`, `<ChartEmpty text>`, `<ChartLoading text>` and
+`<Swatch color>` (`ui/charts/parts.tsx`): the parts every chart uses. A feature builds a chart from these and the chart
+components, never from its own `<svg>` or Canvas.
+
 ## Patterns
 
 Rules for how content is laid out, on top of the components. A spec that touches Home, a report or a list says which
@@ -518,14 +543,14 @@ See [Voice and tone](design/voice.md).
 
 ## Charts
 
-Rules for every chart on web and Android (Finance value, stock price, gain bars, allocation, VIX term, sparklines), from the dataviz skill and the chart tokens (29 Nov 2026). Web code is in `web/src/finance/charts.tsx`, Android in `finance/Charts.kt`.
+Rules for every chart on web and Android (Finance value, stock price, gain bars, allocation, VIX term, sparklines), from the dataviz skill and the chart tokens (29 Nov 2026). Web code is in `web/src/ui/charts/` (exported from `web/src/ui`): `LineChart` (with `area` for an AreaChart, and `CurveChart`), `BarChart` and `PairBars`, `ShareBar`, `Sparkline`, `Treemap` and `HeatLegend`, the parts `Axis`, `Legend`, `ChartTooltip`, `ChartEmpty`, `ChartLoading` and `Swatch`, and the maths in `plot.ts`; styles in `styles/components/charts.css`. Android has the same set in `nativeapp/ui/Charts.kt`. Gallery pages: `/design/linechart`, `barchart`, `sharebar`, `sparkline`, `treemap`, `chartparts`.
 
 Form:
 - Change over time is a line, a comparison of amounts is a horizontal bar, shares of a whole are share bars. A single number is a stat, not a chart.
 - One y-axis. Two measures of different scale are two charts or rebased to a common base (portfolio vs SPY and QQQ is indexed to 100 at the range start).
 
 Colour:
-- Series take `--chart-1..6` (Android `chart1..6`) in token order, by entity, never by rank: portfolio `--chart-1` (blue), SPY `--chart-2` (orange), QQQ `--chart-3` (aqua), then yellow, magenta, violet; holdings, currencies and sectors in share bars take the same order. A filter that drops a series does not repaint the rest. The palette never cycles: a 7th row gets `--fg-muted` (`chartColor`), so long lists should fold into "Other".
+- Series take `--chart-1..6` (Android `chart1..6`) in token order, by entity, never by rank: portfolio `--chart-1` (blue), SPY `--chart-2` (orange), QQQ `--chart-3` (aqua), then yellow, magenta, violet; holdings, currencies and sectors in share bars take the same order. A filter that drops a series does not repaint the rest. The palette never cycles: a 7th row gets `--fg-muted` (`chartColor`), so long lists should fold into "Other". `shared/fixtures/chart-colours.json` holds the order and each theme's hex; `styles/contrast.test.ts` and Android `ContrastTest` check the tokens against it and that series marked as line marks reach 3:1 on the surface.
 - Gain and loss are `--gain` and `--loss` (Android `gain`, `loss`), not the status `--ok`/`--err`: numbers, gain bars and sparklines. Both reach 4.5:1 as text (light `#1a7f37`/`#cf222e`, dark `#3fb950`/`#f47067`) and always carry a sign or a word as well (`+1 240 kr`, `-3.2%`, "Loss"), since red and green alone fail for colour-blind readers. Gains and losses sit on either side of one zero baseline.
 - Baselines and gridlines are `--chart-grid`; the crosshair and the "Prev close" line are `--fg-muted`. Stale account data and the VIX stress note use `--warn`, always as text.
 - Text is `--fg` or `--fg-muted`, never a series colour; a coloured line, dot or swatch beside it carries identity.
@@ -538,7 +563,7 @@ Marks:
 - Sparklines are 1.5px, no axis or labels, coloured `--gain` or `--loss` by the period's direction (`sparkline().up`), neutral `--fg-muted` when unknown.
 
 Axes and labels (no chart junk):
-- One quiet axis: min and max value labels in Caption `--fg-muted`, start and end dates under the plot. No gridlines beyond one `--chart-grid` baseline (zero for gain bars, the range start for rebased lines). No chart borders, fills under lines, shadows or 3D.
+- One quiet axis: min and max value labels in Caption `--fg-muted`, start and end dates under the plot. No gridlines beyond one `--chart-grid` baseline (zero for gain bars, the range start for rebased lines). No chart borders, shadows or 3D, and no fill under a line except `area` on a single series.
 - At most 3 series: label each directly at its line end with its name, no legend. More than 3: a legend row of swatch and name above the plot, in series order.
 - Never a number on every point; the hover or tap readout carries values.
 - Log axis: a Linear / Log toggle (remembered per device) on price charts only, never on gain bars, rebased lines or anything that crosses zero. On Log, equal vertical distances are equal percentage moves; the min and max labels stay actual prices, and the toggle's state is always visible so a reader knows which scale they see. Use it for long ranges (5Y, 10Y) where a linear axis flattens the early years.

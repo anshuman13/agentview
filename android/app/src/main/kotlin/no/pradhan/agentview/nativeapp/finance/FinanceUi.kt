@@ -45,6 +45,7 @@ import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.ShareBar
 import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -343,8 +344,8 @@ private fun Header(s: Summary) {
         Text("Total", style = Type.label, color = av.fgMuted)
         Text(nok(s.totalNok), style = Type.display.merge(tnum), color = av.fg)
         if (s.note.isNotEmpty()) Text(s.note, style = Type.caption, color = av.fgMuted)
-        ShareBars("Accounts", s.byAccount, ::nok)
-        ShareBars("Currencies", s.byCurrency, ::nok)
+        ShareBar("Accounts", s.byAccount.slices(), ::nok)
+        ShareBar("Currencies", s.byCurrency.slices(), ::nok)
     }
 }
 

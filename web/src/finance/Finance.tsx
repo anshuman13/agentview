@@ -21,6 +21,7 @@ import {
   toast,
   Tooltip,
   SegmentedControl,
+  ShareBar,
 } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx, useSlot } from '../ui/util';
@@ -42,7 +43,7 @@ import {
 } from '../../../shared/finance/finance';
 import { namedHoldings } from '../../../shared/finance/market';
 import { marketsAsk, watchMoverRows } from '../../../shared/finance/world';
-import { ShareBars } from './charts';
+import { slices } from './financeLogic';
 import { useFileDrop } from '../ui/hooks/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
@@ -153,8 +154,8 @@ function Header({ data }: { data: FinanceData }) {
       <span className="fn-head-label">Total</span>
       <span className="fn-total fn-num">{nok(s.totalNok)}</span>
       {s.note && <span className="fn-note">{s.note}</span>}
-      <ShareBars label="Accounts" rows={s.byAccount} format={nok} />
-      <ShareBars label="Currencies" rows={s.byCurrency} format={nok} />
+      <ShareBar label="Accounts" rows={slices(s.byAccount)} format={nok} />
+      <ShareBar label="Currencies" rows={slices(s.byCurrency)} format={nok} />
     </div>
   );
 }

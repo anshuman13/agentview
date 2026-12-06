@@ -14,7 +14,7 @@ import {
   type WorthRange,
 } from '../../../shared/finance/personal';
 import { Button, IconButton, EmptyState, Pressable, SectionHeader, Skeleton, SegmentedControl } from '../ui';
-import { LineChart, PairBars, chartColor } from './charts';
+import { LineChart, PairBars, chartColor } from '../ui';
 import { Stat } from './Portfolio';
 import { ymd } from '../../../shared/util';
 import { PersonalSheet } from './FinanceSheets';

@@ -9,12 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import no.pradhan.agentview.nativeapp.ui.CurveChart
+import no.pradhan.agentview.nativeapp.ui.CurveLine
+import no.pradhan.agentview.nativeapp.ui.CurvePoint
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.chartColor
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId

@@ -1,7 +1,7 @@
 import { STRESS_NOTE, vixTerm } from '../../../shared/finance/market';
 import { SectionHeader, Tooltip } from '../ui';
 import { cx } from '../ui/util';
-import { CurveChart, chartColor } from './charts';
+import { CurveChart, chartColor } from '../ui';
 import type { MarketPage } from './marketApi';
 
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

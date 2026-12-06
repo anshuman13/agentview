@@ -1,11 +1,11 @@
-package no.pradhan.agentview.nativeapp.finance
+package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-// The same cases as web/src/finance/charts.test.ts.
+// The same cases as web/src/ui/charts/charts.test.ts.
 class ChartsTest {
     private val pts =
         listOf(ChartPoint("2026-01-01", 10.0), ChartPoint("2026-01-11", 20.0), ChartPoint("2026-01-21", 15.0))

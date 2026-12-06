@@ -18,13 +18,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.ui.BarChart
+import no.pradhan.agentview.nativeapp.ui.BarRow
+import no.pradhan.agentview.nativeapp.ui.ChartPoint
+import no.pradhan.agentview.nativeapp.ui.ChartSeries
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.Group
+import no.pradhan.agentview.nativeapp.ui.LineChart
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.ShareBar
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.chartColor
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.Hint
 import java.text.NumberFormat
@@ -208,8 +215,8 @@ fun Portfolio(data: FinanceData, market: MarketData?, now: Long) {
                     ::nok,
                     "Gain per holding in NOK"
                 )
-                ShareBars("Currencies", currencies, ::nok, min = 1)
-                ShareBars("Sectors", sectors, ::nok, min = 1)
+                ShareBar("Currencies", currencies.slices(), ::nok, min = 1)
+                ShareBar("Sectors", sectors.slices(), ::nok, min = 1)
                 SubHead("Drawdown") { SERIES_RANGES.forEach { r -> Chip(r, { range = r }, on = r == range) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
                     Stat("From peak", pctText(dd.currentPct), Modifier.weight(1f), tone(dd.currentPct))

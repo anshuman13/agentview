@@ -13,7 +13,7 @@ import {
 import { Icon } from '../ui/Icon';
 import { EmptyState, Pressable, SectionHeader, SegmentedControl, Tooltip } from '../ui';
 import { cx, readFlag, readText, saveFlag, saveText } from '../ui/util';
-import { HeatLegend, Sparkline, Treemap, type HeatTile } from './charts';
+import { HeatLegend, Sparkline, Treemap, type HeatTile } from '../ui';
 import { newestAsOf, ownAsOf, pct } from './financeLogic';
 import type { WorldPage } from './worldApi';
 
