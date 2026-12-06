@@ -101,10 +101,7 @@ export const FEATURES: Feature[] = [
     ['wiki', 'Library'],
   ]),
   ...PALETTE,
-  ...make('sheet', [
-    ['needsYou', 'Needs you'],
-    ['more', 'More'],
-  ]),
+  ...make('sheet', [['more', 'More']]),
   ...make(
     'more',
     [

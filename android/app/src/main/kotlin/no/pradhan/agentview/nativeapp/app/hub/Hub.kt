@@ -39,7 +39,6 @@ import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.notices
 import no.pradhan.agentview.nativeapp.app.text
-import no.pradhan.agentview.nativeapp.app.waitingBadge
 import no.pradhan.agentview.nativeapp.app.waitingSnapshot
 import no.pradhan.agentview.nativeapp.chat.ChatStore
 import no.pradhan.agentview.nativeapp.chat.FindRequest
@@ -209,10 +208,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // The services hidden on the MCP page (/api/mcp/groups); the counts leave them out.
     val mcpGroups = MutableStateFlow<Map<String, String>>(emptyMap())
 
-    // Every badge number (app/CountsLogic.kt), from the chats, the MCP servers and the Codex row totals.
+    // Every badge number (app/CountsLogic.kt), from the chats and the MCP servers.
     val counts = MutableStateFlow(AppCounts())
-
-    // The Needs you list of the Codex filter, worked out once off the main thread for the badge and the screens.
 
     val loadingEarlier = MutableStateFlow(false)
 
@@ -338,7 +335,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     override fun onCleared() {
         runCatching { app.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(netWatch) }
-        notifier.waiting(WaitingSnapshot(), 0)
+        notifier.waiting(WaitingSnapshot())
         notifier.running(emptyList())
         super.onCleared()
     }
@@ -367,25 +364,18 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                     workspace.map { it.seen }.distinctUntilChanged(),
                     mcpGroups
                 ) { (live, shownId, mcp), seen, groups ->
-                    appCounts(live.map { countChat(it, seen) }, shownId, 0, mcp, groups, 0, 0)
+                    appCounts(live.map { countChat(it, seen) }, shownId, 0, mcp, groups)
                 }.collect { counts.value = it }
             }
             combine(
                 store.state.map { waitingSnapshot(it.live) }.distinctUntilChanged(),
                 liveLoaded,
                 notifyOn
-            ) { snap, loaded, on ->
-                Triple(
-                    snap,
-                    loaded,
-                    if (on) 0 else -1
-                )
-            }.collect { (snap, loaded, badge) ->
+            ) { snap, loaded, on -> Triple(snap, loaded, on) }.collect { (snap, loaded, on) ->
                 if (!loaded) return@collect
                 WaitingStore.write(app, snap)
                 WaitingWidget().updateAll(app)
-                val (shownSnap, count) = waitingBadge(snap, badge)
-                notifier.waiting(shownSnap, count)
+                notifier.waiting(if (on) snap else WaitingSnapshot())
             }
         }
     }

@@ -93,7 +93,6 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ContentColor
-import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -104,7 +103,6 @@ import no.pradhan.agentview.nativeapp.ui.RailItem
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.ToastResult
 import no.pradhan.agentview.nativeapp.ui.ToastState
@@ -140,13 +138,12 @@ private class Dest(
     val icon: String,
     val selected: Boolean,
     val badge: Int,
-    val dot: Boolean = false,
     val onClick: () -> Unit
 )
 
 @Composable
 private fun DestIcon(d: Dest) = BadgedIcon(
-    badge = { if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting) else if (d.dot) StatusDot(DotState.Warn) }
+    badge = { if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting) }
 ) { AvIcon(d.icon, null, Tokens.iconLg) }
 
 @Composable
@@ -240,7 +237,7 @@ private fun rememberDests(
             else -> 0
         }
         val selected = (route == t.route || (t == Tab.Chat && inAgent)) && !more
-        Dest(t.label, icon(t), selected, badge, dot = t == Tab.Codex && counts.needsYou > 0) {
+        Dest(t.label, icon(t), selected, badge) {
             onMore(false)
             hub.track("tab:${t.name.lowercase()}")
             nav.goTab(t.route)

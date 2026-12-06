@@ -1558,20 +1558,17 @@ class SharedCasesTest {
                 c.str("viewing"),
                 c.nullable("attention")?.jsonPrimitive?.int ?: 0,
                 mcp,
-                hidden,
-                c.nullable("needsYouRows")?.jsonPrimitive?.int ?: 0,
-                c.nullable("replyRows")?.jsonPrimitive?.int ?: 0
+                hidden
             )
             val e = c.getValue("expected").jsonObject
             val m = e.getValue("mcp").jsonObject
-            val want = listOf("needsYou", "chats", "waiting", "running", "agents").map {
+            val want = listOf("chats", "waiting", "running", "agents").map {
                 e.getValue(it).jsonPrimitive.int
             } + listOf("connected", "total", "needsYou").map { m.getValue(it).jsonPrimitive.int }
             assertEquals(
                 c.str("name"),
                 want,
                 listOf(
-                    got.needsYou,
                     got.chats,
                     got.waiting,
                     got.running,

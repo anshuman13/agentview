@@ -1668,8 +1668,6 @@ describe('cases shared with the Android app', () => {
     chats: (Partial<LiveChat> & { run?: Partial<NonNullable<LiveChat['run']>> })[];
     mcp?: { name: string; status: string }[];
     hidden?: Record<string, string>;
-    needsYouRows?: number;
-    replyRows?: number;
     expected: unknown;
   };
   for (const c of cases<CountsCase>('counts')) {
@@ -1696,8 +1694,6 @@ describe('cases shared with the Android app', () => {
           attention: c.attention ?? 0,
           mcp: c.mcp ?? [],
           hidden: c.hidden ?? {},
-          needsYouRows: c.needsYouRows ?? 0,
-          replyRows: c.replyRows ?? 0,
         }),
       ).toEqual(c.expected as never);
     });

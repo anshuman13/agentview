@@ -99,13 +99,6 @@ fun waitingSnapshot(live: List<LiveChat>): WaitingSnapshot {
     )
 }
 
-// The waiting notification and its badge: the waiting chats plus the Needs-you rows; badge < 0 means notifications are
-// off.
-fun waitingBadge(
-    snap: WaitingSnapshot,
-    badge: Int
-): Pair<WaitingSnapshot, Int> = if (badge >= 0) snap to snap.total + badge else WaitingSnapshot() to 0
-
 fun WaitingLine.text() = if (repo.isEmpty()) title else "$title · $repo"
 
 const val SESSIONS_LINK = "agentview://open?view=sessions"

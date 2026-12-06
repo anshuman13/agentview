@@ -30,13 +30,6 @@ class ExtrasLogicTest {
         )
     }
 
-    @Test fun waitingBadgeCountsChatsWithNoNeedsRows() {
-        val snap = waitingSnapshot(listOf(chat("a", pending = 1), chat("b", pending = 2)))
-        assertEquals(snap to 2, waitingBadge(snap, 0))
-        assertEquals(snap to 5, waitingBadge(snap, 3))
-        assertEquals(WaitingSnapshot() to 0, waitingBadge(snap, -1))
-    }
-
     @Test fun runningNotesRepostOnChangeOrBeforeTheTimeout() {
         val notes = listOf(RunningNote("a", "Fix tests", "Working", 5L, 0))
         assertEquals(true, repostRunning(notes, null, 0L, 10L))

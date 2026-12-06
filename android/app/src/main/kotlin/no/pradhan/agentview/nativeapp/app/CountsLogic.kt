@@ -8,14 +8,12 @@ import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.chatState
 
-// shared/workspace/counts.ts: every badge number in the app, from the chats, the MCP servers and the row counts the
-// Codex logic gives.
+// shared/workspace/counts.ts: every badge number in the app, from the chats and the MCP servers.
 data class CountChat(val id: String, val state: ChatState?, val tone: ChatTone, val runNeeds: Boolean, val agents: Int)
 
 data class McpCounts(val connected: Int = 0, val total: Int = 0, val needsYou: Int = 0)
 
 data class AppCounts(
-    val needsYou: Int = 0,
     val chats: Int = 0,
     val waiting: Int = 0,
     val running: Int = 0,
@@ -46,13 +44,10 @@ fun appCounts(
     viewing: String,
     attention: Int,
     mcp: List<McpServer>,
-    hidden: Map<String, String>,
-    needsYouRows: Int,
-    replyRows: Int
+    hidden: Map<String, String>
 ): AppCounts {
     val servers = shownMcp(mcp, hidden)
     return AppCounts(
-        needsYou = needsYouRows + replyRows,
         chats = chats.count {
             it.id != viewing && (it.state == ChatState.Needs || it.state == ChatState.Done)
         } + attention,

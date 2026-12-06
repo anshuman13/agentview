@@ -257,19 +257,12 @@ class Notifier(private val app: Application) {
 
     // One ongoing, silent list of the chats that wait for you; the launcher shows its count on the app icon.
     @android.annotation.SuppressLint("MissingPermission")
-    fun waiting(snap: WaitingSnapshot, badge: Int = snap.total) {
-        if (badge == 0 || !granted()) {
+    fun waiting(snap: WaitingSnapshot) {
+        if (snap.total == 0 || !granted()) {
             manager.cancel(WAITING_ID)
             return
         }
-        val text = if (snap.total > 0) {
-            "${plural(
-                snap.total,
-                "chat"
-            )} waiting"
-        } else {
-            "${plural(badge, "item")} in Needs you"
-        }
+        val text = "${plural(snap.total, "chat")} waiting"
         val style = NotificationCompat.InboxStyle().setBigContentTitle("Needs you").setSummaryText(text)
         snap.lines.forEach { style.addLine(it.text()) }
         val built = NotificationCompat.Builder(app, WAITING_CHANNEL)
@@ -277,7 +270,7 @@ class Notifier(private val app: Application) {
             .setContentTitle("Needs you")
             .setContentText(text)
             .setStyle(style)
-            .setNumber(badge)
+            .setNumber(snap.total)
             .setBadgeIconType(NotificationCompat.BADGE_ICON_NONE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
