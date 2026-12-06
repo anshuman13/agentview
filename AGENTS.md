@@ -23,8 +23,8 @@ model. Read the doc for the area before searching the code (Docs, at the end).
   in `~/.agentview`.
 - A lint finding above the baseline is fixed in the code. The baseline only shrinks: `bun scripts/lint.ts --update`
   after fixing old findings.
-- `bun run e2e` (layout and screenshots, WebKit) only when web layout, CSS or components change. Android tests only
-  when `android/` changes. `bun run check:rust` only when `app/src-tauri` changes.
+- `bun run e2e` (layout and screenshots, WebKit) only when web layout, CSS or components change. `android/check.sh` (detekt and
+  unit tests) only when `android/` changes. `bun run check:rust` only when `app/src-tauri` changes.
 - A check never writes to the live server or hub and never leaves a chat on it: use unit tests, the e2e stub or the
   emulator's readonly mode.
 
