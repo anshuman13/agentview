@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ACCOUNT_LABEL, type Account, type Provider, type PublicSettings } from '../../shared/protocol.js';
 import { hideableIds } from '../../shared/workspace/featureUse.js';
+import { profileOfPath } from '../../shared/workspace/workspace.js';
 import { readJsonSync, writeJson } from './json.js';
 
 export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.homedir(), '.agentview/settings.json');
@@ -52,6 +53,13 @@ export const expandHome = (p: string) => p.replace(/^~(?=\/|$)/, os.homedir());
 const resolveHome = (dir: string) => path.resolve(expandHome(dir));
 
 export const personalRoot = (s = loadSettings()) => (s.personalRoot ? resolveHome(s.personalRoot) : '');
+
+// Read once: the personal root decides each folder's profile for the life of the process.
+let personal: string | undefined;
+export const profileOf = (cwd: string) => {
+  personal ??= personalRoot();
+  return profileOfPath(cwd, personal);
+};
 
 export const workspaceRoots = (s = loadSettings()) => [
   ...new Set([...s.roots.map(resolveHome), personalRoot(s)].filter(Boolean)),

@@ -8,7 +8,7 @@ import {
   type OpenRouterView,
 } from '../../../../shared/workspace/openrouter.js';
 import { readJsonSync, writeJson } from '../../json.js';
-import { STATE_DIR } from './accounts.js';
+import { STATE_DIR } from '../../config.js';
 
 const FILE = path.join(STATE_DIR, 'openrouter.json');
 

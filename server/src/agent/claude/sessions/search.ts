@@ -1,12 +1,12 @@
 import os from 'node:os';
 import path from 'node:path';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
-import { configDir, loggedInAccounts, profileOf } from '../accounts.js';
+import { configDir, loggedInAccounts } from '../accounts.js';
 import { listBin } from './bin.js';
 import { CLAUDE_DIR } from './history.js';
 import { listSessions } from './sessions.js';
 import { readSummaries, type Summaries } from '../../summaryStore.js';
-import { homeRelative } from '../../../settings.js';
+import { homeRelative, profileOf } from '../../../settings.js';
 import { snippetAround } from '../../transcriptText.js';
 import type { MessageHit } from '../../types.js';
 

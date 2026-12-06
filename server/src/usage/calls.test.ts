@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
-import { STATE_DIR } from '../agent/claude/accounts.js';
+import { STATE_DIR } from '../config.js';
 import { recordCall } from './calls.js';
 import { callsSince, closeStore } from './store.js';
 

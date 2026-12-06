@@ -1,5 +1,5 @@
 import { hubLearn, learnEvents } from '../integrations/assistant.js';
-import { profileOf } from '../agent/claude/accounts.js';
+import { profileOf } from '../settings.js';
 import type { AgentSession } from '../session/session.js';
 import { errText } from '../../../shared/util.js';
 import { busy } from './restore.js';

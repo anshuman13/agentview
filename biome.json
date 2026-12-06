@@ -65,6 +65,54 @@
     {
       "includes": ["**/*.test.ts", "**/*.test.tsx", "**/e2e/**"],
       "linter": { "rules": { "nursery": { "noFloatingPromises": "off" } } }
+    },
+    {
+      "includes": ["server/src/{http,host,session,usage,workspace}/**", "server/src/index.ts", "!**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/agent/claude/**",
+                      "!**/agent/claude/sessions/{pins,bin,seen,resolved}.js",
+                      "!**/agent/claude/stream/receipts.js"
+                    ],
+                    "message": "Feature code imports nothing provider specific from agent/claude/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["server/src/agent/tools/**", "!**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../claude/**",
+                      "!../claude/sessions/{pins,bin,seen,resolved}.js",
+                      "!../claude/stream/receipts.js"
+                    ],
+                    "message": "Tools import nothing provider specific from agent/claude/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

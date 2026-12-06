@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Account, Provider, UsageDay, UsageExtra, UsageLatest, UsageWindow } from '../../../shared/protocol.js';
-import { STATE_DIR } from '../agent/claude/accounts.js';
+import { STATE_DIR } from '../config.js';
 
 type RateWindow = { utilization: number | null; resets_at: string | null } | null | undefined;
 export type RawUsage = {

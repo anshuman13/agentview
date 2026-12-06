@@ -185,8 +185,8 @@ them uses one mechanism, the first that fits; clients never branch on the provid
 10. Strategy: `agent/registry.ts` holds `PROVIDERS`, typed `Record<Provider, ProviderStrategy>` (`agent/types.ts`), with
    the objects beside each driver (`agent/claude/strategy.ts` for claude and openrouter, `agent/codex/strategy.ts`).
    Feature code (`http/`, `host/`, `session/`, `usage/`, `workspace/`, `agent/tools/`, `index.ts`) calls
-   `provider(id).<part>` and never imports `agent/claude/`, apart from the neutral chat state in the allowlist of
-   `agent/importGuard.test.ts`. Its parts: `driver` (takes `unattended` and an account), `verifyLimits`, `accounts`,
+   `provider(id).<part>` and never imports `agent/claude/`, apart from the neutral chat state allowed by the
+   `noRestrictedImports` overrides in `biome.json`. Its parts: `driver` (takes `unattended` and an account), `verifyLimits`, `accounts`,
    `rememberAccount`, `memory`, `memoryDirs`, `resume`, `modelSet`, `settings` (OpenRouter's page);
    `transcripts` (`path`, `list`, `read`, `tail`, `search`, `firstCommit`, `info`, `rename`; cross-provider callers such
    as Sessions, chat search and summaries merge every store through `agent/allChats.ts`); `usage` (`keys`, `sample`,

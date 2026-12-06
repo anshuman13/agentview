@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { profileOf } from '../claude/accounts.js';
+import { profileOf } from '../../settings.js';
 import { hubPush, hubRows } from '../../integrations/assistant.js';
 import { HUB_ONLY, TABLES } from '../../../../shared/tables.js';
 import { sameAsk } from '../../../../shared/chat/sameAsk.js';

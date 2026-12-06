@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { Provider, ProviderOption } from '../../../shared/protocol.js';
 import { providerLabel } from '../../../shared/workspace/providers.js';
 import { readJsonSync, writeJsonSync } from '../json.js';
-import { STATE_DIR } from './claude/accounts.js';
+import { STATE_DIR } from '../config.js';
 import { loadOpenRouter } from './claude/openrouter.js';
 import { claudeStrategy } from './claude/strategy.js';
 import { NOT_SIGNED_IN, codexSignedIn } from './codex/binary.js';

@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
-import { rememberAccount, STATE_DIR } from '../accounts.js';
+import { rememberAccount } from '../accounts.js';
+import { STATE_DIR } from '../../../config.js';
 import { backfill } from './backfill.js';
 import { closeStore, getMeta } from '../../../usage/store.js';
 

@@ -2,7 +2,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { ACCOUNT_NAME, type Account, type UsageReport } from '../../../shared/protocol.js';
-import { configDir, STATE_DIR } from '../agent/claude/accounts.js';
+import { configDir } from '../agent/claude/accounts.js';
+import { STATE_DIR } from '../config.js';
 import { provider } from '../agent/registry.js';
 import { usageReport } from './report.js';
 

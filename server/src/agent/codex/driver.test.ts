@@ -5,7 +5,7 @@ import path from 'node:path';
 import { CodexDriver, userInput } from './driver.js';
 import { CodexRpc } from './rpc.js';
 import { codexThread } from './threads.js';
-import { STATE_DIR } from '../claude/accounts.js';
+import { STATE_DIR } from '../../config.js';
 import { callsSince, closeStore } from '../../usage/store.js';
 import { waitFor } from '../../../../testing.js';
 

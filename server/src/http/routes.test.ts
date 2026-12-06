@@ -86,6 +86,7 @@ vi.mock('../workspace/terminal.js', () => ({
   closeTerminal: vi.fn(),
 }));
 
+import { STATE_DIR } from '../config.js';
 import type { Client } from './clients.js';
 import type { RouteDeps } from './routes.js';
 const { createRoutes } = await import('./routes.js');
@@ -546,8 +547,7 @@ describe('routes', () => {
     of.mockRestore();
     acct.mockRestore();
     store.closeStore();
-    for (const f of ['usage.db', 'usage.db-wal', 'usage.db-shm'])
-      rmSync(path.join(accounts.STATE_DIR, f), { force: true });
+    for (const f of ['usage.db', 'usage.db-wal', 'usage.db-shm']) rmSync(path.join(STATE_DIR, f), { force: true });
     expect(r.claude).toStartWith('Claude Account 2 5-hour 20%');
     expect(r.codex).toStartWith('Codex 5-hour 70%');
     expect(r.byProvider).toStartWith('Codex 5-hour 70%');

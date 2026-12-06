@@ -3,9 +3,9 @@ import path from 'node:path';
 import { statSync } from 'node:fs';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { ACCOUNT_NOTE, type Account } from '../../../../shared/protocol.js';
-import { profileOfPath } from '../../../../shared/workspace/workspace.js';
 import { readJsonSync, writeJsonSync } from '../../json.js';
-import { personalRoot } from '../../settings.js';
+import { STATE_DIR } from '../../config.js';
+import { profileOf } from '../../settings.js';
 
 const DIRS: Partial<Record<Account, string>> = {
   alt: process.env.AGENTVIEW_ALT_CLAUDE || path.join(os.homedir(), '.claude-alt'),
@@ -16,7 +16,6 @@ const AUTO = ORDER.filter((a) => !ACCOUNT_NOTE[a]);
 // bun test only preloads test-setup.ts from a folder with a bunfig.toml; elsewhere tests would delete live state.
 if (process.env.NODE_ENV === 'test' && !process.env.AGENTVIEW_LIMITS_DIR)
   throw new Error('Run bun test from the repo root or server/, so test-setup.ts isolates ~/.agentview');
-export const STATE_DIR = process.env.AGENTVIEW_LIMITS_DIR ?? path.join(os.homedir(), '.agentview');
 const LIMITS = path.join(STATE_DIR, 'limits.json');
 const CHATS = path.join(STATE_DIR, 'chat-accounts.json');
 
@@ -171,9 +170,6 @@ export function otherAccount(a: Account, now = Date.now()): Account | null {
   const i = AUTO.indexOf(a);
   return [...AUTO.slice(i + 1), ...AUTO.slice(0, i)].find((o) => o !== a && usable(o, now)) ?? null;
 }
-
-const PERSONAL = personalRoot();
-export const profileOf = (cwd: string) => profileOfPath(cwd, PERSONAL);
 
 // New chats start on the folder's account, personal or work, unless it is out of usage.
 export const freshAccount = (cwd: string, now = Date.now()): Account => {

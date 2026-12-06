@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'bun:test';
-import { profileOf } from '../claude/accounts.js';
+import { profileOf } from '../../settings.js';
 
 const hub = { rows: vi.fn(), push: vi.fn() };
 vi.mock('../../integrations/assistant.js', () => ({ hubRows: hub.rows, hubPush: hub.push }));

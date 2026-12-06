@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { profileOf } from '../claude/accounts.js';
+import { profileOf } from '../../settings.js';
 import { isOld as isOldClaim } from '../../../../shared/wiki/claimAge.js';
 import { norm, samePage, similarClaim } from '../../../../shared/wiki/claimMatch.js';
 import { decisionHistory, gateProposal, type FactRow } from '../../../../shared/build/proposalGate.js';
