@@ -101,11 +101,13 @@ fallback hold. The build does not merge small chunks: merging pulled code into u
 Web UI logic is unit tested under `bun test`; there are no click-flow tests. What needs a real
 browser, layout, clipping and overlap at 1280x800 in light and dark, is the Playwright suite in `web/e2e/`:
 `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API server and the hub) and a Vite build
-(`node_modules/.e2e-dist`, about 20s) previewed on :5199 proxying `/api` to it, stopping a stub or Vite a cut run left on those ports,
-then runs every test in parallel (6 workers, about 4 minutes) in two projects: `desktop` (headless system Chrome, every e2e file) and `webkit`
+(`node_modules/.e2e-dist`, about 20s, reused while `web/src`, `shared/` and the build inputs are unchanged) previewed on :5199 proxying `/api` to it, stopping a stub or Vite a cut run left on those ports,
+then runs every test in parallel (4 workers) in two projects: `desktop` (headless system Chrome, every e2e file but `layout.e2e.ts`) and `webkit`
 (Playwright WebKit, standing in for the Tauri window's WKWebView, only `design.e2e.ts`, `layout.e2e.ts` and `focus.e2e.ts`). `e2e/screens.ts` lists the design screens;
 `layout.e2e.ts` loads each at 1024x700, 1440x900 and 2560x1440 and fails on cropped text, list rows off their row token,
-overlapping siblings, a control outside its pane and sideways page scroll; `design.e2e.ts` shoots them:
+overlapping siblings, a control outside its pane and sideways page scroll; `bun run e2e:full` (`E2E_FULL=1`) adds page zoom
+and long content at more sizes and sidebar widths, for UI builds. While working on one screen run its file only
+(`bun run e2e -- e2e/chat.e2e.ts`) and the whole suite once before the push. `design.e2e.ts` shoots them:
 `e2e/shots.ts` writes each in light and dark to `web/e2e/shots/<engine>/<name>-<scheme>.png` (gitignored) for viewing
 beside Source control. One engine at a time: `bunx playwright test --project desktop`. Nothing reaches :7777 or the
 hub. `E2E_PORT` and `STUB_PORT` move the ports.

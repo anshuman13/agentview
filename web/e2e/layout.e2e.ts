@@ -1,8 +1,10 @@
 import { expect, test, type Page } from './test';
 import { codexList, jobs, meetings, row, screens, tasks, wiki } from './screens';
 
-// Every design screen at three window sizes, in Chrome and WebKit: no text cropped vertically, list rows at their row
-// token, no overlapping siblings in a row and no horizontal page scroll.
+// Every design screen at three window sizes, in WebKit (what the desktop app renders): no text cropped vertically, list
+// rows at their row token, no overlapping siblings in a row and no horizontal page scroll. E2E_FULL=1 adds page zoom and
+// long content at more sizes and sidebar widths, for UI builds.
+const FULL = Boolean(process.env.E2E_FULL);
 const sizes = [
   { width: 1024, height: 700 },
   { width: 1440, height: 900 },
@@ -105,7 +107,7 @@ for (const size of sizes) {
 
 // Page zoom as WKWebView's pageZoom applies it (the desktop app's Cmd+= / Cmd+-): the CSS viewport shrinks by the zoom
 // and each CSS pixel paints at the zoom's scale.
-for (const size of sizes.slice(0, 2)) {
+for (const size of FULL ? sizes.slice(0, 2) : []) {
   for (const zoom of [0.9, 1.1, 1.25]) {
     test.describe(`zoom ${Math.round(zoom * 100)}% ${size.width}x${size.height}`, () => {
       test.use({ viewport: { width: Math.round(size.width / zoom), height: Math.round(size.height / zoom) }, deviceScaleFactor: zoom });
@@ -143,8 +145,8 @@ const longScreens: Record<string, (page: Page) => Promise<void>> = {
   tasks: (page) => codexList(page, 'Tasks', longRows),
   finance: screens.finance,
 };
-for (const size of [sizes[0], { width: 1920, height: 1080 }, sizes[2]]) {
-  for (const side of [200, 640]) {
+for (const size of FULL ? [sizes[0], { width: 1920, height: 1080 }, sizes[2]] : [sizes[0]]) {
+  for (const side of FULL ? [200, 640] : [640]) {
     test.describe(`long ${size.width}x${size.height} sidebar ${side}`, () => {
       test.use({ viewport: size });
       for (const [screen, open] of Object.entries(longScreens)) {
