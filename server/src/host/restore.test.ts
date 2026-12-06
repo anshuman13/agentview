@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 import { resumePrompt } from '../session/resume.js';
-import { busyWhy, parseSaved, runningAgents, stoppedOf } from './restore.js';
+import { Runs } from '../session/build/runs.js';
+import { busyWhy, crashSaved, parseSaved, runningAgents, stoppedOf } from './restore.js';
 
 const events: any[] = [
   { id: 'w1', kind: 'tool_use', name: 'Workflow', input: { scriptPath: '/p/build.js' }, summary: '', at: 0 },
@@ -111,4 +112,16 @@ it('says why a busy chat holds a restart', () => {
   );
   expect(busyWhy(chat({ tasks: [{ toolUseId: 'b' }] }), true)).toBe('background agent');
   expect(busyWhy(chat({ pending: [{}] }), false)).toBeUndefined();
+});
+
+it('saves every chat with an open run for a crash, not only job chats', () => {
+  const runs = new Runs();
+  const start = (kind: 'job' | 'build' | 'tries', chatId: string) =>
+    runs.start({ kind, sessionId: `s-${chatId}`, chatId, title: 't', what: 'w', provider: 'claude' });
+  start('build', 'b');
+  start('job', 'j');
+  runs.update(start('tries', 'd'), { state: 'done' });
+  const chats = ['b', 'j', 'd', 'idle'].map((id) => ({ id, sessionId: `s-${id}` }));
+  chats.push({ id: 'new', sessionId: null as unknown as string });
+  expect(crashSaved(chats, runs).map((c) => c.sessionId)).toEqual(['s-b', 's-j']);
 });

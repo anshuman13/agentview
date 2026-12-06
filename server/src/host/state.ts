@@ -20,6 +20,8 @@ export const hub = {
   restarting: null as NodeJS.Timeout | null,
   // Saved chats not reopened yet; an exit during the restore keeps them for the next one.
   unrestored: [] as Saved[],
+  // Set by persist.ts, which imports the runs and so cannot be imported by listing.ts.
+  runsChanged: (): void => undefined,
 };
 
 export const viewers = (chat: AgentSession) => hub.counts[chat.id] ?? 0;

@@ -4,7 +4,7 @@ import { unlinkSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import type { AgentSession } from '../session/session.js';
 import { writeJson, writeJsonSync } from '../../../shared/node/json.js';
-import { stoppedOf, type Saved } from './restore.js';
+import { crashSaved, stoppedOf, type Saved } from './restore.js';
 import { runs } from './listing.js';
 import { SOCK } from '../socket.js';
 import { hub, live } from './state.js';
@@ -39,7 +39,7 @@ export function saveAndExit() {
   process.exit(0);
 }
 
-// A crash or kill skips saveAndExit, so the chats of job runs are also written a second after a change.
+// A crash or kill skips saveAndExit, so the chats with an open run are also written a second after a change.
 // Queued messages and running work stay out: they would be stale by the time of a crash.
 const persisted = new WeakSet<AgentSession>();
 let saveTimer: NodeJS.Timeout | null = null;
@@ -47,14 +47,16 @@ export function saveSoon() {
   saveTimer ??= setTimeout(() => {
     saveTimer = null;
     if (!hub.serving || hub.restarting) return;
-    const chats: Saved[] = [...live.values()].flatMap(({ chat }) => {
-      const { sessionId } = chat.state.session;
-      return sessionId && runs.jobOfSession(sessionId) ? [{ sessionId, crons: [] }] : [];
-    });
+    const chats = crashSaved(
+      [...live.values()].map(({ chat }) => ({ id: chat.id, sessionId: chat.state.session.sessionId })),
+      runs,
+    );
     const kept = hub.unrestored.filter((u) => !chats.some((c) => c.sessionId === u.sessionId));
     writeJson(RESTORE, { view: hub.lastViewed?.state.session.sessionId, chats: [...chats, ...kept] }).catch(() => {});
   }, 1000);
 }
+
+hub.runsChanged = saveSoon;
 
 export function saveWhenNew(chat: AgentSession) {
   if (persisted.has(chat)) return;

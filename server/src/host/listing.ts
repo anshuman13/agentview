@@ -19,7 +19,10 @@ import { broadcast, hub, live, viewers } from './state.js';
 
 export const runs = new Runs(
   path.join(os.homedir(), '.agentview', 'runs.json'),
-  () => broadcastLive(),
+  () => {
+    broadcastLive();
+    hub.runsChanged();
+  },
   (run) => {
     const chat = live.get(run.chatId)?.chat;
     if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;

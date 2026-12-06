@@ -71,3 +71,9 @@ export function parseSaved(raw: string): { view?: string; chats: Saved[] } | nul
     }));
   return { view: typeof saved.view === 'string' ? saved.view : undefined, chats };
 }
+
+// The chats written a second after a change, for a crash that skips saveAndExit: those with an open run.
+export const crashSaved = (
+  chats: { id: string; sessionId: string | null }[],
+  runs: { activeFor: (chatId: string) => unknown },
+): Saved[] => chats.flatMap(({ id, sessionId }) => (sessionId && runs.activeFor(id) ? [{ sessionId, crons: [] }] : []));
