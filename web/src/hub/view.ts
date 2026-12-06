@@ -155,6 +155,14 @@ export function setTasksLayout(l: TasksLayout) {
   saveText(LAYOUT_KEY, l);
 }
 
+// The week strip over Tasks is off until Show week turns it on; the choice is remembered.
+const WEEK_KEY = 'codex.weekStrip';
+export const weekShown = createStore<boolean>(readText(WEEK_KEY) === 'on');
+export function setWeekShown(on: boolean) {
+  weekShown.set(on);
+  saveText(WEEK_KEY, on ? 'on' : 'off');
+}
+
 export const snackParked = (rows: unknown[]) =>
   toast(
     rows.length === 1

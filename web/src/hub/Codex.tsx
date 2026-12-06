@@ -23,6 +23,7 @@ import {
   setTasksLayout,
   setView,
   tasksLayout,
+  weekShown,
   takeSearchQuery,
   useSpotBack,
   useView,
@@ -72,6 +73,7 @@ export function Assistant() {
   const { store, snap } = useAssistant();
   const { list, filter, open, tag } = useView();
   const layout = tasksLayout.use();
+  const week = weekShown.use();
   // Desktop has no Search page: a stored or picked Search list opens the header field on Overview.
   useLayoutEffect(() => {
     if (list === 'search') openSearch(takeSearchQuery());
@@ -174,7 +176,7 @@ export function Assistant() {
     } else dropRowTo(act, days, startOfDay, row, d);
   }
   const cells =
-    list === 'tasks'
+    list === 'tasks' && week
       ? weekStrip(
           [...s.today, ...s.later].map((r) => ({ key: rowKey(r), at: atTime(r.at), status: r.status, rank: r.rank })),
           s.meetings.map((m) => ({ key: rowKey(m), at: m.starts_at ?? null })),
@@ -248,7 +250,7 @@ export function Assistant() {
       />
       <SyncNotices gate={gate} store={store} calError={calError} retryCalendar={retryCalendar} now={now} />
 
-      {list === 'tasks' && query == null && !picked && !board && (
+      {list === 'tasks' && week && query == null && !picked && !board && (
         <WeekStrip cells={cells} days={days} drag={drag} scroller={scroller} />
       )}
       <div className={`as-scroll${list === 'today' ? ' ov-page' : ''}${drag ? ' dragging' : ''}`} ref={scroller}>

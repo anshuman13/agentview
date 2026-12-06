@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { IconButton, Menu, MenuItem } from '../../ui';
-import { setTasksLayout, tasksLayout } from '../view';
+import { setTasksLayout, setWeekShown, tasksLayout, weekShown } from '../view';
 import { ShowItem } from '../nav';
 
 export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSelect: () => void }) {
   const [open, setOpen] = useState(false);
   const layout = tasksLayout.use();
+  const week = weekShown.use();
   const more = useRef<HTMLButtonElement>(null);
   const pick = (act: () => void) => () => {
     setOpen(false);
@@ -36,6 +37,11 @@ export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSele
           ) : (
             <MenuItem icon="project" onClick={pick(() => setTasksLayout('board'))}>
               Board view
+            </MenuItem>
+          )}
+          {layout === 'list' && (
+            <MenuItem icon="calendar" onClick={pick(() => setWeekShown(!week))}>
+              {week ? 'Hide week' : 'Show week'}
             </MenuItem>
           )}
           <ShowItem onPick={() => setOpen(false)} />
