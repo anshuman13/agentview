@@ -174,6 +174,43 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   350. A file or function that does one coherent thing (a switch over message types, a route table) may stay longer.
   Split by responsibility, never just to meet a number.
 
+## Android code shape
+
+Paths are under `android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
+
+- One ViewModel: `Hub` (`app/hub/Hub.kt`, created in `MainActivity` with `by viewModels()`) owns what outlives a
+  screen: the `Api` client, the socket link, the stores, preferences and app-wide flows (`notice`, `undoable`, links,
+  settings). Its actions are `Hub.` extension functions grouped by area in `app/hub/Hub*.kt` (`HubReads`,
+  `HubWrites`, `HubCommands`, `HubCodex`, `HubOps`, `HubWorkspace`, `HubSettings`, `HubNotices`). State a single
+  screen needs stays in that screen.
+- Stores hold synced or streamed state: `ChatStore` (`chat/`) for the live list and the viewed chat, `CodexStore`
+  (`codex/`) for the hub rows with its own disk cache. Screens read their `StateFlow`s.
+- Loading: a screen loads page data with `rememberLoad(keys) { ... }` (`ui/Collect.kt`), which keeps the last data
+  while it reloads and turns errors into `loadErrorText`, or reads a store; not an ad hoc `LaunchedEffect` fetch.
+  Flows are read with `collectAsStateWithLifecycle` (or `select` in `ui/Collect.kt`).
+- Server calls live in `net/Api.kt` (shared calls, build polling included) or a feature `*Api.kt` file
+  (`finance/FinanceApi.kt`, `travel/TravelApi.kt`, `codex/meetings/MeetingsApi.kt`): a class over `Api` reached as
+  `hub.finance`, `hub.travel`, `hub.meetings`, with typed `suspend` calls. Wire types shared across features are in
+  `net/Wire.kt`. Every `ServerMessage` type is a branch of `parseMessage` in `net/Protocol.kt` or in its `IGNORED`
+  set; `shared/parity.test.ts` checks it.
+- Errors: wrap a suspend call in `attempt { }` (`net/Api.kt`), not `runCatching`, so a cancelled coroutine stays
+  cancelled.
+- Notices: `Hub.notify(text, undo)` is the one writer of `hub.notice`; with `undo` it emits an `Undoable` instead.
+  `ui/` code reaches it through `LocalNotice`, provided in `app/Shell.kt`, and copying goes through `rememberCopyText`
+  (`ui/CopyText.kt`), which says what was copied.
+- Navigation: the app tabs are routes of the `NavHost` in `app/Shell.kt`. Codex keeps its page as state: a sealed
+  `CodexPage` (`codex/CodexPage.kt`) held by `rememberSaveable` with `CodexPageSaver`, so it survives configuration
+  changes.
+- Packages depend downward: features (`app`, `chat`, `codex`, `ops`, `sessions`, `workspace`, `finance`, `travel`)
+  use `net/` and `ui/`, which never import a feature. A package over 25 non-test `.kt` files splits by sub-feature
+  (`chat/transcript`, `codex/tasks`, `app/hub`); `shared/folderSize.test.ts` counts them and its allowlist holds no
+  Android folder.
+- Checks: `android/check.sh` runs detekt (with its ktlint formatting rules and compose-rules) against
+  `android/detekt-baseline.xml`, then the unit tests. `ui/EnforceTest.kt` counts its rules per file against
+  `android/app/src/test/resources/enforce-baseline.json` (`material3-import`, `raw-dp`, `raw-sp`, `old-space-token`,
+  `server-call`, `swallowed-cancel`, `package-direction`, `collect-as-state`). Both baselines only shrink: a new
+  finding is fixed in the code, and a fixed one has its entry lowered.
+
 ## Providers
 
 A chat runs on `claude`, `openrouter` (the Claude driver with another environment) or `codex`. Each difference between
