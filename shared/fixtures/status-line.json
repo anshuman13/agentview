@@ -1,0 +1,9 @@
+[
+  { "name": "all zeros and never synced is empty", "input": { "newTasks": 0, "running": 0, "synced": "", "paused": "", "error": "" }, "expected": [] },
+  { "name": "only synced", "input": { "newTasks": 0, "running": 0, "synced": "18:50", "paused": "", "error": "" }, "expected": [{ "kind": "sync", "text": "Synced 18:50" }] },
+  { "name": "order is tasks, chats, sync", "input": { "newTasks": 4, "running": 3, "synced": "18:50", "paused": "", "error": "" }, "expected": [{ "kind": "tasks", "text": "4 new tasks" }, { "kind": "chats", "text": "3 chats running" }, { "kind": "sync", "text": "Synced 18:50" }] },
+  { "name": "one of each is singular", "input": { "newTasks": 1, "running": 1, "synced": "", "paused": "", "error": "" }, "expected": [{ "kind": "tasks", "text": "1 new task" }, { "kind": "chats", "text": "1 chat running" }] },
+  { "name": "zero tasks is skipped", "input": { "newTasks": 0, "running": 2, "synced": "09:05", "paused": "", "error": "" }, "expected": [{ "kind": "chats", "text": "2 chats running" }, { "kind": "sync", "text": "Synced 09:05" }] },
+  { "name": "paused replaces the sync time", "input": { "newTasks": 2, "running": 0, "synced": "18:50", "paused": "Slack scans paused: rate limit until 19:30", "error": "" }, "expected": [{ "kind": "tasks", "text": "2 new tasks" }, { "kind": "sync", "text": "Slack scans paused: rate limit until 19:30" }] },
+  { "name": "error wins over paused", "input": { "newTasks": 0, "running": 0, "synced": "18:50", "paused": "Slack scans paused: rate limit until 19:30", "error": "hub offline" }, "expected": [{ "kind": "sync", "text": "Sync failed: hub offline" }] }
+]

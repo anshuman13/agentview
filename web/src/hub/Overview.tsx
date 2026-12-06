@@ -13,6 +13,7 @@ import { PlanDay } from './overview/PlanDay';
 import { CalendarSyncNotice } from './overview/CalendarSyncNotice';
 import { MorningSheet, useMorningHeadline, useMornings } from './overview/MorningCard';
 import { IdeasBlock } from './overview/IdeasBlock';
+import { StatusLine } from './overview/StatusLine';
 
 export { Review } from './overview/Review';
 
@@ -83,6 +84,7 @@ export function Overview({
   };
   return (
     <>
+      <StatusLine />
       <CalendarSyncNotice />
       <TodayList
         entries={entries}

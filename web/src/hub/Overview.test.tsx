@@ -34,6 +34,7 @@ vi.mock('./useActions', () => ({ ...actions, useActions: () => ({}) }));
 vi.mock('./tasks/AddSheet', () => ({ ...addSheet, AddSheet: () => null }));
 vi.mock('./overview/Review', () => ({ Review: () => null }));
 vi.mock('./overview/CalendarSyncNotice', () => ({ CalendarSyncNotice: () => null }));
+vi.mock('./overview/StatusLine', () => ({ StatusLine: () => null, markTasksSeen: () => undefined }));
 const realView = await import('./view');
 const view = { calls: [] as unknown[] };
 vi.mock('./view', () => ({

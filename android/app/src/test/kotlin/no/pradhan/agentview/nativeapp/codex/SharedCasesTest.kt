@@ -178,6 +178,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.dismissedKeys
 import no.pradhan.agentview.nativeapp.codex.overview.mergeDismissed
 import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
+import no.pradhan.agentview.nativeapp.codex.overview.statusFacts
 import no.pradhan.agentview.nativeapp.codex.sheets.composeDue
 import no.pradhan.agentview.nativeapp.codex.sheets.monthCells
 import no.pradhan.agentview.nativeapp.codex.sheets.parseCapture
@@ -803,6 +804,23 @@ class SharedCasesTest {
             }
             val e = c.getValue("expected")
             val want: Any? = if (e is JsonArray) e.map { it.jsonPrimitive.content } else e.jsonPrimitive.contentOrNull
+            assertEquals(c.str("name"), want, got)
+        }
+    }
+
+    @Test fun statusLineCases() {
+        for (c in cases("status-line")) {
+            val i = c.getValue("input").jsonObject
+            val got = statusFacts(
+                i.getValue("newTasks").jsonPrimitive.int,
+                i.getValue("running").jsonPrimitive.int,
+                i.str("synced"),
+                i.str("paused"),
+                i.str("error")
+            ).map { listOf(it.kind, it.text) }
+            val want = c.getValue("expected").jsonArray.map {
+                listOf(it.jsonObject.str("kind"), it.jsonObject.str("text"))
+            }
             assertEquals(c.str("name"), want, got)
         }
     }

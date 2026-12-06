@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import { codexMeetings, useAssistant, useSyncGate } from './data';
@@ -34,6 +34,7 @@ import { TagPage } from './tasks/TagPage';
 import { useActions } from './tasks/Task';
 import { DayGroup, TaskList, type Day } from './tasks/TaskGroup';
 import { Overview } from './Overview';
+import { markTasksSeen } from './overview/StatusLine';
 import { SyncNotices, TaskSections } from './AssistantSections';
 import { useSplit } from './tasks/split';
 import { dayGroups } from './tasks/week/dayGroups';
@@ -99,6 +100,9 @@ export function Assistant() {
     },
   );
   const view = list === 'today' || list === 'tasks';
+  useEffect(() => {
+    if (list === 'tasks') markTasksSeen();
+  }, [list]);
   useScrolledHeader(scroller, view);
 
   const ready = snap.phase === 'ready';

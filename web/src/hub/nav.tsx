@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { useAssistantStore, useAssistantData, useSyncStatus } from './data';
+import { useAssistantStore } from './data';
 import { Icon } from '../ui/Icon';
 import { ListRow, Pressable, RowList, SectionHeader, SegmentedControl, Tooltip } from '../ui';
 import { areaVar } from '../../../shared/workspace/area';
@@ -24,7 +24,7 @@ export const LISTS: { id: List; icon: string; label: string; hidden?: boolean }[
   { id: 'summary', icon: 'comment-discussion', label: 'Slack summary', hidden: true },
   { id: 'board', icon: 'project', label: 'Board' },
 ];
-const FILTERS: Filter[] = ['all', 'work', 'personal'];
+export const FILTERS: Filter[] = ['all', 'work', 'personal'];
 
 const SCAN_NAME: Record<string, string> = {
   'jobs:work': 'Routines',
@@ -75,7 +75,7 @@ export function scanText(h: ScanHealth) {
   return { text: `${name} ${when(h.ok)}${counts ? ` · ${counts}` : ''}`, bad: false };
 }
 
-function ScanLines({ scans, show }: { scans: ScanHealth[]; show: boolean }) {
+export function ScanLines({ scans, show }: { scans: ScanHealth[]; show: boolean }) {
   const store = useAssistantStore();
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -139,14 +139,6 @@ export function syncLine(sync: SyncLineState) {
 
 export function AssistantNav({ onPick }: { onPick?: () => void }) {
   const { list, filter } = useView();
-  const store = useAssistantStore();
-  const snap = useAssistantData();
-  const sync = useSyncStatus();
-  const status = syncLine(sync);
-  const paused = pausedText(sync.paused);
-  const [scans, setScans] = useState(false);
-  const dot =
-    (sync.error && !sync.reconnecting) || sync.saveError ? 'bad' : sync.syncing ? 'busy' : sync.last ? 'ok' : 'off';
   return (
     <nav className="as-nav">
       <RowList label="Lists" className="as-nav-list">
@@ -178,22 +170,6 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
           onChange={(f) => setView({ filter: f })}
           options={FILTERS.map((f) => ({ value: f, label: FILTER_LABEL[f] }))}
         />
-      </div>
-      <div className="as-nav-foot">
-        <Tooltip text="Sync now and show each scan">
-          <Pressable
-            className={`as-nav-sync ${dot}`}
-            onClick={() => {
-              setScans(true);
-              void store.syncNow();
-            }}
-          >
-            <span className="as-dot" aria-hidden />
-            <span>{status}</span>
-          </Pressable>
-        </Tooltip>
-        {paused && <div className="as-nav-paused">{paused}</div>}
-        <ScanLines scans={sync.scans} show={scans || !!paused} />
       </div>
     </nav>
   );

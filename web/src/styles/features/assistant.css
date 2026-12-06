@@ -604,13 +604,6 @@ button.as-check:hover {
 .as-nav-list .sh {
   margin-top: var(--space-8);
 }
-.as-nav-foot {
-  margin-top: auto;
-  padding-top: var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
 .as-nav-show {
   display: flex;
   flex-direction: column;
@@ -624,53 +617,6 @@ button.as-check:hover {
 }
 .as-nav-show .seg-item {
   flex: 1;
-}
-.as-nav-sync {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  height: var(--h-tree);
-  margin: 0 var(--space-4);
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--r-control);
-  background: transparent;
-  color: var(--fg-muted);
-  font: inherit;
-  font-size: var(--text-small);
-  text-align: left;
-  cursor: default;
-}
-.as-nav-sync:hover {
-  background: var(--list-hover);
-}
-.as-nav-sync > span:not(.as-dot) {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.as-dot {
-  flex: none !important;
-  width: var(--space-8);
-  height: var(--space-8);
-  border-radius: var(--r-round);
-  background: var(--fg-faint);
-}
-.as-nav-sync.ok .as-dot {
-  background: var(--ok);
-}
-.as-nav-sync.bad .as-dot {
-  background: var(--err);
-}
-.as-nav-sync.bad {
-  color: var(--err);
-}
-.as-nav-paused {
-  padding: var(--space-4) var(--space-12);
-  color: var(--warn);
-  font-size: var(--text-small);
 }
 .as-nav-scan {
   display: flex;
@@ -709,10 +655,6 @@ button.as-check:hover {
 }
 .as-nav .as-nav-scan .as-scan-now:disabled {
   opacity: var(--disabled);
-}
-.as-nav-sync.busy .as-dot {
-  background: var(--accent);
-  animation: as-pulse var(--motion-tick) var(--curve) infinite alternate;
 }
 
 .as-drawer-overlay {
@@ -1507,4 +1449,18 @@ textarea.as-draft-text {
   right: auto;
   left: 0;
   white-space: nowrap;
+}
+.ov-status {
+  padding: 0 var(--list-pad) var(--space-8);
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+}
+.ov-status-fact:hover {
+  color: var(--fg);
+}
+.ov-status-sheet .seg {
+  margin-bottom: var(--space-16);
+}
+.ov-status-empty {
+  color: var(--fg-muted);
 }

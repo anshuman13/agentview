@@ -118,6 +118,7 @@ import { filePath } from './chat/transcript/md';
 import { buildCard, buildRows, type BuildCardInput } from './chat/transcript/build/buildCardLogic';
 import { foldedState, groupIdle, rowFact, type FactRow } from '../../shared/chat/sessionRow';
 import { groupOrder, taskGroup, type GroupTask } from '../../shared/tasks/taskGroups';
+import { statusFacts, type StatusFact, type StatusInput } from '../../shared/workspace/statusLine';
 import { foldTurns, proposalState, rememberedOf, usedClaimState, workTitle } from './chat/transcript/rows/workFold';
 import { memoryMark, type MemoryFile, type MemoryMark } from './chat/cards/memoryLogic';
 import { leftOutPreferences, type Preference } from '../../shared/workspace/preferences';
@@ -402,6 +403,10 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<GroupCase>('task-groups')) {
     it(`task group: ${c.name}`, () =>
       expect(c.task ? taskGroup(c.task, c.endOfToday ?? 0) : groupOrder(c.groups ?? [])).toEqual(c.expected));
+  }
+
+  for (const c of cases<{ name: string; input: StatusInput; expected: StatusFact[] }>('status-line')) {
+    it(`status line: ${c.name}`, () => expect(statusFacts(c.input)).toEqual(c.expected));
   }
 
   for (const c of cases<{ name: string; events: ChatEvent[]; expected: string[] }>('remembered')) {
