@@ -43,7 +43,7 @@ private const val SHOWN_FILES = 3
 // A paused job run waiting for review, above the composer of its chat (web ReviewCard): the summary, its changed files,
 // then Approve and a menu with Revise and Discard.
 @Composable
-fun ReviewCard(hub: Hub, run: ChatRun) {
+fun RunReview(hub: Hub, run: ChatRun) {
     val now = System.currentTimeMillis()
     val (load, reload) = rememberLoad(run.id) { hub.runDiff(run.id) }
     val diff = load.data

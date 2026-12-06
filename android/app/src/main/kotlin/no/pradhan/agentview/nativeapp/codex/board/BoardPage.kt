@@ -184,7 +184,7 @@ private fun CardStack(s: BoardScope, key: String, cards: List<ItemRow>, modifier
     Column(modifier.dropArea(key, s.drag), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         cards.forEach { c ->
             if (over != null && rest.indexOf(c) == over) DropLine()
-            CardTile(
+            BoardItem(
                 c,
                 s.info[c.id],
                 s.view.fields,
@@ -464,7 +464,7 @@ private fun BoardBody(
 private fun DragGhost(s: BoardScope, origin: Offset) {
     val c = s.drag.card ?: return
     val w = with(LocalDensity.current) { s.drag.width.toDp() }
-    CardTile(
+    BoardItem(
         c,
         s.info[c.id],
         s.view.fields,

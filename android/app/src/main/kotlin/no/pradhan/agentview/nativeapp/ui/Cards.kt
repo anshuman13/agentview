@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -202,4 +204,36 @@ private fun ApprovalText(editing: Boolean, draft: String, text: String, act: Str
     } else {
         Text(text, style = Type.body, color = av.fg)
     }
+}
+
+// A board tile (web ui/Tile.tsx): surface fill, large radius, at least 56dp high, a tap to open and a trailing slot
+// for its More. Lifted while dragged.
+@Composable
+fun Tile(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    lifted: Boolean = false,
+    onClickLabel: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        modifier.fillMaxWidth().defaultMinSize(minHeight = Tokens.sp24 + Tokens.sp4).clip(
+            RoundedCornerShape(Tokens.radiusLg)
+        ).background(if (lifted) av.selected else av.surface)
+            .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+            .padding(start = Tokens.sp8),
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = Tokens.sp8), content = content)
+        trailing?.invoke()
+    }
+}
+
+// A row's leading icon on a square tinted in its colour: the wiki's page and note glyphs (Android only).
+@Composable
+fun IconTile(icon: String, tint: Color, modifier: Modifier = Modifier) = Box(
+    modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(tint.tinted()),
+    contentAlignment = Alignment.Center
+) {
+    AvIcon(icon, null, tint = tint)
 }

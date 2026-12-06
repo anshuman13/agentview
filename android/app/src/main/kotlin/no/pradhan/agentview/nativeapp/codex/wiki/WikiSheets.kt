@@ -1,12 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
@@ -30,6 +25,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.IconTile
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -39,34 +35,14 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.nameHue
-import no.pradhan.agentview.nativeapp.ui.tinted
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 private const val FEED_SHOWN = 5
 private const val REMEMBER_MAX = 400
 
+// A page's leading icon, the colour fixed by its id and the glyph by its section.
 @Composable
-private fun NoteTile() = Box(
-    Modifier.size(
-        Tokens.leadWidth + Tokens.sp2
-    ).clip(RoundedCornerShape(Tokens.radiusSm)).background(av.cKnowledge.tinted()),
-    contentAlignment = Alignment.Center
-) {
-    AvIcon("note", null, tint = av.cKnowledge)
-}
-
-// A coloured tile for a page, the colour fixed by its id and the icon by its section.
-@Composable
-internal fun PageTile(p: Row) {
-    val hue = nameHue(p.id, av)
-    val glyph = pageGlyph(p.str("section"))
-    Box(
-        Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(hue.tinted()),
-        contentAlignment = Alignment.Center
-    ) {
-        AvIcon(glyph, null, tint = hue)
-    }
-}
+internal fun PageIcon(p: Row) = IconTile(pageGlyph(p.str("section")), nameHue(p.id, av))
 
 // Retired pages, newest first, each with Restore (web wiki/WikiIndex.tsx Archived).
 @Composable
@@ -85,7 +61,7 @@ internal fun ArchivedSheet(
                     pageTitle(p),
                     "${p.str("section")?.ifEmpty { null } ?: "Pages"} · Archived ${agoShort(p.updatedAt, now)}",
                     leading = {
-                        PageTile(p)
+                        PageIcon(p)
                     },
                     trailing = if (readOnly) {
                         null
@@ -153,7 +129,7 @@ internal fun NoteRow(r: Row, now: Long, actions: TaskActions, readOnly: Boolean,
         shownTitle(r),
         "${agoText(r.updatedAt, now)} · ${profileLabel(r.profile)}",
         leading = {
-            NoteTile()
+            IconTile("note", av.cKnowledge)
         },
         onClick = if (readOnly) null else ({ onOpen(r) }),
         menu = if (readOnly) {

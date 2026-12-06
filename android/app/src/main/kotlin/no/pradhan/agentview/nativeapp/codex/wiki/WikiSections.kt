@@ -240,7 +240,7 @@ internal fun LazyListScope.pageSections(
                     if (i > 0) Hairline()
                     ListRow(
                         pageTitle(p),
-                        leading = { PageTile(p) },
+                        leading = { PageIcon(p) },
                         onClick = { onOpen(p) },
                         state = if (pageNeedsReview(p, facts)) ({ Badge("Needs review", BadgeTone.Waiting) }) else null,
                         menu = { dismiss ->

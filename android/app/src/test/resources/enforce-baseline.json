@@ -78,14 +78,8 @@
     "chat/WorkScreen.kt": {
         "old-space-token": 1
     },
-    "codex/autopilot/ReviewCard.kt": {
-        "local-part": 1
-    },
     "codex/autopilot/RunsUi.kt": {
         "old-space-token": 2
-    },
-    "codex/board/BoardCard.kt": {
-        "local-part": 1
     },
     "codex/CodexScreen.kt": {
         "old-space-token": 1
@@ -104,9 +98,6 @@
     },
     "codex/tasks/WeekStrip.kt": {
         "old-space-token": 2
-    },
-    "codex/wiki/WikiSheets.kt": {
-        "local-part": 2
     },
     "net/Api.kt": {
         "package-direction": 3

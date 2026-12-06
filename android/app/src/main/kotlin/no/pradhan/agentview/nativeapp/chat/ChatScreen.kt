@@ -24,7 +24,6 @@ import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.build.BuildBar
-import no.pradhan.agentview.nativeapp.chat.build.ReviewCard
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
@@ -32,7 +31,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
 import no.pradhan.agentview.nativeapp.chat.transcript.lastReplyAt
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
 import no.pradhan.agentview.nativeapp.chat.transcript.s
-import no.pradhan.agentview.nativeapp.codex.autopilot.ReviewCard
+import no.pradhan.agentview.nativeapp.codex.autopilot.RunReview
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
 import no.pradhan.agentview.nativeapp.codex.autopilot.buildHead
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -255,7 +254,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
                 )
             }
         }
-        run?.let { if (it.kind == "job" && it.review == "pending") ReviewCard(hub, it) }
+        run?.let { if (it.kind == "job" && it.review == "pending") RunReview(hub, it) }
         if (session?.readOnly == true) {
             EmptyState("Folder missing: this chat is read-only")
         } else {

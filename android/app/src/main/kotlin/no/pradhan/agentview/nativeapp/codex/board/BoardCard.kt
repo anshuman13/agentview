@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.board
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,19 +9,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -39,6 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.Progress
 import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.Tile
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -169,11 +164,11 @@ interface CardOps {
     fun remove(card: ItemRow)
 }
 
-// A card: surface on the page, 16dp padding, at least 56dp high; the repo as the context line, the state icon and a
-// two-line title, the meta row, and a trailing More. A long press picks it up (the drag modifier comes from the page).
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+// A card on the ui Tile: the repo as the context line, the state icon and a two-line title, the meta row, and a
+// trailing More. A long press picks it up (the drag modifier comes from the page).
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CardTile(
+internal fun BoardItem(
     card: ItemRow,
     info: CardInfo?,
     fields: List<Field>,
@@ -183,49 +178,46 @@ internal fun CardTile(
     modifier: Modifier = Modifier,
     lifted: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(Tokens.radiusLg)
     val meta = META_ORDER.filter { it in fields && hasMeta(it, card, info) }
-    Row(
-        modifier.fillMaxWidth().defaultMinSize(minHeight = Tokens.sp24 + Tokens.sp4).clip(shape)
-            .background(if (lifted) av.selected else av.surface)
-            .clickable(role = Role.Button, onClickLabel = "Open") { act.open(card) }
-            .padding(start = Tokens.sp8),
+    val open = remember { mutableStateOf(false) }
+    Tile(
+        { act.open(card) },
+        modifier,
+        lifted = lifted,
+        onClickLabel = "Open",
+        trailing = { MoreButton(expanded = open) { dismiss -> CardMenu(card, readOnly, act, dismiss) } },
     ) {
-        Column(Modifier.weight(1f).padding(vertical = Tokens.sp8)) {
-            if (context != null) {
-                Text(context, style = Type.meta, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                Box(Modifier.height(Tokens.sp12), contentAlignment = Alignment.Center) {
-                    AvIcon(card.column.icon, card.column.label, Tokens.icon, tint = av.fgMuted)
-                }
-                Text(
-                    card.title?.ifBlank { null } ?: "Untitled",
-                    style = Type.body,
-                    color = av.fg,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (meta.isNotEmpty()) {
-                FlowRow(
-                    Modifier.padding(top = Tokens.sp4),
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
-                    verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
-                    maxLines = 2
-                ) { meta.forEach { MetaFor(it, card, info) } }
-            }
-            if (Field.Created in fields) {
-                Text(
-                    "Created ${created(card.toCard().made)}",
-                    Modifier.padding(top = Tokens.sp4),
-                    style = Type.meta,
-                    color = av.fgMuted
-                )
-            }
+        if (context != null) {
+            Text(context, style = Type.meta, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        val open = remember { mutableStateOf(false) }
-        MoreButton(expanded = open) { dismiss -> CardMenu(card, readOnly, act, dismiss) }
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Box(Modifier.height(Tokens.sp12), contentAlignment = Alignment.Center) {
+                AvIcon(card.column.icon, card.column.label, Tokens.icon, tint = av.fgMuted)
+            }
+            Text(
+                card.title?.ifBlank { null } ?: "Untitled",
+                style = Type.body,
+                color = av.fg,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (meta.isNotEmpty()) {
+            FlowRow(
+                Modifier.padding(top = Tokens.sp4),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
+                verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
+                maxLines = 2
+            ) { meta.forEach { MetaFor(it, card, info) } }
+        }
+        if (Field.Created in fields) {
+            Text(
+                "Created ${created(card.toCard().made)}",
+                Modifier.padding(top = Tokens.sp4),
+                style = Type.meta,
+                color = av.fgMuted
+            )
+        }
     }
 }
 
