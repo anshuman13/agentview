@@ -725,7 +725,7 @@ button.as-check:hover {
   font-size: var(--text-meta);
 }
 .as-nav .as-nav-scan .as-scan-now:disabled {
-  opacity: 0.6;
+  opacity: var(--disabled);
 }
 .as-nav-sync.busy .as-dot {
   background: var(--accent);
@@ -1285,7 +1285,7 @@ textarea.as-draft-text {
   cursor: pointer;
 }
 .as-quick-send:disabled {
-  opacity: 0.4;
+  opacity: var(--disabled);
 }
 /* Priority flags and tags, coloured like TickTick's: high red, medium orange, low blue. */
 .as-flag {

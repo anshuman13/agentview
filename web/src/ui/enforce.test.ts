@@ -30,6 +30,7 @@ export const RULES = [
   'css-duration', // literal duration in transition or animation: use --t-quick, --t-open or the motion tokens
   'css-z', // numeric z-index: use --z-*
   'css-part-padding', // horizontal padding on a ListRow, SectionHeader or SegmentedControl: they apply --pane-inset
+  'css-opacity', // a raw opacity on a disabled state: use var(--disabled)
 ] as const;
 
 const walk = (dir: string, keep: (name: string) => boolean, skipDir = (_: string) => false): string[] =>
@@ -126,6 +127,13 @@ export function scanCss(css: string): Record<string, number> {
     const sels = m[1].split(',').map((s) => s.trim().replace(/:[\w-]+(?:\([^()]*\))?/g, ''));
     if (sels.some((s) => PART.test(s))) add('css-part-padding');
   }
+  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    if (
+      !/^\s*@/.test(m[1]) &&
+      /:disabled|\[(?:aria-)?disabled|[.-]disabled(?![\w-])/.test(m[1].replace(/:not\([^()]*\)/g, '')) &&
+      /(?:^|;)\s*opacity\s*:(?!\s*var\(--disabled\)\s*(?:;|$))/.test(m[2])
+    )
+      add('css-opacity');
   for (const m of text.matchAll(/([^{}]+)\{/g))
     if (!/^\s*@/.test(m[1]))
       add(
@@ -249,12 +257,14 @@ it('every rule id fires on a sample', () => {
     .c { color: #abc; background: white; border-color: transparent currentColor; outline-color: var(--green); background: hsl(1 2% 3%); }
     .d { transition: opacity 120ms ease; transition: opacity var(--t-quick); animation: spin 1s linear infinite; transition-delay: 0s; z-index: 10; z-index: var(--z-menu); }
     .x .lr, .y { padding-left: 0; } .sh-head:hover { padding: 0; } .lr .z { padding: 0; } .lr { --pane-inset: 0; padding-top: 0; }
+    .e:disabled { opacity: 0.5; } .f-disabled { opacity: var(--disabled); } .g:hover:not(:disabled) { opacity: 0.8; }
   `);
   expect(css).toEqual({
     'css-colour': 4,
     'css-duration': 2,
     'css-old-class': 2,
     'css-old-token': 3,
+    'css-opacity': 1,
     'css-part-padding': 3,
     'css-px': 3,
     'css-radius': 1,

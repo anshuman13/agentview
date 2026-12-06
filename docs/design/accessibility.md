@@ -32,6 +32,12 @@ example: contrast-faint
   including its actions. The Android app keeps 48dp touch targets.
 - Right-click is never the only route to an action: the same action sits in the row's More menu.
 
+## Disabled
+- A disabled control or row is drawn at `--disabled` (0.4) opacity, set by the `ui` part; feature CSS never sets its
+  own opacity on a disabled state (the `css-opacity` enforce rule).
+- Hide an action that cannot apply here (no Merge on a closed PR). Keep an action that can apply once something
+  changes, disabled, with a Tooltip saying why ("Add a message to commit").
+
 ## Reduced motion
 - Every transition and animation sits in `prefers-reduced-motion: no-preference` or under the global override in
   base.css. See [Motion](motion-usage.md).

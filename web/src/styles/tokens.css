@@ -94,6 +94,7 @@
   --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 24px 64px -8px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.45);
   --scrim-strong: rgba(0, 0, 0, 0.55);
+  --disabled: 0.4; /* opacity of every disabled control and row */
 
   --motion-duration: 250ms;
   --motion-ease-out: cubic-bezier(0.3, 0, 1, 1);

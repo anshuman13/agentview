@@ -250,7 +250,7 @@ one-line dimmed hint on the left, a value and the control (children) at the end.
 ### Button
 `<Button variant small icon loading href target>` (`ui/Button.tsx`, `.bt`): `primary` (`--accent-fill`), `secondary`
 (`--list-selected`, the default), `ghost` or `danger`; 26px with 12px text and 4px 8px padding, 22px `small`. Hover
-fades in over `--t-quick` on `--curve`, pressed is one step darker, disabled 0.4, `loading` spins the icon and disables
+fades in over `--t-quick` on `--curve`, pressed is one step darker, disabled `--disabled` (0.4), `loading` spins the icon and disables
 it, `href` renders a link with the button look. One primary per view.
 `<SplitButton label icon onClick menu>` is a primary Button with a chevron that opens a Menu of related actions,
 anchored to the whole split (Source control's Commit). `ShowAll` and `ShowToggle` are the small ghost "Show all N"
@@ -259,7 +259,7 @@ and fold buttons; `Pressable` is an unstyled button for custom tiles (`.tile`).
 ### IconButton
 `<IconButton icon label toolbar on spin href>` (`.ib`): a 16px codicon in a 20px box (rows) or 22px (`toolbar`),
 transparent until hover, which fades in an `--fg` layer at 10% over `--t-quick` (16% pressed); `on` marks a toggled
-toolbar button; disabled 0.4. The label is the accessible name and always the Tooltip, so feature code needs no
+toolbar button; disabled `--disabled`. The label is the accessible name and always the Tooltip, so feature code needs no
 `title=`. `<CopyButton text>` turns into a check and "Copied" for `COPIED_MS` (1200ms) and toasts only on failure.
 
 ### SegmentedControl
@@ -314,7 +314,7 @@ between two values (that is a SegmentedControl).
 `components/menus.css`): `popover="manual"` in the top layer, placed in script (`placeMenu`: below with left edges
 aligned, above only when it does not fit, right-aligned when it does not fit to the right, kept 2px inside the
 viewport), on `--surf-overlay` with a 1px border, `--shadow-md` and `--r-menu`. Items are 26px (`--h-control`) with 4px side margins
-and `--r-control`, `--overlay-hover` on hover and keyboard focus, the shortcut in 12px at 0.7, disabled 0.4; a danger
+and `--r-control`, `--overlay-hover` on hover and keyboard focus, the shortcut in 12px at 0.7, disabled `--disabled`; a danger
 item is last, in `--err`. It fades and scales from 0.97 at the trigger corner over `--t-open`, not when opened by
 keyboard, and focuses its first item only when opened by keyboard (`lastInputWasKeyboard`). Arrows, Home, End and
 type-ahead move; Esc closes and refocuses the trigger; a press outside closes. `MoreMenu` is the kebab IconButton with

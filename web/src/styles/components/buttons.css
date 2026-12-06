@@ -26,6 +26,7 @@ button:where(.ui-pressable) {
 }
 .ui-pressable:disabled {
   cursor: default;
+  opacity: var(--disabled);
 }
 .ui-pressable-link {
   color: var(--accent-text);
