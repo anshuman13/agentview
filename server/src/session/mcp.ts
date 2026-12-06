@@ -2,6 +2,8 @@ import { errText } from '../../../shared/util.js';
 import { log } from '../log.js';
 import type { AgentSession } from './session.js';
 
+const PICKUP_LIMIT_MS = 5000;
+
 export class Mcp {
   constructor(private s: AgentSession) {}
 
@@ -18,11 +20,20 @@ export class Mcp {
     await this.refresh();
   }
 
+  // A prompt waits for this, so a hung MCP request must not hold it (or the prompts behind it) for long.
   async pickUpConnectors() {
-    try {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<'late'>((r) => (timer = setTimeout(r, PICKUP_LIMIT_MS, 'late')));
+    const pickup = (async () => {
       if (await this.s.driver.pickUpConnectors?.().catch(() => false)) await this.refresh();
+    })();
+    try {
+      if ((await Promise.race([pickup, late])) === 'late')
+        log('mcp', `connector pickup in chat ${this.s.id} took over ${PICKUP_LIMIT_MS} ms, sending anyway`);
     } catch (err) {
       log('mcp', `connector refresh failed in chat ${this.s.id}`, err);
+    } finally {
+      clearTimeout(timer);
     }
   }
 

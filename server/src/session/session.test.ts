@@ -2075,6 +2075,23 @@ describe('connector check before a prompt', () => {
     down.mockRestore();
   });
 
+  it('sends both prompts when the connector pickup never answers', async () => {
+    vi.useFakeTimers();
+    const down = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const { s } = fakeSession();
+      Object.assign(s.driver, { pickUpConnectors: () => new Promise<boolean>(() => undefined) });
+      const sent = vi.spyOn(s, 'sendPrompt').mockImplementation(() => undefined);
+      void s.prompt('one');
+      void s.prompt('two');
+      await advanceTimersByTimeAsync(10_000);
+      expect(sent.mock.calls.map((c) => c[0])).toEqual(['one', 'two']);
+    } finally {
+      down.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('shows Not sent when a prompt command throws', async () => {
     const { s } = fakeSession();
     vi.spyOn(s, 'prompt').mockRejectedValue(new Error('boom'));

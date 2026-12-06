@@ -83,7 +83,9 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-06: a prompt to an idle Claude chat waits on an MCP status request with no time limit
 
-- Status: `suspicion`, code read; a hung `mcpServerStatus` was not reproduced.
+- Status: `confirmed` (unit test), fixed. A unit test in `server/src/session/session.test.ts` with a driver whose
+  `pickUpConnectors` never resolves saw neither prompt sent; the pickup in `server/src/session/mcp.ts` now races 5 s
+  and logs when it runs late.
 - Harm: `wrong result`. Each prompt chains on `pickUpConnectors`, which awaits `mcpServerStatus` and then each
   `reconnectMcpServer` in turn, untimed (only the connector lookup has a 3 s race). If one hangs, this prompt and every
   later one in the chat wait forever behind the same promise chain, with no message.
@@ -91,7 +93,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 - Where: `server/src/session/prompts.ts:30`, `server/src/agent/claude/mcp/mcpControl.ts:32` and `:40`.
 - Reproduce: unit test with a driver whose `pickUpConnectors` never resolves: the second prompt is never sent.
 - Fix: race the whole connector pickup against a few seconds, as `connectorStatus` already is, and send the prompt
-  either way.
+  either way. Done: 5 s, with a log line when the pickup is late.
 
 ### SR-07: two hosts starting together on a stale socket can both end up serving
 

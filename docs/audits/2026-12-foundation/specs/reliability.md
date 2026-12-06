@@ -40,7 +40,7 @@ binary (DESK-17).
 
 - Notarisation and signing (DESK-16), which needs a developer account decision.
 - Window state memory (DESK-09).
-- The server host suspicions SR-06 to SR-08 (SR-05 was confirmed and fixed).
+- The server host suspicions SR-07 and SR-08 (SR-05 and SR-06 were confirmed and fixed).
 
 ## Touches
 
