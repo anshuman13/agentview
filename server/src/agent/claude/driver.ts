@@ -92,7 +92,7 @@ export class ClaudeDriver implements AgentDriver {
   private openrouter: boolean;
   readonly unattended: boolean;
   dirs: string[];
-  private lean = false;
+  lean = false;
   // An interrupt was sent during this turn (Stop, Send now, a steer).
   private interrupting = false;
 

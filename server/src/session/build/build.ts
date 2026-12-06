@@ -160,6 +160,15 @@ export class BuildLoop {
     void this.s.interrupt();
   }
 
+  // The agent process died during a build turn: the step is sent again once, a second exit waits for you.
+  exited() {
+    const run = this.run;
+    if (run?.state !== 'running') return;
+    this.stalls++;
+    if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: FAILED });
+    this.send(STALL_RETRY);
+  }
+
   // After a restart: a run that was between steps sends its next one.
   kick() {
     const run = this.run;
@@ -272,7 +281,8 @@ export class BuildLoop {
     const { usage, account, capabilities, provider = 'claude' } = this.s.state.session;
     if (!usage?.fiveHour) return null;
     const label = limitLabel(provider, account);
-    if (!capabilities?.subagents)
+    // A lean build task has no Agent tool, so it works alone.
+    if (!capabilities?.subagents || this.s.driver.lean)
       return {
         pct: usage.fiveHour.pct,
         resetsAt: usage.fiveHour.resetsAt,

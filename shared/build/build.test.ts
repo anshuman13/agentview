@@ -190,7 +190,7 @@ describe('taskBrief', () => {
   it('names the provider of a Codex round and the account of a Claude one', () => {
     const u = { pct: 20, resetsAt: at(12, 30), perAgent: null, weekPct: null, solo: true };
     expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('codex', 'main') }, now)).toContain(
-      ' Codex 5-hour usage 20%, resets 12:30 (30 min), no helper agents on this provider:',
+      ' Codex 5-hour usage 20%, resets 12:30 (30 min), no helper agents in build tasks:',
     );
     expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('claude', 'main') }, now)).toContain(
       ' Claude Account 1 5-hour usage 20%',

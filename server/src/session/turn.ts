@@ -136,6 +136,7 @@ export class Turn {
   // The agent process is gone; its queued input went with it, but the events stay.
   exited() {
     const s = this.s;
+    const midTurn = s.state.session.running;
     s.review.finish();
     s.waiting.requeuePending();
     this.expectTurn = false;
@@ -156,5 +157,6 @@ export class Turn {
     // Queued messages are not lost with the process; the first one starts a fresh CLI.
     s.waiting.dequeue();
     s.log.orphanRunning();
+    if (midTurn && !s.closed) s.build.exited();
   }
 }

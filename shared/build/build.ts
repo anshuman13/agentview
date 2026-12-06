@@ -125,7 +125,7 @@ function usageBrief(u: BuildUsage, now: number) {
   const mins = minsTo(u, now);
   const reset = u.resetsAt === null || mins === null ? '' : `, resets ${hhmm(u.resetsAt)} (${Math.round(mins)} min)`;
   const rate = u.solo
-    ? 'no helper agents on this provider'
+    ? 'no helper agents in build tasks'
     : u.perAgent === null
       ? `no measured rate yet, assuming ${DEFAULT_AGENT_RATE} pts/min per agent`
       : `about ${u.perAgent.toFixed(1)} pts/min per agent`;
