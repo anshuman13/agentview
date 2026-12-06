@@ -1,3 +1,4 @@
+import { gitEnv } from '../../../testing.js';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync } from 'node:fs';
 import os from 'node:os';
@@ -516,20 +517,12 @@ describe('routes', () => {
       it('makes a jobs/ git worktree and starts the job op', async () => {
         const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'jobs-')));
         const repo = path.join(root, 'repo');
-        execFileSync('git', ['init', '-q', '-b', 'main', repo]);
-        execFileSync('git', [
-          '-C',
-          repo,
-          '-c',
-          'user.name=t',
-          '-c',
-          'user.email=t@t',
-          'commit',
-          '-q',
-          '--allow-empty',
-          '-m',
-          'init',
-        ]);
+        execFileSync('git', ['init', '-q', '-b', 'main', repo], { env: gitEnv() });
+        execFileSync(
+          'git',
+          ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'init'],
+          { env: gitEnv() },
+        );
         mocks.isWorkspaceRepo.mockReturnValue(true);
         const req = vi.fn(async () => 'chat9');
         const r = await start({ host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>, repo);
@@ -537,7 +530,9 @@ describe('routes', () => {
         expect(r.json.branch).toMatch(/^jobs\/fix-the-flaky-test-\d{8}$/);
         const dir = path.join(root, '.tries', `repo-${r.json.branch.split('/')[1]}`);
         expect(existsSync(dir)).toBe(true);
-        expect(execFileSync('git', ['-C', dir, 'branch', '--show-current']).toString().trim()).toBe(r.json.branch);
+        expect(execFileSync('git', ['-C', dir, 'branch', '--show-current'], { env: gitEnv() }).toString().trim()).toBe(
+          r.json.branch,
+        );
         expect(req).toHaveBeenCalledWith({
           op: 'job',
           cwd: dir,

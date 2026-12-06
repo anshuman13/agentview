@@ -18,6 +18,10 @@ mkdirSync(process.env.HOME, { recursive: true });
 // Bun reads HOME once at startup.
 os.homedir = () => process.env.HOME!;
 writeFileSync(process.env.AGENTVIEW_SETTINGS, JSON.stringify({ personalRoot: '~/workspace_personal' }));
+// A git hook sets these for the repo being pushed. Bun.spawn passes the starting environment to git whatever
+// process.env says, so the code under test would act on that repo: refuse to run instead.
+const gitVars = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'].filter((key) => process.env[key]);
+if (gitVars.length) throw new Error(`Unset ${gitVars.join(', ')} before running tests: git would act on that repo`);
 // No test reaches the live hub.
 process.env.ASSISTANT_HUB = 'http://127.0.0.1:1';
 process.env.CLAUDE_CONFIG_DIR = path.join(dir, 'claude');

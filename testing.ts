@@ -60,3 +60,10 @@ export async function waitFor<T>(check: () => T | Promise<T>, { timeout = 1000, 
     }
   }
 }
+
+// The environment for git in a temp repo: without the variables a git hook sets, which would point git at this repo.
+export function gitEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete env[key];
+  return env;
+}

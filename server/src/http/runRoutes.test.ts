@@ -1,3 +1,4 @@
+import { gitEnv } from '../../../testing.js';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -129,7 +130,7 @@ describe('nested repositories', () => {
   it('never runs a nested repo filter, and approve refuses the worktree', async () => {
     const nested = path.join(fixture.dir, 'a', 'sub');
     mkdirSync(path.dirname(nested));
-    execFileSync('git', ['init', '-q', nested]);
+    execFileSync('git', ['init', '-q', nested], { env: gitEnv() });
     const marker = path.join(fixture.root, 'marker');
     sh(nested, 'config', 'filter.evil.clean', `touch ${marker}; cat`);
     writeFileSync(path.join(nested, '.gitattributes'), '* filter=evil\n');

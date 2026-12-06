@@ -3,6 +3,7 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { ChatRun } from '../../../shared/protocol.js';
+import { gitEnv } from '../../../testing.js';
 
 Object.assign(process.env, {
   GIT_AUTHOR_NAME: 't',
@@ -12,7 +13,7 @@ Object.assign(process.env, {
 });
 
 export const sh = (cwd: string, ...args: string[]) =>
-  execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe' }).toString();
+  execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe', env: gitEnv() }).toString();
 
 // A temp repo with no remote, whose origin/main is its first commit, and a jobs/ worktree on a new branch; a job run for it.
 export function jobRepo() {
@@ -20,7 +21,7 @@ export function jobRepo() {
   const repo = path.join(root, 'repo');
   const dir = path.join(root, 'wt');
   const branch = 'jobs/test-1';
-  execFileSync('git', ['init', '-q', '-b', 'main', repo]);
+  execFileSync('git', ['init', '-q', '-b', 'main', repo], { env: gitEnv() });
   sh(repo, 'commit', '-q', '--allow-empty', '-m', 'init');
   sh(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   sh(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');

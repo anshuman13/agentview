@@ -1,3 +1,4 @@
+import { gitEnv } from '../../../testing.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
@@ -7,7 +8,7 @@ import { jobRepo, sh as repoSh } from './testRepo.js';
 import { gitRoute, gitStatus, parseStatus, parseLog, parseNumstat } from './git.js';
 
 const repo = mkdtempSync(path.join(os.tmpdir(), 'agentview-git-'));
-const sh = (...args: string[]) => execFileSync('git', args, { cwd: repo });
+const sh = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: gitEnv() });
 sh('init', '-q', '-b', 'main');
 sh('config', 'user.email', 't@t');
 sh('config', 'user.name', 't');

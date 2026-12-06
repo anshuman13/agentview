@@ -1,3 +1,4 @@
+import { gitEnv } from '../../../testing.js';
 import {
   mkdirSync,
   mkdtempSync,
@@ -144,7 +145,7 @@ describe('searchFiles', () => {
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
   it('finds path:line hits, case-insensitive, without ignored files', async () => {
-    execFileSync('git', ['init', '-q'], { cwd: tmp });
+    execFileSync('git', ['init', '-q'], { cwd: tmp, env: gitEnv() });
     const { hits, more } = await searchFiles(tmp, 'needle');
     expect(more).toBe(false);
     expect(hits).toEqual([

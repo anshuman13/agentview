@@ -1,3 +1,4 @@
+import { gitEnv } from '../../../testing.js';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -101,7 +102,7 @@ describe('canRemove', () => {
 });
 
 describe('removeHelperWorktree', () => {
-  const sh = (cwd: string, cmd: string) => Bun.spawnSync(['sh', '-c', cmd], { cwd }).exitCode;
+  const sh = (cwd: string, cmd: string) => Bun.spawnSync(['sh', '-c', cmd], { cwd, env: gitEnv() }).exitCode;
   const repo = () => {
     const dir = path.join(os.tmpdir(), `helper-wt-${Math.random().toString(36).slice(2)}`);
     mkdirSync(dir, { recursive: true });
