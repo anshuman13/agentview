@@ -23,8 +23,8 @@ binary (DESK-17).
   with Retry, and hides when the stream is back. Done (first slice of DESK-12, every client, `Unreachable.tsx`);
   starting the server from the window is still open.
 - Quit asks the server to shut down the host cleanly (so `restore.json` is written), then waits for the pids with a
-  deadline before killing them. The wait and kill half is done (`stopGroup` in `app/menubar/Health.swift`); asking
-  the host to shut down is still open.
+  deadline before killing them. Done: `stopGroup` in `app/menubar/Health.swift` for the server and relay, and
+  `stopHost` sends the host's pid from `host-<port>.sock.pid` SIGTERM first, then its group.
 - `scripts/start.sh` reloads the launchd job when its `Program` is not the current repo's binary.
 
 ## Acceptance criteria
@@ -36,7 +36,8 @@ binary (DESK-17).
 4. The desktop window shows the no-server panel within 10 seconds of the sandbox server stopping (e2e stub test). Done:
    `web/e2e/offline.e2e.ts`.
 5. After Quit, `pgrep -f agent-host` finds nothing within 10 seconds and `restore.json` has a fresh mtime (named check
-   in the sandbox).
+   in the sandbox). Done: `scripts/audit/sandbox.sh quit <dir>` runs Quit's order and matches the host by the sandbox
+   project path (the host's command line is `bun .../host/main.ts <project>`, so `agent-host` never matched).
 6. Running `scripts/start.sh` from a second clone repoints the launchd job (named check with `launchctl print`). Done
    for DESK-17: `scripts/barJob.test.ts` covers the decision with a fake `launchctl`; the live second-clone run is
    still to do.

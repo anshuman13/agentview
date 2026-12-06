@@ -292,8 +292,7 @@ live Mac.
 
 ### DESK-14: Quit stops the server but leaves the agent host and its CLI processes running, and its own kill never fires
 
-- Status: `confirmed`, code read end to end for both halves. Second half (the dead SIGKILL) fixed: see the fix line.
-  The first half (the detached host survives Quit) stays open in [specs/reliability.md](specs/reliability.md).
+- Status: `confirmed`, code read end to end for both halves. Both halves fixed: see the two fix lines.
 - Harm: `wrong result`. Two separate things go wrong on Quit. First, `stop()` kills only the API server's and relay's
   process groups; the agent host is spawned `detached: true` into its own group on purpose, so it survives, together
   with every Claude and Codex CLI process it owns. After Quit, those keep running turns and writing to transcripts
@@ -318,7 +317,14 @@ live Mac.
 - Fixed (second half): `applicationWillTerminate` calls `Child.stopNow()`, which uses `stopGroup` in
   `app/menubar/Health.swift`: SIGTERM to the group, poll the pid (`waitpid` with `WNOHANG`, then `kill(p, 0)`) up to
   5 s, then SIGKILL the group synchronously. The old `stop()` with its `asyncAfter` is deleted. `app/menubar/check.sh`
-  runs it against a child that traps SIGTERM (it failed first with the SIGKILL removed). The host half is still open.
+  runs it against a child that traps SIGTERM (it failed first with the SIGKILL removed).
+- Fixed (first half): the serving host writes its pid to `host-<port>.sock.pid` (`server/src/host/pidFile.ts`,
+  removed in `saveAndExit` only when it still names that host; e9328a5fb), and `applicationWillTerminate` calls `stopHost`, which
+  checks the pid is still `host/main.ts` and runs `stopGroup(pid, within: 5, leaderFirst: true)`: SIGTERM to the host
+  alone so it writes `restore.json`, then SIGTERM to its group (the CLIs) once it left, or SIGKILL at the deadline.
+  `pidFile.test.ts` and a new `check.sh` case (a saving leader with a member that outlives it) failed first. Named
+  check `scripts/audit/sandbox.sh quit <dir>`: nothing names the sandbox project within 10 s, `restore.json` written
+  by the SIGTERM, pid file removed (passed).
 
 ### DESK-15: the server and relay logs the menu bar app writes grow without limit and are never backed up or trimmed
 
