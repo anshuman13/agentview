@@ -78,7 +78,14 @@ export function Findings({ target }: { target: string }) {
   const cwd = useStore((s) => s.session.cwd);
   // A chat in another repo clears the findings, so fetch that repo's.
   useEffect(() => {
-    fetchFindings(target).then(setFindings, () => {});
+    let live = true;
+    fetchFindings(target).then(
+      (r) => live && setFindings(r),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
   }, [target, cwd]);
   if (!review) return null;
   const open = (f: Finding) => setUi({ openFile: f.file, openLine: f.line, follow: false });

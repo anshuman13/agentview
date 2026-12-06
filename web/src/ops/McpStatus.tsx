@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import type { ChatEvent } from '../../../shared/protocol';
 import { getState, useStore } from '../app/store';
 import { Button, IconButton, EmptyState, LoadingBar, Menu, MenuItem, MenuSeparator, SearchBox } from '../ui';
 import { Icon } from '../ui/Icon';
@@ -37,6 +38,17 @@ import '../styles/features/meetings.css';
 import '../styles/features/mcp.css';
 
 const FILTER = 'agentview.mcp.filter';
+const toolKeys = new WeakMap<readonly ChatEvent[], string>();
+
+function toolKeyOf(events: readonly ChatEvent[]): string {
+  let key = toolKeys.get(events);
+  if (key === undefined) {
+    const n = events.reduce((n, e) => n + (e.kind === 'tool_use' || e.kind === 'tool_result' ? 1 : 0), 0);
+    key = `${events[0]?.id}:${n}`;
+    toolKeys.set(events, key);
+  }
+  return key;
+}
 const ALL: McpFilter = { show: 'all', where: 'all' };
 
 // The funnel menu of Claude's Connectors page: what to show, then where it comes from, each with a count and a check on the current one.
@@ -151,10 +163,7 @@ export function McpPage() {
   const account = useStore((s) => s.session.account);
   const id = useStore((s) => s.session.id);
   const provider = useStore((s) => s.session.provider);
-  const toolKey = useStore(
-    (s) =>
-      `${s.events[0]?.id}:${s.events.reduce((n, e) => n + (e.kind === 'tool_use' || e.kind === 'tool_result' ? 1 : 0), 0)}`,
-  );
+  const toolKey = useStore((s) => toolKeyOf(s.events));
   const connectors = useCan('connectors');
   const { probed, busy, at, error, groups: connectorGroups, load, toggle } = useMcpProbe(account, id, connectors);
   const { groups, setGroup } = useMcpGroups();

@@ -89,7 +89,14 @@ export function ReviewCard({ run }: { run: ChatRun }) {
   useEffect(() => {
     setFailed(false);
     setDiff(null);
-    void fetchRunDiff(run.id).then(setDiff, () => setFailed(true));
+    let live = true;
+    void fetchRunDiff(run.id).then(
+      (d) => live && setDiff(d),
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+    };
   }, [run.id, tries]);
   const last = run.rounds.at(-1);
   const meta = (
