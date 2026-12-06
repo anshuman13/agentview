@@ -64,6 +64,10 @@
   },
   "overrides": [
     {
+      "includes": ["web/src/**"],
+      "linter": { "domains": { "react": "recommended" } }
+    },
+    {
       "includes": ["server/src/**", "assistant/src/**", "!**/*.test.ts", "!server/src/log.ts"],
       "linter": { "rules": { "suspicious": { "noConsole": "error" } } }
     },

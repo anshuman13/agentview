@@ -355,7 +355,7 @@ export function Diff({ a, b, path }: { a: string; b: string; path?: string }) {
     j = 0;
   const code = lines.slice(0, MAX_LINES).map(([t, l]) => {
     const h = t === '+' ? hb?.[j++] : t === '-' ? ha?.[i++] : (j++, ha?.[i++]);
-    return h && h.map((s) => s.text).join('') === l ? <Spans line={h} /> : l;
+    return h && h.map((s) => s.text).join('') === l ? <Spans key="h" line={h} /> : l;
   });
   return (
     <pre className="pd-diff">
