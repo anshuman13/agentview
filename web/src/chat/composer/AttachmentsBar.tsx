@@ -1,4 +1,4 @@
-import { Button } from '../../ui';
+import { IconButton, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { markChip } from './composerLogic';
 import { elementChip, type PickedElement } from '../../../../shared/chat/elementPick';
@@ -6,13 +6,26 @@ import { commentChip, type LineComment } from '../../../../shared/text/lineComme
 
 type Props = { marks: string[]; remove: (i: number) => void; elements: PickedElement[]; drop: (i: number) => void; comments: LineComment[]; dropComment: (i: number) => void };
 
+// One attachment in the composer, after Claude desktop's chip: icon and name on one line, the name cut at the end
+// with the full text in a tooltip, and a 20px remove button.
+function AttachmentChip({ icon, name, full, label, onRemove, code }: { icon: string; name: string; full: string; label: string; onRemove: () => void; code?: boolean }) {
+  return (
+    <span className="cp-chip">
+      <Icon name={icon} />
+      <Tooltip text={full} whenTruncated={full === name}>
+        <span className={code ? 'cp-chip-name code' : 'cp-chip-name'}>{name}</span>
+      </Tooltip>
+      <IconButton icon="close" label={label} onClick={onRemove} />
+    </span>
+  );
+}
+
 // A picked page element: hovering or focusing the chip shows the crop of the page, the selector and the text.
 function ElementChip({ el, drop }: { el: PickedElement; drop: () => void }) {
+  const name = elementChip(el);
   return (
     <span className="cp-el">
-      <Button small icon="inspect" aria-label={`Remove element ${elementChip(el)}`} onClick={drop}>
-        <span className="cp-el-name">{elementChip(el)}</span><Icon name="close" small />
-      </Button>
+      <AttachmentChip icon="inspect" name={name} full={name} label={`Remove element ${name}`} onRemove={drop} code />
       <span className="cp-el-card" role="tooltip">
         {el.shot && <img src={`data:image/jpeg;base64,${el.shot}`} alt="" />}
         <code>{el.selector}</code>
@@ -28,17 +41,11 @@ export function AttachmentsBar({ marks, remove, elements, drop, comments, dropCo
     <div className="cp-uses">
       {elements.map((el, i) => <ElementChip key={`el${i}${el.selector}`} el={el} drop={() => drop(i)} />)}
       {comments.map((c, i) => (
-        <Button small key={`c${i}${c.path}${c.line}`} icon="comment" title={c.text} aria-label={`Remove comment on ${c.path}:${c.line}`} onClick={() => dropComment(i)}>
-          {commentChip(c)}<Icon name="close" small />
-        </Button>
+        <AttachmentChip key={`c${i}${c.path}${c.line}`} icon="comment" name={commentChip(c)} full={c.text} label={`Remove comment on ${c.path}:${c.line}`} onRemove={() => dropComment(i)} />
       ))}
       {marks.map((m, i) => {
         const { kind, path, name } = markChip(m);
-        return (
-          <Button small key={`${i}${m}`} icon={kind === 'Image' ? 'file-media' : 'file'} title={path} aria-label={`Remove ${kind.toLowerCase()} ${name}`} onClick={() => remove(i)}>
-            {name}<Icon name="close" small />
-          </Button>
-        );
+        return <AttachmentChip key={`${i}${m}`} icon={kind === 'Image' ? 'file-media' : 'file'} name={name} full={path} label={`Remove ${kind.toLowerCase()} ${name}`} onRemove={() => remove(i)} />;
       })}
     </div>
   );

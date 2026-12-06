@@ -114,9 +114,21 @@
 .ctx-panel > .ui-menu-item { margin-top: var(--space-4); }
 .ui-menu.sheet.ctx-panel { padding-top: var(--space-12); }
 
+/* Attachment chips: icon and name centred on one line, the 20px remove button inset so the close glyph sits as far
+   from the right edge as the icon from the left. */
+.cp-uses { display: flex; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-8) var(--space-8) 0; }
+.cp-chip {
+  display: inline-flex; align-items: center; gap: var(--space-4); min-width: 0; max-width: 100%; height: var(--h-control);
+  padding: 0 var(--space-4) 0 var(--space-6); border-radius: var(--r-control); background: var(--list-selected); color: var(--fg); font-size: var(--text-body);
+}
+.cp-chip > .codicon.icon { flex: none; font-size: var(--icon); color: var(--fg-muted); }
+.cp-chip-name { min-width: 0; max-width: calc(6 * calc(var(--space-24) + var(--space-16))); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-chip-name.code { font-family: var(--font-code); }
+.cp-chip > .ib { color: var(--fg-muted); }
+.cp-chip > .ib:hover { color: var(--fg); }
+
 /* A page element picked in the browser pane, with its crop on hover or focus. */
-.cp-el { position: relative; display: inline-flex; }
-.cp-el-name { max-width: calc(6 * calc(var(--space-24) + var(--space-16))); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-code); }
+.cp-el { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
 .cp-el-card { display: none; position: absolute; bottom: calc(100% + var(--space-4)); left: 0; z-index: var(--z-popover); width: calc(7 * calc(var(--space-24) + var(--space-16))); flex-direction: column; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surf-overlay); box-shadow: var(--shadow-md); font-size: var(--text-small); color: var(--fg-muted); }
 .cp-el:is(:hover, :focus-within) .cp-el-card { display: flex; }
 .cp-el-card img { max-width: 100%; max-height: calc(4 * calc(var(--space-24) + var(--space-16))); object-fit: contain; align-self: flex-start; border-radius: var(--r-control); }
