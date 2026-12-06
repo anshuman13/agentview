@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { anchorPosition } from './anchor';
 import { describedBy } from './describedBy';
 import { dismissKey, pressedOutside } from './dismiss';
-import { rovingNext } from './roving';
+import { focusAfterRemoval, rovingNext } from './roving';
 import { isTypeKey, typeBuffer } from './typeahead';
 
 describe('rovingNext', () => {
@@ -23,6 +23,14 @@ describe('rovingNext', () => {
     expect(rovingNext('ArrowDown', -1, 4)).toBe(0);
     expect(rovingNext('ArrowUp', -1, 4)).toBe(3);
     expect(rovingNext('ArrowDown', 0, 0)).toBe(-1);
+  });
+});
+
+describe('focusAfterRemoval', () => {
+  it('moves to the next row, else the previous, else the list', () => {
+    expect(focusAfterRemoval(1, 3)).toBe(1);
+    expect(focusAfterRemoval(3, 3)).toBe(2);
+    expect(focusAfterRemoval(0, 0)).toBe(-1);
   });
 });
 

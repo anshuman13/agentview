@@ -3,5 +3,5 @@ export { lastInputWasKeyboard } from './modality';
 export { describedBy, useFieldIds } from './describedBy';
 export { dismissKey, pressedOutside, useDismiss } from './dismiss';
 export { useReturnFocus } from './returnFocus';
-export { rovingNext, useRovingFocus, type Orientation } from './roving';
+export { focusAfterRemoval, rovingNext, useRovingFocus, type Orientation } from './roving';
 export { isTypeKey, letterItem, TYPE_RESET, typeAhead, typeBuffer, useTypeahead } from './typeahead';

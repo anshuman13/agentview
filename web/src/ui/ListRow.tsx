@@ -13,7 +13,7 @@ import { Icon } from './Icon';
 import { Menu } from './overlays/Menu';
 import { IconButton } from './Button';
 import { Tooltip } from './overlays/Tooltip';
-import { isTypeKey, typeAhead, useRovingFocus, useTypeahead } from './a11y';
+import { focusAfterRemoval, isTypeKey, typeAhead, useRovingFocus, useTypeahead } from './a11y';
 import { cx } from './util';
 
 const ROW = '.lr';
@@ -183,8 +183,20 @@ export function RowList({
   const stop = (to: HTMLElement | undefined) => {
     for (const r of rows()) r.tabIndex = r === to ? 0 : -1;
   };
+  const focused = useRef<{ row: HTMLElement; at: number } | null>(null);
   useLayoutEffect(() => {
     const all = rows();
+    const gone = focused.current;
+    if (gone && !gone.row.isConnected) {
+      focused.current = null;
+      const lost = !document.activeElement || document.activeElement === document.body;
+      const at = focusAfterRemoval(gone.at, all.length);
+      if (lost && at >= 0) all[at].focus();
+      else if (lost && box.current) {
+        box.current.tabIndex = -1;
+        box.current.focus();
+      }
+    }
     if (!all.some((r) => r.tabIndex === 0)) stop(all.find((r) => r.classList.contains('selected')) ?? all[0]);
   });
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -220,7 +232,10 @@ export function RowList({
       onKeyDown={key}
       onFocus={(e) => {
         rest.onFocus?.(e);
-        if ((e.target as HTMLElement).matches(ROW)) stop(e.target as HTMLElement);
+        const row = e.target as HTMLElement;
+        if (!row.matches(ROW)) return;
+        stop(row);
+        focused.current = { row, at: rows().indexOf(row) };
       }}
     >
       {children}

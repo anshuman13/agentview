@@ -53,3 +53,9 @@ export function useRovingFocus(
     [box, selector, orientation, wrap],
   );
 }
+
+// The index to focus after the focused row at `at` left a list that now has `count` rows:
+// the next row (now at the same index), else the previous, else -1 for the list itself.
+export function focusAfterRemoval(at: number, count: number): number {
+  return count > 0 ? Math.min(at, count - 1) : -1;
+}
