@@ -32,11 +32,10 @@ or a page puts focus back on what opened it.
 | 1-9 | Pick an answer on the top question card |
 | ⌘Enter | Commit in Source Control |
 | ⌥Enter | Comment on the caret's line in a diff (unified, or the changed side in split view); Enter stages it, Esc closes it, focus goes back to the diff |
-| j / k or arrows | Move between chat rows in Sessions (stops at the ends; with nothing focused j or k focuses the first row unless Tasks or a Reply queue ask is showing); Enter opens |
+| j / k or arrows | Move between chat rows in Sessions (stops at the ends; with nothing focused j or k focuses the first row unless Tasks is showing); Enter opens |
 | ⇧⌘] / ⇧⌘[ | Next or previous open chat (Sessions view), wraps |
 | ⌥⇧↓ / ⌥⇧↑ | Next or previous unread open chat (Done or Needs you) |
 | j / k | Move between tasks in Tasks; Enter or Space opens, Esc closes, x done (or back to open on a done task), s snooze, Delete removes |
-| j / k, Enter, s, x | On a Reply queue ask: move between asks, open the task, send the draft, skip the ask |
 | n | New task for today (opens Tasks from Overview or other Codex pages) |
 | / | Search tasks (on Tasks) |
 

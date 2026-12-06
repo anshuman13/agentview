@@ -62,7 +62,7 @@ export type ItemFields = {
   assignee?: string | null;
   // Minutes before the due time to remind; null is at the due time, -1 is no reminder.
   remind?: number | null;
-  // Epoch ms until which a Reply queue ask is hidden.
+  // Epoch ms until which a snoozed ask is hidden.
   snoozed_until?: number | null;
   // Planning board cards (status card): column, order in it, repo folder, estimate, spec path, linked session ids.
   board?: string | null;

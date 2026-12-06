@@ -147,7 +147,6 @@ import { parseWhen, stripWhen } from './hub/tasks/data/when';
 import { cadenceLine, cadenceOf, moveRule } from './hub/tasks/data/recur';
 import { parseCapture } from './hub/tasks/data/quickAdd';
 import { composeDue, monthCells, quickDays, remindLabel, repeatLabel } from './hub/tasks/data/dateSheet';
-import { needsYou } from './hub/summary/needsYou';
 import { ignoredToday } from './hub/tasks/data/review';
 import { HubError, hubRetry } from './hub/data/hubFetch';
 import type { Brief } from './hub/wiki/data/wiki';
@@ -1934,12 +1933,6 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{ name: string; diff: string; expected: Record<string, string> }>('split-diff')) {
     it(`splitDiff: ${c.name}`, () => expect([...splitDiff(c.diff)]).toEqual(Object.entries(c.expected)));
-  }
-
-  for (const c of cases<{ name: string; text: string; expected: { title: string; url: string | null; why: string }[] }>(
-    'brief-bullets',
-  )) {
-    it(`needsYou: ${c.name}`, () => expect(needsYou(c.text)).toEqual(c.expected));
   }
 
   for (const c of cases<{

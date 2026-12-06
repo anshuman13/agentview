@@ -3,7 +3,6 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import { codexMeetings, useAssistant, useSyncGate } from './data';
 import { ask, askText } from './ask/data/ask';
-import { queued } from './overview/ReplyQueue';
 import { greeting } from './tasks/week/days';
 import { dropOnDay, dropRow as dropRowTo } from './tasks/rowMoves';
 import { STRIP, WeekStrip } from './tasks/week/WeekStrip';
@@ -209,9 +208,8 @@ export function Assistant() {
       start={start}
     />
   );
-  const review = s.review.filter((r) => !queued(r));
   const board = list === 'tasks' && layout === 'board' && query == null && !picked;
-  const empty = !board && !s.overdue.length && days.every((d) => !d.rows.length) && !review.length;
+  const empty = !board && !s.overdue.length && days.every((d) => !d.rows.length) && !s.review.length;
   const showRest = (key: 'later' | 'nodate') => {
     setTasksLayout('list');
     requestAnimationFrame(() =>
@@ -276,7 +274,7 @@ export function Assistant() {
             board={board}
             loading={loading}
             empty={empty}
-            fresh={review}
+            fresh={s.review}
             picked={picked}
             drag={drag}
             act={act}

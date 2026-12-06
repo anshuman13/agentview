@@ -29,7 +29,6 @@ import {
 import { Restarting } from './statusbar/StatusItems';
 import { StatusBar } from './statusbar/StatusBar';
 import { TitleBar } from './TitleBar';
-import { BadgeMount } from './statusbar/BadgeMount';
 import { tauriInvoke } from '../runtime/tauri';
 import { EmbeddedApp, TerminalPanel } from './AppParts';
 import { useWorkbench } from './workbench/useWorkbench';
@@ -88,7 +87,6 @@ export function App() {
       data-codex={active === 'assistant'}
       style={{ '--chat-w': `${chatW}px`, '--sidebar-w': `${sideW}px` } as React.CSSProperties}
     >
-      {tauriInvoke() && <BadgeMount />}
       <TitleBar tauri={!!tauriInvoke()} title={project ?? 'AgentView'} />
       <SwitchedNotice />
       <Restarting />

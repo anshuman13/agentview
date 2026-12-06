@@ -31,7 +31,6 @@ export const OpenChats = prefetch(() => import('../sessions/OpenChats').then((m)
 export const RepoPicker = lazy(() => import('../sessions/pickers/RepoPicker').then((m) => ({ default: m.RepoPicker })));
 export const Sessions = prefetch(() => import('../sessions/Sessions').then((m) => m.Sessions));
 export const AssistantNav = prefetch(() => import('../hub/nav').then((m) => m.AssistantNav));
-export const AssistantCounts = lazy(() => import('../hub/nav').then((m) => ({ default: m.AssistantCounts })));
 export const Assistant = prefetch(() => import('../hub/Codex').then((m) => m.Assistant));
 export const FocusBar = lazy(() => import('../hub/focus').then((m) => ({ default: m.FocusBar })));
 export const Explorer = lazy(() => import('../workspace/files/Explorer').then((m) => ({ default: m.Explorer })));

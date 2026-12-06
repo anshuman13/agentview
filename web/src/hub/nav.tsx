@@ -1,14 +1,10 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useAssistantStore } from './data';
 import { Icon } from '../ui/Icon';
 import { ListRow, MenuItem, MoreMenu, Pressable, RowList, SectionHeader, Tooltip } from '../ui';
 import { areaVar } from '../../../shared/workspace/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, setView, useView, type Filter, type List } from './view';
-import { useMinute, useSplit } from './tasks/split';
-import { rowCounts } from '../app/shell/statusbar/counts';
-import { useNeedsYou } from './NeedsYou';
-import { replyQueue } from './overview/ReplyQueue';
 import { clock } from './tasks/week/time';
 import type { Paused } from './data/sync';
 import type { ScanHealth } from '../../../shared/hub/types';
@@ -162,15 +158,6 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
       </RowList>
     </nav>
   );
-}
-
-export function AssistantCounts() {
-  const s = useSplit();
-  const now = useMinute();
-  const needsYouRows = useNeedsYou(s, now).rows.length;
-  const replyRows = useMemo(() => replyQueue(s.asks, now).length, [s.asks, now]);
-  useEffect(() => rowCounts.patch({ needsYouRows, replyRows }), [needsYouRows, replyRows]);
-  return null;
 }
 
 // The Show filter as one More menu item: each pick moves to the next of All, Work, Personal.

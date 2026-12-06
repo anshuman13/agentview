@@ -1,4 +1,4 @@
-/* Overview rows, groups, reply queue. */
+/* Overview rows and groups. */
 /* Sections are a SectionHeader over flat rows, no card: the header label and the row text share the page's left edge,
    the row colour bleeds the pane inset past it, hover is instant and rows have no dividers. */
 .ov-page section > .sh {
@@ -23,29 +23,6 @@
   flex: none;
   width: var(--icon);
   margin-right: var(--icon-gap);
-}
-.ov-page :is(.ov-ask-under, .ov-confirm) {
-  padding-left: calc(var(--space-8) + var(--space-24));
-}
-.ov-hit {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: top;
-}
-.ov-hit::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.ov-hit:focus-visible {
-  outline: none;
-}
-.ov-hit:focus-visible::after {
-  outline: var(--space-2) solid var(--accent);
-  outline-offset: calc(-1 * var(--space-2));
 }
 .ov-more {
   align-self: flex-start;
@@ -87,14 +64,6 @@
   justify-content: space-between;
   gap: var(--space-6);
 }
-.ov-queue-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-.ov-queue-group {
-  overflow: visible;
-}
 /* An ask row: the ListRow, its always-shown actions after it and any content under both; one hover colour. */
 .ov-ask {
   position: relative;
@@ -131,70 +100,6 @@
 .ov-more {
   position: relative;
   display: inline-flex;
-}
-.ov-ask-under {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: 0 var(--list-pad) var(--space-8);
-  font-size: var(--text-small);
-  line-height: var(--lh-snug);
-  color: var(--meta-fg);
-}
-.ov-ask-under > .badge {
-  align-self: flex-start;
-}
-.ov-ask-quote {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-style: italic;
-}
-.ov-ask-step {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ov-ask-wait {
-  color: var(--fg);
-}
-.ov-ask-ready {
-  color: var(--fg);
-}
-.ov-ask-draft {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.ov-ask-draft.clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.ov-ask-edit {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  resize: vertical;
-}
-.ov-ask-history {
-  display: flex;
-  flex-direction: column;
-}
-.ov-ask-err {
-  color: var(--err);
-  overflow-wrap: anywhere;
-}
-.ov-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
 }
 .ov-word {
   font-weight: 600;
@@ -235,62 +140,4 @@
 }
 .ov-morning-link {
   color: var(--accent);
-}
-.ov-mail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-4);
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--border);
-  border-radius: var(--r-control);
-  background: var(--surf-bg);
-  color: var(--fg);
-}
-.ov-mail-line {
-  display: flex;
-  gap: var(--space-8);
-  color: var(--fg-muted);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ov-mail-line b {
-  min-width: 2em;
-  color: var(--fg-muted);
-  font-weight: 600;
-}
-.ov-mail-line + .ov-ask-draft,
-.ov-mail-line + .ov-ask-edit {
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--border);
-}
-.ov-mail-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-6);
-  padding-top: var(--space-4);
-}
-.ov-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  padding: 0 var(--list-pad) var(--space-12);
-  font-size: var(--text-small);
-  line-height: var(--lh-snug);
-}
-.ov-confirm-draft {
-  max-height: calc(8 * var(--lh-snug));
-  overflow: auto;
-  padding: var(--space-8) var(--space-8);
-  border: 1px solid var(--border);
-  border-radius: var(--r-control);
-  background: var(--surf-bg);
-  color: var(--fg);
-}
-.ov-chats {
-  margin: 0 calc(-1 * var(--pane-inset));
-}
-.ov-chats .ov-word {
-  font-weight: 400;
 }

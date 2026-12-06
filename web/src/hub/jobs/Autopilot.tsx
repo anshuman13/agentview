@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAssistantStore, useAssistantTable } from '../data';
+import { useEffect, useRef, useState } from 'react';
+import { useAssistantStore } from '../data';
 import type { AutopilotState } from '../data/store';
 import { ListRow, Switch } from '../../ui';
-import { replyQueue } from '../overview/ReplyQueue';
 import { setView } from '../view';
 import { modeLine } from './autopilotRows';
 
@@ -17,9 +16,7 @@ export function Autopilot() {
   const store = useAssistantStore();
   const [state, setState] = useState<AutopilotState | null>(null);
   const [error, setError] = useState('');
-  const items = useAssistantTable('items');
   const group = useRef<HTMLDivElement>(null);
-  const waiting = useMemo(() => replyQueue(items, Date.now()).length, [items]);
   const load = (p: Promise<AutopilotState>) =>
     p
       .then((s) => {
@@ -49,7 +46,7 @@ export function Autopilot() {
             }
           }}
           label="Reply for me in Slack"
-          description={error || (state ? modeLine(state, waiting) : undefined)}
+          description={error || (state ? modeLine(state) : undefined)}
           trailing={
             c && (
               <Switch

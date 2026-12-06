@@ -239,26 +239,6 @@ button.as-check:hover {
 .as-target .as-drop-empty {
   color: var(--accent-text);
 }
-/* Tasks Unassigned: a sub-header per meeting (title opens it, day, Not mine for all) above its rows. */
-.ov-unassigned-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12);
-  font-size: var(--text-small);
-  color: var(--fg-muted);
-}
-.ov-unassigned-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-  color: var(--fg);
-}
-.ov-unassigned-day {
-  flex: none;
-}
 .as-ghost {
   position: fixed;
   left: 0;

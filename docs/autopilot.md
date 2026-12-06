@@ -19,8 +19,7 @@ is an assistant, and every send is logged and reversible by me.
   claim comes with its id and source link, and the draft cites the ids in `claims` and ends with "see <link>" when there
   is one; when the answer is someone else's to give, the draft names and tags them and never guesses an owner; numbers, dates and names come verbatim from a claim or the thread, else the draft asks one precise question back; a claim older than 30 days is quoted "as of" its date; access, invite, seat and limit asks give the Support FAQ step first; a message with several questions gets the covered parts answered and names the part still to check, also in a hold draft; an ask to meet or talk gets one or two free half hours from my calendar over the next two working days (the free_slots tool), never an invented time
 - The scan gives each ask a kind; access asks (invites, seats, plan moves, permissions I grant) and limit asks are
-  tagged `access` or `limit`, and with two or more in the Reply queue a line offers Copy list, so I grant them in one
-  sitting in the admin console
+  tagged `access` or `limit`, so I can grant them in one sitting in the admin console
 - When I edit or skip a draft the hub keeps the original; the first scan on a Monday (or `POST /slack/corrections`;
   needs 3 pairs) turns the differences into rules the drafter follows and proposes them on the How I
   write page (`assistant/src/slack/corrections.ts`)
@@ -61,13 +60,13 @@ FAQ the drafts can lean on.
 The switch is the "Reply for me in Slack" row at the top of Jobs. It shows the mode in one line ("Drafts only", "Away
 until 14 Nov", with waiting, failed and "Dry run" appended) and a Switch; the Switch turns it on or off and a tap
 elsewhere opens its page. The page has Back, the title and an info button that opens a sheet with how it works and a
-button to the Reply queue. Below is one grouped list, each row a setting with its value: Covers (DMs and the watched
+button to Tasks. Below is one grouped list, each row a setting with its value: Covers (DMs and the watched
 channels), Activity (the last scan and the 7-day spend) and Auto send (beta), a Switch that is off by default. Only with
 Auto send on do Away (the dates or Off), Never answers (the manager and the people listed), Model (Sonnet or Opus) and Dry
 run (a Switch) show; with it off there is no away mode and the hub only reads and drafts. Away, Covers, Never answers and Model open a sheet with
 only their fields; text fields save on blur and on closing the sheet, the chips save at once. Activity opens a sheet with
 Seen, the last asks with what was done (Replied, Would reply, Could answer, Held, Escalate, Failed; a reply held for me
-shows the badge Held, not Needs you, which stays on Reply queue asks tagged needs-you), five at a time, and the spend by model. The settings live in the hub's meta table (`GET` and `POST
+shows the badge Held), five at a time, and the spend by model. The settings live in the hub's meta table (`GET` and `POST
 /autopilot`); a `autopilot.json` next to the database seeds them once.
 
 Each scan logs its token counts and cost to meta `scan:slack:cost` (last 20); the logged tokens are not shown on the page. Every hub Claude run (scans, drafts, sends, jobs) also adds its cost per model to a day row in meta
@@ -93,10 +92,8 @@ dry run: the app sends the draft as it reads on the phone with the request, so a
 a failed send stays on the draft card with a Retry button and the next scan posts it again (3 tries, then one push). If someone answered the thread first, nothing is posted and the ask
 closes. An ask the scan tiers hold or escalate (a decision, approval, review, something urgent) is tagged needs-you: its draft is
 the concrete step I will take and when, or the one missing detail asked back, or empty (never only "will check, get back to you"); the push says "Needs you" and has no Send action, and the card shows "Needs your decision" with a quiet Send
-note. The Needs you sheet on Overview has a Reply queue: every Slack and Gmail ask, drafted ones first, the ones that need me first, then oldest first, each with
-Send (Approve when it needs me), Edit draft and Skip in place and a History fold that loads the last 3 replies sent to that person (date and first line). A tier answer that rests on a live wiki claim with confidence 0.8 or more is tagged faq: the
-queue row shows an "FAQ answer" badge, such asks sort right after the ones that need me, the push body says "FAQ answer, 90% sure"
-before the claim, and with two or more the queue has one "Send all N FAQ answers" button. The morning brief lists the asks still open oldest first with who asked and the age, the ones
+note. On web each ask is an open task whose draft shows on the task page as the approval card (the Reply queue is gone; Android keeps it until its twin is removed). A tier answer that rests on a live wiki claim with confidence 0.8 or more is tagged faq: the
+push body says "FAQ answer, 90% sure" before the claim. The morning brief lists the asks still open oldest first with who asked and the age, the ones
 from yesterday or older under their own heading. At the first scan from 17:00 on a weekday the hub writes a day digest
 (`briefs` kind `day`, `dayDigest`): what I sent (and how many edited), what failed, what I skipped and what still waits, as JSON `rows`
 (`id, who, chat, outcome, reason, edited, url`, reason cut to 6 words), and pushes the counts. The switch off is the kill switch. The scan reads the settings each

@@ -564,11 +564,10 @@ What the hub produced about a period: the day digest, the morning brief, the awa
 - A dismiss is an IconButton "close" in the header, scoped to that one card.
 
 ### Home
-The day at a glance: what is next, what needs me, what is running, what is left today, in that order. The title is
+The day at a glance: the greeting, the status line and Today, nothing else. The title is
 16px 600 with no area tile; one FilterBar row and a TokenField search sit under it. A block with nothing in it is not
-rendered. Needs you is one row with a count that opens a Dialog of asks, meetings and replies; Today lists the rest
-of today's meetings and the open tasks due today or overdue, seven rows, then "Show all N". Ask rows show their
-state at rest and their actions on hover or keyboard focus in the same place, like every row.
+rendered. There is no Needs you group; what waits on me is a task. Today lists the Morning brief until opened, then
+today's meetings and the open tasks due today or overdue, seven rows, then "Show all N".
 
 ### Board
 The planning board (`web/src/hub/board/`, [Board](features/hub.md)) is columns of tiles on `--surf-bg`, each column

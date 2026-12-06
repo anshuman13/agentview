@@ -296,7 +296,7 @@ export function AutopilotPage() {
                 </>
               ) : (
                 <>
-                  <span>Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.</span>
+                  <span>Each ask gets a draft. It waits on its task in Tasks and in the push.</span>
                   <br />
                   <span>Nothing goes out on its own.</span>
                 </>
@@ -304,7 +304,7 @@ export function AutopilotPage() {
             }
           />
           <div className="jb-fields">
-            <Button onClick={() => setView({ list: 'today', open: null, person: null })}>Open the Reply queue</Button>
+            <Button onClick={() => setView({ list: 'tasks', open: null, person: null })}>Open Tasks</Button>
           </div>
         </Dialog>
       )}

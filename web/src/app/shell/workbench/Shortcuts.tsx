@@ -50,10 +50,6 @@ export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] 
       { key: 'j / k', label: 'Move between tasks; Enter or Space opens, Esc closes, x done, s snooze, Delete removes' },
       { key: 'n', label: 'New task for today' },
       { key: '/', label: 'Search tasks' },
-      {
-        key: 'j / k, Enter, s, x',
-        label: 'On a Reply queue ask: move between asks, open the task, send the draft, skip the ask',
-      },
     ],
   },
   {

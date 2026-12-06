@@ -12,8 +12,8 @@ export type CountsInput = {
   attention: number;
   mcp: Pick<McpServer, 'name' | 'status'>[];
   hidden: Record<string, string>;
-  needsYouRows: number;
-  replyRows: number;
+  needsYouRows?: number;
+  replyRows?: number;
 };
 
 const service = (name: string) => (name.search(/[_-]/) > 0 ? name.slice(0, name.search(/[_-]/)) : name);
@@ -29,7 +29,7 @@ export function appCounts(i: CountsInput) {
   const buckets = i.chats.map(chatBucket);
   const servers = shownMcp(i.mcp, i.hidden);
   return {
-    needsYou: i.needsYouRows + i.replyRows,
+    needsYou: (i.needsYouRows ?? 0) + (i.replyRows ?? 0),
     chats:
       i.chats.filter((c) => c.id !== i.viewing && (c.state === 'needs' || c.state === 'done')).length + i.attention,
     waiting: buckets.filter((b) => b === 'waiting').length,
