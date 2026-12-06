@@ -143,8 +143,11 @@ test('Home search shows filters as tokens, one filter row and rows in the list',
 async function titleEdge(page: Page, row: Locator) {
   await expect(row).toBeVisible();
   await expect(page.locator('.codex-head .hs-field')).toBeVisible();
-  const title = (await page.locator('.codex-head [role=heading]').boundingBox())!;
-  expect(Math.abs((await row.boundingBox())?.x - title.x)).toBeLessThanOrEqual(1);
+  const title = page.locator('.codex-head [role=heading]');
+  // Polled: the list moves a few pixels while its styles load.
+  await expect
+    .poll(async () => Math.abs((await row.boundingBox())!.x - (await title.boundingBox())!.x))
+    .toBeLessThanOrEqual(1);
 }
 
 test('Tasks sections start at the title edge', async ({ page }) => {
