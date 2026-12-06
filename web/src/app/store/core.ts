@@ -14,6 +14,9 @@ type UiState = {
   openFrom?: OpenFrom | null;
   openEdit?: boolean;
   follow: boolean;
+  // The file this turn took the editor for, and the files it edited after that, waiting to be opened.
+  followed?: string | null;
+  changed?: string[];
   switcherOpen: boolean;
   repoPicker: boolean;
   beside: string | null;

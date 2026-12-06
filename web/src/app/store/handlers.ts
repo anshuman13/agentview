@@ -3,7 +3,7 @@ import { notify } from '../runtime/notify';
 import { isMuted } from '../runtime/mute';
 import { initPage, isBeforePage, trimHeld } from '../runtime/pageEvents';
 import { EMPTY_SESSION, embedded, getState, notice, set, setFindings, setUi, storedFollow } from './core';
-import { followsChange } from './followLogic';
+import { followChange } from './followLogic';
 import { bundled } from '../api';
 import { markSeen } from './seen';
 import { flushOutbox, send } from './send';
@@ -124,7 +124,7 @@ function onPending(m: Extract<ServerMessage, { type: 'pending' }>) {
 function onFileChanged(m: Extract<ServerMessage, { type: 'file_changed' }>) {
   set((s) => ({
     recentFiles: [m.path, ...s.recentFiles.filter((f) => f !== m.path)].slice(0, 30),
-    ui: s.ui.follow && followsChange(m.source, m.path, s.session.running) ? { ...s.ui, openFile: m.path, openLine: null, openFrom: null } : s.ui,
+    ui: followChange(s.ui, m.source, m.path),
   }));
 }
 
@@ -133,11 +133,11 @@ function onOpenFile(m: Extract<ServerMessage, { type: 'open_file' }>) {
   setUi({ openFile: m.path, openLine: m.line ?? null, openFrom: null, follow: false });
 }
 
-// A new turn picks up following again after the user (or the chat) opened a file by hand.
+// A new turn picks up following again after the user (or the chat) opened a file by hand, and may take the editor once.
 function onSession(m: Extract<ServerMessage, { type: 'session' }>) {
   set((s) => {
     const starts = m.session.running === true && !s.session.running;
-    return { session: { ...s.session, ...m.session }, ...(starts && !s.ui.follow && storedFollow() && { ui: { ...s.ui, follow: true } }) };
+    return { session: { ...s.session, ...m.session }, ...(starts && { ui: { ...s.ui, follow: storedFollow(), followed: null, changed: [] } }) };
   });
   keepModels();
 }

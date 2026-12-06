@@ -1,7 +1,7 @@
 import { Component, Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { EditorView } from '@codemirror/view';
-import { setUi, useStore } from '../app/store';
-import { FOLLOW_KEY } from '../app/store/followLogic';
+import { getState, setUi, useStore } from '../app/store';
+import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
 import { fileRequest, isDocPath } from './fileApi';
 import { fileChat } from '../chat/fileLink';
@@ -91,6 +91,7 @@ export function CodePane() {
   const openFile = useStore((s) => s.ui.openFile);
   const openLine = useStore((s) => s.ui.openLine);
   const follow = useStore((s) => s.ui.follow);
+  const waiting = useStore((s) => s.ui.changed?.length ?? 0);
   const openEdit = useStore((s) => s.ui.openEdit);
   const recent = useStore((s) => s.recentFiles);
   const chat = useStore((s) => s.session.id);
@@ -176,6 +177,7 @@ export function CodePane() {
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
           {canEdit && <Toggle on={edit} icon="edit" title={edit ? 'Stop editing' : 'Edit this file'} onClick={() => { if (edit && dirty && !confirm('Drop the unsaved changes? This cannot be undone.')) return; setEdit(!edit); setDirty(false); setSaving(''); }} />}
           {edit && (dirty || saving) && <Button small variant="primary" title="Save (Cmd+S)" loading={saving === 'saving'} disabled={saving === 'saving' || !dirty} onClick={saveNow}>{saving === 'saving' ? 'Saving…' : saving === 'failed' ? 'Save failed' : saving === 'saved' ? 'Saved' : 'Save'}</Button>}
+          {waiting > 0 && <Button small title="Open the next file Claude changed" onClick={() => setUi(nextChanged(getState().ui))}>{waiting} more changed</Button>}
           <Toggle on={follow} icon="eye" title="Follow the agent's edits" onClick={() => { saveFlag(FOLLOW_KEY, !follow); setUi({ follow: !follow }); }} />
           <Toggle icon="vscode" title="Open in VS Code" onClick={openInVsCode} />
         </div>
