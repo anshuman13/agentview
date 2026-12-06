@@ -38,3 +38,20 @@ describe('pidLock after a crash and a reused pid', () => {
     lock.unlock();
   });
 });
+
+describe('pidLock stale takeover race', () => {
+  test('two takers that both read the same dead pid do not both win', () => {
+    const file = lockFile(999_999_9);
+    const isAlive = (pid: number) => pid !== 999_999_9;
+    const b = pidLock(file, isAlive);
+    let bWon = false;
+    // B runs its whole takeover after A has read the dead pid and before A removes the lock.
+    const a = pidLock(file, isAlive, () => {
+      bWon = b.lock();
+    });
+    const aWon = a.lock();
+    expect(bWon).toBe(true);
+    expect(aWon).toBe(false);
+    b.unlock();
+  });
+});

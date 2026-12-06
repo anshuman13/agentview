@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { linkSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 
 export function alive(pid: number) {
   try {
@@ -18,10 +18,12 @@ const held = new Set<string>();
 
 // An exclusive lock file holding the pid. A lock is stale when its pid is dead, when it holds this process's pid
 // but this process does not hold it, or when it is older than STALE_LOCK_MS: after a reboot launchd can hand the
-// same pid to the same job, so a live pid alone does not prove the lock is held. A stale lock is removed and taken
-// once more. The pid is written to a temp file that is then hard linked into place, so a reader never sees an
+// same pid to the same job, so a live pid alone does not prove the lock is held. A stale lock is renamed away first
+// and removed only if it is still the file judged stale (same pid, inode and mtime); if another taker already replaced it, the
+// fresh lock is linked back and this taker gives up, so two takers that read the same dead pid cannot both win.
+// afterRead is a test hook between the read and the takeover. The pid is written to a temp file that is then hard linked into place, so a reader never sees an
 // empty lock.
-export function pidLock(file: string, isAlive = alive) {
+export function pidLock(file: string, isAlive = alive, afterRead?: () => void) {
   const take = () => {
     const tmp = `${file}.${process.pid}.${randomUUID()}`;
     writeFileSync(tmp, String(process.pid));
@@ -36,24 +38,48 @@ export function pidLock(file: string, isAlive = alive) {
       unlinkSync(tmp);
     }
   };
+  // Renames the lock away, so only one taker gets this inode, and deletes it if it is the one judged stale.
+  const stamp = (at: string) => {
+    const st = statSync(at);
+    return `${readFileSync(at, 'utf8')}:${st.ino}:${st.mtimeMs}`;
+  };
+  const removeIfSame = (judged: string) => {
+    const aside = `${file}.stale.${randomUUID()}`;
+    try {
+      renameSync(file, aside);
+    } catch {
+      return true; // removed meanwhile, so take() decides
+    }
+    if (stamp(aside) === judged) {
+      unlinkSync(aside);
+      return true;
+    }
+    try {
+      linkSync(aside, file);
+    } catch {
+      /* a third taker got in; it holds the lock now */
+    }
+    unlinkSync(aside);
+    return false;
+  };
   return {
     lock() {
       if (take()) return true;
       let pid = 0;
       let age = 0;
+      let judged = '';
       try {
-        pid = Number(readFileSync(file, 'utf8'));
-        age = Date.now() - statSync(file).mtimeMs;
+        judged = stamp(file);
+        const [owner, , mtime] = judged.split(':');
+        pid = Number(owner);
+        age = Date.now() - Number(mtime);
       } catch {
         /* removed meanwhile */
       }
+      afterRead?.();
       const ours = pid === process.pid && !held.has(file);
       if (pid > 0 && !ours && age < STALE_LOCK_MS && isAlive(pid)) return false;
-      try {
-        unlinkSync(file);
-      } catch {
-        /* removed meanwhile */
-      }
+      if (judged && !removeIfSame(judged)) return false;
       return take();
     },
     unlock() {
