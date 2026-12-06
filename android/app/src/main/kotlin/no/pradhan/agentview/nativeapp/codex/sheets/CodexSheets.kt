@@ -55,6 +55,8 @@ import no.pradhan.agentview.nativeapp.codex.chatSessionOf
 import no.pradhan.agentview.nativeapp.codex.checkItems
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.closedMeta
+import no.pradhan.agentview.nativeapp.codex.draftChanged
+import no.pradhan.agentview.nativeapp.codex.draftPatch
 import no.pradhan.agentview.nativeapp.codex.dueLabel
 import no.pradhan.agentview.nativeapp.codex.editorPatch
 import no.pradhan.agentview.nativeapp.codex.jobName
@@ -64,6 +66,7 @@ import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.followUpText
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.moved
+import no.pradhan.agentview.nativeapp.codex.needsMine
 import no.pradhan.agentview.nativeapp.codex.notDonePatch
 import no.pradhan.agentview.nativeapp.codex.otherProfile
 import no.pradhan.agentview.nativeapp.codex.overview.NEEDS_CAP
@@ -91,6 +94,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.parseLog
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.removeSession
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
+import no.pradhan.agentview.nativeapp.codex.tasks.suggestionsOf
 import no.pradhan.agentview.nativeapp.codex.tasks.takeTags
 import no.pradhan.agentview.nativeapp.codex.tidyInput
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
@@ -99,6 +103,8 @@ import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.agoText
 import no.pradhan.agentview.nativeapp.codex.withRule
 import no.pradhan.agentview.nativeapp.sessions.segmentOf
+import no.pradhan.agentview.nativeapp.ui.ApprovalCard
+import no.pradhan.agentview.nativeapp.ui.ApprovalFact
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -118,6 +124,8 @@ import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.SwipeRow
 import no.pradhan.agentview.nativeapp.ui.SwipeSide
+import no.pradhan.agentview.nativeapp.ui.TabItem
+import no.pradhan.agentview.nativeapp.ui.Tabs
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -141,6 +149,7 @@ fun EditorSheet(
     meetings: List<Row>,
     now: Long,
     actions: TaskActions,
+    replies: ReplyOps,
     raiseWith: List<String>,
     from: Row?,
     onMeeting: (Row) -> Unit,
@@ -192,6 +201,7 @@ fun EditorSheet(
             TextField(text, { text = it }, placeholder = "Notes", minLines = 3)
             NoteLinks(hub, text)
             Checklist(text, !hub.readOnly && (row.status == "open" || row.status == "done")) { text = it }
+            TaskReply(row, actions, replies)
             RelatedSection(items, meetings, row, now) { r ->
                 commit()
                 onDismiss()
@@ -984,4 +994,51 @@ private fun NeedCard(
             })
         })
     }
+}
+
+// web TaskDraft Draft: the reply of a Slack ask as an ApprovalCard; up to 3 suggestions picked by Tabs, Send posts the
+// text as shown, Not now skips the ask. A needs-you ask's draft is a holding note and Send is quiet.
+@Composable
+private fun TaskReply(row: Row, actions: TaskActions, replies: ReplyOps) {
+    val ask = row.source == "slack" && (row.status == "open" || row.status == "suggested")
+    val list = if (ask) suggestionsOf(row.draft, row.str("solutions")) else emptyList()
+    if (list.isEmpty()) return
+    var pick by remember(row.key) { mutableStateOf(0) }
+    var busy by remember(row.key) { mutableStateOf(false) }
+    var error by remember(row.key) { mutableStateOf("") }
+    val chosen = list.getOrElse(pick) { list[0] }
+    val mine = needsMine(row)
+    ApprovalCard(
+        title = when {
+            mine -> "Needs your decision · holding note"
+            list.size > 1 -> "Suggestions"
+            else -> "Reply in Slack"
+        },
+        text = chosen.draft,
+        act = if (mine) "Send note" else "Send",
+        onAct = { t ->
+            busy = true
+            error = ""
+            replies.send(row, t, draftChanged(t, row.draft)) { ok, failure ->
+                busy = false
+                if (!ok) error = failure ?: ""
+            }
+        },
+        facts = row.people?.let { listOf(ApprovalFact("To", it)) }.orEmpty(),
+        onNotNow = {
+            busy = true
+            replies.skip(row) { busy = false }
+        },
+        onEdit = { t -> actions.edit(row, draftPatch(t)) },
+        busy = busy,
+        error = error,
+        quiet = mine,
+        extra = if (list.size > 1) {
+            {
+                Tabs(list.mapIndexed { i, s -> TabItem("$i", s.label) }, "$pick", { pick = it.toInt() })
+            }
+        } else {
+            null
+        }
+    )
 }

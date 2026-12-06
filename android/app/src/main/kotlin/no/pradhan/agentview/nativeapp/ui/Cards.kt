@@ -18,6 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -113,5 +117,89 @@ fun <T> CardGrid(items: List<T>, modifier: Modifier = Modifier, card: @Composabl
                 }
             }
         }
+    }
+}
+
+data class ApprovalFact(val label: String, val value: String)
+
+// web ui/ApprovalCard.tsx: every yes or no in one shape. The header line with the pencil (Edit), the facts (To,
+// Subject, Attachment), the exact text that goes out, then Not now and one Filled button named for the act. onAct
+// gets the text as shown, so an edit made a moment ago is what goes out.
+@Composable
+fun ApprovalCard(
+    title: String,
+    text: String,
+    act: String,
+    onAct: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    facts: List<ApprovalFact> = emptyList(),
+    onNotNow: (() -> Unit)? = null,
+    onEdit: ((String) -> Unit)? = null,
+    busy: Boolean = false,
+    error: String = "",
+    quiet: Boolean = false,
+    extra: (@Composable () -> Unit)? = null,
+) {
+    var editing by remember(text) { mutableStateOf(false) }
+    var draft by remember(text) { mutableStateOf(text) }
+    // The text as shown goes out; an open edit is kept first.
+    val go = {
+        val shown = if (editing) draft.trim() else text
+        if (editing) editing = false
+        if (shown != text) onEdit?.invoke(shown)
+        onAct(shown)
+    }
+    val pencil = onEdit?.takeIf { !editing }?.let { { editing = true } }
+    val label = error.ifEmpty { null }?.let { "Retry" } ?: act
+    Column(
+        modifier.fillMaxWidth().clip(
+            RoundedCornerShape(Tokens.radiusSm)
+        ).background(av.groupCard).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        ApprovalHead(title, facts, pencil)
+        ApprovalText(editing, draft, text, act) { draft = it }
+        extra?.invoke()
+        if (error.isNotEmpty()) Text("Not done: $error", style = Type.meta, color = av.err)
+        ApprovalBar(label, quiet, busy, onNotNow, go)
+    }
+}
+
+@Composable
+private fun ApprovalHead(title: String, facts: List<ApprovalFact>, onEdit: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = Type.meta, color = av.metaFg, maxLines = 1)
+        if (onEdit != null) IconBtn("edit", "Edit", onEdit)
+    }
+    facts.forEach { f ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Text(f.label, style = Type.meta, color = av.metaFg)
+            Text(f.value, style = Type.meta, color = av.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun ApprovalBar(label: String, quiet: Boolean, busy: Boolean, onNotNow: (() -> Unit)?, onAct: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
+        if (onNotNow != null) {
+            Button("Not now", onNotNow, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !busy)
+        }
+        Button(
+            label,
+            onAct,
+            variant = if (quiet) ButtonVariant.Gray else ButtonVariant.Filled,
+            size = ButtonSize.Sm,
+            enabled = !busy
+        )
+    }
+}
+
+@Composable
+private fun ApprovalText(editing: Boolean, draft: String, text: String, act: String, onDraft: (String) -> Unit) {
+    if (editing) {
+        TextField(draft, onDraft, minLines = 3, placeholder = "$act text")
+    } else {
+        Text(text, style = Type.body, color = av.fg)
     }
 }

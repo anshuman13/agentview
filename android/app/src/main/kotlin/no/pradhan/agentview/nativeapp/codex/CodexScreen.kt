@@ -592,7 +592,7 @@ private fun CodexSheetsHost(
         } else {
             emptyList()
         }
-        EditorSheet(hub, row, st.items, st.meetings, now, actions, people, from, {
+        EditorSheet(hub, row, st.items, st.meetings, now, actions, ops.replies, people, from, {
             nav.push(
                 "meeting:${it.key}"
             )

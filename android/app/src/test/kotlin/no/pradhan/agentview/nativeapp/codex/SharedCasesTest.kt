@@ -808,6 +808,21 @@ class SharedCasesTest {
         }
     }
 
+    @Test fun suggestionCases() {
+        for (c in cases("suggestions")) {
+            val r = c.getValue("row").jsonObject
+            val got = no.pradhan.agentview.nativeapp.codex.tasks.suggestionsOf(
+                r["draft"]?.jsonPrimitive?.contentOrNull,
+                r["solutions"]?.jsonPrimitive?.contentOrNull
+            )
+                .map { listOf(it.label, it.draft) }
+            val want = c.getValue("expected").jsonArray.map {
+                listOf(it.jsonObject.str("label"), it.jsonObject.str("draft"))
+            }
+            assertEquals(c.str("name"), want, got)
+        }
+    }
+
     @Test fun statusLineCases() {
         for (c in cases("status-line")) {
             val i = c.getValue("input").jsonObject

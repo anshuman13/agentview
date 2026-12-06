@@ -1,7 +1,11 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.isSaid
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class SourceLink(val icon: String, val label: String)
@@ -50,4 +54,25 @@ fun linkPath(url: String): String {
     val query = u.encodedQuery?.ifEmpty { null }?.let { "?$it" } ?: ""
     val path = if (u.encodedPath == "/") "" else u.encodedPath + query
     return if (path.length > PATH_MAX) "${path.take(PATH_MAX)}..." else path
+}
+
+data class Suggestion(val label: String, val draft: String)
+
+private const val MAX_SUGGESTIONS = 3
+
+// web taskSource.ts suggestionsOf: the hub's `solutions` JSON, best first, at most 3; a lone draft is the one
+// suggestion, and an edited draft replaces the first one (shared/fixtures/suggestions.json).
+fun suggestionsOf(draft: String?, solutions: String?): List<Suggestion> {
+    val parsed = runCatching { solutions?.let { protocolJson.parseToJsonElement(it) } }.getOrNull()
+    val list = (parsed as? JsonArray).orEmpty().mapNotNull { e ->
+        val o = e as? JsonObject
+        val label = (o?.get("label") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val text = (o?.get("draft") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (label != null && text != null) Suggestion(label, text) else null
+    }.take(MAX_SUGGESTIONS)
+    return when {
+        list.isEmpty() -> if (draft.isNullOrEmpty()) emptyList() else listOf(Suggestion("Reply", draft))
+        !draft.isNullOrEmpty() && list[0].draft != draft -> listOf(list[0].copy(draft = draft)) + list.drop(1)
+        else -> list
+    }
 }

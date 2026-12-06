@@ -1,0 +1,9 @@
+[
+  { "name": "no draft and no solutions is empty", "row": { "draft": null, "solutions": null }, "expected": [] },
+  { "name": "a lone draft is the one suggestion", "row": { "draft": "Yes, Thursday works", "solutions": null }, "expected": [{ "label": "Reply", "draft": "Yes, Thursday works" }] },
+  { "name": "solutions in order", "row": { "draft": "Yes", "solutions": "[{\"label\":\"Agree\",\"draft\":\"Yes\"},{\"label\":\"Ask\",\"draft\":\"Which day?\"}]" }, "expected": [{ "label": "Agree", "draft": "Yes" }, { "label": "Ask", "draft": "Which day?" }] },
+  { "name": "an edited draft replaces the first suggestion", "row": { "draft": "Yes, after lunch", "solutions": "[{\"label\":\"Agree\",\"draft\":\"Yes\"},{\"label\":\"Ask\",\"draft\":\"Which day?\"}]" }, "expected": [{ "label": "Agree", "draft": "Yes, after lunch" }, { "label": "Ask", "draft": "Which day?" }] },
+  { "name": "at most three", "row": { "draft": null, "solutions": "[{\"label\":\"A\",\"draft\":\"a\"},{\"label\":\"B\",\"draft\":\"b\"},{\"label\":\"C\",\"draft\":\"c\"},{\"label\":\"D\",\"draft\":\"d\"}]" }, "expected": [{ "label": "A", "draft": "a" }, { "label": "B", "draft": "b" }, { "label": "C", "draft": "c" }] },
+  { "name": "broken JSON falls back to the draft", "row": { "draft": "Ok", "solutions": "[{" }, "expected": [{ "label": "Reply", "draft": "Ok" }] },
+  { "name": "entries without a label or draft are skipped", "row": { "draft": null, "solutions": "[{\"label\":\"A\"},{\"label\":\"B\",\"draft\":\"b\"}]" }, "expected": [{ "label": "B", "draft": "b" }] }
+]

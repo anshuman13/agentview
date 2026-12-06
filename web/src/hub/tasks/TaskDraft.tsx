@@ -7,25 +7,7 @@ import { clearHistory } from '../replyHistory';
 
 import { LINK_LIMIT, linkDomain, linkPath, linksIn, linkTitle } from '../ask/data/links';
 import { tagList } from './AddSheet';
-
-export type Suggestion = { label: string; draft: string };
-
-// The task's suggested replies from the hub's `solutions` JSON, best first; a lone draft is the one suggestion.
-export function suggestionsOf(row: Pick<ItemRow, 'draft' | 'solutions'>): Suggestion[] {
-  let list: Suggestion[] = [];
-  try {
-    const parsed: unknown = row.solutions ? JSON.parse(row.solutions) : [];
-    if (Array.isArray(parsed))
-      list = parsed
-        .filter((s): s is Suggestion => typeof s?.label === 'string' && typeof s?.draft === 'string')
-        .slice(0, 3);
-  } catch {
-    list = [];
-  }
-  if (!list.length && row.draft) list = [{ label: 'Reply', draft: row.draft }];
-  else if (row.draft && list[0] && list[0].draft !== row.draft) list[0] = { ...list[0], draft: row.draft };
-  return list;
-}
+import { suggestionsOf } from './taskSource';
 
 // The reply of a Slack ask as an approval card: Send posts it in the thread as me, the pencil edits it first,
 // Not now drops it. With more than one suggestion a segmented control picks which one the card shows.
