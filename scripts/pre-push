@@ -1,3 +1,5 @@
 #!/bin/sh
 # Installed by `bun run hooks`: a push fails when `bun run check` fails.
+# Git sets GIT_DIR (absolute in a worktree) for hooks; tests that run git in temp repos would act on this repo instead.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 exec bun run check
