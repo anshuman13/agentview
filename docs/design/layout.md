@@ -5,7 +5,17 @@
   In the desktop window a 35px title bar holds the traffic lights and is the drag region.
 - Pane headers are 35px (`--h-header`) with an uppercase 11px title; the activity bar, sidebar, tab bar and agents
   rail sit on `--surf-sidebar`, the editor and pages on `--surf-bg`, the terminal and tool output on `--surf-panel`.
-- Below 700px wide the sidebar folds away and only the activity bar stays. There is no phone layout.
+- There is no phone layout; the window is at least 800px wide.
+
+## Min sizes and overflow
+- Min sizes are tokens, read by the sash drags (`useResize.ts`): sidebar `--sidebar-min` 200px to `--sidebar-max`
+  640px, chat `--chat-min` 360px, the page beside them `--page-min` 320px. A wider saved width shrinks to fit the
+  window, chat first, then the sidebar; below 928px with a chat open the page takes what is left.
+- Panes respond to their own width, not the window: a Pane is a size container, and a fold is a `@container` query
+  on it. No `@media` width query in feature CSS.
+- When a row or header runs out of room, the description cuts first, then the label, both with an ellipsis. Counts,
+  badges and actions are `flex: none` and stay inside the pane. A label that is cut has a Tooltip with the full text.
+  Headers never wrap: PageHeader and SectionHeader stay one line and cut their title.
 
 ## Page widths and columns
 - A reading page or settings page is at most `--page-w` (760px) wide; a side column or dialog is `--column-w`

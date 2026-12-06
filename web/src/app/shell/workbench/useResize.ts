@@ -15,8 +15,20 @@ function drag(e: PointerEvent, move: (ev: globalThis.PointerEvent) => void, cls:
   window.addEventListener('pointercancel', up);
 }
 
-// Room the activity bar (48px) and a usable editor (200px) keep when the sidebar or chat is dragged wider.
-const ROOM = 48 + 200;
+// Min sizes come from the layout tokens; the fallbacks match tokens.css for tests without styles.
+function px(name: string, fallback: number) {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || fallback;
+}
+
+function limits() {
+  return {
+    sideMin: px('--sidebar-min', 200),
+    sideMax: px('--sidebar-max', 640),
+    chatMin: px('--chat-min', 360),
+    // Room the activity bar and a usable page keep when the sidebar or chat is dragged wider.
+    room: px('--activitybar-w', 48) + px('--page-min', 320),
+  };
+}
 
 export function useResize() {
   const [chatW, setChatW] = useState(() => stored<number>('agentview.chatW', 480) || 480);
@@ -36,16 +48,19 @@ export function useResize() {
     save('agentview.sideW', sideW);
   }, [chatW, termH, sideW]);
 
+  const { sideMin, sideMax, chatMin, room } = limits();
   // A width saved on a wider window (or before a page zoom) shrinks to what a drag allows now, chat first.
-  const shownChatW = Math.max(360, Math.min(chatW, winW - 200 - ROOM));
-  const shownSideW = Math.max(200, Math.min(sideW, winW - shownChatW - ROOM));
+  const shownChatW = Math.max(chatMin, Math.min(chatW, winW - sideMin - room));
+  const shownSideW = Math.max(sideMin, Math.min(sideW, winW - shownChatW - room));
 
   const startResize = (e: PointerEvent) =>
     drag(
       e,
       (ev) =>
         setChatW(
-          Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 360), window.innerWidth - shownSideW - ROOM)),
+          Math.round(
+            Math.min(Math.max(window.innerWidth - ev.clientX, chatMin), window.innerWidth - shownSideW - room),
+          ),
         ),
       'resizing',
     );
@@ -61,7 +76,9 @@ export function useResize() {
     drag(
       e,
       (ev) =>
-        setSideW(Math.round(Math.min(Math.max(ev.clientX - left, 200), 640, window.innerWidth - shownChatW - ROOM))),
+        setSideW(
+          Math.round(Math.min(Math.max(ev.clientX - left, sideMin), sideMax, window.innerWidth - shownChatW - room)),
+        ),
       'resizing',
     );
   };
