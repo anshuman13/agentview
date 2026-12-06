@@ -225,8 +225,8 @@ describe('listenHosts', () => {
     expect(listenHosts(JSON.parse(status))).toEqual([
       '127.0.0.1',
       '::1',
-      '100.102.198.21',
-      'fd71:58b7:cd10:35cc:8881:f43d:373d:8268',
+      '100.70.198.21',
+      'fd00:aaaa:bbbb:cccc:8881:f43d:373d:8268',
     ]);
   });
 
@@ -241,13 +241,13 @@ describe('listenOn', () => {
     const started: string[] = [];
     let fail = true;
     const add = listenOn((h) => {
-      if (h === '100.102.198.21' && fail) throw new Error('EADDRNOTAVAIL');
+      if (h === '100.70.198.21' && fail) throw new Error('EADDRNOTAVAIL');
       started.push(h);
     }, false);
-    expect(started).toEqual(['127.0.0.1', '::1', 'fd71:58b7:cd10:35cc:8881:f43d:373d:8268']);
+    expect(started).toEqual(['127.0.0.1', '::1', 'fd00:aaaa:bbbb:cccc:8881:f43d:373d:8268']);
     fail = false;
     add();
-    expect(started).toEqual(['127.0.0.1', '::1', 'fd71:58b7:cd10:35cc:8881:f43d:373d:8268', '100.102.198.21']);
+    expect(started).toEqual(['127.0.0.1', '::1', 'fd00:aaaa:bbbb:cccc:8881:f43d:373d:8268', '100.70.198.21']);
   });
 
   it('throws when IPv4 loopback cannot be bound', () => {
