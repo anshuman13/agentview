@@ -20,7 +20,6 @@ export const askTags = (
   [needsMe(a.tier) ? NEEDS_ME : '', sureAnswer(db, a) ? FAQ_TAG : '', ADMIN_KINDS.find((k) => k === a.kind) ?? '']
     .filter(Boolean)
     .join(' ') || null;
-import { getMeta, setMeta } from '../core/db.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
 import { ymd } from '../../../shared/util.js';
@@ -208,14 +207,6 @@ export function expireSuggested(db: Database, source: 'slack' | 'gmail', now: nu
   }));
 }
 
-// A DM still waiting on me after 3 days without a new message was settled elsewhere (a reaction, a call, another chat); a scan never rereads it.
-export function expireWaiting(db: Database, now: number): Change[] {
-  const rows = db
-    .prepare("SELECT id FROM chats WHERE profile = ? AND deleted = 0 AND kind = 'dm' AND waiting = 1 AND last_at < ?")
-    .all(PROFILE, now - 3 * DAY) as { id: string }[];
-  return rows.map((r) => ({ table: 'chats', id: r.id, profile: PROFILE, updated_at: now, fields: { waiting: 0 } }));
-}
-
 const MAX_STEPS = 4;
 // The text of a new ask: the quote, then the scan's steps as checklist lines.
 export function buildAskText(quote: string, steps: { text: string; done: boolean }[] = []) {
@@ -245,7 +236,6 @@ function chatChanges(r: ScanResult, now: number): Change[] {
         url: webUrl(c.url),
         summary: c.summary.trim(),
         last_at: now,
-        waiting: c.kind === 'dm' ? (c.waiting ? 1 : 0) : null,
       },
     }));
 }
@@ -536,11 +526,7 @@ export function saveIgnored(
 export function saveScan(db: Database, r: ScanResult, now = Date.now()) {
   const has = db.prepare('SELECT status FROM items WHERE profile = ? AND id = ?');
   const chats = chatChanges(r, now);
-  const changes: Change[] = [
-    ...expireSuggested(db, 'slack', now),
-    ...expireWaiting(db, now).filter((w) => !chats.some((c) => c.id === w.id)),
-    ...chats,
-  ];
+  const changes: Change[] = [...expireSuggested(db, 'slack', now), ...chats];
   const messages = chats.reduce((n, c) => n + (r.chats.find((x) => x.id === c.id)?.new_messages ?? 0), 0);
   const seen = seenItems(db, PROFILE, now);
   const { urgent, newAsks } = askChanges(db, r, seen, has, changes, now);
@@ -593,31 +579,6 @@ export function skipAsk(db: Database, id: string, reason = '', now = Date.now())
     "UPDATE replies SET status = 'skipped', why = 'skipped', draft_text = ?, skip_reason = ? WHERE profile = ? AND id = ? AND status IN ('held', 'error')",
   ).run(row.draft?.trim() || null, reason.trim() || null, PROFILE, id);
   return true;
-}
-
-// One-time: Slack asks saved as open undated tasks before asks became suggestions move to Needs you; hand-made tasks, promises and dated rows stay.
-export function suggestOpenAsks(db: Database, now = Date.now()) {
-  if (getMeta(db, 'asks-suggested')) return;
-  const rows = db
-    .prepare(
-      "SELECT id FROM items WHERE profile = ? AND deleted = 0 AND source = 'slack' AND id LIKE 'slack:%' AND at IS NULL AND status = 'open'",
-    )
-    .all(PROFILE) as { id: string }[];
-  db.transaction(() => {
-    applyChanges(
-      db,
-      rows.map(
-        (r): Change => ({
-          table: 'items',
-          id: r.id,
-          profile: PROFILE,
-          updated_at: now,
-          fields: { status: 'suggested' },
-        }),
-      ),
-    );
-    setMeta(db, 'asks-suggested', String(now));
-  })();
 }
 
 export function acceptAsk(db: Database, id: string, source: 'slack' | 'gmail' = 'slack', now = Date.now()) {

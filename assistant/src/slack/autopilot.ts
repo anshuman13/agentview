@@ -552,10 +552,6 @@ export async function replyNow(
   );
   if (edited) noteEdit(db, id, row.draft, draft);
   closeReplied(db, id, r, row.source_url, Math.max(now, row.updated_at + 1), text !== undefined ? draft : undefined);
-  // My reply is now the last message of the DM, so it no longer waits on me before the next scan.
-  const dm = chat === 'DM' && r.status === 'sent' ? /\/archives\/([^/]+)\//.exec(row.source_url)?.[1] : undefined;
-  if (dm && db.prepare('SELECT 1 FROM chats WHERE profile = ? AND id = ? AND waiting = 1').get(PROFILE, dm))
-    applyChanges(db, [{ table: 'chats', id: dm, profile: PROFILE, updated_at: now, fields: { waiting: 0 } }]);
   return r;
 }
 

@@ -227,7 +227,6 @@ import {
   type MeetingState,
   type Question,
 } from './hub/meetings/data/meetings';
-import { dismissedKeys, mergeDismissed } from '../../shared/chat/dismissed';
 import {
   closedByCodex,
   maybeDone,
@@ -771,15 +770,6 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<{ name: string; text: string; rule: string; expected: string | null }>('append-rule')) {
     it(`appendRule: ${c.name}`, () => expect(appendRule(c.text, c.rule)).toBe(c.expected));
   }
-
-  const dismissed = cases<never>('dismissed') as unknown as {
-    keys: { name: string; value: string | null; expected: string[] }[];
-    merge: { name: string; a: string | null; b: string | null; expected: string | null }[];
-  };
-  for (const c of dismissed.keys)
-    it(`dismissedKeys: ${c.name}`, () => expect(dismissedKeys(c.value)).toEqual(c.expected));
-  for (const c of dismissed.merge)
-    it(`mergeDismissed: ${c.name}`, () => expect(mergeDismissed(c.a, c.b)).toBe(c.expected));
 
   for (const c of cases<{
     name: string;

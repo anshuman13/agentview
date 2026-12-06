@@ -72,8 +72,8 @@ export const TABLES: Record<string, string[]> = {
   embeddings: ['owner_type', 'owner_id', 'model', 'vector'],
   jobs: ['name', 'schedule', 'prompt', 'enabled', 'next_run_at', 'tools', 'repo', 'quiet', 'account', 'provider'],
   runs: ['job_id', 'started_at', 'finished_at', 'status', 'output', 'cost'],
-  chats: ['name', 'kind', 'url', 'summary', 'last_at', 'waiting'],
-  briefs: ['kind', 'text', 'rows', 'from_at', 'to_at', 'dismissed'],
+  chats: ['name', 'kind', 'url', 'summary', 'last_at'],
+  briefs: ['kind', 'text', 'rows', 'from_at', 'to_at'],
 };
 
 export const HUB_ONLY = ['rolls', 'rolled_from', 'rank'];

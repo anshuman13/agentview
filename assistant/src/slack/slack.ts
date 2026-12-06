@@ -45,7 +45,6 @@ import { applyChanges } from '../core/sync.js';
 import { seenItems } from '../core/seen.js';
 import { inWeekHours, localDate, workSlotDue } from '../core/time.js';
 import { DAY, MIN } from '../../../shared/time.js';
-import { dismissedKeys } from '../../../shared/chat/dismissed.js';
 import { shownTitle } from '../../../shared/util.js';
 import { READ_TOOLS, run, slackConfig, type SlackConfig } from './run.js';
 
@@ -320,24 +319,13 @@ export async function summarizeSlack(db: Database, now = Date.now(), c = slackCo
     ...openAsks(db).map((a) => `- ${a.source_url} ${a.people}: ${shownTitle(a)}`),
   ].join('\n');
   const text = await runner(prompt, 'sonnet', [suggest], 30);
-  // Bullets dismissed on the last summary stay dismissed when the model repeats them; the last 50 are kept.
-  const prev = db
-    .prepare(
-      "SELECT dismissed FROM briefs WHERE profile = ? AND kind = 'slack' AND deleted = 0 ORDER BY to_at DESC LIMIT 1",
-    )
-    .get(PROFILE) as { dismissed: string | null } | undefined;
-  const dismissed =
-    dismissedKeys(prev?.dismissed)
-      .slice(-50)
-      .map((k) => `+${k}\t${now}`)
-      .join('\n') || null;
   applyChanges(db, [
     {
       table: 'briefs',
       id: `slack:${now}`,
       profile: PROFILE,
       updated_at: now,
-      fields: { kind: 'slack', text, from_at: from, to_at: now, dismissed },
+      fields: { kind: 'slack', text, from_at: from, to_at: now },
     },
     ...briefTaskChanges(db, text, now),
   ]);

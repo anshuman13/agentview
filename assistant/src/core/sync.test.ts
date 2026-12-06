@@ -25,16 +25,14 @@ describe('sync', () => {
     expect(item()?.fields).toMatchObject({ title: 'Later', text: 'Later' });
   });
 
-  it('keeps the dismissals of two devices on a brief, whichever syncs last', () => {
-    const brief = (o: Record<string, unknown>) => ch({ table: 'briefs', id: 'slack:1', ...o });
-    applyChanges(db, [brief({ fields: { kind: 'slack', dismissed: null } })]);
-    applyChanges(db, [
-      brief({ updated_at: 3000, fields: { dismissed: '+b\t3000' }, field_times: { dismissed: 3000 } }),
+  it('rejects an old client writing chats.waiting or briefs.dismissed and applies the rest', () => {
+    const r = exchange(db, 0, [
+      ch({ table: 'chats', id: 'D1', fields: { waiting: 0 } }),
+      ch({ table: 'briefs', id: 'slack:1', fields: { dismissed: '+a\t1' } }),
+      ch({ fields: { title: 'Kept' } }),
     ]);
-    applyChanges(db, [
-      brief({ updated_at: 2000, fields: { dismissed: '+a\t2000' }, field_times: { dismissed: 2000 } }),
-    ]);
-    expect(pullChanges(db, 0).changes.find((c) => c.id === 'slack:1')?.fields.dismissed).toBe('+a\t2000\n+b\t3000');
+    expect(r.rejected.map((x) => x.id)).toEqual(['D1', 'slack:1']);
+    expect(item()?.fields).toMatchObject({ title: 'Kept' });
   });
 
   it('merges per field by timestamp: newer wins, older loses, tie keeps stored, other fields survive', () => {

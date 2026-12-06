@@ -126,15 +126,13 @@
     "kind",
     "url",
     "summary",
-    "last_at",
-    "waiting"
+    "last_at"
   ],
   "briefs": [
     "kind",
     "text",
     "rows",
     "from_at",
-    "to_at",
-    "dismissed"
+    "to_at"
   ]
 }

@@ -79,7 +79,6 @@ const viewRow = (): Brief => ({
   rows: null,
   from_at: null,
   to_at: null,
-  dismissed: null,
 });
 
 // The board view lives in one briefs row, so every device and the phone share it.

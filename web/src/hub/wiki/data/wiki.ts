@@ -104,7 +104,6 @@ export type Chat = Common & {
   url: string | null;
   summary: string | null;
   last_at: number | null;
-  waiting?: number | null;
 };
 export type Brief = Common & {
   kind: string | null;
@@ -112,7 +111,6 @@ export type Brief = Common & {
   rows: string | null;
   from_at: number | null;
   to_at: number | null;
-  dismissed?: string | null;
 };
 
 export type Tables = {

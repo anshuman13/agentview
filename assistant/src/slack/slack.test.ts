@@ -3,17 +3,7 @@ import { openDb, setMeta } from '../core/db.js';
 import { askPush, pushHours, scanDue, scanPrompt, sinceOf, summarizeSlack } from './slack.js';
 import { DAY } from '../../../shared/time.js';
 import { failedReplies } from './autopilot.js';
-import {
-  Ask,
-  Ignored,
-  askId,
-  askTags,
-  briefTaskChanges,
-  buildAskText,
-  saveScan,
-  skipAsk,
-  suggestOpenAsks,
-} from './slackSave.js';
+import { Ask, Ignored, askId, askTags, briefTaskChanges, buildAskText, saveScan, skipAsk } from './slackSave.js';
 import { applyChanges } from '../core/sync.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m).getTime();
@@ -411,51 +401,30 @@ describe('saveScan', () => {
     expect(db.prepare("SELECT summary FROM chats WHERE id = 'C1'").get()).toEqual({ summary: 'Talk.' });
   });
 
-  test('keeps the waiting flag on DMs only', () => {
+  test('keeps no waiting flag on chats: a DM waiting on me is its open task', () => {
     const db = openDb(':memory:');
     saveScan(
       db,
       {
         chats: [
-          { id: 'D1', name: 'Kim', kind: 'dm', summary: 'Asks for the doc.', waiting: true },
+          {
+            id: 'D1',
+            name: 'Kim',
+            kind: 'dm',
+            summary: 'Asks for the doc.',
+            waiting: true,
+            url: 'https://x.slack.com/archives/D1/p1700000000000100',
+          },
           { id: 'D2', name: 'Ola', kind: 'dm', summary: 'Thanked me.' },
-          { id: 'C1', name: '#ai', kind: 'channel', summary: 'Talk.', waiting: true },
         ],
         asks: [],
         answered: [],
       },
       at(27, 10),
     );
-    expect(db.prepare('SELECT id, waiting FROM chats ORDER BY id').all()).toEqual([
-      { id: 'C1', waiting: null },
-      { id: 'D1', waiting: 1 },
-      { id: 'D2', waiting: 0 },
-    ]);
-  });
-
-  test('clears a DM still waiting after 3 days without a new message', () => {
-    const db = openDb(':memory:');
-    saveScan(
-      db,
-      {
-        chats: [
-          { id: 'D1', name: 'Kim', kind: 'dm', summary: 'Asks for the doc.', waiting: true },
-          { id: 'D2', name: 'Ola', kind: 'dm', summary: 'Asks again.', waiting: true },
-        ],
-        asks: [],
-        answered: [],
-      },
-      at(23, 10),
-    );
-    saveScan(
-      db,
-      { chats: [{ id: 'D2', name: 'Ola', kind: 'dm', summary: 'Asks again.', waiting: true }], asks: [], answered: [] },
-      at(26, 10),
-    );
-    saveScan(db, { chats: [], asks: [], answered: [] }, at(27, 10));
-    expect(db.prepare('SELECT id, waiting FROM chats ORDER BY id').all()).toEqual([
-      { id: 'D1', waiting: 0 },
-      { id: 'D2', waiting: 1 },
+    expect(Object.keys(db.prepare("SELECT * FROM chats WHERE id = 'D1'").get() as object)).not.toContain('waiting');
+    expect(db.prepare("SELECT status, group_name FROM items WHERE source = 'slack'").all()).toEqual([
+      { status: 'open', group_name: 'Direct messages' },
     ]);
   });
 
@@ -463,29 +432,6 @@ describe('saveScan', () => {
     const db = openDb(':memory:');
     saveScan(db, { chats: [], asks: [{ ...ask('u1'), answered_by_other: true }, ask('u2')], answered: [] }, at(27, 10));
     expect(db.prepare("SELECT id FROM items WHERE status = 'open'").all()).toEqual([{ id: askId('u2') }]);
-  });
-
-  test('moves undated open slack asks to suggested once and leaves other tasks alone', () => {
-    const db = openDb(':memory:');
-    const ins = db.prepare(
-      "INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'work', 1, 0, 't', 'slack', 'open', ?)",
-    );
-    ins.run(askId('u1'), null);
-    ins.run(`said:${askId('u2')}`, null);
-    ins.run('rand123', null);
-    ins.run(askId('u3'), 5);
-    suggestOpenAsks(db, 1000);
-    const expected = [
-      { id: 'rand123', status: 'open' },
-      { id: `said:${askId('u2')}`, status: 'open' },
-      { id: askId('u1'), status: 'suggested' },
-      { id: askId('u3'), status: 'open' },
-    ];
-    expect(db.prepare('SELECT id, status FROM items ORDER BY id').all()).toEqual(expected);
-    expect(db.prepare('SELECT updated_at FROM items WHERE id = ?').get(askId('u1'))).toEqual({ updated_at: 1000 });
-    db.prepare("UPDATE items SET status = 'open' WHERE id = ?").run(askId('u1'));
-    suggestOpenAsks(db, 2000);
-    expect(db.prepare('SELECT status FROM items WHERE id = ?').get(askId('u1'))).toEqual({ status: 'open' });
   });
 
   test('fulfilled closes the matching promise and leaves another open', () => {
