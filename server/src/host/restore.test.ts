@@ -83,7 +83,7 @@ it('fills in missing crons and drops entries without a session id', () => {
   const r = parseSaved(
     '{"view":"a","chats":[{"sessionId":"a"},{"crons":[]},null,{"sessionId":"b","crons":[{"id":"c"}]}]}',
   );
-  expect(r).toEqual({
+  expect<unknown>(r).toEqual({
     view: 'a',
     chats: [
       { sessionId: 'a', crons: [] },

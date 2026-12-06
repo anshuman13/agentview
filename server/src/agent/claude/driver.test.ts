@@ -222,7 +222,7 @@ describe('agentOptions unattended', () => {
   const build = (unattended?: Unattended) =>
     agentOptions({
       cwd: '/w/job',
-      host: { setStatus: vi.fn() },
+      host: { setStatus: vi.fn(), openFile: vi.fn(), phoneAlarm: vi.fn() },
       chat: () => null,
       canUseTool: vi.fn() as unknown as CanUseTool,
       beforeAgent: vi.fn() as unknown as HookCallback,
@@ -282,7 +282,7 @@ describe('agentOptions lean', () => {
   const build = (lean: boolean) =>
     agentOptions({
       cwd: path.resolve(import.meta.dir, '../../../..'),
-      host: { setStatus: vi.fn() },
+      host: { setStatus: vi.fn(), openFile: vi.fn(), phoneAlarm: vi.fn() },
       chat: () => null,
       canUseTool: vi.fn() as unknown as CanUseTool,
       beforeAgent: vi.fn() as unknown as HookCallback,

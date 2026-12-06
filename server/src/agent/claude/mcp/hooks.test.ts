@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { hookLine } from './hooks';
+import { hookLine } from './hooks.js';
 
 const hook = (over: Partial<Parameters<typeof hookLine>[0]>) => ({
   hook_name: 'PreToolUse:Bash',

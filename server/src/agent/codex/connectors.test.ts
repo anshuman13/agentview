@@ -63,7 +63,7 @@ describe('codex connectors', () => {
     const gmail = [
       {
         label: 'ChatGPT apps',
-        connectors: [{ id: 'asdk_app_gmail', name: 'Gmail', status: 'connected', enabled: true }],
+        connectors: [{ id: 'asdk_app_gmail', name: 'Gmail', status: 'connected' as const, enabled: true }],
       },
     ];
     expect(await listApps(failing.rpc, false, cached)).toEqual(gmail);

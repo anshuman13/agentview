@@ -230,7 +230,7 @@ describe('finance routes', () => {
     });
     expect((await call('POST', '/api/finance/open', hit)).json).toEqual({ key: 'ROG.EBS' });
     expect((await call('POST', '/api/finance/open', hit)).json).toEqual({ key: 'ROG.EBS' });
-    expect(openInstrument.mock.calls).toEqual([
+    expect<unknown>(openInstrument.mock.calls).toEqual([
       [{ symbol: 'ROG', conid: 262798, exchange: 'EBS', secType: 'STK', currency: 'CHF' }],
     ]);
     const before = (await call('GET', '/api/finance/instrument?key=ROG.EBS')).json;

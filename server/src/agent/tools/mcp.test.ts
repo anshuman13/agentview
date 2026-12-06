@@ -46,7 +46,7 @@ test('callTool runs the handler with the chat and rejects bad arguments', async 
     cwd: '/tmp',
     chatId: 'chat-1',
     provider: 'claude' as const,
-    host: { setStatus: () => undefined, goal: () => false },
+    host: { setStatus: () => undefined, openFile: () => undefined, phoneAlarm: async () => '' },
   };
   expect(await callTool('echo', { text: 'hi' }, ctx, [fake])).toBe('chat-1:hi');
   await expect(callTool('echo', { text: 1 }, ctx, [fake])).rejects.toThrow();

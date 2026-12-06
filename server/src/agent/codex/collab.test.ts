@@ -18,7 +18,7 @@ function sink() {
   const stream = new CodexStream({
     cwd: '/tmp/proj',
     state: { session: {} } as never,
-    limit: () => undefined,
+    limit: () => false,
     pushEvent: (ev) => void events.push(ev),
     emit: () => undefined,
     system: () => undefined,

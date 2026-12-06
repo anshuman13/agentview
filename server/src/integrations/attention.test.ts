@@ -157,7 +157,7 @@ describe('dismissals', () => {
 
 describe('fixCi', () => {
   it('starts one fix chat per failing head commit on listed repos', async () => {
-    const fix = vi.fn(async (it: { number: number }) => `chat${it.number}`);
+    const fix = vi.fn(async (it: { number: number; id: string }) => `chat${it.number}`);
     const started = new Map<string, string>();
     const items = () =>
       itemsFor('/w/r', [pr(1, { checks: 'failure' }), pr(2, { checks: 'failure', review: 'CHANGES_REQUESTED' })], []);

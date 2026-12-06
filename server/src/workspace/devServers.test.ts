@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { devServersFrom, etimeSeconds, inFolder, serverName } from './devServers';
+import { devServersFrom, etimeSeconds, inFolder, serverName } from './devServers.js';
 
 const lsof = [
   'p100',

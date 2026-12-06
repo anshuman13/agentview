@@ -51,7 +51,8 @@ describe('sub-chat links', () => {
   it('writes the file and reads it after a module reload', async () => {
     const file = JSON.parse(fs.readFileSync(path.join(home, '.agentview', 'subchats.json'), 'utf8'));
     expect(Object.keys(file)).toEqual(['b', 'c']);
-    const again: typeof import('./subChats.js') = await import('./subChats.js?reload');
+    const reloadSpec = './subChats.js?reload';
+    const again: typeof import('./subChats.js') = await import(reloadSpec);
     expect(await again.childrenOf('a')).toEqual(['b', 'c']);
   });
 });

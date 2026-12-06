@@ -64,7 +64,7 @@ it('waits for a busy chat and restarts within a second of it going idle', async 
 
 it('cancels at the deadline instead of restarting', async () => {
   const release = vi.fn();
-  live.get('a')!.chat.build = { release };
+  Object.assign(live.get('a')!.chat, { build: { release } });
   restart(false, true, 60_000);
   expect(runs.holdSteps).toBe(true);
   await advanceTimersByTimeAsync(61_000);

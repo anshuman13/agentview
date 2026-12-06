@@ -10,7 +10,12 @@ afterEach(() => unstubAllGlobals());
 const search = (query: string) =>
   wikiSearchTool.handler(
     { query, profile: 'work' },
-    { cwd: '/tmp', chatId: null, provider: 'claude', host: { setStatus: () => undefined, goal: () => false } },
+    {
+      cwd: '/tmp',
+      chatId: null,
+      provider: 'claude',
+      host: { setStatus: () => undefined, openFile: () => undefined, phoneAlarm: async () => '' },
+    },
   );
 
 const json = (status: number, body: unknown) =>
@@ -72,7 +77,12 @@ test('wiki_search reports a hub error and a failed fetch', async () => {
 const propose = (text: string, profile: 'work' | 'personal' = 'work') =>
   wikiProposeTool.handler(
     { text, sources: [], profile },
-    { cwd: '/tmp', chatId: 'c1', provider: 'claude', host: { setStatus: () => undefined, goal: () => false } },
+    {
+      cwd: '/tmp',
+      chatId: 'c1',
+      provider: 'claude',
+      host: { setStatus: () => undefined, openFile: () => undefined, phoneAlarm: async () => '' },
+    },
   );
 
 test('wiki_propose names a similar live or proposed claim of the same profile and still saves', async () => {
@@ -176,7 +186,12 @@ test('wiki_propose files under a near-title live page and never onto a rejected 
         section: 'Systems',
         profile: 'work',
       },
-      { cwd: '/tmp', chatId: 'c1', provider: 'claude', host: { setStatus: () => undefined, goal: () => false } },
+      {
+        cwd: '/tmp',
+        chatId: 'c1',
+        provider: 'claude',
+        host: { setStatus: () => undefined, openFile: () => undefined, phoneAlarm: async () => '' },
+      },
     );
   expect(await on('The Importers')).toContain('Filed under existing page Importer.');
   expect(pushed.at(-1)!.map((c) => c.table)).toEqual(['facts']);
@@ -199,7 +214,7 @@ test('wiki_search tells the hub which claims it showed and keeps a recently used
     },
     { id: 'b', text: 'Dead', at: Date.now() - 200 * day, state: 'live', superseded_by: null },
   ];
-  const f = vi.fn(async (url: string | URL | Request) =>
+  const f = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
     String(url).includes('/wiki/search') ? json(200, { pages: [], claims }) : json(200, { used: 2 }),
   );
   stubGlobal('fetch', f);
@@ -217,7 +232,7 @@ test('wiki_search sends only live claims to the hub as used', async () => {
     { id: 'p', text: 'Proposed one', at: Date.now(), state: 'proposed', superseded_by: null },
     { id: 'r', text: 'Rejected one', at: Date.now(), state: 'rejected', superseded_by: null },
   ];
-  const f = vi.fn(async (url: string | URL | Request) =>
+  const f = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
     String(url).includes('/wiki/search') ? json(200, { pages: [], claims }) : json(200, { used: 2 }),
   );
   stubGlobal('fetch', f);
@@ -295,7 +310,12 @@ test('wiki_propose reads a bracketed replaces id and refuses one that replaces n
   const replace = (replaces: string, text = 'Brand new unrelated claim') =>
     wikiProposeTool.handler(
       { text, sources: [], replaces, profile: 'work' },
-      { cwd: '/tmp', chatId: 'c1', provider: 'claude', host: { setStatus: () => undefined, goal: () => false } },
+      {
+        cwd: '/tmp',
+        chatId: 'c1',
+        provider: 'claude',
+        host: { setStatus: () => undefined, openFile: () => undefined, phoneAlarm: async () => '' },
+      },
     );
   expect(await replace('live1')).toStartWith('Proposed [');
   expect(await replace('[live1]')).toStartWith('Proposed [');

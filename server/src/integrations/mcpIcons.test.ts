@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { iconDomain } from './mcpIcons';
+import { iconDomain } from './mcpIcons.js';
 
 it('iconDomain', () => {
   expect(iconDomain('claude.ai Google Drive')).toBe('drive.google.com');

@@ -86,6 +86,7 @@ vi.mock('../workspace/terminal.js', () => ({
   closeTerminal: vi.fn(),
 }));
 
+import type { Client } from './clients.js';
 import type { RouteDeps } from './routes.js';
 const { createRoutes } = await import('./routes.js');
 const accounts = await import('../agent/claude/accounts.js');
@@ -256,9 +257,8 @@ describe('routes', () => {
       kid: { parent: 'root', via: 'build', at: 10 },
       now: { parent: 'root', via: 'build', at: 20 },
     });
-    mocks.firstCommit.mockImplementation(
-      async (id: string) => (id === 'kid' ? { hash: 'a1b2c3d', subject: 'Add the store' } : null) as never,
-    );
+    mocks.firstCommit.mockImplementation((async (id: string) =>
+      id === 'kid' ? { hash: 'a1b2c3d', subject: 'Add the store' } : null) as never);
     const rounds = [
       { n: 1, at: 8, outcome: 'done', line: 'one' },
       { n: 2, at: 18, outcome: 'done', line: 'two', sessionId: 'kid' },
@@ -387,7 +387,7 @@ describe('routes', () => {
 
   it('takes a command with no chat open, so a new chat can start', async () => {
     const handleCommand = vi.fn();
-    const client = { send: vi.fn(), sendRaw: vi.fn(), view: 'gone' };
+    const client = { send: vi.fn(), sendRaw: vi.fn(), view: 'gone' } as unknown as Client;
     const r = await call('POST', '/api/cmd?cid=t&chat=gone', '{"type":"new_session"}', {
       chats: () => new Map(),
       lastViewed: () => '',
@@ -612,7 +612,7 @@ describe('routes', () => {
     await call('POST', '/api/restart?full&timeout=5', undefined, { restart });
     const bad = await call('POST', '/api/restart?timeout=121', undefined, { restart });
     expect(plain.json).toEqual(waiting);
-    expect(restart.mock.calls).toEqual([
+    expect<unknown>(restart.mock.calls).toEqual([
       [false, false, undefined],
       [true, true, undefined],
       [true, true, undefined],

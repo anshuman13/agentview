@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { appStale, appUpdater, needsRestart, pullMain, type Run } from './selfUpdate';
+import { appStale, appUpdater, needsRestart, pullMain, type Run } from './selfUpdate.js';
 
 const git =
   (answers: Record<string, string>, calls: string[] = []): Run =>

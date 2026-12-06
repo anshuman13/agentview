@@ -20,7 +20,7 @@ const settings: OpenRouterSettings = {
 const build = (openrouter: OpenRouterSettings | null) =>
   agentOptions({
     cwd: '/tmp',
-    host: { setStatus: vi.fn() },
+    host: { setStatus: vi.fn(), openFile: vi.fn(), phoneAlarm: vi.fn() },
     chat: () => null,
     canUseTool: vi.fn() as unknown as CanUseTool,
     beforeAgent: vi.fn() as unknown as HookCallback,

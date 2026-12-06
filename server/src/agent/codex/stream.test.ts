@@ -27,13 +27,17 @@ function run() {
         usage: { fiveHour: { pct: 100, resetsAt: 1_900_000_000_000 }, week: { pct: 40, resetsAt: 1_900_500_000_000 } },
       },
     } as never,
-    limit: (until) => void limits.push(until),
+    limit: (until) => {
+      limits.push(until);
+      return false;
+    },
     pushEvent: (ev) => void events.push(ev),
     emit: (m) => void emitted.push(m),
     system: () => undefined,
-    setSession: (p) => void session.push(p),
+    setSession: (p: (typeof session)[number]) => void session.push(p),
     turnResult: (r) => void results.push(r),
     compacted: () => undefined,
+    agentOf: () => undefined,
     noteFile: (rel) => void noted.push(rel),
     captureEdit: (f) => void captured.push(f),
   });
@@ -273,8 +277,8 @@ describe('CodexStream compaction', () => {
       {
         cwd: '/tmp/proj',
         state: { session: {} } as never,
-        setSession: (p) => void session.push(p),
-        compacted: (pre, after) => void compacted.push([pre, after]),
+        setSession: (p: (typeof session)[number]) => void session.push(p),
+        compacted: (pre: number, after: number | null) => void compacted.push([pre, after]),
       } as never,
       async () => post,
     );

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
-import type { FinanceData } from '../../../../shared/finance/finance.js';
+import type { FinanceData, TxnType } from '../../../../shared/finance/finance.js';
 
 let home: string;
 let financeTool: typeof import('./finance.js').financeTool;
@@ -22,7 +22,7 @@ const FULL = fx.parseActivityStatement
 
 const run = (args: Record<string, unknown>) => financeTool.handler(args as never, {} as never);
 
-const txn = (key: string, date: string, type: string, over = {}) => ({
+const txn = (key: string, date: string, type: TxnType, over = {}) => ({
   key,
   accountId: 'U1',
   date,

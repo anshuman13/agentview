@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { callTool } from './index';
+import { callTool } from './index.js';
 
 const ctx = (startBuild?: (cwd: string, line: string, from?: string | null) => Promise<string>) => ({
   cwd: '/repo',
   chatId: 'c',
   provider: 'claude' as const,
-  host: { setStatus() {}, phoneAlarm: async () => '', startBuild },
+  host: { setStatus() {}, openFile() {}, phoneAlarm: async () => '', startBuild },
 });
 
 describe('start_build', () => {

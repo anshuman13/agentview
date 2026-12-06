@@ -203,7 +203,7 @@ describe('buildChat', () => {
     const chat = live.get(id)!.chat;
     chat.setSession({ sessionId: 'child-1' });
     chat.setSession({ sessionId: 'child-2' });
-    expect(linkSpawned.mock.calls).toEqual([['child-1', 'parent-1']]);
+    expect<unknown>(linkSpawned.mock.calls).toEqual([['child-1', 'parent-1']]);
     expect(pendingSpawns.has(id)).toBe(false);
   });
 

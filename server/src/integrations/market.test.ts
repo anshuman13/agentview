@@ -10,6 +10,11 @@ let home: string;
 let market: typeof import('./market.js');
 const dir = () => path.join(home, '.agentview', 'finance');
 const NOW = new Date(2026, 10, 28, 12).getTime();
+const data = async (now?: number) => {
+  const d = await market.marketData(now);
+  if (!d) throw new Error('no market data');
+  return d;
+};
 const holding = (symbol: string, conid?: number): Holding => ({
   accountId: 'U1',
   symbol,
@@ -56,17 +61,17 @@ beforeEach(() => fs.rmSync(dir(), { recursive: true, force: true }));
 
 describe('market store', () => {
   it('seeds the watchlist once and keeps a later empty list', async () => {
-    const d = await market.marketData(NOW);
+    const d = await data(NOW);
     expect(d.watchlist.map((e) => e.symbol)).toEqual([...WATCH_SEED]);
     expect(d.watchlist[0]).toMatchObject({ conid: null, added: '2026-11-28', source: 'user' });
     expect(fs.existsSync(path.join(dir(), 'market.json'))).toBe(true);
     for (const s of WATCH_SEED) await market.removeFromWatchlist(s, NOW);
-    expect((await market.marketData(NOW)).watchlist).toEqual([]);
+    expect((await data(NOW)).watchlist).toEqual([]);
   });
 
   it('adds holdings as non-removable and frees one that is sold', async () => {
     await market.syncHoldings([holding('NVDA', 4815747), holding('TSLA')], NOW);
-    let d = await market.marketData();
+    let d = await data();
     expect(d.watchlist.find((e) => e.symbol === 'NVDA')).toMatchObject({ source: 'holding', conid: 4815747 });
     expect(d.watchlist.find((e) => e.symbol === 'TSLA')).toMatchObject({
       source: 'holding',
@@ -75,18 +80,18 @@ describe('market store', () => {
     });
     await expect(market.removeFromWatchlist('TSLA')).rejects.toThrow(market.HELD);
     await market.syncHoldings([holding('NVDA')], NOW);
-    d = await market.marketData();
+    d = await data();
     expect(d.watchlist.find((e) => e.symbol === 'TSLA')?.source).toBe('user');
     expect(d.watchlist.find((e) => e.symbol === 'NVDA')).toMatchObject({ source: 'holding', conid: 4815747 });
     await market.removeFromWatchlist('TSLA');
-    expect((await market.marketData()).watchlist.some((e) => e.symbol === 'TSLA')).toBe(false);
+    expect((await data()).watchlist.some((e) => e.symbol === 'TSLA')).toBe(false);
   });
 
   it('adds a symbol once and fills a missing contract id', async () => {
     expect(await market.addToWatchlist([user('AAPL')], NOW)).toEqual({ added: ['AAPL'] });
     expect(await market.addToWatchlist([{ ...user('AAPL', 2), name: 'Other' }], NOW)).toEqual({ added: [] });
     await market.addToWatchlist([user('GOOGL', 208813719)], NOW);
-    const d = await market.marketData();
+    const d = await data();
     expect(d.watchlist.filter((e) => e.symbol === 'AAPL')).toEqual([user('AAPL')]);
     expect(d.watchlist.find((e) => e.symbol === 'GOOGL')).toMatchObject({ conid: 208813719, added: '2026-11-28' });
     await expect(market.removeFromWatchlist('NOPE')).rejects.toThrow('NOPE is not on the watchlist');
@@ -94,7 +99,7 @@ describe('market store', () => {
 
   it("keeps a holding's looked-up name and exchange when the holdings are seeded again", async () => {
     await market.syncHoldings([holding('NVD', 13104788)], NOW);
-    expect((await market.marketData()).watchlist.find((e) => e.symbol === 'NVD')).toMatchObject({
+    expect((await data()).watchlist.find((e) => e.symbol === 'NVD')).toMatchObject({
       name: 'NVD Inc',
       exchange: '',
     });
@@ -103,7 +108,7 @@ describe('market store', () => {
       NOW,
     );
     await market.syncHoldings([holding('NVD', 13104788)], NOW);
-    expect((await market.marketData()).watchlist.find((e) => e.symbol === 'NVD')).toMatchObject({
+    expect((await data()).watchlist.find((e) => e.symbol === 'NVD')).toMatchObject({
       name: 'NVIDIA CORP',
       exchange: 'IBIS',
       conid: 13104788,
@@ -153,11 +158,11 @@ describe('market store', () => {
       { day: '2026-11-27', close: 99.5 },
       { day: '2026-11-28', close: 100 },
     ]);
-    let d = await market.marketData();
+    let d = await data();
     expect(d.quotes.MU).toEqual(quote);
     expect(d.sync).toEqual({ lastRun: NOW + 1 });
     await market.removeFromWatchlist('MU');
-    d = await market.marketData();
+    d = await data();
     expect(d.quotes.MU).toBeUndefined();
     expect(await market.readHistory('MU')).toEqual([]);
     expect(fs.existsSync(path.join(dir(), 'history', 'MU.json'))).toBe(false);
@@ -179,7 +184,7 @@ describe('market store', () => {
     };
     await market.saveParsed(parsed({ quotes: { GOOGL: quote } }), NOW);
     await market.saveParsed(parsed({ quotes: { GOOGL: { ...quote, last: 310, divYield: null } } }), NOW + 1);
-    expect((await market.marketData()).quotes.GOOGL).toMatchObject({ last: 310, divYield: 0.32 });
+    expect((await data()).quotes.GOOGL).toMatchObject({ last: 310, divYield: 0.32 });
   });
 
   it('keeps history file names inside the history folder', async () => {
@@ -203,11 +208,11 @@ describe('market store', () => {
     };
     await market.saveParsed(parsed({ quotes: { MU: quote } }), NOW);
     await market.recordMarketError('IB sync timed out', NOW + 5);
-    let d = await market.marketData();
+    let d = await data();
     expect(d.sync).toEqual({ lastRun: NOW, lastError: { message: 'IB sync timed out', at: NOW + 5 } });
     expect(d.quotes.MU.last).toBe(100);
     await market.saveParsed(parsed({}), NOW + 10);
-    d = await market.marketData();
+    d = await data();
     expect(d.sync).toEqual({ lastRun: NOW + 10 });
   });
 });

@@ -32,6 +32,7 @@ const def = { command: process.execPath, args: ['-e', FAKE], env: { FAKE_FLAG: '
 
 afterAll(stopAll);
 
+// @ts-expect-error bun takes test options as the second argument
 describe('mcpClient', { timeout: 20_000 }, () => {
   it('initializes, lists tools and calls a tool across split frames', async () => {
     const tools = await listTools('fake', def);

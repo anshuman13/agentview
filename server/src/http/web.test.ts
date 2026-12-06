@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { webPath } from './web';
+import { webPath } from './web.js';
 
 describe('webPath', () => {
   it('maps design page asset requests to the root and leaves pages to the index fallback', () => {

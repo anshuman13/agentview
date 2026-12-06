@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Review, STALE, hunksOf, undoHunk } from './review';
+import { Review, STALE, hunksOf, undoHunk } from './review.js';
 
 const before = 'a\nb\nc\nd\ne\n';
 const now = 'a\nB\nc\nd\nE\nf\n';

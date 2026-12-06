@@ -49,7 +49,7 @@ describe('codexServers', () => {
 
 describe('codexMcpProbe', () => {
   it('probes the agentview server besides the config servers', async () => {
-    expect(await codexMcpProbe('/repo')).toEqual([
+    expect<unknown>(await codexMcpProbe('/repo')).toEqual([
       { name: 'agentview', scope: 'codex', command: process.execPath, chat: 'mcp-probe' },
       { name: 'grafana', scope: 'codex', command: 'mcp-grafana', chat: undefined },
     ]);

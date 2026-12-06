@@ -19,7 +19,7 @@ afterAll(() => rmSync(repo, { recursive: true, force: true }));
 
 const route = (r: string, body: Record<string, unknown> | null = null, q = '') =>
   gitRoute(repo, r, new URLSearchParams(q), body);
-const status = () => route('status') as ReturnType<typeof parseStatus>;
+const status = () => route('status') as unknown as Promise<ReturnType<typeof parseStatus>>;
 
 describe('parseStatus', () => {
   it('reads branch, ahead/behind, renames and both index and worktree changes', () => {
@@ -161,37 +161,38 @@ describe('branch commits and one commit', () => {
       writeFileSync(path.join(dir, 'two.txt'), '2\n');
       repoSh(dir, 'add', '.');
       repoSh(dir, 'commit', '-q', '-m', 'Add two');
-      const b = (await gitRoute(dir, 'branch', new URLSearchParams(), null)) as {
+      const b = (await gitRoute(dir, 'branch', new URLSearchParams(), null)) as unknown as {
         files: { path: string }[];
         commits: { hash: string; subject: string }[];
       };
       expect(b.files.map((f) => f.path)).toEqual(['one.txt', 'two.txt']);
       expect(b.commits.map((c) => c.subject)).toEqual(['Add two', 'Add one']);
-      const one = (await gitRoute(dir, 'show', new URLSearchParams({ hash: b.commits[1].hash }), null)) as {
+      const one = (await gitRoute(dir, 'show', new URLSearchParams({ hash: b.commits[1].hash }), null)) as unknown as {
         files: { path: string; additions: number }[];
         diff: string;
       };
-      expect(one.files).toEqual([{ path: 'one.txt', additions: 1, deletions: 0 }]);
+      expect<unknown>(one.files).toEqual([{ path: 'one.txt', additions: 1, deletions: 0 }]);
       expect(one.diff).toContain('+1');
       const first = repoSh(dir, 'rev-list', '--max-parents=0', 'HEAD').trim();
       expect(
-        ((await gitRoute(dir, 'show', new URLSearchParams({ hash: first }), null)) as { files: unknown[] }).files,
+        ((await gitRoute(dir, 'show', new URLSearchParams({ hash: first }), null)) as unknown as { files: unknown[] })
+          .files,
       ).toEqual([]);
       await expect(gitRoute(dir, 'show', new URLSearchParams({ hash: '--output=x' }), null)).rejects.toThrow('hash');
       repoSh(dir, 'branch', 'mid', b.commits[1].hash);
-      const list = (await gitRoute(dir, 'branches', new URLSearchParams(), null)) as {
+      const list = (await gitRoute(dir, 'branches', new URLSearchParams(), null)) as unknown as {
         branches: string[];
         base: string;
       };
       expect(list).toEqual({ branches: ['jobs/test-1', 'main', 'mid', 'origin/main'], base: 'main' });
-      const mid = (await gitRoute(dir, 'branch', new URLSearchParams({ base: 'mid' }), null)) as {
+      const mid = (await gitRoute(dir, 'branch', new URLSearchParams({ base: 'mid' }), null)) as unknown as {
         base: string;
         files: { path: string }[];
       };
       expect(mid.base).toBe('mid');
       expect(mid.files.map((f) => f.path)).toEqual(['two.txt']);
       for (const base of ['gone', '--output=x']) {
-        const back = (await gitRoute(dir, 'branch', new URLSearchParams({ base }), null)) as {
+        const back = (await gitRoute(dir, 'branch', new URLSearchParams({ base }), null)) as unknown as {
           base: string;
           files: unknown[];
         };
@@ -200,7 +201,7 @@ describe('branch commits and one commit', () => {
       }
       writeFileSync(path.join(dir, 'two.txt'), '2\n3\n');
       writeFileSync(path.join(dir, 'new.txt'), 'n\n');
-      const work = (await gitRoute(dir, 'branch', new URLSearchParams({ scope: 'uncommitted' }), null)) as {
+      const work = (await gitRoute(dir, 'branch', new URLSearchParams({ scope: 'uncommitted' }), null)) as unknown as {
         scope: string;
         files: { path: string }[];
         commits: unknown[];

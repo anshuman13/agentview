@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'bun:test';
 import type { HookInput } from '@anthropic-ai/claude-agent-sdk';
-import { SUBAGENT_STEPS, ToolHooks } from './toolHooks';
-import { STATUS_RULES, statusTool } from '../../tools/status';
+import { SUBAGENT_STEPS, ToolHooks } from './toolHooks.js';
+import { STATUS_RULES, statusTool } from '../../tools/status.js';
 
 const hooks = () => new ToolHooks({ state: { session: {} } } as never);
 const ctx = (setStatus = vi.fn()) => ({
   cwd: '/w',
   chatId: 'c',
   provider: 'claude' as const,
-  host: { setStatus, phoneAlarm: vi.fn() },
+  host: { setStatus, openFile: vi.fn(), phoneAlarm: vi.fn() },
 });
 const context = (o: unknown) =>
   (o as { hookSpecificOutput?: { additionalContext?: string } }).hookSpecificOutput?.additionalContext;

@@ -422,7 +422,7 @@ describe('AgentSession turns', () => {
     expect(interrupt).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledWith('change of plan', 'm1', 'next');
     expect(s.state.events.filter((e) => e.id === 'm1')).toMatchObject([{ kind: 'user', queued: true }]);
-    s.taken('m1');
+    s.taken();
     expect(s.state.events.filter((e) => e.id === 'm1')).toMatchObject([{ kind: 'user', queued: false }]);
     expect(s.waiting.pending).toEqual([]);
     result('r1');
@@ -1480,7 +1480,12 @@ describe('/spec-review', () => {
 describe('rewind files', () => {
   it('rewinds to the uuid the CLI echoed for the prompt, or the history id', async () => {
     const { s, result, handle } = fakeSession();
-    const rewindFiles = vi.fn(async () => ({ canRewind: true, filesChanged: ['/tmp/project/a.ts'] }));
+    const rewindFiles = vi.fn(
+      async (): Promise<{ canRewind: boolean; error?: string; filesChanged: string[] }> => ({
+        canRewind: true,
+        filesChanged: ['/tmp/project/a.ts'],
+      }),
+    );
     Object.assign(s.driver, { q: { interrupt: vi.fn(), rewindFiles } });
     await s.prompt('fix it', 'ev1');
     handle({ type: 'user', uuid: 'u1', parent_tool_use_id: null, message: { role: 'user', content: 'fix it' } });
@@ -1708,7 +1713,7 @@ describe('restart resume', () => {
     });
     start(handle, 't1', 'tu1');
     result('r1');
-    expect(s.driver.runningTasks()).toMatchObject([{ toolUseId: 'tu1', description: 'sleep 60' }]);
+    expect(s.driver.runningTasks?.()).toMatchObject([{ toolUseId: 'tu1', description: 'sleep 60' }]);
     expect(busy(s)).toBe(true);
     handle({
       type: 'system',
@@ -1718,7 +1723,7 @@ describe('restart resume', () => {
       status: 'completed',
       summary: 'done',
     });
-    expect(s.driver.runningTasks()).toEqual([]);
+    expect(s.driver.runningTasks?.()).toEqual([]);
     result('r2');
     expect(busy(s)).toBe(false);
   });
