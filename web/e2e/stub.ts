@@ -285,29 +285,37 @@ const LONG: Record<string, (u: URL) => unknown> = {
   '/api/finance': () => longHoldings(financePage()),
 };
 
+// With the cookie av-slow=1 every answer but the event stream waits 700ms, so the loading states show.
+const isSlow = (req: Request) => /(^|;\s*)av-slow=1/.test(req.headers.get('cookie') ?? '');
+
 Bun.serve({
   port: PORT,
   hostname: '127.0.0.1',
   idleTimeout: 0,
   fetch(req) {
-    const u = new URL(req.url);
-    if (u.pathname === '/api/events') return events(u.searchParams.get('chat'), isLong(req));
-    if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
-    if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
-    if (u.pathname === '/api/finance/open') return json({ key: 'AMD' });
-    if (u.pathname === '/api/finance/instrument') {
-      const inst = instrumentPage(u);
-      return inst ? json(inst) : json({ error: 'Not on Markets or opened' }, 404);
-    }
-    if (u.pathname === '/api/finance/stock') {
-      const stock = stockPage(u.searchParams.get('symbol'));
-      return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
-    }
-    const get = (isLong(req) ? LONG[u.pathname] : undefined) ?? GET[u.pathname];
-    if (get) return json(get(u));
-    if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
-    return json([]);
+    const res = answer(req);
+    return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
   },
 });
+
+function answer(req: Request) {
+  const u = new URL(req.url);
+  if (u.pathname === '/api/events') return events(u.searchParams.get('chat'), isLong(req));
+  if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
+  if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
+  if (u.pathname === '/api/finance/open') return json({ key: 'AMD' });
+  if (u.pathname === '/api/finance/instrument') {
+    const inst = instrumentPage(u);
+    return inst ? json(inst) : json({ error: 'Not on Markets or opened' }, 404);
+  }
+  if (u.pathname === '/api/finance/stock') {
+    const stock = stockPage(u.searchParams.get('symbol'));
+    return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
+  }
+  const get = (isLong(req) ? LONG[u.pathname] : undefined) ?? GET[u.pathname];
+  if (get) return json(get(u));
+  if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
+  return json([]);
+}
 
 console.log(`e2e stub on :${PORT}`);

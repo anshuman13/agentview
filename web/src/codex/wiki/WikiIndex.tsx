@@ -95,8 +95,8 @@ function Results({ pages, facts, stats, query }: { pages: Page[]; facts: Fact[];
   const title = new Map(pages.map((p) => [p.id, pageTitle(p)]));
   const plain = parseQuery(query).words.join(' ');
   if (!r.pages.length && !r.claims.length) {
-    return <EmptyState size="sm" icon="search" title={`Nothing in the wiki matches “${query}”`} hint="Ask sends it to a new chat with every claim"
-      action={<Button onClick={() => ask(wikiAskText(query.trim(), pages, facts), 'work')}>Ask the wiki</Button>} />;
+    return <EmptyState look="line" title={`Nothing in the wiki matches “${query}”`}
+      action={<Button small onClick={() => ask(wikiAskText(query.trim(), pages, facts), 'work')}>Ask the wiki</Button>} />;
   }
   return (
     <>
@@ -150,7 +150,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
   const proposed = useMemo(() => proposedPageIds(facts), [facts]);
   const sort = Math.max(0, ...(groups.find((g) => g.name === 'Pages')?.pages ?? []).map((p) => p.sort ?? 0)) + 1;
   const choose = (s: NonNullable<typeof sheet>) => () => { setMenu(false); setSheet(s); };
-  const newPageButton = <Button onClick={() => setAdding(true)}>New page</Button>;
+  const newPageButton = <Button small onClick={() => setAdding(true)}>New page</Button>;
   return (
     <div className="wk">
       <CodexHead title="Wiki" onMenu={onMenu}
@@ -190,7 +190,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
                       {s.pages.map((p) => <PageRow key={p.profile + p.id} page={p} proposed={proposed} />)}
                     </RowList>
                   </section>
-                )) : !adding && <EmptyState size="sm" icon="book" area="wiki" title="No pages yet" action={newPageButton} />}
+                )) : !adding && <EmptyState look="line" title="No pages yet" action={newPageButton} />}
                 <NeedsLook />
               </>
             )}

@@ -187,7 +187,7 @@ export function SearchPanel({ query, setQuery, field, onEscape, onPick }: PanelP
       {blank && <TaskChips query="" onChange={setQuery} />}
       {blank && <SearchStart recent={recent} opened={opened} all={all} onQuery={setQuery} onOpen={reopen} onClear={(which) => change((p) => ({ ...p, [which]: [] }))} />}
       {!blank && <SearchResults groups={groups} scope={scope} all={all} query={query} setQuery={setQuery} onScope={setScope} onMore={() => setShown((n) => n + SCOPE_PAGE)} />}
-      {!blank && !r.total && !transcripts.total && <EmptyState size="sm" icon="search" title="No matches" />}
+      {!blank && !r.total && !transcripts.total && <EmptyState look="line" title="No matches" />}
     </div>
   );
 }

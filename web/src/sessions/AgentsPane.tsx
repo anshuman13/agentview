@@ -36,7 +36,7 @@ export function AgentsPane({ selected, onSelect, stack }: { selected: string | n
 
   if (!agents.length && !unseen.length) {
     return (
-      <EmptyState size="md" icon="hubot" title="No agents yet" hint="Sub-agents the agent starts in this chat show up here, with their prompt, steps and report" />
+      <EmptyState look="line" title="No sub-agents in this chat yet" />
     );
   }
 
@@ -100,7 +100,7 @@ function AgentDetail({ a, cwd, now, stack }: { a: Agent; cwd: string; now: numbe
       )}
       <section className="ag-steps">
         <div className="ag-label">Steps ({a.steps.length})</div>
-        {a.steps.length === 0 && <EmptyState size="sm" title="No steps yet" />}
+        {a.steps.length === 0 && <EmptyState look="line" title="No steps yet" />}
         <div className="ag-steps-list">{a.steps.map((s) => <Row key={s.id} it={s} cwd={cwd} settled={!running} />)}</div>
       </section>
     </div>

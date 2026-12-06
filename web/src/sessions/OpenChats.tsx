@@ -196,7 +196,7 @@ export function OpenChats() {
         {groups.map((g) => (
           <RepoGroupView key={g.key} g={g} open={isOpen(g)} full={full.has(g.key)} filter={filter} seen={seen} row={row} savedRow={savedRow} onToggle={() => toggle(g)} onFull={() => flip(setFull, g.key)} onNew={() => setNewIn({ repo: g.key })} />
         ))}
-        {!groups.length && !hits.length && <EmptyState size="sm" icon={filter ? 'search' : 'comment-discussion'} title={filter ? 'No repo or chat matches' : 'No chats yet'} hint={filter ? undefined : 'Chats you start show here'} />}
+        {!groups.length && !hits.length && <EmptyState look="line" title={filter ? 'No repo or chat matches' : 'No chats yet'} />}
         <MessageHits hits={hits} filter={filter} titleOf={(id) => savedById.get(id)?.title} onOpen={openHit} />
         <Bin folders={folders} filter={filter} ask={setAsk} onRestore={(b) => setChats((l) => [{ sessionId: b.sessionId, title: b.title, cwd: b.cwd, gitBranch: null, lastModified: b.lastModified }, ...l])} />
       </div>

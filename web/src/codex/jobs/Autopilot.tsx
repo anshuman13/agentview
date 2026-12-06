@@ -29,7 +29,7 @@ export function Autopilot() {
   return (
     <section aria-label="Autopilot">
       <div className="ui-group" ref={group}>
-        <ListRow size="nav" role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }} label="Reply for me in Slack" description={error || (state ? modeLine(state, waiting) : 'Loading…')} trailing={c && <Switch checked={c.enabled} aria-label="Reply for me in Slack" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; void load(store.autopilot({ enabled: on })); }} />} />
+        <ListRow size="nav" role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }} label="Reply for me in Slack" description={error || (state ? modeLine(state, waiting) : undefined)} trailing={c && <Switch checked={c.enabled} aria-label="Reply for me in Slack" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; void load(store.autopilot({ enabled: on })); }} />} />
       </div>
     </section>
   );

@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance/finance';
 import { STOCK_RANGES, chartCloses, type Bar, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/finance/market';
 import { ask } from '../codex/data/ask/ask';
-import { Button, IconButton, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
-import { Icon } from '../ui/Icon';
+import { Button, IconButton, Loading, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { addWatch, refreshOptions } from './marketApi';
@@ -94,7 +93,7 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
       setState({ busy: false, done: false, error: errText(e) });
     }
   };
-  const action = <Button small variant="ghost" icon={state.busy ? undefined : 'refresh'} disabled={state.busy} onClick={() => void refresh()}>{state.busy ? <><Icon name="loading" spin /> Loading</> : 'Refresh'}</Button>;
+  const action = <Button small variant="ghost" icon="refresh" disabled={state.busy} onClick={() => void refresh()}>Refresh</Button>;
   return (
     <div className="fn-options">
       <SectionHeader label="Options" meta={action} />
@@ -112,7 +111,7 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
             </table>
           </div>
         </>
-      ) : <div className="fn-note">{state.done ? 'No options' : state.busy ? 'Loading options from IB' : 'Refresh loads the ATM call and put about 3 months out'}</div>}
+      ) : state.busy ? <Loading text="Loading options from IB" /> : <div className="fn-note">{state.done ? 'No options' : 'Refresh loads the ATM call and put about 3 months out'}</div>}
     </div>
   );
 }
@@ -177,7 +176,7 @@ export function StockScreen({ symbol, data, mine, onBack, onUpload, onWatched }:
           )}
           {bars.length ? (
             <LineChart series={[{ key: symbol, color: chartColor(0), points: points(series.points).map((p) => ({ day: p.day, value: p.close })) }]} markers={markers} log={log} format={num} label={`${symbol} closes, ${range}${log ? ', log scale' : ''}`} />
-          ) : <div className="fn-note fn-empty"><Icon name="loading" spin /> Loading prices</div>}
+          ) : <div className="fn-note fn-empty"><Loading text="Loading prices" /></div>}
           {gap && <TradeGapNote day={gap} onUpload={onUpload} />}
         </figure>
       </div>

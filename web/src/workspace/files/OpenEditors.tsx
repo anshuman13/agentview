@@ -31,7 +31,7 @@ export function OpenEditors() {
       />
       {editorsOpen && (
         <RowList label="Open editors" className="ex-editors">
-          {opened.length === 0 && <EmptyState size="sm" title="No open files" hint="Files you open or the agent edits show here" />}
+          {opened.length === 0 && <EmptyState look="line" title="No open files" />}
           {opened.map((f) => {
             const name = f.split('/').pop();
             return (

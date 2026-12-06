@@ -1,8 +1,7 @@
 import type { FinanceData } from '../../../shared/finance/finance';
 import { priceSeries } from '../../../shared/finance/market';
 import { detailPage, instrumentNumbers } from '../../../shared/finance/world';
-import { Button, IconButton, SectionHeader } from '../ui';
-import { Icon } from '../ui/Icon';
+import { Button, IconButton, Loading, SectionHeader } from '../ui';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { pct } from './financeLogic';
@@ -67,7 +66,7 @@ function InstrumentScreen({ page, market, onBack }: { page: InstrumentPage; mark
           )}
           {series.points.length ? (
             <LineChart series={[{ key: page.key, color: chartColor(0), points: points(series.points).map((p) => ({ day: p.day, value: p.close })) }]} log={log} format={value} label={`${title} closes, ${range}${log ? ', log scale' : ''}`} />
-          ) : <div className="fn-note fn-empty">{page.loading ? <><Icon name="loading" spin /> Loading history</> : 'No closes stored yet'}</div>}
+          ) : <div className="fn-note fn-empty">{page.loading ? <Loading text="Loading history" /> : 'No closes stored yet'}</div>}
           {n.historyFrom && <span className="fn-note">History from {longDay(n.historyFrom)}</span>}
         </figure>
       </div>

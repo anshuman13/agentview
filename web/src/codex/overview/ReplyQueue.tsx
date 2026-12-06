@@ -6,7 +6,7 @@ import { errorText, reviewedSince } from '../data/tasks/engine';
 import { isSaid, type ItemRow } from '../data/sync';
 import { tagList } from '../tasks/AddSheet';
 import { SectionHead } from '../Fold';
-import { Badge, Button, IconButton, FilterChip, Menu, MenuItem, MenuSeparator, TextField, toast } from '../../ui';
+import { Badge, Button, IconButton, FilterChip, Loading, Menu, MenuItem, MenuSeparator, TextField, toast } from '../../ui';
 import { AskRow } from '../AskRow';
 import { ago } from '../../ui/util';
 import { ymd } from '../data/dates';
@@ -72,7 +72,7 @@ function HistoryLines({ data, error, who, retry }: { data: ReplyHistory | null; 
       {error ? (
         <span className="muted small">{error} <Button small onClick={retry}>Retry</Button></span>
       ) : !items ? (
-        <span className="muted small">Loading…</span>
+        <Loading text="Loading replies" />
       ) : !items.length ? (
         <span className="muted small">No replies sent to {who} yet</span>
       ) : items.map((r, i) => <span key={i} className="muted small">{ymd(r.at)} · {r.line}</span>)}

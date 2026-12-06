@@ -166,7 +166,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
       <SectionHeader label="Memory" />
       {files === null && !error && <Skeleton rows={3} />}
       {error && !files?.length && <EmptyState size="sm" title="Could not load memory" hint={error} action={<Button small onClick={retry}>Retry</Button>} />}
-      {!error && files?.length === 0 && <EmptyState size="sm" title={`No ${file} or memory files`} hint="Add a rule below to create one" />}
+      {!error && files?.length === 0 && <EmptyState look="line" title={`No ${file} or memory files yet`} />}
       {files?.map((f) => <ListRow size="nav" key={f.path} label={f.name} description={[f.description, memoryWhere(f, cwd)].filter(Boolean).join(' · ')} trailing={<>{markBadge(markOf(f))}{<>{f.at ? since(f.at, now) : null}<Icon name="chevron-right" small /></>}</>} onClick={() => setOpen(f)} tabIndex={0} />)}
       {files && <AddRule file={file} onSaved={reload} />}
       <GivenClaims facts={facts} cwd={cwd} onClose={onClose} />
@@ -189,7 +189,7 @@ export function GivenClaims({ facts, cwd, onClose }: { facts: Fact[]; cwd: strin
       <SectionHeader label="From the wiki" count={sectionCount(given.length)} />
       <div className="gl-hint muted">New chats get these</div>
       {given.length ? given.map((f) => <GivenClaim key={f.id} fact={f} open={() => openMemory(f.id)} />)
-        : <EmptyState size="sm" title="Nothing from the wiki yet" hint="Memory claims on the wiki are given to every new chat in this profile" />}
+        : <EmptyState look="line" title="Nothing from the wiki yet" />}
       {left > 0 && <div className="gl-hint muted">{`${left} more not given: new chats get the ${PREFERENCES} newest, up to ${PREFERENCE_CHARS} characters`}<Button small variant="ghost" onClick={() => openMemory()}>Open Memory</Button></div>}
     </>
   );

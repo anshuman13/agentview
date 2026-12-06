@@ -406,3 +406,47 @@ test.describe('text contrast', () => {
     });
   }
 });
+
+// Loading and empty states. With the stub slowed (cookie av-slow=1) no screen ever prints a plain "Loading…" line: the
+// shared 2px LoadingBar stands in. Shots of a slow load and of empty lists, light and dark.
+test.describe('loading and empty states', () => {
+  test.use({ viewport: sizes[1] });
+  for (const [screen, open] of Object.entries(screens)) {
+    test(`no loading text ${screen}`, async ({ page, context }, info) => {
+      test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
+      await context.addCookies([{ name: 'av-slow', value: '1', domain: 'localhost', path: '/' }]);
+      await page.addInitScript(() => {
+        const seen: string[] = [];
+        Object.assign(window, { avLoadingText: seen });
+        const check = (n: Node) => { const t = n.textContent ?? ''; if (/Loading(…|\.\.\.)/.test(t)) seen.push(t.trim().slice(0, 60)); };
+        new MutationObserver((ms) => ms.forEach((m) => (m.type === 'characterData' ? check(m.target) : m.addedNodes.forEach(check))))
+          .observe(document, { subtree: true, childList: true, characterData: true });
+      });
+      await open(page);
+      expect(await page.evaluate(() => (window as unknown as { avLoadingText: string[] }).avLoadingText)).toEqual([]);
+    });
+  }
+
+  test('shots', async ({ page }, info) => {
+    test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
+    const shot = (name: string, scheme: string) => page.screenshot({ path: `e2e/shots/webkit/state-${name}-${scheme}.png`, animations: 'disabled', caret: 'hide' });
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const list of ['Tasks', 'Wiki', 'Jobs']) {
+        await codexList(page, list, []);
+        await expect(page.locator('.ui-empty-line:visible').first()).toBeVisible();
+        await shot(`empty-${list.toLowerCase()}`, scheme);
+      }
+      await screens.sidebar(page);
+      await page.getByRole('searchbox', { name: 'Search repos and chats' }).or(page.getByPlaceholder('Search repos and chats')).first().fill('zzzz');
+      await expect(page.locator('.ui-empty-line:visible').first()).toBeVisible();
+      await shot('empty-sidebar-search', scheme);
+      await screens.sidebar(page);
+      await page.route('**/assets/**', () => {});
+      await page.locator('.activitybar').getByRole('button', { name: 'Settings' }).click();
+      await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCSS('opacity', '1');
+      await shot('loading-settings', scheme);
+      await page.unroute('**/assets/**');
+    }
+  });
+});

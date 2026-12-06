@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { findInChat, findStart } from '../../../../../shared/chat/findInChat';
 import { showTurn } from '../../../sessions/openChat';
-import { Icon } from '../../../ui/Icon';
+import { Loading, LoadingBar } from '../../../ui';
 import { pressable } from '../../../ui/util';
 import { TranscriptBox } from './Box';
 import { markHit, type FindRequest } from '../FindBar';
@@ -56,8 +56,8 @@ function SubFeedRows({ feed, cwd, onEarlier }: { feed: SubFeed; cwd: string; onE
   const items = useMemo(() => build(feed.events).filter((it) => it.kind !== 'blocked' && it.kind !== 'review'), [build, feed.events]);
   return (
     <div className="tr-sub-feed">
-      {feed.earlier > 0 && <div className="tr-more" {...pressable(onEarlier)}>{feed.loading ? <><Icon name="loading" small spin /> Loading earlier…</> : `Show earlier (${feed.earlier} hidden)`}</div>}
-      {feed.loading && !items.length && <div className="tr-more"><Icon name="loading" small spin /> Loading…</div>}
+      {feed.earlier > 0 && <div className="tr-more" {...pressable(onEarlier)}>{feed.loading && <LoadingBar label="Loading earlier" />}{`Show earlier (${feed.earlier} hidden)`}</div>}
+      {feed.loading && !items.length && <Loading text="Loading sub-chat" />}
       {feed.error && <div className="tr-system err">{feed.error}</div>}
       {items.map((it) => <Row key={it.id} it={it} cwd={cwd} settled readOnly />)}
     </div>

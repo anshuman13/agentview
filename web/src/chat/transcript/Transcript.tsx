@@ -153,7 +153,7 @@ function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill
       <div ref={rows} className="tr-rows">
       <SubChatRows sessionId={sessionId} cwd={cwd} find={subFind} unstick={() => { scroll.stick.current = false; }} />
       {items.length === 0 && loaded && <EmptyState look="line" title="No messages yet" />}
-      {!staging && (start > 0 || earlier > 0) && <div className="tr-more" {...pressable(() => showEarlier())}>{loading ? <><Icon name="loading" small spin /> Loading earlier…</> : `Show earlier (${hiddenCount(earlier, list.length, shown)} hidden)`}</div>}
+      {!staging && (start > 0 || earlier > 0) && <div className="tr-more" {...pressable(() => showEarlier())}>{loading && <LoadingBar label="Loading earlier" />}{`Show earlier (${hiddenCount(earlier, list.length, shown)} hidden)`}</div>}
       {list.slice(from).map((r, i) => {
         const id = r.kind === 'item' ? r.it.id : `work:${r.id}`;
         const day = r.kind === 'item' ? days.get(r.it.id) : undefined;

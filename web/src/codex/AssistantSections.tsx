@@ -68,7 +68,7 @@ export function TaskSections({ s, days, startOfDay, now, board, loading, empty, 
       )}
       {!board && days.slice(1).map(section)}
       {loading ? <Skeleton /> : empty && (
-        <EmptyState size="md" icon="pass" title={allClearText(s.meetings, now)} />
+        <EmptyState look="line" title={allClearText(s.meetings, now)} />
       )}
       <UnassignedSection rows={s.unassigned} dropped={s.dropped} now={now} />
       {s.doneToday.length > 0 && (

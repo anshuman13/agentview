@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { errText } from '../../../../shared/util';
 import { fetchBranchDiff, fetchBranches, fetchCommitDiff, type BranchDiff, type DiffFiles } from '../fileApi';
-import { IconButton, ListRow, Menu, MenuItem, MenuSeparator, Pressable, QuickPick, SectionHeader, Tooltip } from '../../ui';
+import { IconButton, ListRow, Loading, Menu, MenuItem, MenuSeparator, Pressable, QuickPick, SectionHeader, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Counts, Patch, splitDiff } from '../../ui/code/DiffFiles';
 import { FileIcon } from '../files/FileIcon';
@@ -131,7 +131,7 @@ export function Committed({ branch, current, onBase, ...opts }: DiffOpts & { bra
             </div>
           );
         })
-        : one?.error ? <div className="scm-error" role="alert">{one.error}</div> : <div className="scm-note">Loading…</div>)}
+        : one?.error ? <div className="scm-error" role="alert">{one.error}</div> : <Loading text="Loading diff" />)}
     </>
   );
 }

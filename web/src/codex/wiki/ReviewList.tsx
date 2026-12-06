@@ -71,7 +71,7 @@ export function ReviewList() {
       </header>
       <div className="wk-scroll">
         {!open.length ? (
-          <EmptyState size="md" icon="check" title="Nothing waits for review" action={<Button onClick={back}>Back</Button>} />
+          <EmptyState look="line" title="Nothing waits for review" action={<Button small onClick={back}>Back</Button>} />
         ) : (
           <div className="wk-index">
             <div className="wk-main">

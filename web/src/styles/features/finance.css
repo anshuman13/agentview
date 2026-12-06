@@ -63,7 +63,7 @@
 .fn-pairs-bar { height: var(--space-6); border-radius: 0 var(--space-4) var(--space-4) 0; }
 .fn-spark { display: inline-block; width: calc(8 * var(--space-8)); height: var(--space-16); color: var(--fg-muted); }
 .fn-spark path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.fn-empty { padding: var(--space-8) 0; }
+.fn-empty { position: relative; padding: var(--space-8) 0; }
 .fn-table-wrap { overflow-x: auto; }
 /* Holdings drop Quantity and Cost first when the pane is too narrow for all six columns. */
 .fn-holdings { container: holdings / inline-size; }

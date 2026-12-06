@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, TextField, Tooltip } from '../../ui';
+import { Button, IconButton, LoadingBar, TextField, Tooltip } from '../../ui';
 import { stepMatch } from '../../ui/util';
 import { loadEarlier, rootOf } from '../../app/store';
 import { findInChat, findStart } from '../../../../shared/chat/findInChat';
@@ -77,6 +77,7 @@ export function FindBar({ events, earlier, start, go, onClose }: { events: ChatE
   };
   return (
     <div className="tr-find">
+      {loading && <LoadingBar label="Loading earlier messages" />}
       <label className="jb-search">
         <Icon name="search" small />
         <TextField bare ref={input} value={query} placeholder="Find in chat" aria-label="Find in chat" onChange={(e) => { setQuery(e.target.value); setCur(0); }} onKeyDown={(e) => {
@@ -86,7 +87,7 @@ export function FindBar({ events, earlier, start, go, onClose }: { events: ChatE
       </label>
       {query.trim().length >= 2 && <Tooltip text={label}><span className="muted small tr-find-count">{label}</span></Tooltip>}
       {query.trim().length >= 2 && !hits.length && earlier > 0 ? (
-        <Button small disabled={loading} onClick={() => { setLoading(true); loadEarlier().finally(() => setLoading(false)); }}>{loading ? 'Loading…' : 'Load earlier'}</Button>
+        <Button small disabled={loading} onClick={() => { setLoading(true); loadEarlier().finally(() => setLoading(false)); }}>Load earlier</Button>
       ) : (
         <>
           <IconButton icon="arrow-up" label="Previous match" disabled={!hits.length} onClick={() => step(-1)} />

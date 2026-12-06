@@ -93,7 +93,7 @@ export function Overview({ s, dueToday, onPrep, onAsk }: { s: Split; dueToday: I
             hint={!next && !task ? nextHint() : pick.lead === 'undated' && !next && todo.some((r) => atTime(r.at) != null) ? nextHint() : undefined} />
         </div>
       ) : (
-        <EmptyState size="md" icon="pass" title={nextHint()} action={<Button variant="primary" small onClick={() => setAdding(true)}>New task</Button>} />
+        <EmptyState look="line" title={nextHint()} action={<Button variant="primary" small onClick={() => setAdding(true)}>New task</Button>} />
       )}
       <RunningChats />
       <TodayList meetings={meetings} overdue={openLate} risk={risk} tasks={todo} pick={pick} now={now} doneText={todayDone(s.doneToday, dueToday, s.overdue)} unassigned={recent} />
