@@ -123,6 +123,35 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await expect(page.getByRole('menuitem', { name: /Review changes/ })).toBeVisible();
   },
+  'overlay-tooltip': async (page) => {
+    await screens['source-control'](page);
+    await page.locator('.scm-head').hover();
+    await page.getByRole('button', { name: 'Refresh', exact: true }).hover();
+    await expect(page.locator('.ui-tooltip:popover-open')).toBeVisible();
+  },
+  'overlay-dialog': async (page) => {
+    await page.goto('/design/confirm');
+    await page.getByRole('button', { name: 'Open destructive' }).click();
+    await expect(page.getByRole('alertdialog').or(page.getByRole('dialog')).first()).toBeVisible();
+  },
+  'overlay-popover': async (page) => {
+    await page.goto('/design/popover');
+    await page.getByRole('button', { name: 'Filters' }).first().click();
+    await expect(page.locator('.ui-popover:popover-open')).toBeVisible();
+    await page.mouse.move(1200, 880);
+  },
+  'overlay-menu': async (page) => {
+    await page.goto('/design/menu');
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(page.getByRole('menuitem', { name: 'With icon' })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'With icon' }).hover();
+  },
+  'overlay-toast': async (page) => {
+    await page.goto('/design/toast');
+    await page.getByRole('button', { name: 'Done with Undo' }).click();
+    await expect(page.locator('.ui-toast-region:not(.ui-toast-inline) .ui-toast')).toBeVisible();
+    await page.mouse.move(1200, 880);
+  },
   sidebar: async (page) => {
     await page.goto('/');
     const chats = page.locator('.activitybar [data-view="chats"]');
@@ -563,4 +592,21 @@ test('editor tabs are underline tabs and the code toolbar buttons carry their na
   await expect(page.getByRole('button', { name: 'Show the change side by side' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Word wrap' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.ui-spinner')).toHaveCount(0);
+});
+
+// Menu items are 26px and every label starts at one x, also when only some items have an icon (Meetings More).
+test('menu items are 26px with labels on one edge', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await codexList(page, 'Meetings', [...wiki, ...tasks, ...meetings]);
+  await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+  const items = page.getByRole('menu').getByRole('menuitem');
+  const xs = await items.evaluateAll((els) => els.map((el) => {
+    const label = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+    const r = document.createRange();
+    r.selectNodeContents(label!);
+    return [Math.round(r.getBoundingClientRect().left), (el as HTMLElement).offsetHeight];
+  }));
+  expect(xs.length).toBeGreaterThan(3);
+  expect(new Set(xs.map(([x]) => x)).size).toBe(1);
+  expect(new Set(xs.map(([, h]) => h))).toEqual(new Set([26]));
 });

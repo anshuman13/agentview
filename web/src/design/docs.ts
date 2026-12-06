@@ -347,7 +347,7 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     name: 'Toast', slug: 'toast', exports: ['Toast', 'Toaster'],
-    summary: 'One short message at the bottom after a change, with Undo when it can be taken back; raised with toast(text, { undo, action, tone }) and shown by the one Toaster in App inside a polite role="status" region.',
+    summary: 'One short message at the bottom right after a change, with Undo when it can be taken back; raised with toast(text, { undo, action, tone }) and shown by the one Toaster in App inside a polite role="status" region.',
     props: [
       p('text', 'string', 'The message: what happened, in past tense'),
       p('tone', "'default' | 'ok' | 'err'", 'Adds a check or error icon', "'default'"),
