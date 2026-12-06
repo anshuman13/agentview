@@ -12,6 +12,7 @@ import { linesQuote } from '../../../shared/text/linesQuote';
 import { languageFor } from '../ui/code/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
 import { lineComments } from './changes/lineComment';
+import { deletedLineGutter } from './changes/deletedLines';
 
 export type FileData = {
   path: string;
@@ -208,6 +209,7 @@ export function Editor({
                 collapseUnchanged: collapse,
                 diffConfig,
               }),
+              deletedLineGutter,
               edit ? [] : lineComments(file.path),
             ]
           : [],

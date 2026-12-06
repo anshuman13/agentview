@@ -162,22 +162,13 @@
 }
 .cd-editor .cm-editor .cm-deletedLineGutter {
   background-color: var(--diff-del);
-  mask:
-    linear-gradient(
-      transparent var(--space-8),
-      var(--surf-bg) var(--space-8),
-      var(--surf-bg) var(--space-8),
-      transparent var(--space-8)
-    )
-    center top / calc(3.5 * var(--space-2)) var(--icon-md) repeat-y;
-  -webkit-mask:
-    linear-gradient(
-      transparent var(--space-8),
-      var(--surf-bg) var(--space-8),
-      var(--surf-bg) var(--space-8),
-      transparent var(--space-8)
-    )
-    center top / calc(3.5 * var(--space-2)) var(--icon-md) repeat-y;
+  --dash: linear-gradient(
+    transparent calc(50% - var(--space-2) / 2),
+    var(--surf-bg) 0 calc(50% + var(--space-2) / 2),
+    transparent 0
+  );
+  mask: var(--dash) center top / calc(3.5 * var(--space-2)) var(--line-sm) repeat-y;
+  -webkit-mask: var(--dash) center top / calc(3.5 * var(--space-2)) var(--line-sm) repeat-y;
 }
 .cd-editor .cm-editor .cm-merge-b .cm-changedLine {
   background: var(--diff-add-bg);
