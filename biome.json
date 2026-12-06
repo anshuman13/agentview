@@ -132,7 +132,14 @@
       "linter": { "rules": { "suspicious": { "noConsole": "error" } } }
     },
     {
-      "includes": ["server/src/**", "assistant/src/**", "shared/**", "!**/*.test.ts", "!server/src/config.ts"],
+      "includes": [
+        "server/src/**",
+        "assistant/src/**",
+        "shared/**",
+        "!**/*.test.ts",
+        "!server/src/config.ts",
+        "!assistant/src/config.ts"
+      ],
       "linter": { "rules": { "style": { "noProcessEnv": "error" } } }
     },
     {

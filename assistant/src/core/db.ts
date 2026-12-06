@@ -1,10 +1,10 @@
 import { Database, type Statement } from 'bun:sqlite';
 import path from 'node:path';
-import os from 'node:os';
 import fs from 'node:fs';
 import { TABLES } from '../../../shared/tables.js';
+import { ASSISTANT_DIR } from '../config.js';
 
-export const DB_DIR = path.join(os.homedir(), '.agentview', 'assistant');
+export const DB_DIR = ASSISTANT_DIR;
 const DB_PATH = path.join(DB_DIR, 'assistant.db');
 
 export type Profile = 'work' | 'personal';

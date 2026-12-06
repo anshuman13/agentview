@@ -15,7 +15,9 @@ SNAP=$(mktemp -d)
 trap 'rm -r "$SNAP"' EXIT
 mkdir "$SNAP/databases"
 
-# Databases are copied consistently with VACUUM INTO, never as live files.
+# Databases are copied consistently with VACUUM INTO, never as live files. sqlite3 would create a missing hub
+# database and back up an empty one, so a missing file stops the run instead.
+[[ -f "$ASSISTANT_DIR/assistant.db" ]] || { echo "backup: no hub database at $ASSISTANT_DIR/assistant.db" >&2; exit 1; }
 sqlite3 "$ASSISTANT_DIR/assistant.db" "VACUUM INTO '$SNAP/databases/assistant.sqlite'"
 # Empty .db files are skipped: they are not databases and would clash with the hub copy.
 for db in "$STATE_DIR"/*.db(N.L+0); do
