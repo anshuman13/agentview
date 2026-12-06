@@ -109,6 +109,8 @@ one commit with a test, or gets an open reason here.
   temp file and rename. AND-07 and AND-13 (slow) stay open; AND-08, AND-09, AND-10 (frozen) and AND-11 (a
   product choice) are in the Android spec.
 - HUB-09 (slow) fixed: a locked hub database answers 503, which the clients retry quietly, instead of 500.
+- HUB-10 (new, wrong result) fixed: the server's own hub calls (task tools, build-to-card link, Find in calendar)
+  retry a 503 three times with a short backoff instead of failing.
 - DEP-07 (cosmetic) fixed: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - Suspicions not fixed in this run: AND-08, AND-10, AND-13, SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

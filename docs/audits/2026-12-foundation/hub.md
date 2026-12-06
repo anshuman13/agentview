@@ -131,6 +131,20 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 - Fixed: `fail` answers 503 `database busy` for `SQLITE_BUSY`, so clients retry quietly; `docs/assistant.md` says
   tools outside the hub open the live file read only. The up to 5 s wait per request stays.
 
+### HUB-10: the server's own hub calls fail on a locked hub instead of retrying
+
+- Status: `confirmed`, unit tests in `server/src/integrations/assistant.test.ts` with a fetch that answers 503 then
+  200 for a pull, a get and a push failed first.
+- Harm: `wrong result`. After HUB-09 a locked hub answers 503, but `pull` (`hubRows`), `hubGet` and `hubPush`
+  threw on the first non-ok reply, so an agent's task tools, the build-to-card link and Find in calendar failed
+  while another process held the write lock.
+- Frozen: no.
+- Where: `server/src/integrations/assistant.ts` (`pull`, `hubGet`, `hubPush`); callers in
+  `server/src/agent/tools/data.ts`, `server/src/board/link.ts`, `server/src/integrations/travel.ts`.
+- Fix: fixed. One helper, `hubFetch`, tries a 503 again after 100, 300 and 900 ms, then returns the reply. A repeated
+  push is safe: a 503 wrote nothing (the merge runs in one transaction) and `mergeChange` in
+  `assistant/src/core/sync.ts` only takes a field whose time is newer than the stored one.
+
 ## Checked and found sound
 
 - Paging: versions are unique across tables and each page ends at exactly the limit-th version after `since`, so a

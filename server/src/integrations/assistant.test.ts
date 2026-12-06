@@ -2,7 +2,16 @@ import { describe, expect, it, vi } from 'bun:test';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { applyHubChanges, assistantRoute, hubBase, hubRows, learnEvents, type HubRow } from './assistant.js';
+import {
+  applyHubChanges,
+  assistantRoute,
+  hubBase,
+  hubGet,
+  hubPush,
+  hubRows,
+  learnEvents,
+  type HubRow,
+} from './assistant.js';
 import { SETTINGS_FILE, expandHome, homeRelative } from '../settings.js';
 import { stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
@@ -84,6 +93,59 @@ describe('hubRows', () => {
     const result = await hubRows('items').catch((err: Error) => err.message);
     unstubAllGlobals();
     expect(result).toBe('Hub did not advance the sync version');
+  });
+});
+
+describe('hub lock', () => {
+  // A locked hub database answers 503; the call is tried again instead of failing on the first reply.
+  const busyOnce = (ok: () => Response) => {
+    let calls = 0;
+    stubGlobal(
+      'fetch',
+      vi.fn(async () => (++calls === 1 ? Response.json({ error: 'database busy' }, { status: 503 }) : ok())),
+    );
+    return () => calls;
+  };
+
+  it('retries a pull after a 503', async () => {
+    const calls = busyOnce(() => Response.json({ hub: 'B', version: 9000, hasMore: false, changes: [change('busy')] }));
+    const ids = await hubRows('items')
+      .then((r) => r.map((x) => x.id))
+      .catch((err: Error) => err.message);
+    unstubAllGlobals();
+    expect(ids).toContain('busy');
+    expect(calls()).toBe(2);
+  });
+
+  it('retries a get after a 503', async () => {
+    const calls = busyOnce(() => Response.json({ ok: 1 }));
+    const result = await hubGet<{ ok: number }>('/debug').catch((err: Error) => err.message);
+    unstubAllGlobals();
+    expect(result).toEqual({ ok: 1 });
+    expect(calls()).toBe(2);
+  });
+
+  it('retries a push after a 503', async () => {
+    const calls = busyOnce(() => Response.json({ hub: 'B', version: 9001, hasMore: false, changes: [] }));
+    const result = await hubPush([]).catch((err: Error) => err.message);
+    unstubAllGlobals();
+    expect(result).toBeUndefined();
+    expect(calls()).toBe(2);
+  });
+
+  it('gives up after a bounded number of 503 replies', async () => {
+    let calls = 0;
+    stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        calls++;
+        return Response.json({ error: 'database busy' }, { status: 503 });
+      }),
+    );
+    const result = await hubGet('/debug').catch((err: Error) => err.message);
+    unstubAllGlobals();
+    expect(result).toBe('database busy');
+    expect(calls).toBeLessThan(6);
   });
 });
 
