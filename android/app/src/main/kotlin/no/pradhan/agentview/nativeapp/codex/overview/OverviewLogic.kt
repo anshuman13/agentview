@@ -18,8 +18,7 @@ data class UpNextPick(val meeting: String?, val task: String?, val lead: String?
 // True when a due time has a time of day; 09:00 sharp is how a date-only due is stored.
 fun hasTime(at: Long?) = at != null && !(hourOf(at) == MORNING && minuteOf(at) == 0)
 
-// One Overview Today entry: kind late, meeting or task with key; fold with keys; more, undated or unassigned with
-// count.
+// One Overview Today entry: kind late, meeting or task with key; fold with keys; more or undated with count.
 data class TodayEntry(
     val kind: String,
     val key: String? = null,
@@ -40,15 +39,13 @@ private fun timedRows(meetings: List<PlainRow>, tasks: List<PlainRow>, skip: Str
 
 // Home Today: the unopened morning brief first, then overdue (three or more fold into one row), then today's
 // meetings not yet ended and open timed tasks in time order, then open date-only tasks in input order, minus what
-// pick names. Past 7 rows the last is "N more in Tasks"; undated tasks and recent unassigned meeting actions are
-// only counted, in that order.
+// pick names. Past 7 rows the last is "N more in Tasks"; undated tasks are only counted.
 fun todayRows(
     overdue: List<PlainRow>,
     meetings: List<PlainRow>,
     tasks: List<PlainRow>,
     pick: UpNextPick,
     now: Long,
-    unassigned: Int = 0,
     brief: Boolean = false
 ): List<TodayEntry> {
     val open = { r: PlainRow -> (r.status ?: "open") == "open" }
@@ -68,6 +65,5 @@ fun todayRows(
     if (rows.size > TODAY_SHOWN) out += TodayEntry("more", count = rows.size - TODAY_SHOWN)
     val undated = tasks.count { open(it) && it.at == null }
     if (undated > 0) out += TodayEntry("undated", count = undated)
-    if (unassigned > 0) out += TodayEntry("unassigned", count = unassigned)
     return out
 }

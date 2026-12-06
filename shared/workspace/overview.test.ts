@@ -10,15 +10,7 @@ const rows = (list: { key: string; at: string | null; ends_at?: string; status?:
 for (const c of load('today-rows.json').cases)
   it(`todayRows: ${c.name}`, () =>
     expect(
-      todayRows(
-        rows(c.overdue),
-        rows(c.meetings),
-        rows(c.tasks),
-        c.pick,
-        Date.parse(c.now),
-        c.unassigned ?? 0,
-        c.brief ?? false,
-      ),
+      todayRows(rows(c.overdue), rows(c.meetings), rows(c.tasks), c.pick, Date.parse(c.now), c.brief ?? false),
     ).toEqual(c.out));
 
 for (const c of load('sent-text.json').sent) it(`sentText: ${c.status}`, () => expect(sentText(c.status)).toBe(c.out));

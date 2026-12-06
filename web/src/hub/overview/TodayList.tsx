@@ -143,12 +143,8 @@ export function TodayList({
     setView({ list: 'tasks', open: null });
     if (k === 'undated') showSection('tasks-nodate');
   };
-  const countText = (x: { kind: 'more' | 'undated' | 'unassigned'; count: number }) =>
-    x.kind === 'more'
-      ? `${x.count} more in Tasks`
-      : x.kind === 'undated'
-        ? `${x.count} without a date`
-        : `${x.count} from recent meetings`;
+  const countText = (x: { kind: 'more' | 'undated'; count: number }) =>
+    x.kind === 'more' ? `${x.count} more in Tasks` : `${x.count} without a date`;
   const rowOf = (x: TodayEntry) => {
     if (x.kind === 'fold')
       return (
@@ -192,9 +188,7 @@ export function TodayList({
     );
   };
   const shown = entries.map(rowOf).filter(Boolean);
-  const counts = entries.flatMap((x) =>
-    x.kind === 'more' || x.kind === 'undated' || x.kind === 'unassigned' ? [x] : [],
-  );
+  const counts = entries.flatMap((x) => (x.kind === 'more' || x.kind === 'undated' ? [x] : []));
   return (
     <section className="ov-today">
       <SectionHeader label="Today" meta={header || undefined} />

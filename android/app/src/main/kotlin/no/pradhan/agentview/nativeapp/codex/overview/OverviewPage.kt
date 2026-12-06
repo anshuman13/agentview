@@ -172,7 +172,7 @@ private fun rememberOverviewData(st: CodexState, profile: String?, now: Long, br
 }
 
 private const val MORNING_READ = "morning:read"
-private val COUNT_KINDS = setOf("more", "undated", "unassigned")
+private val COUNT_KINDS = setOf("more", "undated")
 
 // Home (web Overview.tsx): Today only, the unread morning brief as its first row; with nothing for today one line and
 // up to 3 Ideas. Plan your day opens from the header's More menu (planning).
@@ -432,8 +432,7 @@ private fun TodayCounts(entries: List<TodayEntry>, onTasks: (String?) -> Unit) {
         counts.forEach { x ->
             val (text, at) = when (x.kind) {
                 "more" -> "${x.count} more in Tasks" to null
-                "undated" -> "${x.count} without a date" to "nodate"
-                else -> "${x.count} from recent meetings" to "unassigned"
+                else -> "${x.count} without a date" to "nodate"
             }
             Text(
                 text,

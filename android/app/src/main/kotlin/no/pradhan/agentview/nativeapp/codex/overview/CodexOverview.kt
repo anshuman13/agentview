@@ -102,7 +102,7 @@ fun todayDone(s: Split, now: Long) = doneCount(
 )
 
 // Up next and the Today list for the Overview from upNext and todayRows (shared/workspace/overview.ts), with each
-// entry's row by key; allMeetings match the unassigned rows, of which only those from recent meetings are counted.
+// entry's row by key.
 class Today(
     val todo: List<Row>,
     val entries: List<TodayEntry>,

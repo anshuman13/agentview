@@ -62,7 +62,6 @@ export function Overview({
     todo.map(plain),
     NO_PICK,
     now,
-    0,
     unread.length > 0,
   );
   const empty = !entries.some((x) => !('count' in x));
