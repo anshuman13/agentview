@@ -41,6 +41,8 @@ function Lines({ a, now }: { a: UsageAccount; now: number }) {
   );
 }
 
+const axisDay = (day?: string) => day && new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
 function Bars({ a }: { a: UsageAccount }) {
   const bars = dayBars(a.days);
   const totals = tokenTotals(a.days);
@@ -64,8 +66,8 @@ function Bars({ a }: { a: UsageAccount }) {
         })}
       </svg>
       <div className="usage-axis">
-        <span>{bars[0]?.label}</span>
-        <span>{bars.at(-1)?.label}</span>
+        <span>{axisDay(bars[0]?.day)}</span>
+        <span>{axisDay(bars.at(-1)?.day)}</span>
       </div>
       <ul className="usage-legend">
         {TOKEN_KINDS.map((k) => (

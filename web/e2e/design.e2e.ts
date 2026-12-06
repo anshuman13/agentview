@@ -647,3 +647,20 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
   await files.locator('[data-path="server/src/session/build.ts"] .ex-twistie').click();
   await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveAttribute('aria-level', '5');
 });
+
+// Settings, Usage and MCP put the title, section headers and row labels on one left edge, and the Usage axis names the month.
+test('Settings, Usage and MCP share one left edge', async ({ page }) => {
+  const left = async (l: Locator) => Math.round((await l.first().boundingBox())!.x);
+  await screens.settings(page);
+  const edge = await left(page.locator('.page-hero h1'));
+  expect(await left(page.locator('.st-group .sh-head'))).toBe(edge);
+  expect(await left(page.locator('.st-row .st-label'))).toBe(edge);
+  await screens.usage(page);
+  expect(await left(page.locator('.page-hero h1'))).toBe(edge);
+  expect(await left(page.locator('.usage .sh-head'))).toBe(edge);
+  expect(await left(page.locator('.usage-limit-label'))).toBe(edge);
+  await expect(page.locator('.usage-axis').first()).toHaveText(/\d+ [A-Z][a-z]{2}.*\d+ [A-Z][a-z]{2}/);
+  await screens.mcp(page);
+  expect(await left(page.locator('.mcp-bar h2'))).toBe(edge);
+  expect(await left(page.locator('.mcp-tr:not(.mcp-th) .c-name'))).toBe(edge);
+});

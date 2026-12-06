@@ -1,5 +1,5 @@
 .usage { position: relative; display: flex; flex-direction: column; gap: var(--space-16); padding: 0 var(--space-16) var(--space-24); font-family: var(--font-ui); }
-.usage-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(18 * var(--space-16)), 1fr)); gap: var(--space-16) var(--space-24); align-items: start; padding: var(--space-8) var(--space-4) 0; }
+.usage-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(18 * var(--space-16)), 1fr)); gap: var(--space-16) var(--space-24); align-items: start; padding: var(--space-8) 0 0; }
 .usage {
   --usage-five: var(--chart-1);
   --usage-week: var(--chart-4);

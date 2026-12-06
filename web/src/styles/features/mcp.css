@@ -3,7 +3,7 @@
 .page-mcp { background: var(--surf-bg); }
 .page-mcp .page-hero { display: none; }
 .page-mcp .wk-scroll { mask-image: none; }
-.page-mcp .mt-page { padding-top: var(--space-16); }
+.page-mcp .mt-page { padding: var(--space-16) var(--space-16) calc(var(--space-24) * 2); }
 .mcp-bar { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-8); }
 .mcp-bar h2 { flex: 1 0 auto; min-width: 0; margin: 0; font-size: var(--text-title); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mcp-bar .page-search { flex: 0 1 calc(14 * var(--space-16)); min-width: 0; margin: 0 var(--space-4) 0 var(--space-8); max-width: none; height: var(--h-control); padding: 0 var(--space-6); border: 1px solid var(--border); border-radius: var(--r-control); background: var(--field); }
