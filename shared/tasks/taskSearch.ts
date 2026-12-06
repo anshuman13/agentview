@@ -176,8 +176,8 @@ export const SEARCH_SCOPES = [
   { key: 'tasks', label: 'Tasks' },
   { key: 'meetings', label: 'Meetings' },
   { key: 'transcripts', label: 'Transcripts' },
-  { key: 'wiki', label: 'Wiki' },
-  { key: 'jobs', label: 'Jobs' },
+  { key: 'wiki', label: 'Library' },
+  { key: 'jobs', label: 'Routines' },
 ] as const;
 export type SearchScope = (typeof SEARCH_SCOPES)[number]['key'];
 
