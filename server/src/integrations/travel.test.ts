@@ -9,13 +9,25 @@ let home: string;
 let travel: typeof import('./travel.js');
 let reading: () => Promise<ReceiptFields> = async () => ({});
 
-// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+// Bun keeps a module mock for every later test file, so the real module goes back after this one. A file that first
+// imports it later can still get this mock, so the mock also hands every call to the real module once this file ends.
 const realModule = { ...(await import('../agent/claude/stream/receipts.js')) };
-afterAll(() => vi.mock('../agent/claude/stream/receipts.js', () => realModule));
-vi.mock('../agent/claude/stream/receipts.js', () => ({
+let mocked = true;
+afterAll(() => {
+  mocked = false;
+  vi.mock('../agent/claude/stream/receipts.js', () => realModule);
+});
+const fake = {
   findTrips: async () => [],
   readable: (mime: string) => mime.startsWith('image/') || mime === 'application/pdf',
   readReceipt: () => reading(),
+};
+vi.mock('../agent/claude/stream/receipts.js', () => ({
+  findTrips: (...a: Parameters<typeof realModule.findTrips>) =>
+    mocked ? fake.findTrips() : realModule.findTrips(...a),
+  readable: (mime: string) => (mocked ? fake.readable(mime) : realModule.readable(mime)),
+  readReceipt: (...a: Parameters<typeof realModule.readReceipt>) =>
+    mocked ? fake.readReceipt() : realModule.readReceipt(...a),
 }));
 
 const upload = (tripId = '') =>
