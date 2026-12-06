@@ -13,7 +13,8 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - `shared/`: code all three use; `protocol.ts` is the wire protocol. A new column in `tables.ts` also goes in
   `shared/fixtures/tables.json` and `SYNCED_FIELDS` in Android `CodexRows.kt`.
 - `android/`: native Kotlin/Compose app, feature packages under `app/src/main/kotlin/no/pradhan/agentview/nativeapp/`.
-- `app/`: the Tauri desktop window app.
+- `app/`: the Tauri desktop window app; `app/menubar` the menu bar app that runs the server.
+- `scripts/`: start scripts, lint and git hooks.
 
 ## Checks
 - `bun run check` from the root: format, lint against `lint-baseline.json`, type checks, all unit tests.

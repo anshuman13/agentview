@@ -23,3 +23,6 @@ dialog does not come back.
 **Expired transcripts are archived, not deleted.** Bin expiry and old-chat deletes gzip the Claude transcript into `~/.agentview/transcripts/`, so a chat can be read again later; only Delete for good and Empty bin remove it.
 
 **Weekly backups live on the laptop for 8 weeks.** The hub Mac keeps 3 days of dated backups; the laptop pull keeps the newest of each week for 8 weeks, so an old state can be recovered without growing the mini's disk.
+
+**Working files in `.agentview/`.** Specs, sketches and plans that agents write live in `.agentview/` (git-ignored), not in
+`.claude/`, which keeps only agents, skills, workflows and settings. Older `.claude/specs` and `.claude/sketches` stay readable.
