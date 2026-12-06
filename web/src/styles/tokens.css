@@ -133,6 +133,9 @@
   --h-control: 26px;
   --h-control-sm: 22px;
   --h-header: 35px;
+  --statusbar-item-pad: 5px;
+  --statusbar-item-gap: 3px;
+  --scrollbar: 10px;
   --w-trail: 44px;
   --r-control: 4px;
   --r-menu: 6px;

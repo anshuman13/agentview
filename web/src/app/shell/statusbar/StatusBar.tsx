@@ -48,9 +48,17 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
           <Icon name="folder" small /> {project}
         </Pressable>
       </Tooltip>
-      <span className={`item ${state.tone === 'running' ? 'busy' : 'idle'}`}>
-        <Icon name={ICON[state.tone]} small spin={state.tone === 'running'} /> {state.text}
-      </span>
+      {connected ? (
+        <span className="item">
+          <Icon name={ICON[state.tone]} small spin={state.tone === 'running'} /> {state.text}
+        </span>
+      ) : (
+        <Tooltip text="Lost the connection to the server. Showing the last data; prompts you send are queued">
+          <span className="item">
+            <Icon name="loading" small spin /> Reconnecting
+          </span>
+        </Tooltip>
+      )}
       <span className="spacer" />
       <AppUpdateItem />
       <span data-drop="6">
@@ -111,11 +119,6 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
           </Pressable>
         </Tooltip>
       </span>
-      {!connected && (
-        <span className="item error">
-          <Icon name="plug" small /> Disconnected
-        </span>
-      )}
     </footer>
   );
 }

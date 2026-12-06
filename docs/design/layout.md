@@ -17,6 +17,18 @@
   badges and actions are `flex: none` and stay inside the pane. A label that is cut has a Tooltip with the full text.
   Headers never wrap: PageHeader and SectionHeader stay one line and cut their title.
 
+## Status bar
+- Items are 22px tall (`--h-tree`) with `0 5px` padding (`--statusbar-item-pad`) and a 3px margin
+  (`--statusbar-item-gap`). Workspace items (repo, turn state) sit on the left; contextual items (runs, usage,
+  cache, notify, theme, Mac) on the right and drop first when the bar is too narrow.
+- An item is one icon and short text, or one icon with a Tooltip. No custom colours; a warning or error fill only
+  for a real failure the user must act on.
+
+## Scroll areas
+- A pane has one scroll area (Pane's body); its header stays outside it. No nested vertical scrollers.
+- Scrollbars are `--scrollbar` (10px) wide and show their thumb only while the area is hovered or scrolling; the
+  gutter keeps its width, so rows never move under it.
+
 ## Page widths and columns
 - A reading page or settings page is at most `--page-w` (760px) wide; a side column or dialog is `--column-w`
   (420px); a lone field or small dialog is at most `--field-w` (360px). Values are on the Spacing and size token page.
