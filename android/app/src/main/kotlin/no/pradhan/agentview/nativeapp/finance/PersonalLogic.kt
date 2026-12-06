@@ -13,7 +13,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// shared/personal.ts: the personal money snapshot (payslips, cash, mortgage, budget, pension, net worth) the server keeps in
+// shared/finance/personal.ts: the personal money snapshot (payslips, cash, mortgage, budget, pension, net worth) the server keeps in
 // ~/.agentview/finance/personal.json. Amounts are NOK; missing values are null.
 
 @Serializable
@@ -98,7 +98,7 @@ private val AMOUNT = Regex("-?\\d{1,3}(?: \\d{3})*,\\d{2}")
 private fun amounts(line: String?): List<Double> = if (line == null) emptyList() else AMOUNT.findAll(line).map { parseNok(it.value)!! }.toList()
 private fun baseName(file: String) = file.split('/', '\\').last()
 
-// SD Worx payslip text, one PDF text item per line. See parsePayslip in shared/personal.ts for where each amount is read.
+// SD Worx payslip text, one PDF text item per line. See parsePayslip in shared/finance/personal.ts for where each amount is read.
 fun parsePayslip(text: String, file: String): Payslip? {
     val lines = text.split("\n").map { it.trim() }
     val bruto = lines.find { it.startsWith("Bruto ") }

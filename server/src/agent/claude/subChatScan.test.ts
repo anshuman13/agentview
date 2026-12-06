@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { linkOlder } from '../../../../shared/subChats.js';
+import { linkOlder } from '../../../../shared/chat/subChats.js';
 import { headInfo, matchSent, maybeParents, scanInput, sentClears } from './subChatScan.js';
 
 const line = (e: object) => JSON.stringify(e);

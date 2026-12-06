@@ -10,7 +10,7 @@ import type { ItemRow, Profile } from './data/sync';
 import { stopFocusFor } from './focus';
 import { FILTER_LABEL } from './view';
 import { when } from './tasks/time';
-import { notDonePatch, reopenPatch, restoreToast } from '../../../shared/autoDone';
+import { notDonePatch, reopenPatch, restoreToast } from '../../../shared/build/autoDone';
 import { toast } from '../ui';
 
 // A reschedule to a future day starts over, so it clears the rollover history; one to today or earlier keeps it.

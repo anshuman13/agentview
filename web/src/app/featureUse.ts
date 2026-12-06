@@ -1,4 +1,4 @@
-import { FEATURE_IDS } from '../../../shared/featureUse';
+import { FEATURE_IDS } from '../../../shared/workspace/featureUse';
 import { appSettings } from './appSettings';
 import { postFeatureUse } from './featureUseApi';
 

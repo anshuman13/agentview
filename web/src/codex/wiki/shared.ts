@@ -1,6 +1,6 @@
 import { contestOf, factTime, live, type Fact, type Page, type Source } from '../data/wiki/wiki';
 import { ago } from '../../ui/util';
-import { claimActions, type ClaimButton, type ClaimMenuItem } from '../../../../shared/claimActions';
+import { claimActions, type ClaimButton, type ClaimMenuItem } from '../../../../shared/wiki/claimActions';
 
 export const SOURCE_ICON: Record<Source['kind'], string> = { meeting: 'calendar', slack: 'comment-discussion', linear: 'issues', pr: 'git-pull-request', doc: 'file', chat: 'comment-discussion' };
 export const MEMORY = 'memory';

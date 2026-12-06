@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { profileOf } from '../claude/accounts.js';
-import { isOld as isOldClaim } from '../../../../shared/claimAge.js';
-import { norm, samePage, similarClaim } from '../../../../shared/claimMatch.js';
-import { decisionHistory, gateProposal, type FactRow } from '../../../../shared/proposalGate.js';
-import { givenPreferences, preferenceLine, type Preference } from '../../../../shared/preferences.js';
+import { isOld as isOldClaim } from '../../../../shared/wiki/claimAge.js';
+import { norm, samePage, similarClaim } from '../../../../shared/wiki/claimMatch.js';
+import { decisionHistory, gateProposal, type FactRow } from '../../../../shared/build/proposalGate.js';
+import { givenPreferences, preferenceLine, type Preference } from '../../../../shared/workspace/preferences.js';
 import { errText } from '../../../../shared/util.js';
 import { hubGet, hubPush, hubRows, hubUsed, mirrored, type HubChange, type HubRow } from '../../integrations/assistant.js';
 import { defineTool } from './tool.js';
@@ -29,7 +29,7 @@ export function preferencesText(cwd: string): string {
 
 const PROFILE = z.enum(['work', 'personal']).optional().describe('Which wiki: work or personal. Defaults to the profile of the chat\'s folder');
 const state = (r: HubRow) => (r.state as string | null) ?? 'live';
-// Old claims (shared/claimAge.ts) are kept apart so they do not crowd out current ones.
+// Old claims (shared/wiki/claimAge.ts) are kept apart so they do not crowd out current ones.
 const isOld = (f: HubRow) => isOldClaim({ state: state(f), at: typeof f.at === 'number' ? f.at : null, used_at: typeof f.used_at === 'number' ? f.used_at : null });
 const day = (f: HubRow) => (typeof f.at === 'number' && f.at > 0 ? new Date(f.at).toISOString().slice(0, 10) : 'undated');
 const where = (f: HubRow) => (f.page_title ? ` (on ${f.page_title}${f.heading ? ` / ${f.heading}` : ''})` : '');

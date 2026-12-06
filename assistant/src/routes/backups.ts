@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BACKUP_NAME } from '../../../shared/backups.js';
+import { BACKUP_NAME } from '../../../shared/workspace/backups.js';
 import { send, type Routes } from './http.js';
 
 const DIR = path.join(process.env.ASSISTANT_DIR ?? path.join(os.homedir(), '.agentview/assistant'), 'backups');

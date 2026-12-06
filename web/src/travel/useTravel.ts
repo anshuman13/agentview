@@ -1,4 +1,4 @@
-import type { TravelData } from '../../../shared/travel';
+import type { TravelData } from '../../../shared/finance/travel';
 import { useLoad } from '../app/useLoad';
 import { fetchTravel } from './travelApi';
 

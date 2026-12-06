@@ -4,7 +4,7 @@ import path from 'node:path';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { docReader, readSaved } from './transcriptDocs.js';
-import { reopenPatch } from '../../../shared/autoDone.js';
+import { reopenPatch } from '../../../shared/build/autoDone.js';
 import { TRIES, actionId, dropStaleUnassigned, dropTwinActions, readable, dueAt, dueMeetings, expireSuggested, markTried, pruneTried, saveNotes, saveTranscripts, searchTranscripts, transcriptPrompt, transcriptText } from './transcripts.js';
 
 const MIN = 60_000;

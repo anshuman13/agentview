@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.app
 
 import java.time.LocalDate
 
-// shared/featureUse.ts: the catalogue and the never used and used split, without the palette helper (the phone has no palette).
+// shared/workspace/featureUse.ts: the catalogue and the never used and used split, without the palette helper (the phone has no palette).
 class Feature(val id: String, val label: String, val kind: String, val hideable: Boolean)
 
 class UsedFeature(val feature: Feature, val n7: Int, val n30: Int, val last: String)

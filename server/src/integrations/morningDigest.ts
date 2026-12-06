@@ -1,4 +1,4 @@
-import { dollars } from '../../../shared/prices.js';
+import { dollars } from '../../../shared/finance/prices.js';
 import type { ChatRun } from '../../../shared/protocol.js';
 import { APP, pushNtfy } from './notify.js';
 

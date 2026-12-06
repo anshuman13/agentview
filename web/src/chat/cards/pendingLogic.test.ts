@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { lineDiff } from '../../../../shared/lineDiff';
+import { lineDiff } from '../../../../shared/text/lineDiff';
 
 describe('lineDiff', () => {
   it('keeps shared lines and puts removals before additions', () => {

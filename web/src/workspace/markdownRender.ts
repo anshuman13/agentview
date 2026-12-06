@@ -2,7 +2,7 @@ import { Marked } from 'marked';
 import { diagramPlaceholder } from '../chat/transcript/md';
 import { imageUrl } from '../chat/chatApi';
 import { escapeHtml } from '../ui/util';
-import type { SpecTask } from '../../../shared/specTasks';
+import type { SpecTask } from '../../../shared/build/specTasks';
 
 // The markdown preview's render pipeline: markdown to block-wrapped HTML, then sanitize and decorate the DOM.
 export type Heading = { id: string; text: string; depth: number };

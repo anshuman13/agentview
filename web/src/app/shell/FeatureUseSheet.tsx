@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { dayNumber, featureRows, type Feature, type FeatureKind, type UsedFeature, type UseDays } from '../../../../shared/featureUse';
+import { dayNumber, featureRows, type Feature, type FeatureKind, type UsedFeature, type UseDays } from '../../../../shared/workspace/featureUse';
 import { ymd } from '../../../../shared/util';
 import { Dialog, Button, EmptyState, ListRow, LoadingBar, MenuItem, RowList, SectionHeader, SegmentedControl, toast } from '../../ui';
 import { useLoad } from '../../ui/useLoad';

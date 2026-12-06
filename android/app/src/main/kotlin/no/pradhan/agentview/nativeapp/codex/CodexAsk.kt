@@ -87,11 +87,11 @@ fun meetingAskText(question: String, m: Row, actions: List<Row>): String {
 // web codex/AskBar.tsx prepText: Prep on the Up next meeting; shared/fixtures/prep-text.json holds the texts.
 fun prepText(m: Row) = "Prepare me for \"${meetingTitle(m)}\" at ${clock(m.startsAt!!)}: who is in it, related Slack threads, Linear issues and docs, and what is still open from the last time we met."
 
-// shared/taskChat.ts taskChatPrompt: the first message of a chat started from a task.
+// shared/tasks/taskChat.ts taskChatPrompt: the first message of a chat started from a task.
 fun taskChatPrompt(id: String?, status: String?, title: String?, text: String?, sourceUrl: String?, sameProfile: Boolean = false) =
     listOf(title, text, sourceUrl, if (!id.isNullOrEmpty() && status != "note" && sameProfile) "AgentView task [$id]. When the work is done, set its status to done with mcp__agentview__data_write." else null)
         .mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString("\n\n")
 
-// shared/chatLink.ts chatSessionOf: the saved chat id of a ?session= link, else null.
+// shared/chat/chatLink.ts chatSessionOf: the saved chat id of a ?session= link, else null.
 fun chatSessionOf(url: String?): String? =
     Regex("[?&]session=([^&#]+)").find(url ?: "")?.groupValues?.get(1)?.let { runCatching { URLDecoder.decode(it.replace("+", "%2B"), "UTF-8") }.getOrDefault(it) }

@@ -3,7 +3,7 @@ import { live, type Meeting } from '../../data/wiki/wiki';
 import { dayEnd, dayLabel, dayStart } from '../../data/dates';
 import { EmptyState, sectionCount, SectionHeader } from '../../../ui';
 import { MeetingRow } from './MeetingRow';
-import { uniqueEvents } from '../../../../../shared/sameEvent';
+import { uniqueEvents } from '../../../../../shared/tasks/sameEvent';
 
 // The coming week grouped by day, so the next working morning sits at the top.
 export function ComingDays({ meetings, now }: { meetings: Meeting[]; now: number }) {

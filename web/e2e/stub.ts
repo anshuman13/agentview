@@ -7,8 +7,8 @@ import live from './fixtures/live.json';
 import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
-import { quoteSession } from '../../shared/market';
-import { MACRO, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldRow, worldView, type WorldState } from '../../shared/world';
+import { quoteSession } from '../../shared/finance/market';
+import { MACRO, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldRow, worldView, type WorldState } from '../../shared/finance/world';
 
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 const enc = new TextEncoder();

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { fileDiff } from '../../../../shared/lineDiff.js';
+import { fileDiff } from '../../../../shared/text/lineDiff.js';
 import type { FileUpdateChange } from './protocol.js';
 
 export const SHELL_NOTE = 'Edits made by shell commands are not tracked and stay as they are.';

@@ -1,5 +1,5 @@
 import { ACCOUNT_LABEL, type Provider, type ProviderOption, type PublicSettings } from '../../../shared/protocol';
-import { WORKSPACE } from '../../../shared/workspace';
+import { WORKSPACE } from '../../../shared/workspace/workspace';
 import { createStore } from '../ui/createStore';
 import { apiUrl, fetchJson } from './api';
 

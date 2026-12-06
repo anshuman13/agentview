@@ -1,6 +1,6 @@
 
 import { showChat } from '../ui/util';
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
 import { useText, type Call } from './mcpHelpers';
 import { openUrl, pasteText } from './opsApi';

@@ -13,7 +13,7 @@ class Split(
     val asks get() = review
 }
 
-// shared/taskOrigin.ts: the meeting's title when the meeting is known, "Slack · <person>" for a Slack task, where the person is people up to the first " · "; otherwise "".
+// shared/tasks/taskOrigin.ts: the meeting's title when the meeting is known, "Slack · <person>" for a Slack task, where the person is people up to the first " · "; otherwise "".
 fun taskOrigin(meeting: String?, source: String?, people: String?, meetingTitle: (String) -> String?): String {
     if (meeting != null) meetingTitle(meeting)?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
     val person = if (source == "slack") (people ?: "").split(" · ")[0].trim() else ""
@@ -80,7 +80,7 @@ fun partOf(r: Row): Int {
 
 fun dueToday(s: Split, now: Long) = s.today + s.later.filter { it.at!! < dayEnd(now) }
 
-// shared/taskDays.ts: "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days, then "later".
+// shared/tasks/taskDays.ts: "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days, then "later".
 fun taskDay(at: Long?, now: Long): String = when {
     at == null -> "nodate"
     at < dayStart(now) -> "overdue"
@@ -94,7 +94,7 @@ data class WeekBoard(val columns: List<BoardColumn>, val later: Int, val nodate:
 
 private val byRank = compareBy<PlainRow> { it.rank ?: 1_000_000_000_000_000L }.thenBy { it.at ?: 0L }
 
-// shared/taskDays.ts weekBoard: today then the next 6 days, overdue open tasks first in Today, each day's open tasks in rank order, meetings in start order.
+// shared/tasks/taskDays.ts weekBoard: today then the next 6 days, overdue open tasks first in Today, each day's open tasks in rank order, meetings in start order.
 fun weekBoard(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): WeekBoard {
     val days = (0L until 7L).map { dayPlus(now, it) }
     val late = mutableListOf<PlainRow>()
@@ -143,7 +143,7 @@ fun tasksBoard(kv: KeyValue) = kv.get(TASKS_LAYOUT) == "board"
 
 fun setTasksBoard(kv: KeyValue, board: Boolean) = kv.put(TASKS_LAYOUT, if (board) "board" else "list")
 
-// shared/taskDays.ts weekStrip: the board's columns as counts, overdue left out.
+// shared/tasks/taskDays.ts weekStrip: the board's columns as counts, overdue left out.
 fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> =
     weekBoard(tasks.filter { taskDay(it.at, now) != "overdue" }, meetings, now).columns.map { WeekCell(it.day, it.tasks.size, it.meetings.size) }
 

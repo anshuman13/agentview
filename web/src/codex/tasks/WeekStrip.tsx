@@ -2,7 +2,7 @@ import type { ItemRow } from '../data/sync';
 import type { Drag } from '../gestures/drag';
 import { Icon } from '../../ui/Icon';
 import type { Day } from './TaskGroup';
-import type { WeekCell } from '../../../../shared/taskDays';
+import type { WeekCell } from '../../../../shared/tasks/taskDays';
 import { Pressable } from '../../ui';
 
 export const STRIP = 'strip:';

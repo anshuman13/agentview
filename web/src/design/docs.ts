@@ -401,7 +401,7 @@ export const COMPONENTS: ComponentDoc[] = [
   },
   {
     name: 'Avatar', slug: 'avatar', exports: ['Avatar'],
-    summary: "A person: their picture, else up to two initials on their name hue (shared/nameHue, the same hue on Android). Round, sizes from the --avatar-* tokens.",
+    summary: "A person: their picture, else up to two initials on their name hue (shared/text/nameHue, the same hue on Android). Round, sizes from the --avatar-* tokens.",
     props: [
       p('name', 'string', 'Full name; the initials, hue and accessible name'),
       p('src', 'string', 'Picture URL'),

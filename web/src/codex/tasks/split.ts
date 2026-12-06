@@ -5,7 +5,7 @@ import { live } from '../data/wiki/wiki';
 import { split } from '../data/tasks/engine';
 import { useView } from '../view';
 import { dayEnd, dayStart } from '../data/dates';
-import { uniqueEvents } from '../../../../shared/sameEvent';
+import { uniqueEvents } from '../../../../shared/tasks/sameEvent';
 
 // Re-renders every minute and when the app comes back to the front, so due tasks move into Today; returns the time of the last tick.
 export function useMinute() {

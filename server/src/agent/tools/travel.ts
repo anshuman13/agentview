@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { setHome, travelData, updateTrip } from '../../integrations/travel.js';
-import { tripRange, tripText, type Trip, type TripFields } from '../../../../shared/travel.js';
+import { tripRange, tripText, type Trip, type TripFields } from '../../../../shared/finance/travel.js';
 import { defineTool } from './tool.js';
 
 export const TRAVEL_RULES = "To read or change a trip's notes, itinerary or checklist, or the user's home address, use mcp__agentview__travel.";

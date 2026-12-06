@@ -4,14 +4,14 @@ import { Button, IconButton, ListRow, SectionHeader, Switch, TextField, useRetur
 import { useOnUnmount } from '../../ui/util';
 import { setView, useEscapeBack } from '../view';
 import { useMinute } from '../tasks/split';
-import { nextRun } from '../../../../shared/schedule';
+import { nextRun } from '../../../../shared/tasks/schedule';
 import { jobEdits, runsOf, tasksOf, useJobs } from './schedule';
 import { useAssistantTable } from '../data';
 import { RunsRow, RunsSheet } from './RunsSheet';
 import { JobAccount, JobActions, JobProvider, JobRepo, JobTasks, JobTools, JobWhen, repoName } from './JobParts';
-import { jobAccount, jobProvider, pickedAccount } from '../../../../shared/jobRuns';
+import { jobAccount, jobProvider, pickedAccount } from '../../../../shared/tasks/jobRuns';
 import { ACCOUNT_LABEL } from '../../../../shared/protocol';
-import { providerLabel } from '../../../../shared/providers';
+import { providerLabel } from '../../../../shared/workspace/providers';
 
 const EXAMPLE = 'List my Linear issues that changed since yesterday and add a task for anything that needs me.';
 

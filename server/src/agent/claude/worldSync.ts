@@ -3,12 +3,12 @@ import { readHistory } from '../../integrations/market.js';
 import {
   addOpened, recordWorldError, regionFailed, regionSynced, saveBackfill, saveQuotes, saveResolved, saveWorldBars, toResolve, worldData, type WorldFile,
 } from '../../integrations/world.js';
-import { historyPeriod, MARKET_TOOL_LISTS, parseToolCalls, searchRows, zoneTime } from '../../../../shared/market.js';
+import { historyPeriod, MARKET_TOOL_LISTS, parseToolCalls, searchRows, zoneTime } from '../../../../shared/finance/market.js';
 import { errText } from '../../../../shared/util.js';
 import {
   backfillQueue, fxKey, instrumentKey, MACRO, PROXY_ETFS, resolveWorld, rollBrent, WORLD_COMPANIES, WORLD_UNIVERSE, worldBatches,
   type FutureRow, type QueueItem, type Region, type Resolved, type WorldEntry, type WorldQuote,
-} from '../../../../shared/world.js';
+} from '../../../../shared/finance/world.js';
 
 const MODEL = { model: 'haiku', ...MARKET_TOOL_LISTS };
 // The connector allows 30 calls a minute, so a search query stays well under it.

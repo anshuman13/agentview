@@ -33,7 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.agoShort
 // The wiki index and page of web/src/codex/data/wiki.ts and wiki/WikiIndex.tsx.
 
 val SECTION_ORDER = listOf("Teams", "Projects", "People", "Practices")
-// RETIRE_AFTER, USED_WITHIN and isOld mirror shared/claimAge.ts, checked by shared/fixtures/claim-age.json.
+// RETIRE_AFTER, USED_WITHIN and isOld mirror shared/wiki/claimAge.ts, checked by shared/fixtures/claim-age.json.
 const val RETIRE_AFTER = 90 * DAY_MS
 const val USED_WITHIN = 30 * DAY_MS
 
@@ -55,7 +55,7 @@ fun currentClaims(facts: List<Row>): (Row) -> Boolean {
     return { f -> f.str("superseded_by").isNullOrEmpty() || "${f.profile}:${f.str("superseded_by")}" !in alive }
 }
 
-// STOP, SIMILAR, keyWords, overlap and similarClaim mirror shared/claimMatch.ts, checked by shared/fixtures/similar-claim.json.
+// STOP, SIMILAR, keyWords, overlap and similarClaim mirror shared/wiki/claimMatch.ts, checked by shared/fixtures/similar-claim.json.
 private val STOP = setOf("about", "after", "also", "from", "have", "into", "just", "more", "next", "only", "over", "should", "some", "than", "that", "their", "them", "then", "there", "they", "this", "until", "week", "when", "will", "with", "would")
 private val WORD = Regex("[\\p{L}\\p{N}]{4,}")
 private val SPACE = Regex("\\s+")
@@ -93,7 +93,7 @@ fun mentionsOf(rows: List<Mentionable>, claim: Row, title: String?): List<Row> {
     return rows.filter { m -> m.row.profile == claim.profile && m.words.any { it in words } && hasPhrase(m.hay, phrase) }.map { it.row }
 }
 
-// titleWords, decisionKey and mayChange mirror shared/claimMatch.ts, checked by shared/fixtures/drift-claims.json.
+// titleWords, decisionKey and mayChange mirror shared/wiki/claimMatch.ts, checked by shared/fixtures/drift-claims.json.
 private fun titleWords(t: String) = t.lowercase().split(SPACE).filter { it.isNotEmpty() }
 
 private class DecisionKey(val words: Set<String>, val hay: String)
@@ -189,7 +189,7 @@ fun newPage(title: String, section: String, sort: Long, profile: String, now: Lo
 // A live Memory claim saved on the Memory page: trimmed, at most 400 characters, no source; null when blank (web wiki.ts memoryClaim).
 fun memoryClaim(text: String, profile: String, now: Long): Row? = newFact(text.trim().take(400), null, profile, now, "live")
 
-// The text an edited claim saves: trimmed, null when blank or unchanged (shared/claimEdit.ts, checked by shared/fixtures/claim-edit.json).
+// The text an edited claim saves: trimmed, null when blank or unchanged (shared/wiki/claimEdit.ts, checked by shared/fixtures/claim-edit.json).
 fun editedClaimText(old: String?, next: String): String? = next.trim().takeIf { it.isNotEmpty() && it != old }
 
 // A proposal's profile: the page's, else the filter's (web usePageEdits propose).
@@ -204,7 +204,7 @@ fun contestOf(f: Row): Contest? = runCatching {
 
 class ClaimActions(val buttons: List<String>, val menu: List<String>)
 
-// At most two controls per claim row (shared/claimActions.ts, checked by shared/fixtures/claim-actions.json).
+// At most two controls per claim row (shared/wiki/claimActions.ts, checked by shared/fixtures/claim-actions.json).
 fun claimActions(f: Row, stale: Boolean): ClaimActions {
     val menu = buildList {
         add("edit")
@@ -230,7 +230,7 @@ fun isOld(f: Row, now: Long): Boolean {
 const val PREFERENCES = 15
 const val PREFERENCE_CHARS = 1500
 
-// The profile's Memory claims that chats get; mirrors shared/preferences.ts givenPreferences, checked by shared/fixtures/preferences.json.
+// The profile's Memory claims that chats get; mirrors shared/workspace/preferences.ts givenPreferences, checked by shared/fixtures/preferences.json.
 fun givenPreferences(facts: List<Row>, profile: String, now: Long): List<Row> {
     val live = liveRows(facts).filter { it.profile == profile && it.str("page_id").isNullOrEmpty() && it.str("superseded_by").isNullOrEmpty() && it.str("contested").isNullOrEmpty() && !isOld(it, now) && it.str("text") != null }
     val given = ArrayList<Row>()

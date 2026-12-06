@@ -6,7 +6,7 @@ import { actionsOf } from './data/meetings/meetings';
 import { followUpText } from './data/meetings/meetingMarkdown';
 import { rowKey, type ItemRow } from './data/sync';
 import { canRunNow, runNow } from './jobs/schedule';
-import { failedJobs } from '../../../shared/jobRuns';
+import { failedJobs } from '../../../shared/tasks/jobRuns';
 import { CAP, endedMeetings, groupNeeds, rankNeeds, untracked } from './data/tasks/needsYou';
 import { needsYou } from './summary/needsYou';
 import { ago, firstLine, plural, safeHref } from '../ui/util';
@@ -16,7 +16,7 @@ import { CardRow } from './overview/CardRow';
 import { replyQueue, staleAsks, STALE_DAYS } from './overview/ReplyQueue';
 import { copyText, openMeeting, setView, useView } from './view';
 import type { useSplit } from './tasks/split';
-import { dismissedKeys, withDismissal } from '../../../shared/dismissed';
+import { dismissedKeys, withDismissal } from '../../../shared/chat/dismissed';
 import { chatName, jobName, meetingTitle } from '../../../shared/util';
 
 const waitKey = (c: Chat) => `${c.profile}:${c.id}:${c.last_at ?? ''}`;

@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { sameAsk, words } from '../../../shared/sameAsk.js';
+import { sameAsk, words } from '../../../shared/chat/sameAsk.js';
 import { shownTitle } from '../../../shared/util.js';
 import { DAY } from './time.js';
 

@@ -8,7 +8,7 @@ import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.chatState
 
-// shared/counts.ts: every badge number in the app, from the chats, the MCP servers and the row counts the Codex logic gives.
+// shared/workspace/counts.ts: every badge number in the app, from the chats, the MCP servers and the row counts the Codex logic gives.
 data class CountChat(val id: String, val state: ChatState?, val tone: ChatTone, val runNeeds: Boolean, val agents: Int)
 
 data class McpCounts(val connected: Int = 0, val total: Int = 0, val needsYou: Int = 0)
@@ -23,7 +23,7 @@ private val MCP_BAD = setOf("failed", "needs-auth")
 
 private fun shownMcp(mcp: List<McpServer>, hidden: Map<String, String>) = mcp.filter { hidden[mcpHideKey(it.name)] != "hidden" }
 
-// attention mirrors shared/counts.ts for the shared fixture; the app passes 0, as only web reads the attention message.
+// attention mirrors shared/workspace/counts.ts for the shared fixture; the app passes 0, as only web reads the attention message.
 fun appCounts(chats: List<CountChat>, viewing: String, attention: Int, mcp: List<McpServer>, hidden: Map<String, String>, needsYouRows: Int, replyRows: Int): AppCounts {
     val servers = shownMcp(mcp, hidden)
     return AppCounts(
@@ -38,7 +38,7 @@ fun appCounts(chats: List<CountChat>, viewing: String, attention: Int, mcp: List
 
 enum class AgentGroup(val label: String) { Input("Needs input"), Working("Working"), Review("Ready for review") }
 
-// shared/counts.ts agentGroup: Duet's task groups for live chats.
+// shared/workspace/counts.ts agentGroup: Duet's task groups for live chats.
 fun agentGroup(c: CountChat) = when {
     c.waits -> AgentGroup.Input
     c.tone == ChatTone.Running -> AgentGroup.Working

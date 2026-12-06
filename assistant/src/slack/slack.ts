@@ -21,7 +21,7 @@ import { COMMAND_STEP, Command, queueCommands } from './commands.js';
 import { applyChanges } from '../core/sync.js';
 import { seenItems } from '../core/seen.js';
 import { DAY, MIN, inWeekHours, localDate, workSlotDue } from '../core/time.js';
-import { dismissedKeys } from '../../../shared/dismissed.js';
+import { dismissedKeys } from '../../../shared/chat/dismissed.js';
 import { shownTitle } from '../../../shared/util.js';
 import type { Account } from '../../../shared/protocol.js';
 

@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.net
 
 import kotlinx.serialization.Serializable
 
-// Mirrors shared/prices.ts; shared/fixtures/prices.json keeps the two equal.
+// Mirrors shared/finance/prices.ts; shared/fixtures/prices.json keeps the two equal.
 // input excludes cachedInput, and reasoning is already inside output, so it is never billed again.
 @Serializable
 data class TurnTokens(

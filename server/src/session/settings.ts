@@ -1,6 +1,6 @@
 import { ACCOUNT_LABEL, ACCOUNT_NOTE, EFFORT_LEVELS, type Account, type Effort } from '../../../shared/protocol.js';
-import { OUTPUT_STYLES, outputStyleLabel, outputStyleValue } from '../../../shared/chatMenu.js';
-import { providerLabel, startModeFor } from '../../../shared/providers.js';
+import { OUTPUT_STYLES, outputStyleLabel, outputStyleValue } from '../../../shared/chat/chatMenu.js';
+import { providerLabel, startModeFor } from '../../../shared/workspace/providers.js';
 import os from 'node:os';
 import path from 'node:path';
 import { statSync } from 'node:fs';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { diagramEditPrompt } from '../../../../shared/diagram';
+import { diagramEditPrompt } from '../../../../shared/text/diagram';
 import { showChat } from '../../ui/util';
 import { insertText } from '../chatActions';
 import { diagramEdited } from './diagramLogic';

@@ -27,7 +27,7 @@ sealed interface ChromeMsg {
     data class Picked(val el: PickedElement) : ChromeMsg
 }
 
-// shared/elementPick.ts: an element picked in the browser, its chip label and the prompt text it adds.
+// shared/chat/elementPick.ts: an element picked in the browser, its chip label and the prompt text it adds.
 data class PickedElement(val url: String, val tag: String, val selector: String, val text: String, val html: String, val shot: String = "")
 
 private fun cutTo(s: String, n: Int) = if (s.length > n) s.take(n) + "…" else s

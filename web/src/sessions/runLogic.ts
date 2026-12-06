@@ -1,8 +1,8 @@
 import type { ChatRun, LiveChat, LiveNow, RoundOutcome } from '../../../shared/protocol';
 import { clock } from '../../../shared/util';
-import { hhmm } from '../../../shared/build';
+import { hhmm } from '../../../shared/build/build';
 import { plural } from '../ui/util';
-import { firstRound, nextRound, roundText } from '../../../shared/runText';
+import { firstRound, nextRound, roundText } from '../../../shared/build/runText';
 
 const KIND: Record<ChatRun['kind'], string> = { tries: 'Tries', job: 'Job', build: 'Build' };
 

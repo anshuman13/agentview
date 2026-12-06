@@ -4,13 +4,13 @@ import { setUi, useStore } from '../app/store';
 import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
 
 import { ask } from '../codex/data/ask/ask';
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SearchBox, SectionHeader, Select, Skeleton, TextField, toast, Tooltip, SegmentedControl } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx, useSlot } from '../ui/util';
-import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
-import { namedHoldings } from '../../../shared/market';
-import { marketsAsk, watchMoverRows } from '../../../shared/world';
+import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance/finance';
+import { namedHoldings } from '../../../shared/finance/market';
+import { marketsAsk, watchMoverRows } from '../../../shared/finance/world';
 import { ShareBars } from './charts';
 import { useFileDrop } from '../ui/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';

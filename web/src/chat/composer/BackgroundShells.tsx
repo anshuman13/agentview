@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { shellRows, type ShellRow } from '../../../../shared/backgroundShells';
+import { shellRows, type ShellRow } from '../../../../shared/chat/backgroundShells';
 import { useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
 import { Button, IconButton, Pressable, Tooltip } from '../../ui';

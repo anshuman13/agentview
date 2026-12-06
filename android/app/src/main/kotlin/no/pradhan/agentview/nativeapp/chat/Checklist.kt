@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 
-// Port of shared/todos.ts: Claude's TodoWrite list, shown as a card above the composer.
+// Port of shared/tasks/todos.ts: Claude's TodoWrite list, shown as a card above the composer.
 @Immutable
 data class ChecklistItem(val content: String, val activeForm: String, val status: String)
 

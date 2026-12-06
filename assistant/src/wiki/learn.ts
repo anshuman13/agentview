@@ -8,8 +8,8 @@ import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { ask } from '../core/claude.js';
 import { getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
 import { applyChanges, type Change } from '../core/sync.js';
-import { norm, samePage, similarClaim } from '../../../shared/claimMatch.js';
-import { decisionHistory, examplesFor, proposalRun, TICKET_OR_PR } from '../../../shared/proposalGate.js';
+import { norm, samePage, similarClaim } from '../../../shared/wiki/claimMatch.js';
+import { decisionHistory, examplesFor, proposalRun, TICKET_OR_PR } from '../../../shared/build/proposalGate.js';
 import { searchWiki } from './wikiSearch.js';
 
 const MAX_CLAIMS = 1;

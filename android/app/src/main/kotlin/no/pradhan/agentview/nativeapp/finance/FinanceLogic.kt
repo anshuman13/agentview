@@ -4,7 +4,7 @@ import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// shared/finance.ts: the Interactive Brokers portfolio the mini keeps in ~/.agentview/finance. Parsing runs on the server, so only the view logic is mirrored here.
+// shared/finance/finance.ts: the Interactive Brokers portfolio the mini keeps in ~/.agentview/finance. Parsing runs on the server, so only the view logic is mirrored here.
 // Finance views in control order; the first is the default (web FINANCE_VIEWS).
 val FINANCE_VIEWS = listOf("markets", "portfolio", "watchlist", "personal")
 val FINANCE_VIEW_LABEL = mapOf("markets" to "Markets", "portfolio" to "Portfolio", "watchlist" to "Watchlist", "personal" to "My finances")
@@ -77,7 +77,7 @@ private fun currentHoldings(data: FinanceData): List<Holding> {
 }
 
 // For a held symbol with no buy in the transactions: the earliest synced transaction date (the holding's day when there are none).
-// Null when not held or a buy is there. Mirrors tradeGap in shared/finance.ts.
+// Null when not held or a buy is there. Mirrors tradeGap in shared/finance/finance.ts.
 fun tradeGap(data: FinanceData, symbol: String): String? {
     val held = currentHoldings(data).find { it.symbol == symbol && it.quantity != 0.0 } ?: return null
     if (data.txns.any { it.type == "buy" && it.symbol == symbol }) return null

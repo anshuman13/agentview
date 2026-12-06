@@ -1,7 +1,7 @@
 import { setUi } from '../../app/store';
 import { Icon } from '../../ui/Icon';
 import { command } from '../../ui/util';
-import { sketchName, sketchTitle } from '../../../../shared/sketches';
+import { sketchName, sketchTitle } from '../../../../shared/text/sketches';
 import { LinkAction, TranscriptBox } from './Box';
 
 // A mockup the agent wrote; a tap opens it on the Sketches page.

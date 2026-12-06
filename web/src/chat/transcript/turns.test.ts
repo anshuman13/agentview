@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { buildTurns, createTurnsBuilder } from './turns';
-import { chatCost } from '../../../../shared/cost';
+import { chatCost } from '../../../../shared/finance/cost';
 import type { ChatEvent } from '../../../../shared/protocol';
 
 let n = 0;

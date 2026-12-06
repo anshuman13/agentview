@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { readJsonSync, writeJsonSync } from '../json.js';
-import { roundOf } from '../../../shared/edits.js';
-import { addTokens, type TurnTokens } from '../../../shared/prices.js';
+import { roundOf } from '../../../shared/workspace/edits.js';
+import { addTokens, type TurnTokens } from '../../../shared/finance/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../shared/protocol.js';
-import { APPROVE, BLOCKED, FAILED, REPEATED, STALLED } from '../../../shared/build.js';
+import { APPROVE, BLOCKED, FAILED, REPEATED, STALLED } from '../../../shared/build/build.js';
 
 const ANSWERED = [BLOCKED, FAILED, STALLED, REPEATED];
 

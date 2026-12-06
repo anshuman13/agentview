@@ -1,6 +1,6 @@
-import { syncErrorHint } from '../../../shared/finance';
+import { syncErrorHint } from '../../../shared/finance/finance';
 import { useState } from 'react';
-import { heatStep, movers, sectorRows, type SectorRange, type WorldRow, type WorldSection, type WorldView } from '../../../shared/world';
+import { heatStep, movers, sectorRows, type SectorRange, type WorldRow, type WorldSection, type WorldView } from '../../../shared/finance/world';
 import { Icon } from '../ui/Icon';
 import { Pressable, SectionHeader, Tooltip } from '../ui';
 import { cx } from '../ui/util';

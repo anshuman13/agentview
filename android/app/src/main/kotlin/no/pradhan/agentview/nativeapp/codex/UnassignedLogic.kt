@@ -1,13 +1,13 @@
 package no.pradhan.agentview.nativeapp.codex
 
-// shared/unassigned.ts: meeting actions nobody took, one group per meeting for the Tasks Unassigned section.
+// shared/tasks/unassigned.ts: meeting actions nobody took, one group per meeting for the Tasks Unassigned section.
 data class UnassignedRow(val key: String, val meeting: String?, val status: String?)
 data class UnassignedMeeting(val key: String, val title: String?, val startsAt: Long?)
 data class UnassignedGroup(val meeting: String?, val title: String?, val at: Long?, val keys: List<String>, val old: Boolean)
 
 private const val WEEK_MS = 7 * 86_400_000L
 
-// shared/unassigned.ts recentDrops: rows the hub dropped (dismissed, tag aged-out) in the last 7 days, newest drop first.
+// shared/tasks/unassigned.ts recentDrops: rows the hub dropped (dismissed, tag aged-out) in the last 7 days, newest drop first.
 data class DroppedRow(val key: String, val status: String?, val tags: String?, val since: Long?)
 
 fun recentDrops(rows: List<DroppedRow>, now: Long): List<String> =

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { SERIES_RANGES, holdingRows, summary, tradeGap, valueSeries, type FinanceData, type SeriesRange } from '../../../shared/finance';
-import { INDEX_SYMBOLS, drawdown, gainBars, portfolioLine, realisedGain, rebased, sectorShares, taxEstimate } from '../../../shared/market';
+import { SERIES_RANGES, holdingRows, summary, tradeGap, valueSeries, type FinanceData, type SeriesRange } from '../../../shared/finance/finance';
+import { INDEX_SYMBOLS, drawdown, gainBars, portfolioLine, realisedGain, rebased, sectorShares, taxEstimate } from '../../../shared/finance/market';
 import { Pressable, SectionHeader, SegmentedControl } from '../ui';
 import { cx } from '../ui/util';
 import { BarChart, LineChart, ShareBars, chartColor } from './charts';

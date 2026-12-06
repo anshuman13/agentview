@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, renameSync, statSync, unlinkSync, utimesSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BACKUP_NAME, toPull, type BackupFile } from '../../../shared/backups.js';
+import { BACKUP_NAME, toPull, type BackupFile } from '../../../shared/workspace/backups.js';
 import { errText } from '../../../shared/util.js';
 import { HUB } from './assistant.js';
 

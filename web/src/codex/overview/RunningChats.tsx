@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { send, useStore } from '../../app/store';
 import { countChat } from '../../app/shell/counts';
-import { AGENT_GROUPS, agentGroup } from '../../../../shared/counts';
+import { AGENT_GROUPS, agentGroup } from '../../../../shared/workspace/counts';
 import { chatLine } from '../../sessions/folders';
 import { ListRow, RowList, SectionHeader } from '../../ui';
 import { showChat } from '../../ui/util';

@@ -1,8 +1,8 @@
 import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { keyWords } from '../../../shared/claimMatch.js';
-import { workGaps, type Span } from '../../../shared/plan.js';
+import { keyWords } from '../../../shared/wiki/claimMatch.js';
+import { workGaps, type Span } from '../../../shared/build/plan.js';
 import { clock, shownTitle, ymd } from '../../../shared/util.js';
 import { textList } from '../core/db.js';
 import { words } from '../core/seen.js';

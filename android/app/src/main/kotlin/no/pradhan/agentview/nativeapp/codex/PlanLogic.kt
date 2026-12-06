@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
-// shared/plan.ts packDay and planToday: slots for today's estimated tasks in the free work gaps.
+// shared/build/plan.ts packDay and planToday: slots for today's estimated tasks in the free work gaps.
 internal const val SLOT_MS = 5 * 60_000L
 
 internal fun toSlot(t: Long) = (t + SLOT_MS - 1) / SLOT_MS * SLOT_MS
@@ -40,7 +40,7 @@ private val WORD_RE = Regex("\\p{L}{3,}|\\d+")
 
 private fun titleWords(title: String?) = WORD_RE.findAll((title ?: "").replaceFirst(EST_RE, "").lowercase()).map { it.value }.toSet()
 
-// shared/plan.ts suggestEstimate: the average actual minutes of done tasks whose shown titles share at least half their words with
+// shared/build/plan.ts suggestEstimate: the average actual minutes of done tasks whose shown titles share at least half their words with
 // title, rounded to 5 minutes; null when fewer than 2 such tasks have actual minutes.
 fun suggestEstimate(title: String?, rows: List<Row>): Long? {
     val mine = titleWords(title)

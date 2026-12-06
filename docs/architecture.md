@@ -150,7 +150,7 @@ them uses one mechanism, the first that fits; clients never branch on the provid
 
 1. Step vocabulary: Claude Code tool names (`Bash`, `Edit`, `mcp__<server>__<tool>`...) are the step and card vocabulary.
    A driver maps its own items onto them (`agent/codex/events.ts`); there are no per-provider `ChatEvent` kinds.
-2. Provider table `shared/providers.ts`, mirrored in Android `net/Providers.kt`: `providerLabel`, `billing`
+2. Provider table `shared/workspace/providers.ts`, mirrored in Android `net/Providers.kt`: `providerLabel`, `billing`
    (`usd`, `none`, `plan`) and `providerModes` (the permission modes a provider offers). Fixed per provider.
 3. Capabilities (`SessionInfo.capabilities`) name only the controls a provider cannot serve; the UI hides each and says so
    (`chat/capabilitiesLogic.ts`, Android `CapabilitiesLogic.kt`). The list (`Capabilities` in `shared/protocol.ts`):
@@ -184,7 +184,7 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    `transcripts` (`path`, `list`, `read`, `tail`, `search`, `firstCommit`, `info`, `rename`; cross-provider callers such
    as Sessions, chat search and summaries merge every store through `agent/allChats.ts`); `usage` (`keys`, `sample`,
    `chatKey`, `backfill`: plan samples per key, `codex` for Codex, so helper counts and limit text follow the chat's
-   provider; drivers record tokens per turn, priced only in clients through `shared/prices.ts`); `connectors` (`list`,
+   provider; drivers record tokens per turn, priced only in clients through `shared/finance/prices.ts`); `connectors` (`list`,
    `toggle`, `signIn`, as generic `ConnectorGroup`s; null on OpenRouter); `mcp` (`probe`, `servers`, `config`, `def`,
    `call`; Add, toggle and Log in act on a running chat through its driver, and nothing writes the `agentview` server
    to a config file); `unattended.limits` (the driver options of a scheduled chat; Codex sends a permission profile with
@@ -210,7 +210,7 @@ anywhere else it is empty. Keys, all optional:
 | `roots` | `["~/workspace"]` | Folders whose subfolders are the repos listed in Workspace and offered for new projects. `AGENTVIEW_ROOTS` (colon-separated) overrides it. |
 | `personalRoot` | empty | Folder whose chats use the personal profile, wiki and account (`main`); it is also a root. Empty means every folder is work. |
 | `featureUse` | `false` | Opt-in counts of which features are used. On, the web app posts a feature id per action to `/api/feature-use` and the server adds it to today's count in `~/.agentview/feature-use.json` (day, feature id, count; 90 days kept; nothing else, nothing sent anywhere). `GET /api/feature-use` returns the kept days. Turning it off deletes the file. |
-| `hiddenFeatures` | `[]` | Feature ids the user hid from the app (see `shared/featureUse.ts`, `hideable`). `POST /api/settings` takes `{ hiddenFeatures }`, drops unknown and non-hideable ids and duplicates, and an empty list is valid. Independent of `featureUse`. |
+| `hiddenFeatures` | `[]` | Feature ids the user hid from the app (see `shared/workspace/featureUse.ts`, `hideable`). `POST /api/settings` takes `{ hiddenFeatures }`, drops unknown and non-hideable ids and duplicates, and an empty list is valid. Independent of `featureUse`. |
 | `unattended` | `{ "allowWrite": [], "allowedDomains": ["registry.npmjs.org", "pypi.org", "files.pythonhosted.org"] }` | Limits of a scheduled coding chat: folders it may write besides its worktree and the temp folder, and the hosts its sandbox and WebFetch may reach. `localhost`, IP addresses and `*.netbird.cloud` entries are dropped; github.com is not a default. |
 
 The server reads the file on each request and the host process applies the labels at start, so restart the server after editing

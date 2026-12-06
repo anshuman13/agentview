@@ -8,12 +8,12 @@ import { Markdown } from '../Chat';
 import { str } from '../transcript/steps';
 import { Shell } from '../transcript/StepRows';
 import type { ChatEvent, PendingPermission, PendingRequest, Provider } from '../../../../shared/protocol';
-import { lineDiff } from '../../../../shared/lineDiff';
+import { lineDiff } from '../../../../shared/text/lineDiff';
 import { blockedRule, canSwitchToAuto, MODE_HINTS, planApproveModes, planFeedback, planParagraphs } from './pendingLogic';
 import { QuestionCard } from './QuestionCard';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
-import { editPairs } from '../../../../shared/edits';
+import { editPairs } from '../../../../shared/workspace/edits';
 import { Spans, useCodeLines } from '../../ui/codeHighlight';
 
 export function Pending() {

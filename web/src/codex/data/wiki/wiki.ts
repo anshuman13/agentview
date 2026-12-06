@@ -1,11 +1,11 @@
-import { isOld, RETIRE_AFTER } from '../../../../../shared/claimAge';
-import { replaceTarget } from '../../../../../shared/claimActions';
-import { givenPreferences } from '../../../../../shared/preferences';
-import { decisionKey, keyWords, mayChange, similarClaim, titleWords } from '../../../../../shared/claimMatch';
-import { proposalSource } from '../../../../../shared/proposalSource';
+import { isOld, RETIRE_AFTER } from '../../../../../shared/wiki/claimAge';
+import { replaceTarget } from '../../../../../shared/wiki/claimActions';
+import { givenPreferences } from '../../../../../shared/workspace/preferences';
+import { decisionKey, keyWords, mayChange, similarClaim, titleWords } from '../../../../../shared/wiki/claimMatch';
+import { proposalSource } from '../../../../../shared/build/proposalSource';
 import { pageTitle } from '../../../../../shared/util';
-import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
-import { hitSnippet, matchHits, parseQuery } from '../../../../../shared/taskSearch';
+import { searchWikiJobs } from '../../../../../shared/wiki/wikiJobSearch';
+import { hitSnippet, matchHits, parseQuery } from '../../../../../shared/tasks/taskSearch';
 import { newId, rowKey, type Profile } from '../sync';
 import type { AssistantStore } from '../store';
 
@@ -119,7 +119,7 @@ export function currentClaim(facts: Fact[]) {
 
 export { isOld, RETIRE_AFTER };
 
-// The live, current, uncontested Memory claims on the page's main list that chats do not get (shared/preferences.ts), as profile:id keys.
+// The live, current, uncontested Memory claims on the page's main list that chats do not get (shared/workspace/preferences.ts), as profile:id keys.
 export function ungivenPreferences(facts: Fact[], now = Date.now()) {
   const given = new Set([...new Set(facts.map((f) => f.profile))].flatMap((p) => givenPreferences(facts, p, now).map(rowKey)));
   const current = currentClaim(facts);

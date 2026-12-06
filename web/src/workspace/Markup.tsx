@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssVars, Button, IconButton, Menu, MenuItem, Pressable, TextField, Tooltip } from '../ui';
 import { showChat } from '../ui/util';
-import { MARK_COLOURS, markHex, markOps, type Mark, type MarkOp, type MarkTool } from '../../../shared/markup';
+import { MARK_COLOURS, markHex, markOps, type Mark, type MarkOp, type MarkTool } from '../../../shared/text/markup';
 
 const TOOLS: { tool: MarkTool; icon: string; label: string }[] = [
   { tool: 'pen', icon: 'edit', label: 'Pen' },

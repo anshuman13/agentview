@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ItemRow } from '../data/sync';
 import { atTime } from '../data/tasks/engine';
-import { ideaTitle, pickIdeas } from '../../../../shared/ideas';
+import { ideaTitle, pickIdeas } from '../../../../shared/tasks/ideas';
 import { shownTitle } from '../../../../shared/util';
 import { Icon } from '../../ui/Icon';
 import { MenuItem, SectionHeader } from '../../ui';

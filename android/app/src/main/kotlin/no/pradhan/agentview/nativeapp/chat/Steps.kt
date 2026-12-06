@@ -68,7 +68,7 @@ fun firstLine(text: String) = text.trim().lineSequence().firstOrNull() ?: ""
 
 private val ROUND_TAIL = Regex("(?:^|\\n)[ \\t]*ROUND:[^\\n]*\\s*$", RegexOption.IGNORE_CASE)
 
-// shared/edits.ts stripRound: the ROUND line a loop round or goal round ends its reply with is not shown.
+// shared/workspace/edits.ts stripRound: the ROUND line a loop round or goal round ends its reply with is not shown.
 fun stripRound(text: String): String = ROUND_TAIL.find(text)?.let { text.substring(0, it.range.first).trimEnd() } ?: text
 
 fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: ""
@@ -195,7 +195,7 @@ fun editPairs(name: String, input: JsonObject): List<Pair<String, String>>? = wh
     else -> null
 }
 
-// shared/edits.ts editCount: added and removed lines of an edit tool call, or null for other tools.
+// shared/workspace/edits.ts editCount: added and removed lines of an edit tool call, or null for other tools.
 fun editCount(name: String, input: JsonObject): Pair<Int, Int>? = when (name) {
     "Write" -> lines(input.s("content")) to 0
     "Edit" -> lines(input.s("new_string")) to lines(input.s("old_string"))
@@ -206,10 +206,10 @@ fun editCount(name: String, input: JsonObject): Pair<Int, Int>? = when (name) {
     else -> null
 }
 
-// shared/edits.ts editMarks: the added and removed counts as "+12" and "\u22123", each empty when 0.
+// shared/workspace/edits.ts editMarks: the added and removed counts as "+12" and "\u22123", each empty when 0.
 fun editMarks(add: Int, del: Int) = (if (add > 0) "+$add" else "") to (if (del > 0) "\u2212$del" else "")
 
-// Dollars of one turn's result, from its tokens and the price table (web shared/cost.ts resultCost).
+// Dollars of one turn's result, from its tokens and the price table (web shared/finance/cost.ts resultCost).
 fun resultCost(e: ChatEvent) = if (e.kind == "result") dollars(e.tokens) else 0.0
 
 fun chatCost(events: List<ChatEvent>): Double {

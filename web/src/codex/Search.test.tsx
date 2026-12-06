@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { stubGlobal, unstubAllGlobals } from '../../../testing';
 import { RECENT, loadRecent, rememberPicked, watchRecent } from './data/ask/recent';
-import type { SearchRecent } from '../../../shared/searchRecent';
+import type { SearchRecent } from '../../../shared/text/searchRecent';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { Hits, nextHit, SearchResults, SearchStart, SCOPE_PAGE, type ScopeGroup } from './Search';

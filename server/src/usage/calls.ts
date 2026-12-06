@@ -1,4 +1,4 @@
-import type { TurnTokens } from '../../../shared/prices.js';
+import type { TurnTokens } from '../../../shared/finance/prices.js';
 import { type CallRow, saveCall, type UsageKey } from './store.js';
 
 export type CallMessage = {

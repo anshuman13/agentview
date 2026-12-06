@@ -1,5 +1,5 @@
 import type { ClientMessage, Provider, ProviderOption, SavedSession, SessionInfo } from '../../../shared/protocol';
-import { startModeFor, startTexts, type StartMode } from '../../../shared/providers';
+import { startModeFor, startTexts, type StartMode } from '../../../shared/workspace/providers';
 import { save, stored } from '../ui/util';
 import { appSettings } from './appSettings';
 import { getState, notice, subscribe } from './store/core';

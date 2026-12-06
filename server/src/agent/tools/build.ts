@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
-import { isSpecPath } from '../../../../shared/specTasks.js';
+import { isSpecPath } from '../../../../shared/build/specTasks.js';
 import { errText } from '../../../../shared/util.js';
 import { defineTool } from './tool.js';
 

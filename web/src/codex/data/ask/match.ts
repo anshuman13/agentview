@@ -1,4 +1,4 @@
-export { matcher, queryWords } from '../../../../../shared/match';
+export { matcher, queryWords } from '../../../../../shared/text/match';
 
 const haystacks = new WeakMap<object, Map<string, string>>();
 

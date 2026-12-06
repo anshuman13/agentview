@@ -2,10 +2,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { rm } from 'node:fs/promises';
 import { BadRequest, NotFound, jsonFile, readJson, writeJson } from '../json.js';
-import type { Holding } from '../../../shared/finance.js';
+import type { Holding } from '../../../shared/finance/finance.js';
 import { ymd } from '../../../shared/util.js';
 import { financeRemote, readMini } from './finance.js';
-import { emptyMarket, mergeBars, mergeWatch, WATCH_SEED, type Bar, type MarketData, type ParsedCalls, type Quote, type WatchEntry } from '../../../shared/market.js';
+import { emptyMarket, mergeBars, mergeWatch, WATCH_SEED, type Bar, type MarketData, type ParsedCalls, type Quote, type WatchEntry } from '../../../shared/finance/market.js';
 
 const DIR = path.join(os.homedir(), '.agentview', 'finance');
 const HISTORY = path.join(DIR, 'history');

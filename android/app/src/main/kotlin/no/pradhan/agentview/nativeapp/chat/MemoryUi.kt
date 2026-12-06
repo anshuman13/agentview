@@ -69,7 +69,7 @@ fun memoryWhere(f: MemoryFile, cwd: String): String {
     return if (f.path.contains("/memory/")) "Memory · $account" else "Global instructions · $account"
 }
 
-// The repo CLAUDE.md with one more bullet; null when the rule is empty. Same as shared/steering.ts.
+// The repo CLAUDE.md with one more bullet; null when the rule is empty. Same as shared/build/steering.ts.
 fun appendRule(text: String, rule: String): String? {
     val line = rule.trim().replace(Regex("\\s+"), " ")
     if (line.isEmpty()) return null

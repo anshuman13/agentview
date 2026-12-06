@@ -1,6 +1,6 @@
 import { ACCOUNT_NAME, type Provider, type UsageAccount, type UsageReport } from '../../../shared/protocol.js';
-import { burnRate, helperAdvice } from '../../../shared/build.js';
-import { limitLabel } from '../../../shared/providers.js';
+import { burnRate, helperAdvice } from '../../../shared/build/build.js';
+import { limitLabel } from '../../../shared/workspace/providers.js';
 import { provider, providerIds, providerOf } from '../agent/registry.js';
 import { latestSample, localDays, samplesSince, tokensByDay, type UsageKey } from './store.js';
 

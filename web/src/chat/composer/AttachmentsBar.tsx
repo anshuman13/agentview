@@ -1,8 +1,8 @@
 import { Button } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { markChip } from './composerLogic';
-import { elementChip, type PickedElement } from '../../../../shared/elementPick';
-import { commentChip, type LineComment } from '../../../../shared/lineComment';
+import { elementChip, type PickedElement } from '../../../../shared/chat/elementPick';
+import { commentChip, type LineComment } from '../../../../shared/text/lineComment';
 
 type Props = { marks: string[]; remove: (i: number) => void; elements: PickedElement[]; drop: (i: number) => void; comments: LineComment[]; dropComment: (i: number) => void };
 

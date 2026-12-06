@@ -4,7 +4,7 @@ import { Icon } from '../ui/Icon';
 import { Checkbox, Button, Select, TextField, Tooltip } from '../ui';
 import { share } from './mcpActions';
 import { callMcp } from './opsApi';
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { argsOf, fieldsOf, initialValues, slug, toolId, type Field } from './mcpHelpers';
 import { Output } from '../ui/codeHighlight';
 

@@ -1,6 +1,6 @@
 import { apiUrl, fetchJson, postJson } from '../app/api';
-import type { Bar } from '../../../shared/market';
-import type { Opened, RowStatus, WorldQuote, WorldRow, WorldView } from '../../../shared/world';
+import type { Bar } from '../../../shared/finance/market';
+import type { Opened, RowStatus, WorldQuote, WorldRow, WorldView } from '../../../shared/finance/world';
 import type { SyncResult } from './financeApi';
 import type { SearchHit, StockPage } from './marketApi';
 

@@ -9,7 +9,7 @@ import { Button, IconButton, Menu, MenuItem, MenuSeparator, Pressable, TextField
 import { Icon } from '../../ui/Icon';
 import { safeHref } from '../../ui/util';
 import { Voice, useDictation } from '../../chat/composer/Voice';
-import { unmadeActions } from '../../../../shared/noteActions';
+import { unmadeActions } from '../../../../shared/wiki/noteActions';
 import { shownTitle } from '../../../../shared/util';
 import { clearNotesFocus, copyText, openSeries, setView } from '../view';
 import { Fold } from '../Fold';

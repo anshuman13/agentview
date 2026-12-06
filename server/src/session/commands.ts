@@ -1,8 +1,8 @@
 import type { SessionInfo } from '../../../shared/protocol.js';
-import { SKETCH_COMMAND } from '../../../shared/sketches.js';
-import { DIAGRAM_COMMAND } from '../../../shared/diagram.js';
-import { BUILD_COMMAND } from '../../../shared/build.js';
-import { SPEC_REVIEW_COMMAND } from '../../../shared/specTasks.js';
+import { SKETCH_COMMAND } from '../../../shared/text/sketches.js';
+import { DIAGRAM_COMMAND } from '../../../shared/text/diagram.js';
+import { BUILD_COMMAND } from '../../../shared/build/build.js';
+import { SPEC_REVIEW_COMMAND } from '../../../shared/build/specTasks.js';
 
 // The commands the session runs itself, whatever the provider; offered in every chat next to the provider's own.
 export const SESSION_COMMANDS: SessionInfo['commands'] = [

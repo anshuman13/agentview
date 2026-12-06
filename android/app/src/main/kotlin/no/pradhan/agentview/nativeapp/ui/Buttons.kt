@@ -107,7 +107,7 @@ fun AvIcon(name: String, desc: String? = null, size: Dp = Tokens.icon, modifier:
 
 private val CodiconFont = FontFamily(Font(R.font.codicon))
 
-// A thin outline glyph from shared/lineIcons.ts (Claude Code's icons): path data in a 20 x 20 box, stroked 1.5 dp.
+// A thin outline glyph from shared/text/lineIcons.ts (Claude Code's icons): path data in a 20 x 20 box, stroked 1.5 dp.
 @Composable
 private fun LineIcon(d: String, fill: Boolean, desc: String?, size: Dp, modifier: Modifier, tint: Color) {
     val path = remember(d) { PathParser().parsePathString(d).toPath() }

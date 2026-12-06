@@ -6,7 +6,7 @@ import { clock } from '../tasks/time';
 import { dayLabel, dayStart } from '../data/dates';
 import { useView } from '../view';
 import { type BadgeSpec, toast } from '../../ui';
-import { jobScan, queued, runMeta, runsOf } from '../../../../shared/jobRuns';
+import { jobScan, queued, runMeta, runsOf } from '../../../../shared/tasks/jobRuns';
 import { jobName } from '../../../../shared/util';
 
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -14,7 +14,7 @@ export const DAY_NAMES = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thurs
 export const KINDS = [['hourly', 'Every hour'], ['daily', 'Every day'], ['weekdays', 'Weekdays'], ['weekly', 'Once a week'], ['custom', 'Custom']] as const;
 export type Kind = (typeof KINDS)[number][0];
 
-// The simple schedules get pickers; a one-off ("once YYYY-MM-DD HH:MM") or a cron line is Custom (shared/schedule.ts).
+// The simple schedules get pickers; a one-off ("once YYYY-MM-DD HH:MM") or a cron line is Custom (shared/tasks/schedule.ts).
 export function parseSchedule(s: string | null): { kind: Kind; day: string; time: string } {
   const t = (s ?? '').trim().toLowerCase();
   const m = /^(hourly|daily|weekdays|weekly)(?: (sun|mon|tue|wed|thu|fri|sat))?(?: (\d{1,2}:\d{2}))?$/.exec(t);

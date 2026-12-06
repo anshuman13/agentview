@@ -7,7 +7,6 @@ const LIMIT = 25
 const roots = ['server/src', 'web/src', 'assistant/src', 'shared']
 // Folders over the limit today; each split removes its entry.
 const allowed = new Set([
-  'shared',
   'server/src/agent/claude',
   'server/src/session',
   'web/src/ui',

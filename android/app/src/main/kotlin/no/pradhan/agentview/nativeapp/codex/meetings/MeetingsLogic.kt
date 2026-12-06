@@ -140,7 +140,7 @@ private val UNTICKED = Regex("""^\s*[-*]\s+\[ \]\s+(.+)$""")
 
 fun normalizeTitle(t: String) = t.lowercase().replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
 
-// Mirrors shared/noteActions.ts: the unticked "- [ ] text" lines of the notes that no title matches yet, once strip has taken the due date out.
+// Mirrors shared/wiki/noteActions.ts: the unticked "- [ ] text" lines of the notes that no title matches yet, once strip has taken the due date out.
 fun unmadeActions(notes: String, titles: List<String>, strip: (String) -> String): List<String> {
     val seen = titles.map(::normalizeTitle).toMutableSet()
     val out = mutableListOf<String>()
@@ -416,13 +416,13 @@ fun personMarkdown(name: String, commitments: List<Commitment>, questions: List<
 
 class ActionMenu(val notMine: Boolean, val assign: Boolean, val snooze: Boolean)
 
-// Which menu items a meeting action shows for its status (shared/actionMenu.ts, checked by shared/fixtures/action-menu.json). Delete shows for every status.
+// Which menu items a meeting action shows for its status (shared/chat/actionMenu.ts, checked by shared/fixtures/action-menu.json). Delete shows for every status.
 fun actionMenu(status: String): ActionMenu {
     val live = status == "open" || status == "suggested"
     return ActionMenu(live, status == "open", live)
 }
 
-// The More menu keys of a task row wherever it shows, in order; late (due before today) only counts for open and suggested rows (shared/actionMenu.ts, checked by shared/fixtures/task-menu.json).
+// The More menu keys of a task row wherever it shows, in order; late (due before today) only counts for open and suggested rows (shared/chat/actionMenu.ts, checked by shared/fixtures/task-menu.json).
 fun taskMenu(status: String, late: Boolean): List<String> {
     val live = status == "open" || status == "suggested"
     return buildList {
@@ -436,12 +436,12 @@ fun taskMenu(status: String, late: Boolean): List<String> {
     }
 }
 
-// The name after "Is this yours? ·" on a meeting's group (shared/actionMenu.ts, checked by shared/fixtures/group-title.json).
+// The name after "Is this yours? ·" on a meeting's group (shared/chat/actionMenu.ts, checked by shared/fixtures/group-title.json).
 fun meetingGroupTitle(title: String?, people: String?) = title?.trim()?.ifEmpty { null } ?: people?.trim()?.ifEmpty { null } ?: UNTITLED
 
 class ActionGroup(val key: String, val rows: List<Row>)
 
-// Suggested actions grouped by meeting, else by source with said promises apart (shared/actionMenu.ts, checked by shared/fixtures/action-groups.json).
+// Suggested actions grouped by meeting, else by source with said promises apart (shared/chat/actionMenu.ts, checked by shared/fixtures/action-groups.json).
 fun actionGroups(rows: List<Row>): List<ActionGroup> {
     val groups = LinkedHashMap<String, MutableList<Row>>()
     for (r in rows) {
@@ -533,7 +533,7 @@ fun unanswered(briefs: List<Row>): List<Unanswered> = briefs.filter { !it.delete
 class WaitingRow(val key: String, val title: String, val days: Int, val late: Boolean, val url: String? = null)
 class Waiting(val name: String, val rows: List<WaitingRow>)
 
-// Mirrors shared/waiting.ts, checked by shared/fixtures/late-promise.json: waiting over 3 workdays (Monday to Friday) is late.
+// Mirrors shared/chat/waiting.ts, checked by shared/fixtures/late-promise.json: waiting over 3 workdays (Monday to Friday) is late.
 fun isLate(since: Long, now: Long): Boolean {
     var d = Instant.ofEpochMilli(since).atZone(codexZone)
     var n = 0

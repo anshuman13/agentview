@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// shared/market.ts: watchlist, quotes and price history the mini keeps in ~/.agentview/finance. Only the view logic is mirrored here.
+// shared/finance/market.ts: watchlist, quotes and price history the mini keeps in ~/.agentview/finance. Only the view logic is mirrored here.
 @Serializable
 data class WatchEntry(
     val symbol: String,

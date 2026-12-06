@@ -11,7 +11,7 @@ class Change(val row: Row, val patch: Map<String, Any?>, val undo: Map<String, A
 
 private fun pageOf(pages: List<Row>, fact: Row) = pages.firstOrNull { it.id == fact.str("page_id") && it.profile == fact.profile }
 
-// shared/claimActions.ts replaceTarget, checked by shared/fixtures/replace-target.json: the current claim at the end of id's superseded_by chain.
+// shared/wiki/claimActions.ts replaceTarget, checked by shared/fixtures/replace-target.json: the current claim at the end of id's superseded_by chain.
 fun replaceTarget(facts: List<Row>, id: String, profile: String): Row? {
     fun alive(at: String) = facts.firstOrNull { it.id == at && it.profile == profile }?.takeIf { !it.deleted && (it.str("state") ?: "live") == "live" }
     val seen = HashSet<String>()
@@ -70,7 +70,7 @@ data class ProposalSource(val key: String, val label: String)
 
 private val NAMED_SOURCES = mapOf("corrections" to "Draft edits", "voice" to "Your voice", "people" to "People", "you" to "You")
 
-// Where a proposed claim came from, checked by shared/fixtures/proposal-source.json; shared/proposalSource.ts says the same.
+// Where a proposed claim came from, checked by shared/fixtures/proposal-source.json; shared/build/proposalSource.ts says the same.
 fun proposalSource(id: String, addedBy: String?): ProposalSource? {
     if (id.startsWith("learn:")) return ProposalSource("chat", "Chat learning")
     if (id.startsWith("upd:")) return ProposalSource("update", "Decision update")

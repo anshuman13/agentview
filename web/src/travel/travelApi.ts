@@ -1,5 +1,5 @@
 import { apiUrl, fetchJson, postJson } from '../app/api';
-import type { PlanItem, Receipt, Trip, TravelData } from '../../../shared/travel';
+import type { PlanItem, Receipt, Trip, TravelData } from '../../../shared/finance/travel';
 
 export const fetchTravel = () => fetchJson<TravelData>(apiUrl('/api/travel'));
 export const saveTrip = (t: { id?: string; name: string; from: string; to: string; notes?: string; plan?: (Partial<PlanItem> & Pick<PlanItem, 'title' | 'day'>)[] }) => postJson<Trip>('/api/travel/trip', t);

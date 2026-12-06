@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { EditorState } from '@codemirror/state';
-import { commentChip, commentLabel, commentPrompt, withComments, type LineComment } from '../../../shared/lineComment';
+import { commentChip, commentLabel, commentPrompt, withComments, type LineComment } from '../../../shared/text/lineComment';
 import { commentField, lineComments, setComment, stageComment } from './lineComment';
 
 const c: LineComment = { path: 'src/calc.py', line: 5, code: 'def subtract(a, b):', text: 'Add a one-line docstring here' };

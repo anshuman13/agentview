@@ -11,7 +11,7 @@ import { EditMarks } from './StepRows';
 import { useAssistantTable } from '../../codex/data';
 import { setView } from '../../codex/view';
 import { MEMORY } from '../../codex/wiki/shared';
-import { replaceTarget } from '../../../../shared/claimActions';
+import { replaceTarget } from '../../../../shared/wiki/claimActions';
 import { command, plural, pressable } from '../../ui/util';
 
 // Whether a live fold already shows the working dots, on a task row or beside the running step.

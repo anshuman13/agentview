@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import java.time.Instant
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 
-// shared/plan.ts atRisk and web/src/codex/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.
+// shared/build/plan.ts atRisk and web/src/codex/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.
 typealias Span = Pair<Long, Long>
 
 internal val EST_RE = Regex("~\\s*(?:(\\d+)\\s*h(?:\\s*(\\d+)\\s*m?)?|(\\d+)\\s*m(?:ins?)?)\\b", RegexOption.IGNORE_CASE)
@@ -25,7 +25,7 @@ private val DUR_RE = Regex("(?<![\\p{L}\\d.,])~?\\s*(?:(\\d+(?:[.,]\\d+)?)\\s*(?
 private val BEFORE_DUR_RE = Regex("\\b(?:in|every|for|about)\\s*$", RegexOption.IGNORE_CASE)
 private val AFTER_DUR_RE = Regex("^\\s*(?:from now|later|ago)\\b", RegexOption.IGNORE_CASE)
 
-// shared/plan.ts takeEstimate: moves a typed duration like "30m" or "1.5h" out of a title. Only the last token counts.
+// shared/build/plan.ts takeEstimate: moves a typed duration like "30m" or "1.5h" out of a title. Only the last token counts.
 fun takeEstimate(title: String): Pair<String, Long?> {
     val m = DUR_RE.findAll(title).lastOrNull() ?: return title to null
     fun num(i: Int) = m.groups[i]!!.value.replace(',', '.').toDouble()
@@ -64,7 +64,7 @@ fun workGaps(busy: List<Span>, now: Long, startHour: Int, endHour: Int) =
 fun timedMeetings(meetings: List<Row>, profile: String?) =
     meetings.filter { !it.deleted && matchesProfile(profile, it) && it.startsAt != null && it.endsAt != null && it.endsAt!! > it.startsAt!! && it.endsAt!! - it.startsAt!! < 20 * 3_600_000L }
 
-// shared/plan.ts afterNextMeeting: the end of the meeting running now (or the next one today), extended through meetings starting
+// shared/build/plan.ts afterNextMeeting: the end of the meeting running now (or the next one today), extended through meetings starting
 // before it ends, rounded up to 5 minutes; null when none is left or the result is at the end of work hours or later.
 fun afterNextMeeting(busy: List<Span>, now: Long, endHour: Int = 17): Long? {
     val sorted = busy.sortedBy { it.first }
@@ -75,7 +75,7 @@ fun afterNextMeeting(busy: List<Span>, now: Long, endHour: Int = 17): Long? {
     return at.takeIf { it < hourAt(now, 0, endHour) }
 }
 
-// shared/plan.ts nextFreeSlot: the start of the first work gap with 15 minutes left after now + 5 minutes, rounded up to 5 minutes.
+// shared/build/plan.ts nextFreeSlot: the start of the first work gap with 15 minutes left after now + 5 minutes, rounded up to 5 minutes.
 fun nextFreeSlot(busy: List<Span>, now: Long, endHour: Int = 17): Long? {
     for ((a, b) in workGaps(busy, now, 8, endHour)) {
         val start = toSlot(maxOf(a, now + SLOT_MS))

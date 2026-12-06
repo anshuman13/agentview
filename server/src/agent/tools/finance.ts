@@ -3,11 +3,11 @@ import { readFinance, writeFinance } from '../../integrations/finance.js';
 import { addPayslips, readPersonal, writePersonal } from '../../integrations/personal.js';
 import { openNow, readInstrument, readSearch, readWorld } from '../../integrations/financeSync.js';
 import { readMarket, readStock } from '../../integrations/market.js';
-import { historyText, keyNumbers, marketText, namedHoldings, stockText, watchRows, watchText, WATCH_SORTS } from '../../../../shared/market.js';
-import { filterTxns, financeText, holdingLine, holdingRows, TXN_TYPES, txnLine } from '../../../../shared/finance.js';
-import { personalText, type PersonalChange, type PersonalSection } from '../../../../shared/personal.js';
+import { historyText, keyNumbers, marketText, namedHoldings, stockText, watchRows, watchText, WATCH_SORTS } from '../../../../shared/finance/market.js';
+import { filterTxns, financeText, holdingLine, holdingRows, TXN_TYPES, txnLine } from '../../../../shared/finance/finance.js';
+import { personalText, type PersonalChange, type PersonalSection } from '../../../../shared/finance/personal.js';
 import { errText } from '../../../../shared/util.js';
-import { worldText } from '../../../../shared/world.js';
+import { worldText } from '../../../../shared/finance/world.js';
 import { defineTool } from './tool.js';
 
 export const FINANCE_RULES = "To read the user's Interactive Brokers portfolio (accounts, holdings, transactions, dividends and fees in NOK) or add statement rows to it, or its watchlist, one stock's numbers, earnings recap and options, daily closes and market numbers (VIX term structure, SPY, QQQ), the Markets page (world indexes, biggest companies, movers, sectors, FX, rates, commodities), a search of any IB stock or index and its daily closes, or the user's own finances (income from payslips, cash, mortgage, budget, pension, net worth) and changes to them, use mcp__agentview__finance. AgentView never places, drafts or changes an order.";

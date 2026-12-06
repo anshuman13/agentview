@@ -9,7 +9,7 @@ import { loop } from '../core/once.js';
 import { runScan, type Counts, type Scanner } from '../core/scan.js';
 import { applyChanges } from '../core/sync.js';
 import { closeChange, keptOpen } from '../core/autoClose.js';
-import { maybeDone, maybeDonePatch } from '../../../shared/autoDone.js';
+import { maybeDone, maybeDonePatch } from '../../../shared/build/autoDone.js';
 import { DAY, HOUR, MIN, inWeekHours, localDate } from '../core/time.js';
 import { taskContextTool } from '../slack/draft.js';
 import { shownTitle, ymd } from '../../../shared/util.js';

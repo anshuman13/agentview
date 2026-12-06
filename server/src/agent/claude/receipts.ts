@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { configDir, freshAccount, stopOnOverage } from './accounts.js';
-import { parseReceipt, parseTrips, RECEIPT_PROMPT, TRIPS_PROMPT, type ReceiptFields } from '../../../../shared/travel.js';
+import { parseReceipt, parseTrips, RECEIPT_PROMPT, TRIPS_PROMPT, type ReceiptFields } from '../../../../shared/finance/travel.js';
 
 const TIMEOUT = 90_000;
 const IMAGES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);

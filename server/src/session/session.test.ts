@@ -9,9 +9,9 @@ import { claudeSession } from '../agent/claude/testSession.js';
 import { historyFrom } from '../agent/claude/transcript.js';
 import type { History } from '../agent/types.js';
 import { appendTo, BIG_BRO, ROW_WINDOW, type ChatEvent, type ServerMessage } from '../../../shared/protocol.js';
-import { sketchPrompt } from '../../../shared/sketches.js';
-import { diagramPrompt } from '../../../shared/diagram.js';
-import { specReviewPrompt } from '../../../shared/specTasks.js';
+import { sketchPrompt } from '../../../shared/text/sketches.js';
+import { diagramPrompt } from '../../../shared/text/diagram.js';
+import { specReviewPrompt } from '../../../shared/build/specTasks.js';
 import { advanceTimersByTimeAsync, waitFor } from '../../../testing.js';
 
 function fakeSession() {

@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.workspace
 
 // A line-based syntax highlighter for code on the phone, coloured with the --syn-* tokens. Language ids come from
-// codeLang, the mirror of shared/codeLangs.ts; the kinds match web's kindOf, both checked by shared/fixtures/code-colors.json.
+// codeLang, the mirror of shared/text/codeLangs.ts; the kinds match web's kindOf, both checked by shared/fixtures/code-colors.json.
 enum class Syn { Keyword, Str, Num, Comment, Type, Property, Definition, Operator, Invalid }
 
 data class SynSpan(val start: Int, val end: Int, val syn: Syn)
@@ -128,7 +128,7 @@ private fun diffSyn(line: String, prev: String?, next: String?): Syn? = when {
     else -> null
 }
 
-// Unified diff text: added, removed and header lines (mirror of shared/diffLines.ts).
+// Unified diff text: added, removed and header lines (mirror of shared/text/diffLines.ts).
 fun isUnifiedDiff(text: String): Boolean {
     val lines = text.trimStart().split('\n', limit = 3)
     return Regex("^(diff --git |@@ )").containsMatchIn(lines[0]) || (lines[0].startsWith("--- ") && lines.getOrElse(1) { "" }.startsWith("+++ "))

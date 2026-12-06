@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../app/store';
-import { isSketchPath } from '../../../shared/sketches';
+import { isSketchPath } from '../../../shared/text/sketches';
 import { fetchSketches, readSketch, type SketchFile } from './fileApi';
 import { errText } from '../../../shared/util';
 

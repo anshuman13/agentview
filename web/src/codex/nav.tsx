@@ -4,7 +4,7 @@ import { reviewCount } from './data/wiki/wiki';
 import { atTime } from './data/tasks/engine';
 import { Icon } from '../ui/Icon';
 import { ListRow, Pressable, RowList, SectionHeader, SegmentedControl, Tooltip } from '../ui';
-import { areaVar } from '../../../shared/area';
+import { areaVar } from '../../../shared/workspace/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, openSearch, setView, useView, type Filter, type List } from './view';
 import { sharedSplit, useMinute, useSplit } from './tasks/split';

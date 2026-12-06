@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { applyChange, emptyPersonal } from '../../../shared/personal';
+import { applyChange, emptyPersonal } from '../../../shared/finance/personal';
 import { formChange, initialForm, readNumber, removeChange } from './personalForm';
 
 const data = {

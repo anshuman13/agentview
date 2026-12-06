@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'bun:test';
-import { buildHelpers, taskBrief, type BuildUsage } from '../../../shared/build.js';
+import { buildHelpers, taskBrief, type BuildUsage } from '../../../shared/build/build.js';
 import type { ChatRun } from '../../../shared/protocol.js';
 import { BuildLoop } from './build.js';
 import type { AgentSession } from './session.js';

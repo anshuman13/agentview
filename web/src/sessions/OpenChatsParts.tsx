@@ -6,7 +6,7 @@ import { queryWords } from '../codex/data/ask/match';
 import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './folders';
 import { metaLine } from './ChatRows';
 import { searchMessages } from './sessionApi';
-import { searchHitRows } from '../../../shared/subChats';
+import { searchHitRows } from '../../../shared/chat/subChats';
 import type { LiveChat } from '../../../shared/protocol';
 
 const RECENT = 5;

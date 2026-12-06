@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { MODEL_SLOTS, OPENROUTER_PREFIX, maskKey, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/openrouter.js';
+import { MODEL_SLOTS, OPENROUTER_PREFIX, maskKey, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/workspace/openrouter.js';
 import { readJsonSync, writeJson } from '../../json.js';
 import { STATE_DIR } from './accounts.js';
 

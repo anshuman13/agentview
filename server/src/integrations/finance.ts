@@ -5,7 +5,7 @@ import { jsonFile, BadRequest, readBytes, type Body } from '../json.js';
 import { loadSettings } from '../settings.js';
 import { errText, ymd } from '../../../shared/util.js';
 import { HUB } from './assistant.js';
-import { cleanRows, emptyFinance, mergeImport, NOT_STATEMENT, parseActivityStatement, type FinanceData, type FinanceImport, type RowKind } from '../../../shared/finance.js';
+import { cleanRows, emptyFinance, mergeImport, NOT_STATEMENT, parseActivityStatement, type FinanceData, type FinanceImport, type RowKind } from '../../../shared/finance/finance.js';
 
 const DIR = path.join(os.homedir(), '.agentview', 'finance');
 const UPLOADS = path.join(DIR, 'uploads');

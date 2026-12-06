@@ -1,4 +1,4 @@
-import { mergeSeen, type SeenMark } from '../../../../shared/seen';
+import { mergeSeen, type SeenMark } from '../../../../shared/chat/seen';
 import { getState, set } from './core';
 import { fetchSeen, postSeen } from './storeApi';
 import { rootOf } from './roots';

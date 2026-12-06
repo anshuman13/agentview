@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
 import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
-import { notDonePatch } from '../../../shared/autoDone.js';
+import { notDonePatch } from '../../../shared/build/autoDone.js';
 import { DAY, HOUR } from '../core/time.js';
 import { checkPrompt, closeShipped, doneCheck, doneCheckScan, doneCheckTries, markChecked, pickTasks, rejectedOf, runDoneChecks, type Verdict } from './doneCheck.js';
 import { scanRoutes } from '../routes/scan.js';

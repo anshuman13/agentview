@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { send, useStore } from '../store';
 import { ACCOUNT_LABEL } from '../../../../shared/protocol';
-import { billing, providerLabel } from '../../../../shared/providers';
+import { billing, providerLabel } from '../../../../shared/workspace/providers';
 import { Icon } from '../../ui/Icon';
 import { command, spendLines, weekPace } from '../../ui/util';
 import { mcpDot, useCounts } from './counts';

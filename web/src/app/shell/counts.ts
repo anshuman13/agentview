@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { appCounts, type CountChat } from '../../../../shared/counts';
+import { appCounts, type CountChat } from '../../../../shared/workspace/counts';
 import type { LiveChat } from '../../../../shared/protocol';
 import { headerState } from '../../sessions/runLogic';
 import { useMcpHidden } from '../../ops/mcpShown';

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'bun:test';
 import { edited, hasDay, isQuestion, latestDigest, moved, newCapture, nextNine, parseWhen, runSync, split, splitTitle, stripWhen } from './engine';
 import { rowToChange, type ItemRow } from '../sync';
-import { reopenPatch } from '../../../../../shared/autoDone';
+import { reopenPatch } from '../../../../../shared/build/autoDone';
 
 const now = new Date(2026, 9, 26, 17, 3, 20);
 const local = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m).getTime();

@@ -2,8 +2,8 @@ import { lstat, open, readFile, readdir, realpath, rename, rm, stat, writeFile }
 import os from 'node:os';
 import path from 'node:path';
 import { inside } from '../../../shared/util.js';
-import { sketchRename, sketchTitle } from '../../../shared/sketches.js';
-import { ASK_DIRS } from '../../../shared/workspace.js';
+import { sketchRename, sketchTitle } from '../../../shared/text/sketches.js';
+import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
 import { expandHome, workspaceRoots } from '../settings.js';
 import { git, safeGit } from './git.js';
 

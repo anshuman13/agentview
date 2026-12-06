@@ -6,7 +6,7 @@ import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 import { askId, saveScan, threadKey } from './slackSave.js';
 import { HOUR } from '../core/time.js';
-import { closedByCodex } from '../../../shared/autoDone.js';
+import { closedByCodex } from '../../../shared/build/autoDone.js';
 
 const at = (d: number, h: number) => new Date(2026, 11, d, h).getTime();
 const url = (u: string) => (u.startsWith('http') ? u : `https://x.slack.com/archives/C1/${u}`);

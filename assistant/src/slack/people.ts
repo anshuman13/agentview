@@ -8,7 +8,7 @@ import { PROFILE, webUrl } from './slackSave.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY, localDate } from '../core/time.js';
 import { proposalHistory } from '../wiki/learn.js';
-import { examplesFor, proposalRun } from '../../../shared/proposalGate.js';
+import { examplesFor, proposalRun } from '../../../shared/build/proposalGate.js';
 
 const PEOPLE_PAGE = 'Who does what';
 const MAX = 30;

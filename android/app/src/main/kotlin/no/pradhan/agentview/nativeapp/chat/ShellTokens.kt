@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat
 
-// Mirrors shared/shellTokens.ts, checked by shared/fixtures/shell-tokens.json.
+// Mirrors shared/text/shellTokens.ts, checked by shared/fixtures/shell-tokens.json.
 enum class ShellKind { COMMAND, FLAG, STRING, VARIABLE, NUMBER, OPERATOR, COMMENT, PATH, TEXT }
 
 data class ShellSpan(val kind: ShellKind, val text: String)

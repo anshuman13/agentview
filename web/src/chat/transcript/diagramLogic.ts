@@ -1,4 +1,4 @@
-import { diagramChanges, hasDiagramChanges } from '../../../../shared/diagram';
+import { diagramChanges, hasDiagramChanges } from '../../../../shared/text/diagram';
 import { errText } from '../../../../shared/util';
 
 export const diagramKey = (src: string, theme: string) => `${theme}\n${src}`;

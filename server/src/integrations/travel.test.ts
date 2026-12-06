@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../testing.js';
-import type { ReceiptFields } from '../../../shared/travel.js';
+import type { ReceiptFields } from '../../../shared/finance/travel.js';
 
 let home: string;
 let travel: typeof import('./travel.js');

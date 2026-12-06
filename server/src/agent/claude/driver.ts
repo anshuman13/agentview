@@ -22,7 +22,7 @@ import { ToolHooks } from './toolHooks.js';
 import { continuedTurn } from './subagents.js';
 import { StreamText } from './stream.js';
 import { historyFrom } from './transcript.js';
-import { OPENROUTER_PREFIX } from '../../../../shared/openrouter.js';
+import { OPENROUTER_PREFIX } from '../../../../shared/workspace/openrouter.js';
 import { claudeTokens, recordCall } from '../../usage/calls.js';
 import { forkAt } from './forkAt.js';
 import { addedDirs, saveAddedDirs } from './addedDirs.js';

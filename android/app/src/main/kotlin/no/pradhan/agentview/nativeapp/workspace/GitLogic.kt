@@ -158,7 +158,7 @@ fun parseBranchList(body: String): BranchList = protocolJson.decodeFromString(Br
 // web/src/workspace/Changes.tsx BASES_KEY: the picked compare-against branch, kept per folder.
 fun compareBaseKey(cwd: String) = "compareBase:$cwd"
 
-// shared/viewed.ts: Mark as viewed keeps a row key (s:path or w:path) to the blob it was viewed at.
+// shared/chat/viewed.ts: Mark as viewed keeps a row key (s:path or w:path) to the blob it was viewed at.
 fun rowKey(f: GitFile) = (if (f.staged) "s:" else "w:") + f.path
 
 fun viewedAfter(saved: Map<String, String>, hashes: Map<String, String>, toggle: String? = null): Map<String, String> {

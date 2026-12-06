@@ -3,7 +3,7 @@ import path from 'node:path';
 import { statSync } from 'node:fs';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { ACCOUNT_NOTE, type Account } from '../../../../shared/protocol.js';
-import { profileOfPath } from '../../../../shared/workspace.js';
+import { profileOfPath } from '../../../../shared/workspace/workspace.js';
 import { readJsonSync, writeJsonSync } from '../../json.js';
 import { personalRoot } from '../../settings.js';
 

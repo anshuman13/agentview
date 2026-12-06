@@ -28,7 +28,7 @@ private class Applied(val row: Row, val patch: Map<String, Any?>, val before: Ma
 
 private fun Row.matches(patch: Map<String, Any?>) = patch.all { (k, v) -> if (k == "deleted") deleted == (v == true) else (f[k] ?: JsonNull) == toJson(v) }
 
-// shared/autoDone.ts reopenPatch: reopening or restoring a task the done check closed swaps auto-done for keep-open.
+// shared/build/autoDone.ts reopenPatch: reopening or restoring a task the done check closed swaps auto-done for keep-open.
 fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() }
     if ("auto-done" !in list) return mapOf("status" to status)
@@ -36,7 +36,7 @@ fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     return mapOf("status" to if (back) "unassigned" else status, "tags" to list.filter { it != "was-unassigned" && it != "aged-out" }.map { if (it == "auto-done") "keep-open" else it }.distinct().joinToString(" "))
 }
 
-// shared/autoDone.ts restoreToast: the Restore toast names where the row went.
+// shared/build/autoDone.ts restoreToast: the Restore toast names where the row went.
 fun restoreToast(status: Any?) = if (status == "unassigned") "Back to unassigned" else "Back to review"
 
 fun isAutoDone(tags: String?) = "auto-done" in tags.orEmpty().split(" ")
@@ -44,19 +44,19 @@ fun wasUnassigned(tags: String?) = "was-unassigned" in tags.orEmpty().split(" ")
 
 data class ClosedByCodex(val label: String, val reason: String, val url: String?)
 
-// shared/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Codex" with the reason and evidence link.
+// shared/build/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Codex" with the reason and evidence link.
 fun closedByCodex(tags: String?, text: String?): ClosedByCodex? {
     if (!isAutoDone(tags)) return null
     return noteLine("Closed by Codex", "Closed by the done check: ", text)
 }
 
-// shared/autoDone.ts maybeDone: an open task whose done verdict the evidence rule turned down shows "Maybe done" with the reason and link.
+// shared/build/autoDone.ts maybeDone: an open task whose done verdict the evidence rule turned down shows "Maybe done" with the reason and link.
 fun maybeDone(tags: String?, text: String?): ClosedByCodex? {
     if ("maybe-done" !in tags.orEmpty().split(" ")) return null
     return noteLine("Maybe done", "Maybe done: ", text)
 }
 
-// shared/autoDone.ts notDonePatch: "Not done" on a Maybe done task drops the tag and line and adds keep-open.
+// shared/build/autoDone.ts notDonePatch: "Not done" on a Maybe done task drops the tag and line and adds keep-open.
 fun notDonePatch(tags: String?, text: String?): Map<String, Any?> {
     val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() && it != "maybe-done" }
     val body = text.orEmpty().split("\n").filterNot { it.startsWith("Maybe done: ") }.joinToString("\n").trim()

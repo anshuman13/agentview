@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Dialog, Button, IconButton, SectionHeader, SegmentedControl, TextField } from '../../ui';
 import { SettingRow } from './SettingRow';
 import type { Provider } from '../../../../shared/protocol';
-import { MODEL_SLOTS, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/openrouter';
+import { MODEL_SLOTS, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/workspace/openrouter';
 import { appSettings, loadAppSettings } from '../appSettings';
 import { notice } from '../store';
 import { fetchOpenRouter, saveDefaultProvider, saveOpenRouter } from './modelsApi';

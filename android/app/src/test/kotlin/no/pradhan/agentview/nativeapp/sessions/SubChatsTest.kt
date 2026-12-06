@@ -16,7 +16,7 @@ import no.pradhan.agentview.nativeapp.chat.MessageHit
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// The cases in shared/fixtures/sub-chats.json also run in shared/subChats.test.ts.
+// The cases in shared/fixtures/sub-chats.json also run in shared/chat/subChats.test.ts.
 class SubChatsTest {
     private val fx = Json.parseToJsonElement(File("../../shared/fixtures/sub-chats.json").readText()).jsonObject
     private val json = Json { ignoreUnknownKeys = true }

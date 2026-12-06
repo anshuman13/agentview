@@ -1,5 +1,5 @@
 import { apiUrl, fetchJson, postJson } from '../app/api';
-import type { FinanceData, RowKind } from '../../../shared/finance';
+import type { FinanceData, RowKind } from '../../../shared/finance/finance';
 
 export type FinancePage = FinanceData & { syncing: boolean };
 export type ImportResult = { added: number; holdings: number; skipped: number; message: string };

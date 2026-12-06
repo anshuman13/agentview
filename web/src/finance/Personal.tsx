@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, netWorth, recentPayslips, WORTH_RANGES, worthSeries, type Payslip, type PersonalData, type WorthRange } from '../../../shared/personal';
+import { budgetSummary, cashSummary, incomeTotals, MORTGAGE_LINE_ID, mortgageSplit, netWorth, recentPayslips, WORTH_RANGES, worthSeries, type Payslip, type PersonalData, type WorthRange } from '../../../shared/finance/personal';
 import { Button, IconButton, EmptyState, Pressable, SectionHeader, Skeleton, SegmentedControl } from '../ui';
 import { LineChart, PairBars, chartColor } from './charts';
 import { Stat } from './Portfolio';

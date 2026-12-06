@@ -14,7 +14,7 @@ import { hasWork } from '../workspace/git.js';
 import { runWorktree } from '../workspace/review.js';
 import { removeRunWorktree } from '../workspace/worktrees.js';
 import { errText } from '../../../shared/util.js';
-import { BUILD_CAP_PCT, parseBuild } from '../../../shared/build.js';
+import { BUILD_CAP_PCT, parseBuild } from '../../../shared/build/build.js';
 import { latestSample } from '../usage/store.js';
 import { loadSettings } from '../settings.js';
 import { desktopActive } from '../presence.js';

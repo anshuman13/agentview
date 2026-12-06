@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'bun:test';
-import type { Account, Holding } from '../../../shared/finance.js';
-import { emptyMarket, type MarketData, type OptionSide, type WatchEntry } from '../../../shared/market.js';
-import type { RegionId, RegionState } from '../../../shared/world.js';
+import type { Account, Holding } from '../../../shared/finance/finance.js';
+import { emptyMarket, type MarketData, type OptionSide, type WatchEntry } from '../../../shared/finance/market.js';
+import type { RegionId, RegionState } from '../../../shared/finance/world.js';
 import { setSystemTime, waitFor } from '../../../testing.js';
 
 let accounts: Account[] = [];

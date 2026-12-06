@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
-import { FEATURES } from '../../../shared/featureUse';
+import { FEATURES } from '../../../shared/workspace/featureUse';
 import { stubGlobal } from '../../../testing';
 
 vi.mock('./featureUseApi', () => ({ postFeatureUse: vi.fn(() => Promise.resolve({ recorded: true })) }));

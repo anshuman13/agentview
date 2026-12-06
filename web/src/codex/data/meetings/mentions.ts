@@ -1,4 +1,4 @@
-import { keyWords } from '../../../../../shared/claimMatch';
+import { keyWords } from '../../../../../shared/wiki/claimMatch';
 import type { ItemRow } from '../sync';
 import { byDue } from '../tasks/tagTasks';
 import { live, type Meeting } from '../wiki/wiki';

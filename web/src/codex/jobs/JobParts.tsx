@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react';
 import type { Job } from '../data/wiki/wiki';
 import { Badge, Button, IconButton, ListRow, Menu, MenuItem, MenuSeparator, sectionCount, SectionHeader, Select, TextField } from '../../ui';
-import { nextRun } from '../../../../shared/schedule';
+import { nextRun } from '../../../../shared/tasks/schedule';
 import { DAYS, DAY_NAMES, KINDS, type Kind, at, canRunNow, jobState, parseSchedule, removeJob, rowNote, runNow, scheduleOf, useJobs } from './schedule';
 import { useShownMcp } from '../../ops/mcpShown';
 import { scopeInfo, toggleConnector, toolId } from '../../ops/mcpHelpers';
@@ -12,9 +12,9 @@ import { madeAt, type ItemRow } from '../data/sync';
 import { Group } from '../meetings/PersonParts';
 import { openTask } from '../view';
 import { shownTitle } from '../../../../shared/util';
-import { jobProvider, pickedAccount } from '../../../../shared/jobRuns';
+import { jobProvider, pickedAccount } from '../../../../shared/tasks/jobRuns';
 import { ACCOUNT_LABEL, type Account, type Provider } from '../../../../shared/protocol';
-import { providerLabel } from '../../../../shared/providers';
+import { providerLabel } from '../../../../shared/workspace/providers';
 import { appSettings } from '../../app/appSettings';
 
 export function JobActions({ j, prompt, nameInput, back }: { j: Job; prompt: string; nameInput: RefObject<HTMLInputElement | null>; back: () => void }) {

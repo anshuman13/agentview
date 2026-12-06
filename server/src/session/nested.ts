@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import { nestLoops, type Nests } from '../../../shared/nest.js';
+import { nestLoops, type Nests } from '../../../shared/workspace/nest.js';
 import { jsonFile } from '../json.js';
 
 const store = jsonFile<Nests>(path.join(os.homedir(), '.agentview', 'nested.json'), {});

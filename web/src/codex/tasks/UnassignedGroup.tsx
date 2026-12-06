@@ -8,8 +8,8 @@ import { Fold } from '../Fold';
 import { Button, ListRow, Pressable, toast } from '../../ui';
 import { dayLabel } from './days';
 import { taskTitle } from './taskMeta';
-import { unassignedGroups, type UnassignedGroup } from '../../../../shared/unassigned';
-import { reopenPatch } from '../../../../shared/autoDone';
+import { unassignedGroups, type UnassignedGroup } from '../../../../shared/tasks/unassigned';
+import { reopenPatch } from '../../../../shared/build/autoDone';
 import { useActions } from '../useActions';
 import { meetingTitle } from '../../../../shared/util';
 

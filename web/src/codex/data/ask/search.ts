@@ -1,15 +1,15 @@
 import type { ItemRow } from '../sync';
-import { snippet } from '../../../../../shared/snippet';
+import { snippet } from '../../../../../shared/text/snippet';
 import { POINT, RAISED } from '../meetings/points';
-import { keyWords } from '../../../../../shared/claimMatch';
+import { keyWords } from '../../../../../shared/wiki/claimMatch';
 import { GOAL } from '../tasks/goals';
 import { currentClaim, isOld, live, rowMatcher, searchWiki, type Fact, type Job, type Meeting, type Page } from '../wiki/wiki';
 import { peopleOf, sameName } from '../meetings/meetings';
-import { attends, searchMeetings } from '../../../../../shared/meetingSearch';
+import { attends, searchMeetings } from '../../../../../shared/tasks/meetingSearch';
 import { jobName, meetingTitle, pageTitle, shownTitle } from '../../../../../shared/util';
-import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks } from '../../../../../shared/taskSearch';
+import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks } from '../../../../../shared/tasks/taskSearch';
 import { dayLabel } from '../dates';
-import { searchWikiJobs } from '../../../../../shared/wikiJobSearch';
+import { searchWikiJobs } from '../../../../../shared/wiki/wikiJobSearch';
 
 export { snippet };
 

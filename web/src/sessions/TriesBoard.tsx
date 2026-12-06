@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { send, useStore } from '../app/store';
 import { Badge, Confirm, type ConfirmRequest, cssVars, Dialog, Button, sectionCount, SectionHeader, TextField } from '../ui';
 import { money } from '../ui/util';
-import { billing } from '../../../shared/providers';
+import { billing } from '../../../shared/workspace/providers';
 import type { ChatRun, LiveChat } from '../../../shared/protocol';
 import { tryColumn } from './triesLogic';
 

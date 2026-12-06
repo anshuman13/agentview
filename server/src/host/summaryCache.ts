@@ -1,4 +1,4 @@
-import { chatCost, costByModel } from '../../../shared/cost.js';
+import { chatCost, costByModel } from '../../../shared/finance/cost.js';
 import type { ChatEvent } from '../../../shared/protocol.js';
 
 type Costs = { cost: number; spend: ReturnType<typeof costByModel> };

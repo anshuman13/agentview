@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
 import { Confirm, type ConfirmRequest, Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, sectionCount, SectionHeader, ShowAll, Skeleton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { ask } from '../codex/data/ask/ask';
 import { copyText, cx, plural, zoom } from '../ui/util';
-import { groupPlan, KIND_ICONS, nextItem, scanText, splitTrips, totalsText, tripAsk, tripCard, tripKind, tripState, tripStateText, type CheckItem, type PlanItem, type Receipt, type Trip } from '../../../shared/travel';
+import { groupPlan, KIND_ICONS, nextItem, scanText, splitTrips, totalsText, tripAsk, tripCard, tripKind, tripState, tripStateText, type CheckItem, type PlanItem, type Receipt, type Trip } from '../../../shared/finance/travel';
 import { deleteTrip, exportUrl, receiptUrl, saveTrip, scanCalendar, setCheck, uploadReceipt } from './travelApi';
 import { dayLabel, isImage, itemMeta, localNow, receiptFiles, receiptMeta, shrink, tripDates, tripMeta } from './travelLogic';
 import { HomeSheet, PlanItemSheet, ReceiptSheet, TripSheet } from './TravelSheets';

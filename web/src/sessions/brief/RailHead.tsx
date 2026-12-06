@@ -8,8 +8,8 @@ import { OUTCOME_DOT, loopNow, nowMeta, runLine } from '../runLogic';
 import { agentsOf } from '../agents';
 import { useChatRun } from '../useChatRun';
 import { useCan } from '../../chat/useCan';
-import { runCost } from '../../../../shared/cost';
-import { APPROVE } from '../../../../shared/build';
+import { runCost } from '../../../../shared/finance/cost';
+import { APPROVE } from '../../../../shared/build/build';
 
 // The rail's title with the run's controls, and the run's state under it. With `onBack` (an agent is open), a back arrow leads the title.
 export function RailHead({ onClose, onBack }: { onClose?: () => void; onBack?: () => void }) {

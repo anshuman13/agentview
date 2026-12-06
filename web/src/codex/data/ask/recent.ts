@@ -1,4 +1,4 @@
-import { RECENT_CAP, parseRecent, rememberOpen, rememberQuery, type SearchRecent } from '../../../../../shared/searchRecent';
+import { RECENT_CAP, parseRecent, rememberOpen, rememberQuery, type SearchRecent } from '../../../../../shared/text/searchRecent';
 import { save, storedStrings } from '../../../ui/util';
 
 // The Search page start state, also the palette's recently opened list.

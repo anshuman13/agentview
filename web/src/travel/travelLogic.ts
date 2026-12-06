@@ -1,4 +1,4 @@
-import { formatAmount, type PlanItem, type Receipt, type Trip, type TripCard } from '../../../shared/travel';
+import { formatAmount, type PlanItem, type Receipt, type Trip, type TripCard } from '../../../shared/finance/travel';
 import { plural } from '../ui/util';
 
 const MAX_SIDE = 2000;

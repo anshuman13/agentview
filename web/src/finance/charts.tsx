@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { Share } from '../../../shared/finance';
-import { treemap, type Rect } from '../../../shared/world';
+import type { Share } from '../../../shared/finance/finance';
+import { treemap, type Rect } from '../../../shared/finance/world';
 import { cx } from '../ui/util';
 import { cssVars, Pressable, Tooltip } from '../ui';
 

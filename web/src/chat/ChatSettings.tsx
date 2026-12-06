@@ -1,7 +1,7 @@
 import { useStore } from '../app/store';
 import { MemoryPick } from './cards/Memory';
 import { EFFORT_LABEL } from '../../../shared/protocol';
-import { menuModes, modelRow, providerModes } from '../../../shared/providers';
+import { menuModes, modelRow, providerModes } from '../../../shared/workspace/providers';
 import { SettingsMenu } from './SettingsMenu';
 import { AccountPick, EffortPick, ModePick, ModelPick } from './SettingsPickers';
 

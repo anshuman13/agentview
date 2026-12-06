@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Account, Capabilities, Effort, McpServer, Provider } from '../../../../shared/protocol.js';
-import { reviewPrompt } from '../../../../shared/reviewPrompt.js';
+import { reviewPrompt } from '../../../../shared/build/reviewPrompt.js';
 import { errText } from '../../../../shared/util.js';
 import type { AgentDriver, AgentHost, Decision, DriverFactory, History } from '../types.js';
 import { answersFor, askFor, decisionFor, elicitationAsk, elicitationFor, hasFields, permissionsAsk, permissionsFor, policyFor, questionsAsk, readOnlyCommand, type Ask } from './approvals.js';

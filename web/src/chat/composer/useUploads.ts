@@ -1,7 +1,7 @@
 import { useState, type RefObject } from 'react';
 import { notice } from '../../app/store';
 import { errText } from '../../../../shared/util';
-import { attachMark } from '../../../../shared/attachMark';
+import { attachMark } from '../../../../shared/chat/attachMark';
 import { uploadPaste } from '../chatApi';
 
 export function useUploads(addMark: (mark: string) => void, ta: RefObject<HTMLTextAreaElement | null>) {

@@ -8,7 +8,7 @@ import { bundled } from '../api';
 import { markSeen } from './seen';
 import { flushOutbox, send } from './send';
 import { cache, cacheShown, RESUME_PAGE, view } from './view';
-import { backgroundNotices } from '../../../../shared/notices';
+import { backgroundNotices } from '../../../../shared/chat/notices';
 import { rememberModels } from '../newChat';
 
 const focus = (id: string) => () => send({ type: 'view', id });

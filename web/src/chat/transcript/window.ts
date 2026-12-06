@@ -1,5 +1,5 @@
 import { ROW_WINDOW, type ChatEvent } from '../../../../shared/protocol';
-import { findInChat } from '../../../../shared/findInChat';
+import { findInChat } from '../../../../shared/chat/findInChat';
 
 export function windowStart(total: number, shown: number): number {
   return Math.max(0, total - shown);

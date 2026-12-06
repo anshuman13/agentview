@@ -6,7 +6,7 @@ import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { pushNtfy } from '../../../server/src/integrations/notify.js';
 import { errText } from '../../../shared/util.js';
-import { jobAccount, jobScan, pickedAccount } from '../../../shared/jobRuns.js';
+import { jobAccount, jobScan, pickedAccount } from '../../../shared/tasks/jobRuns.js';
 import { ask, scanPaused } from '../core/claude.js';
 import { contextTool } from '../slack/draft.js';
 import { diskReport } from './disk.js';
@@ -16,7 +16,7 @@ import { loop, serial } from '../core/once.js';
 import { seenItems } from '../core/seen.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY, HOUR, MIN } from '../core/time.js';
-import { nextRun } from '../../../shared/schedule.js';
+import { nextRun } from '../../../shared/tasks/schedule.js';
 import { ownChromeMcp, ownProfile } from '../../../server/src/chrome/launch.js';
 
 export { nextRun };

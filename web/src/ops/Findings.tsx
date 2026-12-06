@@ -4,7 +4,7 @@ import { Icon } from '../ui/Icon';
 import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, Tooltip } from '../ui';
 import { since } from '../sessions/folders';
 import type { Finding } from '../../../shared/protocol';
-import { findingFixPrompt, findingsFixPrompt } from '../../../shared/reviewPrompt';
+import { findingFixPrompt, findingsFixPrompt } from '../../../shared/build/reviewPrompt';
 import '../styles/features/github.css';
 
 import { dismissFinding, fetchFindings } from './opsApi';

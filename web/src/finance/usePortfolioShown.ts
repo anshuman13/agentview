@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { PORTFOLIO_PREF, portfolioShown } from '../../../shared/world';
+import { PORTFOLIO_PREF, portfolioShown } from '../../../shared/finance/world';
 
 // The per-device hide switch for everything personal on Finance; a new browser starts hidden.
 const listeners = new Set<() => void>();

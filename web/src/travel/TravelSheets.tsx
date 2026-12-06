@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
 import { Dialog, Button, FilterChip, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
-import { CATEGORIES, PLAN_KINDS, tripState, type PlanItem, type Receipt, type Trip } from '../../../shared/travel';
+import { CATEGORIES, PLAN_KINDS, tripState, type PlanItem, type Receipt, type Trip } from '../../../shared/finance/travel';
 import { deleteReceipt, receiptUrl, saveHome, saveTrip, updateReceipt } from './travelApi';
 import { isImage } from './travelLogic';
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement, type RefObject } from 'react';
-import { rememberOpen, rememberQuery } from '../../../../shared/searchRecent';
-import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/taskSearch';
+import { rememberOpen, rememberQuery } from '../../../../shared/text/searchRecent';
+import { hasToken, searchTasks, TASK_CHIPS, toggleToken } from '../../../../shared/tasks/taskSearch';
 import { Button, IconButton, EmptyState, FilterBar, type FilterBarProps, joinFilters, ListRow, sectionCount, SectionHeader, splitFilters, TokenField, type TokenFieldProps } from '../../ui';
 import { useAssistantData } from '../data';
 import { changeRecent, clearQueries, loadRecent, watchRecent } from '../data/ask/recent';

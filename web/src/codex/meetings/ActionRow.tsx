@@ -14,11 +14,11 @@ import { snoozeText, snoozes } from '../AskBar';
 import { Icon } from '../../ui/Icon';
 import { Badge, cssVars, Button, IconButton, ListRow, Menu, MenuItem, MenuSeparator, toast } from '../../ui';
 import { copyText, openTask } from '../view';
-import { actionMenu } from '../../../../shared/actionMenu';
+import { actionMenu } from '../../../../shared/chat/actionMenu';
 import { safeHref } from '../../ui/util';
 import { UNROLL, useActions } from '../useActions';
-import { reopenPatch, restoreToast } from '../../../../shared/autoDone';
-import { DROPPED, hasTag } from '../../../../shared/unassigned';
+import { reopenPatch, restoreToast } from '../../../../shared/build/autoDone';
+import { DROPPED, hasTag } from '../../../../shared/tasks/unassigned';
 
 // Matches STALE in assistant/src/jobs/rollover.ts: at this many rolls a task goes back to review.
 const STALE_ROLLS = 3;

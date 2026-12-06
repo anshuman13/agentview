@@ -1,6 +1,6 @@
-import type { FinanceData } from '../../../shared/finance';
-import { priceSeries } from '../../../shared/market';
-import { detailPage, instrumentNumbers } from '../../../shared/world';
+import type { FinanceData } from '../../../shared/finance/finance';
+import { priceSeries } from '../../../shared/finance/market';
+import { detailPage, instrumentNumbers } from '../../../shared/finance/world';
 import { Button, IconButton, SectionHeader } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/util';

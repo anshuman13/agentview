@@ -1,8 +1,8 @@
 import { useStore } from '../app/store';
 import { Button } from '../ui';
 import { askChat } from '../chat/chatActions';
-import { providerLabel } from '../../../shared/providers';
-import { setupPrompt, type SetupKind } from '../../../shared/setupPrompt';
+import { providerLabel } from '../../../shared/workspace/providers';
+import { setupPrompt, type SetupKind } from '../../../shared/build/setupPrompt';
 
 // The one action of a setup empty state: asks the chat on screen to do the setup.
 export function SetupButton({ kind, repo, mcpCommand = '' }: { kind: SetupKind; repo?: string; mcpCommand?: string }) {

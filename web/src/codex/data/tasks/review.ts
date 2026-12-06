@@ -1,5 +1,5 @@
 import { blockId, isBlock, shownTitle } from '../../../../../shared/util';
-import { isLate, nameRe, waitingOn } from '../../../../../shared/waiting';
+import { isLate, nameRe, waitingOn } from '../../../../../shared/chat/waiting';
 import { dayEnd, dayStart, pad, weekStart, ymd } from '../dates';
 import { atTime, statusTime } from './engine';
 import { goalsOf } from './goals';

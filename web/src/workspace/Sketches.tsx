@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { flushSync } from 'react-dom';
 import { setUi, useStore } from '../app/store';
 
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
 import { useThemeName } from '../app/theme';
 import { Confirm, type ConfirmRequest, cssVars, Button, IconButton, EmptyState, FilterChip, Menu, MenuItem, Pressable, SearchBox, SectionHeader, ShowAll, Skeleton, toast } from '../ui';
 import { ago, showChat, zoom } from '../ui/util';
-import { SKETCH_SEARCH_MIN, sketchDoc, sketchMatches, sketchOpenable, sketchRename, sketchTitle, type SketchTheme } from '../../../shared/sketches';
+import { SKETCH_SEARCH_MIN, sketchDoc, sketchMatches, sketchOpenable, sketchRename, sketchTitle, type SketchTheme } from '../../../shared/text/sketches';
 import { CopyPathItems } from './CopyPathItems';
 import { deleteSketch, downloadSketch, renameSketch, type SketchFile } from './fileApi';
 import { useSketch, useSketches } from './useSketches';

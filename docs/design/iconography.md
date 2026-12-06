@@ -1,7 +1,7 @@
 # Iconography
 
 ## Two sets
-- Glyphs are codicons, except the names in `shared/lineIcons.ts` (add, search, sidebar, terminal, globe, folder,
+- Glyphs are codicons, except the names in `shared/text/lineIcons.ts` (add, search, sidebar, terminal, globe, folder,
   more, mic, arrow-up, stop, copy, refresh, close, menu): Claude Code's thin outline icons as SVG paths in a 20 x 20
   box with a 1.5 px stroke. Web `Icon` draws them inline; Android `AvIcon` reads them from the generated
   `Codicons.lines` (`./gradlew generateIcons`).

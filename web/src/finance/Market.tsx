@@ -1,4 +1,4 @@
-import { STRESS_NOTE, vixTerm } from '../../../shared/market';
+import { STRESS_NOTE, vixTerm } from '../../../shared/finance/market';
 import { SectionHeader, Tooltip } from '../ui';
 import { cx } from '../ui/util';
 import { CurveChart, chartColor } from './charts';

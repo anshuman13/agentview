@@ -1,7 +1,7 @@
 import os from 'node:os';
 import { query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { stopOnOverage } from './accounts.js';
-import { IB_NOT_CONNECTED } from '../../../../shared/finance.js';
+import { IB_NOT_CONNECTED } from '../../../../shared/finance/finance.js';
 
 export const IB_SERVER = 'claude.ai Interactive Brokers (IBKR)';
 

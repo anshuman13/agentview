@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { findInChat, findStart } from '../../../../shared/findInChat';
+import { findInChat, findStart } from '../../../../shared/chat/findInChat';
 import { showTurn } from '../../sessions/openChat';
 import { Icon } from '../../ui/Icon';
 import { pressable } from '../../ui/util';

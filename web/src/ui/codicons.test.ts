@@ -31,7 +31,7 @@ describe('codicon subset', () => {
   });
 
   it('has the same line icons as the generated Android table', async () => {
-    const { LINE_ICONS } = await import('../../../shared/lineIcons');
+    const { LINE_ICONS } = await import('../../../shared/text/lineIcons');
     const kt = readFileSync(path.join(__dirname, '../../../android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Codicons.kt'), 'utf8');
     const android = Object.fromEntries([...kt.matchAll(/^ {8}"([a-z0-9-]+)" to \("([^"]+)" to (true|false)\),$/gm)].map((m) => [m[1], { d: m[2], ...(m[3] === 'true' ? { fill: true } : {}) }]));
     expect(android).toEqual(LINE_ICONS);

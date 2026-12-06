@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getState, useStore } from '../app/store';
-import { providerLabel } from '../../../shared/providers';
+import { providerLabel } from '../../../shared/workspace/providers';
 import { turnEnd } from './composer/composerLogic';
 
 // Tells a screen reader when the agent's turn ends or it asks something, without reading every streamed word.

@@ -31,14 +31,14 @@ fun docBlocks(text: String): List<DocBlock> {
     return out
 }
 
-// shared/docEdit.ts replaceBlock: the edited block put back, keeping the blank lines after it; null when the file changed under it.
+// shared/wiki/docEdit.ts replaceBlock: the edited block put back, keeping the blank lines after it; null when the file changed under it.
 fun replaceBlock(text: String, block: DocBlock, value: String): String? {
     if (block.start + block.raw.length > text.length || text.substring(block.start, block.start + block.raw.length) != block.raw) return null
     val tail = Regex("\\s*$").find(block.raw)!!.value
     return text.substring(0, block.start) + value.trimEnd() + tail + text.substring(block.start + block.raw.length)
 }
 
-// shared/docEdit.ts docAskPrompt: the prompt Ask Claude sends about a passage of a Markdown file.
+// shared/wiki/docEdit.ts docAskPrompt: the prompt Ask Claude sends about a passage of a Markdown file.
 fun docAskPrompt(path: String, quote: String, ask: String): String {
     val quoted = quote.trim().split('\n').joinToString("\n") { "> $it" }
     return "In $path, about this part:\n\n$quoted\n\n${ask.trim()}\n\nEdit the file in place and leave the rest as it is."

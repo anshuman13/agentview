@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
-// shared/sameEvent.ts: one calendar event that arrived twice, by id or at the same time with a reworded title, shows once.
+// shared/tasks/sameEvent.ts: one calendar event that arrived twice, by id or at the same time with a reworded title, shows once.
 private val WORD = Regex("[\\p{L}\\p{N}]+")
 
 private fun words(t: String?) = WORD.findAll((t ?: "").lowercase()).map { it.value }.toSet()

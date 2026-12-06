@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { ReviewFile, ReviewHunk, ReviewState } from '../../../shared/protocol.js';
-import { fileDiff, revertBlock } from '../../../shared/lineDiff.js';
+import { fileDiff, revertBlock } from '../../../shared/text/lineDiff.js';
 import { errText, inside } from '../../../shared/util.js';
 import { safeResolve, writeFileText } from '../workspace/files.js';
 import type { AgentSession } from './session.js';

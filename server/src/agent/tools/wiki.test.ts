@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'bun:test';
-import { givenPreferences, type Preference } from '../../../../shared/preferences.js';
+import { givenPreferences, type Preference } from '../../../../shared/workspace/preferences.js';
 import { hubRows } from '../../integrations/assistant.js';
 import { preferencesText, wikiProposeTool, wikiSearchTool } from './wiki.js';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing.js';

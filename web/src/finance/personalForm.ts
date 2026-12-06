@@ -1,4 +1,4 @@
-import type { CashAccount, Mortgage, Payslip, PersonalChange, PersonalData } from '../../../shared/personal';
+import type { CashAccount, Mortgage, Payslip, PersonalChange, PersonalData } from '../../../shared/finance/personal';
 
 export type FieldKind = 'text' | 'number' | 'day' | 'month';
 export type Field = { key: string; label: string; kind: FieldKind; required?: boolean };

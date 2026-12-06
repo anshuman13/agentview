@@ -4,7 +4,7 @@ import { knownModels, recentInRepo, startChat, startModel, startProvider } from 
 import { useStore } from '../app/store';
 import { Dialog, Button, FilterChip, ListRow, SectionHeader, Select } from '../ui';
 import { Icon } from '../ui/Icon';
-import { START_MODES, checkedModel, newestModels } from '../../../shared/providers';
+import { START_MODES, checkedModel, newestModels } from '../../../shared/workspace/providers';
 import type { Provider } from '../../../shared/protocol';
 import { UNTITLED } from '../../../shared/util';
 import { dirChoices, rootLookup, since, useWorkspace } from './folders';

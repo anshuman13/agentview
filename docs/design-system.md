@@ -170,9 +170,9 @@ views, the phone's file view) is coloured in nine kinds, one `--syn-*` token eac
 defines; YAML and INI keys), invalid. Web maps CodeMirror's `.tok-*` classes to the tokens in `base.css` (`kindOf` in
 `ui/codeHighlight.tsx`); the editor uses the same classes, with no CodeMirror theme. Android maps its `Syn` kinds in
 `synStyles` (`workspace/PagesUi.kt`). Fence tags and file names resolve to about 30 language ids through
-`shared/codeLangs.ts` (Android `codeLang`), checked by `shared/fixtures/code-langs.json`; `shared/fixtures/code-colors.json`
+`shared/text/codeLangs.ts` (Android `codeLang`), checked by `shared/fixtures/code-langs.json`; `shared/fixtures/code-colors.json`
 holds one sample per language with the kinds both sides must give. Tool output that is a unified diff
-(`shared/diffLines.ts`) shows added lines as string, removed as property and headers as comment. Text over 100 000
+(`shared/text/diffLines.ts`) shows added lines as string, removed as property and headers as comment. Text over 100 000
 characters stays plain outside the editor.
 
 
@@ -382,7 +382,7 @@ indeterminate segment sliding over `--pulse`. Show the count beside it ("3 of 4"
 
 ### Avatar
 `<Avatar name src size>` (`ui/Data.tsx`): round, `--avatar-sm/md/lg` (20, 28, 40); the picture, else up to two
-initials on a tint of the name hue (`shared/nameHue`). `role="img"` named by `name`.
+initials on a tint of the name hue (`shared/text/nameHue`). `role="img"` named by `name`.
 
 ### Stack
 `<Stack gap align as>` (`ui/Layout.tsx`): a column with a gap from the `--space-*` steps (`gap="12"` is 12px, default

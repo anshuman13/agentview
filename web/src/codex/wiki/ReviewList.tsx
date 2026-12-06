@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { chatOf, proposals, REJECT_REASONS, replacedClaim, reviewList, similarLive, type Fact } from '../data/wiki/wiki';
-import { proposalSource } from '../../../../shared/proposalSource';
+import { proposalSource } from '../../../../shared/build/proposalSource';
 import { Icon } from '../../ui/Icon';
 import { Button, IconButton, EmptyState, FilterChip, ListRow, Menu, MenuItem, sectionCount, SectionHeader } from '../../ui';
 import { setView, useEscapeBack } from '../view';

@@ -4,7 +4,7 @@ import { firstLine } from '../../ui/util';
 import { compactAt, type ChatEvent, type ContextUsage, type SavedSession } from '../../../../shared/protocol';
 import { tokens } from '../../ops/usageLogic';
 import { isBlock } from '../../../../shared/util';
-import { timedMeetings } from '../../../../shared/plan';
+import { timedMeetings } from '../../../../shared/build/plan';
 import { live, type Meeting } from '../../codex/data/wiki/wiki';
 
 type Trigger = { kind: 'command' | 'file'; start: number; query: string } | { kind: 'shell' } | null;

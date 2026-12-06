@@ -16,7 +16,7 @@ import { useActions } from '../useActions';
 import { Icon } from '../../ui/Icon';
 import { askParts } from '../tasks/editor/taskChecklist';
 import { taskTitle } from '../tasks/taskMeta';
-import { sentText } from '../../../../shared/overview';
+import { sentText } from '../../../../shared/workspace/overview';
 import { replyTo } from '../../../../shared/util';
 
 const mine = (r: ItemRow) => tagList(r.tags).includes('needs-you');

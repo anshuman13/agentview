@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// shared/travel.ts: work trips and their receipts, kept by the Mac in ~/.agentview/travel.
+// shared/finance/travel.ts: work trips and their receipts, kept by the Mac in ~/.agentview/travel.
 val CATEGORIES = listOf("Flight", "Train", "Taxi", "Hotel", "Meal", "Other")
 
 val PLAN_KINDS = listOf("flight", "train", "taxi", "hotel", "meal", "event", "other")
@@ -99,7 +99,7 @@ fun tripStateText(t: Trip, today: String): String = when (val s = tripState(t, t
 
 data class TripCard(val cover: String, val state: String, val stateText: String, val totals: String, val receipts: Int)
 
-// shared/travel.ts tripCard: what a trip card shows besides name and dates. cover is the id of the first image receipt added, or "".
+// shared/finance/travel.ts tripCard: what a trip card shows besides name and dates. cover is the id of the first image receipt added, or "".
 fun tripCard(t: Trip, receipts: List<Receipt>, today: String) = TripCard(
     receipts.filter { isImage(it) }.minByOrNull { it.addedAt }?.id ?: "",
     tripState(t, today),
@@ -200,7 +200,7 @@ fun parseScan(body: String): ScanResult = protocolJson.decodeFromString(ScanResu
 
 private fun count(n: Int) = "$n trip${if (n == 1) "" else "s"}"
 
-// shared/travel.ts scanText: what Find in calendar did.
+// shared/finance/travel.ts scanText: what Find in calendar did.
 fun scanText(added: Int, updated: Int): String {
     if (added == 0 && updated == 0) return "No new trips in the calendar"
     return listOf(

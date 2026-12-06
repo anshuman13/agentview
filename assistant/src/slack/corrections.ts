@@ -9,7 +9,7 @@ import { DAY } from '../core/time.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { voicePage } from './voice.js';
 import { proposalHistory } from '../wiki/learn.js';
-import { examplesFor, proposalRun } from '../../../shared/proposalGate.js';
+import { examplesFor, proposalRun } from '../../../shared/build/proposalGate.js';
 
 const META = 'draft:rules';
 const MAX_RULES = 10;

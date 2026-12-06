@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
-// shared/ideas.ts: Muse's Ideas for Codex, open tasks an agent could take on, by the verb they start with.
+// shared/tasks/ideas.ts: Muse's Ideas for Codex, open tasks an agent could take on, by the verb they start with.
 private val AGENT_VERBS = Regex("^(draft|write|research|find|summari[sz]e|prepare|prep|review|check|look up|look into|compare|plan|read|reply|answer|investigate|analy[sz]e|update|fix|outline|collect|gather|list)\\b", RegexOption.IGNORE_CASE)
 
 const val IDEAS_SHOWN = 3

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
 import { Dialog, Button, IconButton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useFileDrop } from '../ui/useFileDrop';
 import { cx } from '../ui/util';
 
-import type { PersonalChange, PersonalData } from '../../../shared/personal';
+import type { PersonalChange, PersonalData } from '../../../shared/finance/personal';
 import { uploadStatement } from './financeApi';
 import { changePersonal } from './personalApi';
 import { editFields, editTitle, formChange, initialForm, linesLabel, removeChange, type Form, type Line, type PersonalEdit } from './personalForm';

@@ -34,7 +34,7 @@ fun usageText(u: PlanUsage?) = listOfNotNull(u?.week?.let { "Week ${it.pct.toInt
 fun reviewLabel(running: Boolean, hasChanges: Boolean) =
     if (running) "Review changes · Agent is working" else if (hasChanges) "Review changes" else "Review changes · No changes"
 
-// shared/chatMenu.ts OUTPUT_STYLES: Claude's output styles as Claude.app lists them; Default is the CLI's "default".
+// shared/chat/chatMenu.ts OUTPUT_STYLES: Claude's output styles as Claude.app lists them; Default is the CLI's "default".
 val OUTPUT_STYLES = listOf("Default", "Proactive", "Concise", "Explanatory", "Learning")
 fun outputStyleValue(label: String) = if (label == "Default") "default" else label
 fun outputStyleLabel(value: String?) = OUTPUT_STYLES.find { outputStyleValue(it) == value } ?: "Default"
@@ -134,14 +134,14 @@ fun shortModel(name: String): String {
     return Regex("^claude-([a-z]+)-(\\d+)-(\\d+).*$").replace(plain) { m -> "${m.groupValues[1].replaceFirstChar { it.uppercase() }} ${m.groupValues[2]}.${m.groupValues[3]}" }
 }
 
-// shared/providers.ts modelRow: the list row of the chat's model, which reports a full id ("claude-opus-5-5") where the list has its alias ("opus", "Opus 5.5").
+// shared/workspace/providers.ts modelRow: the list row of the chat's model, which reports a full id ("claude-opus-5-5") where the list has its alias ("opus", "Opus 5.5").
 fun modelRow(shown: List<ModelInfo>, model: String?): String? {
     if (model.isNullOrEmpty()) return null
     val name = shortModel(model)
     return (shown.firstOrNull { it.value == model } ?: shown.firstOrNull { shortModel(it.displayName) == name })?.value
 }
 
-// shared/providers.ts settingsLabel: "Opus 5.5 · Medium · Auto"; the effort only when set and the provider offers it.
+// shared/workspace/providers.ts settingsLabel: "Opus 5.5 · Medium · Auto"; the effort only when set and the provider offers it.
 fun settingsLabel(model: String, effort: String?, canEffort: Boolean, provider: String?, mode: String, review: Boolean) =
     "${shortModel(model)}${if (effort != null && canEffort) " · ${EFFORT_LABEL[effort] ?: effort}" else ""} · ${menuModes(provider, mode, review).label}"
 
@@ -185,7 +185,7 @@ fun splitMarks(text: String) = Marks(
 
 fun joinMarks(body: String, marks: List<String>) = "$body${if (body.isNotEmpty() && marks.isNotEmpty()) " " else ""}${marks.joinToString("") { "$it " }}"
 
-// web shared/attachMark.ts: the marker an upload adds to a prompt, by its mime type.
+// web shared/chat/attachMark.ts: the marker an upload adds to a prompt, by its mime type.
 fun attachMark(mime: String, path: String) = "[${if (mime.startsWith("image/")) "Image" else "File"}: $path]"
 
 // The chip label of a marker: its kind and file name.
@@ -210,7 +210,7 @@ fun ghostFor(text: String, history: List<String>): String {
     return history.firstNotNullOfOrNull { h -> splitMarks(h).body.takeIf { it.length > text.length && it.startsWith(text) } }?.substring(text.length) ?: ""
 }
 
-// shared/composerText.ts composerPlaceholder for the phone; state is waiting, compacting, running or idle.
+// shared/chat/composerText.ts composerPlaceholder for the phone; state is waiting, compacting, running or idle.
 fun composerPlaceholder(label: String, state: String, talk: Boolean = true) = when (state) {
     "waiting" -> "Answer above, or message $label to stop and send"
     "compacting" -> "Sends when compacting is done"
@@ -226,7 +226,7 @@ fun draftKey(chat: String, sessionId: String?) = sessionId?.ifEmpty { null } ?: 
 
 
 
-// shared/quickReplies.ts: Duet's tap-to-answer replies, offered while the chat's last word is a finished question from the agent.
+// shared/chat/quickReplies.ts: Duet's tap-to-answer replies, offered while the chat's last word is a finished question from the agent.
 val QUICK_REPLIES = listOf("Yes, do that", "No, leave it", "Tell me more")
 
 private const val CHOICE_MAX = 48
@@ -252,7 +252,7 @@ private fun itemLabel(item: String): String {
     return tidyChoice(bold?.groupValues?.get(1) ?: item.split(CHOICE_SPLIT)[0])
 }
 
-// shared/quickReplies.ts questionChoices: the list right above the question, or the parts of an "A or B?" question.
+// shared/chat/quickReplies.ts questionChoices: the list right above the question, or the parts of an "A or B?" question.
 fun questionChoices(text: String): List<String> {
     val lines = text.trim().split("\n")
     val ask = lines.last().trim()
@@ -290,7 +290,7 @@ internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Bo
     else -> "idle"
 }
 
-// shared/composerConnectors.ts: the live chat's servers for the composer's Connectors sheet, sorted by name.
+// shared/chat/composerConnectors.ts: the live chat's servers for the composer's Connectors sheet, sorted by name.
 data class ConnectorRow(val name: String, val label: String, val tone: String, val note: String, val on: Boolean)
 
 private val CONNECTOR_STATE = mapOf("connected" to ("ok" to ""), "failed" to ("bad" to "Failed"), "needs-auth" to ("warn" to "Needs login"), "pending" to ("wait" to "Connecting"), "disabled" to ("off" to "Off"))

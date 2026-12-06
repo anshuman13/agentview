@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.serialization.Serializable
 
-// shared/world.ts: the view logic of the Markets page, tested on shared/fixtures/world.json.
+// shared/finance/world.ts: the view logic of the Markets page, tested on shared/fixtures/world.json.
 @Serializable
 data class ChangeQuote(val last: Double? = null, val dayPct: Double? = null, val day: String? = null)
 
@@ -64,7 +64,7 @@ fun parseWorld(body: String): WorldView = no.pradhan.agentview.nativeapp.net.pro
 
 data class WorldMeta(val secType: String, val kind: String, val region: String, val scale: Double)
 
-// Key, secType, kind, region and scale of every tracked entry in shared/world.ts WORLD_UNIVERSE (the shared fixture guards the copy).
+// Key, secType, kind, region and scale of every tracked entry in shared/finance/world.ts WORLD_UNIVERSE (the shared fixture guards the copy).
 val WORLD_META: Map<String, WorldMeta> = listOf(
     "SPX.CBOE|IND|index|americas|1", "NDX.NASDAQ|IND|index|americas|1", "INDU.CME|IND|index|americas|1", "RUT.RUSSELL|IND|index|americas|1",
     "SXXP.STOXX|IND|index|europe|1", "DAX.EUREX|IND|index|europe|1", "CAC40.MONEP|IND|index|europe|1", "UKX.FTSE|IND|index|europe|1",

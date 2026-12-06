@@ -1,4 +1,4 @@
-import { providerLabel } from '../../../shared/providers.js';
+import { providerLabel } from '../../../shared/workspace/providers.js';
 import type { Cron } from '../agent/types.js';
 import type { AgentSession } from './session.js';
 

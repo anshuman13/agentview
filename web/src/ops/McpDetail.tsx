@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useStore } from '../app/store';
-import { providerLabel } from '../../../shared/providers';
+import { providerLabel } from '../../../shared/workspace/providers';
 import { useCan } from '../chat/useCan';
 import { Button } from '../ui';
 import { shortName, type Group, type Row, type Usage } from './mcpHelpers';

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { areaVar } from '../../../shared/area';
+import { areaVar } from '../../../shared/workspace/area';
 import { Icon } from './Icon';
 import { cx } from './util';
 

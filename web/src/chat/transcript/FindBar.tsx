@@ -3,7 +3,7 @@ import { Icon } from '../../ui/Icon';
 import { Button, IconButton, TextField, Tooltip } from '../../ui';
 import { stepMatch } from '../../ui/util';
 import { loadEarlier, rootOf } from '../../app/store';
-import { findInChat, findStart } from '../../../../shared/findInChat';
+import { findInChat, findStart } from '../../../../shared/chat/findInChat';
 import { hitBeforeLoaded } from './window';
 import type { ChatEvent } from '../../../../shared/protocol';
 

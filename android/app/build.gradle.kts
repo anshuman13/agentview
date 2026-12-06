@@ -89,7 +89,7 @@ tasks.register("generateTokens") {
 
 tasks.register("generateIcons") {
     val css = rootProject.file("../node_modules/@vscode/codicons/dist/codicon.css")
-    val lines = rootProject.file("../shared/lineIcons.ts")
+    val lines = rootProject.file("../shared/text/lineIcons.ts")
     val out = file("src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Codicons.kt")
     inputs.files(css, lines)
     outputs.file(out)

@@ -3,7 +3,7 @@ import { apiUrl, fetchJson, wsUrl } from '../app/api';
 import type { MemoryFile } from './cards/memoryLogic';
 import type { SubChat } from './transcript/subChatsLogic';
 import type { ChatEvent, RewindPreview, SpawnedBuild } from '../../../shared/protocol';
-import { appendRule, removeRule } from '../../../shared/steering';
+import { appendRule, removeRule } from '../../../shared/build/steering';
 import { createTerm, listTerms } from '../workspace/termApi';
 import { fileRequest } from '../workspace/fileApi';
 

@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.ui.graphics.Color
 
-// Mirrors shared/nameHue.ts: String.hashCode is the same h*31+c hash, checked by shared/fixtures/name-hue.json.
+// Mirrors shared/text/nameHue.ts: String.hashCode is the same h*31+c hash, checked by shared/fixtures/name-hue.json.
 const val NAME_HUE_COUNT = 8
 
 fun nameHueIndex(name: String, n: Int = NAME_HUE_COUNT): Int = Math.floorMod(name.hashCode(), n)

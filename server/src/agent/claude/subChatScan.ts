@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { open, readFile, stat } from 'node:fs/promises';
-import { linkOlder, SUB_GAP_MS, type ScanRun, type ScanSession, type SubLinks } from '../../../../shared/subChats.js';
+import { linkOlder, SUB_GAP_MS, type ScanRun, type ScanSession, type SubLinks } from '../../../../shared/chat/subChats.js';
 import { readJson } from '../../json.js';
 import { linkSubChats, listLinks } from '../../session/subChats.js';
 import { listSpawned } from '../../session/spawned.js';

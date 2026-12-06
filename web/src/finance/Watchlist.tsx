@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { WATCH_SORTS, quotesAsOf, sparkline, watchRows, type WatchRow, type WatchSort } from '../../../shared/market';
+import { WATCH_SORTS, quotesAsOf, sparkline, watchRows, type WatchRow, type WatchSort } from '../../../shared/finance/market';
 
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { Button, IconButton, Pressable, SectionHeader, toast } from '../ui';
 import { cx } from '../ui/util';
 import { Sparkline } from './charts';

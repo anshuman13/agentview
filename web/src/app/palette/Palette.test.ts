@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 import { searchAll, transcriptHits } from '../../codex/data/ask/search';
-import { rememberOpen } from '../../../../shared/searchRecent';
+import { rememberOpen } from '../../../../shared/text/searchRecent';
 import { carryOver, clearQueries, loadRecent, rememberPicked } from '../../codex/data/ask/recent';
 import { buildCommands, entryKey, itemKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, matchCommand, paletteItems, pinCommands, rankCommands, rankItems, recentItems, remember, saidItems, seeAllCount, type PaletteItem } from './paletteLogic';
 

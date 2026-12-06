@@ -7,7 +7,7 @@ import { PROFILE, webUrl } from './slackSave.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY } from '../core/time.js';
 import { proposalHistory } from '../wiki/learn.js';
-import { examplesFor, proposalRun } from '../../../shared/proposalGate.js';
+import { examplesFor, proposalRun } from '../../../shared/build/proposalGate.js';
 
 export const FAQ_PAGE = 'Support FAQ';
 const MAX = 40;

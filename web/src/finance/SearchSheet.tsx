@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { Opened } from '../../../shared/world';
-import { loadErrorText } from '../../../shared/loadError';
+import type { Opened } from '../../../shared/finance/world';
+import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
 
 import { Dialog, Button, ListRow, SectionHeader, TextField, toast } from '../ui';

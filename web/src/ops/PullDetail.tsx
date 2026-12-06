@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { nameHueVar } from '../../../shared/nameHue';
+import { nameHueVar } from '../../../shared/text/nameHue';
 import { useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
 import { Confirm, type ConfirmRequest, cssVars, Button, IconButton, EmptyState, ListRow, SectionHeader, Select, Skeleton, TextField, Tooltip } from '../ui';
@@ -13,7 +13,7 @@ import type { PullRequest, PullRequestDetail } from '../../../shared/protocol';
 import { errText } from '../../../shared/util';
 import { ago, showChat } from '../ui/util';
 import { askChat } from '../chat/chatActions';
-import { providerLabel } from '../../../shared/providers';
+import { providerLabel } from '../../../shared/workspace/providers';
 import { autoMergeAsk, autoMergeMeta, autoMergeOn, initials, mergeWord } from './githubLogic';
 
 type Check = PullRequestDetail['checks'][number];

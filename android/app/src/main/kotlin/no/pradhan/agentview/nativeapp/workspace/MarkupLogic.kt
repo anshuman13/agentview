@@ -5,7 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-// Web shared/markup.ts: marks drawn over the browser frame, with points as fractions of the frame (0 to 1).
+// Web shared/text/markup.ts: marks drawn over the browser frame, with points as fractions of the frame (0 to 1).
 sealed interface Mark {
     val c: String
     data class Pen(override val c: String, val pts: List<Float>) : Mark

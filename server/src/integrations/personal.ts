@@ -4,9 +4,9 @@ import path from 'node:path';
 import { jsonFile, BadRequest } from '../json.js';
 import { financeData, financeRemote, postMini, readMini } from './finance.js';
 import { pdfText } from './pdfText.js';
-import { summary } from '../../../shared/finance.js';
+import { summary } from '../../../shared/finance/finance.js';
 import { ymd } from '../../../shared/util.js';
-import { addSnapshot, applyChange, emptyPersonal, mergePayslips, netWorth, parseAnnual, parsePayslip, NOT_PAYSLIP, type AnnualStatement, type NetWorth, type Payslip, type PersonalChange, type PersonalData } from '../../../shared/personal.js';
+import { addSnapshot, applyChange, emptyPersonal, mergePayslips, netWorth, parseAnnual, parsePayslip, NOT_PAYSLIP, type AnnualStatement, type NetWorth, type Payslip, type PersonalChange, type PersonalData } from '../../../shared/finance/personal.js';
 
 const financeDir = path.join(os.homedir(), '.agentview', 'finance');
 const store = jsonFile<PersonalData>(path.join(financeDir, 'personal.json'), emptyPersonal());

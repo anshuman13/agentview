@@ -14,8 +14,8 @@ import { CopyPathItems } from './CopyPathItems';
 import { mentionOf } from './copyPathLogic';
 import { Committed, useBranchDiff } from './Committed';
 import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
-import { providerLabel } from '../../../shared/providers';
-import { rowKey, viewedAfter } from '../../../shared/viewed';
+import { providerLabel } from '../../../shared/workspace/providers';
+import { rowKey, viewedAfter } from '../../../shared/chat/viewed';
 import '../styles/features/changes.css';
 
 type Run = (action: string, body: object) => Promise<boolean>;

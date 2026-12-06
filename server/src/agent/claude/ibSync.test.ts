@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
-import { IB_READ_TOOLS, IB_TOOL_PREFIX } from '../../../../shared/finance.js';
+import { IB_READ_TOOLS, IB_TOOL_PREFIX } from '../../../../shared/finance/finance.js';
 
 const fx = JSON.parse(fs.readFileSync(new URL('../../../../shared/fixtures/finance.json', import.meta.url), 'utf8'));
 const answer: string = fx.parseIbSync.find((c: { expected: unknown }) => c.expected).text;

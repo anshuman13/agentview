@@ -1,5 +1,5 @@
 import type { ChatRun, LiveChat } from '../../../shared/protocol.js';
-import { sumEdits } from '../../../shared/edits.js';
+import { sumEdits } from '../../../shared/workspace/edits.js';
 import type { AgentSession } from '../session/session.js';
 
 // sumEdits walks every event; tool_use inputs and results are never edited in place, so identity + length is a safe key.

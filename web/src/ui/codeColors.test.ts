@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { CODE_LANGS } from '../../../shared/codeLangs';
+import { CODE_LANGS } from '../../../shared/text/codeLangs';
 import { diffLines, highlightLines, kindOf, parserFor } from './codeHighlight';
 
 type Case = { lang: string; code: string; expect: [string, string][] };

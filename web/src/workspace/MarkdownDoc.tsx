@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject }
 import { createPortal } from 'react-dom';
 import { highlightCodeIn } from '../ui/codeHighlight';
 import { mountDiagramsIn } from '../chat/transcript/diagramMount';
-import { isSpecPath, specProgress, specTasks, startTaskPrompt } from '../../../shared/specTasks';
+import { isSpecPath, specProgress, specTasks, startTaskPrompt } from '../../../shared/build/specTasks';
 import { sendToChat, setUi } from '../app/store';
 import { track } from '../app/featureUse';
 import { Button, SectionHeader, toast } from '../ui';
 import { DocAsk, BlockEditor, useSelectionAsk } from './DocEdit';
-import { replaceBlock } from '../../../shared/docEdit';
+import { replaceBlock } from '../../../shared/wiki/docEdit';
 import { copyText } from '../codex/view';
 import { headingsOf, renderDoc, toHtml, type Block, type Heading } from './markdownRender';
 import '../styles/features/doc.css';

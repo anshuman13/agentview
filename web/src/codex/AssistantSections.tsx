@@ -13,7 +13,7 @@ import { allClearText } from './tasks/time';
 import { Review } from './Overview';
 import { Icon } from '../ui/Icon';
 import { Button, EmptyState, Pressable, sectionCount, SectionHeader, Skeleton, Tooltip } from '../ui';
-import { syncedAt } from '../../../shared/syncText';
+import { syncedAt } from '../../../shared/text/syncText';
 
 export function SyncBanners({ gate, store, calError, retryCalendar, now }: { gate: ReturnType<typeof useSyncGate>; store: AssistantStore; calError: string; retryCalendar: () => Promise<unknown>; now: number }) {
   const synced = <span className="as-synced">{syncedAt(gate.last, now)}</span>;

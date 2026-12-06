@@ -8,7 +8,7 @@ import { useChatSettings, type Pick } from '../ChatSettings';
 import { useCan } from '../useCan';
 import { Voice, type useDictation } from './Voice';
 import { keyText } from '../../app/shell/keys';
-import { providerLabel, settingsLabel } from '../../../../shared/providers';
+import { providerLabel, settingsLabel } from '../../../../shared/workspace/providers';
 import { FolderChips } from './AddFolder';
 
 export function useModeText() {

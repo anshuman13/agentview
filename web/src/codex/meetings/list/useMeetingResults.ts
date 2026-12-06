@@ -5,7 +5,7 @@ import { filterMeetings, groupMeetings, searchMeetings, trackedTopics, type Meet
 import { capGroups, useWindow } from '../../../ui/useWindow';
 import { useView } from '../../view';
 import { useTranscriptHits } from './useTranscriptHits';
-import { parseQuery } from '../../../../../shared/taskSearch';
+import { parseQuery } from '../../../../../shared/tasks/taskSearch';
 
 // The meetings matching the filters, grouped by day and cut to the rows shown so far.
 export function useMeetingResults(mine: Meeting[], query: string, chips: MeetingChip[], active: string[], now: number) {

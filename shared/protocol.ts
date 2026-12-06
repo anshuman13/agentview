@@ -1,4 +1,4 @@
-import type { TurnTokens } from './prices.js';
+import type { TurnTokens } from './finance/prices.js';
 
 
 export type PendingQuestion = {

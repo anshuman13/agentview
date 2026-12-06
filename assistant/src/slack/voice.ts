@@ -7,7 +7,7 @@ import { run, slackConfig } from './slack.js';
 import { PROFILE } from './slackSave.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { proposalHistory } from '../wiki/learn.js';
-import { examplesFor, proposalRun } from '../../../shared/proposalGate.js';
+import { examplesFor, proposalRun } from '../../../shared/build/proposalGate.js';
 
 const VOICE_PAGE = 'How I write';
 const META = 'draft:voice';

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../testing.js';
-import { WORLD_UNIVERSE, type WorldQuote } from '../../../shared/world.js';
+import { WORLD_UNIVERSE, type WorldQuote } from '../../../shared/finance/world.js';
 
 let home: string;
 let world: typeof import('./world.js');

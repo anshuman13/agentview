@@ -71,7 +71,7 @@ fun buildHead(run: ChatRun, full: Boolean = false): String? {
     return step + (run.until?.let { " · until ${clock(it)}" } ?: "")
 }
 
-// shared/build.ts APPROVE: a build run waiting for Build all.
+// shared/build/build.ts APPROVE: a build run waiting for Build all.
 const val BUILD_APPROVE = "Approve the spec: Build all"
 
 fun firstRoundText(at: Long?) = "First round" + (at?.let { " ${clock(it)}" } ?: "")

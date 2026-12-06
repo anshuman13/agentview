@@ -54,7 +54,7 @@ data class CodexState(
     val lastSync: Long = 0,
 )
 
-// When the shown data last synced (shared/syncText.ts): the time today, "yesterday", the weekday within a week, else the date.
+// When the shown data last synced (shared/text/syncText.ts): the time today, "yesterday", the weekday within a week, else the date.
 fun syncedAt(last: Long, now: Long): String {
     if (last == 0L) return "Never synced"
     val days = -daysFrom(last, now)

@@ -21,7 +21,7 @@ fun noticeId(n: Notice) = (n.kind.channel + n.chatId).hashCode()
 
 fun repoName(c: LiveChat) = c.cwd.trimEnd('/').substringAfterLast('/')
 
-// shared/notices.ts chatNotices, cases in shared/fixtures/chat-notices.json: the one notice a chat's live-list change earns.
+// shared/chat/notices.ts chatNotices, cases in shared/fixtures/chat-notices.json: the one notice a chat's live-list change earns.
 // A muted chat (Slack's mute) skips Finished; Needs you and Failed still come. The chat of a run stays silent: the run reports.
 fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
     val who = providerLabel(c.provider)

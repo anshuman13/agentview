@@ -1,5 +1,5 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
-import type { UpNextRow } from '../../../../shared/overview';
+import type { UpNextRow } from '../../../../shared/workspace/overview';
 import type { Meeting } from '../data/wiki/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';

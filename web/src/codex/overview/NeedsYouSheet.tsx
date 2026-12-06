@@ -7,7 +7,7 @@ import { Fold } from '../Fold';
 import { CAP } from '../data/tasks/needsYou';
 import type { Ignored } from '../data/tasks/review';
 import { NeedsYou, needLine, type Need, type useNeedsYou } from '../NeedsYou';
-import { askAction, needAction, sentText } from '../../../../shared/overview';
+import { askAction, needAction, sentText } from '../../../../shared/workspace/overview';
 import { replyTo } from '../../../../shared/util';
 import { clearHistory } from '../replyHistory';
 import type { SentReply } from '../data/store';

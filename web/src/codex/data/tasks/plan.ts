@@ -1,1 +1,1 @@
-export * from '../../../../../shared/plan';
+export * from '../../../../../shared/build/plan';

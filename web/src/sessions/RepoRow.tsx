@@ -1,8 +1,8 @@
 import { Icon } from '../ui/Icon';
-import { nameHueVar } from '../../../shared/nameHue';
+import { nameHueVar } from '../../../shared/text/nameHue';
 import { cssVars, IconButton, ShowAll, Tooltip } from '../ui';
 import { ago, pressable } from '../ui/util';
-import { providerMark } from '../../../shared/providers';
+import { providerMark } from '../../../shared/workspace/providers';
 import type { SavedSession, Worktree } from '../../../shared/protocol';
 import { isDefault, type ChatSession, type Folder } from './folders';
 

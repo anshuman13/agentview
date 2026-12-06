@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import { FEATURE_IDS, type UseDays } from '../../shared/featureUse.js';
+import { FEATURE_IDS, type UseDays } from '../../shared/workspace/featureUse.js';
 import { ymd } from '../../shared/util.js';
 import { jsonFile, failed } from './json.js';
 import { loadSettings } from './settings.js';

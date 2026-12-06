@@ -82,7 +82,7 @@ fun groupNeeds(needs: List<Need>) = listOf("Asks" to needs.filter { it !is Need.
 // Dismissed bullets are stored on the brief row, so every device hides them.
 fun dismissedOf(brief: Row) = dismissedKeys(brief.str("dismissed"))
 
-// shared/dismissed.ts: one line per dismissal ("+key\tat") or undo ("-key\tat"), merged as a set; the latest line per key decides.
+// shared/chat/dismissed.ts: one line per dismissal ("+key\tat") or undo ("-key\tat"), merged as a set; the latest line per key decides.
 private const val DISMISSED_KEEP = 100
 
 private class DismissLine(val key: String, val on: Boolean, val at: Long, val raw: String)
@@ -150,7 +150,7 @@ fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} don
 // web todayDone: the "N of M done" badge Overview Today and the Tasks Today header share; undated tasks do not count.
 fun todayDone(s: Split, now: Long) = doneCount(s.doneToday.count { it.status == "done" }, (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size)
 
-// Up next and the Today list for the Overview from upNext and todayRows (shared/overview.ts), with each entry's row by key;
+// Up next and the Today list for the Overview from upNext and todayRows (shared/workspace/overview.ts), with each entry's row by key;
 // allMeetings match the unassigned rows, of which only those from recent meetings are counted.
 class Today(val upNextTask: Row?, val todo: List<Row>, val taskFirst: Boolean, val entries: List<TodayEntry>, val rows: Map<String, Row>)
 

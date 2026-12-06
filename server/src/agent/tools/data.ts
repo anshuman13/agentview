@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { profileOf } from '../claude/accounts.js';
 import { hubPush, hubRows } from '../../integrations/assistant.js';
 import { HUB_ONLY, TABLES } from '../../../../shared/tables.js';
-import { sameAsk } from '../../../../shared/sameAsk.js';
+import { sameAsk } from '../../../../shared/chat/sameAsk.js';
 import { shownTitle } from '../../../../shared/util.js';
-import { nextRun, SCHEDULE_HELP } from '../../../../shared/schedule.js';
+import { nextRun, SCHEDULE_HELP } from '../../../../shared/tasks/schedule.js';
 import { defineTool } from './tool.js';
 
 // The hub tables an agent may change, with their columns (the hub's TABLES). Wiki pages and claims go through wiki_propose.

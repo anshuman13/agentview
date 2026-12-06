@@ -1,4 +1,4 @@
-import { LINE_ICONS } from '../../../shared/lineIcons';
+import { LINE_ICONS } from '../../../shared/text/lineIcons';
 
 export function Icon({ name, small, spin, color }: { name: string; small?: boolean; spin?: boolean; color?: string }) {
   const line = LINE_ICONS[name];

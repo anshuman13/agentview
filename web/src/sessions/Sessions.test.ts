@@ -4,7 +4,7 @@ import { describe, expect, it } from 'bun:test';
 import { buildFolders, buildOfLive, buildsState, ownIds, unlistedBuild, type Folder, type RepoGroup, chatFinder, CHAT_MENU_KEYS, chatMenuItems, chatWindowUrl, chatState, doneChats, findHere, groupByRepo, groupChats, rowsById, groupByKind, groupGlance, holdOrder, newChatGroups, orderGroups, renameTitle, segmentOf, since, staleKeys, unreadCount, waitingChats } from './folders';
 import { RepoRow } from './RepoRow';
 import type { LiveChat, Repo, SavedSession, Worktree } from '../../../shared/protocol';
-import { WORKSPACE } from '../../../shared/workspace';
+import { WORKSPACE } from '../../../shared/workspace/workspace';
 import { setRoots } from '../app/store/roots';
 
 const repo = (name: string, lastCommit = 0): Repo => ({ name, root: 'workspace', kind: 'other', cwd: `/w/${name}`, branch: 'main', dirty: 0, lastCommit, paseo: false });

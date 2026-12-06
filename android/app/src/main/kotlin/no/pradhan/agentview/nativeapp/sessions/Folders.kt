@@ -122,7 +122,7 @@ fun folderKey(cwd: String, repos: List<Repo>, trees: List<Worktree>): String {
 // The folder whose chats are personal, from /api/settings; empty means every folder is work.
 var personalRoot = ""
 
-// shared/workspace.ts ASK_DIRS: the personal Ask Claude folder counts as personal.
+// shared/workspace/workspace.ts ASK_DIRS: the personal Ask Claude folder counts as personal.
 fun segmentOf(key: String, root: String = personalRoot) = if (key.endsWith("/.agentview/codex-personal") || (root.isNotEmpty() && inside(key, root))) PERSONAL else WORK
 
 fun folderName(key: String) = key.substringAfterLast('/').ifEmpty { key }
@@ -231,7 +231,7 @@ fun newChatChoices(groups: List<RepoGroup>, ws: Workspace, sessionCwd: String?):
 fun shownChoices(choices: List<RepoChoice>, picked: String?, all: Boolean, max: Int = 5): List<RepoChoice> =
     if (all || choices.size <= max) choices else choices.filterIndexed { i, c -> i < max || c.key == picked }
 
-// web shared/chatSearch.ts: a chat matches when every word of the query is, ignoring case, in its title, repo name, or the title, first prompt, summary or branch of its saved copy.
+// web shared/chat/chatSearch.ts: a chat matches when every word of the query is, ignoring case, in its title, repo name, or the title, first prompt, summary or branch of its saved copy.
 fun chatMatches(words: List<String>, title: String, saved: SavedSession?, repo: String?) =
     matchesWords(words, title, saved?.title, saved?.firstPrompt, saved?.summary, saved?.gitBranch, repo)
 
@@ -241,7 +241,7 @@ fun binMatches(filter: String, bin: List<BinnedSession>, repo: (BinnedSession) -
     return if (words.isEmpty()) bin else bin.filter { chatMatches(words, it.title, null, repo(it)) }
 }
 
-// shared/nest.ts: true when nesting child under parent would loop.
+// shared/workspace/nest.ts: true when nesting child under parent would loop.
 fun nestLoops(nests: Map<String, String>, child: String, parent: String): Boolean {
     var at: String? = parent
     var n = 0
@@ -249,7 +249,7 @@ fun nestLoops(nests: Map<String, String>, child: String, parent: String): Boolea
     return false
 }
 
-// shared/nest.ts nestTargets: the chats id can nest under, matching query in the title or folder.
+// shared/workspace/nest.ts nestTargets: the chats id can nest under, matching query in the title or folder.
 fun nestTargets(chats: List<SavedSession>, id: String, query: String = ""): List<SavedSession> {
     val nests = chats.mapNotNull { c -> c.nestedIn?.let { c.sessionId to it } }.toMap()
     val q = query.trim().lowercase()
@@ -257,7 +257,7 @@ fun nestTargets(chats: List<SavedSession>, id: String, query: String = ""): List
     return chats.filter { c -> !nestLoops(nests, id, c.sessionId) && c.sessionId != current && (q.isEmpty() || q in c.title.lowercase() || q in c.cwd.lowercase()) }
 }
 
-// shared/nest.ts nestedRows: the chats nested under each listed chat, newest first.
+// shared/workspace/nest.ts nestedRows: the chats nested under each listed chat, newest first.
 fun nestedRows(chats: List<SavedSession>): Map<String, List<SavedSession>> {
     val ids = chats.mapTo(mutableSetOf()) { it.sessionId }
     return chats.filter { it.nestedIn != null && it.nestedIn in ids }.groupBy { it.nestedIn!! }.mapValues { (_, l) -> l.sortedByDescending { it.lastModified } }
@@ -366,13 +366,13 @@ fun pinnedRows(live: List<LiveChat>, ws: Workspace, filter: String): List<ChatIt
     }
 }
 
-// shared/sections.ts sectionName: a typed section name, trimmed and single-spaced.
+// shared/chat/sections.ts sectionName: a typed section name, trimmed and single-spaced.
 fun sectionName(name: String) = name.trim().replace(Regex("\\s+"), " ").take(60)
 
-// shared/sections.ts sectionList: the sections in use with their chat counts, by name.
+// shared/chat/sections.ts sectionList: the sections in use with their chat counts, by name.
 fun sectionList(chats: List<SavedSession>) = chats.mapNotNull { it.section }.groupingBy { it }.eachCount().toSortedMap().map { (name, n) -> name to n }
 
-// shared/sections.ts sectionChoices: the other sections, and a new name when the typed one is unused.
+// shared/chat/sections.ts sectionChoices: the other sections, and a new name when the typed one is unused.
 fun sectionChoices(chats: List<SavedSession>, current: String?, typed: String): Pair<List<Pair<String, Int>>, String?> {
     val all = sectionList(chats)
     val name = sectionName(typed)

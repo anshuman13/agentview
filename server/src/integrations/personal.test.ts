@@ -166,7 +166,7 @@ describe('importPayslips from PDF', () => {
     writePdf('2026-06.pdf');
     const r = await personal.importPayslips({ path: pdfDir(), password: PASSWORD }, NOON);
     expect(r).toMatchObject({ added: 1, refused: [] });
-    const fromText = (await import('../../../shared/personal.js')).parsePayslip(
+    const fromText = (await import('../../../shared/finance/personal.js')).parsePayslip(
       fs.readFileSync(path.join(import.meta.dir, '..', '..', '..', 'shared', 'fixtures', 'payslips', '2026-06.txt'), 'utf8'), '2026-06.txt');
     const stored = (await personal.personalData()).payslips[0];
     expect({ ...stored, source: '' }).toEqual({ ...fromText!, source: '' });

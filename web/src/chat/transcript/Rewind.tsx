@@ -5,7 +5,7 @@ import { insertText, rewindFiles } from '../chatActions';
 import { fetchRewindPreview } from '../chatApi';
 import { useCan } from '../useCan';
 import { Confirm, IconButton, Pressable, Tooltip } from '../../ui';
-import { providerLabel } from '../../../../shared/providers';
+import { providerLabel } from '../../../../shared/workspace/providers';
 import type { RewindPreview } from '../../../../shared/protocol';
 import { RESTORE_LABEL, restorePlan, rewindTotal, type RestoreChoice, type Rewind } from './steps';
 

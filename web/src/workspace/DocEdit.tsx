@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { sendToChat } from '../app/store';
 
 import { cssVars, Button, TextField, toast } from '../ui';
-import { docAskPrompt } from '../../../shared/docEdit';
+import { docAskPrompt } from '../../../shared/wiki/docEdit';
 import { useSelectionAt, type SelectionAt } from '../ui/useSelectionAt';
 
 // Text selected in the rendered doc outside a block being edited.

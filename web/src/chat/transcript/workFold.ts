@@ -1,7 +1,7 @@
-import { replaceTarget } from '../../../../shared/claimActions';
-import { resultCost } from '../../../../shared/cost';
+import { replaceTarget } from '../../../../shared/wiki/claimActions';
+import { resultCost } from '../../../../shared/finance/cost';
 import type { ChatEvent } from '../../../../shared/protocol';
-import { isSketchPath } from '../../../../shared/sketches';
+import { isSketchPath } from '../../../../shared/text/sketches';
 import { money, plural } from '../../ui/util';
 import { ALARM_TOOL, BUILD_TOOL, OPEN_TOOL, denied, docCards, duration, firstLine, MEMORY_FILE, type Item } from './steps';
 

@@ -1,5 +1,5 @@
 import { EFFORT_LABEL, EFFORT_LEVELS, type Capabilities } from '../../../shared/protocol';
-import { modelRow } from '../../../shared/providers';
+import { modelRow } from '../../../shared/workspace/providers';
 
 // A chat without capabilities (an older host) supports everything.
 export const can = (caps: Capabilities | undefined, what: keyof Capabilities) => caps?.[what] !== false;

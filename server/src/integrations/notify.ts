@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { readJson } from '../json.js';
 import type { ChatRun, LiveChat, ServerMessage } from '../../../shared/protocol.js';
-import { stripRound } from '../../../shared/edits.js';
-import { providerLabel } from '../../../shared/providers.js';
+import { stripRound } from '../../../shared/workspace/edits.js';
+import { providerLabel } from '../../../shared/workspace/providers.js';
 
 const last = new Map<string, { at: number; key: string }>();
 const FIFO = path.join(os.homedir(), '.agentview/notify.fifo');

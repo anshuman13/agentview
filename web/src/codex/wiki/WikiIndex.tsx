@@ -15,7 +15,7 @@ import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
 import { MEMORY, shortDate } from './shared';
 import { ago, Hl, plural } from '../../ui/util';
-import { matchHits, parseQuery } from '../../../../shared/taskSearch';
+import { matchHits, parseQuery } from '../../../../shared/tasks/taskSearch';
 import { pageTitle } from '../../../../shared/util';
 
 const SECTION_ORDER = ['Teams', 'Projects', 'People', 'Practices'];

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from '../app/store';
 import { fetchMcpGroups } from './opsApi';
 import { apiBase, useApiBase } from '../app/api';
-import { shownMcp } from '../../../shared/counts';
+import { shownMcp } from '../../../shared/workspace/counts';
 import { createStore } from '../ui/createStore';
 
 const groups = createStore<Record<string, string>>({});

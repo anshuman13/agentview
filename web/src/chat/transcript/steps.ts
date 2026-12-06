@@ -1,5 +1,5 @@
-import { editCount, stripRound, type EditCount } from '../../../../shared/edits';
-import { exploreLabelOf, exploreRunsOf } from '../../../../shared/explore';
+import { editCount, stripRound, type EditCount } from '../../../../shared/workspace/edits';
+import { exploreLabelOf, exploreRunsOf } from '../../../../shared/workspace/explore';
 import type { ChatEvent } from '../../../../shared/protocol';
 import { firstLine } from '../../ui/util';
 

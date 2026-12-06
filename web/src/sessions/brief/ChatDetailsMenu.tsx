@@ -4,7 +4,7 @@ import { forkChat, setOutputStyle } from '../../chat/chatActions';
 import { useStore } from '../../app/store';
 import { TRANSCRIPT_VIEWS } from '../../chat/transcript/steps';
 import { setChatTranscriptView, useChatTranscriptView } from '../../chat/transcript/transcriptView';
-import { OUTPUT_STYLES, outputStyleLabel, outputStyleValue, reviewLabel } from '../../../../shared/chatMenu';
+import { OUTPUT_STYLES, outputStyleLabel, outputStyleValue, reviewLabel } from '../../../../shared/chat/chatMenu';
 
 type Props = {
   icon?: string;

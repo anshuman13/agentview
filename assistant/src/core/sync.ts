@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { TABLES, currentVersion, isProfile, nextVersion, stmt, type Profile } from './db.js';
-import { mergeDismissed } from '../../../shared/dismissed.js';
+import { mergeDismissed } from '../../../shared/chat/dismissed.js';
 
 export class SyncError extends Error {}
 

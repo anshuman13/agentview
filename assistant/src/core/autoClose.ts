@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { AUTO_DONE, KEEP_OPEN, KEEP_OPEN_DAYS, WAS_UNASSIGNED } from '../../../shared/autoDone.js';
+import { AUTO_DONE, KEEP_OPEN, KEEP_OPEN_DAYS, WAS_UNASSIGNED } from '../../../shared/build/autoDone.js';
 import type { Profile } from './db.js';
 import type { Change } from './sync.js';
 import { DAY } from './time.js';

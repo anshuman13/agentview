@@ -1,5 +1,5 @@
 import { addReceipt, deleteReceipt, deleteTrip, receiptFile, saveTrip, scanCalendar, setCheck, setHome, travelData, updateReceipt } from '../integrations/travel.js';
-import { receiptsCsv } from '../../../shared/travel.js';
+import { receiptsCsv } from '../../../shared/finance/travel.js';
 import { entry, type Ctx, type Entry } from './routeTypes.js';
 
 // Work trips and receipts (Travel page on web and phone).

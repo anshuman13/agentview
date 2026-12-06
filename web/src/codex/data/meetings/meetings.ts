@@ -2,8 +2,8 @@ import { clock, meetingTitle } from '../../../../../shared/util';
 import { dayEnd, dayLabel, dayStart } from '../dates';
 import type { ItemRow, Profile } from '../sync';
 import { atTime } from '../tasks/engine';
-import { attends, searchMeetings as rankMeetings } from '../../../../../shared/meetingSearch';
-import { matchHits, parseQuery } from '../../../../../shared/taskSearch';
+import { attends, searchMeetings as rankMeetings } from '../../../../../shared/tasks/meetingSearch';
+import { matchHits, parseQuery } from '../../../../../shared/tasks/taskSearch';
 import { decisionLog, factTime, linksOf, listOf, live, matcher, othersOf, queryWords, rowMatcher, type Decision, type Fact, type Meeting } from '../wiki/wiki';
 
 // Meetings that have started, newest day first and in time order within a day. The future lives in Today and Upcoming.

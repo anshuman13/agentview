@@ -2,9 +2,9 @@ import { Fragment, useEffect, useState } from 'react';
 import { classHighlighter, highlightCode } from '@lezer/highlight';
 import type { Parser } from '@lezer/common';
 import { LanguageSupport, StreamLanguage, type StreamParser } from '@codemirror/language';
-import { shellTokens } from '../../../shared/shellTokens';
-import { codeLang } from '../../../shared/codeLangs';
-import { diffKinds, isUnifiedDiff } from '../../../shared/diffLines';
+import { shellTokens } from '../../../shared/text/shellTokens';
+import { codeLang } from '../../../shared/text/codeLangs';
+import { diffKinds, isUnifiedDiff } from '../../../shared/text/diffLines';
 
 export type Span = { text: string; cls: string };
 

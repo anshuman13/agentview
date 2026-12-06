@@ -3,13 +3,13 @@ import { apiBase, apiUrl } from '../app/api';
 import { notice, rootOf, send, setRoots, useStore } from '../app/store';
 import type { ConfirmRequest } from '../ui';
 import { BIN_MS, type ChatEvent, type LiveChat, type Repo, type RepoKind, type SavedSession, type Worktree } from '../../../shared/protocol';
-import { replyLine, sumEdits } from '../../../shared/edits';
+import { replyLine, sumEdits } from '../../../shared/workspace/edits';
 import { heldOrder, inside } from '../../../shared/util';
-import { profileOfPath } from '../../../shared/workspace';
-import { chatMatches } from '../../../shared/chatSearch';
+import { profileOfPath } from '../../../shared/workspace/workspace';
+import { chatMatches } from '../../../shared/chat/chatSearch';
 import { queryWords } from '../codex/data/ask/match';
 import { newChat } from '../app/newChat';
-import { groupSessions } from '../../../shared/subChats';
+import { groupSessions } from '../../../shared/chat/subChats';
 
 export type Folder = { cwd: string; name: string; repo?: Repo; trees: Worktree[]; chats: ChatSession[]; last: number; hit?: boolean };
 
@@ -346,7 +346,7 @@ export const chatPlace = (folders: Folder[], cwd: string) => {
   return tree ? `${repoName(folders, cwd)} · ${tree.name.split('/').pop()}` : repoName(folders, cwd);
 };
 
-// A chat matches by shared/chatSearch.ts; the texts after the session id are the repo name and anything else the row shows.
+// A chat matches by shared/chat/chatSearch.ts; the texts after the session id are the repo name and anything else the row shows.
 export function chatFinder(filter: string, chats: SavedSession[]) {
   const saved = new Map(chats.map((s) => [s.sessionId, s]));
   return {

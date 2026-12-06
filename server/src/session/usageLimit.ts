@@ -1,5 +1,5 @@
 import { ACCOUNT_LABEL } from '../../../shared/protocol.js';
-import { limitLabel } from '../../../shared/providers.js';
+import { limitLabel } from '../../../shared/workspace/providers.js';
 import { clock } from '../../../shared/util.js';
 import type { AgentSession } from './session.js';
 

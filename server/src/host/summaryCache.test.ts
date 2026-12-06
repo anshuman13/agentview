@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'bun:test';
-import { chatCost, costByModel } from '../../../shared/cost.js';
+import { chatCost, costByModel } from '../../../shared/finance/cost.js';
 import type { ChatEvent } from '../../../shared/protocol.js';
 import { costScans, costsOf, modelField } from './summaryCache.js';
 

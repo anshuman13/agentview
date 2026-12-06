@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// shared/morning.ts: today's morning brief rows as Duet's "Topic: status" lines.
+// shared/tasks/morning.ts: today's morning brief rows as Duet's "Topic: status" lines.
 data class MorningRow(val section: String, val title: String, val meta: String, val item: String? = null, val meeting: String? = null)
 data class TaskRow(val title: String, val meta: String, val item: String)
 data class MorningLine(val label: String, val text: String)

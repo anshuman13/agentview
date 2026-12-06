@@ -1,5 +1,5 @@
-import { RETIRE_AFTER } from '../../../../shared/claimAge';
-import { similarClaim } from '../../../../shared/claimMatch';
+import { RETIRE_AFTER } from '../../../../shared/wiki/claimAge';
+import { similarClaim } from '../../../../shared/wiki/claimMatch';
 import type { Profile } from '../../codex/data/sync';
 import { restatedClaim, type Fact } from '../../codex/data/wiki/wiki';
 import { shortDate } from '../../codex/wiki/shared';

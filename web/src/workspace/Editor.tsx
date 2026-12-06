@@ -8,7 +8,7 @@ import { classHighlighter } from '@lezer/highlight';
 import { showChat } from '../ui/util';
 import { isDark, useThemeName } from '../app/theme';
 import { Confirm, type ConfirmRequest, cssVars, Button, Menu, MenuItem } from '../ui';
-import { linesQuote } from '../../../shared/linesQuote';
+import { linesQuote } from '../../../shared/text/linesQuote';
 import { languageFor } from '../ui/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './revertBlock';
 import { lineComments } from './lineComment';

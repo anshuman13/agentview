@@ -1,8 +1,8 @@
 import { Suspense, useRef, useState } from 'react';
 import { RepoPicker } from '../../../app/lazy';
-import { taskChatPrompt } from '../../../../../shared/taskChat';
-import { chatSessionOf } from '../../../../../shared/chatLink';
-import { profileOfPath } from '../../../../../shared/workspace';
+import { taskChatPrompt } from '../../../../../shared/tasks/taskChat';
+import { chatSessionOf } from '../../../../../shared/chat/chatLink';
+import { profileOfPath } from '../../../../../shared/workspace/workspace';
 import { showChat } from '../../../sessions/openChat';
 import { useAssistant } from '../../data';
 import { atTime } from '../../data/tasks/engine';

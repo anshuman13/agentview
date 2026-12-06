@@ -5,7 +5,7 @@ import { addToWatchlist, marketData, readHistory, recordMarketError, saveIndexCo
 import {
   contractEx, contractFor, earningsDue, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, quotePrompt, rowContract, searchPrompt,
   searchRows, VIX_SYMBOLS, type HistoryAsk, type MarketBatch, type MarketData, type WatchEntry,
-} from '../../../../shared/market.js';
+} from '../../../../shared/finance/market.js';
 import { errText, ymd } from '../../../../shared/util.js';
 
 // 6 quote fields per contract within IB's 100 data points per snapshot call; a few histories per query keep it under 2 minutes.

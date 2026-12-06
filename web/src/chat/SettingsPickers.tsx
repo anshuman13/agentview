@@ -3,7 +3,7 @@ import { useStore } from '../app/store';
 import { setAccount, setEffort, setMode, setModel } from './chatActions';
 import { QuickPick } from '../ui';
 import { ACCOUNT_LABEL, ACCOUNT_NOTE, EFFORT_NOTE } from '../../../shared/protocol';
-import { modelRow, modeSteps, newestModels } from '../../../shared/providers';
+import { modelRow, modeSteps, newestModels } from '../../../shared/workspace/providers';
 import { effortChoices } from './capabilitiesLogic';
 import { useChatSettings, type Pick } from './ChatSettings';
 import { rememberModel } from '../app/newChat';

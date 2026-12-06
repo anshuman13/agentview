@@ -1,5 +1,5 @@
 import { apiUrl, fetchJson, postJson } from '../app/api';
-import type { NetWorth, PersonalChange, PersonalData } from '../../../shared/personal';
+import type { NetWorth, PersonalChange, PersonalData } from '../../../shared/finance/personal';
 
 export type PersonalPage = { data: PersonalData; investments: number | null };
 export type PersonalSaved = { data: PersonalData; netWorth: NetWorth };

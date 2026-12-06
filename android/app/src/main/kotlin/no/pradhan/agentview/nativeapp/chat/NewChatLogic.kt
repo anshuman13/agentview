@@ -25,11 +25,11 @@ fun lastModelKey(group: String) = if (group == "claude") "lastModel" else "lastM
 fun startModel(models: List<ModelInfo>, last: String?): String? =
     models.firstOrNull { it.value == last }?.value
 
-// The model row the sheet checks (web checkedModel in shared/providers.ts): the picked or last model when shown, else the first shown, which the chat gets when none is sent.
+// The model row the sheet checks (web checkedModel in shared/workspace/providers.ts): the picked or last model when shown, else the first shown, which the chat gets when none is sent.
 fun checkedModel(shown: List<ModelInfo>, model: String?): String? =
     if (shown.any { it.value == model }) model else shown.firstOrNull()?.value
 
-// The "Start as" choices of the new chat sheet (web START_MODES and startTexts in shared/providers.ts): no mode keeps the chat's default; the others are set once the chat opens, and Build puts /build and the request in the composer.
+// The "Start as" choices of the new chat sheet (web START_MODES and startTexts in shared/workspace/providers.ts): no mode keeps the chat's default; the others are set once the chat opens, and Build puts /build and the request in the composer.
 class StartMode(val label: String, val mode: String?, val draft: ((String) -> String)? = null)
 
 val START_MODES = listOf(StartMode("Auto", null), StartMode("Plan first", "plan"), StartMode("Build", null) { "/build $it" })

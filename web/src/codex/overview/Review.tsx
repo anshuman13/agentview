@@ -5,7 +5,7 @@ import { channelOf } from '../tasks/taskSource';
 import { Button, SectionHeader } from '../../ui';
 import { setView } from '../view';
 import { ActionRow, confirmAll, dismissAll } from '../meetings/ActionRow';
-import { actionGroups, meetingGroupTitle } from '../../../../shared/actionMenu';
+import { actionGroups, meetingGroupTitle } from '../../../../shared/chat/actionMenu';
 
 // Suggested actions grouped by meeting, or by source for Slack and Gmail asks, each group with Confirm all.
 // The hub gives my own promises from Slack and Gmail a said: id, and they group apart as "You said".

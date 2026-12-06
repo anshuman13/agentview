@@ -9,7 +9,7 @@ import { EVENING, MORNING } from '../data/tasks/dateSheet';
 
 // Times are picked as a part of the day, not a minute.
 export { EVENING, MORNING };
-export { hasTime } from '../../../../shared/overview';
+export { hasTime } from '../../../../shared/workspace/overview';
 const slot = (now: Date, days: number, hour: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour).getTime();
 
 // Mirrors the hub's quiet hours (assistant/src/jobs/remind.ts): no reminders from 17:00 to 08:00.

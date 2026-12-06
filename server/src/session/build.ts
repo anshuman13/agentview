@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { APPROVE, BLOCKED, BUILD_USAGE, FAILED, MAX_SENDS, PAUSED_BY_YOU, REPEATED, STALLED, STALL_RETRY, WAITING_RESET, buildHelpers, buildSpecPrompt, burnRate, hhmm, moreBrief, nextStep, recapBrief, taskBrief, untilAt, type BuildArgs, type BuildStep, type BuildUsage } from '../../../shared/build.js';
+import { APPROVE, BLOCKED, BUILD_USAGE, FAILED, MAX_SENDS, PAUSED_BY_YOU, REPEATED, STALLED, STALL_RETRY, WAITING_RESET, buildHelpers, buildSpecPrompt, burnRate, hhmm, moreBrief, nextStep, recapBrief, taskBrief, untilAt, type BuildArgs, type BuildStep, type BuildUsage } from '../../../shared/build/build.js';
 import type { ChatRun, RoundOutcome } from '../../../shared/protocol.js';
-import { limitLabel } from '../../../shared/providers.js';
-import { specTasks } from '../../../shared/specTasks.js';
+import { limitLabel } from '../../../shared/workspace/providers.js';
+import { specTasks } from '../../../shared/build/specTasks.js';
 import { errText } from '../../../shared/util.js';
 import { samplesSince } from '../usage/store.js';
 import { after } from './wakeups.js';

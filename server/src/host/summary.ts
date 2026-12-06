@@ -1,7 +1,7 @@
 import { MCP_BAD, type ChatEvent, type LiveChat, type PendingRequest } from '../../../shared/protocol.js';
 import { chatTitle } from '../../../shared/util.js';
-import { replyLine } from '../../../shared/edits.js';
-import { latestTodos, todoCount } from '../../../shared/todos.js';
+import { replyLine } from '../../../shared/workspace/edits.js';
+import { latestTodos, todoCount } from '../../../shared/tasks/todos.js';
 import { prChecks } from '../integrations/github.js';
 import type { OpenTool } from '../integrations/notify.js';
 import type { AgentSession } from '../session/session.js';

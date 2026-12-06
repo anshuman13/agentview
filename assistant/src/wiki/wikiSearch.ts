@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { STOP } from '../../../shared/claimMatch.js';
+import { STOP } from '../../../shared/wiki/claimMatch.js';
 import type { Profile } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
 
@@ -22,7 +22,7 @@ export function searchWiki(db: Database, query: string, profile: Profile) {
   return { pages, claims };
 }
 
-// Counts a day of use and stamps the time on each live, unsuperseded claim of profile among ids, for the stale rule (shared/claimAge.ts).
+// Counts a day of use and stamps the time on each live, unsuperseded claim of profile among ids, for the stale rule (shared/wiki/claimAge.ts).
 // A claim already used in the last day is skipped, and updated_at stays, so reads do not churn the sync.
 export function markUsed(db: Database, profile: Profile, ids: string[], now = Date.now()) {
   const read = db.prepare("SELECT used_count, used_at, updated_at, state, superseded_by FROM facts WHERE profile = ? AND id = ? AND deleted = 0");

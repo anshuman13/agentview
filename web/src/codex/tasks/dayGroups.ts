@@ -3,7 +3,7 @@ import type { ItemRow } from '../data/sync';
 import { dayLabel } from './days';
 import { useSplit } from './split';
 import type { Day } from './TaskGroup';
-import { taskDay } from '../../../../shared/taskDays';
+import { taskDay } from '../../../../shared/tasks/taskDays';
 
 // Rows keep the order they were dragged into; the rest follow by due time.
 const ranked = (rs: ItemRow[]) => [...rs].sort((a, b) => (a.rank ?? 1e15) - (b.rank ?? 1e15) || (atTime(a.at) ?? 0) - (atTime(b.at) ?? 0));

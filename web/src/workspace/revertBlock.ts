@@ -1,4 +1,4 @@
-import { fileDiff, revertBlock } from '../../../shared/lineDiff';
+import { fileDiff, revertBlock } from '../../../shared/text/lineDiff';
 
 export { revertBlock };
 

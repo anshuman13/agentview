@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.sessions
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.MessageHit
 
-// shared/subChats.ts: a chat that sends /clear goes on in a new session, linked to the chat's first (root) session.
+// shared/chat/subChats.ts: a chat that sends /clear goes on in a new session, linked to the chat's first (root) session.
 // The cases in shared/fixtures/sub-chats.json run in SubChatsTest. linkOlder stays on the server.
 
 @Serializable

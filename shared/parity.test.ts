@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FEATURE_IDS } from './featureUse';
+import { FEATURE_IDS } from './workspace/featureUse';
 import list from './parity.json';
 
 type Entry = { id: string; side: 'web' | 'android'; reason: string };

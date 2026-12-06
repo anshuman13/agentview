@@ -1,4 +1,4 @@
-import { todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/overview';
+import { todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/workspace/overview';
 import type { Meeting } from '../data/wiki/wiki';
 import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';

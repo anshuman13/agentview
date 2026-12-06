@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
-import type { FinanceData } from '../../../../shared/finance.js';
+import type { FinanceData } from '../../../../shared/finance/finance.js';
 
 let home: string;
 let financeTool: typeof import('./finance.js').financeTool;

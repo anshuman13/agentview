@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { shownFeature } from '../../../shared/featureUse';
+import { shownFeature } from '../../../shared/workspace/featureUse';
 import { Deploy, Finance, Loading, McpPage, Settings, Sketches, Travel, Usage } from './lazy';
 import { appSettings } from './appSettings';
 import { slotRef } from '../ui/util';

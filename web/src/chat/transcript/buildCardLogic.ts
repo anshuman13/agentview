@@ -1,4 +1,4 @@
-import { specSlug } from '../../../../shared/specTasks';
+import { specSlug } from '../../../../shared/build/specTasks';
 import type { BuildCardState, SpawnedBuild } from '../../../../shared/protocol';
 
 export type BuildCardInput = { spec?: string; request?: string };

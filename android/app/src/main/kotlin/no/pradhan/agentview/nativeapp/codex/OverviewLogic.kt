@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
-// Overview rules shared with web shared/overview.ts, over plain rows; tested from shared/fixtures.
+// Overview rules shared with web shared/workspace/overview.ts, over plain rows; tested from shared/fixtures.
 data class PlainRow(val key: String, val at: Long?, val endsAt: Long? = null, val status: String? = null, val rank: Long? = null)
 
 data class UpNextPick(val meeting: String?, val task: String?, val lead: String?)
@@ -48,7 +48,7 @@ fun todayRows(overdue: List<PlainRow>, meetings: List<PlainRow>, tasks: List<Pla
     return out
 }
 
-// shared/overview.ts needsPreview: just-ended meetings first, then the other needs in rank order, then the reply queue.
+// shared/workspace/overview.ts needsPreview: just-ended meetings first, then the other needs in rank order, then the reply queue.
 data class NeedsPick(val keys: List<String>, val total: Int)
 
 const val NEEDS_SHOWN = 3
@@ -61,7 +61,7 @@ fun needsPreview(needs: List<Pair<String, String>>, queue: List<String>, cap: In
     return NeedsPick(keys.take(cap), keys.size)
 }
 
-// shared/overview.ts upNextRows: the need rows up to cap, "N more" for the rest, then the meeting and task in lead order; count is the Needs you total.
+// shared/workspace/overview.ts upNextRows: the need rows up to cap, "N more" for the rest, then the meeting and task in lead order; count is the Needs you total.
 data class UpNextRow(val kind: String, val key: String? = null, val count: Int = 0)
 
 fun upNextRows(needs: List<Pair<String, String>>, queue: List<String>, pick: UpNextPick, cap: Int = NEEDS_SHOWN): Pair<List<UpNextRow>, Int> {
@@ -74,9 +74,9 @@ fun upNextRows(needs: List<Pair<String, String>>, queue: List<String>, pick: UpN
     return rows to p.total
 }
 
-// shared/overview.ts needAction: the one safe action a Needs you preview row shows inline; other kinds and asks (null) have none.
+// shared/workspace/overview.ts needAction: the one safe action a Needs you preview row shows inline; other kinds and asks (null) have none.
 fun needAction(kind: String?): String? = when (kind) { "failedJob" -> "runAgain"; "justEnded" -> "followUp"; "dm" -> "dismiss"; else -> null }
 
-// shared/overview.ts askAction: an Up next ask gets an inline Send only when it is Slack, has a ready draft and is not needs-you.
+// shared/workspace/overview.ts askAction: an Up next ask gets an inline Send only when it is Slack, has a ready draft and is not needs-you.
 fun askAction(source: String?, draft: String?, tags: String?): String? =
     if (source == "slack" && !draft.isNullOrBlank() && "needs-you" !in tagList(tags)) "send" else null

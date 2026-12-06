@@ -1,6 +1,6 @@
 import { StateEffect, StateField, type EditorState } from '@codemirror/state';
 import { Decoration, EditorView, GutterMarker, WidgetType, gutter, type DecorationSet } from '@codemirror/view';
-import { commentLabel, type LineComment } from '../../../shared/lineComment';
+import { commentLabel, type LineComment } from '../../../shared/text/lineComment';
 
 
 export type OpenComment = { line: number; text: string; staged: boolean };

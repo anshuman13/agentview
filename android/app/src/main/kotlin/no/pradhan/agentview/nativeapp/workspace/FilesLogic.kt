@@ -131,7 +131,7 @@ fun fileTag(name: String): String {
 
 fun isMarkdown(path: String) = Regex("\\.(md|markdown|mdx)$", RegexOption.IGNORE_CASE).containsMatchIn(path)
 
-// shared/specTasks.ts: the checkbox lines of a spec file, its progress and the prompts that start them.
+// shared/build/specTasks.ts: the checkbox lines of a spec file, its progress and the prompts that start them.
 data class SpecTask(val n: Int, val text: String, val done: Boolean, val doing: Boolean)
 
 private val SPEC_DOING = Regex(" \\(in progress\\)$")
@@ -178,7 +178,7 @@ fun startTaskPrompt(t: SpecTask, path: String) = "Do task ${t.n} in $path: ${t.t
 fun specPrompt(request: String) = "Write a spec for the request below in .claude/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (`- [ ]` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with \" (in progress)\".\n\nRequest: $request"
 
 
-// shared/linesQuote.ts: the composer text for lines picked in a file, `path:start-end` and the lines as a quote.
+// shared/text/linesQuote.ts: the composer text for lines picked in a file, `path:start-end` and the lines as a quote.
 fun linesQuote(path: String, start: Int, end: Int, text: String): String {
     val where = if (start == end) "$start" else "$start-$end"
     val lines = text.trimEnd('\n').split('\n').map { if (it.isBlank()) ">" else "> ${it.trimEnd()}" }

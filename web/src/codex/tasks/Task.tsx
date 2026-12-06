@@ -2,7 +2,7 @@ import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
 import { Badge, ListRow } from '../../ui';
 import { Hl } from '../../ui/util';
-import { searchMarks } from '../../../../shared/taskSearch';
+import { searchMarks } from '../../../../shared/tasks/taskSearch';
 import { useActions } from '../useActions';
 import { rowKey } from './taskKeys';
 import { Check } from './TaskCheck';

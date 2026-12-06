@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { live, type Brief } from '../data/wiki/wiki';
 import { openTask, type Filter } from '../view';
-import { liveMorning, morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/morning';
+import { liveMorning, morningLines, morningOpen, parseMorningRows, taskRows, MORNING_LABELS, TASK_SECTIONS } from '../../../../shared/tasks/morning';
 import { clock } from '../../../../shared/util';
 import { IconButton, Pressable, SectionHeader } from '../../ui';
 import { useAssistantData } from '../data';

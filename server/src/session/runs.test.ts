@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'bun:test';
-import { dollars, type TurnTokens } from '../../../shared/prices.js';
+import { dollars, type TurnTokens } from '../../../shared/finance/prices.js';
 import { Runs, WAITING, firstSentence, openTries, roundResult } from './runs.js';
 
 const usd = (n: number): TurnTokens => ({ model: 'gpt-6-luna', input: 0, cachedInput: 0, cacheWrite: 0, output: n * 2e6, reasoning: 0 });

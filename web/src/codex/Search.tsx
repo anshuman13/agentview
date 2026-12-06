@@ -2,9 +2,9 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type Re
 import { useAssistantData, useCodex } from './data';
 import { GROUP_CAP, openedHits, searchAll, transcriptHits, type Group, type Hit, type Opened, type OpenedKind } from './data/ask/search';
 import { Button, EmptyState, FilterBar, ListRow, SectionHeader, ShowAll, ShowToggle } from '../ui';
-import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/searchRecent';
+import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/text/searchRecent';
 import { changeRecent, loadRecent, watchRecent } from './data/ask/recent';
-import { filterChipsShown, parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/taskSearch';
+import { filterChipsShown, parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/tasks/taskSearch';
 import { cx, Hl } from '../ui/util';
 import { meetingWhen, when } from './tasks/time';
 import { QueryField, queryTitle, TaskChips, taskFilters } from './tasks/TaskSearch';

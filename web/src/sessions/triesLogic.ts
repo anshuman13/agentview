@@ -1,6 +1,6 @@
 import type { BadgeSpec } from '../ui';
 import type { ChatRun, LiveChat, Try } from '../../../shared/protocol';
-import { dollars } from '../../../shared/prices';
+import { dollars } from '../../../shared/finance/prices';
 
 export type TryColumn = { n: number; branch: string; state: BadgeSpec; line: string; edits?: LiveChat['edits']; cost: number; archived: boolean };
 

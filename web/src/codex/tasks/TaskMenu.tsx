@@ -3,7 +3,7 @@ import type { ItemRow, Profile } from '../data/sync';
 import { MenuItem } from '../../ui';
 import { FILTER_LABEL } from '../view';
 import { useActions } from '../useActions';
-import { taskMenu } from '../../../../shared/actionMenu';
+import { taskMenu } from '../../../../shared/chat/actionMenu';
 
 const DAY = 86400_000;
 

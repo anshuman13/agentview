@@ -3,7 +3,7 @@ import type { Drag } from '../gestures/drag';
 import { atTime } from '../data/tasks/engine';
 import { rowKey } from '../data/sync';
 import { openMeeting } from '../view';
-import { weekBoard } from '../../../../shared/taskDays';
+import { weekBoard } from '../../../../shared/tasks/taskDays';
 import { cellText, STRIP } from './WeekStrip';
 import { TaskRow } from './Task';
 import { clock } from './time';

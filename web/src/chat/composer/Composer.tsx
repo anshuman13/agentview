@@ -18,13 +18,13 @@ import { useComposerKeys } from './useComposerKeys';
 import { useDraft, usePromptHistory } from './usePromptHistory';
 import { useSubmit } from './useSubmit';
 import { useUploads } from './useUploads';
-import { providerLabel } from '../../../../shared/providers';
-import { composerPlaceholder } from '../../../../shared/composerText';
-import { QUICK_REPLIES, quickReplies } from '../../../../shared/quickReplies';
+import { providerLabel } from '../../../../shared/workspace/providers';
+import { composerPlaceholder } from '../../../../shared/chat/composerText';
+import { QUICK_REPLIES, quickReplies } from '../../../../shared/chat/quickReplies';
 import type { ChatEvent } from '../../../../shared/protocol';
 import { Button, Listbox, TextField } from '../../ui';
-import { withElements, type PickedElement } from '../../../../shared/elementPick';
-import { withComments, type LineComment } from '../../../../shared/lineComment';
+import { withElements, type PickedElement } from '../../../../shared/chat/elementPick';
+import { withComments, type LineComment } from '../../../../shared/text/lineComment';
 
 function placeholderFor(label: string, running: boolean, waiting: boolean, compacting: boolean) {
   const state = waiting ? 'waiting' : compacting ? 'compacting' : running ? 'running' : 'idle';

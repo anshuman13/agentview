@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadErrorText } from '../../../shared/loadError';
+import { loadErrorText } from '../../../shared/chat/loadError';
 
 export type Load<T> = { data: T | null; error: string; busy: boolean };
 

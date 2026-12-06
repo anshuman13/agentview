@@ -18,7 +18,7 @@ import { TaskChips } from './TaskChips';
 import { TaskMoreMenu } from './TaskMoreMenu';
 import { TaskTimeLog } from './TaskTimeLog';
 import { closedMeta } from '../taskMeta';
-import { maybeDone, notDonePatch } from '../../../../../shared/autoDone';
+import { maybeDone, notDonePatch } from '../../../../../shared/build/autoDone';
 import { UNTITLED } from '../../../../../shared/util';
 
 type Props = { row: ItemRow; onClose: () => void; onAsk: (r: ItemRow) => void };

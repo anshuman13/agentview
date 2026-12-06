@@ -8,7 +8,7 @@ import { queued } from './overview/ReplyQueue';
 import { greeting } from './tasks/days';
 import { dropOnDay, dropRow as dropRowTo } from './tasks/rowMoves';
 import { STRIP, WeekStrip } from './tasks/WeekStrip';
-import { weekStrip } from '../../../shared/taskDays';
+import { weekStrip } from '../../../shared/tasks/taskDays';
 import { atTime } from './data/tasks/engine';
 import { dayLabel } from './tasks/days';
 import { CodexHead } from './CodexHead';

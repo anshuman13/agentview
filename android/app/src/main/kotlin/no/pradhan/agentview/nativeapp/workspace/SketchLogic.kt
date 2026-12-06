@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.workspace
 
 import kotlinx.serialization.Serializable
 
-// Mirrors shared/sketches.ts.
+// Mirrors shared/text/sketches.ts.
 private val SKETCH_PATH = Regex("(?:^|/)\\.claude/sketches/[^/]+\\.html$")
 
 fun isSketchPath(path: String) = SKETCH_PATH.containsMatchIn(path)

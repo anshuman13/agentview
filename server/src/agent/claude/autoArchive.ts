@@ -4,7 +4,7 @@ import { listPins, removeChat } from './pins.js';
 import { listSessions } from './sessions.js';
 import { listLinks } from '../../session/subChats.js';
 import { listSpawned } from '../../session/spawned.js';
-import { rootOf, type SubLinks } from '../../../../shared/subChats.js';
+import { rootOf, type SubLinks } from '../../../../shared/chat/subChats.js';
 import type { SpawnLink } from '../../../../shared/protocol.js';
 
 type Chat = { sessionId: string; lastModified: number };

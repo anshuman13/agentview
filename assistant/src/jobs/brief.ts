@@ -1,8 +1,8 @@
 import type { Database } from 'bun:sqlite';
 import { pushNtfy } from '../../../server/src/integrations/notify.js';
-import { atRisk, minutesText, workGaps, type Span } from '../../../shared/plan.js';
+import { atRisk, minutesText, workGaps, type Span } from '../../../shared/build/plan.js';
 import { blockId, clock, isBlock, shownTitle, ymd } from '../../../shared/util.js';
-import { isLate, waitingOn } from '../../../shared/waiting.js';
+import { isLate, waitingOn } from '../../../shared/chat/waiting.js';
 import { deleteMeta, getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
 import { loop } from '../core/once.js';
 import { applyChanges } from '../core/sync.js';
@@ -10,8 +10,8 @@ import { DAY, HOUR, addWorkdays, inWeekHours, localDate } from '../core/time.js'
 import { run } from '../slack/slack.js';
 import { scanPaused } from '../core/claude.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
-import { sameEvent, uniqueEvents } from '../../../shared/sameEvent.js';
-import { closedByCodex, isAutoDone, wasUnassigned } from '../../../shared/autoDone.js';
+import { sameEvent, uniqueEvents } from '../../../shared/tasks/sameEvent.js';
+import { closedByCodex, isAutoDone, wasUnassigned } from '../../../shared/build/autoDone.js';
 import { doneCheckTries, rejectedOf } from './doneCheck.js';
 
 const PROFILES: Profile[] = ['work', 'personal'];

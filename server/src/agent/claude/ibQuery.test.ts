@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
-import { MARKET_TOOL_LISTS } from '../../../../shared/market.js';
+import { MARKET_TOOL_LISTS } from '../../../../shared/finance/market.js';
 
 type Opts = { model: string; allowedTools: string[]; disallowedTools: string[]; abortController: AbortController; canUseTool: (n: string, i: unknown) => Promise<{ behavior: string }> };
 let options: Opts;

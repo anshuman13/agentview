@@ -1,5 +1,5 @@
 import { apiUrl, fetchJson } from '../app/api';
-import type { Bar, Contract, Earnings, MarketData, OptionSnap, Quote, WatchEntry } from '../../../shared/market';
+import type { Bar, Contract, Earnings, MarketData, OptionSnap, Quote, WatchEntry } from '../../../shared/finance/market';
 
 export type MarketPage = MarketData & { closes: Record<string, Bar[]>; syncing: boolean };
 export type StockPage = { entry: WatchEntry; quote: Quote | null; bars: Bar[]; earnings: Earnings | null; options: OptionSnap | null; watched?: boolean };

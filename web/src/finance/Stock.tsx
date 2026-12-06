@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance';
-import { STOCK_RANGES, chartCloses, type Bar, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/market';
+import { holdingRows, tradeGap, type FinanceData } from '../../../shared/finance/finance';
+import { STOCK_RANGES, chartCloses, type Bar, ivNote, keyNumbers, optionMarket, priceSeries, quoteSession, stockAsk, tradeMarkers, type Earnings, type OptionSide, type OptionMarket, type OptionSnap, type StockRange } from '../../../shared/finance/market';
 import { ask } from '../codex/data/ask/ask';
 import { Button, IconButton, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
 import { Icon } from '../ui/Icon';
@@ -8,8 +8,8 @@ import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { addWatch, refreshOptions } from './marketApi';
 
-import { loadErrorText } from '../../../shared/loadError';
-import { weeklyPoints } from '../../../shared/world';
+import { loadErrorText } from '../../../shared/chat/loadError';
+import { weeklyPoints } from '../../../shared/finance/world';
 import { Stat, TradeGapNote } from './Portfolio';
 import { useStock } from './useMarket';
 import { errText, ymd } from '../../../shared/util';

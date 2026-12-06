@@ -2,12 +2,12 @@ import { isRepeat } from '../data/tasks/recur';
 import type { ItemRow } from '../data/sync';
 import { firstLine } from '../../ui/util';
 import { checkItems } from './editor/taskChecklist';
-import { closedByCodex, maybeDone } from '../../../../shared/autoDone';
-import { taskOrigin } from '../../../../shared/taskOrigin';
+import { closedByCodex, maybeDone } from '../../../../shared/build/autoDone';
+import { taskOrigin } from '../../../../shared/tasks/taskOrigin';
 import { useAssistantTable } from '../data';
 import { live, type Meeting } from '../data/wiki/wiki';
 import { meetingTitle, shownTitle } from '../../../../shared/util';
-import { hasTime } from '../../../../shared/overview';
+import { hasTime } from '../../../../shared/workspace/overview';
 import { atTime, nextNine } from '../data/tasks/engine';
 import { clock, EVENING, MORNING, when } from './time';
 import { lateDays } from './TaskMenu';
@@ -31,7 +31,7 @@ export const taskTitle = (row: ItemRow) => shownTitle(row);
 export const useMeetingTitles = () => meetingTitles(useAssistantTable('meetings'));
 
 // The meta of a task row after the due text: Repeats, the checklist count ("- [x] done" lines in the notes), or High or Medium on an open row; and a note's first line as its preview, when it has no checklist, no people and is not a bare URL. Shared with the phone (shared/fixtures/task-meta.json).
-// origin: where an open task came from (shared/taskOrigin.ts), when titles is given.
+// origin: where an open task came from (shared/tasks/taskOrigin.ts), when titles is given.
 export function taskMetaParts(row: ItemRow, titles?: Titles) {
   const isDone = row.status === 'done';
   const checks = checkItems(row.text);

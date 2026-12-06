@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import type { ItemRow } from './data/sync';
 import * as data from './data';
 import * as ui from '../ui';
-import { dismissedKeys } from '../../../shared/dismissed';
+import { dismissedKeys } from '../../../shared/chat/dismissed';
 
 const empty = { meetings: [], chats: [] as unknown[], briefs: [], items: [], jobs: [], runs: [] };
 const mocks = { store: {} as Record<string, ReturnType<typeof vi.fn>>, snack: vi.fn(), data: empty };

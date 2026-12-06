@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../../testing.js';
-import { WATCH_SEED } from '../../../../shared/market.js';
+import { WATCH_SEED } from '../../../../shared/finance/market.js';
 
 type Call = { name: string; input: Record<string, unknown>; result: string };
 const prompts: string[] = [];

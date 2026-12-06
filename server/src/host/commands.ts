@@ -2,7 +2,7 @@ import type { ClientMessage } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import type { AgentSession } from '../session/session.js';
 import { parseTries } from '../workspace/tries.js';
-import { parseBuild } from '../../../shared/build.js';
+import { parseBuild } from '../../../shared/build/build.js';
 import { keepTry, runTries, sendToTries } from './tries.js';
 import { subtask } from './chats.js';
 import { parseSubtask } from '../session/commands.js';

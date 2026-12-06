@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { taskBrief } from '../../../../shared/build';
+import { taskBrief } from '../../../../shared/build/build';
 import { chainSpec, foldRows, parseBrief, specTasks, subChatRow, subChatTitle, type SubChat } from './subChatsLogic';
 
 const SPEC = '.claude/specs/x.md';

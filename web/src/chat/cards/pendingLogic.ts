@@ -1,5 +1,5 @@
 import type { Provider } from '../../../../shared/protocol';
-import { providerModes } from '../../../../shared/providers';
+import { providerModes } from '../../../../shared/workspace/providers';
 
 export const MODE_HINTS: Record<string, string> = {
   auto: 'Auto mode asks only for risky actions',

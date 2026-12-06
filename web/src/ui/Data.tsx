@@ -1,5 +1,5 @@
 import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { nameHueVar } from '../../../shared/nameHue';
+import { nameHueVar } from '../../../shared/text/nameHue';
 import { useRovingFocus } from './a11y';
 import { Icon } from './Icon';
 import { Tooltip } from './Tooltip';
@@ -137,7 +137,7 @@ export const initials = (name: string) => {
   return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[words.length - 1][0]).toUpperCase();
 };
 
-// A person: their picture, else initials on their name hue (shared/nameHue, same on Android).
+// A person: their picture, else initials on their name hue (shared/text/nameHue, same on Android).
 export function Avatar({ name, src, size = 'md', className }: { name: string; src?: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   const cls = cx('ui-avatar', `ui-avatar-${size}`, className);
   if (src) return <img className={cls} src={src} alt={name} />;
