@@ -32,6 +32,7 @@ import no.pradhan.agentview.nativeapp.app.featureRows
 import no.pradhan.agentview.nativeapp.app.hub.SeenMark
 import no.pradhan.agentview.nativeapp.app.hub.mergeSeen
 import no.pradhan.agentview.nativeapp.app.shownFeature
+import no.pradhan.agentview.nativeapp.app.splitText
 import no.pradhan.agentview.nativeapp.chat.MemoryFile
 import no.pradhan.agentview.nativeapp.chat.MemoryMark
 import no.pradhan.agentview.nativeapp.chat.START_MODES
@@ -3480,5 +3481,22 @@ class SharedCasesTest {
                 used
             )
         }
+        for (c in fixture.getValue("splitText").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("name"), c.str("expected"), splitText(c.getValue("split").counts()))
+        }
+        for (c in fixture.getValue("splits").jsonArray.map { it.jsonObject }) {
+            val days = c.getValue("days").jsonObject.mapValues { (_, v) -> v.counts() }
+            val clients = c.getValue("clients").jsonObject.mapValues { (_, v) ->
+                v.jsonObject.mapValues { it.value.counts() }
+            }
+            val rows = featureRows(days, c.str("today"), 30, clients)
+            assertEquals(
+                c.str("name"),
+                c.getValue("expected").jsonArray.map { e -> e.jsonArray.map { it.jsonPrimitive.content } },
+                rows.used.map { listOf(it.feature.id, splitText(it.split7), splitText(it.split30)) }
+            )
+        }
     }
+
+    private fun JsonElement.counts() = jsonObject.mapValues { it.value.jsonPrimitive.int }
 }

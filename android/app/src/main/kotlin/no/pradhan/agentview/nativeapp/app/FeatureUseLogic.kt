@@ -5,7 +5,15 @@ import java.time.LocalDate
 // shared/workspace/featureUse.ts: the catalogue and the never used and used split, without the palette helper (the phone has no palette).
 class Feature(val id: String, val label: String, val kind: String, val hideable: Boolean)
 
-class UsedFeature(val feature: Feature, val n7: Int, val n30: Int, val last: String)
+// split7 and split30 count the same uses as n7 and n30 by device; empty when the reply has no device counts.
+class UsedFeature(
+    val feature: Feature,
+    val n7: Int,
+    val n30: Int,
+    val last: String,
+    val split7: Map<String, Int> = emptyMap(),
+    val split30: Map<String, Int> = emptyMap()
+)
 
 class FeatureRows(val never: List<Feature>, val used: List<UsedFeature>)
 
@@ -56,8 +64,26 @@ fun shouldTrack(on: Boolean, readOnly: Boolean, id: String) = on && !readOnly &&
 
 private fun dayNumber(day: String) = LocalDate.parse(day).toEpochDay()
 
+private fun plus(into: Map<String, Int>, from: Map<String, Int>?) =
+    (from ?: emptyMap()).entries.filter { it.value > 0 }.fold(into) { m, (k, n) -> m + (k to (m[k] ?: 0) + n) }
+
+// One day's count added to a row, into the 7 and 30 day sums the day falls in.
+private fun UsedFeature.plus(day: String, age: Long, n: Int, split: Map<String, Int>?) = UsedFeature(
+    feature,
+    n7 + if (age < 7) n else 0,
+    n30 + if (age < 30) n else 0,
+    maxOf(last, day),
+    if (age < 7) plus(split7, split) else split7,
+    if (age < 30) plus(split30, split) else split30
+)
+
 // Features with no count in the kept days, and the rest by uses in the last window days (fewest first), then by label.
-fun featureRows(days: Map<String, Map<String, Int>>, today: String, window: Int): FeatureRows {
+fun featureRows(
+    days: Map<String, Map<String, Int>>,
+    today: String,
+    window: Int,
+    clients: Map<String, Map<String, Map<String, Int>>> = emptyMap()
+): FeatureRows {
     val rows = LinkedHashMap<String, UsedFeature>()
     val at = dayNumber(today)
     for ((day, counts) in days) {
@@ -65,8 +91,7 @@ fun featureRows(days: Map<String, Map<String, Int>>, today: String, window: Int)
         for ((id, n) in counts) {
             val f = FEATURE_BY_ID[id] ?: continue
             if (n <= 0) continue
-            val row = rows[id]
-            rows[id] = UsedFeature(f, (row?.n7 ?: 0) + if (age < 7) n else 0, (row?.n30 ?: 0) + if (age < 30) n else 0, maxOf(row?.last ?: day, day))
+            rows[id] = (rows[id] ?: UsedFeature(f, 0, 0, day)).plus(day, age, n, clients[day]?.get(id))
         }
     }
     val count = { r: UsedFeature -> if (window == 7) r.n7 else r.n30 }
@@ -75,6 +100,13 @@ fun featureRows(days: Map<String, Map<String, Int>>, today: String, window: Int)
         rows.values.sortedWith(compareBy<UsedFeature> { count(it) }.thenBy { it.feature.label }),
     )
 }
+
+// "phone 60, desktop 37": devices with uses, most first, ties by name, unknown last; empty with no device counts.
+fun splitText(split: Map<String, Int>) = split.entries.filter { it.value > 0 }
+    .sortedWith(
+        compareBy<Map.Entry<String, Int>> { it.key == "unknown" }.thenByDescending { it.value }.thenBy { it.key }
+    )
+    .joinToString(", ") { "${it.key} ${it.value}" }
 
 fun lastUsed(day: String, today: String) = (dayNumber(today) - dayNumber(day)).let {
     if (it == 0L) "today" else "${it}d ago"

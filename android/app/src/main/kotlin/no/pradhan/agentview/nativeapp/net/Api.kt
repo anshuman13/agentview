@@ -113,7 +113,7 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
     suspend fun featureUse() = protocolJson.decodeFromString(
         FeatureUseReply.serializer(),
         call(url("/api/feature-use")).decodeToString()
-    ).days
+    )
 
     suspend fun settings() = protocolJson.decodeFromString(
         AppSettings.serializer(),

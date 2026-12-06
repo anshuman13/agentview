@@ -2,9 +2,11 @@ import { useState, type ReactNode } from 'react';
 import {
   dayNumber,
   featureRows,
+  splitText,
   type Feature,
   type FeatureKind,
   type UsedFeature,
+  type UseClients,
   type UseDays,
 } from '../../../../../shared/workspace/featureUse';
 import { ymd } from '../../../../../shared/util';
@@ -79,12 +81,15 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
   const on = appSettings.use((s) => s.featureUse);
   const hidden = appSettings.use((s) => s.hiddenFeatures);
   const [span, setSpan] = useState<7 | 30>(30);
-  const [{ data: days, error }, retry] = useLoad<UseDays>(() => fetchFeatureUse().then((r) => r.days), '');
+  const [{ data: use, error }, retry] = useLoad<{ days: UseDays; clients?: UseClients }>(fetchFeatureUse, '');
   const today = ymd(Date.now());
-  const rows = days && featureRows(days, today, span);
+  const rows = use && featureRows(use.days, today, span, use.clients);
   const usedMeta = (f: UsedFeature) => {
     const n = span === 7 ? f.n7 : f.n30;
-    return `${KIND[f.kind]} · ${n} ${n === 1 ? 'time' : 'times'} · ${lastUsed(f.last, today)}`;
+    const split = splitText(span === 7 ? f.split7 : f.split30);
+    return [KIND[f.kind], `${n} ${n === 1 ? 'time' : 'times'}`, split, lastUsed(f.last, today)]
+      .filter(Boolean)
+      .join(' · ');
   };
   const save = (next: string[], text: string, back: string[]) =>
     saveHiddenFeatures(next).then(

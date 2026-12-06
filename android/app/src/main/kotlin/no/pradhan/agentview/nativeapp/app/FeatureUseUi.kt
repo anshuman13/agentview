@@ -40,6 +40,15 @@ private const val SHOWN = 5
 
 private fun kindLabel(f: Feature) = f.kind.replaceFirstChar { it.uppercase() }
 
+// "Page · 97 times · phone 60, desktop 37 · today"; the device part is left out with no device counts.
+private fun usedMeta(u: UsedFeature, span: Int, today: String): String {
+    val n = if (span == 7) u.n7 else u.n30
+    val split = splitText(if (span == 7) u.split7 else u.split30)
+    return listOf(kindLabel(u.feature), plural(n, "time"), split, lastUsed(u.last, today))
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
+}
+
 @Composable
 private fun <T> FeatureSection(
     label: String,
@@ -65,7 +74,7 @@ private fun <T> FeatureSection(
 @Composable
 fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
     val (load, reload) = rememberLoad { hub.api.featureUse() }
-    val days = load.data
+    val use = load.data
     var span by remember { mutableStateOf(30) }
     val on by hub.featureUse.collectAsStateWithLifecycle()
     val hidden by hub.hiddenFeatures.collectAsStateWithLifecycle()
@@ -86,17 +95,14 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
                 listOf(7, 30).forEach { n -> Chip("$n days", { span = n }, on = span == n) }
             }
         }
-        if (days == null && load.error.isNotEmpty()) {
+        if (use == null && load.error.isNotEmpty()) {
             EmptyState("Could not load feature use", load.error, action = {
                 Button("Retry", reload, size = ButtonSize.Sm)
             })
         }
-        days?.let { d ->
-            val rows = remember(d, span) { featureRows(d, today, span) }
-            val usedMeta = { u: UsedFeature ->
-                val n = if (span == 7) u.n7 else u.n30
-                "${kindLabel(u.feature)} · ${plural(n, "time")} · ${lastUsed(u.last, today)}"
-            }
+        use?.let { d ->
+            val rows = remember(d, span) { featureRows(d.days, today, span, d.clients) }
+            val usedMeta = { u: UsedFeature -> usedMeta(u, span, today) }
             val menu: (Feature) -> (@Composable ColumnScope.(() -> Unit) -> Unit)? = { f ->
                 val isHidden = f.id in hidden
                 if (!f.hideable) {

@@ -1,7 +1,6 @@
 export type FeatureKind = 'page' | 'tab' | 'list' | 'palette' | 'sheet' | 'more' | 'action';
 export type Feature = { id: string; label: string; kind: FeatureKind; hideable: boolean };
 export type UseDays = Record<string, Record<string, number>>;
-export type UsedFeature = Feature & { n7: number; n30: number; last: string };
 // The device a count came from; counts saved before devices were recorded read as unknown.
 export type UseClient = 'phone' | 'web' | 'desktop';
 export const CLIENTS: readonly UseClient[] = ['phone', 'web', 'desktop'];
@@ -9,6 +8,14 @@ export type ClientCounts = Partial<Record<UseClient | 'unknown', number>>;
 // feature-use.json per day and feature: a plain number is an old count without a device.
 export type StoredDays = Record<string, Record<string, number | ClientCounts>>;
 export type UseClients = Record<string, Record<string, ClientCounts>>;
+// split7 and split30 count the same uses as n7 and n30 by device; empty when the reply has no device counts.
+export type UsedFeature = Feature & {
+  n7: number;
+  n30: number;
+  last: string;
+  split7: ClientCounts;
+  split30: ClientCounts;
+};
 
 export const isClient = (v: unknown): v is UseClient => CLIENTS.includes(v as UseClient);
 export const clientCounts = (v: number | ClientCounts): ClientCounts => (typeof v === 'number' ? { unknown: v } : v);
@@ -140,8 +147,18 @@ const DAY_MS = 86_400_000;
 
 export const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
 
+const add = (into: ClientCounts, from: ClientCounts | undefined) => {
+  for (const [k, n] of Object.entries(from ?? {}) as [keyof ClientCounts, number][])
+    if (n > 0) into[k] = (into[k] ?? 0) + n;
+};
+
 // Features with no count in the kept days, and the rest by uses in the last window days (fewest first), then by label.
-export function featureRows(days: UseDays, today: string, window: 7 | 30): { never: Feature[]; used: UsedFeature[] } {
+export function featureRows(
+  days: UseDays,
+  today: string,
+  window: 7 | 30,
+  clients: UseClients = {},
+): { never: Feature[]; used: UsedFeature[] } {
   const rows = new Map<string, UsedFeature>();
   const at = dayNumber(today);
   for (const [day, counts] of Object.entries(days)) {
@@ -149,9 +166,16 @@ export function featureRows(days: UseDays, today: string, window: 7 | 30): { nev
     for (const [id, n] of Object.entries(counts)) {
       const f = FEATURE_BY_ID.get(id);
       if (!f || n <= 0) continue;
-      const row = rows.get(id) ?? { ...f, n7: 0, n30: 0, last: day };
-      if (age < 7) row.n7 += n;
-      if (age < 30) row.n30 += n;
+      const row = rows.get(id) ?? { ...f, n7: 0, n30: 0, last: day, split7: {}, split30: {} };
+      const split = clients[day]?.[id];
+      if (age < 7) {
+        row.n7 += n;
+        add(row.split7, split);
+      }
+      if (age < 30) {
+        row.n30 += n;
+        add(row.split30, split);
+      }
       if (day > row.last) row.last = day;
       rows.set(id, row);
     }
@@ -163,3 +187,11 @@ export function featureRows(days: UseDays, today: string, window: 7 | 30): { nev
     used: [...rows.values()].sort((a, b) => count(a) - count(b) || byLabel(a, b)),
   };
 }
+
+// "phone 60, desktop 37": devices with uses, most first, ties by name, unknown last; empty with no device counts.
+export const splitText = (split: ClientCounts) =>
+  (Object.entries(split) as [string, number][])
+    .filter(([, n]) => n > 0)
+    .sort(([a, x], [b, y]) => +(a === 'unknown') - +(b === 'unknown') || y - x || (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, n]) => `${k} ${n}`)
+    .join(', ');

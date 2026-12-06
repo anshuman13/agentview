@@ -9,7 +9,16 @@ import { appCounts } from '../../shared/workspace/counts';
 import { TABLES } from '../../shared/tables';
 import { editCount, stripRound } from '../../shared/workspace/edits';
 import { exploreLabelOf, exploreRunsOf, type ExploreRow } from '../../shared/workspace/explore';
-import { FEATURES, featureRows, paletteFeature, shownFeature, type UseDays } from '../../shared/workspace/featureUse';
+import {
+  FEATURES,
+  featureRows,
+  paletteFeature,
+  shownFeature,
+  splitText,
+  type ClientCounts,
+  type UseClients,
+  type UseDays,
+} from '../../shared/workspace/featureUse';
 import type {
   Capabilities,
   ContextUsage,
@@ -2268,6 +2277,8 @@ describe('cases shared with the Android app', () => {
       never: string[];
       used: [string, number, number, string][];
     }[];
+    splitText: { name: string; split: ClientCounts; expected: string }[];
+    splits: { name: string; today: string; days: UseDays; clients: UseClients; expected: [string, string, string][] }[];
   };
   it('hub tables match the fixture the phone checks its synced columns against', () =>
     expect(TABLES).toEqual(
@@ -2287,6 +2298,12 @@ describe('cases shared with the Android app', () => {
       expect(r.used.map((u) => [u.id, u.n7, u.n30, u.last])).toEqual(c.used);
     });
   }
+  for (const c of featureUse.splitText) it(`splitText: ${c.name}`, () => expect(splitText(c.split)).toBe(c.expected));
+  for (const c of featureUse.splits)
+    it(`featureRows split: ${c.name}`, () =>
+      expect(
+        featureRows(c.days, c.today, 30, c.clients).used.map((u) => [u.id, splitText(u.split7), splitText(u.split30)]),
+      ).toEqual(c.expected));
 });
 
 describe('date sheet cases shared with the Android app', () => {
