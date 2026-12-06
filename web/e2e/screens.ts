@@ -180,7 +180,8 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     const chats = page.locator('.activitybar [data-view="chats"]');
     if (!(await chats.getAttribute('class'))?.includes('active')) await chats.click();
     await expect(page.locator('.sidebar').getByText('Fix the login bug').first()).toBeVisible();
-    await expect(page.locator('.sidebar').getByText('e2e suite').first()).toBeVisible();
+    // The build rows under a chat load after the list; "Build: e2e suite" also contains the text, so match it exactly.
+    await expect(page.locator('.sidebar').getByText('e2e suite', { exact: true })).toBeVisible();
   },
   'sidebar-hover': async (page) => {
     await screens.sidebar(page);
