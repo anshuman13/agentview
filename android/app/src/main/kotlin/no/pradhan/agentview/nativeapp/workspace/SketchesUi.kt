@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +40,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,7 +91,7 @@ fun SketchesScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad(chat) { hub.sketches() }
     var open by rememberSaveable(chat) { mutableStateOf<String?>(null) }
     var want by remember { mutableStateOf<String?>(null) }
-    val slug by hub.sketchSlug.collectAsState()
+    val slug by hub.sketchSlug.collectAsStateWithLifecycle()
     LaunchedEffect(slug) {
         slug?.let {
             want = it
@@ -306,7 +306,7 @@ private fun SketchThumb(hub: Hub, file: SketchFile, onClick: () -> Unit) {
         if (seen) {
             val (load) = rememberLoad(file.path, file.mtime) { hub.readFile(file.path) }
             val f = load.data
-            val dark = when (hub.theme.collectAsState().value) { "dark" -> true
+            val dark = when (hub.theme.collectAsStateWithLifecycle().value) { "dark" -> true
                 "light" -> false
                 else -> isSystemInDarkTheme() }
             if (onScreen && f != null && !f.binary && f.error == null && f.content.length <= MAX_SKETCH) {
@@ -335,7 +335,7 @@ private fun SketchView(hub: Hub, file: SketchFile, ready: Boolean, onBack: () ->
     val (load, reload) = rememberLoad(file.path, hub.pageChat) { hub.readFile(file.path) }
     var desktop by rememberSaveable { mutableStateOf(false) }
     var dark by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val dark0 = when (hub.theme.collectAsState().value) { "dark" -> true
+    val dark0 = when (hub.theme.collectAsStateWithLifecycle().value) { "dark" -> true
         "light" -> false
         else -> isSystemInDarkTheme() }
     val isDark = dark ?: dark0

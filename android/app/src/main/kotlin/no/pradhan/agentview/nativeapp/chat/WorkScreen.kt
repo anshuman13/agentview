@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.PageHeader
@@ -31,7 +31,7 @@ internal fun workToggle(shown: String?, turn: String): String? = turn.takeIf { i
 @Composable
 fun WorkScreen(hub: Hub, turn: String, onBack: () -> Unit, onOpenAgent: (String) -> Unit) {
     BackHandler(onBack = onBack)
-    val view by hub.transcript.view.collectAsState()
+    val view by hub.transcript.view.collectAsStateWithLifecycle()
     val cwd by hub.store.state.select { it.session?.cwd ?: "" }
     val chat by hub.store.state.select { it.shownId }
     val running by hub.store.state.select { it.session?.running ?: false }

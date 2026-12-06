@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.resolveQuestion
 import no.pradhan.agentview.nativeapp.codex.CodexState
@@ -185,7 +185,7 @@ fun MeetingsListPage(
     onOpen: (Row) -> Unit,
     onSaid: (Row, String) -> Unit
 ) {
-    val resolved by hub.resolvedQuestions.collectAsState()
+    val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var shown by rememberSaveable(query, chips.joinToString(), decisions) { mutableIntStateOf(PAGE_SIZE) }
     val minute = now / 60_000

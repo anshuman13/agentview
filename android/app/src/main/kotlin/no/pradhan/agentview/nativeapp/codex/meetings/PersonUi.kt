@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.resolveQuestion
 import no.pradhan.agentview.nativeapp.codex.AddPoint
@@ -91,7 +91,7 @@ fun PersonPage(
     var adding by rememberSaveable(name, "adding") { mutableStateOf(false) }
     val points = remember(st.items, name) { pointsOf(st.items, name) }
     val pins = remember(st.items, mine) { pinsOf(st.items, mine) }
-    val resolved by hub.resolvedQuestions.collectAsState()
+    val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
     val questions = remember(mine, resolved, now / 60_000) { visibleQuestions(openQuestions(mine, now), resolved) }
     LazyColumn(Modifier.fillMaxWidth()) {
         item {

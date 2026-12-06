@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import no.pradhan.agentview.nativeapp.app.BarEvent
@@ -103,7 +103,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
     var multiline by remember(chatId) { mutableStateOf(false) }
     val trigger = commandTrigger(s.text.text, s.text.selection.end)
     val suggestions = rememberSuggestions(s, trigger, session)
-    val prompts by hub.savedPrompts.items.collectAsState()
+    val prompts by hub.savedPrompts.items.collectAsStateWithLifecycle()
     val lastPrompt by hub.store.state.select { st -> st.events.lastOrNull { it.kind == "user" }?.id }
     val history = remember(chatId, lastPrompt, prompts) { buildHistory(hub.store.state.value.events, prompts) }
     val ghost = if (suggestions.isEmpty() && !s.text.text.startsWith("!") && s.text.selection.end == s.text.text.length) {
@@ -143,7 +143,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
     DisposableEffect(chatId) { onDispose { hub.shell.composing.value = false } }
     val c = av
     val canTalk = SpeechRecognizer.isRecognitionAvailable(LocalContext.current)
-    val els by hub.elements.collectAsState()
+    val els by hub.elements.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(
         if (multiline || s.marks.isNotEmpty() || els.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill
     )
@@ -419,7 +419,7 @@ private fun rememberSuggestions(s: ComposerState, trigger: Trigger?, session: Se
     }
     val chatQ = chatQuery(trigger)
     LaunchedEffect(chatQ != null) { if (chatQ != null) s.hub.refreshWorkspace() }
-    val ws by s.hub.workspace.collectAsState()
+    val ws by s.hub.workspace.collectAsStateWithLifecycle()
     val files = s.files
     val ranked = remember(files, trigger?.query, trigger?.file) {
         if (trigger?.file == true && chatQ == null) rankFiles(files.orEmpty(), trigger.query) else emptyList()
@@ -507,7 +507,7 @@ private fun ComposerActions(
 ) {
     val c = av
     val text = s.text
-    val els by hub.elements.collectAsState()
+    val els by hub.elements.collectAsStateWithLifecycle()
     val typed = s.full.isNotBlank() || els.isNotEmpty()
     var talking by remember { mutableStateOf(false) }
     var dictating by remember { mutableStateOf(false) }

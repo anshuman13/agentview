@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -67,8 +67,8 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
     val (load, reload) = rememberLoad { hub.api.featureUse() }
     val days = load.data
     var span by remember { mutableStateOf(30) }
-    val on by hub.featureUse.collectAsState()
-    val hidden by hub.hiddenFeatures.collectAsState()
+    val on by hub.featureUse.collectAsStateWithLifecycle()
+    val hidden by hub.hiddenFeatures.collectAsStateWithLifecycle()
     val snackState = remember { ToastState() }
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snackState)

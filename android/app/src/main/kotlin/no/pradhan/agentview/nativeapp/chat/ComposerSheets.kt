@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.command
@@ -230,7 +230,7 @@ private fun ConnectorsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) 
 private fun FoldersSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
     val dirs = session?.dirs.orEmpty()
     val chats by hub.store.state.select { it.live }
-    val ws by hub.workspace.collectAsState()
+    val ws by hub.workspace.collectAsStateWithLifecycle()
     val choices = newChatChoices(groupByRepo(chats, ws), ws, session?.cwd).second.filter {
         it.key != null && it.key != session?.cwd && it.key !in dirs
     }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.stopTask
 import no.pradhan.agentview.nativeapp.chat.ItemRow
@@ -44,7 +44,7 @@ import no.pradhan.agentview.nativeapp.ui.select
 // One agent's report, prompt and steps (web/src/sessions/AgentsPane.tsx), and the list of the chat's sub-agents shown in the Chat sheet. Not a tab.
 @Composable
 fun AgentScreen(hub: Hub, id: String, onBack: () -> Unit, onOpenAgent: (String) -> Unit) {
-    val view by hub.transcript.view.collectAsState()
+    val view by hub.transcript.view.collectAsStateWithLifecycle()
     val cwd by hub.store.state.select { it.session?.cwd ?: "" }
     val shownId by hub.store.state.select { it.shownId }
     val agent = remember(view, id) { view.agents.firstOrNull { it.id == id } }

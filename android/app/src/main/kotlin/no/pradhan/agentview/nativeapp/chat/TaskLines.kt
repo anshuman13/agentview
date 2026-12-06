@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.chatView
@@ -58,8 +58,8 @@ import no.pradhan.agentview.nativeapp.ui.select
 @Composable
 internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenWork: (String) -> Unit) {
     val steps = shownSteps(fold, live)
-    hub.transcriptView.collectAsState().value
-    hub.chatViews.collectAsState().value
+    hub.transcriptView.collectAsStateWithLifecycle().value
+    hub.chatViews.collectAsStateWithLifecycle().value
     val view = hub.chatView()
     val thinking = if (live || foldOpen(view, "thinking")) fold.thought else ""
     if (taskLinesEmpty(fold, steps, thinking)) return

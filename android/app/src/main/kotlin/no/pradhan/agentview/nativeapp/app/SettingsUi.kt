@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.chat.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.codex.syncLine
 import no.pradhan.agentview.nativeapp.ui.CODE_FONT_SIZES
@@ -49,18 +49,18 @@ private val VIEW_META =
 // Settings (web/src/app/shell/settings/Settings.tsx): Appearance, Phone, Privacy and About groups.
 @Composable
 fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
-    val theme by hub.theme.collectAsState()
-    val transcriptView by hub.transcriptView.collectAsState()
-    val transcriptWidth by hub.transcriptWidth.collectAsState()
-    val codeFont by hub.codeFont.collectAsState()
-    val origin by hub.origin.collectAsState()
-    val notify by hub.notifyOn.collectAsState()
-    val quiet = hub.quietHours.collectAsState().value.takeIf { it in QUIET_HOURS } ?: ""
-    val granted by hub.granted.collectAsState()
-    val providers by hub.providers.collectAsState()
-    val default by hub.defaultProvider.collectAsState()
-    val analytics by hub.featureUse.collectAsState()
-    val anyHidden = hub.hiddenFeatures.collectAsState().value.isNotEmpty()
+    val theme by hub.theme.collectAsStateWithLifecycle()
+    val transcriptView by hub.transcriptView.collectAsStateWithLifecycle()
+    val transcriptWidth by hub.transcriptWidth.collectAsStateWithLifecycle()
+    val codeFont by hub.codeFont.collectAsStateWithLifecycle()
+    val origin by hub.origin.collectAsStateWithLifecycle()
+    val notify by hub.notifyOn.collectAsStateWithLifecycle()
+    val quiet = hub.quietHours.collectAsStateWithLifecycle().value.takeIf { it in QUIET_HOURS } ?: ""
+    val granted by hub.granted.collectAsStateWithLifecycle()
+    val providers by hub.providers.collectAsStateWithLifecycle()
+    val default by hub.defaultProvider.collectAsStateWithLifecycle()
+    val analytics by hub.featureUse.collectAsStateWithLifecycle()
+    val anyHidden = hub.hiddenFeatures.collectAsStateWithLifecycle().value.isNotEmpty()
     var dialog by rememberSaveable { mutableStateOf("") }
     val ctx = LocalContext.current
     val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "Unknown"
@@ -263,7 +263,7 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
 
 @Composable
 private fun CodexSyncRow(hub: Hub) {
-    val st by hub.codex.state.collectAsState()
+    val st by hub.codex.state.collectAsStateWithLifecycle()
     val now by rememberNow(true)
     ListRow("Codex", syncLine(st, now))
 }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
@@ -102,7 +102,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     var sort by rememberSaveable { mutableStateOf("value") }
     var fview by rememberSaveable { mutableStateOf(FINANCE_VIEWS[0]) }
     var symbol by rememberSaveable { mutableStateOf<String?>(null) }
-    val link by hub.financeLink.collectAsState()
+    val link by hub.financeLink.collectAsStateWithLifecycle()
     LaunchedEffect(
         link
     ) {
@@ -146,7 +146,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             }
         }
     }
-    val mine by hub.portfolio.shown.collectAsState()
+    val mine by hub.portfolio.shown.collectAsStateWithLifecycle()
     val personalShown = fview == "personal" && mine
     val (personalLoad, reloadPersonal) = rememberLoad(
         "finance-personal",
@@ -164,7 +164,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             )
         }
     }
-    val companiesView by hub.companiesView.view.collectAsState()
+    val companiesView by hub.companiesView.view.collectAsStateWithLifecycle()
     val eye = if (mine) "Hide portfolio" else "Show portfolio"
     val open = { s: String -> symbol = s }
     var searching by remember { mutableStateOf(false) }

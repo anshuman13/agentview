@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
@@ -92,8 +92,8 @@ import no.pradhan.agentview.nativeapp.ui.tinted
 fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): ChatRows {
     val live by hub.store.state.select { it.live }
     val shownId by hub.store.state.select { it.shownId }
-    val ws by hub.workspace.collectAsState()
-    val muted by hub.muted.collectAsState()
+    val ws by hub.workspace.collectAsStateWithLifecycle()
+    val muted by hub.muted.collectAsStateWithLifecycle()
     val saved = remember(ws.saved) { rowsById(ws.saved) }
     val shownCwd = live.firstOrNull { it.id == shownId }?.cwd
     val (prLoad) = rememberLoad(
@@ -174,7 +174,7 @@ class SessionDialogs {
 @Composable
 private fun NestSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
-    val chats by hub.workspace.collectAsState()
+    val chats by hub.workspace.collectAsStateWithLifecycle()
     Sheet(onDismiss, "Nest under") {
         SearchField(query, { query = it }, "Search chats")
         nestTargets(chats.saved, id, query).take(50).forEach { c ->
@@ -196,7 +196,7 @@ private fun NestSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
 @Composable
 private fun SectionSheet(hub: Hub, id: String, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
-    val chats by hub.workspace.collectAsState()
+    val chats by hub.workspace.collectAsStateWithLifecycle()
     val (list, fresh) = sectionChoices(chats.saved, chats.saved.firstOrNull { it.sessionId == id }?.section, query)
     Sheet(onDismiss, "Move to section") {
         SearchField(query, { query = it }, "Section name")

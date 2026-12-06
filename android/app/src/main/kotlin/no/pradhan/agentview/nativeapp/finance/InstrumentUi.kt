@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -183,7 +183,7 @@ private fun valueText(page: InstrumentPage): (Double) -> String = if (page.row?.
 @Composable
 private fun InstrumentPrice(hub: Hub, page: InstrumentPage) {
     var range by rememberSaveable { mutableStateOf("1Y") }
-    val log by hub.priceScale.log.collectAsState()
+    val log by hub.priceScale.log.collectAsStateWithLifecycle()
     val title = page.row?.symbol?.takeIf { it.isNotEmpty() } ?: page.key
     val n = remember(page) { instrumentNumbers(page.input(), System.currentTimeMillis()) }
     val today = localDay(System.currentTimeMillis())

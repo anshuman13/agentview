@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.LocalNotice
@@ -28,8 +28,8 @@ import no.pradhan.agentview.nativeapp.ui.av
 // A diagram full-screen: the server's diagram.html in a WebView, pinch to zoom, in the app theme. The chat stays below, so Back keeps its scroll.
 @Composable
 fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
-    val origin by hub.origin.collectAsState()
-    val dark = when (hub.theme.collectAsState().value) { "dark" -> true
+    val origin by hub.origin.collectAsStateWithLifecycle()
+    val dark = when (hub.theme.collectAsStateWithLifecycle().value) { "dark" -> true
         "light" -> false
         else -> isSystemInDarkTheme() }
     val clip = LocalClipboardManager.current

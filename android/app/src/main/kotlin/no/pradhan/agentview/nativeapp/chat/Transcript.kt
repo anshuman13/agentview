@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -147,7 +147,7 @@ fun Transcript(
     }
     DisposableEffect(chatId) { onDispose { hub.leftChat(chatId) } }
     val listState = rememberSaveable(chatId, saver = LazyListState.Saver) { LazyListState() }
-    val loading by hub.loadingEarlier.collectAsState()
+    val loading by hub.loadingEarlier.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val stick = rememberSaveable(chatId) { mutableStateOf(true) }
     val atBottom by remember {
@@ -184,7 +184,7 @@ fun Transcript(
         )
     }
 
-    val width by hub.transcriptWidth.collectAsState()
+    val width by hub.transcriptWidth.collectAsStateWithLifecycle()
     BoxWithConstraints(modifier) {
         val side = maxOf(Tokens.listPad, (maxWidth - if (width == "wide") WIDE_MAX else Tokens.pageMax) / 2)
         LazyColumn(

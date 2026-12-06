@@ -17,7 +17,8 @@ import java.io.File
  * - the old spacing tokens sp1/sp3/sp5/sp7 appear only in the generated ui/Tokens.kt;
  * - server calls (hub.api. or "/api/) live in net/, app/Hub*.kt and *Api.kt files;
  * - suspend calls use attempt, not runCatching, which would swallow cancellation;
- * - net/ and ui/ sit below the features and import none of them.
+ * - net/ and ui/ sit below the features and import none of them;
+ * - flows are collected with collectAsStateWithLifecycle, which stops when the app is in the background.
  * Existing violations sit in src/test/resources/enforce-baseline.json (file -> rule -> count); the test fails when a
  * count rises, a new file or rule appears, or a count falls without the baseline being lowered, so it only shrinks.
  */
@@ -33,6 +34,7 @@ class EnforceTest {
         """^\s*import\s+no\.pradhan\.agentview\.nativeapp\.(?:app|chat|codex|ops|sessions|workspace|finance|travel)\."""
     )
     private val swallowedCancel = Regex("""\brunCatching \{ (?:hub\.api|api|writes)\.""")
+    private val collectAsState = Regex("""\bcollectAsState\(""")
 
     /** One rule: the files it applies to (path relative to nativeapp/) and its violations in one line. */
     private class Rule(val name: String, val applies: (String) -> Boolean, val count: (String) -> Int)
@@ -59,6 +61,7 @@ class EnforceTest {
         Rule("server-call", notApi) { serverCall.findAll(it).count() },
         Rule("swallowed-cancel", { true }) { swallowedCancel.findAll(it).count() },
         Rule("package-direction", netOrUi) { lineHas(featureImport.containsMatchIn(it)) },
+        Rule("collect-as-state", { true }) { collectAsState.findAll(it).count() },
     )
 
     /** Rule counts for one Kotlin source at [path]; line comments are ignored. */
@@ -112,11 +115,13 @@ class EnforceTest {
             val b = 14.sp; val c = Tokens.sp4; val d = x.dp; val e = Tokens.sp3; val f = Tokens.sp12
             val g = hub.api.get("/api/repos"); val h = myhub.api.x
             runCatching { writes.send(x) }; runCatching { parse(x) }
+            val i by flow.collectAsState(); val j by flow.collectAsStateWithLifecycle()
             import no.pradhan.agentview.nativeapp.chat.ROW_WINDOW
             import no.pradhan.agentview.nativeapp.net.Api
         """.trimIndent()
         assertEquals(
             mapOf(
+                "collect-as-state" to 1,
                 "material3-import" to 1,
                 "old-space-token" to 1,
                 "raw-dp" to 2,
@@ -127,11 +132,17 @@ class EnforceTest {
             scan("chat/Sample.kt", code)
         )
         assertEquals(
-            mapOf("old-space-token" to 1, "package-direction" to 1, "server-call" to 2, "swallowed-cancel" to 1),
+            mapOf(
+                "collect-as-state" to 1,
+                "old-space-token" to 1,
+                "package-direction" to 1,
+                "server-call" to 2,
+                "swallowed-cancel" to 1,
+            ),
             scan("ui/Sample.kt", code)
         )
         assertEquals(
-            mapOf("package-direction" to 1, "server-call" to 2, "swallowed-cancel" to 1),
+            mapOf("collect-as-state" to 1, "package-direction" to 1, "server-call" to 2, "swallowed-cancel" to 1),
             scan("ui/Tokens.kt", code)
         )
         assertEquals(1, scan("net/Sample.kt", code)["package-direction"])

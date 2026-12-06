@@ -2,11 +2,11 @@ package no.pradhan.agentview.nativeapp.workspace
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.dismissFinding
 import no.pradhan.agentview.nativeapp.app.reviewFindings
@@ -32,7 +32,7 @@ import no.pradhan.agentview.nativeapp.ui.select
 @Composable
 fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
     val cwd by hub.store.state.select { it.session?.cwd }
-    val all by hub.findings.collectAsState()
+    val all by hub.findings.collectAsStateWithLifecycle()
     LaunchedEffect(target, cwd) { runCatching { hub.reviewFindings(target) }.onSuccess { hub.setFindings(target, it) } }
     val review = all[target] ?: return
     val showFixAll = review.findings.size > 1 && !hub.readOnly

@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +31,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -173,7 +173,7 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
             ) { endedPoints(st.items, st.meetings, now) }.forEach { hub.codex.update(it, mapOf("status" to RAISED)) }
         }
     }
-    val origin by hub.origin.collectAsState()
+    val origin by hub.origin.collectAsStateWithLifecycle()
     WhileStarted(origin) {
         while (true) {
             now = System.currentTimeMillis()
@@ -194,18 +194,18 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
 // The Codex tab (web/src/codex): Overview and Tasks of the work profile, the personal profile or both, with Goals, Search and tag pages.
 @Composable
 fun CodexScreen(hub: Hub) {
-    val st by hub.codex.state.collectAsState()
-    val filterKey by hub.codexFilter.collectAsState()
+    val st by hub.codex.state.collectAsStateWithLifecycle()
+    val filterKey by hub.codexFilter.collectAsStateWithLifecycle()
     val profile = filterKey.takeIf { it != "all" }
     val nav = rememberCodexNav(remember(hub) { PrefsKeyValue(hub.prefs) })
-    val addRequest by hub.shell.addTask.collectAsState()
+    val addRequest by hub.shell.addTask.collectAsStateWithLifecycle()
     LaunchedEffect(addRequest) {
         if (addRequest) {
             nav.adding = true
             hub.shell.addTask.value = false
         }
     }
-    val routeRequest by hub.shell.codexRoute.collectAsState()
+    val routeRequest by hub.shell.codexRoute.collectAsStateWithLifecycle()
     LaunchedEffect(
         routeRequest
     ) {
@@ -581,7 +581,7 @@ private fun CodexSheetsHost(
     chatText?.let { text ->
         val live by hub.store.state.select { it.live }
         val sessionCwd by hub.store.state.select { it.session?.cwd }
-        val ws by hub.workspace.collectAsState()
+        val ws by hub.workspace.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { hub.refreshWorkspace() }
         val (here, choices) = newChatChoices(groupByRepo(live, ws), ws, sessionCwd)
         NewChatSheet(hub, null, choices, onDismiss = { chatText = null }, initial = here, text = text)
@@ -595,7 +595,7 @@ private fun CodexSheetsHost(
         }
     }
     if (nav.needsOpen) {
-        val view by hub.needed.collectAsState()
+        val view by hub.needed.collectAsStateWithLifecycle()
         NeedsSheet(
             view.list, view.queue,
             ignoredToday(

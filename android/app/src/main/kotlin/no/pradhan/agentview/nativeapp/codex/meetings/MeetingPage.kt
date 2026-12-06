@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
@@ -134,7 +134,7 @@ private fun rememberMeetingFolds(key: String, said: String?) = MeetingFolds(
 private fun rememberPrep(c: MeetingCtx, state: MState): PrepData? {
     val st = c.st
     val m = c.m
-    val resolved by c.hub.resolvedQuestions.collectAsState()
+    val resolved by c.hub.resolvedQuestions.collectAsStateWithLifecycle()
     return remember(st.meetings, st.items, st.facts, st.chats, st.briefs, m.key, c.now / 60_000, resolved) {
         if ((state == MState.Upcoming || state == MState.Live) && !isSolo(m)) {
             val prior = priorWith(m, st.meetings, st.items)

@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.update
 import no.pradhan.agentview.nativeapp.app.AgentGroup
 import no.pradhan.agentview.nativeapp.app.DeepLink
@@ -87,8 +87,8 @@ import no.pradhan.agentview.nativeapp.ui.select
 
 @Composable
 fun AskBar(hub: Hub, st: CodexState, profile: String?) {
-    val text by hub.codexDraft.collectAsState()
-    val uploading by hub.codexUploads.collectAsState()
+    val text by hub.codexDraft.collectAsStateWithLifecycle()
+    val uploading by hub.codexUploads.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val guess = profile ?: picked ?: remember(text, st.meetings) { guessProfile(text, st.meetings, hub.codexProfile) }
     val send = {
@@ -155,7 +155,7 @@ private class OverviewData(val profile: String?, val s: Split, val mt: Meetings,
 private fun rememberOverviewData(hub: Hub, st: CodexState, profile: String?, now: Long): OverviewData {
     val s = remember(st.items, profile, now / 60_000) { split(st.items, profile, now) }
     val mt = remember(st.meetings, profile, now / 60_000) { meetingsOf(st.meetings, profile, now) }
-    val needsView by hub.needed.collectAsState()
+    val needsView by hub.needed.collectAsStateWithLifecycle()
     val needs = needsView.list
     val today = remember(s, mt, st.meetings) {
         overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now, st.meetings)

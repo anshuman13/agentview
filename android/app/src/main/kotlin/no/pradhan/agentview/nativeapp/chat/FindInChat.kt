@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.loadEarlier
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
@@ -83,7 +83,7 @@ fun findLabel(cur: Int, count: Int, earlier: Int) =
 fun FindBar(hub: Hub, events: List<ChatEvent>, earlier: Int, request: FindRequest?, onClose: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var cur by remember { mutableStateOf(0) }
-    val loading by hub.loadingEarlier.collectAsState()
+    val loading by hub.loadingEarlier.collectAsStateWithLifecycle()
     var from by remember { mutableStateOf<FindRequest?>(null) }
     val hits = remember(events, query, from) { findInChat(events, query, from?.takeIf { it.query == query }?.at) }
     val at = cur.coerceIn(0, maxOf(hits.size - 1, 0))

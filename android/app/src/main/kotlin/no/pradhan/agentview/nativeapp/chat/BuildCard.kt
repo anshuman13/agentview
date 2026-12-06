@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
@@ -35,7 +35,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 // web BuildCard.tsx: a build the agent started with start_build, with its spec, state, task and last round, and Open for the build chat.
 @Composable
 internal fun BuildCard(hub: Hub, it: Item.Step) {
-    val state by hub.store.state.collectAsState()
+    val state by hub.store.state.collectAsStateWithLifecycle()
     val sessionId = state.session?.sessionId
     val index = state.events.filter { e -> e.kind == "tool_use" && e.name == BUILD_TOOL }.indexOfFirst { e -> e.id == it.use.id }.coerceAtLeast(
         0

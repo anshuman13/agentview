@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -12,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -25,7 +25,7 @@ import kotlin.coroutines.cancellation.CancellationException
 fun <T, R> StateFlow<T>.select(vararg keys: Any?, pick: (T) -> R): State<R> {
     val flow = remember(this, *keys) { map(pick).distinctUntilChanged() }
     val initial = remember(this, *keys) { pick(value) }
-    return flow.collectAsState(initial)
+    return flow.collectAsStateWithLifecycle(initial)
 }
 
 // Runs `block` while the app is in the foreground, and again after each return to it.

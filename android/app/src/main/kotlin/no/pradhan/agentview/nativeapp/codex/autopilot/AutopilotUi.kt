@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.chat.s
 import no.pradhan.agentview.nativeapp.codex.CodexState
@@ -66,7 +66,7 @@ private class Autopilot(val ops: AutopilotOps) {
 
 @Composable
 private fun rememberAutopilot(hub: Hub): Autopilot {
-    val origin by hub.origin.collectAsState()
+    val origin by hub.origin.collectAsStateWithLifecycle()
     val model = remember(hub, origin) { Autopilot(AutopilotOps(hub.api, hub.writes)) }
     LaunchedEffect(model) { model.load() }
     return model

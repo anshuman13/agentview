@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
@@ -79,7 +79,7 @@ import no.pradhan.agentview.nativeapp.ui.select
 fun SessionsScreen(hub: Hub, onOpen: () -> Unit) {
     val live by hub.store.state.select { it.live }
     val sessionCwd by hub.store.state.select { it.session?.cwd }
-    val ws by hub.workspace.collectAsState()
+    val ws by hub.workspace.collectAsStateWithLifecycle()
     val filters = rememberSessionsFilters()
     var newChat by remember { mutableStateOf<RepoChoice?>(null) }
     val dialogs = remember { SessionDialogs() }
@@ -90,7 +90,7 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit) {
     val hits = rememberMessageHits(hub, filters.filter)
     val rows = rememberChatRows(hub, dialogs, onOpen)
     // Every folder unfiltered, only for a repo page or the New chat sheet: the list groups its own.
-    val segment by hub.chatSegment.collectAsState()
+    val segment by hub.chatSegment.collectAsStateWithLifecycle()
     val everyGroup = remember(live, ws) { groupByRepo(live, ws) }
     var taken by remember(
         filters.filter,
@@ -240,8 +240,8 @@ private fun AllSessions(
     val hub = rows.hub
     val live = rows.live
     val ws = rows.ws
-    val connected by hub.connected.collectAsState()
-    val segment by hub.chatSegment.collectAsState()
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    val segment by hub.chatSegment.collectAsStateWithLifecycle()
     val filter = filters.filter
     val all = remember(live, ws, filter, held) { groupByRepo(live, ws, filter, held) }
     val groups = remember(all, segment) { all.filter { segmentOf(it.key) == segment } }
@@ -375,7 +375,7 @@ private fun SessionsList(
             live = rows.live
         )
     }
-    val bin by rows.hub.bin.collectAsState()
+    val bin by rows.hub.bin.collectAsStateWithLifecycle()
     var binOpen by remember { mutableStateOf(false) }
     var emptying by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<BinnedSession?>(null) }

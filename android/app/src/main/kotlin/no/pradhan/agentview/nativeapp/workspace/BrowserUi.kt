@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.devServers
@@ -80,7 +80,7 @@ private fun decodeFrame(data: String) = runCatching {
 
 @Composable
 private fun rememberChromeSocket(hub: Hub, view: ChromeView): LiveSocket {
-    val origin by hub.origin.collectAsState()
+    val origin by hub.origin.collectAsStateWithLifecycle()
     val socket = remember(origin) {
         val main = Handler(Looper.getMainLooper())
         LiveSocket(hub.client, "${wsOrigin(origin)}/ws?chrome", onText = { text ->

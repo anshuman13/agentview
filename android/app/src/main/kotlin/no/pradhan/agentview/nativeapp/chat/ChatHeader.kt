@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.chatView
@@ -71,7 +71,7 @@ internal fun ChatHeader(
     onChats: (() -> Unit)?,
     onReview: () -> Unit
 ) {
-    val ws by hub.workspace.collectAsState()
+    val ws by hub.workspace.collectAsStateWithLifecycle()
     var newChat by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().height(Tokens.tabbarH).padding(horizontal = Tokens.sp2),
@@ -133,7 +133,7 @@ internal fun ChatHeader(
 @Composable
 private fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     val chats by hub.store.state.select { it.live }
-    val ws by hub.workspace.collectAsState()
+    val ws by hub.workspace.collectAsStateWithLifecycle()
     val (here, choices) = newChatChoices(groupByRepo(chats, ws), ws, cwd)
     NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
 }
@@ -256,8 +256,8 @@ private fun ChatMenu(
         }
         val view =
             run {
-                hub.transcriptView.collectAsState().value
-                hub.chatViews.collectAsState().value
+                hub.transcriptView.collectAsStateWithLifecycle().value
+                hub.chatViews.collectAsStateWithLifecycle().value
                 hub.chatView(live.id)
             }
         var views by remember { mutableStateOf(false) }

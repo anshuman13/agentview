@@ -2,13 +2,13 @@ package no.pradhan.agentview.nativeapp.chat
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.Hub
@@ -46,20 +46,20 @@ fun NewChatSheet(
     initial: String? = null,
     text: ((String?) -> String)? = null
 ) {
-    val providers by hub.providers.collectAsState()
-    val default by hub.defaultProvider.collectAsState()
+    val providers by hub.providers.collectAsStateWithLifecycle()
+    val default by hub.defaultProvider.collectAsStateWithLifecycle()
     var picked by remember { mutableStateOf<ProviderOption?>(null) }
     val provider = picked ?: providers.firstOrNull {
         it.id == default && it.enabled
     } ?: providers.firstOrNull { it.enabled }
     val group = modelGroup(provider?.id ?: default, providers)
-    val models by hub.modelsOf(group).collectAsState()
+    val models by hub.modelsOf(group).collectAsStateWithLifecycle()
     var repo by remember { mutableStateOf(repoKey ?: initial) }
     var allRepos by remember { mutableStateOf(false) }
     var model by remember(models, group) { mutableStateOf(startModel(models, hub.lastModel(group))) }
     var startMode by remember { mutableStateOf(START_MODES.first()) }
     val live by hub.store.state.select { it.live }
-    val ws by hub.workspace.collectAsState()
+    val ws by hub.workspace.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val start = {
         val (draft, first) = startTexts(startMode, text?.invoke(repo))

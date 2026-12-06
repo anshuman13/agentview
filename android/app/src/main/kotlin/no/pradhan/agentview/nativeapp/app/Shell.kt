@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -168,8 +168,8 @@ private fun NavHostController.goTab(route: String) {
 
 @Composable
 private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
-    val notice by hub.notice.collectAsState()
-    val link by hub.link.collectAsState()
+    val notice by hub.notice.collectAsStateWithLifecycle()
+    val link by hub.link.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
     LaunchedEffect(notice) {
@@ -221,7 +221,7 @@ private fun rememberDests(
     onMore: (Boolean) -> Unit
 ): List<Dest> {
     val shownPending by hub.store.state.select { s -> s.live.firstOrNull { it.id == s.shownId }?.pending ?: 0 }
-    val counts by hub.counts.collectAsState()
+    val counts by hub.counts.collectAsStateWithLifecycle()
     val inAgent = isAgent(route)
     return Tab.entries.map { t ->
         val badge = when (t) {
@@ -418,16 +418,16 @@ fun App(hub: Hub) {
     val nav = rememberNavController()
     val snack = remember { ToastState() }
     val notify = remember(hub) { { text: String -> hub.notice.value = text } }
-    val connected by hub.connected.collectAsState()
-    val shared by hub.shared.collectAsState()
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    val shared by hub.shared.collectAsStateWithLifecycle()
     var more by rememberSaveable { mutableStateOf(false) }
     AppEffects(hub, nav, snack)
     val banner = rememberOfflineBanner(connected)
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val width = LocalConfiguration.current.screenWidthDp
     val rail = width >= RAIL_MIN_DP
-    val navHidden by hub.shell.navHidden.collectAsState()
-    val composing by hub.shell.composing.collectAsState()
+    val navHidden by hub.shell.navHidden.collectAsStateWithLifecycle()
+    val composing by hub.shell.composing.collectAsStateWithLifecycle()
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
     var barHeight by remember { mutableIntStateOf(0) }
     var barUnderKeyboard by remember { mutableStateOf(false) }
@@ -475,8 +475,8 @@ fun App(hub: Hub) {
     shared?.let { ShareSheet(hub, it) }
     if (more) {
         MoreSheet(
-            hub.deploy.collectAsState().value,
-            hub.hiddenFeatures.collectAsState().value,
+            hub.deploy.collectAsStateWithLifecycle().value,
+            hub.hiddenFeatures.collectAsStateWithLifecycle().value,
             { more = false }
         ) { r ->
             more = false
@@ -511,7 +511,7 @@ private fun OfflineBanner(onRetry: () -> Unit) {
 
 @Composable
 private fun RestartBanner(hub: Hub) {
-    val restart by hub.restart.collectAsState()
+    val restart by hub.restart.collectAsStateWithLifecycle()
     val busy by hub.store.state.select { busyChats(it.live) }
     val r = restart ?: return
     Row(

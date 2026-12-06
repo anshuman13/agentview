@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.refreshWorkspace
 import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
@@ -189,7 +189,7 @@ internal fun JobScheduleSheet(actions: TaskActions, j: Row, onDismiss: () -> Uni
 // JobTools of web/src/codex/jobs/JobParts.tsx: Chrome, each MCP server, then any other saved entry; a tap adds or removes it.
 @Composable
 internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Boolean, onDismiss: () -> Unit) {
-    val groups by hub.mcpGroups.collectAsState()
+    val groups by hub.mcpGroups.collectAsStateWithLifecycle()
     val tools = j.str("tools") ?: ""
     val picked = toolIds(tools)
     val toggle = { id: String -> hub.codex.update(j, mapOf("tools" to toggleConnector(tools, id).ifEmpty { null })) }
@@ -230,7 +230,7 @@ internal fun JobToolsSheet(hub: Hub, j: Row, probe: List<McpServer>?, failed: Bo
 // JobRepo of web/src/codex/jobs/JobParts.tsx: the main checkouts by name, then None; a tap sets the job's repo.
 @Composable
 internal fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
-    val ws by hub.workspace.collectAsState()
+    val ws by hub.workspace.collectAsStateWithLifecycle()
     val repos = remember(ws.repos) { ws.repos.filter { it.branch.isNotEmpty() }.sortedBy { it.name.lowercase() } }
     val set = { repo: String? ->
         hub.codex.update(j, mapOf("repo" to repo))
@@ -285,7 +285,7 @@ internal fun JobAccountSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
 @Composable
 internal fun JobProviderSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     val current = jobProvider(j)
-    val providers by hub.providers.collectAsState()
+    val providers by hub.providers.collectAsStateWithLifecycle()
     val set = { p: String ->
         hub.codex.update(j, mapOf("provider" to p.takeIf { it != "claude" }))
         onDismiss()

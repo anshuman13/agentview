@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
@@ -102,7 +102,7 @@ fun StockScreen(
         hub.finance.stock(symbol)
     }
     var range by rememberSaveable { mutableStateOf("1Y") }
-    val log by hub.priceScale.log.collectAsState()
+    val log by hub.priceScale.log.collectAsStateWithLifecycle()
     val stock = load.data
     var watching by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.newTerminal
 import no.pradhan.agentview.nativeapp.app.terminals
@@ -62,7 +62,7 @@ fun TerminalScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad(chat) { hub.terminals() }
     val tabs = load.data ?: emptyList()
     var active by rememberSaveable(chat) { mutableStateOf("") }
-    val want by hub.termId.collectAsState()
+    val want by hub.termId.collectAsStateWithLifecycle()
     LaunchedEffect(want) {
         want?.let { w ->
             active = w
@@ -115,7 +115,7 @@ fun TerminalScreen(hub: Hub, onBack: () -> Unit) {
 private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
     val screen = remember(id) { TermScreen() }
     var version by remember(id) { mutableIntStateOf(0) }
-    val origin by hub.origin.collectAsState()
+    val origin by hub.origin.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     val follow = remember(id) { booleanArrayOf(true) }
     val socket = remember(id, origin) {

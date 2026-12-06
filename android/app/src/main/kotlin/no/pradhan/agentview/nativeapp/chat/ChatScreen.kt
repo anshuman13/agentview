@@ -11,13 +11,13 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.gitStatus
 import no.pradhan.agentview.nativeapp.app.pulls
@@ -93,10 +93,10 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
     val earlier by store.select { it.earlier }
     val settled by store.select { it.settled }
     val hasEvents by store.select { it.events.isNotEmpty() }
-    val feed by hub.transcript.view.collectAsState()
+    val feed by hub.transcript.view.collectAsStateWithLifecycle()
     val view = if (feed.chat == shownId) feed else ChatView.EMPTY
-    val connected by hub.connected.collectAsState()
-    val queued by hub.outbox.items.collectAsState()
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    val queued by hub.outbox.items.collectAsStateWithLifecycle()
     val live = rememberShownChat(hub, hasEvents)
     if (live == null) {
         Column(Modifier.fillMaxSize()) {
@@ -106,9 +106,9 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
         return
     }
     val panels = remember { ChatPanels() }
-    val ws by hub.workspace.collectAsState()
+    val ws by hub.workspace.collectAsStateWithLifecycle()
     val root = remember(ws.saved, live.sessionId) { rowsById(ws.saved).rowId(live.sessionId) }
-    val request = hub.findRequest.collectAsState().value?.takeIf {
+    val request = hub.findRequest.collectAsStateWithLifecycle().value?.takeIf {
         settled && view.events.isNotEmpty() && (it.sessionId == live.sessionId || it.sessionId == root)
     }
     val subFind = request?.takeIf { it.sub != null && it.sub != live.sessionId }
@@ -244,7 +244,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
 private fun rememberShownChat(hub: Hub, hasEvents: Boolean): LiveChat? {
     val shown by hub.store.state.select { st -> st.live.firstOrNull { it.id == st.shownId } }
     val shownId by hub.store.state.select { it.shownId }
-    val connected by hub.connected.collectAsState()
+    val connected by hub.connected.collectAsStateWithLifecycle()
     val cached = shownId.isNotEmpty() && hasEvents
     return shown ?: if (cached && !connected) LiveChat(shownId, remember(shownId) { hub.savedTitle(shownId) }) else null
 }
