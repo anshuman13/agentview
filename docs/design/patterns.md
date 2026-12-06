@@ -62,6 +62,45 @@ example: undo-snack
 example: confirm-reversible
 ```
 
+## Validation
+- Validate on submit. After a failed submit, a field is checked again on blur, and a field that is still invalid is
+  checked as the user types, so the error goes away as soon as it is fixed.
+- One error per field, in the field's hint (FieldFrame sets `aria-describedby`). Never a live region for field errors.
+
+```do
+Name is required (shown after Save)
+```
+
+```dont
+Name is required (shown on the first keystroke)
+```
+
+## Saving
+- Switch, SegmentedControl and a single Select save at once; there is no Save button for them.
+- Text fields save on Enter or with an explicit Save. A form has one Save, enabled at rest; pressing it with invalid
+  input shows the errors instead of doing nothing.
+- A failed save keeps the input as typed and says so in one line with Retry (see Errors).
+
+```do
+One Save, enabled, at the end of the form
+```
+
+```dont
+Save greyed out until every field is valid
+```
+
+## Toolbar actions
+- A header or row shows at most 3 icon actions; the rest go in More (Toolbar does this). Pick the 3 most used, keep
+  their order stable, and use existing codicons.
+
+```do
+Refresh, New, Filter, More
+```
+
+```dont
+Refresh, New, Filter, Collapse, Sort, Settings
+```
+
 ## Offline and degraded
 - When the server connection drops, the status bar shows one "Reconnecting" item with the spinning loading icon in
   place of the turn state. Nothing else announces it: no Banner, no error fill, no dialog.

@@ -24,6 +24,20 @@ example: two-sizes
 example: many-sizes
 ```
 
+## Message chrome
+- In a chat bubble only the message body uses `--text-reading`. Meta lines (queued, time, sender, state) are
+  `--text-small` `--fg-muted`.
+- Inline actions in a bubble ("Send now", "Edit") are small ghost Buttons that start on the text edge, never raw
+  links or full-size buttons.
+
+```do
+Queued · Send now (12px muted, ghost button)
+```
+
+```dont
+Queued, Send now (15px reading size, raw link)
+```
+
 ## Text colour
 - Text is `--fg` or `--fg-muted`. Muted is for descriptions and meta, never for the only label of a control.
 - Accent text (`--accent-text`, `--link`) only on things that act.

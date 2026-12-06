@@ -481,14 +481,14 @@ What the hub produced about a period: the day digest, the morning brief, the awa
 The day at a glance: what is next, what needs me, what is running, what is left today, in that order. The title is
 16px 600 with no area tile; one FilterBar row and a TokenField search sit under it. A block with nothing in it is not
 rendered. Needs you is one row with a count that opens a Dialog of asks, meetings and replies; Today lists the rest
-of today's meetings and the open tasks due today or overdue, seven rows, then "Show all N". Ask rows keep their main
-action always shown after the row, in one hover colour.
+of today's meetings and the open tasks due today or overdue, seven rows, then "Show all N". Ask rows show their
+state at rest and their actions on hover or keyboard focus in the same place, like every row.
 
 ### Page shell
 Codex pages and the Deploy, MCP and GitHub lists are `.wk` > `.wk-scroll` > `.mt-page` on `--surf-bg` and add no
 wrapper, padding or background of their own. The workbench is the 48px activity bar, the sidebar on `--surf-sidebar`
 with 4px sashes, the editor on `--surf-bg` and the 22px status bar; in Tauri a 35px title bar holds the traffic
-lights. Below 700px wide the sidebar folds.
+lights. Min sizes and narrow widths are in [Layout](design/layout.md#min-sizes-and-overflow).
 
 ### Status language and writing
 See [Voice and tone](design/voice.md).
