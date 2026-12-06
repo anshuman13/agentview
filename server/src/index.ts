@@ -20,7 +20,7 @@ import { startBackupPull } from './integrations/backupPull.js';
 import { startSelfUpdate } from './integrations/selfUpdate.js';
 import { startFinanceSync } from './integrations/financeSync.js';
 import { startSampler } from './usage/sampler.js';
-import { peerMacs, thisMac } from './http/macs.js';
+import { peerMacs } from './http/macs.js';
 import type { AttentionItem, ClientMessage, ServerMessage } from '../../shared/protocol.js';
 import type { HostLine } from './socket.js';
 import { Ring, frame } from './http/stream.js';
@@ -219,7 +219,6 @@ const { dispatch } = createRoutes({
   attentionSources,
   serveWeb,
   allowedPeer,
-  thisMac,
   networkInterfaces: os.networkInterfaces,
   PORT,
   APK,

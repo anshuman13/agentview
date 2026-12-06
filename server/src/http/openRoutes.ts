@@ -21,7 +21,7 @@ import { pageBefore } from '../session/eventLog.js';
 import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
-import { otherMacs } from './macs.js';
+import { macLabel, otherMacs, validMacLabel } from './macs.js';
 import { desktopApp, selfUpdate } from '../integrations/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
 import {
@@ -399,9 +399,9 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'ANY /api/mcp/groups': entry(() => mcpGroups()),
     'POST /api/settings': entry(
       async ({ body }) => {
-        const { defaultProvider, featureUse, hiddenFeatures } = body;
-        if (defaultProvider === undefined && featureUse === undefined && hiddenFeatures === undefined)
-          return failed(400, 'defaultProvider, featureUse or hiddenFeatures is required');
+        const { defaultProvider, featureUse, hiddenFeatures, macLabel } = body;
+        if ([defaultProvider, featureUse, hiddenFeatures, macLabel].every((v) => v === undefined))
+          return failed(400, 'defaultProvider, featureUse, hiddenFeatures or macLabel is required');
         if (defaultProvider !== undefined && !isProvider(defaultProvider))
           return failed(400, 'defaultProvider is not a provider');
         if (featureUse !== undefined && typeof featureUse !== 'boolean')
@@ -411,16 +411,24 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           !(Array.isArray(hiddenFeatures) && hiddenFeatures.every((id) => typeof id === 'string'))
         )
           return failed(400, 'hiddenFeatures is not a list of strings');
+        if (macLabel !== undefined && !validMacLabel(macLabel))
+          return failed(400, 'macLabel must be text of at most 64 characters with no line breaks');
         await saveSettings({
           ...loadSettings(),
           ...(defaultProvider !== undefined && { defaultProvider }),
           ...(featureUse !== undefined && { featureUse }),
           ...(hiddenFeatures !== undefined && { hiddenFeatures: hideableIds(hiddenFeatures) }),
+          ...(macLabel !== undefined && { macLabel: macLabel.trim() }),
         });
         if (featureUse === false) await clearFeatureUse();
         return { ...publicSettings(), providers: await providerOptions() };
       },
-      z.object({ defaultProvider: z.unknown(), featureUse: z.unknown(), hiddenFeatures: z.unknown() }),
+      z.object({
+        defaultProvider: z.unknown(),
+        featureUse: z.unknown(),
+        hiddenFeatures: z.unknown(),
+        macLabel: z.unknown(),
+      }),
     ),
     'POST /api/client-error': entry(
       ({ body }) => {
@@ -493,7 +501,7 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         .map((a) => a!.address);
       const running = [...d.chats().values()].filter((c) => c.running).length;
       const { macs, problem } = url.searchParams.has('peer') ? { macs: [] } : await otherMacs(port, ip);
-      return { hostname: d.thisMac, urls: ips.map((ip) => `http://${ip}:${port}`), running, macs, netbird: problem };
+      return { hostname: macLabel(), urls: ips.map((ip) => `http://${ip}:${port}`), running, macs, netbird: problem };
     }),
     'POST /api/focus': entry(
       ({ body }) => {

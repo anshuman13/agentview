@@ -19,7 +19,6 @@ export type RouteDeps = {
   attentionSources: (extra?: string[]) => Sources;
   serveWeb: (req: Request, url: URL) => Promise<Response | null>;
   allowedPeer: (addr?: string) => boolean;
-  thisMac: string;
   networkInterfaces: typeof os.networkInterfaces;
   PORT: number;
   APK: string;

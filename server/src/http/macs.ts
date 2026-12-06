@@ -1,6 +1,7 @@
 import os from 'node:os';
 import { execSync } from '../../../shared/node/exec.js';
 import { canon, netbirdStatus, type NetbirdStatus } from '../../../shared/node/access.js';
+import { loadSettings, type Settings } from '../settings.js';
 
 export type Mac = { name: string; url: string; running: number; self: boolean };
 
@@ -23,6 +24,14 @@ export const thisMac = (() => {
     return macName(os.hostname());
   }
 })();
+
+// The name this Mac answers with: the label from settings, read on each call so a change shows at once, else the hostname.
+export const macLabel = (s: Settings = loadSettings()) =>
+  (typeof s.macLabel === 'string' && s.macLabel.trim()) || thisMac;
+
+// A label is a string of at most 64 characters after trimming, with no control characters; empty clears it.
+export const validMacLabel = (v: unknown): v is string =>
+  typeof v === 'string' && v.trim().length <= 64 && !/\p{Cc}/u.test(v);
 
 type Found = { name: string; url: string; running: number; ips: string[] };
 

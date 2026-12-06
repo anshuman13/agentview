@@ -151,6 +151,8 @@ export type PublicSettings = {
   defaultProvider?: Provider;
   featureUse?: boolean;
   hiddenFeatures?: string[];
+  // The name this Mac shows instead of its hostname; empty uses the hostname.
+  macLabel?: string;
 };
 
 // What runs a chat: the Claude login, Claude Code on OpenRouter models, or the Codex CLI on a ChatGPT plan.

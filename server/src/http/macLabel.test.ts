@@ -1,0 +1,59 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'bun:test';
+import { EMPTY_SETTINGS, SETTINGS_FILE, loadSettings, saveSettings } from '../settings.js';
+import { thisMac } from './macs.js';
+import { systemRoutes } from './openRoutes.js';
+import type { Ctx, RouteDeps } from './routeTypes.js';
+
+const routes = systemRoutes({
+  networkInterfaces: () => ({}),
+  chats: () => new Map(),
+  allowedPeer: () => false,
+  PORT: 7777,
+} as unknown as RouteDeps);
+
+const connect = async () =>
+  (
+    (await routes['ANY /api/connect'].run({
+      req: new Request('http://localhost:7777/api/connect?peer=1'),
+      url: new URL('http://localhost:7777/api/connect?peer=1'),
+      ip: '127.0.0.1',
+    } as unknown as Ctx)) as { hostname: string }
+  ).hostname;
+
+const post = (macLabel: unknown) =>
+  routes['POST /api/settings'].run({ body: { macLabel } } as Ctx) as Promise<{ status?: number; macLabel?: string }>;
+
+describe('Mac label', () => {
+  afterEach(() => saveSettings({ ...loadSettings(), macLabel: '' }));
+
+  it('defaults to empty, also for a settings file without the field', () => {
+    expect(EMPTY_SETTINGS.macLabel).toBe('');
+    const saved = readFileSync(SETTINGS_FILE, 'utf8');
+    writeFileSync(SETTINGS_FILE, JSON.stringify({ owner: 'x' }));
+    expect(loadSettings().macLabel).toBe('');
+    writeFileSync(SETTINGS_FILE, saved);
+  });
+
+  it('connect answers the trimmed label, read on each request, and the hostname once cleared', async () => {
+    await saveSettings({ ...loadSettings(), macLabel: '  Studio  ' });
+    expect(await connect()).toBe('Studio');
+    await saveSettings({ ...loadSettings(), macLabel: 'Desk' });
+    expect(await connect()).toBe('Desk');
+    await saveSettings({ ...loadSettings(), macLabel: '' });
+    expect(await connect()).toBe(thisMac);
+  });
+
+  it('saves up to 64 characters trimmed, clears on empty, refuses the rest without writing', async () => {
+    const max = 'a'.repeat(64);
+    expect(await post(` ${max} `)).toMatchObject({ macLabel: max });
+    expect(loadSettings().macLabel).toBe(max);
+    const before = readFileSync(SETTINGS_FILE, 'utf8');
+    for (const bad of ['a'.repeat(65), 'two\nlines', 42, null]) {
+      expect(await post(bad)).toMatchObject({ status: 400 });
+      expect(readFileSync(SETTINGS_FILE, 'utf8')).toBe(before);
+    }
+    expect(await post('')).toMatchObject({ macLabel: '' });
+    expect(await connect()).toBe(thisMac);
+  });
+});

@@ -13,6 +13,7 @@ export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.home
 // service; empty turns Deploy off. accountLabels: names for the Claude accounts. roots: the folders holding repos.
 // personalRoot: the folder whose chats use the personal profile and account, also a root; empty means all work.
 // defaultProvider: what a new chat runs on when the client does not pick one. featureUse: whether this Mac counts which features are used. hiddenFeatures: the ids the user hid from the app.
+// macLabel: the name this Mac shows in place of its hostname; empty uses the hostname.
 export type UnattendedLimits = { allowWrite: string[]; allowedDomains: string[] };
 
 // unattended: what a scheduled coding chat may write and fetch, besides its worktree.
@@ -28,6 +29,7 @@ export type Settings = {
   defaultProvider: Provider;
   featureUse: boolean;
   hiddenFeatures: string[];
+  macLabel: string;
 };
 
 export const UNATTENDED_DOMAINS = ['registry.npmjs.org', 'pypi.org', 'files.pythonhosted.org'];
@@ -44,6 +46,7 @@ export const EMPTY_SETTINGS: Settings = {
   defaultProvider: 'claude',
   featureUse: false,
   hiddenFeatures: [],
+  macLabel: '',
 };
 
 // Paths go to the hub Mac relative to the home folder, so they resolve under its own home.
@@ -113,4 +116,5 @@ export const publicSettings = (): PublicSettings => ({
   featureUse: loadSettings().featureUse,
   hiddenFeatures: hideableIds(loadSettings().hiddenFeatures),
   roots: workspaceRoots().map((r) => path.basename(r)),
+  macLabel: loadSettings().macLabel,
 });
