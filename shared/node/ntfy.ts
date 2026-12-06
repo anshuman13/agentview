@@ -48,3 +48,19 @@ export async function pushNtfy(title: string, subtitle: string, body: string, ur
     .then((r) => r.ok)
     .catch(() => false);
 }
+
+// A push title that leads with the result: the first line of the output without Markdown marks, cut to 80
+// characters, or the fallback when the output is empty.
+export function headline(output: string, fallback: string) {
+  const line = output
+    .split('\n')
+    .map((l) =>
+      l
+        .replace(/^\s*(#+|[-*>]|\d+\.)\s+/, '')
+        .replace(/[*_`]/g, '')
+        .trim(),
+    )
+    .find(Boolean);
+  if (!line) return fallback;
+  return line.length > 80 ? `${line.slice(0, 79).trimEnd()}…` : line;
+}

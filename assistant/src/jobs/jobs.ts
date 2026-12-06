@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { pushNtfy } from '../../../shared/node/ntfy.js';
+import { headline, pushNtfy } from '../../../shared/node/ntfy.js';
 import { errText } from '../../../shared/util.js';
 import { jobAccount, jobScan, pickedAccount } from '../../../shared/tasks/jobRuns.js';
 import { ask, scanPaused } from '../core/claude.js';
@@ -335,12 +335,7 @@ async function runOne(
   prune(db, job, done);
   await reply(db, job.id, status === 'ok', output);
   if (status !== 'ok' || (!job.repo && !notified && !nothingNew && /\b(push|notify)\b/i.test(job.prompt ?? '')))
-    await notify(
-      status === 'ok' ? (job.name ?? 'Job') : `${job.name ?? 'Job'} failed`,
-      '',
-      output.slice(0, 500),
-      '',
-    ).catch(() => {
+    await notify(...pushLines(job.name, status === 'ok', output), '').catch(() => {
       // A push that fails is not retried; the run's status and output are already saved.
     });
 }
@@ -481,3 +476,9 @@ export function startJobs(db: () => Database, every = MIN) {
     await runDue(db());
   });
 }
+
+// A run's push leads with its result: the output's first line with the job name under it, or "<name> failed".
+const pushLines = (name: string | null | undefined, ok: boolean, output: string): [string, string, string] =>
+  ok
+    ? [headline(output, name ?? 'Job'), name ?? '', output.slice(0, 500)]
+    : [`${name ?? 'Job'} failed`, '', output.slice(0, 500)];

@@ -452,3 +452,65 @@ button.tl:hover {
   color: var(--fg-muted);
   font-size: var(--text-small);
 }
+
+/* ApprovalCard: one panel per yes or no, the exact text, then Not now and the act. */
+.approval {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border-radius: var(--r-control);
+  background: var(--surf-panel);
+}
+.approval-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-height: var(--h-control);
+  font-size: var(--text-meta);
+  color: var(--fg-muted);
+}
+.approval-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-meta);
+}
+.approval-facts > div {
+  display: flex;
+  gap: var(--space-8);
+}
+.approval-facts dt {
+  color: var(--fg-muted);
+}
+.approval-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.approval-text {
+  font-size: var(--text-body);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea.approval-text {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  resize: vertical;
+}
+.approval-err {
+  font-size: var(--text-small);
+  color: var(--err);
+  overflow-wrap: anywhere;
+}
+.approval-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-6);
+}

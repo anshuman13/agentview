@@ -10,7 +10,7 @@ vi.mock('node:fs/promises', () => ({
     return files.observe;
   }),
 }));
-const { pushNtfy } = await import('./ntfy.js');
+const { headline, pushNtfy } = await import('./ntfy.js');
 
 describe('pushNtfy', () => {
   const sent = vi.fn(async () => new Response(''));
@@ -77,4 +77,11 @@ describe('pushNtfy', () => {
     expect(await pushNtfy('t', 's', 'b', 'http://x')).toBe(false);
     expect(sent).not.toHaveBeenCalled();
   });
+});
+
+it('headline leads with the first line of the result', () => {
+  expect(headline('\n## **Backup done**: 3 files\nmore', 'Backup')).toBe('Backup done: 3 files');
+  expect(headline('- 2 PRs merged', 'Job')).toBe('2 PRs merged');
+  expect(headline('  \n', 'Backup')).toBe('Backup');
+  expect(headline('x'.repeat(100), 'Job')).toHaveLength(80);
 });

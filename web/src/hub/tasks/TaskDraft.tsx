@@ -2,14 +2,33 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AssistantStore } from '../data/store';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Button, ListRow, SectionHeader, ShowAll, TextField, toast } from '../../ui';
-import { reveal } from '../../ui/util';
+import { ApprovalCard, ListRow, SectionHeader, SegmentedControl, ShowAll, toast } from '../../ui';
 import { clearHistory } from '../replyHistory';
 
 import { LINK_LIMIT, linkDomain, linkPath, linksIn, linkTitle } from '../ask/data/links';
 import { tagList } from './AddSheet';
 
-// The reply draft of a Slack ask: Send posts it in the thread as me, Edit changes it first, Skip drops it.
+export type Suggestion = { label: string; draft: string };
+
+// The task's suggested replies from the hub's `solutions` JSON, best first; a lone draft is the one suggestion.
+export function suggestionsOf(row: Pick<ItemRow, 'draft' | 'solutions'>): Suggestion[] {
+  let list: Suggestion[] = [];
+  try {
+    const parsed: unknown = row.solutions ? JSON.parse(row.solutions) : [];
+    if (Array.isArray(parsed))
+      list = parsed
+        .filter((s): s is Suggestion => typeof s?.label === 'string' && typeof s?.draft === 'string')
+        .slice(0, 3);
+  } catch {
+    list = [];
+  }
+  if (!list.length && row.draft) list = [{ label: 'Reply', draft: row.draft }];
+  else if (row.draft && list[0] && list[0].draft !== row.draft) list[0] = { ...list[0], draft: row.draft };
+  return list;
+}
+
+// The reply of a Slack ask as an approval card: Send posts it in the thread as me, the pencil edits it first,
+// Not now drops it. With more than one suggestion a segmented control picks which one the card shows.
 // An ask tagged needs-you by the scan is a decision or something urgent: the draft is a holding line and Send is quiet.
 export function Draft({
   row,
@@ -21,29 +40,17 @@ export function Draft({
   onEdit: (draft: string | null) => void;
 }) {
   const mine = tagList(row.tags).includes('needs-you');
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(row.draft ?? '');
-  const [edited, setEdited] = useState(false);
+  const list = suggestionsOf(row);
+  const [pick, setPick] = useState('0');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => {
-    if (!editing) setText(row.draft ?? '');
-  }, [row.draft, editing]);
-  const keep = () => {
-    setEditing(false);
-    if (text.trim() !== (row.draft ?? '')) {
-      onEdit(text.trim() || null);
-      setEdited(true);
-    }
-  };
+  const chosen = list[Number(pick)] ?? list[0];
   // The text goes with the request, so an edit made a moment ago is what gets posted even before it has synced.
-  const send = async () => {
-    const changed = editing ? text.trim() !== (row.draft ?? '') : edited;
-    if (editing) keep();
+  const send = async (text: string) => {
     setSending(true);
     setError('');
     try {
-      const r = await store.sendReply(row.id, changed, text.trim());
+      const r = await store.sendReply(row.id, text !== (row.draft ?? ''), text);
       if (r.status === 'sent' || r.status === 'dry') clearHistory(row.people);
       toast(
         r.status === 'answered'
@@ -58,7 +65,7 @@ export function Draft({
       setSending(false);
     }
   };
-  // Skip closes the ask on the hub with no reply, so it leaves the queue and the corrections run sees the dropped draft.
+  // Not now closes the ask on the hub with no reply, so the corrections run sees the dropped draft.
   const skip = async () => {
     setSending(true);
     setError('');
@@ -71,57 +78,41 @@ export function Draft({
       setSending(false);
     }
   };
+  if (!chosen) return null;
   return (
-    <div className="as-draft">
-      <SectionHeader
-        label={
-          mine ? (
-            <>
-              <Icon name="person" small /> Needs your decision · holding note
-            </>
-          ) : (
-            'Reply draft'
-          )
-        }
-      />
-      {editing ? (
-        <TextField
-          bare
-          multiline
-          className="as-draft-text"
-          autoFocus
-          rows={3}
-          value={text}
-          aria-label="Reply draft"
-          onChange={(e) => setText(e.target.value)}
-          onFocus={reveal}
-          onBlur={keep}
-        />
-      ) : (
-        <div className="as-draft-text">{row.draft}</div>
-      )}
-      {error && <div className="as-draft-err">Not sent: {error}</div>}
-      <div className="as-draft-bar">
-        <Button
-          small
-          variant={mine ? 'ghost' : undefined}
-          icon={sending ? 'loading' : error ? 'refresh' : 'send'}
-          disabled={sending}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => void send()}
-        >
-          {error ? 'Retry' : mine ? 'Send note' : 'Send'}
-        </Button>
-        {!editing && (
-          <Button variant="ghost" small icon="edit" onClick={() => setEditing(true)}>
-            Edit
-          </Button>
-        )}
-        <Button variant="ghost" small icon="close" disabled={sending} onClick={() => void skip()}>
-          Skip
-        </Button>
-      </div>
-    </div>
+    <ApprovalCard
+      className="as-draft"
+      title={
+        mine ? (
+          <>
+            <Icon name="person" small /> Needs your decision · holding note
+          </>
+        ) : list.length > 1 ? (
+          'Suggestions'
+        ) : (
+          'Reply in Slack'
+        )
+      }
+      facts={row.people ? [{ label: 'To', value: row.people }] : []}
+      extra={
+        list.length > 1 ? (
+          <SegmentedControl
+            label="Suggestion"
+            options={list.map((s, i) => ({ value: String(i), label: s.label }))}
+            value={pick}
+            onChange={setPick}
+          />
+        ) : undefined
+      }
+      text={chosen.draft}
+      act={mine ? 'Send note' : 'Send'}
+      quiet={mine}
+      busy={sending}
+      error={error}
+      onEdit={(t) => onEdit(t || null)}
+      onAct={(t) => void send(t)}
+      onNotNow={() => void skip()}
+    />
   );
 }
 

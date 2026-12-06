@@ -529,6 +529,16 @@ codicon) on a hairline rail that joins consecutive rows, then the title and one 
 with `onClick` the whole row is the target. Group the rows under a SectionHeader per day. Do: an itinerary as rows by
 day. Don't: a card per step, or a second meta line.
 
+### ApprovalCard
+`<ApprovalCard title facts text act onAct onNotNow onEdit busy error quiet extra>` (`ui/ApprovalCard.tsx`,
+`.approval`, Android `ApprovalCard` in `ui/Cards.kt`): every yes or no Codex asks. Anatomy: one `--surf-panel` panel, a
+muted header line with the pencil (Edit) at its end, the facts (To, Subject, Attachment) as muted label and value
+lines, the exact text that will go out, then Not now (ghost) and one primary button named for the act ("Send",
+"Create", "Post"); an error is one line above the buttons and the act becomes Retry. `quiet` makes the act secondary
+(a holding note). Used by a task's suggested replies (a SegmentedControl in `extra` picks among up to 3), meeting
+actions and Autopilot dry runs. Do: the exact text and one named act. Don't: Yes/No, Approve, or a second layout for
+one kind of approval.
+
 ## Patterns
 
 Rules for how content is laid out, on top of the components. A spec that touches Home, a report or a list says which

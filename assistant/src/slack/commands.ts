@@ -2,7 +2,7 @@ import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { pushNtfy } from '../../../shared/node/ntfy.js';
+import { headline, pushNtfy } from '../../../shared/node/ntfy.js';
 import { ANSWERED, CHANGED, postReply } from './post.js';
 import { deleteMeta, getMeta, setMeta } from '../core/db.js';
 import { PROFILE, webUrl } from './slackSave.js';
@@ -88,13 +88,15 @@ export async function replyToCommand(
   try {
     const posted = await post(url, text);
     if (posted === ANSWERED || posted === CHANGED)
-      await notify('Slack command done', '', output.slice(0, 500), url).catch(() => {
+      await notify(headline(output, 'Slack command done'), 'Slack command', output.slice(0, 500), url).catch(() => {
         // The reply is posted; a lost push needs no retry.
       });
   } catch (err) {
-    await notify('Slack command done, reply not posted', '', output.slice(0, 500), url).catch(() => {
-      // The error below is logged either way.
-    });
+    await notify(headline(output, 'Slack command done'), 'Reply not posted in Slack', output.slice(0, 500), url).catch(
+      () => {
+        // The error below is logged either way.
+      },
+    );
     console.error('command reply:', err);
   }
 }

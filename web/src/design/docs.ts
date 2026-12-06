@@ -20,6 +20,7 @@ import type {
   MeterProps,
   KeyValueListProps,
   TimelineRowProps,
+  ApprovalCardProps,
   SegmentedControlProps,
 } from '../ui';
 import type { AvatarProps, ProgressProps, SpinnerProps, TableProps, TabsProps } from '../ui';
@@ -1151,6 +1152,44 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['itinerary day', 'clickable, selected'],
     do: 'Rows grouped under a SectionHeader per day',
     dont: 'Cards per step, or two meta lines',
+  },
+  {
+    name: 'ApprovalCard',
+    slug: 'approvalcard',
+    exports: ['ApprovalCard'],
+    summary:
+      'Every yes or no in one shape: the exact text that will go out with its recipient, subject or attachment as facts, Not now and one primary button named for the act. Edit is the pencil in the header.',
+    props: [
+      p('title', 'ReactNode', 'What is being approved: "Reply in Slack", "Meeting action"'),
+      p('facts', 'ApprovalFact[]', 'Recipient, subject, attachment as label and value lines'),
+      p('text', 'string', 'The exact text that goes out'),
+      p('act', 'string', 'The primary button, named for the act: "Send", "Create", "Post"'),
+      p('onAct', '(text: string) => void', 'Runs the act with the text as shown, edits included'),
+      p('onNotNow', '() => void', 'Drops it; shows Not now'),
+      p('onEdit', '(text: string) => void', 'Shows the pencil; gets the changed text'),
+      p('busy', 'boolean', 'Spins the act and disables both buttons'),
+      p('error', 'string', 'One line under the text; the act becomes Retry'),
+      p('quiet', 'boolean', 'The act as a secondary button, for a holding note'),
+      p('extra', 'ReactNode', 'A picker under the text, such as the suggestion SegmentedControl'),
+      p('className', 'string', 'Extra class'),
+    ],
+    keys: keysOf<ApprovalCardProps>()(
+      'title',
+      'facts',
+      'text',
+      'act',
+      'onAct',
+      'onNotNow',
+      'onEdit',
+      'busy',
+      'error',
+      'quiet',
+      'extra',
+      'className',
+    ),
+    variants: ['reply', 'create, with an error'],
+    do: 'A task suggestion, a meeting action and an Autopilot dry run, each with Not now and one named button',
+    dont: 'A Yes/No pair, an Approve button, or a second layout for one kind of approval',
   },
 ];
 

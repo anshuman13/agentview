@@ -34,6 +34,9 @@
 .jb-fields > input:not([type='date']) {
   flex: 1 1 100%;
 }
+.jb-fields > .approval {
+  flex: 1 1 100%;
+}
 .jb-fields input:not([type='date']) {
   height: calc(var(--h-control) - var(--space-2));
   padding: 0 var(--space-8);

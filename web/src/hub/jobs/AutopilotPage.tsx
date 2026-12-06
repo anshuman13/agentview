@@ -3,6 +3,7 @@ import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotReply, AutopilotState } from '../data/store';
 import type { AutopilotConfig } from '../../../../shared/hub/types';
 import {
+  ApprovalCard,
   Badge,
   type BadgeSpec,
   Dialog,
@@ -14,6 +15,7 @@ import {
   ShowAll,
   Switch,
   TextField,
+  toast,
   useReturnFocus,
   PageHeader,
 } from '../../ui';
@@ -31,6 +33,38 @@ const SEEN: Record<string, BadgeSpec> = {
 };
 
 type Which = 'info' | 'away' | 'covers' | 'never' | 'model' | 'activity';
+
+// A dry run's reply as an approval card while its ask is still open: Send posts the exact text for real, Not now skips the ask.
+function DryRun({ reply, onDone }: { reply: AutopilotReply; onDone: (id: string) => void }) {
+  const store = useAssistantStore();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const run = async (go: () => Promise<unknown>, done: string) => {
+    setBusy(true);
+    setError('');
+    try {
+      await go();
+      toast(done);
+      onDone(reply.id);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ApprovalCard
+      title={`Would have sent · ${when(reply.at)}`}
+      facts={[{ label: 'To', value: `${reply.who ?? 'Someone'}${reply.chat ? ` · ${reply.chat}` : ''}` }]}
+      text={reply.text ?? ''}
+      act="Send"
+      busy={busy}
+      error={error}
+      onAct={(t) => void run(() => store.sendReply(reply.id, t !== reply.text, t), 'Reply sent')}
+      onNotNow={() => void run(() => store.skipAsk(reply.id), 'Skipped, no reply sent')}
+    />
+  );
+}
 
 // Today's replies with what was done, the first 5 until all are asked for, and what the hub's Claude cost.
 function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () => void }) {
@@ -52,10 +86,28 @@ function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () 
     if (row) openTask(row);
     else if (r.url) window.open(r.url, '_blank', 'noreferrer');
   };
+  const [handled, setHandled] = useState<string[]>([]);
+  const dry = state.replies.filter(
+    (r) =>
+      r.status === 'dry' &&
+      r.text &&
+      !handled.includes(r.id) &&
+      items.some((i) => i.id === r.id && (i.status === 'open' || i.status === 'suggested')),
+  );
   const replies = all ? state.replies : state.replies.slice(0, 5);
   const spend = spendLine(state);
   return (
     <Dialog bare title="Activity" onClose={onClose}>
+      {dry.length > 0 && (
+        <>
+          <SectionHeader label="Dry runs" count={dry.length} />
+          <div className="jb-fields">
+            {dry.map((r) => (
+              <DryRun key={r.id} reply={r} onDone={(id) => setHandled([...handled, id])} />
+            ))}
+          </div>
+        </>
+      )}
       {replies.length > 0 && (
         <>
           <SectionHeader label="Seen" count={state.replies.length} />
