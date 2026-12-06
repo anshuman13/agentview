@@ -143,12 +143,14 @@ fun WatchlistView(
     val scope = rememberCoroutineScope()
     val remove = { r: WatchRow ->
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
         } else if (busy == null) {
             busy = r.symbol
             scope.launch {
-                hub.notice.value = hub.finance.unwatch(r.symbol)
-                    .fold({ "Removed ${r.symbol}" }, { "Could not remove ${r.symbol}: ${it.message}" })
+                hub.notify(
+                    hub.finance.unwatch(r.symbol)
+                        .fold({ "Removed ${r.symbol}" }, { "Could not remove ${r.symbol}: ${it.message}" })
+                )
                 busy = null
                 onChanged()
             }

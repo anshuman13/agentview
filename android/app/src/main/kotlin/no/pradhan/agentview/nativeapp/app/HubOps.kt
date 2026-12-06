@@ -105,7 +105,7 @@ fun Hub.setMcpConnector(id: String, enabled: Boolean, done: (Boolean) -> Unit) =
         "Could not change the connector",
         ::connectorToggled
     ) {
-        if (it == false) notice.value = "This connector cannot be turned on or off here"
+        if (it == false) notify("This connector cannot be turned on or off here")
         done(it == true)
     }
 

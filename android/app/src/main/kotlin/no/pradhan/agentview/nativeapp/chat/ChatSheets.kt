@@ -139,7 +139,7 @@ internal fun ChatSheets(
                         "Copy the command that resumes this chat",
                         onClick = open {
                             clip.setText(AnnotatedString(command))
-                            hub.notice.value = "Copied. Stop this chat before resuming it in a terminal"
+                            hub.notify("Copied. Stop this chat before resuming it in a terminal")
                         },
                         trailing = { Chevron() }
                     )

@@ -108,11 +108,11 @@ fun StockScreen(
     val scope = rememberCoroutineScope()
     val watch = {
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
         } else if (stock != null && !watching) {
             watching = true
             scope.launch {
-                hub.notice.value = addToWatchlist(hub, stock.entry)
+                hub.notify(addToWatchlist(hub, stock.entry))
                 watching = false
                 reload()
                 onWatched()
@@ -401,7 +401,7 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: 
     val scope = rememberCoroutineScope()
     val refresh = {
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
         } else if (!busy) {
             busy = true
             done = false

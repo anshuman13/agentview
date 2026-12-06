@@ -39,7 +39,7 @@ internal fun Hub.loadFixture(chat: String, stream: String?, chunkMs: Long) {
     viewModelScope.launch {
         val init = withContext(Dispatchers.IO) { read(chat) }.firstOrNull() as? ServerMessage.Init
         if (init == null) {
-            notice.value = "No fixture chat in $chat"
+            notify("No fixture chat in $chat")
             return@launch
         }
         fixtureChat = LiveChat(init.chatId, "Fixture chat", init.session?.cwd.orEmpty(), running = true, sessionId = init.chatId)

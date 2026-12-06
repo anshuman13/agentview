@@ -1781,7 +1781,6 @@
     <ID>MaxLineLength:Hub.kt$Hub$val id = knownAsk(asks, n) ?: n.permissionId().also { asks = asks + (n.chatId to (n.pending to it)) }</ID>
     <ID>MaxLineLength:HubCodex.kt$"dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, false, System.currentTimeMillis())</ID>
     <ID>MaxLineLength:HubCodex.kt$"dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, true, System.currentTimeMillis())</ID>
-    <ID>MaxLineLength:HubCodex.kt$if (id == null) notice.value = "The Ask chat did not open, the question was not sent" else link.value = DeepLink(chat = id)</ID>
     <ID>MaxLineLength:HubCodex.kt$if (s.shownId != id) return@mapNotNull Result.failure&lt;String&gt;(Exception("The answer is in the Ask chat"))</ID>
     <ID>MaxLineLength:HubCodex.kt$return codex.capture(if (t.body.isNotEmpty()) "${t.title}\n${t.body}" else t.title, "open", profile, null, extra) != null</ID>
     <ID>MaxLineLength:HubCodex.kt$val (id, before) = sendCodex(voicePrompt(question, store.state.value.live), profile) ?: return Result.failure(Exception("The Ask chat did not open"))</ID>
@@ -2087,7 +2086,6 @@
     <ID>MaxLineLength:SearchLogicTest.kt$SearchLogicTest$it.jsonObject.getValue("token").jsonPrimitive.content to it.jsonObject.getValue("label").jsonPrimitive.content</ID>
     <ID>MaxLineLength:SearchSheet.kt$// Finance header search: a tapped match opens its detail page while the server backfills it; the last 10 opened sit under the box.</ID>
     <ID>MaxLineLength:SearchSheet.kt$SearchHit$// GET /api/finance/search?q=: IB contracts on the mini; POST /api/finance/watchlist or /api/finance/open takes one back.</ID>
-    <ID>MaxLineLength:SearchSheet.kt$hub.notice.value = if (added) "Added ${h.symbol}, loading 2 years of prices" else "${h.symbol} is already on the watchlist"</ID>
     <ID>MaxLineLength:SeriesLogic.kt$)</ID>
     <ID>MaxLineLength:SeriesLogic.kt$// Earlier meetings of the same recurring series: equal series title and at least half of the smaller guest list in common. Newest first.</ID>
     <ID>MaxLineLength:SeriesLogic.kt$// Sentences ending in "?" and bullets under a "Questions" heading, from summaries and notes. Identical text keeps the newest meeting.</ID>
@@ -2260,7 +2258,6 @@
     <ID>MaxLineLength:TravelUi.kt$// A write to the Mac; false after a failure (shown as a notice, after lead when given, and passed to onError) or in a read-only run.</ID>
     <ID>MaxLineLength:TravelUi.kt$EmptyState</ID>
     <ID>MaxLineLength:TravelUi.kt$data == null &amp;&amp; load.error.isNotEmpty()</ID>
-    <ID>MaxLineLength:TravelUi.kt$hub.notice.value = "Added to ${data?.trips?.firstOrNull { it.id == r.tripId }?.name ?: "the trip"}${if (r.read == "failed") ", could not read it" else ""}"</ID>
     <ID>MaxLineLength:UnassignedLogic.kt$DroppedRow$// shared/tasks/unassigned.ts recentDrops: rows the hub dropped (dismissed, tag aged-out) in the last 7 days, newest drop first.</ID>
     <ID>MaxLineLength:UnassignedLogic.kt$it.status == "dismissed" &amp;&amp; "aged-out" in it.tags.orEmpty().split(" ") &amp;&amp; it.since != null &amp;&amp; it.since &gt;= now - WEEK_MS</ID>
     <ID>MaxLineLength:UsageLogic.kt$UsageAccount</ID>

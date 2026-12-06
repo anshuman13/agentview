@@ -162,7 +162,7 @@ fun HomeSheet(hub: Hub, home: String, onDismiss: () -> Unit, onSaved: () -> Unit
             }) { travel.setHome(value) }
             busy = false
             if (ok) {
-                hub.notice.value = "Home address saved"
+                hub.notify("Home address saved")
                 onSaved()
                 onDismiss()
             }
@@ -301,7 +301,7 @@ fun PlanItemSheet(hub: Hub, trip: Trip, item: PlanItem?, today: String, onDismis
                             it.id != item.id
                         }
                     ) {
-                        hub.notice.value = "Item deleted"
+                        hub.notify("Item deleted")
                     }
                 }, Modifier.weight(1f), variant = ButtonVariant.Danger, icon = "trash", enabled = !busy, fill = true)
             }
@@ -363,7 +363,7 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
                     travel.deleteReceipt(r.id)
                 }
             ) {
-                hub.notice.value = "Receipt deleted"
+                hub.notify("Receipt deleted")
                 onSaved()
                 onDismiss()
             }

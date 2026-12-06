@@ -149,7 +149,7 @@ private fun WaitingRowView(g: Waiting, hub: Hub) {
                 "Copy nudge",
                 {
                     clip.setText(AnnotatedString(nudgeText(g)))
-                    hub.notice.value = "Nudge copied"
+                    hub.notify("Nudge copied")
                 },
                 variant = ButtonVariant.Plain,
                 size = ButtonSize.Sm
@@ -305,7 +305,7 @@ private fun LazyListScope.decisionSections(hub: Hub, rows: List<Decision>, peopl
                             "Copy as Markdown",
                             {
                                 clip.setText(AnnotatedString(decisionsMarkdown(rows)))
-                                hub.notice.value = "Decisions copied"
+                                hub.notify("Decisions copied")
                             }
                         )
                     }

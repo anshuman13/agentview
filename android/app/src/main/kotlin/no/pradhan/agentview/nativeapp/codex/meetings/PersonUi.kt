@@ -169,7 +169,7 @@ private fun PersonHead(hub: Hub, shown: String, email: String?, meetings: Int, m
         Text(shown, Modifier.weight(1f), style = SerifTitle)
         IconBtn("copy", "Copy as Markdown", {
             clip.setText(AnnotatedString(markdown()))
-            hub.notice.value = "${firstName(shown)} copied"
+            hub.notify("${firstName(shown)} copied")
         })
     }
     Text(

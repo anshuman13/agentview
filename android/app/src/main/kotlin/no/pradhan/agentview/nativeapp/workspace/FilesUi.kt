@@ -215,7 +215,7 @@ fun CopyPathItems(hub: Hub, path: String, cwd: String, close: () -> Unit) {
     fun copy(text: String, done: String) {
         close()
         clip.setText(AnnotatedString(text))
-        hub.notice.value = done
+        hub.notify(done)
     }
     MenuItem("Copy path", "copy", { copy(copies.absolute, "Path copied") })
     copies.relative?.let { MenuItem("Copy relative path", "copy", { copy(it, "Relative path copied") }) }

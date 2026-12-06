@@ -141,7 +141,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
                 dictation.apply(text, text.length, spoken, final)?.let {
                     hub.setCodexDraft(it.first)
                 }
-            }, { hub.notice.value = it })
+            }, { hub.notify(it) })
             IconBtn("send", "Send", {
                 send()
             }, enabled = text.isNotBlank() && uploading == 0, on = text.isNotBlank() && uploading == 0)

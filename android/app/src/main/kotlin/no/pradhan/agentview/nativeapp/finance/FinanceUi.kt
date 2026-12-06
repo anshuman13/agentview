@@ -136,10 +136,10 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     }
     val sync = {
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
         } else {
             scope.launch {
-                hub.notice.value = hub.finance.sync(fview == "markets").getOrElse { it.message ?: "Sync failed" }
+                hub.notify(hub.finance.sync(fview == "markets").getOrElse { it.message ?: "Sync failed" })
                 reload()
                 reloadMarket()
                 reloadWorld()

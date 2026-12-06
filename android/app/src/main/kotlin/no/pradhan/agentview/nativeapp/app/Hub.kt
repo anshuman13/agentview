@@ -163,6 +163,11 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val notice = MutableStateFlow<String?>(null)
 
+    // The one way to show a snackbar notice; with undo it carries an Undo action.
+    fun notify(text: String, undo: (() -> Unit)? = null) {
+        if (undo == null) notice.value = text else undoable.tryEmit(Undoable(text, undo))
+    }
+
     // A pending server restart (its waitingOn list, null from an older server); cleared when the link drops or it is cancelled.
     val restart = MutableStateFlow<ServerMessage.Restarting?>(null)
 
@@ -212,7 +217,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             api::assistantChanges,
             api::assistantSync,
             { !readOnly },
-            { notice.value = it },
+            { notify(it) },
             cache = File(app.filesDir, "codex-rows.json")
         )
 
@@ -248,7 +253,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val codexFilter = MutableStateFlow(prefs.getString("codexFilter", null) ?: "all")
 
-    val writes = Writes(viewModelScope, { readOnly }, { notice.value = it })
+    val writes = Writes(viewModelScope, { readOnly }, { notify(it) })
 
     val theme = MutableStateFlow(prefs.getString("theme", null) ?: "")
     val transcriptView = MutableStateFlow(prefs.getString("transcriptView", null) ?: "normal")
@@ -462,14 +467,14 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                 mutedIds(muted.value, workspace.value.saved)
             ).forEach(::notify)
         }
-        if (m is ServerMessage.Error) notice.value = m.text
+        if (m is ServerMessage.Error) notify(m.text)
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
         if (m is ServerMessage.FileChanged) fileChanged.tryEmit(m.path)
         if (m is ServerMessage.Restarting) restart.value = m
         if (m is ServerMessage.RestartCancelled) {
             restart.value = null
-            notice.value = m.text
+            notify(m.text)
         }
         withFixture(m, fixtureChat, store.wanted)?.let(store::handle)
         store.state.value.session?.let { s ->
@@ -558,7 +563,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                 send(body, q.chat)
             }
             if (err != null) {
-                notice.value = err
+                notify(err)
                 flushFailedAt = System.currentTimeMillis()
             }
         }
@@ -591,7 +596,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             return true
         }
         if (readOnly) {
-            notice.value = READ_ONLY_OPEN
+            notify(READ_ONLY_OPEN)
             return false
         }
         markSeen(sessionId)
@@ -630,7 +635,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // Sends a prompt to the chat on screen and shows the chat (web ui/util.ts askChat).
     fun askChat(text: String) {
         val chat = store.wanted
-        submit(text, false) { notice.value = "That did not reach the chat" }
+        submit(text, false) { notify("That did not reach the chat") }
         if (!readOnly) link.value = DeepLink(chat = chat)
     }
 

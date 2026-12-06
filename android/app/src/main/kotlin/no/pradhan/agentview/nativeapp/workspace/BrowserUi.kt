@@ -101,7 +101,7 @@ private fun rememberChromeSocket(hub: Hub, view: ChromeView): LiveSocket {
                 is ChromeMsg.Editable -> main.post { view.editable = m.on }
                 is ChromeMsg.Picked -> main.post {
                     hub.elements.value = hub.elements.value + m.el
-                    hub.notice.value = "Added ${elementChip(m.el)} to the prompt"
+                    hub.notify("Added ${elementChip(m.el)} to the prompt")
                 }
                 null -> Unit
             }

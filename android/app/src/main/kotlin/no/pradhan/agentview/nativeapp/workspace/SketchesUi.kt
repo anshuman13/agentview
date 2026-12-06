@@ -239,7 +239,7 @@ private fun SketchList(
     renaming?.let { s ->
         TextDialog("Rename sketch", sketchTitle(s.name), "Rename", { to ->
             when (sketchRename(to)) {
-                null -> hub.notice.value = "Not a valid sketch name"
+                null -> hub.notify("Not a valid sketch name")
                 s.name -> Unit
                 else -> hub.renameSketch(s.name, to) { if (it) reload() }
             }
@@ -274,7 +274,7 @@ private fun rememberSketchDownload(hub: Hub): (SketchFile) -> Unit {
                     Dispatchers.IO
                 ) { context.contentResolver.openOutputStream(uri)?.use { it.write(f.content.toByteArray()) } ?: error("no file") }
             }.isSuccess
-            hub.notice.value = if (ok) "Saved ${file.name}" else "Not downloaded"
+            hub.notify(if (ok) "Saved ${file.name}" else "Not downloaded")
         }
     }
     return { file ->
@@ -285,7 +285,7 @@ private fun rememberSketchDownload(hub: Hub): (SketchFile) -> Unit {
 
 private fun newSketch(hub: Hub) {
     if (hub.readOnly) {
-        hub.notice.value = READ_ONLY_SENT
+        hub.notify(READ_ONLY_SENT)
         return
     }
     hub.setDraft(hub.pageChat, "/sketch ")

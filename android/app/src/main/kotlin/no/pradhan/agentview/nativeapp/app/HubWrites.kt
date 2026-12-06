@@ -39,7 +39,7 @@ internal suspend fun Hub.attachUri(uri: String): String? {
 // Files each shared image or PDF as a trip receipt (the server picks the trip by date) and opens Travel; no chat needed.
 fun Hub.shareToTravel(item: SharedItem) {
     if (readOnly) {
-        notice.value = READ_ONLY_SENT
+        notify(READ_ONLY_SENT)
         return
     }
     viewModelScope.launch {
@@ -53,7 +53,7 @@ fun Hub.shareToTravel(item: SharedItem) {
                     Dispatchers.IO
                 ) { runCatching { r.openInputStream(Uri.parse(uri))?.use { it.readBytes() } }.getOrNull() }
             if (bytes == null) {
-                notice.value = "Could not read the shared file"
+                notify("Could not read the shared file")
                 continue
             }
             val name = "receipt.${mime.substringAfter('/', "jpg").substringBefore('+')}"
@@ -62,13 +62,13 @@ fun Hub.shareToTravel(item: SharedItem) {
                     trip = protocolJson.decodeFromString(Receipt.serializer(), it).tripId
                     added++
                 }
-                .onFailure { notice.value = "Receipt not added: ${it.message}" }
+                .onFailure { notify("Receipt not added: ${it.message}") }
         }
         if (added == 0) return@launch
         val name = runCatching {
             parseTravel(api.get("/api/travel")).trips.firstOrNull { it.id == trip }?.name
         }.getOrNull() ?: "a trip"
-        notice.value = if (added == 1) "Receipt added to $name" else "$added receipts added to $name"
+        notify(if (added == 1) "Receipt added to $name" else "$added receipts added to $name")
         link.value = DeepLink(page = "travel")
     }
 }
@@ -76,7 +76,7 @@ fun Hub.shareToTravel(item: SharedItem) {
 // Sends shared text and images to a chat and shows the chat.
 fun Hub.shareToChat(chat: String, item: SharedItem) {
     if (readOnly) {
-        notice.value = READ_ONLY_SENT
+        notify(READ_ONLY_SENT)
         return
     }
     viewModelScope.launch {
@@ -87,7 +87,7 @@ fun Hub.shareToChat(chat: String, item: SharedItem) {
                 "[Image: $it]"
             }
             ).filter { it.isNotEmpty() }.joinToString("\n")
-        submit(text, false) { notice.value = "That did not reach the chat" }
+        submit(text, false) { notify("That did not reach the chat") }
         link.value = DeepLink(chat = chat)
     }
 }
@@ -213,13 +213,13 @@ fun Hub.readWithRoomMic(m: Row, done: (Boolean) -> Unit) = transcriptSync(done) 
     codex.state.value.error?.let { error("the room mic answer did not sync: $it") }
     api.readTranscript(m.profile, m.id)
     codex.sync()
-    notice.value = "Read again with the room mic as you"
+    notify("Read again with the room mic as you")
 }
 
 fun Hub.readNow(m: Row, done: (Boolean) -> Unit) = transcriptSync(done) {
     val saved = api.readTranscript(m.profile, m.id)
     codex.sync()
-    notice.value = if (saved > 0) "Read the transcript" else "No transcript found yet"
+    notify(if (saved > 0) "Read the transcript" else "No transcript found yet")
 }
 
 private const val SUMMARY_PICKS_KEY = "codex.summaryPicks"
@@ -232,13 +232,13 @@ fun Hub.rewriteSummary(m: Row, key: String, done: (Boolean) -> Unit) = transcrip
     api.readTranscript(m.profile, m.id, t.instructions)
     codex.sync()
     prefs.edit().putString(SUMMARY_PICKS_KEY, encodeNotesPicks(summaryPicks() + (notesPickKey(m) to key))).apply()
-    notice.value = "Summary rewritten as ${t.label}"
+    notify("Summary rewritten as ${t.label}")
 }
 
 internal fun Hub.write(failure: String, block: suspend () -> Unit) {
     if (readOnly) return
     viewModelScope.launch {
-        runCatching { block() }.onFailure { notice.value = it.message?.let(::loadErrorText) ?: failure }
+        runCatching { block() }.onFailure { notify(it.message?.let(::loadErrorText) ?: failure) }
     }
 }
 
@@ -247,7 +247,7 @@ suspend fun Hub.attach(name: String, mime: String, bytes: ByteArray): String? {
     if (readOnly) return null
     return runCatching {
         api.paste(name, mime, bytes)
-    }.onFailure { notice.value = "Could not attach $name: ${it.message}" }.getOrNull()
+    }.onFailure { notify("Could not attach $name: ${it.message}") }.getOrNull()
 }
 
 suspend fun Hub.image(chat: String, path: String): ByteArray? = runCatching { api.image(chat, path) }.getOrNull()

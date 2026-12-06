@@ -135,7 +135,7 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
                     val e = tts
                     if (status != TextToSpeech.SUCCESS || e == null) {
                         _state.value = VoiceState(VoicePhase.Done, question, answer)
-                        hub.notice.value = "Speech output is not available"
+                        hub.notify("Speech output is not available")
                     } else if (_state.value?.phase == VoicePhase.Speaking) {
                         e.setOnUtteranceProgressListener(progress(question, answer))
                         say(e, 0)
@@ -217,7 +217,7 @@ fun VoiceHost(hub: Hub, modifier: Modifier = Modifier) {
     val state by voice.state.collectAsStateWithLifecycle()
     val level by voice.level.collectAsStateWithLifecycle()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) voice.start() else hub.notice.value = "Microphone blocked. Allow it in the app settings"
+        if (ok) voice.start() else hub.notify("Microphone blocked. Allow it in the app settings")
     }
     DisposableEffect(Unit) { onDispose { voice.release() } }
     LaunchedEffect(Unit) {

@@ -116,7 +116,7 @@ fun Hub.loadEarlier() {
     viewModelScope.launch {
         runCatching { api.earlier(chat, first) }
             .onSuccess { (older, earlier) -> store.prepend(chat, first, older, earlier) }
-            .onFailure { notice.value = "Could not load earlier messages: ${it.message}" }
+            .onFailure { notify("Could not load earlier messages: ${it.message}") }
         loadingEarlier.value = false
     }
 }
@@ -194,7 +194,7 @@ fun Hub.restoreFromBin(sessionId: String) {
     if (readOnly) return
     viewModelScope.launch {
         val ok = runCatching { api.restore(sessionId) }.isSuccess
-        notice.value = if (ok) "Chat restored" else RESTORE_FAILED
+        notify(if (ok) "Chat restored" else RESTORE_FAILED)
         if (ok) {
             bin.value = bin.value.filterNot { it.sessionId == sessionId }
             refreshWorkspace(force = true)
@@ -207,7 +207,7 @@ fun Hub.deleteFromBin(sessionId: String) {
     if (readOnly) return
     viewModelScope.launch {
         val ok = runCatching { api.deleteChat(sessionId) }.isSuccess
-        notice.value = if (ok) "Chat deleted" else "Could not delete the chat. It is still in the bin."
+        notify(if (ok) "Chat deleted" else "Could not delete the chat. It is still in the bin.")
         if (ok) bin.value = bin.value.filterNot { it.sessionId == sessionId }
     }
 }

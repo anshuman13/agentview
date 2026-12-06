@@ -178,7 +178,9 @@ fun rememberAttach(
                     onPath(
                         out
                     )
-                } else if (bytes == null) hub.notice.value = if (got.exceptionOrNull() is FileTooBig) TOO_BIG else "Could not read the file"
+                } else if (bytes == null) {
+                    hub.notify(if (got.exceptionOrNull() is FileTooBig) TOO_BIG else "Could not read the file")
+                }
             } finally {
                 onUploading(-1)
             }
@@ -203,7 +205,7 @@ fun rememberAttach(
     val camShot = {
         shot.delete()
         runCatching { camera.launch(FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", shot)) }
-            .onFailure { hub.notice.value = "No camera app to take a photo" }
+            .onFailure { hub.notify("No camera app to take a photo") }
         Unit
     }
 
@@ -246,7 +248,7 @@ fun rememberAttach(
                 c.getColumnIndex(OpenableColumns.SIZE).let { if (it >= 0 && !c.isNull(it)) c.getLong(it) else 0L }
         } ?: (null to 0L)
         if (size > MAX_FILE_BYTES) {
-            hub.notice.value = TOO_BIG
+            hub.notify(TOO_BIG)
             return@rememberLauncherForActivityResult
         }
         upload(name ?: uri.lastPathSegment ?: "file", ctx.contentResolver.getType(uri) ?: "application/octet-stream") {

@@ -175,7 +175,7 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
     LaunchedEffect(notice) {
         notice?.let {
             show(it, null, SNACK_MS)
-            hub.notice.value = null
+            hub.notice.compareAndSet(it, null)
         }
     }
     LaunchedEffect(Unit) {
@@ -417,7 +417,7 @@ private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Un
 fun App(hub: Hub) {
     val nav = rememberNavController()
     val snack = remember { ToastState() }
-    val notify = remember(hub) { { text: String -> hub.notice.value = text } }
+    val notify = remember(hub) { { text: String -> hub.notify(text) } }
     val connected by hub.connected.collectAsStateWithLifecycle()
     val shared by hub.shared.collectAsStateWithLifecycle()
     var more by rememberSaveable { mutableStateOf(false) }

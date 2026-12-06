@@ -27,7 +27,7 @@ fun Hub.setFeatureUse(on: Boolean) {
     viewModelScope.launch {
         runCatching { api.setFeatureUse(on) }
             .onSuccess { featureUse.value = it }
-            .onFailure { notice.value = "Could not save feature analytics. Try again." }
+            .onFailure { notify("Could not save feature analytics. Try again.") }
     }
 }
 

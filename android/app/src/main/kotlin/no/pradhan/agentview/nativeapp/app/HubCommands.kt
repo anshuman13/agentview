@@ -92,7 +92,7 @@ fun Hub.newChat(
     }
 ) {
     if (readOnly) {
-        notice.value = READ_ONLY_SENT
+        notify(READ_ONLY_SENT)
         return
     }
     val group = modelGroup(provider ?: defaultProvider.value, providers.value)
@@ -106,12 +106,12 @@ fun Hub.newChat(
         val first = text.takeIf { mode == null }
         val id = switchTo(newSessionCmd(cwd = cwd, model = sent, fork = fork, provider = provider, text = first))
         if (id == null) {
-            notice.value = "The chat did not open"
+            notify("The chat did not open")
         } else {
             onOpened()
             if (mode != null) {
                 post(setModeCmd(mode), id)
-                if (text != null) submit(text, false) { notice.value = "The message was not sent" }
+                if (text != null) submit(text, false) { notify("The message was not sent") }
             }
             if (draft != null) setDraft(id, draft)
             link.value = DeepLink(chat = id)
@@ -122,13 +122,13 @@ fun Hub.newChat(
 // Fork from here: a new chat holding this one up to and with the reply (web chatActions.ts forkReply), with an optional prompt waiting in its composer (web newChat.ts forkWithDraft).
 fun Hub.forkReply(replyId: String, draft: String? = null) {
     if (readOnly) {
-        notice.value = READ_ONLY_SENT
+        notify(READ_ONLY_SENT)
         return
     }
     viewModelScope.launch {
         val id = switchTo(newSessionCmd(upTo = replyId))
         if (id == null) {
-            notice.value = "The fork did not open"
+            notify("The fork did not open")
         } else {
             if (draft != null) setDraft(id, draft)
             link.value = DeepLink(chat = id)
@@ -157,7 +157,7 @@ fun Hub.submit(text: String, steer: Boolean, saved: String = text, voice: Boolea
     val id = UUID.randomUUID().toString()
     if (!readOnly && (!_connected.value || outbox.items.value.isNotEmpty())) {
         if (!outbox.add(Queued(id, chat, t, steer, System.currentTimeMillis(), voice))) {
-            notice.value = "Too many unsent messages"
+            notify("Too many unsent messages")
             onLost()
         } else if (_connected.value) flushOutbox()
         return
@@ -264,13 +264,13 @@ internal suspend fun Hub.send(body: String, chat: String): String? = try {
 
 internal fun Hub.post(body: String, chat: String, viewing: Boolean = false, done: ((Boolean) -> Unit)? = null) {
     if (readOnly && !viewing) {
-        notice.value = READ_ONLY_SENT
+        notify(READ_ONLY_SENT)
         done?.invoke(true)
         return
     }
     viewModelScope.launch {
         val err = send(body, chat)
-        if (err != null) notice.value = err
+        if (err != null) notify(err)
         done?.invoke(err == null)
     }
 }

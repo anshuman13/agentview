@@ -219,7 +219,7 @@ fun MarkupBar(hub: Hub, s: MarkupState, frame: ImageBitmap?, onClose: () -> Unit
                     val bytes = withContext(Dispatchers.Default) { markedPng(f, marks) }
                     val path = hub.attach("browser-markup.png", "image/png", bytes) ?: return@launch
                     hub.attachToDraft(hub.pageChat, attachMark("image/png", path))
-                    hub.notice.value = "Added the marked-up page to the prompt"
+                    hub.notify("Added the marked-up page to the prompt")
                     s.marks = emptyList()
                 }
             }, size = ButtonSize.Sm, enabled = frame != null && !hub.readOnly)

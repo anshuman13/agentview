@@ -273,7 +273,7 @@ class ChatRows(
                     clipboard.setText(
                         AnnotatedString("${hub.origin.value}/?session=$it")
                     )
-                    hub.notice.value = "Link copied"
+                    hub.notify("Link copied")
                 }
             },
             onSwipePin = sessionId?.takeIf { !hub.readOnly }?.let { id -> { hub.pin(id, id !in pins, undo = true) } },

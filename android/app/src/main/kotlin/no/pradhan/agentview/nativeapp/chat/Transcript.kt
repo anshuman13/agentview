@@ -512,7 +512,7 @@ private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.Use
         if (copy != null) {
             IconBtn("copy", "Copy", {
                 clip.setText(AnnotatedString(copy))
-                hub.notice.value = "Reply copied"
+                hub.notify("Reply copied")
             }, iconSize = Tokens.icon)
         }
         if (fork != null) IconBtn("repo-forked", "Fork from here", { hub.forkReply(fork) }, iconSize = Tokens.icon)

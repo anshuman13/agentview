@@ -123,12 +123,12 @@ fun SearchSheet(hub: Hub, onClose: () -> Unit, onOpen: (String) -> Unit) {
     }
     val open = { h: SearchHit ->
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
         } else if (opening == null) {
             opening = h.conid
             scope.launch {
                 hub.finance.open(h)
-                    .fold({ go(it) }, { hub.notice.value = "Could not open ${h.symbol}: ${it.message}" })
+                    .fold({ go(it) }, { hub.notify("Could not open ${h.symbol}: ${it.message}") })
                 opening = null
             }
         }
@@ -174,17 +174,18 @@ internal fun AddSymbolSheet(hub: Hub, held: List<String>, onClose: () -> Unit, o
     val scope = rememberCoroutineScope()
     val add = { h: SearchHit ->
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
         } else if (adding == null) {
             adding = h.symbol
             scope.launch {
                 hub.finance.watch(h).fold(
                     { added ->
-                        hub.notice.value = if (added) "Added ${h.symbol}, loading 2 years of prices" else "${h.symbol} is already on the watchlist"
+                        val already = "${h.symbol} is already on the watchlist"
+                        hub.notify(if (added) "Added ${h.symbol}, loading 2 years of prices" else already)
                         onAdded()
                         onClose()
                     },
-                    { hub.notice.value = "Could not add ${h.symbol}: ${it.message}" },
+                    { hub.notify("Could not add ${h.symbol}: ${it.message}") },
                 )
                 adding = null
             }

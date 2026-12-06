@@ -110,12 +110,12 @@ internal suspend fun Hub.travelWrite(
     block: suspend Hub.() -> Unit
 ): Boolean =
     if (readOnly) {
-        notice.value = READ_ONLY_SENT
+        notify(READ_ONLY_SENT)
         false
     } else {
         attempt { block() }.onFailure {
             val text = failure ?: (lead?.let { l -> "$l: " } ?: "") + loadErrorText(it.message ?: "Request failed")
-            notice.value = text
+            notify(text)
             onError(text)
         }.isSuccess
     }
@@ -187,7 +187,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
                     found = travel.scan()
                 }
             ) {
-                found?.let { hub.notice.value = scanText(it.added, it.updated) }
+                found?.let { hub.notify(scanText(it.added, it.updated)) }
                 reload()
             }
             finding = false
@@ -203,16 +203,17 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     var held by remember { mutableStateOf(emptyList<Triple<String, String, ByteArray>>()) }
     val post: suspend (String, String, String, ByteArray) -> String? = { tripId, name, mime, bytes ->
         hub.travel.addReceipt(tripId, name, mime, bytes, slow = true)
-            .onFailure { hub.notice.value = "Receipt not added: ${it.message}" }.getOrNull()
+            .onFailure { hub.notify("Receipt not added: ${it.message}") }.getOrNull()
     }
     val added = { body: String ->
         val r = protocolJson.decodeFromString(Receipt.serializer(), body)
-        hub.notice.value = "Added to ${data?.trips?.firstOrNull { it.id == r.tripId }?.name ?: "the trip"}${if (r.read == "failed") ", could not read it" else ""}"
+        val trip = data?.trips?.firstOrNull { it.id == r.tripId }?.name ?: "the trip"
+        hub.notify("Added to $trip${if (r.read == "failed") ", could not read it" else ""}")
         reload()
     }
     val attach = rememberAttach(hub, { filing += it }, send = { name, mime, bytes ->
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
             null
         } else if (data?.trips?.isEmpty() == true) {
             held = held + Triple(name, mime, bytes)
@@ -386,17 +387,17 @@ private fun TripView(
     val sorted = receipts.sortedByDescending { it.addedAt }
     val attach = rememberAttach(hub, { uploading += it }, send = { name, mime, bytes ->
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
             null
         } else {
             hub.travel.addReceipt(trip.id, name, mime, bytes)
-                .onFailure { hub.notice.value = "Could not add $name: ${it.message}" }.getOrNull()
+                .onFailure { hub.notify("Could not add $name: ${it.message}") }.getOrNull()
         }
     }, scan = true) { reload() }
     val view = { url: String ->
         runCatching {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        }.onFailure { hub.notice.value = "No app to open it" }
+        }.onFailure { hub.notify("No app to open it") }
     }
     val summary = {
         (
@@ -440,7 +441,7 @@ private fun TripView(
                 MenuItem("Copy summary", "copy", {
                     close()
                     clip.setText(AnnotatedString(summary()))
-                    hub.notice.value = "Summary copied"
+                    hub.notify("Summary copied")
                 })
                 MenuItem("Delete trip", "trash", {
                     close()
@@ -657,7 +658,7 @@ private fun Notes(hub: Hub, trip: Trip, reload: () -> Unit) {
                     travel.saveTrip(trip, notes = text)
                 }
             ) {
-                hub.notice.value = "Notes saved"
+                hub.notify("Notes saved")
                 reload()
             }
         }

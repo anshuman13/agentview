@@ -155,7 +155,7 @@ fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (Strin
                 Box(pad) {
                     Button("Copy report", {
                         clip.setText(AnnotatedString(reportText(a)))
-                        hub.notice.value = "Report copied"
+                        hub.notify("Report copied")
                     }, size = ButtonSize.Sm, icon = "copy")
                 }
             }

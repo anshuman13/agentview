@@ -135,7 +135,7 @@ private fun BlockEditor(raw: String, onCancel: () -> Unit, onSave: (String, (Boo
 private fun saveBlock(hub: Hub, path: String, text: String, b: DocBlock, value: String, done: (Boolean) -> Unit) {
     val next = replaceBlock(text, b, value)
     if (next == null) {
-        hub.notice.value = "The file changed while you edited. Copy your text and try again."
+        hub.notify("The file changed while you edited. Copy your text and try again.")
         done(
             false
         )
@@ -147,7 +147,7 @@ private fun saveBlock(hub: Hub, path: String, text: String, b: DocBlock, value: 
     }
     hub.viewModelScope.launch {
         val err = hub.saveFile(path, next)
-        if (err != null) hub.notice.value = "Not saved: $err"
+        if (err != null) hub.notify("Not saved: $err")
         done(err == null)
     }
 }

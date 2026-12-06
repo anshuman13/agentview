@@ -114,7 +114,7 @@ private fun AddRule(hub: Hub, file: String, onSaved: () -> Unit) {
                     hub.readFile(
                         file
                     ).content
-                }.onSuccess { save(it) }.onFailure { hub.notice.value = RULE_FAILED }
+                }.onSuccess { save(it) }.onFailure { hub.notify(RULE_FAILED) }
             }
         }
     }

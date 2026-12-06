@@ -79,7 +79,6 @@ import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.SideDrawer
 import no.pradhan.agentview.nativeapp.ui.SnackHost
 import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.ToastResult
 import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -219,17 +218,7 @@ fun CodexScreen(hub: Hub) {
     val now = rememberCodexNow(hub, st)
     val snack = remember { ToastState() }
     val scope = rememberCoroutineScope()
-    val show = rememberShowSnack(snack)
-    val say = remember(hub, show) {
-        {
-                text: String, undo: (() -> Unit)? ->
-            scope.launch {
-                val r = show(text, if (undo != null) "Undo" else null, SNACK_MS)
-                if (r == ToastResult.ActionPerformed) undo?.invoke()
-            }
-            Unit
-        }
-    }
+    val say = remember(hub) { { text: String, undo: (() -> Unit)? -> hub.notify(text, undo) } }
     val actions = remember(hub) { TaskActions(hub.codex, say) }
     val ops =
         remember(

@@ -125,7 +125,7 @@ fun JobPageView(
             }
             )
     }
-    if (runsOpen) RunsSheet(runs, now, { hub.notice.value = it }, ask) { runsOpen = false }
+    if (runsOpen) RunsSheet(runs, now, { hub.notify(it) }, ask) { runsOpen = false }
 }
 
 // The name, the account header with the state badge, Run now and the More menu.

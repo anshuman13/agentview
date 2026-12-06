@@ -63,7 +63,7 @@ fun Hub.resolveQuestion(q: Question, meetings: List<Row>, now: Long) {
                 api.resolveQuestion(
                     questionKey(q)
                 )
-            }.onFailure { notice.value = "Could not save. It may show again on other devices." }
+            }.onFailure { notify("Could not save. It may show again on other devices.") }
         }
     }
 }
@@ -85,16 +85,20 @@ var Hub.codexProfile: String
 // Sends the question to a new Ask chat for the profile, in the profile's own Ask folder. False when nothing was sent.
 fun Hub.askCodex(question: String, profile: String): Boolean {
     if (readOnly) {
-        notice.value = "Read-only check, nothing was sent"
+        notify("Read-only check, nothing was sent")
         return false
     }
     if (asking) return false
     asking = true
-    notice.value = "Opening a new Ask chat"
+    notify("Opening a new Ask chat")
     viewModelScope.launch {
         try {
             val id = sendCodex(question, profile)?.first
-            if (id == null) notice.value = "The Ask chat did not open, the question was not sent" else link.value = DeepLink(chat = id)
+            if (id == null) {
+                notify("The Ask chat did not open, the question was not sent")
+            } else {
+                link.value = DeepLink(chat = id)
+            }
         } finally {
             asking = false
         }
@@ -105,7 +109,7 @@ fun Hub.askCodex(question: String, profile: String): Boolean {
 // The finished answer to a question put to a new Ask chat, or a failure that says why there is none.
 suspend fun Hub.askAnswer(question: String, profile: String): Result<String> {
     if (readOnly) {
-        notice.value = "Read-only check, nothing was sent"
+        notify("Read-only check, nothing was sent")
         return Result.failure(
             Exception("Read-only check, nothing was sent")
         )
@@ -130,7 +134,7 @@ suspend fun Hub.askAnswer(question: String, profile: String): Result<String> {
 
 internal suspend fun Hub.sendCodex(question: String, profile: String): Pair<String, Int>? {
     val id = switchTo(newSessionCmd(profile, provider = "claude")) ?: return null
-    submit(question, false) { notice.value = "The question was not sent" }
+    submit(question, false) { notify("The question was not sent") }
     return id to 0
 }
 

@@ -521,11 +521,11 @@ private fun ComposerActions(
         )?.let { (t, caret) -> s.set(TextFieldValue(t, TextRange(caret))) }
         Unit
     }
-    if (!typed || dictating) VoiceButton(fill, { hub.notice.value = it }, onListening = { dictating = it })
+    if (!typed || dictating) VoiceButton(fill, { hub.notify(it) }, onListening = { dictating = it })
     val canSend = typed && uploading == 0
     when {
         talking || (canTalk && !typed && !running) -> VoiceButton(fill, {
-            hub.notice.value = it
+            hub.notify(it)
         }, onSubmit = { s.submit(false, uploading, voice = true) }, onListening = { talking = it })
         running && !typed -> SendCircle("Stop", !hub.readOnly, hub::interrupt) {
             Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(15)))

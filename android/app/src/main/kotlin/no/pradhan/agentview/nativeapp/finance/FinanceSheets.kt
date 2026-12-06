@@ -69,7 +69,7 @@ fun rememberStatementUpload(hub: Hub, onDone: () -> Unit): () -> Unit {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
             return@rememberLauncherForActivityResult
         }
         scope.launch {
@@ -84,7 +84,7 @@ fun rememberStatementUpload(hub: Hub, onDone: () -> Unit): () -> Unit {
                     else -> hub.finance.upload(name, bytes).fold({ "$name: $it" }, { "$name: ${it.message}" })
                 }
             }
-            hub.notice.value = lines.joinToString("\n")
+            hub.notify(lines.joinToString("\n"))
             onDone()
         }
     }
@@ -112,7 +112,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
     val remove = removeChange(edit)
     val post: (JsonObject) -> Unit = { change ->
         if (hub.readOnly) {
-            hub.notice.value = READ_ONLY_SENT
+            hub.notify(READ_ONLY_SENT)
             onClose()
         } else {
             busy = true
