@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -171,7 +170,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
                 text,
                 hub::setCodexDraft,
                 Modifier.weight(1f),
-                placeholder = if (uploading > 0) "Uploading image…" else "Ask Codex about your day, or / for recipes",
+                placeholder = if (uploading > 0) "Uploading image…" else "Ask Codex or type /",
                 singleLine = true,
                 pill = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -348,10 +347,7 @@ private fun UpNextSection(
                 if (i > 0) Hairline()
                 when (r.kind) {
                     "need" -> NeedRow(hub, d, r.key!!, asks, ask, now, actions, onOpen, onNeeds, onMeeting, onJob)
-                    "more" -> ListRow(
-                        AnnotatedString("${r.count} more", SpanStyle(color = av.accent)),
-                        onClick = onNeeds
-                    )
+                    "more" -> ListRow("${r.count} more", trailing = { Chevron() }, onClick = onNeeds)
                     "meeting" -> mt.next?.let { m ->
                         val prep: () -> Unit = { hub.askCodex(askIn(st, prepText(m), m.profile), m.profile) }
                         MeetingRow(

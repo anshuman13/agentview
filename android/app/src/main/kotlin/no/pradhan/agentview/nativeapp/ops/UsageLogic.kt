@@ -2,6 +2,9 @@ package no.pradhan.agentview.nativeapp.ops
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private const val ROUND4_SCALE = 10000
 private const val ROUND4_SCALE_D = 10000.0
@@ -158,3 +161,23 @@ fun tokens(n: Long): String {
         )
     } else if (n >= MILLION) short(n / MILLION, "M") else if (n >= THOUSAND) short(n / THOUSAND, "k") else n.toString()
 }
+
+// Heights of one stacked day bar's parts: each part keeps its share of the bar, but a part that is not zero is at least
+// `min` tall, taken from the tallest part, so the bar's total height stays the day's total.
+fun segmentHeights(parts: List<Double>, min: Double): List<Double> {
+    val raised = parts.map { if (it > 0 && it < min) min else it }
+    val extra = raised.sum() - parts.sum()
+    val top = raised.indices.maxByOrNull { raised[it] }
+    return if (top == null || extra <= 0 || raised[top] - extra < min) {
+        parts
+    } else {
+        raised.mapIndexed { i, h -> if (i == top) h - extra else h }
+    }
+}
+
+// An end of the day bars' axis, "7 Nov", from the day's ISO date.
+fun axisDay(day: String?): String = day?.let {
+    runCatching {
+        LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
+    }.getOrDefault(it)
+}.orEmpty()

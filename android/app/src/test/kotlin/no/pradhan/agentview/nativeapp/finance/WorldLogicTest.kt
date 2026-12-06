@@ -41,6 +41,11 @@ class WorldLogicTest {
         assertEquals(c["name"]!!.jsonPrimitive.content, dec(bars, c["expected"]), weeklyPoints(dec(bars, c["bars"])))
     }
 
+    @Test fun noDataTextMatchesTheSharedCases() = cases("noDataText").forEach { c ->
+        val got = noDataText(c["status"]!!.jsonPrimitive.content, c["reason"]!!.jsonPrimitive.contentOrNull)
+        assertEquals(c["name"]!!.jsonPrimitive.content, c["expected"]!!.jsonPrimitive.content, got)
+    }
+
     private val rows = ListSerializer(WorldRow.serializer())
     private fun name(c: Map<String, JsonElement>) = c["name"]!!.jsonPrimitive.content
 

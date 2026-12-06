@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -275,13 +277,15 @@ private fun BackgroundShells(hub: Hub) {
     val now by rememberNow(shells.any { it.endedAt == null })
     val rows = shellRows(shells, now)
     var open by remember { mutableStateOf<String?>(null) }
+    // While any task runs every row keeps a Stop-sized slot at its end, so times and chevrons line up.
+    val slot = rows.running.isNotEmpty()
 
     @Composable fun ShellLine(t: ShellRow, stop: Boolean) {
         val expanded = open == t.toolUseId
         Row(
             Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable {
                 open = if (expanded) null else t.toolUseId
-            }.padding(start = Tokens.sp4, end = if (stop) Tokens.sp2 else Tokens.sp4).semantics {
+            }.semantics {
                 contentDescription = "${t.label}, ${t.time}"
             },
             verticalAlignment = Alignment.CenterVertically,
@@ -308,6 +312,8 @@ private fun BackgroundShells(hub: Hub) {
                 IconBtn("debug-stop", "Stop ${t.label}", {
                     hub.stopTask(t.toolUseId)
                 }, enabled = !hub.readOnly, iconSize = Tokens.icon)
+            } else if (slot) {
+                Spacer(Modifier.width(Tokens.touch))
             }
         }
         if (expanded) {
@@ -330,9 +336,7 @@ private fun BackgroundShells(hub: Hub) {
                 } else {
                     androidx.compose.ui.text.AnnotatedString(t.detail)
                 },
-                Modifier.fillMaxWidth().padding(
-                    horizontal = Tokens.sp4
-                ).heightIn(
+                Modifier.fillMaxWidth().heightIn(
                     max = Tokens.touch * 5
                 ).clip(
                     RoundedCornerShape(Tokens.radiusSm)
@@ -346,14 +350,14 @@ private fun BackgroundShells(hub: Hub) {
         if (rows.running.isNotEmpty()) {
             Text(
                 "Running ${rows.running.size}",
-                Modifier.padding(start = Tokens.sp4, top = Tokens.sp2, bottom = Tokens.sp2),
+                Modifier.padding(vertical = Tokens.sp2),
                 style = Type.footnote,
                 color = av.fgMuted
             )
         }
         rows.running.forEach { key(it.toolUseId) { ShellLine(it, true) } }
         if (rows.finished.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(start = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Finished ${rows.finished.size}", Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
                 Button(
                     "Clear",

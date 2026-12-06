@@ -277,7 +277,7 @@ private fun AllSessions(
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader("Sessions", serif = true) {
+            PageHeader("Sessions") {
                 IconBtn("mic", "Ask by voice", { hub.voiceRequest.tryEmit(Unit) })
                 MoreButton { close ->
                     if (done.isNotEmpty()) {

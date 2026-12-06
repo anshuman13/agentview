@@ -392,3 +392,15 @@ fun marketsAsk(view: WorldView?): String {
     }
     return lines.joinToString("\n")
 }
+
+// The plain sentence an index or company row without numbers shows (shared/finance/world.ts noDataText). Stored
+// reasons stay as written, so older wording such as the bracketed subscription hint maps to the same sentence.
+fun noDataText(status: String, reason: String?): String {
+    if (status != "unavailable") return "Not synced yet"
+    val r = reason.orEmpty().lowercase()
+    return when {
+        "no contract" in r -> "IB has no contract for this."
+        "no prices" in r -> "IB sends no prices, the market data subscription may be missing."
+        else -> "No data from IB."
+    }
+}

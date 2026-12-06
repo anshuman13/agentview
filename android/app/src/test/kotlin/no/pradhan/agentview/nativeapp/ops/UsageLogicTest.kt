@@ -15,6 +15,20 @@ import java.io.File
 class UsageLogicTest {
     private val fixture = Json.parseToJsonElement(File("../../shared/fixtures/usage.json").readText()).jsonObject
 
+    @Test fun smallBarPartsGetAMinimumFromTheTallestPart() {
+        // 100 tall: a 0.5 part is raised to 4 and the tallest gives the 3.5, so the bar stays 100 tall.
+        assertEquals(listOf(4.0, 0.0, 86.5, 9.5), segmentHeights(listOf(0.5, 0.0, 90.0, 9.5), 4.0))
+        assertEquals(listOf(10.0, 20.0), segmentHeights(listOf(10.0, 20.0), 4.0))
+        // Too short to lend: left as it is.
+        assertEquals(listOf(1.0, 2.0), segmentHeights(listOf(1.0, 2.0), 4.0))
+    }
+
+    @Test fun axisEndsNameTheDayAndMonth() {
+        assertEquals("7 Nov", axisDay("2026-11-07"))
+        assertEquals("", axisDay(null))
+        assertEquals("soon", axisDay("soon"))
+    }
+
     @Test fun sharedFixture() {
         val now = fixture.getValue("now").jsonPrimitive.long
         val report = parseUsage(fixture.getValue("report").toString())

@@ -4,15 +4,18 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -35,6 +38,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,7 +54,11 @@ import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.R
 
 private const val DISABLED_ALPHA = 0.38f
-private const val ICON_GRID = 20f
+
+// Line icons are drawn on a 20 unit grid with their ink inside 2.75 to 17.25. Drawing the middle 18 units across the
+// box gives them the same visible size as a codicon glyph of the same box size.
+private const val ICON_VIEW = 18f
+private const val ICON_INSET = 1f
 private const val DASH_STROKES = 3
 
 enum class ButtonVariant { Filled, Tinted, Gray, Plain, Danger }
@@ -140,16 +148,18 @@ private fun LineIcon(d: String, fill: Boolean, desc: String?, size: Dp, modifier
             size
         ).then(if (desc != null) Modifier.semantics { contentDescription = desc } else Modifier.clearAndSetSemantics {})
     ) {
-        val k = this.size.minDimension / ICON_GRID
+        val k = this.size.minDimension / ICON_VIEW
         scale(k, pivot = Offset.Zero) {
-            if (fill) {
-                drawPath(path, tint)
-            } else {
-                drawPath(
-                    path,
-                    tint,
-                    style = Stroke(width = stroke / k, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                )
+            translate(-ICON_INSET, -ICON_INSET) {
+                if (fill) {
+                    drawPath(path, tint)
+                } else {
+                    drawPath(
+                        path,
+                        tint,
+                        style = Stroke(width = stroke / k, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
             }
         }
     }
@@ -168,7 +178,7 @@ fun IconBtn(
     iconSize: Dp = Tokens.iconLg
 ) {
     Box(
-        modifier.size(
+        modifier.then(rowEndShift()).size(
             Tokens.touch
         ).clickable(
             interactionSource = remember { MutableInteractionSource() },
@@ -229,6 +239,21 @@ fun Chip(
         Text(text, style = Type.callout, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (trailingIcon != null) AvIcon(trailingIcon, trailingLabel, Tokens.iconSm, tint = fg)
     }
+}
+
+// A row of chips that scrolls sideways at the screen margin and fades the side it can still scroll toward.
+@Composable
+fun ChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    Row(
+        modifier.fillMaxWidth().edgeFade(scroll).horizontalScroll(scroll).padding(
+            horizontal = Tokens.listPad,
+            vertical = Tokens.sp4
+        ),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
 }
 
 fun Modifier.dashedBorder(width: Dp, color: Color, radius: Dp) = drawBehind {

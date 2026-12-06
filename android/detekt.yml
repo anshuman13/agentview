@@ -53,6 +53,8 @@ formatting:
 Compose:
   CompositionLocalAllowlist:
     active: true
+    # LocalRowEnd tells a trailing icon box it sits at a ListRow's end, so it can reach into the row's margin.
+    allowedCompositionLocals: ['LocalRowEnd']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:

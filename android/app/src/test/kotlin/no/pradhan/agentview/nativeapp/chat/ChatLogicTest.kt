@@ -31,6 +31,14 @@ class ChatLogicTest {
         null, "Loaded", "", null, "", "running", 0, null, "", 0
     )
 
+    @Test fun agentChipShowsTheCountOnlyWhenTheLineDoesNot() {
+        assertEquals("Agents", agentChipLabel(2, "Running · 2 agents"))
+        assertEquals("Agents", agentChipLabel(1, "Running · 1 agent"))
+        assertEquals("2 agents", agentChipLabel(2, "Writing the spec"))
+        assertEquals("12 agents", agentChipLabel(12, "Running · 2 agents"))
+        assertEquals("Run", agentChipLabel(0, "Idle"))
+    }
+
     @Test fun unseenAgentsAreTheRunningOnesNotLoaded() {
         val a = LiveAgent("a", "Search the docs", startedAt = 1000)
         val b = LiveAgent("b")

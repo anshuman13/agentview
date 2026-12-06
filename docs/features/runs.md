@@ -55,7 +55,8 @@ line ("Tries · 3 chats", "Job · <branch>", "Paused · <why>") come the Now row
 `RunsLogic.kt` (`shared/fixtures/now-meta.json`: the status time, "Next: ...", the steps left), and the run's what text
 with the total cost. The running agents stay in the Agents pane below. The controls take a run id, so they work from
 any screen. The chat header (Android) and the web status bar read "Running · 2 agents" while agents run with no turn and
-"Idle" only with no run and no agent.
+"Idle" only with no run and no agent. Beside it the Android agents chip reads "Agents" when that line already gives the
+count, else "N agents", or "Run" for a run with no agents (`agentChipLabel`).
 
 A run needs you while its last round is blocked or a question, or it is paused for your approval, until a later round
 or a message from you in that chat (the server decides this, so web and phone agree). There is no separate list of runs:

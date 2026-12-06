@@ -90,7 +90,6 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
-import no.pradhan.agentview.nativeapp.ui.ReadingFont
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.SideDrawer
 import no.pradhan.agentview.nativeapp.ui.SnackHost
@@ -408,9 +407,9 @@ private fun ListsDrawer(
     ) {
         Text(
             "Codex",
-            style = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal),
+            style = Type.title,
             color = av.fg,
-            modifier = Modifier.padding(horizontal = Tokens.sp10, vertical = Tokens.sp4)
+            modifier = Modifier.padding(horizontal = Tokens.sp4 + Tokens.listPad, vertical = Tokens.sp4)
         )
         DRAWER_ROWS.forEach { (id, label, icon) ->
             if (id == Goals) {
@@ -428,6 +427,8 @@ private fun ListsDrawer(
             ListRow(
                 if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
                 leading = { AvIcon(icon, tint = areaHue(id.key, av) ?: currentContentColor) },
+                // The icon box is as wide as the glyph, so icon, title and Planning all start 24dp in.
+                leadMin = Tokens.icon,
                 trailing = if (id.key == "wiki" && claims > 0) {
                     { Badge(claims.toString(), BadgeTone.Quiet) }
                 } else {
@@ -673,7 +674,6 @@ private fun CodexTopBar(
         title,
         back,
         greeting = greeting,
-        serif = true,
         onMenu = onMenu,
         trailing = profileLabel,
         icon = icon,

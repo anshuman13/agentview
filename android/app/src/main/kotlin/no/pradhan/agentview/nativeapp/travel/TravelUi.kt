@@ -128,7 +128,8 @@ internal suspend fun Hub.travelWrite(
 
 private fun today() = LocalDate.now().toString()
 
-// The capture actions of the Travel list and of a trip: a row of tiles, icon in a grey circle over the label.
+// The capture actions of the Travel list and of a trip: a row of tiles, the icon in a tinted rounded square (as in
+// the header and empty state) over the label.
 @Composable
 private fun CaptureRow(attach: Attach) {
     Row(
@@ -158,7 +159,7 @@ private fun CaptureTile(label: String, icon: String, onClick: () -> Unit, modifi
         verticalArrangement = Arrangement.spacedBy(Tokens.sp3),
     ) {
         Box(
-            Modifier.size(Tokens.controlMd).clip(CircleShape).background(av.cTravel.tinted()),
+            Modifier.size(Tokens.controlMd).clip(RoundedCornerShape(Tokens.radius)).background(av.cTravel.tinted()),
             contentAlignment = Alignment.Center
         ) {
             AvIcon(icon, null, Tokens.icon, tint = av.cTravel)

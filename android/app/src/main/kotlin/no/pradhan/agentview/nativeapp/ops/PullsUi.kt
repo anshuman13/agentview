@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.ops
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -105,26 +106,23 @@ fun PullsScreen(hub: Hub, onBack: () -> Unit, initial: Int? = null) {
             LazyColumn(Modifier.fillMaxSize()) {
                 val problem = ghProblem(load.error)
                 when {
+                    // A page-level empty state takes the list's height, so it sits in the middle of the page.
                     problem != null -> item {
-                        EmptyState(
-                            problem.title,
-                            problem.text + (
-                                problem.cmd?.let {
-                                    "\n$it"
-                                } ?: ""
-                                ),
-                            icon = "git-pull-request",
-                            small = false
-                        )
+                        Box(Modifier.fillParentMaxSize()) {
+                            EmptyState(
+                                problem.title,
+                                problem.text + (problem.cmd?.let { "\n$it" } ?: ""),
+                                icon = "git-pull-request",
+                                small = false
+                            )
+                        }
                     }
                     load.error.isNotEmpty() -> item { ErrorHint(load.error) }
                     load.data == null -> item { Hint("Loading…") }
                     load.data.isEmpty() -> item {
-                        EmptyState(
-                            "No open pull requests",
-                            icon = "git-pull-request",
-                            small = false
-                        )
+                        Box(Modifier.fillParentMaxSize()) {
+                            EmptyState("No open pull requests", icon = "git-pull-request", small = false)
+                        }
                     }
                     else -> prGroups(load.data).filter { it.prs.isNotEmpty() }.forEach { g ->
                         item(key = g.title) {

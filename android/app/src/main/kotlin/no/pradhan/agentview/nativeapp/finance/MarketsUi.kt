@@ -273,8 +273,14 @@ private fun LazyListScope.companies(s: WorldSection, view: String, onView: (Stri
         item(key = "companies-heat") {
             val sized = rows.filter { it.status == "ok" && it.cap != null }
             val notSized = rows.size - sized.size
+            // Ends 16dp above the next header, as the macro strip and the grouped cards do.
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
+                Modifier.fillMaxWidth().padding(
+                    start = Tokens.listPad,
+                    end = Tokens.listPad,
+                    top = Tokens.sp2,
+                    bottom = Tokens.sp8
+                ),
                 verticalArrangement = Arrangement.spacedBy(Tokens.sp3)
             ) {
                 HeatLegend()
@@ -317,7 +323,7 @@ private fun CompanyRow(r: WorldRow, onOpen: (String) -> Unit) {
                 null
             },
             extra.ifEmpty { null },
-            noData(r) + (r.reason?.let { " ($it)" } ?: "")
+            noDataText(r.status, r.reason)
         ).joinToString("\n")
     }
     ListRow(
@@ -415,9 +421,11 @@ private fun IndexRow(r: WorldRow, onOpen: (String) -> Unit) {
     val c = r.changes
     val meta = if (shown(r)) {
         buildAnnotatedString {
+            // No-break spaces keep each label with its value and each separator with the pair before it, so a wrap
+            // only falls after a separator.
             listOf("1M" to c.m1, "YTD" to c.ytd, "1Y" to c.y1).forEachIndexed { i, (label, v) ->
-                if (i > 0) append(" · ")
-                append("$label ")
+                if (i > 0) append("\u00A0· ")
+                append("$label\u00A0")
                 pushStyle(SpanStyle(color = tone(v), fontFeatureSettings = "tnum"))
                 append(pctText(v))
                 pop()
@@ -425,7 +433,7 @@ private fun IndexRow(r: WorldRow, onOpen: (String) -> Unit) {
             if (extra.isNotEmpty()) append("\n$extra")
         }
     } else {
-        listOfNotNull(extra.ifEmpty { null }, noData(r) + (r.reason?.let { " ($it)" } ?: "")).joinToString("\n")
+        listOfNotNull(extra.ifEmpty { null }, noDataText(r.status, r.reason)).joinToString("\n")
     }
     ListRow(
         r.name,

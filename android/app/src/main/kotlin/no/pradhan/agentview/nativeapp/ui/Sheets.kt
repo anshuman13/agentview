@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -226,7 +227,7 @@ fun Menu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnSc
         containerColor = av.raised,
         tonalElevation = 0.dp,
         shadowElevation = Tokens.elev3,
-    ) { DisableSelection { content() } }
+    ) { CompositionLocalProvider(LocalRowEnd provides false) { DisableSelection { content() } } }
 }
 
 @Composable
@@ -295,8 +296,8 @@ fun MoreButton(
     content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit
 ) {
     var open by expanded
-    Box {
-        IconBtn("kebab-vertical", label, { open = true })
+    Box(rowEndShift()) {
+        CompositionLocalProvider(LocalRowEnd provides false) { IconBtn("kebab-vertical", label, { open = true }) }
         Box(
             Modifier.matchParentSize().padding(end = Tokens.sp4)
         ) { Menu(open, { open = false }) { content { open = false } } }

@@ -255,7 +255,7 @@ fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, ru
 }
 
 // Fades the side a horizontal scroller can still move toward, so a cut-off line reads as continuing.
-private fun Modifier.edgeFade(state: ScrollState): Modifier =
+internal fun Modifier.edgeFade(state: ScrollState): Modifier =
     graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
         drawContent()
         val w = Tokens.sp12.toPx()

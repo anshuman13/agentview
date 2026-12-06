@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -96,8 +97,8 @@ fun PageHeader(
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
     ) {
         if (onBack != null) {
-            IconBtn("arrow-left", "Back", onBack, tint = av.fg)
-        } else if (onMenu != null) IconBtn("menu", "Lists", onMenu, tint = av.fg)
+            IconBtn("arrow-left", "Back", onBack)
+        } else if (onMenu != null) IconBtn("menu", "Lists", onMenu)
         // Area pages (web CodexHead .codex-tile): the page icon on a wash of the area hue.
         val tile = icon != null && hue != null
         if (icon != null && hue != null) {
@@ -338,7 +339,7 @@ fun ListRow(
         ).then(click).then(merge)
             .padding(
                 start = Tokens.listPad,
-                end = if (trailing != null || menu != null || toggle != null) Tokens.sp4 else Tokens.listPad,
+                end = Tokens.listPad,
                 top = if (compact) Tokens.sp2 else Tokens.sp5,
                 bottom = if (compact) Tokens.sp2 else Tokens.sp5
             ),
@@ -387,14 +388,16 @@ fun ListRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
-                CompositionLocalProvider(LocalContentColor provides av.fgMuted) { trailing() }
+                CompositionLocalProvider(
+                    LocalContentColor provides av.fgMuted,
+                    LocalRowEnd provides true
+                ) { trailing() }
             }
         }
         if (toggle != null) {
             Switch(
                 toggle.checked,
                 null,
-                Modifier.padding(end = Tokens.sp4),
                 enabled = toggle.enabled,
                 colors = SwitchDefaults.colors(
                     disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
@@ -402,9 +405,21 @@ fun ListRow(
                 )
             )
         }
-        if (menu != null) MoreButton(expanded = menuOpen, content = menu)
+        if (menu != null) {
+            CompositionLocalProvider(
+                LocalRowEnd provides true
+            ) { MoreButton(expanded = menuOpen, content = menu) }
+        }
     }
 }
+
+// True inside a ListRow's trailing and menu slots. There a 48dp icon box (IconBtn, MoreButton, Chevron) reaches
+// 8dp into the row's 16dp end margin, so every trailing glyph sits on one line while text, badges and buttons keep
+// the margin.
+internal val LocalRowEnd = staticCompositionLocalOf { false }
+
+@Composable
+internal fun rowEndShift(): Modifier = if (LocalRowEnd.current) Modifier.offset(x = Tokens.sp4) else Modifier
 
 private fun CharSequence.toAnnotated() = this as? AnnotatedString ?: AnnotatedString(toString())
 
@@ -452,7 +467,9 @@ fun WordClamp(
                         if (it > 0) it else end - 1
                     }
                 }
-                end = text.text.substring(0, e.coerceIn(0, text.length)).trimEnd().length
+                // A cut meta line ends on a word, never on a separator ("Cron weekly ·…").
+                end = text.text.substring(0, e.coerceIn(0, text.length))
+                    .trimEnd { it.isWhitespace() || it == '·' }.length
             }
         }
     )
@@ -485,15 +502,16 @@ fun EmptyState(
     hue: Color? = null,
     action: (@Composable () -> Unit)? = null
 ) {
+    // A page-level empty state fills the height it is given (none inside a scrolling list) and sits in its middle.
     Column(
-        Modifier.fillMaxWidth().padding(
+        (if (small) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).padding(
             start = Tokens.sp8,
             end = Tokens.sp8,
             top = if (small) Tokens.sp12 else Tokens.sp24 * 2,
             bottom = if (small) Tokens.sp12 else Tokens.sp24
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp2, Alignment.CenterVertically),
     ) {
         if (icon != null && hue != null) {
             Box(

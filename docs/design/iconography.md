@@ -4,7 +4,8 @@
 - Glyphs are codicons, except the names in `shared/text/lineIcons.ts` (add, search, sidebar, terminal, globe, folder,
   more, mic, arrow-up, stop, copy, refresh, close, menu): Claude Code's thin outline icons as SVG paths in a 20 x 20
   box with a 1.5 px stroke. Web `Icon` draws them inline; Android `AvIcon` reads them from the generated
-  `Codicons.lines` (`./gradlew generateIcons`).
+  `Codicons.lines` (`./gradlew generateIcons`). Android draws them through an 18-unit viewport (their ink spans 2.75
+  to 17.25 of the 20-unit box), so a line icon's ink is as large as a codicon's at the same size.
 - Icons are `--fg-muted` at rest and take the colour of the control when it acts.
 
 ## Sizes

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -78,10 +79,13 @@ fun Tag(text: String, status: Status = Status.Neutral, modifier: Modifier = Modi
 
 enum class BadgeTone { Default, Quiet, Waiting, Done, Failed, New, Running }
 
+// A row's trailing chevron in the same 48dp box as an IconBtn, so it lines up with the menus of the rows around it.
 @Composable
 fun Chevron(count: String? = null) {
     if (count != null) Text(count, style = Type.body, color = av.fgMuted)
-    AvIcon("chevron-right", null, Tokens.iconSm, Modifier.padding(end = Tokens.sp4), tint = av.fgMuted)
+    Box(rowEndShift().width(Tokens.touch), contentAlignment = Alignment.Center) {
+        AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+    }
 }
 
 // Badge (web Badge): a small pill with a count or a status word.

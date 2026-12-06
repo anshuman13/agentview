@@ -60,7 +60,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.WordClamp
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -170,7 +169,7 @@ internal fun ChatStatus(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (agents > 0) plural(agents, "agent") else "Run",
+                    agentChipLabel(agents, statusLine(live, session).text),
                     style = Type.footnote,
                     color = av.fgMuted,
                     maxLines = 1

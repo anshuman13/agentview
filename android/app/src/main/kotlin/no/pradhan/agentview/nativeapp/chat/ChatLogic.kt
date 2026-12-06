@@ -39,6 +39,14 @@ fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
 // shows; else every agent in the chat.
 fun agentChipCount(all: Int, running: Int) = if (running > 0) running else all
 
+// The chip's word: the count once, so "Agents" when the status line beside it already reads "Running · 2 agents";
+// "Run" when the chat has no agents but a run.
+fun agentChipLabel(agents: Int, line: String) = when {
+    agents == 0 -> "Run"
+    line.endsWith("· ${plural(agents, "agent")}") -> "Agents"
+    else -> plural(agents, "agent")
+}
+
 // The time of the last reply beside "Idle" (web brief/time.ts): under an hour "5m", today "14:20", else "3 Nov 14:20".
 fun replyTime(at: Long, now: Long): String = when {
     now - at < HOUR_MS -> agoShort(at, now)

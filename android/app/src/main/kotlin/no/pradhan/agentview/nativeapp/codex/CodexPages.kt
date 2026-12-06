@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -69,6 +67,7 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.ChipTone
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -539,10 +538,7 @@ internal fun queryTitle(q: String) = buildAnnotatedString {
 // web TaskChips: the filter chips, on when the token is in the query; a tap adds or removes it.
 @Composable
 internal fun TaskChips(query: String, onChange: (String) -> Unit) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
-    ) {
+    ChipRow {
         TASK_CHIPS.forEach { (token, label) ->
             Chip(
                 label,
@@ -656,7 +652,7 @@ internal fun SearchPage(
     ) { if (query.isBlank()) openedHits(recent.opened, st, profile) else emptyList() }
     var shown by remember(settled, scope) { mutableIntStateOf(SCOPE_PAGE) }
     LazyColumn(Modifier.fillMaxSize()) {
-        item { SearchField(query, onQuery, "Search tasks, meetings, transcripts, wiki and jobs") }
+        item { SearchField(query, onQuery, "Search tasks, meetings and more") }
         if (query.isBlank()) {
             item { TaskChips(query, onQuery) }
             if (recent.queries.isNotEmpty()) {
@@ -727,12 +723,7 @@ internal fun SearchPage(
             return@LazyColumn
         }
         item {
-            Row(
-                Modifier.horizontalScroll(
-                    rememberScrollState()
-                ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
-            ) {
+            ChipRow {
                 scopeChips(groups).forEach { (k, label, n) -> Chip("$label $n", { onScope(k) }, on = scope == k) }
             }
         }

@@ -47,7 +47,6 @@ import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 import no.pradhan.agentview.nativeapp.workspace.PageBody
 
 private const val USAGE_DAYS = 30
-private const val LABEL_WIDTH_SCALE = 1.5f
 private const val WARN_PCT = 90
 private const val FULL_PCT = 100
 private const val FULL_PCT_F = 100f
@@ -127,21 +126,13 @@ private fun Limits(rows: List<LimitRow>) {
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        for (r in rows) Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-            ) {
-                Text(r.label, style = Type.subheadline, color = av.fg)
-                Meter(r.pct, Modifier.weight(1f))
-                Text(
-                    "${r.pct}%",
-                    Modifier.width(Tokens.size2xl * LABEL_WIDTH_SCALE),
-                    style = Type.subheadline,
-                    color = av.fg,
-                    textAlign = TextAlign.End
-                )
+        // The label and percent sit above the meter, so every meter in the card starts and ends at the same x.
+        for (r in rows) Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(r.label, Modifier.weight(1f), style = Type.subheadline, color = av.fg)
+                Text("${r.pct}%", style = Type.subheadline, color = av.fg, textAlign = TextAlign.End)
             }
+            Meter(r.pct, Modifier.fillMaxWidth())
             if (r.text.isNotEmpty()) Text(r.text, style = Type.caption, color = av.fgMuted)
         }
     }
@@ -174,39 +165,50 @@ private fun Key(label: String, color: Color) {
 @Composable
 private fun Lines(lines: UsageLines, colors: UsageColors) {
     if (lines.fiveHour.isEmpty() && lines.week.isEmpty()) return
-    val grid = av.border
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             Text("Last 7 days", Modifier.weight(1f), style = Type.caption, color = av.fgMuted)
             Key("5-hour", colors.five)
             Key("Weekly", colors.week)
         }
-        Canvas(
-            Modifier.fillMaxWidth().height(
-                Tokens.rowThree
-            ).clip(
-                RoundedCornerShape(Tokens.radiusSm)
-            ).background(av.sunken).semantics { contentDescription = "5-hour and weekly use over the last 7 days" }
-        ) {
-            val stroke = Tokens.stroke.toPx()
-            for (y in listOf(
-                GRID_QUARTER,
-                GRID_HALF,
-                GRID_THREE_QUARTERS
-            )) drawLine(grid, Offset(0f, size.height * y), Offset(size.width, size.height * y), 1f)
-            fun line(pts: List<UsagePt>, color: Color) {
-                if (pts.isEmpty()) return
-                val path = Path()
-                pts.forEachIndexed { i, p ->
-                    val y = (1 - minOf(FULL_PCT_D, p.y) / FULL_PCT) * size.height
-                    val o = Offset((p.x * size.width).toFloat(), y.toFloat())
-                    if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
-                }
-                drawPath(path, color, style = Stroke(stroke, join = StrokeJoin.Round))
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+            LinesPlot(lines, colors, Modifier.weight(1f))
+            // The scale: the plot runs from 0% at the bottom to 100% at the top, with a grid line at 50%.
+            Column(Modifier.height(Tokens.rowThree), verticalArrangement = Arrangement.SpaceBetween) {
+                listOf("100%", "50%", "0%").forEach { Text(it, style = Type.caption, color = av.fgMuted) }
             }
-            line(lines.fiveHour, colors.five)
-            line(lines.week, colors.week)
         }
+    }
+}
+
+@Composable
+private fun LinesPlot(lines: UsageLines, colors: UsageColors, modifier: Modifier) {
+    val grid = av.border
+    Canvas(
+        modifier.height(
+            Tokens.rowThree
+        ).clip(
+            RoundedCornerShape(Tokens.radiusSm)
+        ).background(av.sunken).semantics { contentDescription = "5-hour and weekly use over the last 7 days" }
+    ) {
+        val stroke = Tokens.stroke.toPx()
+        for (y in listOf(
+            GRID_QUARTER,
+            GRID_HALF,
+            GRID_THREE_QUARTERS
+        )) drawLine(grid, Offset(0f, size.height * y), Offset(size.width, size.height * y), 1f)
+        fun line(pts: List<UsagePt>, color: Color) {
+            if (pts.isEmpty()) return
+            val path = Path()
+            pts.forEachIndexed { i, p ->
+                val y = (1 - minOf(FULL_PCT_D, p.y) / FULL_PCT) * size.height
+                val o = Offset((p.x * size.width).toFloat(), y.toFloat())
+                if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
+            }
+            drawPath(path, color, style = Stroke(stroke, join = StrokeJoin.Round))
+        }
+        line(lines.fiveHour, colors.five)
+        line(lines.week, colors.week)
     }
 }
 
@@ -224,18 +226,20 @@ private fun Bars(days: List<UsageDay>, colors: UsageColors) {
             ).background(av.sunken).semantics { contentDescription = "Tokens per day" }
         ) {
             val w = size.width / maxOf(1, bars.size)
+            val minPart = Tokens.sp2.toPx()
             bars.forEachIndexed { i, b ->
                 var y = size.height
-                b.parts.forEachIndexed { k, p ->
-                    val h = (p * size.height).toFloat()
-                    y -= h
-                    if (h > 0) drawRect(colors.kinds[k], Offset(i * w + w * BAR_INSET, y), Size(w * BAR_WIDTH, h))
+                segmentHeights(b.parts.map { it * size.height }, minPart.toDouble()).forEachIndexed { k, h ->
+                    y -= h.toFloat()
+                    if (h > 0) {
+                        drawRect(colors.kinds[k], Offset(i * w + w * BAR_INSET, y), Size(w * BAR_WIDTH, h.toFloat()))
+                    }
                 }
             }
         }
         Row {
-            Text(bars.firstOrNull()?.label.orEmpty(), Modifier.weight(1f), style = Type.caption, color = av.fgMuted)
-            Text(bars.lastOrNull()?.label.orEmpty(), style = Type.caption, color = av.fgMuted)
+            Text(axisDay(bars.firstOrNull()?.day), Modifier.weight(1f), style = Type.caption, color = av.fgMuted)
+            Text(axisDay(bars.lastOrNull()?.day), style = Type.caption, color = av.fgMuted)
         }
         TOKEN_KINDS.forEachIndexed { k, kind ->
             Row(
