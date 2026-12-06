@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { shoot } from './shots';
+import { shoot, type State } from './shots';
 
 // The design screens, captured in light and dark by the desktop (Chrome) and webkit projects into e2e/shots/<engine>/.
 
@@ -161,6 +161,10 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await screens.chat(page);
     await page.locator('.tr-buildbar .lr').filter({ hasText: 'Polish the sidebar build rows' }).hover();
   },
+  'chat-empty': async (page) => {
+    await page.goto('/?chat=c4');
+    await expect(page.getByText('No messages yet')).toBeVisible();
+  },
   'chat-tools': async (page) => {
     await screens.chat(page);
     const fold = page.locator('.brief .tr [id="turn-work:u1"] .tr-tools');
@@ -291,9 +295,18 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
   },
 };
 
+// Interactive states shot after a screen opens, as <screen>-<state>-<scheme>.png.
+const states: Record<string, State[]> = {
+  chat: [
+    { name: 'reply-hover', hover: (p) => p.locator('.brief .tr-assistant').filter({ hasText: 'Fixed the session length' }) },
+    { name: 'stop-press', press: (p) => p.locator('.brief-input').getByRole('button', { name: /^Stop/ }) },
+    { name: 'state-open', open: (p) => p.locator('.brief .tl-state') },
+  ],
+};
+
 for (const [name, open] of Object.entries(screens)) {
   test(`design screen ${name}`, async ({ page }, info) => {
-    await shoot(page, info, name, open);
+    await shoot(page, info, name, open, states[name]);
   });
 }
 

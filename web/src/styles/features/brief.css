@@ -52,9 +52,9 @@ button.rail-s { cursor: pointer; }
 .tl-name .chat-rename { flex: 1 1 0; min-width: 0; height: var(--icon-lg); }
 .tl-from { flex: none; align-self: flex-start; margin-bottom: var(--space-4); font: inherit; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0; border: 0; background: none; font-size: var(--text-small); color: var(--fg-muted); cursor: default; }
 .tl-from:hover { color: var(--fg); text-decoration: underline; }
-/* The task line closes the header block: opaque, with the status line's border moved under it, so the transcript starts below it. */
-.tl-line:has(+ .tl-build) { padding-bottom: var(--space-2); margin-bottom: 0; border-bottom: 0; }
-.tl-build { flex: none; padding-bottom: var(--space-6); margin-bottom: var(--space-4); border-bottom: 1px solid var(--border); background: var(--brief-bg); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-small); color: var(--fg-muted); }
+/* The build task shares the status line and gives way first when the column is narrow. */
+.tl-build { flex: 0 1 auto; min-width: 0; background: var(--brief-bg); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-small); color: var(--fg-muted); }
+.tl-build::before { content: '\00b7'; margin-right: var(--space-6); }
 .tl-pr { color: inherit; display: inline-flex; align-items: center; gap: var(--space-4); text-decoration: none; vertical-align: bottom; }
 a.tl-pr:hover { color: var(--fg); text-decoration: underline; }
 .tl-name small { flex: 0 0 auto; max-width: 40%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-small); color: var(--fg-muted); }

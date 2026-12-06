@@ -55,8 +55,8 @@
 .cp-stats .over { color: var(--err); }
 .cp-stats .codicon { font-size: var(--text-meta); vertical-align: -1px; }
 .cp-ctx { padding: 0; border: 0; background: none; font: inherit; color: inherit; }
-.cp-ctx:not(:disabled) { text-decoration: underline; text-underline-offset: var(--space-2); cursor: default; }
-.cp-ctx:not(:disabled):hover { color: var(--fg); }
+.cp-ctx:not(:disabled) { text-underline-offset: var(--space-2); cursor: default; }
+.cp-ctx:not(:disabled):hover { color: var(--fg); text-decoration: underline; }
 .cp-stale { color: var(--warn); }
 
 .cp-pop {

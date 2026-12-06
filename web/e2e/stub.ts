@@ -16,10 +16,12 @@ const enc = new TextEncoder();
 // Fixture times are offsets from the first prompt, which the stub places a minute ago.
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
 
-// ?chat=c3 opens a finished chat whose reply has mermaid diagrams (valid, broken, wide).
+// ?chat=c3 opens a finished chat whose reply has mermaid diagrams (valid, broken, wide); ?chat=c4 an empty new chat.
+const empty = { ...chat, status: 'Idle', earlier: 0, recentFiles: [], events: [], session: { ...chat.session, id: 'c4', sessionId: null, running: false, context: 0 } };
+
 function initMessages(id: string | null) {
   const base = Date.now() - 60_000;
-  const state = id === 'c3' ? diagram : chat;
+  const state = id === 'c3' ? diagram : id === 'c4' ? empty : chat;
   return [
     { type: 'init', state: { ...state, events: shift(state.events, base) }, boot: 1 },
     { type: 'live', chats: live.map((c) => ({ ...c, lastActive: Date.now() })) },

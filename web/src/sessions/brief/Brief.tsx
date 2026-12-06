@@ -69,9 +69,9 @@ export function Brief() {
         {from && <Pressable className="tl-from" onClick={() => showChat({ sessionId: from.sessionId })}>{from.text}</Pressable>}
         <div className="tl-line">
           <HeadState state={briefState(waiting, stopping, running)} status={status} chat={live} pending={pending.length} lastReply={lastReplyOf(turns)} lastTool={lastTool} done={doneSteps} next={next} cwd={cwd ?? ''} />
+          {head && <Tooltip text={buildHead(run, true) ?? head}><span className="tl-build">{head}</span></Tooltip>}
           {side && railClosed && <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>{agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}<Icon name="chevron-right" small /></Pressable>}
         </div>
-        {head && <Tooltip text={buildHead(run, true) ?? head}><div className="tl-build">{head}</div></Tooltip>}
         <Transcript />
       </div>
       {waiting && <div className="brief-cards"><Pending /></div>}

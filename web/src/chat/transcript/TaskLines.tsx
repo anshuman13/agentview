@@ -14,6 +14,11 @@ import { MEMORY } from '../../codex/wiki/shared';
 import { replaceTarget } from '../../../../shared/claimActions';
 import { command, plural, pressable } from '../../ui/util';
 
+// Whether a live fold already shows the working dots, on a task row or beside the running step.
+export function foldSpins(row: Extract<FoldRow, { kind: 'fold' }>, cwd: string) {
+  return (row.steps.length > 0 && (row.steps.some((s) => !s.done) || !!row.now)) || (row.work.tools > 0 && runningStep(row.hidden, cwd) !== '');
+}
+
 // A turn's tasks as small lines, and on the right a button that opens the turn's tool calls in their own tab.
 // A finished turn shows only the tasks it marked done: the steps it never reached are no longer next.
 export const Tasks = memo(function Tasks({ row: { id, hidden, steps: all, now, thought, work, claims, proposed, remembered }, live }: { row: Extract<FoldRow, { kind: 'fold' }>; live: boolean }) {
@@ -28,6 +33,7 @@ export const Tasks = memo(function Tasks({ row: { id, hidden, steps: all, now, t
   const current = live ? steps.find((s) => !s.done) : undefined;
   const spin = <span className="tr-dots" aria-hidden="true"><i /><i /></span>;
   const doing = live ? runningStep(hidden, cwd) : '';
+  const rowSpin = live && steps.length > 0 && (!!current || !!now);
   const view = useChatTranscriptView();
   const thinking = live || foldOpen(view, 'thinking') ? thought : '';
   if (!tools && !steps.length && !claims.length && !proposed.length && !remembered.length && !thinking) return null;
@@ -38,7 +44,7 @@ export const Tasks = memo(function Tasks({ row: { id, hidden, steps: all, now, t
         {claims.length > 0 && <Button variant={reading ? 'secondary' : 'ghost'} small className="tr-claims-chip" aria-expanded={reading} onClick={() => setReading((v) => !v)}>{`Used ${plural(claims.length, 'claim')}`}</Button>}
         {proposed.length > 0 && <Button variant={proposing ? 'secondary' : 'ghost'} small className="tr-claims-chip" aria-expanded={proposing} onClick={() => setProposing((v) => !v)}>{`Proposed ${plural(proposed.length, 'claim')}`}</Button>}
         {remembered.length > 0 && <Button variant="ghost" small className="tr-claims-chip" onClick={() => setMemory(true)}>{`Remembered ${plural(remembered.length, 'memory', 'memories')}`}</Button>}
-        {tools > 0 && <Tooltip text={open ? "Close this turn's tool calls" : "Open this turn's tool calls in a tab"}><Pressable className={`tr-tools${open ? ' on' : ''}`} aria-pressed={open} onClick={() => toggleWork(id)}>{doing ? <>{spin}<span className="tr-doing">{doing}</span></> : `Used ${plural(tools, 'tool')}`}<Icon name="chevron-right" small /></Pressable></Tooltip>}
+        {tools > 0 && <Tooltip text={open ? "Close this turn's tool calls" : "Open this turn's tool calls in a tab"}><Pressable className={`tr-tools${open ? ' on' : ''}`} aria-pressed={open} onClick={() => toggleWork(id)}>{doing ? <>{!rowSpin && spin}<span className="tr-doing">{doing}</span></> : `Used ${plural(tools, 'tool')}`}<Icon name="chevron-right" small /></Pressable></Tooltip>}
         {tools > 0 && <EditMarks count={work} />}
       </div>
       {thinking && <div className="tr-thought">{thinking}</div>}
