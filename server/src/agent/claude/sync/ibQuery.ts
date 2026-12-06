@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { KEEP_TRANSCRIPTS } from '../../../../../shared/node/transcripts.js';
 import { query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { stopOnOverage } from '../accounts.js';
 import { IB_NOT_CONNECTED } from '../../../../../shared/finance/finance.js';
@@ -47,6 +48,7 @@ export async function runIbQuery(
       cwd: os.homedir(),
       persistSession: false,
       settingSources: [],
+      settings: KEEP_TRANSCRIPTS,
       maxTurns: tools.maxTurns ?? 20,
       abortController,
       env,

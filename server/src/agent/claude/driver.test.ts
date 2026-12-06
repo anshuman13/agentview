@@ -234,6 +234,10 @@ describe('agentOptions unattended', () => {
       unattended,
     });
 
+  it('keeps transcripts past the SDK 30-day cleanup', () => {
+    expect(build().settings).toMatchObject({ cleanupPeriodDays: 36_500 });
+  });
+
   it('disallows git push and gh only for an unattended chat', () => {
     expect(build(rules).disallowedTools).toEqual(expect.arrayContaining(['Bash(git push:*)', 'Bash(gh:*)']));
     expect(build().disallowedTools).not.toContain('Bash(gh:*)');

@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { KEEP_TRANSCRIPTS } from '../../../../shared/node/transcripts.js';
 import path from 'node:path';
 import { statSync } from 'node:fs';
 import { query } from '@anthropic-ai/claude-agent-sdk';
@@ -113,6 +114,7 @@ export async function liveUsage(a: Account) {
     options: {
       persistSession: false,
       settingSources: [],
+      settings: KEEP_TRANSCRIPTS,
       env: { ...process.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) },
     },
   });

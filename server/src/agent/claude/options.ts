@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { KEEP_TRANSCRIPTS } from '../../../../shared/node/transcripts.js';
 import os from 'node:os';
 import path from 'node:path';
 import { EDIT_TOOLS } from '../steps.js';
@@ -150,6 +151,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
       ].join(' '),
     },
     settingSources: ['user', 'project', 'local'],
+    settings: KEEP_TRANSCRIPTS,
     includePartialMessages: true,
     includeHookEvents: true,
     enableFileCheckpointing: true,

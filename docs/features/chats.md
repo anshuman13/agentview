@@ -1,5 +1,9 @@
 # Chats
 
+Claude chats are kept until the user deletes them: every SDK query AgentView starts passes `cleanupPeriodDays: 36500`
+(`shared/node/transcripts.ts`) as flag settings, so Claude Code's own 30-day cleanup does not delete old, pinned or
+binned transcripts. The frozen summaries query (`server/src/agent/claude/sessions/summaries.ts`) does not pass it yet.
+
 ## Timeline and steering
 
 Claude reports progress through a `set_status` tool added to every chat: current step, finished parts, next steps

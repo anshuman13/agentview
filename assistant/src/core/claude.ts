@@ -4,6 +4,7 @@ import type { Account } from '../../../shared/protocol.js';
 import { getMeta, setMeta } from './db.js';
 import { ymd } from '../../../shared/util.js';
 import { DAY } from '../../../shared/time.js';
+import { KEEP_TRANSCRIPTS } from '../../../shared/node/transcripts.js';
 import {
   configDir,
   guardLimit,
@@ -94,7 +95,14 @@ function serversOf(account: Account, env: Record<string, string | undefined>) {
       try {
         for await (const m of query({
           prompt: 'init',
-          options: { persistSession: false, settingSources: [], maxTurns: 1, abortController, env },
+          options: {
+            persistSession: false,
+            settingSources: [],
+            settings: KEEP_TRANSCRIPTS,
+            maxTurns: 1,
+            abortController,
+            env,
+          },
         })) {
           if (m.type === 'system' && m.subtype === 'init') {
             abortController.abort();
@@ -162,6 +170,7 @@ export async function* ask(
     options: {
       persistSession: false,
       settingSources: [],
+      settings: KEEP_TRANSCRIPTS,
       ...options,
       disallowedTools: [...(options.disallowedTools ?? []), ...unused],
       abortController,

@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { KEEP_TRANSCRIPTS } from '../../../../../shared/node/transcripts.js';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -49,6 +50,7 @@ async function askOnce(content: SDKUserMessage['message']['content'], model: 'ha
         model,
         persistSession: false,
         settingSources: [],
+        settings: KEEP_TRANSCRIPTS,
         maxTurns: 1,
         tools: [],
         thinking: { type: 'disabled' },
