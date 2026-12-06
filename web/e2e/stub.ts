@@ -19,12 +19,12 @@ const shift = <T extends { at: number }>(events: T[], base: number) => events.ma
 // ?chat=c3 opens a finished chat whose reply has mermaid diagrams (valid, broken, wide); ?chat=c4 an empty new chat.
 const empty = { ...chat, status: 'Idle', earlier: 0, recentFiles: [], events: [], session: { ...chat.session, id: 'c4', sessionId: null, running: false, context: 0 } };
 
-function initMessages(id: string | null) {
+function initMessages(id: string | null, long = false) {
   const base = Date.now() - 60_000;
   const state = id === 'c3' ? diagram : id === 'c4' ? empty : chat;
   return [
     { type: 'init', state: { ...state, events: shift(state.events, base) }, boot: 1 },
-    { type: 'live', chats: live.map((c) => ({ ...c, lastActive: Date.now() })) },
+    { type: 'live', chats: (long ? longLive() : live).map((c) => ({ ...c, lastActive: Date.now() })) },
     { type: 'runs', runs: [buildRun(base)] },
     { type: 'attention', items: [] },
   ];
@@ -40,17 +40,49 @@ const buildRun = (at: number) => ({
 const frame = (m: unknown) => enc.encode(`data: ${JSON.stringify(m)}\n\n`);
 
 // The stream stays open after the init, as the server's does.
-function events(id: string | null) {
+function events(id: string | null, long = false) {
   const body = new ReadableStream<Uint8Array>({
     start(c) {
       c.enqueue(enc.encode('retry: 60000\n\n'));
-      for (const m of initMessages(id)) c.enqueue(frame(m));
+      for (const m of initMessages(id, long)) c.enqueue(frame(m));
     },
   });
   return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' } });
 }
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+// Long content for the layout pass, sent when the page sets the cookie av-long=1: a 120-character chat title, a
+// non-Latin title, a long file name, 100+ rows and 4+ digit numbers.
+const LONG_TITLE = 'Find out why the nightly export to the warehouse drops rows when a store changes its opening hours on a national holiday';
+const NON_LATIN = 'Проверить экспорт 日本語のレポート Ærøskøbing';
+const LONG_FILE = 'src/session/a-rather-long-folder-name/the-session-store-migration-that-renames-every-column-in-place.ts';
+const isLong = (req: Request) => /(^|;\s*)av-long=1/.test(req.headers.get('cookie') ?? '');
+const longChats = () => [
+  { ...sessions.chats[0], sessionId: 'sL', title: LONG_TITLE },
+  { ...sessions.chats[0], sessionId: 'sN', title: NON_LATIN },
+  ...sessions.chats,
+  ...Array.from({ length: 110 }, (_, i) => ({ ...sessions.chats[1], sessionId: `sx${i}`, title: `Chat ${1000 + i * 37} about the store rollout` })),
+];
+const longLive = () => [
+  { ...live[0], id: 'cL', sessionId: 'sL', title: LONG_TITLE, running: false, status: 'Idle', edits: { add: 12840, del: 9311 } },
+  { ...live[0], id: 'cN', sessionId: 'sN', title: NON_LATIN, running: false, status: 'Idle', pr: 12345 },
+  ...live,
+];
+const longStatus = () => ({
+  branch: 'fix-the-nightly-warehouse-export-on-public-holidays', ahead: 1234, behind: 5678, hashes: {},
+  files: [
+    { path: LONG_FILE, status: 'M', staged: false },
+    ...Array.from({ length: 120 }, (_, i) => ({ path: `src/stores/store-${1000 + i}/hours.ts`, status: i % 3 ? 'M' : 'A', staged: i % 2 === 0 })),
+  ],
+});
+const longHoldings = (page: ReturnType<typeof financePage>) => ({
+  ...page,
+  holdings: [
+    ...page.holdings.map((h) => ({ ...h, quantity: h.quantity * 1000, costLocal: h.costLocal * 1000, valueLocal: h.valueLocal * 1000, valueNok: h.valueNok * 1000 })),
+    { ...page.holdings[0], symbol: 'TSMC', name: '台湾積体電路製造 Taiwan Semiconductor Manufacturing Co Ltd', quantity: 12345, costLocal: 1234567, valueLocal: 2345678, valueNok: 25802458 },
+  ],
+});
 
 const branchDiff = {
   files: [{ path: 'src/login.ts', additions: 3, deletions: 1 }],
@@ -247,13 +279,19 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
 
+const LONG: Record<string, (u: URL) => unknown> = {
+  '/api/sessions': () => longChats().map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
+  '/api/git/status': longStatus,
+  '/api/finance': () => longHoldings(financePage()),
+};
+
 Bun.serve({
   port: PORT,
   hostname: '127.0.0.1',
   idleTimeout: 0,
   fetch(req) {
     const u = new URL(req.url);
-    if (u.pathname === '/api/events') return events(u.searchParams.get('chat'));
+    if (u.pathname === '/api/events') return events(u.searchParams.get('chat'), isLong(req));
     if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
     if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
     if (u.pathname === '/api/finance/open') return json({ key: 'AMD' });
@@ -265,7 +303,7 @@ Bun.serve({
       const stock = stockPage(u.searchParams.get('symbol'));
       return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
     }
-    const get = GET[u.pathname];
+    const get = (isLong(req) ? LONG[u.pathname] : undefined) ?? GET[u.pathname];
     if (get) return json(get(u));
     if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
     return json([]);

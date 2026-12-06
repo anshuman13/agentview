@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { screens } from './screens';
+import { codexList, row, screens, tasks, wiki } from './screens';
 
 // Every design screen at three window sizes, in Chrome and WebKit: no text cropped vertically, list rows at their row
 // token, no overlapping siblings in a row and no horizontal page scroll.
@@ -102,3 +102,66 @@ for (const size of sizes) {
     }
   });
 }
+
+// Long content (stub cookie av-long=1 and long Codex rows) with the sidebar at its narrowest and widest drag width.
+const longTitle = 'Find out why the nightly export to the warehouse drops rows when a store changes its opening hours on a national holiday';
+const longRows = [
+  ...wiki,
+  ...tasks,
+  row('items', 'tL', { title: longTitle, text: '', status: 'open', at: (tasks[0].fields as { at: number }).at }),
+  row('items', 'tN', { title: 'Проверить экспорт 日本語のレポート Ærøskøbing', text: '', status: 'open', at: (tasks[0].fields as { at: number }).at }),
+  ...Array.from({ length: 110 }, (_, i) => row('items', `tx${i}`, { title: `Store ${1000 + i * 37} opening hours`, text: '', status: 'open', at: (tasks[1].fields as { at: number }).at })),
+];
+const longScreens: Record<string, (page: Page) => Promise<void>> = {
+  sidebar: screens.sidebar,
+  'source-control': async (page) => {
+    await page.goto('/');
+    await page.locator('.activitybar [data-view="changes"]').click();
+    await expect(page.locator('.scm-file').first()).toBeVisible();
+  },
+  explorer: screens.explorer,
+  chat: screens.chat,
+  home: (page) => codexList(page, 'today', longRows),
+  tasks: (page) => codexList(page, 'Tasks', longRows),
+  finance: screens.finance,
+};
+for (const size of [sizes[0], { width: 1920, height: 1080 }, sizes[2]]) {
+  for (const side of [200, 640]) {
+    test.describe(`long ${size.width}x${size.height} sidebar ${side}`, () => {
+      test.use({ viewport: size });
+      for (const [screen, open] of Object.entries(longScreens)) {
+        test(`layout ${screen}`, async ({ page, context }) => {
+          await context.addCookies([{ name: 'av-long', value: '1', domain: 'localhost', path: '/' }]);
+          await page.addInitScript((w) => localStorage.setItem('agentview.sideW', String(w)), side);
+          await open(page);
+          await page.waitForTimeout(200);
+          expect(await problems(page)).toEqual([]);
+        });
+      }
+    });
+  }
+}
+
+test.describe('fixed cases at 1440x900', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  test('Home lines up with Tasks', async ({ page }) => {
+    const left = async (list: string) => {
+      await codexList(page, list);
+      return (await page.locator('.codex-head [role="heading"]').first().boundingBox())!.x;
+    };
+    expect(await left('today')).toBe(await left('Tasks'));
+  });
+  test('Holdings show Weight in a 612px pane', async ({ page }) => {
+    await screens.finance(page);
+    const wrap = page.locator('.fn-holdings');
+    await wrap.scrollIntoViewIfNeeded();
+    expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(wrap.getByRole('columnheader', { name: 'Weight' })).toBeInViewport({ ratio: 1 });
+  });
+  test('a sidebar saved wider than the window allows shrinks to fit', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));
+    await page.goto('/');
+    expect((await page.locator('.sidebar').boundingBox())!.width).toBeLessThanOrEqual(1024 - 48 - 480 - 200);
+  });
+});

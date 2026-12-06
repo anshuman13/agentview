@@ -5,7 +5,7 @@ import { expect, type Page } from './test';
 const morning = new Date();
 morning.setHours(9, 40, 0, 0);
 const day = new Date(morning).setHours(0, 0, 0, 0);
-const row = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: day, version: 1, deleted: false, field_times: {}, fields });
+export const row = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: day, version: 1, deleted: false, field_times: {}, fields });
 export const wiki = [
   row('pages', 'p1', { title: 'Release process', section: 'Engineering', summary: 'How a release goes out', sort: 1, state: 'live' }),
   row('pages', 'p2', { title: 'On-call', section: 'Engineering', summary: 'Who is on call and how to page', sort: 2, state: 'live' }),
