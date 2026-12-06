@@ -20,16 +20,21 @@ const isoWeek = (day: string) => {
   return `${thursday.getUTCFullYear()}-${Math.floor((thursday.getTime() - jan1) / (7 * DAY)) + 1}`;
 };
 
-// Every copy from the last 3 days, plus the newest copy of each kind per ISO week for 8 weeks.
+// Every copy from the last 3 days, the newest copy of each kind per ISO week for 8 weeks, and the newest copy of each
+// kind however old, so a backup job that stopped never leaves this Mac with none.
 export const keepBackups = (files: BackupFile[], now: number) => {
   const newest = new Map<string, BackupFile>();
+  const latest = new Map<string, BackupFile>();
+  const later = (map: Map<string, BackupFile>, key: string, f: BackupFile) => {
+    const prev = map.get(key);
+    if (!prev || f.name > prev.name) map.set(key, f);
+  };
   for (const f of files) {
     const m = f.name.match(/^(\w+)-(\d{4}-\d\d-\d\d)\./);
-    if (!m || now - f.mtime > 56 * DAY) continue;
-    const key = `${m[1]}:${isoWeek(m[2])}`;
-    const prev = newest.get(key);
-    if (!prev || f.name > prev.name) newest.set(key, f);
+    if (!m) continue;
+    later(latest, m[1], f);
+    if (now - f.mtime <= 56 * DAY) later(newest, `${m[1]}:${isoWeek(m[2])}`, f);
   }
-  const weekly = new Set(newest.values());
-  return files.filter((f) => now - f.mtime <= 3 * DAY || weekly.has(f));
+  const kept = new Set([...newest.values(), ...latest.values()]);
+  return files.filter((f) => now - f.mtime <= 3 * DAY || kept.has(f));
 };

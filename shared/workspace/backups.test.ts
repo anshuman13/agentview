@@ -46,3 +46,12 @@ it('keeps 3 days of copies and the newest of each ISO week for 8 weeks', () => {
     'assistant-2026-10-12.db',
   ]);
 });
+
+it('keeps the newest copy of each kind however old, so a stopped backup job never empties the folder', () => {
+  const file = (name: string) => ({ name, size: 1, mtime: Date.parse(name.match(/\d{4}-\d\d-\d\d/)?.[0] ?? '') });
+  const names = ['assistant-2026-10-05.db', 'assistant-2026-10-06.db', 'state-2026-09-01.tgz'];
+  expect(keepBackups(names.map(file), Date.parse('2026-12-06')).map((f) => f.name)).toEqual([
+    'assistant-2026-10-06.db',
+    'state-2026-09-01.tgz',
+  ]);
+});
