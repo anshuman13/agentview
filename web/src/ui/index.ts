@@ -1,4 +1,4 @@
-// The UI library: features import components from here, never from a file inside ui/ (ui/index.test.ts).
+// The UI library: features import components from here, never from a file inside ui/ (Biome noRestrictedImports in biome.json).
 import type { ComponentProps } from 'react';
 import type { Badge } from './Badge';
 import type { Confirm } from './overlays/Confirm';

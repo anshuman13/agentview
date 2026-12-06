@@ -135,7 +135,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 - Logic that web and Android both carry (prompts, parsers, queue order, labels) changes on both sides in the same commit.
   Where a `shared/fixtures/*.json` case list exists, both test suites run it; add a case there when you change that logic.
 - UI comes from the design system ([design-system.md](design-system.md)): web features import components only from
-  `web/src/ui` (`ui/index.ts`; `ui/index.test.ts` fails on a deep import), Android features from `nativeapp/ui/`.
+  `web/src/ui` (`ui/index.ts`; Biome `noRestrictedImports` fails a deep import), Android features from `nativeapp/ui/`.
   Keyboard and focus behaviour lives once in `web/src/ui/a11y/` (`useRovingFocus`, `useTypeahead`, `useDismiss`,
   `useReturnFocus`, `useAnchor`, `useFieldIds`), used by RowList, Menu, Dialog, Popover, Tabs, RadioGroup and QuickPick.
   `web/src/ui/enforce.test.ts` and Android `ui/EnforceTest.kt` fail on raw controls, inline styles, `title=`, ARIA roles,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative, resolve, dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const src = join(import.meta.dir, '..');
 const uiDir = join(src, 'ui');
@@ -19,34 +19,15 @@ const exported = () => {
   return names;
 };
 
-const sources = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory()
-      ? sources(join(dir, e.name))
-      : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)
-        ? [join(dir, e.name)]
-        : [],
-  );
-
-export function deepImports(file: string, text: string, names: Set<string>) {
-  const out: string[] = [];
-  for (const m of text.matchAll(/import (?:type )?\{([^}]*)\} from '([^']+)'/g)) {
-    const target = resolve(dirname(file), m[2]);
-    if (!m[2].startsWith('.') || !target.startsWith(uiDir + '/') || target === join(uiDir, 'index')) continue;
-    for (const spec of m[1]
-      .split(',')
-      .map(
-        (s) =>
-          s
-            .trim()
-            .replace(/^type /, '')
-            .split(/\s+as\s+/)[0],
-      )
-      .filter(Boolean))
-      if (names.has(spec)) out.push(`${relative(src, file)}: ${spec} from ${m[2]}`);
-  }
-  return out;
-}
+// Biome's noRestrictedImports (biome.json) flags a file outside ui/ that imports one of these names from a file
+// inside ui/; its importNamePattern lists them by hand, so this keeps it in step with the index.
+const restricted = () => {
+  const biome = JSON.parse(readFileSync(join(src, '../../biome.json'), 'utf8'));
+  for (const o of biome.overrides)
+    for (const p of o.linter?.rules?.style?.noRestrictedImports?.options?.patterns ?? [])
+      if (p.group?.includes('**/ui/**')) return new Set<string>(p.importNamePattern.slice(1, -1).split('|'));
+  return new Set<string>();
+};
 
 describe('ui index', () => {
   const names = exported();
@@ -71,20 +52,9 @@ describe('ui index', () => {
         expect(index, `${n}Props`).toContain(`export type ${n}Props =`);
   });
 
-  it('finds a deep import', () => {
-    expect(
-      deepImports(
-        join(src, 'codex/X.tsx'),
-        "import { Button, Pressable } from '../ui/Button';\nimport { cx } from '../ui/util';\nimport { Row } from '../ui';",
-        names,
-      ),
-    ).toEqual(['codex/X.tsx: Button from ../ui/Button', 'codex/X.tsx: Pressable from ../ui/Button']);
-  });
-
-  it('has features import components from ui, never from a file inside it', () => {
-    const bad = sources(src)
-      .filter((f) => !f.startsWith(uiDir + '/'))
-      .flatMap((f) => deepImports(f, readFileSync(f, 'utf8'), names));
-    expect(bad, 'import these from the ui index instead').toEqual([]);
+  it('has the deep import lint rule list every name the index exports', () => {
+    expect([...restricted()].sort(), 'set importNamePattern in biome.json to these names').toEqual(
+      [...names].filter(Boolean).sort(),
+    );
   });
 });

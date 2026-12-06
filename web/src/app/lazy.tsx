@@ -53,5 +53,5 @@ export const ConnectPopover = lazy(() =>
 export const MacsPopover = lazy(() =>
   import('./shell/statusbar/MacsPopover').then((m) => ({ default: m.MacsPopover })),
 );
-export { Loading } from '../ui/Skeleton';
+export { Loading } from '../ui';
 export const DesignPage = lazy(() => import('../design/Site').then((m) => ({ default: m.DesignPage })));

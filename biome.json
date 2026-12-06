@@ -89,6 +89,27 @@
       }
     },
     {
+      "includes": ["web/src/**", "!web/src/ui/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/ui/**"],
+                    "importNamePattern": "(Avatar|Badge|BadgeSpec|Banner|Button|Checkbox|ChoiceSize|Confirm|ConfirmRequest|CopyButton|Dialog|EmptyState|FieldFrame|FieldSize|Filter|FilterBar|FilterChip|FormRow|GAPS|Gap|Heading|HeadingRole|IconButton|Inline|Kbd|LABEL_ON|Link|ListRow|Listbox|Loading|LoadingBar|Menu|MenuItem|MenuSeparator|MoreMenu|Orientation|Overlay|PageHeader|Pane|Placement|Popover|PopoverTrigger|Pressable|Progress|QuickPick|Radio|RadioGroup|RadioOption|RowList|SearchBox|SectionHeader|SegmentOption|SegmentedControl|Select|SelectOption|ShowAll|ShowToggle|Skeleton|Spinner|SplitButton|Stack|Switch|TOAST_MS|TOOLTIP_DELAY|TOOLTIP_SKIP|TYPE_RESET|TabItem|TabPanel|Table|TableColumn|Tabs|Text|TextField|TextRole|TextTone|Toast|ToastItem|ToastOptions|ToastTone|Toaster|Token|TokenField|Toolbar|ToolbarAction|Tooltip|anchorPosition|cssVars|describedBy|dismissKey|focusAfterRemoval|hideToast|initials|isTypeKey|joinFilters|lastInputWasKeyboard|letterItem|placeMenu|placeTip|pressedOutside|rovingNext|sectionCount|showsTooltip|splitFilters|supportsAnchor|tabId|tabPanelId|toast|typeAhead|typeBuffer|useAnchor|useDismiss|useFieldIds|useReturnFocus|useRovingFocus|useToast|useTypeahead)",
+                    "message": "Import this from the ui index, not a file inside ui/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["server/src/**", "assistant/src/**", "!**/*.test.ts", "!server/src/log.ts"],
       "linter": { "rules": { "suspicious": { "noConsole": "error" } } }
     },

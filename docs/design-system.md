@@ -207,7 +207,7 @@ Do / Don't pair from its record in `design/docs.ts`, whose `keys` list is type-c
 props. Token pages list every token of their group from `tokens.css` (grouped in `design/tokens.ts`) with its live
 value. The URL carries the state: `/design/<slug>?theme=light|dark`, both optional; unknown slugs show the Overview and
 a query theme is not saved as the app theme. Features import every component from `ui/index.ts`, never from a file
-inside `ui/` (`ui/index.test.ts`), and each component has a `<Name>Props` type there. A new component gets an export,
+inside `ui/` (Biome `noRestrictedImports`), and each component has a `<Name>Props` type there. A new component gets an export,
 a doc record, a demo page and a section here; `design/stories.test.tsx` checks all four.
 
 ### ListRow
@@ -657,7 +657,8 @@ Three web tests and one Android test hold the line. A baseline only shrinks, so 
   `.chip-btn`, `ui-row` or `ui-card`). In `styles/features/*.css`: `css-px` (px other than `1px`), `css-radius`,
   `css-shadow`, `css-colour`, `css-duration`, `css-z`, `css-part-padding`, `css-opacity`, `css-old-class` and `css-old-token` (a deleted token such as
   `--sp-*`, `--fs-*`, `--radius*`, `--bg` or `--dur*`). `ENFORCE_SHRINK=1` lowers a baseline after a fix.
-- `web/src/ui/index.test.ts`: a file outside `ui/` that imports `ui/<File>` for a name the index exports fails.
+- Biome `noRestrictedImports` (`biome.json`), in `web/src` outside `ui/` and tests: importing a name the index exports
+  from `ui/<File>`. Its `importNamePattern` lists the names; `web/src/ui/index.test.ts` fails when it drifts from the index.
 - `web/src/styles/typeLadder.test.ts`, `contrast.test.ts`, `tokens.test.ts`, `desktopOnly.test.ts` (no phone media
   rules, touch tokens or sheets) and `motion.test.ts` (the reduced-motion override).
 - Android, `nativeapp/ui/EnforceTest.kt` (baseline `android/app/src/test/resources/enforce-baseline.json`, `{}`),
