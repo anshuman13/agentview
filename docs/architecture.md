@@ -65,7 +65,7 @@ and refuses at the usage limit. See [assistant.md](assistant.md).
 
 ## Client
 
-React with a small store (`web/src/app/store.ts`). It listens on one Server-Sent Events stream (`/api/events`) and sends
+React with a small store (`web/src/app/store/`). It listens on one Server-Sent Events stream (`/api/events`) and sends
 commands with `POST /api/cmd`. Each broadcast has an id; after a drop the stream resumes from `Last-Event-ID` through a
 ring buffer, or gets a fresh `init` snapshot when the gap is too old. The ring skips appends for chats nobody has
 open, except for 5 minutes after the last viewer leaves; a skip leaves a marker so a resume into that chat gets an `init`.
@@ -85,13 +85,13 @@ A `session` message is a merge into the SessionInfo the client holds: `commands`
 since the last update (`AgentSession.setSession`), and `init` carries them whole. `web/src/app/main.tsx` calls
 `connect()` before the lazy App chunk loads, after `deepLinks.ts` has preset the chat from `?chat=` or `?session=`.
 
-Slow reads are cached on the server: `listRepos` for 10 s (cleared by `createFolder`), each build's merged state per
-default-branch tip in `session/builds.ts`, and the claude.ai connector status, which after 5 minutes is served stale
-while one refresh runs in the background.
+Slow reads are cached on the server: `listRepos` for 10 s (cleared by `createFolder`) and the claude.ai connector status,
+which after 5 minutes is served stale while one refresh runs in the background.
 
 `web/src` is grouped by feature: `app` (shell, store, API, palette), `ui` (shared widgets and helpers), `chat`,
-`sessions`, `workspace` (files, code, terminal, browser), `ops` (Deploy, GitHub, MCP), `hub` (with `data`, `jobs`,
-`meetings`, `summary`, `wiki`) and `styles`.
+`sessions`, `workspace` (files, code, terminal, browser), `ops` (Deploy, GitHub, MCP), `hub` (`data` for the shared
+store, and `ask`, `gestures`, `jobs`, `meetings`, `overview`, `summary`, `tasks`, `wiki`; a feature keeps its own data in
+`<feature>/data`) and `styles`.
 
 Views, panes, pages and popovers load as their own chunks (`web/src/app/lazy.tsx`), and so does the markdown
 parser, off the chat's startup path. Views that render chat markdown wait for it, so replies never show as plain text
