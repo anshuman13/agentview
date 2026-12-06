@@ -72,7 +72,7 @@ export function SketchList({
   const rename = (s: SketchFile) =>
     setAsk({
       title: 'Rename sketch',
-      detail: 'The file in .claude/sketches gets the new name.',
+      detail: 'The sketch file gets the new name.',
       action: 'Rename',
       icon: 'edit',
       input: { value: sketchTitle(s.name), placeholder: 'Sketch name', maxLength: 120 },
@@ -92,7 +92,7 @@ export function SketchList({
   const remove = (s: SketchFile) =>
     setAsk({
       title: `Delete ${sketchTitle(s.name)}?`,
-      detail: 'The file is removed from .claude/sketches. This cannot be undone.',
+      detail: 'The sketch file is removed. This cannot be undone.',
       action: 'Delete',
       icon: 'trash',
       run: () =>

@@ -237,12 +237,12 @@ private fun SketchList(
                 s.name -> Unit
                 else -> hub.renameSketch(s.name, to) { if (it) reload() }
             }
-        }, { renaming = null }, maxLength = 120, detail = "The file in .claude/sketches gets the new name.")
+        }, { renaming = null }, maxLength = 120, detail = "The sketch file gets the new name.")
     }
     deleting?.let { s ->
         ConfirmDialog(
             "Delete ${sketchTitle(s.name)}?",
-            "The file is removed from .claude/sketches. This cannot be undone.",
+            "The sketch file is removed. This cannot be undone.",
             "Delete",
             { hub.deleteSketch(s.name) { if (it) reload() } },
             onDismiss = { deleting = null }

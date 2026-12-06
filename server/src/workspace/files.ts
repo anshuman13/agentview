@@ -2,7 +2,7 @@ import { lstat, open, readFile, readdir, realpath, rename, rm, stat, writeFile }
 import os from 'node:os';
 import path from 'node:path';
 import { inside } from '../../../shared/util.js';
-import { sketchRename, sketchTitle } from '../../../shared/text/sketches.js';
+import { SKETCH_DIRS, sketchRename, sketchTitle } from '../../../shared/text/sketches.js';
 import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
 import { expandHome, workspaceRoots } from '../settings.js';
 import { git, safeGit } from './git.js';
@@ -46,46 +46,50 @@ async function walk(root: string, rel: string): Promise<string[]> {
   return out;
 }
 
-const SKETCHES = '.claude/sketches';
 const MAX_SKETCHES = 200;
 
-// Regular .html files directly in the chat's sketch folder, newest first; symlinks and folders are not listed.
+// Regular .html files directly in the chat's sketch folders, newest first; a name in .agentview/sketches hides the
+// same name in the older .claude/sketches. Symlinks and folders are not listed.
 export async function listSketches(cwd: string) {
-  const dir = path.join(cwd, SKETCHES);
-  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-  const found = await Promise.all(
-    entries
-      .filter((e) => e.isFile() && e.name.endsWith('.html'))
-      .map(async (e) => {
-        const mtime = (await stat(path.join(dir, e.name)).catch(() => null))?.mtimeMs;
-        return mtime === undefined ? null : { name: e.name, path: `${SKETCHES}/${e.name}`, mtime };
-      }),
-  );
-  const files = found.filter((f) => f !== null);
-  return files.sort((a, b) => b.mtime - a.mtime).slice(0, MAX_SKETCHES);
+  const byName = new Map<string, { name: string; path: string; mtime: number }>();
+  for (const rel of SKETCH_DIRS) {
+    const dir = path.join(cwd, rel);
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+    const found = await Promise.all(
+      entries
+        .filter((e) => e.isFile() && e.name.endsWith('.html') && !byName.has(e.name))
+        .map(async (e) => {
+          const mtime = (await stat(path.join(dir, e.name)).catch(() => null))?.mtimeMs;
+          return mtime === undefined ? null : { name: e.name, path: `${rel}/${e.name}`, mtime };
+        }),
+    );
+    for (const f of found) if (f) byName.set(f.name, f);
+  }
+  return [...byName.values()].sort((a, b) => b.mtime - a.mtime).slice(0, MAX_SKETCHES);
 }
 
-// A listed sketch by file name: a regular .html file directly in the sketch folder.
+// A listed sketch by file name: a regular .html file directly in a sketch folder, the newer folder first.
 async function sketchFile(cwd: string, name: string) {
   if (sketchRename(name) !== name) throw new Error('not a sketch');
-  const abs = path.join(cwd, SKETCHES, name);
-  if (!(await lstat(abs).catch(() => null))?.isFile()) throw new Error('Sketch not found');
-  return abs;
+  for (const rel of SKETCH_DIRS) {
+    const abs = path.join(cwd, rel, name);
+    if ((await lstat(abs).catch(() => null))?.isFile()) return { abs, rel };
+  }
+  throw new Error('Sketch not found');
 }
 
 export async function renameSketch(cwd: string, name: string, title: string) {
   const from = await sketchFile(cwd, name);
   const to = sketchRename(title);
   if (!to) throw new Error('Not a valid sketch name');
-  const target = path.join(cwd, SKETCHES, to);
-  if (to !== name && (await lstat(target).catch(() => null)))
-    throw new Error(`A sketch named ${sketchTitle(to)} exists`);
-  await rename(from, target);
-  return { name: to, path: `${SKETCHES}/${to}` };
+  const taken = await Promise.all(SKETCH_DIRS.map((rel) => lstat(path.join(cwd, rel, to)).catch(() => null)));
+  if (to !== name && taken.some(Boolean)) throw new Error(`A sketch named ${sketchTitle(to)} exists`);
+  await rename(from.abs, path.join(cwd, from.rel, to));
+  return { name: to, path: `${from.rel}/${to}` };
 }
 
 export async function deleteSketch(cwd: string, name: string) {
-  await rm(await sketchFile(cwd, name));
+  await rm((await sketchFile(cwd, name)).abs);
   return { name };
 }
 

@@ -76,7 +76,7 @@ describe('listSketches', () => {
   });
 
   it('lists regular .html files newest first and skips symlinks, folders and other files', async () => {
-    const dir = path.join(tmp, '.claude/sketches');
+    const dir = path.join(tmp, '.agentview/sketches');
     mkdirSync(path.join(dir, 'folder.html'), { recursive: true });
     writeFileSync(path.join(dir, 'old.html'), '<p>old</p>');
     writeFileSync(path.join(dir, 'new.html'), '<p>new</p>');
@@ -85,7 +85,20 @@ describe('listSketches', () => {
     symlinkSync(path.join(tmp, 'outside.html'), path.join(dir, 'link.html'));
     utimesSync(path.join(dir, 'old.html'), 1, 1);
     expect((await listSketches(tmp)).map((s) => s.name)).toEqual(['new.html', 'old.html']);
-    expect((await listSketches(tmp))[0].path).toBe('.claude/sketches/new.html');
+    expect((await listSketches(tmp))[0].path).toBe('.agentview/sketches/new.html');
+  });
+
+  it('also lists the older .claude/sketches, where a name in .agentview/sketches wins', async () => {
+    const old = path.join(tmp, '.claude/sketches');
+    mkdirSync(old, { recursive: true });
+    writeFileSync(path.join(old, 'new.html'), '<p>shadowed</p>');
+    writeFileSync(path.join(old, 'legacy.html'), '<p>legacy</p>');
+    utimesSync(path.join(old, 'legacy.html'), 2, 2);
+    expect((await listSketches(tmp)).map((s) => s.path)).toEqual([
+      '.agentview/sketches/new.html',
+      '.claude/sketches/legacy.html',
+      '.agentview/sketches/old.html',
+    ]);
   });
 });
 
@@ -94,7 +107,7 @@ describe('renameSketch and deleteSketch', () => {
   const dir = path.join(tmp, '.claude/sketches');
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-  it('renames and deletes only regular sketch files', async () => {
+  it('renames and deletes only regular sketch files, in the folder the sketch is in', async () => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, 'a.html'), 'a');
     writeFileSync(path.join(dir, 'b.html'), 'b');
@@ -109,7 +122,12 @@ describe('renameSketch and deleteSketch', () => {
     await expect(renameSketch(tmp, 'b.html', '../x')).rejects.toThrow('Not a valid');
     await expect(renameSketch(tmp, '../../x.html', 'y')).rejects.toThrow('not a sketch');
     await expect(deleteSketch(tmp, 'link.html')).rejects.toThrow('not found');
+    mkdirSync(path.join(tmp, '.agentview/sketches'), { recursive: true });
+    writeFileSync(path.join(tmp, '.agentview/sketches/c.html'), 'c');
+    await expect(renameSketch(tmp, 'c.html', 'b')).rejects.toThrow('exists');
+    expect((await renameSketch(tmp, 'c.html', 'd')).path).toBe('.agentview/sketches/d.html');
     await deleteSketch(tmp, 'b.html');
+    await deleteSketch(tmp, 'd.html');
     expect((await listSketches(tmp)).map((s) => s.name)).toEqual(['login v2.html']);
     expect(readFileSync(path.join(tmp, 'x.html'), 'utf8')).toBe('x');
   });

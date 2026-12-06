@@ -1788,7 +1788,7 @@
     <ID>MaxLineLength:HubWorkspace.kt$// web shared/chat/seen.ts: the server's seen times with each local mark applied that its POST has not confirmed, or that was made once the load began.</ID>
     <ID>MaxLineLength:HubWrites.kt$// Files each shared image or PDF as a trip receipt (the server picks the trip by date) and opens Travel; no chat needed.</ID>
     <ID>MaxLineLength:HubWrites.kt$// web chatActions.ts forgetMemory: deletes a memory file and its MEMORY.md lines; Undo puts them back, then runs `restored`. `done` gets true once the file is gone.</ID>
-    <ID>MaxLineLength:HubWrites.kt$// web fileApi.ts renameSketch and deleteSketch: change a file in the chat's .claude/sketches; the notice carries the server's reason.</ID>
+    <ID>MaxLineLength:HubWrites.kt$// web fileApi.ts renameSketch and deleteSketch: change a file in the chat's .agentview/sketches; the notice carries the server's reason.</ID>
     <ID>MaxLineLength:HubWrites.kt$private</ID>
     <ID>MaxLineLength:IconGen.kt$IconGen$" // Thin outline glyphs (shared/text/lineIcons.ts) that replace the codicon of the same name: SVG path data in a 20 x 20 box, and whether it is filled."</ID>
     <ID>MaxLineLength:IconGen.kt$IconGen$" val codepoints: Map&lt;String, Int&gt; = TABLE.trim().lines().associate { l -&gt; l.substringBefore(' ') to l.substringAfter(' ').toInt(16) }"</ID>
