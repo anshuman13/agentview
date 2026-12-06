@@ -3,7 +3,7 @@ import { useAssistantData } from '../data';
 import { JOB_PRESETS, type JobPreset } from '../data/tasks/presets';
 import { rowKey } from '../data/sync';
 import type { Job, Run } from '../data/wiki/wiki';
-import { Badge, Button, IconButton, EmptyState, ListRow, MenuItem, MenuSeparator } from '../../ui';
+import { Badge, Button, IconButton, EmptyState, ListRow, MenuItem, MenuSeparator, RowList } from '../../ui';
 import { setView, useView } from '../view';
 import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
@@ -22,7 +22,7 @@ type Jobs = ReturnType<typeof useJobs>;
 function JobRow({ j, runs, paused, now, store, enable }: { j: Job; runs: Run[]; paused: Jobs['paused']; now: number; store: Jobs['store']; enable: Jobs['enable'] }) {
   const state = jobState(j, runs, now, paused);
   return (
-    <ListRow size="nav" className={j.enabled ? 'jb-row' : 'jb-row off'} label={jobName(j)} description={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')} trailing={state && <Badge {...state} />} onClick={() => setView({ open: rowKey(j) })} tabIndex={0}
+    <ListRow size="nav" className={j.enabled ? 'jb-row' : 'jb-row off'} label={jobName(j)} description={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')} trailing={state && <Badge {...state} />} onClick={() => setView({ open: rowKey(j) })}
       menu={<>
         <MenuItem icon="play" disabled={!canRunNow(j, runs, now)} onClick={() => runNow(store, j)}>Run now</MenuItem>
         <MenuItem icon="edit" onClick={() => setView({ open: rowKey(j) })}>Edit</MenuItem>
@@ -51,9 +51,9 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
         <div className="mt-page jb-page">
           <Autopilot />
           {jobs.length > 0 && (
-            <div className="ui-group">
+            <RowList label="Jobs" className="ui-group">
               {jobs.map((j) => <JobRow key={rowKey(j)} j={j} runs={runs} paused={paused} now={now} store={store} enable={enable} />)}
-            </div>
+            </RowList>
           )}
           {!jobs.length && <EmptyState look="line" size="md" icon="history" area="jobs" title="No jobs yet" hint="A job runs a prompt on a schedule, can add tasks, and sends you the result" />}
           {!jobs.length && <div className="jb-presets">{Object.values(JOB_PRESETS).map((p) => <Button key={p.name} small icon="sparkle" onClick={() => add(p)}>{p.name}</Button>)}</div>}

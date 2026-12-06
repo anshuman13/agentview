@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { embedded } from '../../store';
-import { Overlay, TextField, useReturnFocus } from '../../../ui';
+import { Overlay, TextField } from '../../../ui';
 import { keyText, MAC } from './keys';
 import '../../../styles/features/palette.css';
 
@@ -100,7 +100,6 @@ export function Shortcuts() {
 
 function ShortcutsOverlay({ query, setQuery, close }: { query: string; setQuery: (q: string) => void; close: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
-  useReturnFocus();
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   const groups = filterShortcuts(SHORTCUTS, query);
   return (

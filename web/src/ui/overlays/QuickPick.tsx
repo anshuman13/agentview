@@ -57,7 +57,7 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
 }
 
 // A panel over a dimmed page that a press outside, Back or Esc (owned by the caller) closes: the shell of QuickPick,
-// the command palette and the shortcuts sheet.
+// the command palette and the shortcuts sheet. Focus goes back to its opener when it closes.
 export function Overlay({ label, className, anchored, position, onClose, children }: {
   label: string;
   className?: string;
@@ -66,6 +66,7 @@ export function Overlay({ label, className, anchored, position, onClose, childre
   onClose: () => void;
   children?: ReactNode;
 }) {
+  useReturnFocus();
   return (
     <div className={`overlay ${anchored ? 'anchored' : ''}`} onClick={onClose}>
       <div className={className} role="dialog" aria-modal="true" aria-label={label} style={position} onClick={(e) => e.stopPropagation()}>

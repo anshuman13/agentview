@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
-import { Button, EmptyState, FilterChip, SectionHeader, TokenField } from '../../ui';
+import { Button, EmptyState, FilterChip, RowList, SectionHeader, TokenField } from '../../ui';
 import { ShowMore } from '../../ui/hooks/useWindow';
 import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
@@ -57,13 +57,15 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
           {(active.length > 0 || topicBar) && <TopicBar topics={topics} active={active} fresh={fresh} onToggle={toggleTopic}
             onAdd={addTopic} onRemove={removeTopic} />}
           {active.length === 1 && <TopicTimeline topic={active[0]} meetings={mine} facts={myFacts} />}
-          {!query && !chips.length && <ComingDays meetings={mine} now={now} />}
-          {visible.map((g) => (
-            <section key={g.label}>
-              <SectionHeader label={g.label} />
-              <div className="as-group">{g.rows.map((m) => <MeetingRow key={m.profile + m.id} m={m} now={now} said={said.get(rowKey(m))} query={query} noDay />)}</div>
-            </section>
-          ))}
+          <RowList label="Meetings" role="group">
+            {!query && !chips.length && <ComingDays meetings={mine} now={now} />}
+            {visible.map((g) => (
+              <section key={g.label}>
+                <SectionHeader label={g.label} />
+                <div className="as-group">{g.rows.map((m) => <MeetingRow key={m.profile + m.id} m={m} now={now} said={said.get(rowKey(m))} query={query} noDay />)}</div>
+              </section>
+            ))}
+          </RowList>
           <ShowMore shown={shown} total={total} onMore={more} />
           {!groups.length && chips.length > 0 && <EmptyState look="line" size="md" icon="calendar" area="meetings" title="No meetings match" hint="Try fewer filters" action={<Button small onClick={() => setFilters([])}>Clear filters</Button>} />}
           {!groups.length && !chips.length && <EmptyState look="line" size="md" icon="calendar" area="meetings" title={query ? 'No meetings match' : 'No past meetings yet'} hint={query ? 'Search covers titles, people, notes, summaries, decisions and transcripts' : 'Coming meetings are listed by day'} />}

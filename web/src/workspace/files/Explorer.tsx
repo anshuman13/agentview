@@ -42,7 +42,7 @@ type TreeRowProps = { r: Row; id: string; open: boolean; loading: boolean; chang
 
 function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, onMenu }: TreeRowProps) {
   return (
-    <ListRow id={id} role="treeitem" indent={r.depth} aria-level={r.depth + 1} aria-expanded={r.dir || r.nest ? open : undefined} aria-selected={selected} data-path={r.path} className={r.hidden ? 'ignored' : undefined} icon={
+    <ListRow id={id} role="treeitem" indent={r.depth} aria-level={r.depth + 1} aria-expanded={r.dir || r.nest ? open : undefined} selected={selected} data-path={r.path} className={r.hidden ? 'ignored' : undefined} icon={
         <>
           <span className="ex-guides">{Array.from({ length: r.depth }, (_, k) => <span key={k} />)}</span>
           <span className="ex-twistie" onClick={r.nest ? (e) => { e.stopPropagation(); onToggle(); } : undefined}>
@@ -50,7 +50,7 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, o
           </span>
           <FileIcon name={r.name} dir={r.dir} open={open} />
         </>
-      } label={<Tooltip text={r.path}><span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span></Tooltip>} trailing={changed ? <span className="ex-m">M</span> : undefined} onClick={onClick} onContextMenu={(e) => { e.preventDefault(); onMenu({ x: e.clientX, y: e.clientY }); }} tabIndex={0}
+      } label={<Tooltip text={r.path}><span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span></Tooltip>} trailing={changed ? <span className="ex-m">M</span> : undefined} onClick={onClick} onContextMenu={(e) => { e.preventDefault(); onMenu({ x: e.clientX, y: e.clientY }); }}
     />
   );
 }
@@ -85,7 +85,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
       {searching(query) ? <FileSearch query={query} /> : <div className="ex-tree" ref={t.tree} tabIndex={0} role="tree" aria-label="Files" aria-activedescendant={t.selAt >= 0 ? `${treeId}-${t.selAt}` : undefined} onKeyDown={t.onKey}>
         {t.rows.map((r, i) => {
           const open = (r.dir || !!r.nest) && t.expanded.has(r.path);
-          return <TreeRow key={r.path} r={r} id={`${treeId}-${i}`} open={open} loading={r.dir && open && !t.dirs[r.path]} changed={!r.dir && recent.includes(r.path)} selected={r.path === t.sel} onClick={() => { t.setSel(r.path); t.activate(r); }} onToggle={() => t.toggle(r.path)} onMenu={(at) => setCopy({ path: r.path, ...at })} />;
+          return <TreeRow key={r.path} r={r} id={`${treeId}-${i}`} open={open} loading={r.dir && open && !t.dirs[r.path]} changed={!r.dir && recent.includes(r.path)} selected={r.path === t.sel} onClick={() => { t.setSel(r.path); t.activate(r); t.tree.current?.focus({ preventScroll: true }); }} onToggle={() => t.toggle(r.path)} onMenu={(at) => setCopy({ path: r.path, ...at })} />;
         })}
       </div>}
       {copy && <CopyPathMenu path={copy.path} cwd={cwd} at={copy} onClose={() => { setCopy(null); t.tree.current?.focus(); }} />}

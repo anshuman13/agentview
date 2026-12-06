@@ -106,6 +106,10 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   };
 
   const onKey = (e: KeyboardEvent) => {
+    if (e.defaultPrevented) return;
+    // Keys move the selection on the tree itself; refocusing from the keyboard shows its ring after a mouse click.
+    const box = tree.current;
+    if (box && /^Arrow|^Enter$/.test(e.key) && (e.target !== box || !box.matches(':focus-visible'))) { box.blur(); box.focus({ preventScroll: true }); }
     const i = rows.findIndex((r) => r.path === sel);
     const r = rows[i];
     const open = (r?.dir || r?.nest) && expanded.has(r.path);

@@ -9,6 +9,8 @@
 .ex-editors .lr.changed .lr-label { color: var(--modified); }
 
 .ex-tree { flex: 1; overflow: auto; outline: none; padding-bottom: var(--space-8); }
+.ex-tree:focus .lr.selected { --row-bg: var(--list-focus-selected); }
+.ex-tree:focus-visible .lr.selected { outline: var(--focus-ring); outline-offset: -1px; }
 /* Explorer tree rows: 22px, 8px indent per level, a 16px twistie column, the 16px icon 6px before the name. */
 .ex-tree .lr-icon { width: auto; margin-right: var(--space-6); }
 .ex-guides { position: absolute; left: var(--space-16); top: 0; bottom: 0; display: flex; pointer-events: none; }
